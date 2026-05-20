@@ -1,0 +1,286 @@
+# API Specification — 콘서트 티켓팅 시스템
+
+> 백엔드/프론트엔드 개발 시 이 문서를 우선 참조할 것.
+> Phase별로 API가 변경되는 경우 해당 Phase에 명시한다.
+
+---
+
+## 기본 규칙
+
+- Base URL:
+  - 로컬: `http://localhost:8080`
+  - 운영: `https://{domain}` (추후 결정 시 업데이트)
+  - 프론트 `.env` 설정:
+    ```
+    VITE_API_BASE_URL=http://localhost:8080
+    # 운영 시: VITE_API_BASE_URL=https://{domain}
+    ```
+- 모든 요청/응답은 `application/json`
+- 인증이 필요한 API는 헤더에 JWT 포함
+
+```
+Authorization: Bearer {accessToken}
+X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 4)
+```
+
+### 공통 응답 형식
+```json
+{
+  "success": true,
+  "data": { ... },
+  "message": "optional"
+}
+```
+
+### 공통 에러 코드
+| HTTP Status | 의미 |
+|-------------|------|
+| 400 | 잘못된 요청 (유효성 검사 실패) |
+| 401 | 인증 필요 (토큰 없음/만료) |
+| 403 | 권한 없음 |
+| 404 | 리소스 없음 |
+| 409 | 충돌 (중복 예매 등) |
+| 429 | 요청 초과 → 대기열 진입 필요 (Phase 4) |
+| 500 | 서버 오류 |
+
+---
+
+## 인증 API
+
+| Method | URL | Request Body | Response | 비고 |
+|--------|-----|-------------|----------|------|
+| POST | `/api/auth/signup` | `SignupRequest` | `User` | |
+| POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` | JWT 발급 |
+| POST | `/api/auth/logout` | - | - | |
+| POST | `/api/auth/refresh` | `{ "refreshToken": string }` | `{ "accessToken": string }` | |
+
+```json
+// POST /api/auth/signup
+{
+  "email": "user@example.com",
+  "password": "string",
+  "name": "홍길동"
+}
+
+// POST /api/auth/login
+{
+  "email": "user@example.com",
+  "password": "string"
+}
+// Response
+{
+  "accessToken": "eyJ...",
+  "refreshToken": "eyJ...",
+  "user": { "id": 1, "email": "...", "name": "...", "role": "USER" }
+}
+```
+
+---
+
+## 사용자 API
+
+| Method | URL | Request Body | Response | 인증 |
+|--------|-----|-------------|----------|------|
+| GET | `/api/users/me` | - | `User` | O |
+| PUT | `/api/users/me` | `UpdateUserRequest` | `User` | O |
+
+```json
+// PUT /api/users/me
+{
+  "name": "새이름",
+  "password": "newpassword"   // optional
+}
+```
+
+---
+
+## 콘서트 API
+
+| Method | URL | Query Params | Response | 인증 |
+|--------|-----|-------------|----------|------|
+| GET | `/api/concerts` | `search`, `page`, `size` | `PageResponse<Concert>` | X |
+| GET | `/api/concerts/:id` | - | `Concert` | X |
+| GET | `/api/concerts/:id/seats` | - | `Seat[]` | X |
+
+```json
+// GET /api/concerts?search=아이유&page=0&size=10
+// Response
+{
+  "content": [ { "id": 1, "title": "아이유 콘서트", ... } ],
+  "totalElements": 1,
+  "totalPages": 1,
+  "page": 0,
+  "size": 10
+}
+
+// GET /api/concerts/1/seats
+[
+  { "id": 1, "section": "A", "row": "1", "number": 1, "grade": "VIP", "price": 150000, "status": "AVAILABLE" },
+  ...
+]
+```
+
+---
+
+## 예매 API
+
+| Method | URL | Request Body | Response | 인증 | Phase |
+|--------|-----|-------------|----------|------|-------|
+| POST | `/api/bookings` | `BookingRequest` | `Booking` | O | 1~ |
+| GET | `/api/bookings/me` | - | `Booking[]` | O | 1~ |
+| DELETE | `/api/bookings/:id` | - | - | O | 1~ |
+
+```json
+// POST /api/bookings
+{
+  "concertId": 1,
+  "seatId": 42
+}
+// Response
+{
+  "id": 100,
+  "concert": { ... },
+  "seat": { ... },
+  "status": "CONFIRMED",
+  "bookedAt": "2026-05-19T10:00:00Z",
+  "totalPrice": 150000
+}
+```
+
+> Phase 4부터 트래픽 초과 시 `429` 반환 → 대기열 진입 필요
+
+---
+
+## 대기열 API (Phase 4)
+
+| Method | URL | Request Body | Response | 인증 | 비고 |
+|--------|-----|-------------|----------|------|------|
+| POST | `/api/queue/enter` | `{ "concertId": number }` | `QueueEnterResponse` | O | |
+| GET | `/api/queue/status/:uuid` | - | `QueueStatus` (SSE) | O | EventSource |
+| GET | `/api/queue/token/:uuid` | - | `QueueToken` | O | READY 상태일 때 |
+| POST | `/api/queue/exit` | `{ "uuid": string }` | - | O | 세션 반납 |
+
+```json
+// POST /api/queue/enter → Response
+{
+  "uuid": "550e8400-e29b-41d4-a716-446655440000",
+  "position": 342,
+  "totalWaiting": 1200,
+  "estimatedWaitSeconds": 68
+}
+
+// SSE: GET /api/queue/status/:uuid
+// Content-Type: text/event-stream
+// data: { "uuid": "...", "position": 150, "totalWaiting": 1000, "estimatedWaitSeconds": 30, "status": "WAITING" }
+// data: { "uuid": "...", "position": 1, "status": "READY" }
+
+// GET /api/queue/token/:uuid → Response
+{
+  "token": "abc123xyz",
+  "concertId": 1,
+  "expiresAt": "2026-05-19T10:05:00Z"
+}
+```
+
+---
+
+## 문의 API
+
+| Method | URL | Request Body | Response | 인증 |
+|--------|-----|-------------|----------|------|
+| POST | `/api/inquiries` | `CreateInquiryRequest` | `Inquiry` | O |
+| GET | `/api/inquiries/me` | - | `Inquiry[]` | O |
+
+```json
+// POST /api/inquiries
+{
+  "title": "예매 관련 문의",
+  "content": "문의 내용..."
+}
+```
+
+---
+
+## 관리자 API
+
+| Method | URL | Request Body | Response | 인증 |
+|--------|-----|-------------|----------|------|
+| GET | `/api/admin/queue/stats` | - | `QueueStats` | O (ADMIN) |
+| PUT | `/api/admin/queue/config` | `QueueConfigUpdateRequest` | `QueueStats` | O (ADMIN) |
+| DELETE | `/api/admin/queue/flush` | - | - | O (ADMIN) |
+
+```json
+// GET /api/admin/queue/stats → Response
+{
+  "serviceId": "concert-1",
+  "waitingCount": 342,
+  "activeSessionCount": 50,
+  "admitRatePerSecond": 5,
+  "maxConcurrent": 50,
+  "tokenTtlSeconds": 300
+}
+
+// PUT /api/admin/queue/config
+{
+  "maxConcurrent": 100,
+  "admitRatePerSecond": 10,
+  "tokenTtlSeconds": 180
+}
+```
+
+---
+
+## 예매 전체 플로우 (새 창 방식)
+
+```
+[원래 창] 콘서트 상세 페이지 — 예매 버튼 클릭
+    │
+    └─ window.open('/booking-room/:concertId')  ← 새 브라우저 창 오픈
+                          │
+              [새 창] GET /api/concerts/:id/availability
+                          │
+              ┌───────────┴────────────┐
+          여유 있음                  초과 (429)
+              │                        │
+              ▼                        ▼
+      step: SEAT_SELECT         POST /api/queue/enter
+      (구역/좌석 선택)                 │ uuid 수신
+              │                        │
+              │              SSE: GET /api/queue/status/:uuid
+              │                        │
+              │               ├─ WAITING: 순번/대기시간 갱신
+              │               └─ READY
+              │                        │
+              │               GET /api/queue/token/:uuid
+              │                        │ token 수신
+              │                        ▼
+              └──────────→  step: SEAT_SELECT
+                            (구역/좌석 선택)
+                                        │
+                                        ▼
+                            POST /api/bookings
+                            (헤더: X-Queue-Token: {token} — Phase 4~)
+                                        │
+                            ┌───────────┴────────┐
+                         성공 (200)           실패
+                            │                   └─ 에러 표시
+                            ▼
+                     step: PAYMENT (더미 결제)
+                            │
+                            ▼
+                     step: COMPLETE
+                            │
+                     postMessage → 원래 창 갱신
+                     window.close()
+```
+
+---
+
+## Redis 구조 (Phase 4 참고)
+
+| Key 패턴 | Type | 용도 |
+|----------|------|------|
+| `waiting_queue:{serviceId}` | Sorted Set | 대기열 (score = 입장 timestamp) |
+| `active_session:{serviceId}` | Set | 현재 활성 세션 UUID |
+| `token:{token}` | String (TTL) | 입장 허가 토큰 |
+| `queue_config:{serviceId}` | Hash | maxConcurrent, admitRate, tokenTtl |

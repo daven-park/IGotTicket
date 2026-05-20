@@ -1,0 +1,34 @@
+# ===== Frontend =====
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# ===== Backend =====
+backend/build/
+backend/.gradle/
+backend/bin/
+backend/*.log
+backend/application-local.yml
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+*.class
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== Claude / OMC local config =====
+.claude/
+.omc/
+frontend/.claude/
+frontend/.omc/
+
+# ===== Secrets =====
+*.env
+.env
+application-secret.yml

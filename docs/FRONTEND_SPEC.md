@@ -1,0 +1,161 @@
+# Frontend Specification — 콘서트 티켓팅 시스템
+
+
+## 기술 스택
+
+| 항목 | 기술 | 버전 |
+|------|------|------|
+| Runtime | Node.js | v24.15.0 |
+| 번들러 | Vite | 6.x |
+| UI 라이브러리 | React | 19.x |
+| 언어 | TypeScript | 5.x |
+| 상태관리 | Zustand | 5.x |
+| HTTP 클라이언트 | Axios | 1.x |
+| 라우팅 | React Router | v7 |
+| 스타일 | Tailwind CSS | 4.x |
+| 실시간 | SSE (EventSource), polling fallback | - |
+
+---
+
+## 페이지 구성
+
+| 경로 | 페이지 | 인증 필요 | 비고 |
+|------|--------|----------|------|
+| `/` | 콘서트 목록 | X | 검색 기능 포함 |
+| `/concerts/:id` | 콘서트 상세 + 좌석 선택 | X | |
+| `/login` | 로그인 | X | |
+| `/signup` | 회원가입 | X | |
+| `/waiting/:concertId` | 대기창 | O | 트래픽 초과 시 자동 진입 |
+| `/bookings` | 예매 내역 | O | |
+| `/mypage` | 마이페이지 | O | |
+| `/inquiry` | 문의 목록/작성 | O | |
+| `/admin` | 관리자 대시보드 | O (ADMIN) | |
+
+---
+
+## 미구현 기능 목록 (더미 처리)
+> ⚠️ 아래 기능은 현재 더미로 처리됨. 추후 개발 필요.
+
+- 실제 결제 PG 연동 (현재: 더미 결제 확인 플로우)
+- 소셜 로그인 (카카오 / 구글)
+- 이메일 인증
+- 비밀번호 찾기 / 재설정
+- 콘서트 카테고리 / 필터
+- 문의 답변 기능 (현재: 작성만 가능, 상태 표시만)
+- Push 알림 (대기 완료 시)
+
+---
+
+## 서비스 문서 업데이트 규칙
+
+> 프론트엔드 기능을 구현할 때마다 해당 서비스 md 파일의 **구현 내역** 테이블을 반드시 업데이트한다.
+
+```
+기능 구현 완료
+    │
+    └─ docs/services/{서비스명}.md 열기
+         └─ 구현 내역 테이블에 행 추가
+              - 기능: 구현한 기능 이름
+              - 구현 방식: 어떤 방식으로 구현했는지 (hook, context, SSE 등)
+              - 파일 위치: 실제 소스 파일 경로
+              - 비고: 더미 처리 여부, Phase 조건 등
+```
+
+**예시:**
+| 기능 | 구현 방식 | 파일 위치 | 비고 |
+|------|----------|----------|------|
+| 로그인 | JWT 발급 후 Zustand 저장, axios interceptor 연동 | `src/api/auth.ts`, `src/store/authStore.ts` | |
+| 토큰 자동 갱신 | axios response interceptor에서 401 감지 후 refresh | `src/api/axios.ts` | |
+
+---
+
+## TypeScript 타입 정의
+
+> 서비스별로 분리된 파일을 참조할 것. 각 파일에는 타입 정의와 구현 내역이 함께 관리된다.
+
+| 서비스 | 파일 | 주요 타입 |
+|--------|------|----------|
+| 인증 | `docs/services/auth.md` | `LoginRequest`, `LoginResponse`, `SignupRequest` |
+| 사용자 | `docs/services/user.md` | `User`, `UpdateUserRequest` |
+| 콘서트 | `docs/services/concert.md` | `Concert`, `Seat`, `SeatGrade`, `SeatStatus` |
+| 예매 | `docs/services/booking.md` | `Booking`, `BookingRequest` |
+| 대기열 | `docs/services/queue.md` | `QueueEnterRequest/Response`, `QueueStatus`, `QueueToken` |
+| 문의 | `docs/services/inquiry.md` | `Inquiry`, `CreateInquiryRequest` |
+| 관리자 | `docs/services/admin.md` | `QueueStats`, `QueueConfigUpdateRequest` |
+| 공통 | `docs/services/common.md` | `ApiResponse<T>`, `PageResponse<T>` |
+
+---
+
+## 예매 플로우 (새 창 방식)
+
+### 진입 방식
+콘서트 상세 페이지(`/concerts/:id`)의 예매 버튼 클릭 시 새 브라우저 창을 열고,
+그 안에서 대기 → 좌석 선택 → 결제까지 전체 예매 플로우를 처리한다.
+
+```typescript
+// 콘서트 상세 페이지 — 예매 버튼 핸들러
+const handleBookingOpen = () => {
+  // 반드시 클릭 이벤트 핸들러 내 동기 호출 (팝업 차단 방지)
+  window.open(
+    `/booking-room/${concertId}`,
+    'booking_room',
+    'width=560,height=820,resizable=no'
+  );
+};
+```
+
+### 새 창 라우트: `/booking-room/:concertId`
+새 창은 이 단일 라우트에서 내부 step으로 화면을 전환한다.
+
+```
+[새 창 진입] /booking-room/:concertId
+    │
+    ▼
+GET /api/concerts/:id/availability  (트래픽 여유 확인)
+    │
+    ├─ 여유 있음 ──→ step: SEAT_SELECT  (구역/좌석 선택 화면)
+    │
+    └─ 초과 (429) ──→ step: WAITING    (대기 화면)
+                          │
+                     READY 수신 시
+                          │
+                          ▼
+                     step: SEAT_SELECT  (구역/좌석 선택 화면)
+                          │
+                          ▼
+                     step: PAYMENT      (더미 결제 화면)
+                          │
+                          ▼
+                     step: COMPLETE     (예매 완료 화면)
+                          │
+                     postMessage → 원래 창 갱신
+                     window.close()
+```
+
+### Step 정의
+| Step | 화면 | 설명 |
+|------|------|------|
+| `WAITING` | 대기창 | 순번/예상시간 표시, SSE 연결 |
+| `SEAT_SELECT` | 구역 선택 → 좌석 선택 | SVG 시각적 좌석 맵 |
+| `PAYMENT` | 결제 | 더미 결제 플로우 |
+| `COMPLETE` | 완료 | 예매 번호 표시 후 창 닫기 |
+
+### 원래 창 ↔ 새 창 통신
+```typescript
+// 새 창 — 예매 완료 시
+window.opener?.postMessage({ type: 'BOOKING_COMPLETE', bookingId: 123 }, window.location.origin);
+window.close();
+
+// 원래 창 (콘서트 상세) — 수신 후 UI 갱신
+window.addEventListener('message', (e) => {
+  if (e.data.type === 'BOOKING_COMPLETE') {
+    // 잔여석 수 갱신, 완료 토스트 표시 등
+  }
+});
+```
+
+---
+
+## API 참조
+
+> API 명세 (URL, Request/Response, 플로우)는 `docs/API_SPEC.md`를 참조할 것.

@@ -1,0 +1,238 @@
+# DevOps Specification — 콘서트 티켓팅 시스템
+
+> 배포 환경: GCP
+> IaC: Terraform
+> 배포 방식: GitOps (ArgoCD)
+
+---
+
+## 전체 아키텍처
+
+```
+[GitHub]
+    │
+    ├─ Push / PR
+    │       │
+    │  [GitHub Actions] ← CI 파이프라인
+    │       │
+    │       ├─ 테스트 실행
+    │       ├─ Docker 이미지 빌드
+    │       └─ Artifact Registry 푸시
+    │
+    └─ K8s 매니페스트 변경 (image tag 업데이트)
+            │
+       [ArgoCD] ← GitOps CD
+            │
+            └─ GKE 클러스터 자동 동기화
+```
+
+---
+
+## GCP 인프라 구성
+
+| 서비스 | 용도 |
+|--------|------|
+| GKE (Google Kubernetes Engine) | 애플리케이션 컨테이너 운영 |
+| Cloud SQL (PostgreSQL) | 관계형 DB |
+| Memorystore (Redis) | 대기열 / 캐시 |
+| Artifact Registry | Docker 이미지 저장소 |
+| Cloud Load Balancing | 외부 트래픽 분산 |
+| VPC | 네트워크 격리 |
+| GCS (Cloud Storage) | Terraform 상태 파일 저장 |
+| Secret Manager | 환경변수 / 시크릿 관리 |
+
+---
+
+## Terraform 구조
+
+```
+infra/
+├── main.tf
+├── variables.tf
+├── outputs.tf
+├── backend.tf           ← GCS 원격 상태 저장
+└── modules/
+    ├── gke/             ← GKE 클러스터
+    ├── cloudsql/        ← PostgreSQL
+    ├── memorystore/     ← Redis
+    ├── vpc/             ← 네트워크
+    └── artifact-registry/
+```
+
+### 상태 파일 관리 (GCS)
+```hcl
+# backend.tf
+terraform {
+  backend "gcs" {
+    bucket = "ticketing-terraform-state"
+    prefix = "terraform/state"
+  }
+}
+```
+
+### 환경 분리
+```
+infra/
+├── envs/
+│   ├── dev/
+│   │   ├── main.tf
+│   │   └── terraform.tfvars
+│   └── prod/
+│       ├── main.tf
+│       └── terraform.tfvars
+└── modules/
+```
+
+---
+
+## GitOps — ArgoCD
+
+### 리포지토리 구조
+```
+virtual_room/               ← 애플리케이션 코드
+k8s/                        ← K8s 매니페스트 (별도 repo 또는 서브 디렉토리)
+├── base/
+│   ├── backend/
+│   │   ├── deployment.yaml
+│   │   ├── service.yaml
+│   │   └── configmap.yaml
+│   ├── frontend/
+│   └── redis/
+└── overlays/
+    ├── dev/
+    │   └── kustomization.yaml
+    └── prod/
+        └── kustomization.yaml
+```
+
+### ArgoCD 앱 등록
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ticketing-backend
+spec:
+  source:
+    repoURL: https://github.com/{org}/k8s-manifests
+    targetRevision: main
+    path: overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ticketing
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+```
+
+---
+
+## CI 파이프라인 (GitHub Actions)
+
+### 트리거
+- `main` 브랜치 push → 운영 배포
+- `develop` 브랜치 push → 개발 배포
+- PR → 테스트만 실행
+
+### 파이프라인 단계
+```
+PR 생성
+  └─ test.yml
+       ├─ 단위 테스트
+       └─ 빌드 검증
+
+main push
+  └─ deploy.yml
+       ├─ Docker 이미지 빌드
+       ├─ Artifact Registry 푸시 (태그: git SHA)
+       └─ k8s 매니페스트 image tag 업데이트 → ArgoCD 자동 동기화
+```
+
+### 파일 위치
+```
+.github/
+└── workflows/
+    ├── test.yml        ← PR 시 테스트
+    └── deploy.yml      ← main push 시 빌드 + 배포
+```
+
+---
+
+## K8s 리소스 구성
+
+### Backend
+```yaml
+# deployment.yaml (요약)
+resources:
+  requests:
+    cpu: "250m"
+    memory: "512Mi"
+  limits:
+    cpu: "500m"
+    memory: "1Gi"
+
+env:
+  - name: DB_URL
+    valueFrom:
+      secretKeyRef:
+        name: db-secret
+        key: url
+  - name: REDIS_HOST
+    valueFrom:
+      configMapKeyRef:
+        name: app-config
+        key: redis-host
+  - name: API_BASE_URL
+    valueFrom:
+      configMapKeyRef:
+        name: app-config
+        key: api-base-url   # 로컬: localhost:8080 / 운영: 도메인
+```
+
+### HPA (부하 테스트 대응)
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+spec:
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          averageUtilization: 70
+```
+
+---
+
+## 시크릿 관리
+
+| 시크릿 | 저장 위치 | 설명 |
+|--------|----------|------|
+| DB 접속 정보 | GCP Secret Manager | PostgreSQL URL, 계정 |
+| Redis 접속 정보 | GCP Secret Manager | Host, Port, Password |
+| JWT Secret | GCP Secret Manager | 토큰 서명 키 |
+| GCP SA Key | GitHub Secrets | CI에서 GCR 푸시용 |
+
+---
+
+## 도메인 / 환경변수
+
+| 환경 | API Base URL | 설정 위치 |
+|------|-------------|----------|
+| 로컬 | `http://localhost:8080` | `.env.local` |
+| 개발 | `https://dev.{domain}` | K8s ConfigMap (dev overlay) |
+| 운영 | `https://api.{domain}` | K8s ConfigMap (prod overlay) |
+
+> 도메인 확정 시 이 표와 `docs/API_SPEC.md` Base URL 동시 업데이트
+
+---
+
+## 구현 내역
+
+> 인프라 구성 완료 시 아래 테이블에 추가
+
+| 항목 | 구현 내용 | 날짜 | 비고 |
+|------|----------|------|------|
+| - | - | - | - |

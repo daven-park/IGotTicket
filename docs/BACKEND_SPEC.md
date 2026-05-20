@@ -1,0 +1,111 @@
+# Backend Specification — 콘서트 티켓팅 시스템
+
+> 백엔드 개발 시 이 문서를 우선 참조할 것.
+> 코드는 사용자가 직접 작성하고, Claude는 리뷰 + 문서 업데이트를 보조한다.
+
+---
+
+## 기술 스택
+
+| 항목 | 기술 |
+|------|------|
+| Language | Java 21 (LTS) |
+| Framework | Spring Boot 4.0.6 |
+| Database | PostgreSQL 16 |
+| Cache / Queue | Redis 7.x |
+| ORM | Spring Data JPA (Hibernate) |
+| 인증 | Spring Security + JWT |
+| 빌드 도구 | Gradle |
+| 부하 테스트 | k6 또는 Locust |
+| 모니터링 | Prometheus + Grafana (Phase 5) |
+
+---
+
+## 패키지 구조
+
+```
+src/main/java/com/ticketing/
+├── domain/
+│   ├── auth/
+│   │   ├── controller/
+│   │   ├── service/
+│   │   ├── dto/
+│   │   └── entity/
+│   ├── user/
+│   ├── concert/
+│   ├── booking/
+│   ├── queue/          ← Phase 4 핵심
+│   ├── inquiry/
+│   └── admin/
+├── global/
+│   ├── config/         ← SecurityConfig, RedisConfig, JpaConfig
+│   ├── exception/      ← GlobalExceptionHandler
+│   ├── filter/         ← JwtAuthenticationFilter, QueueFilter
+│   └── util/
+└── TicketingApplication.java
+```
+
+---
+
+## Phase별 구현 목표
+
+### Phase 1 — 단순 구현 (보호 없음)
+- 목표: 아무 보호 없는 티켓 예매 API 구현
+- 구현 범위:
+  - 회원가입 / 로그인 (JWT)
+  - 콘서트 CRUD (더미 데이터)
+  - 좌석 조회
+  - 예매 API (동시성 보호 없음)
+- 의도적 문제: 재고 음수, 중복 예매, DB 커넥션 풀 고갈
+- 부하: k6 500 동시 요청
+
+### Phase 2 — DB 동시성 해결
+- 목표: 비관적 락 or 낙관적 락 적용
+- `@Lock(LockModeType.PESSIMISTIC_WRITE)` or `@Version`
+- 의도적 문제: 락 대기 타임아웃, 응답속도 급락
+
+### Phase 3 — Redis 캐싱 + 재고 관리
+- 목표: `DECR` 명령어로 재고 선점, DB 부하 분산
+- 의도적 문제: 대규모 동시 접속 시 서버 다운
+
+### Phase 4 — 가상 대기실 (핵심)
+- 목표: Redis Queue + Token + Scheduler 구조
+- QueueFilter: 요청 진입 시 활성 세션 수 확인 → 초과 시 429 반환
+- Scheduler: 주기적으로 대기열에서 꺼내 토큰 발급
+- SSE: 클라이언트에 실시간 순번 push
+
+### Phase 5 — 확장성 + 모니터링
+- Redis Pub/Sub or Lua Script 분산 환경 대응
+- Prometheus + Grafana 지표 비교
+
+---
+
+## Redis 구조 (Phase 4)
+
+| Key 패턴 | Type | 용도 |
+|----------|------|------|
+| `waiting_queue:{serviceId}` | Sorted Set | 대기열 (score = 입장 timestamp) |
+| `active_session:{serviceId}` | Set | 현재 활성 세션 UUID |
+| `token:{token}` | String (TTL) | 입장 허가 토큰 |
+| `queue_config:{serviceId}` | Hash | maxConcurrent, admitRate, tokenTtl |
+
+---
+
+## 동시성 처리 방식 (Phase별)
+
+| Phase | 방식 | 특징 |
+|-------|------|------|
+| 1 | 없음 | 재고 음수 발생 |
+| 2 | 비관적/낙관적 락 | 정합성 확보, 성능 저하 |
+| 3 | Redis DECR | DB 부하 분산, 서버 과부하 |
+| 4 | 가상 대기열 | 트래픽 자체를 제어 |
+
+---
+
+## 구현 내역
+
+> 기능 구현 및 리뷰 완료 시 아래 테이블에 추가
+
+| Phase | 기능 | 구현 방식 | 파일 위치 | 비고 |
+|-------|------|----------|----------|------|
+| - | - | - | - | - |

@@ -1,0 +1,55 @@
+# 구현 진행 현황
+
+> 기능 구현 완료 시 이 파일을 업데이트한다.
+> 마지막 업데이트: 2026-05-19
+
+---
+
+## 프론트엔드
+
+| 항목 | 상태 | 비고 |
+|------|------|------|
+| 프로젝트 스캐폴딩 (Vite 6 + React 19 + TS) | ✅ 완료 | `frontend/` |
+| 타입 정의 (`src/types/`) | ✅ 완료 | common, auth, user, concert, booking, queue, inquiry, admin |
+| Axios 인스턴스 + JWT interceptor | ✅ 완료 | `src/api/axios.ts` |
+| Zustand 인증 스토어 | ✅ 완료 | `src/store/authStore.ts` |
+| API 함수 (`src/api/`) | ✅ 완료 | auth, concert, booking, queue, inquiry, admin, user |
+| `useQueueSSE` 훅 (SSE + polling fallback) | ✅ 완료 | `src/hooks/useQueueSSE.ts` |
+| 라우터 설정 (`main.tsx`) | ✅ 완료 | 공개/인증/관리자 라우트 분리 |
+| Layout (헤더 + 반응형 네비) | ✅ 완료 | `src/components/Layout.tsx` |
+| ProtectedRoute / AdminRoute | ✅ 완료 | `src/components/` |
+| ConcertList 페이지 | ✅ 완료 | 더미 10개, 검색 기능 |
+| ConcertDetail 페이지 | ✅ 완료 | 예매 버튼 → `window.open` 새 창 |
+| BookingRoom 페이지 (새 창) | ✅ 완료 | CHECKING→WAITING→SEAT_SELECT→PAYMENT→COMPLETE |
+| Login / Signup 페이지 | ✅ 완료 | JWT, 유효성 검사 |
+| BookingList 페이지 | ✅ 완료 | 더미 3개, 취소 기능 |
+| MyPage | ✅ 완료 | 이름/비밀번호 수정 |
+| Inquiry 페이지 | ✅ 완료 | 더미 2개, 작성 form |
+| Admin 대시보드 | ✅ 완료 | 통계, 설정 슬라이더, 대기열 초기화 |
+| 빌드 검증 (`npm run build`) | ✅ 성공 | 에러 0 |
+| 런타임 동작 확인 | ✅ 완료 | 콘서트목록/로그인/상세/대기창 스크린샷 확인 |
+
+---
+
+## 백엔드
+
+| 항목 | 상태 | 비고 |
+|------|------|------|
+| 프로젝트 초기 설정 (Spring Boot 3.4.x) | ⬜ 미착수 | |
+| PostgreSQL 연동 | ⬜ 미착수 | |
+| 인증 API (JWT) | ⬜ 미착수 | |
+| 콘서트 API | ⬜ 미착수 | |
+| 예매 API (Phase 1 — 보호 없음) | ⬜ 미착수 | 부하 테스트 대상 |
+| Redis 연동 | ⬜ 미착수 | |
+| 대기열 API (Phase 4) | ⬜ 미착수 | |
+
+---
+
+## 부하 테스트
+
+| Phase | 시나리오 | 결과 | 발견 문제 |
+|-------|---------|------|----------|
+| Phase 1 | 500 동시 예매 요청 | ⬜ 미실시 | - |
+| Phase 2 | 락 적용 후 재테스트 | ⬜ 미실시 | - |
+| Phase 3 | Redis 캐싱 후 재테스트 | ⬜ 미실시 | - |
+| Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | - |

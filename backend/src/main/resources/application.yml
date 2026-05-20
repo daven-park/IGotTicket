@@ -1,0 +1,64 @@
+spring:
+  application:
+    name: ticketing
+
+  # DataSource — PostgreSQL
+  datasource:
+    url: jdbc:postgresql://localhost:5432/ticketing
+    username: ${DB_USERNAME:ticketing}
+    password: ${DB_PASSWORD:ticketing}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  # JPA
+  jpa:
+    hibernate:
+      ddl-auto: validate          # Phase 1: create, 이후: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+    open-in-view: false
+
+  # Redis
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 3000ms
+
+  # Security
+  security:
+    user:
+      name: admin                 # actuator 기본 사용자 (개발용)
+
+server:
+  port: 8080
+
+# JWT
+jwt:
+  secret: ${JWT_SECRET:ticketing-secret-key-must-be-at-least-256-bits-long}
+  access-token-expiry: 1800000   # 30분 (ms)
+  refresh-token-expiry: 604800000 # 7일 (ms)
+
+# Actuator
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics
+  endpoint:
+    health:
+      show-details: always
+
+# Logging
+logging:
+  level:
+    com.ticketing: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.springframework.security: INFO
