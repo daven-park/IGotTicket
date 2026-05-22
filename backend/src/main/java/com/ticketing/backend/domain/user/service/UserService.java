@@ -4,6 +4,7 @@ import com.ticketing.backend.domain.user.dto.UpdateMyProfileRequest;
 import com.ticketing.backend.domain.user.dto.UserResponse;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.repository.UserRepository;
+import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -37,13 +38,16 @@ public class UserService {
     }
 
     private User findAuthenticatedUser(Authentication authentication) {
+        if (authentication == null) {
+            throw new UnauthorizedException("인증 정보가 없습니다.");
+        }
+
         Object principal = authentication.getPrincipal();
         if (!(principal instanceof AuthenticatedUser authenticatedUser)) {
-            throw new EntityNotFoundException("인증된 사용자 정보를 찾을 수 없습니다.");
+            throw new UnauthorizedException("유효하지 않은 인증 정보입니다.");
         }
 
         return userRepository.findById(authenticatedUser.getId())
                 .orElseThrow(() -> new EntityNotFoundException("사용자를 찾을 수 없습니다. id=" + authenticatedUser.getId()));
     }
 }
-

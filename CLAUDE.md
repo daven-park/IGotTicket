@@ -70,7 +70,9 @@ NetFUNNEL 방식의 가상 대기실 트래픽 관리 시스템.
 | 프론트 명세 | `docs/FRONTEND_SPEC.md` | 프론트 | 페이지 구성, 예매 플로우, 미구현 기능 목록 |
 | 서비스 타입 | `docs/services/*.md` | 프론트 | TypeScript 타입 + 서비스별 구현 내역 |
 | 진행 현황 | `docs/PROGRESS.md` | 공통 | 프론트/백엔드/부하테스트 구현 체크리스트 |
+| 리뷰 수정사항 | `docs/REVIEW_ACTIONS.md` | 공통 | 코드 리뷰 후 미수정 항목 목록, 에이전트 작업 전 필독 |
 | 로드맵 | `docs/ROADMAP.md` | 공통 | Phase별 목표, 부하 테스트 결과, 현재 진행 단계 |
 | 미구현 기능 | `docs/PENDING_FEATURES.md` | 공통 | 더미 처리된 기능 목록, 우선순위 |
+| 코딩 컨벤션 | `docs/CODING_CONVENTIONS.md` | 백엔드 | Entity/Repository/Service/Controller/테스트 규칙 |
 | Git 규칙 | `docs/GIT_RULES.md` | 공통 | 브랜치 전략, 커밋 규칙, 작업 흐름 |
 | DevOps | `docs/DEVOPS_SPEC.md` | 공통 | GCP 인프라, Terraform, GitOps(ArgoCD), CI/CD |

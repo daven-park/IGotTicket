@@ -56,7 +56,7 @@ public class AuthService {
         }
 
         String accessToken = jwtUtil.createAccessToken(user.getId(), user.getEmail(), user.getRole().name());
-        String refreshToken = jwtUtil.createRefreshToken(user.getId(), user.getEmail(), user.getRole().name());
+        String refreshToken = jwtUtil.createRefreshToken(user.getId());
 
         return new LoginResponse(accessToken, refreshToken, AuthUserResponse.from(user));
     }
@@ -83,4 +83,3 @@ public class AuthService {
         return email.trim().toLowerCase();
     }
 }
-

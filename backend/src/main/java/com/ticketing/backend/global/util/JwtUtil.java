@@ -48,8 +48,8 @@ public class JwtUtil {
         return createToken(userId, email, role, ACCESS_TYPE, accessTokenExpiry);
     }
 
-    public String createRefreshToken(Long userId, String email, String role) {
-        return createToken(userId, email, role, REFRESH_TYPE, refreshTokenExpiry);
+    public String createRefreshToken(Long userId) {
+        return createRefreshTokenOnly(userId);
     }
 
     public boolean isValidToken(String token) {
@@ -116,6 +116,21 @@ public class JwtUtil {
 
     public String getRole(Claims claims) {
         return claims.get(ROLE_CLAIM, String.class);
+    }
+
+    private String createRefreshTokenOnly(Long userId) {
+        Objects.requireNonNull(userId, "userId is required");
+
+        Date now = new Date();
+        Date expiration = new Date(now.getTime() + refreshTokenExpiry);
+
+        return Jwts.builder()
+                .subject(String.valueOf(userId))
+                .claim(TOKEN_TYPE, REFRESH_TYPE)
+                .issuedAt(now)
+                .expiration(expiration)
+                .signWith(signingKey)
+                .compact();
     }
 
     private String createToken(Long userId, String email, String role, String type, long expiry) {
