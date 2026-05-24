@@ -36,10 +36,10 @@
 
 | 항목 | 상태 | 비고 |
 |------|------|------|
-| 프로젝트 초기 설정 (Spring Boot 3.4.x) | ⬜ 미착수 | |
+| 프로젝트 초기 설정 (Spring Boot 4.0.6) | ✅ 완료 | `backend/` Gradle + Security/JPA/Redis 기본 설정 |
 | PostgreSQL 연동 | ⬜ 미착수 | |
-| 인증 API (JWT) | ⬜ 미착수 | |
-| 콘서트 API | ✅ 완료 | GET /api/concerts, GET /api/concerts/:id, GET /api/concerts/:id/seats |
+| 인증 API (JWT) | ✅ 완료 | `signup/login/refresh/logout`, JwtFilter, `/api/users/me` |
+| 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), `data.sql` 시드 데이터 |
 | 예매 API (Phase 1 — 보호 없음) | ⬜ 미착수 | 부하 테스트 대상 |
 | Redis 연동 | ⬜ 미착수 | |
 | 대기열 API (Phase 4) | ⬜ 미착수 | |
