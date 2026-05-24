@@ -5,7 +5,6 @@ import com.ticketing.backend.domain.concert.dto.ConcertResponse;
 import com.ticketing.backend.domain.concert.dto.ConcertUpdateRequest;
 import com.ticketing.backend.domain.concert.dto.SeatResponse;
 import com.ticketing.backend.domain.concert.entity.Concert;
-import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.repository.SeatRepository;
 import com.ticketing.backend.global.response.PageResponse;
@@ -34,9 +33,10 @@ public class ConcertService {
 
         Page<Concert> concertPage;
         if (StringUtils.hasText(search)) {
+            String trimmedSearch = search.trim();
             concertPage = concertRepository.findByTitleContainingIgnoreCaseOrArtistContainingIgnoreCase(
-                    search.trim(),
-                    search.trim(),
+                    trimmedSearch,
+                    trimmedSearch,
                     pageable
             );
         } else {
@@ -73,7 +73,7 @@ public class ConcertService {
                 .availableSeats(request.availableSeats())
                 .price(request.price())
                 .imageUrl(request.imageUrl())
-                .status(request.status() == null ? ConcertStatus.AVAILABLE : request.status())
+                .status(request.status())
                 .build();
 
         return ConcertResponse.from(concertRepository.save(concert));
@@ -84,17 +84,7 @@ public class ConcertService {
         validateSeatCounts(request.totalSeats(), request.availableSeats());
 
         Concert concert = findConcert(concertId);
-        concert.update(
-                request.title().trim(),
-                request.artist().trim(),
-                request.venue().trim(),
-                request.concertDate(),
-                request.totalSeats(),
-                request.availableSeats(),
-                request.price(),
-                request.imageUrl(),
-                request.status()
-        );
+        concert.update(request);
 
         return ConcertResponse.from(concert);
     }
@@ -102,7 +92,6 @@ public class ConcertService {
     @Transactional
     public void deleteConcert(Long concertId) {
         Concert concert = findConcert(concertId);
-        seatRepository.deleteByConcertId(concertId);
         concertRepository.delete(concert);
     }
 

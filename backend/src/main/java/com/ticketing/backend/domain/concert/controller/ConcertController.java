@@ -64,9 +64,8 @@ public class ConcertController {
     }
 
     @DeleteMapping("/{concertId}")
-    public ResponseEntity<ApiResponse<Void>> deleteConcert(@PathVariable Long concertId) {
+    public ResponseEntity<Void> deleteConcert(@PathVariable Long concertId) {
         concertService.deleteConcert(concertId);
-        return ResponseEntity.ok(ApiResponse.successMessage("콘서트가 삭제되었습니다."));
+        return ResponseEntity.noContent().build();
     }
 }
-

@@ -1,16 +1,21 @@
 package com.ticketing.backend.domain.concert.entity;
 
+import com.ticketing.backend.domain.concert.dto.ConcertUpdateRequest;
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import org.hibernate.annotations.CreationTimestamp;
-import org.hibernate.annotations.UpdateTimestamp;
+import org.springframework.data.annotation.CreatedDate;
+import org.springframework.data.annotation.LastModifiedDate;
+import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "concerts")
+@EntityListeners(AuditingEntityListener.class)
 @NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
 @Getter
 public class Concert {
@@ -47,11 +52,14 @@ public class Concert {
     @Column(nullable = false, length = 20)
     private ConcertStatus status;
 
-    @CreationTimestamp
+    @OneToMany(mappedBy = "concert", cascade = CascadeType.ALL, orphanRemoval = true)
+    private final List<Seat> seats = new ArrayList<>();
+
+    @CreatedDate
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @UpdateTimestamp
+    @LastModifiedDate
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
@@ -86,16 +94,15 @@ public class Concert {
         }
     }
 
-    public void update(String title, String artist, String venue, LocalDateTime concertDate,
-                       int totalSeats, int availableSeats, int price, String imageUrl, ConcertStatus status) {
-        this.title = title;
-        this.artist = artist;
-        this.venue = venue;
-        this.concertDate = concertDate;
-        this.totalSeats = totalSeats;
-        this.availableSeats = availableSeats;
-        this.price = price;
-        this.imageUrl = imageUrl;
-        this.status = status != null ? status : ConcertStatus.AVAILABLE;
+    public void update(ConcertUpdateRequest request) {
+        this.title = request.title().trim();
+        this.artist = request.artist().trim();
+        this.venue = request.venue().trim();
+        this.concertDate = request.concertDate();
+        this.totalSeats = request.totalSeats();
+        this.availableSeats = request.availableSeats();
+        this.price = request.price();
+        this.imageUrl = request.imageUrl();
+        this.status = request.status() != null ? request.status() : ConcertStatus.AVAILABLE;
     }
 }
