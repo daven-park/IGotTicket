@@ -5,6 +5,7 @@
 ## 브랜치 전략
 
 - 기능 단위로 브랜치 생성
+- 백엔드 기능 개발은 기본적으로 **worktree 생성 후 작업**을 사용한다.
 - 네이밍: `{type}/{기능명}`
 
 | 타입 | 용도 | 예시 |
@@ -52,16 +53,31 @@ docs: update auth service implementation notes
 ## 작업 흐름
 
 ```
-1. 브랜치 생성
-   git checkout -b feat/{기능명}
+1. main 최신화
+   git checkout main
+   git pull origin main
 
-2. 함수/로직 단위로 짧게 커밋
+2. worktree 생성 + 기능 브랜치 생성
+   git worktree add ../virtual_room-{기능명} -b feat/{기능명} main
+
+3. 새 worktree에서 작업
+   cd ../virtual_room-{기능명}
+
+4. 함수/로직 단위로 짧게 커밋
    git commit -m "feat: add ..."
 
-3. 기능 완료 후 main 병합
-   git checkout main
-   git merge feat/{기능명}
+5. 원격 푸시
+   git push -u origin feat/{기능명}
 
-4. 브랜치 삭제
+6. PR 생성 (main 대상)
+   gh pr create --base main --head feat/{기능명}
+
+7. PR merge 후 정리
+   git worktree remove ../virtual_room-{기능명}
    git branch -d feat/{기능명}
 ```
+
+### 백엔드 기본 원칙
+- 백엔드 기능 구현은 기본적으로 `worktree` 기반으로 진행한다.
+- 각 기능은 독립 worktree 디렉토리에서 개발하고 PR 단위로 merge한다.
+- 이슈 자동 종료가 필요하면 커밋 메시지 또는 PR 본문에 `Closes #번호`를 명시한다.

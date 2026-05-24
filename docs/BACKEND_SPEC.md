@@ -109,5 +109,5 @@ src/main/java/com/ticketing/
 | Phase | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |-------|------|----------|----------|------|
 | 1 | JWT 인증 API | Spring Security Stateless + `JwtAuthenticationFilter` + `jjwt` | `backend/src/main/java/com/ticketing/backend/domain/auth/**`, `backend/src/main/java/com/ticketing/backend/global/{config,filter,util,security,response,exception}/**` | `signup/login/refresh/logout`, `/api/users/me` 포함 |
-| 1 | 콘서트 CRUD + 좌석 조회 API | Spring Data JPA + `Pageable` 검색 + Service 트랜잭션 + DTO 검증 | `backend/src/main/java/com/ticketing/backend/domain/concert/**` | `GET /api/concerts`, `GET /api/concerts/{id}`, `GET /api/concerts/{id}/seats`, `POST/PUT/DELETE /api/concerts` |
+| 1 | 콘서트 CRUD + 좌석 조회 API | Spring Data JPA + `Pageable` 검색 + Service 트랜잭션 + DTO 검증(`@FutureOrPresent`) + 엔티티 감사 필드(`@CreatedDate/@LastModifiedDate`) | `backend/src/main/java/com/ticketing/backend/domain/concert/**` | `GET /api/concerts`, `GET /api/concerts/{id}`, `GET /api/concerts/{id}/seats`, `POST/PUT/DELETE /api/concerts`, 삭제 응답 `204`, 좌석 삭제는 `cascade + orphanRemoval` |
 | 1 | 초기 시드 데이터 로딩 | `spring.sql.init.mode=always` + `data.sql` | `backend/src/main/resources/{application.yml,data.sql}` | 테스트 계정(USER/ADMIN), 샘플 콘서트/좌석 자동 삽입 |
