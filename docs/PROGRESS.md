@@ -39,7 +39,7 @@
 | PostgreSQL 연동 | ⬜ 미착수 | |
 | 인증 API (JWT) | ✅ 완료 | `signup/login/refresh/logout`, JwtFilter, `/api/users/me` |
 | 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), `data.sql` 시드 데이터, 리뷰 이슈(#8/#9) 개선 반영 |
-| 예매 API (Phase 1 — 보호 없음) | ⬜ 미착수 | 부하 테스트 대상 |
+| 예매 API (Phase 1 — 보호 없음) | ✅ 완료 | `POST /api/bookings`, `GET /api/bookings/me`, `DELETE /api/bookings/{id}` |
 | Redis 연동 | ⬜ 미착수 | |
 | 대기열 API (Phase 4) | ⬜ 미착수 | |
 
