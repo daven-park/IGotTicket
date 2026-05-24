@@ -16,6 +16,7 @@ import BookingList from './pages/BookingList';
 import MyPage from './pages/MyPage';
 import Inquiry from './pages/Inquiry';
 import Admin from './pages/Admin';
+import ConcertForm from './pages/ConcertForm';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -64,6 +65,26 @@ createRoot(document.getElementById('root')!).render(
                     <ProtectedRoute>
                       <AdminRoute>
                         <Admin />
+                      </AdminRoute>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/concerts/new"
+                  element={
+                    <ProtectedRoute>
+                      <AdminRoute>
+                        <ConcertForm />
+                      </AdminRoute>
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/admin/concerts/:id/edit"
+                  element={
+                    <ProtectedRoute>
+                      <AdminRoute>
+                        <ConcertForm />
                       </AdminRoute>
                     </ProtectedRoute>
                   }

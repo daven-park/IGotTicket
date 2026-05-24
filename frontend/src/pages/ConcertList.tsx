@@ -1,121 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Concert } from '../types/concert';
-import { getConcerts } from '../api/concert';
-
-// Dummy data — TODO: Phase 1 이후 실제 API 연동
-const DUMMY_CONCERTS: Concert[] = [
-  {
-    id: 1,
-    title: '아이유 콘서트 HEREH',
-    artist: '아이유 (IU)',
-    venue: '서울 올림픽주경기장',
-    concertDate: '2026-07-12T19:00:00',
-    totalSeats: 8000,
-    availableSeats: 342,
-    price: 154000,
-    status: 'AVAILABLE',
-  },
-  {
-    id: 2,
-    title: 'BTS PERMISSION TO DANCE',
-    artist: 'BTS',
-    venue: '잠실 실내체육관',
-    concertDate: '2026-08-05T18:00:00',
-    totalSeats: 12000,
-    availableSeats: 0,
-    price: 198000,
-    status: 'SOLD_OUT',
-  },
-  {
-    id: 3,
-    title: 'NewJeans 뉴진스 팬미팅',
-    artist: '뉴진스 (NewJeans)',
-    venue: 'KSPO DOME',
-    concertDate: '2026-07-25T19:30:00',
-    totalSeats: 6000,
-    availableSeats: 1204,
-    price: 132000,
-    status: 'AVAILABLE',
-  },
-  {
-    id: 4,
-    title: 'BLACKPINK WORLD TOUR',
-    artist: 'BLACKPINK',
-    venue: '고척 스카이돔',
-    concertDate: '2026-09-13T19:00:00',
-    totalSeats: 15000,
-    availableSeats: 2880,
-    price: 176000,
-    status: 'AVAILABLE',
-  },
-  {
-    id: 5,
-    title: 'Stray Kids DOMINÓ',
-    artist: 'Stray Kids',
-    venue: '수원월드컵경기장',
-    concertDate: '2026-08-22T18:30:00',
-    totalSeats: 9500,
-    availableSeats: 560,
-    price: 143000,
-    status: 'AVAILABLE',
-  },
-  {
-    id: 6,
-    title: 'aespa MY WORLD TOUR',
-    artist: 'aespa',
-    venue: '인천 문학경기장',
-    concertDate: '2026-10-04T19:00:00',
-    totalSeats: 7000,
-    availableSeats: 3100,
-    price: 121000,
-    status: 'AVAILABLE',
-  },
-  {
-    id: 7,
-    title: '임영웅 IM HERO CONCERT',
-    artist: '임영웅',
-    venue: '부산 사직야구장',
-    concertDate: '2026-07-18T18:00:00',
-    totalSeats: 20000,
-    availableSeats: 0,
-    price: 110000,
-    status: 'SOLD_OUT',
-  },
-  {
-    id: 8,
-    title: 'EXO EXIST',
-    artist: 'EXO',
-    venue: '서울 올림픽공원 88잔디마당',
-    concertDate: '2026-11-01T19:00:00',
-    totalSeats: 5500,
-    availableSeats: 4200,
-    price: 165000,
-    status: 'AVAILABLE',
-  },
-  {
-    id: 9,
-    title: 'SEVENTEEN FOLLOW AGAIN',
-    artist: 'SEVENTEEN',
-    venue: 'KSPO DOME',
-    concertDate: '2026-08-30T18:00:00',
-    totalSeats: 6800,
-    availableSeats: 88,
-    price: 139000,
-    status: 'AVAILABLE',
-  },
-  {
-    id: 10,
-    title: 'TWICE READY TO BE',
-    artist: 'TWICE',
-    venue: '고척 스카이돔',
-    concertDate: '2026-12-06T19:00:00',
-    totalSeats: 10000,
-    availableSeats: 5500,
-    price: 132000,
-    status: 'AVAILABLE',
-  },
-];
+import { getConcerts, deleteConcert } from '../api/concert';
+import { useAuthStore } from '../store/authStore';
 
 const GRADIENT_PALETTES = [
   'from-rose-900 via-pink-900 to-purple-900',
@@ -176,10 +63,13 @@ function StatusBadge({ status, availableSeats }: { status: Concert['status']; av
 
 export default function ConcertList() {
   const navigate = useNavigate();
+  const { isAdmin } = useAuthStore();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [concerts, setConcerts] = useState<Concert[]>(DUMMY_CONCERTS);
-  const [loading, setLoading] = useState(false);
+  const [concerts, setConcerts] = useState<Concert[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<number | null>(null);
 
   // Debounce search input 300ms
   useEffect(() => {
@@ -189,20 +79,13 @@ export default function ConcertList() {
 
   const fetchConcerts = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      // TODO: Phase 1 이후 실제 API 연동
       const res = await getConcerts(debouncedSearch || undefined);
       setConcerts(res.content);
     } catch {
-      // API 미구현 시 더미 데이터 필터링
-      const filtered = DUMMY_CONCERTS.filter(
-        (c) =>
-          !debouncedSearch ||
-          c.title.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-          c.artist.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-          c.venue.toLowerCase().includes(debouncedSearch.toLowerCase())
-      );
-      setConcerts(filtered);
+      setError('콘서트 목록을 불러오는데 실패했습니다.');
+      setConcerts([]);
     } finally {
       setLoading(false);
     }
@@ -212,17 +95,44 @@ export default function ConcertList() {
     fetchConcerts();
   }, [fetchConcerts]);
 
+  const handleDelete = async (e: React.MouseEvent, concert: Concert) => {
+    e.stopPropagation();
+    if (!window.confirm(`"${concert.title}"을(를) 삭제하시겠습니까?`)) return;
+    setDeletingId(concert.id);
+    try {
+      await deleteConcert(concert.id);
+      setConcerts((prev) => prev.filter((c) => c.id !== concert.id));
+    } catch {
+      alert('삭제에 실패했습니다.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 py-12">
       {/* Hero header */}
-      <div className="mb-12">
-        <h1 className="font-display text-5xl sm:text-6xl font-bold text-white mb-4 leading-tight">
-          지금 예매 가능한<br />
-          <span className="text-amber-400">콘서트</span>
-        </h1>
-        <p className="text-zinc-500 text-lg">
-          원하는 공연을 찾아 바로 예매하세요
-        </p>
+      <div className="mb-12 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="font-display text-5xl sm:text-6xl font-bold text-white mb-4 leading-tight">
+            지금 예매 가능한<br />
+            <span className="text-amber-400">콘서트</span>
+          </h1>
+          <p className="text-zinc-500 text-lg">
+            원하는 공연을 찾아 바로 예매하세요
+          </p>
+        </div>
+        {isAdmin && (
+          <button
+            onClick={() => navigate('/admin/concerts/new')}
+            className="flex-shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 text-black text-sm font-bold hover:bg-amber-400 transition-all"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+            </svg>
+            콘서트 등록
+          </button>
+        )}
       </div>
 
       {/* Search bar */}
@@ -264,7 +174,18 @@ export default function ConcertList() {
       </div>
 
       {/* Grid */}
-      {loading ? (
+      {error ? (
+        <div className="flex flex-col items-center justify-center py-32 text-center">
+          <div className="text-5xl mb-4">⚠️</div>
+          <p className="text-lg text-zinc-400 font-medium mb-2">{error}</p>
+          <button
+            onClick={fetchConcerts}
+            className="mt-4 px-4 py-2 text-sm text-amber-400 border border-amber-400/30 rounded-xl hover:bg-amber-400/10 transition-colors"
+          >
+            다시 시도
+          </button>
+        </div>
+      ) : loading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
           {Array.from({ length: 8 }).map((_, i) => (
             <div key={i} className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden animate-pulse">
@@ -285,66 +206,93 @@ export default function ConcertList() {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-          {concerts.map((concert, idx) => (
-            <button
-              key={concert.id}
-              onClick={() => navigate(`/concerts/${concert.id}`)}
-              disabled={concert.status === 'SOLD_OUT' || concert.status === 'ENDED'}
-              className="group bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden text-left hover:border-zinc-600 hover:shadow-2xl hover:shadow-black/50 transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-amber-500/50"
-            >
-              {/* Image area */}
-              <div className={`relative h-48 bg-gradient-to-br ${GRADIENT_PALETTES[idx % GRADIENT_PALETTES.length]} overflow-hidden`}>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-6xl opacity-20 group-hover:opacity-30 transition-opacity duration-300">🎤</span>
-                </div>
-                <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors duration-300" />
-                {/* Status badge */}
-                <div className="absolute top-3 right-3">
-                  <StatusBadge status={concert.status} availableSeats={concert.availableSeats} />
-                </div>
-                {/* Artist initial */}
-                <div className="absolute bottom-3 left-3">
-                  <span className="font-display text-xs text-white/60 font-bold tracking-widest uppercase">
-                    {concert.artist}
-                  </span>
-                </div>
-              </div>
-
-              {/* Content */}
-              <div className="p-5">
-                <h3 className="font-bold text-white text-sm leading-snug mb-3 group-hover:text-amber-400 transition-colors duration-200 line-clamp-2">
-                  {concert.title}
-                </h3>
-
-                <div className="space-y-1.5 text-xs text-zinc-500">
-                  <div className="flex items-center gap-2">
-                    <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <span>{formatDate(concert.concertDate)}</span>
+          {concerts.map((concert, idx) => {
+            const isDisabled = concert.status === 'SOLD_OUT' || concert.status === 'ENDED';
+            return (
+              <div
+                key={concert.id}
+                className="group relative bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden hover:border-zinc-600 hover:shadow-2xl hover:shadow-black/50 transition-all duration-300"
+              >
+                {/* Clickable overlay (card navigation) */}
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => !isDisabled && navigate(`/concerts/${concert.id}`)}
+                  onKeyDown={(e) => e.key === 'Enter' && !isDisabled && navigate(`/concerts/${concert.id}`)}
+                  className={`block cursor-pointer ${isDisabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+                >
+                  {/* Image area */}
+                  <div className={`relative h-48 bg-gradient-to-br ${GRADIENT_PALETTES[idx % GRADIENT_PALETTES.length]} overflow-hidden`}>
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <span className="text-6xl opacity-20 group-hover:opacity-30 transition-opacity duration-300">🎤</span>
+                    </div>
+                    <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors duration-300" />
+                    {/* Status badge */}
+                    <div className="absolute top-3 right-3">
+                      <StatusBadge status={concert.status} availableSeats={concert.availableSeats} />
+                    </div>
+                    {/* Artist */}
+                    <div className="absolute bottom-3 left-3">
+                      <span className="font-display text-xs text-white/60 font-bold tracking-widest uppercase">
+                        {concert.artist}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                    <span className="truncate">{concert.venue}</span>
+
+                  {/* Content */}
+                  <div className="p-5">
+                    <h3 className="font-bold text-white text-sm leading-snug mb-3 group-hover:text-amber-400 transition-colors duration-200 line-clamp-2">
+                      {concert.title}
+                    </h3>
+                    <div className="space-y-1.5 text-xs text-zinc-500">
+                      <div className="flex items-center gap-2">
+                        <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span>{formatDate(concert.concertDate)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <svg className="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span className="truncate">{concert.venue}</span>
+                      </div>
+                    </div>
+                    <div className="mt-4 flex items-center justify-between">
+                      <span className="text-amber-400 font-bold text-sm">
+                        {formatPrice(concert.price)}
+                      </span>
+                      {concert.status === 'AVAILABLE' && (
+                        <span className="text-xs text-zinc-600">
+                          잔여 {concert.availableSeats.toLocaleString()}석
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center justify-between">
-                  <span className="text-amber-400 font-bold text-sm">
-                    {formatPrice(concert.price)}
-                  </span>
-                  {concert.status === 'AVAILABLE' && (
-                    <span className="text-xs text-zinc-600">
-                      잔여 {concert.availableSeats.toLocaleString()}석
-                    </span>
-                  )}
-                </div>
+                {/* Admin actions */}
+                {isAdmin && (
+                  <div className="flex gap-1.5 px-4 pb-4">
+                    <button
+                      onClick={() => navigate(`/admin/concerts/${concert.id}/edit`)}
+                      className="flex-1 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-xs text-zinc-300 font-semibold hover:border-amber-500 hover:text-amber-400 transition-all"
+                    >
+                      수정
+                    </button>
+                    <button
+                      onClick={(e) => handleDelete(e, concert)}
+                      disabled={deletingId === concert.id}
+                      className="flex-1 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-xs text-zinc-300 font-semibold hover:border-red-500 hover:text-red-400 disabled:opacity-50 transition-all"
+                    >
+                      {deletingId === concert.id ? '삭제 중...' : '삭제'}
+                    </button>
+                  </div>
+                )}
               </div>
-            </button>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
