@@ -12,4 +12,15 @@ export default defineConfig({
       '@': '/src',
     },
   },
+  server: {
+    host: true,
+    port: 5173,
+    proxy: {
+      '/api': {
+        // Docker: BACKEND_URL=http://backend:8080 / 로컬: http://localhost:8080
+        target: process.env.BACKEND_URL || 'http://localhost:8080',
+        changeOrigin: true,
+      },
+    },
+  },
 })

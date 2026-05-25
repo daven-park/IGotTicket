@@ -32,3 +32,7 @@ frontend/.omc/
 *.env
 .env
 application-secret.yml
+
+# ===== AI Agent Auto-generated =====
+.codex/
+AGENTS.md
