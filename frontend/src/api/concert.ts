@@ -23,6 +23,32 @@ export const getSeats = async (concertId: number): Promise<Seat[]> => {
   return res.data.data;
 };
 
+export interface ConcertFormData {
+  title: string;
+  artist: string;
+  venue: string;
+  concertDate: string;
+  totalSeats: number;
+  availableSeats: number;
+  price: number;
+  imageUrl?: string;
+  status: Concert['status'];
+}
+
+export const createConcert = async (data: ConcertFormData): Promise<Concert> => {
+  const res = await apiClient.post<ApiResponse<Concert>>('/api/concerts', data);
+  return res.data.data;
+};
+
+export const updateConcert = async (id: number, data: ConcertFormData): Promise<Concert> => {
+  const res = await apiClient.put<ApiResponse<Concert>>(`/api/concerts/${id}`, data);
+  return res.data.data;
+};
+
+export const deleteConcert = async (id: number): Promise<void> => {
+  await apiClient.delete(`/api/concerts/${id}`);
+};
+
 // Phase 4: Check traffic availability (returns 429 if queue needed)
 export const checkAvailability = async (concertId: number): Promise<{ available: boolean }> => {
   // TODO: Phase 4 이후 실제 API 연동 — GET /api/concerts/:id/availability
