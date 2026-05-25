@@ -1,34 +1,21 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Concert } from '../types/concert';
-import { getConcertById } from '../api/concert';
+import { getConcertById, deleteConcert } from '../api/concert';
 import { useAuthStore } from '../store/authStore';
 
-const DUMMY_CONCERTS: Record<number, Concert> = {
-  1: { id: 1, title: '아이유 콘서트 HEREH', artist: '아이유 (IU)', venue: '서울 올림픽주경기장', concertDate: '2026-07-12T19:00:00', totalSeats: 8000, availableSeats: 342, price: 154000, status: 'AVAILABLE' },
-  2: { id: 2, title: 'BTS PERMISSION TO DANCE', artist: 'BTS', venue: '잠실 실내체육관', concertDate: '2026-08-05T18:00:00', totalSeats: 12000, availableSeats: 0, price: 198000, status: 'SOLD_OUT' },
-  3: { id: 3, title: 'NewJeans 뉴진스 팬미팅', artist: '뉴진스 (NewJeans)', venue: 'KSPO DOME', concertDate: '2026-07-25T19:30:00', totalSeats: 6000, availableSeats: 1204, price: 132000, status: 'AVAILABLE' },
-  4: { id: 4, title: 'BLACKPINK WORLD TOUR', artist: 'BLACKPINK', venue: '고척 스카이돔', concertDate: '2026-09-13T19:00:00', totalSeats: 15000, availableSeats: 2880, price: 176000, status: 'AVAILABLE' },
-  5: { id: 5, title: 'Stray Kids DOMINÓ', artist: 'Stray Kids', venue: '수원월드컵경기장', concertDate: '2026-08-22T18:30:00', totalSeats: 9500, availableSeats: 560, price: 143000, status: 'AVAILABLE' },
-  6: { id: 6, title: 'aespa MY WORLD TOUR', artist: 'aespa', venue: '인천 문학경기장', concertDate: '2026-10-04T19:00:00', totalSeats: 7000, availableSeats: 3100, price: 121000, status: 'AVAILABLE' },
-  7: { id: 7, title: '임영웅 IM HERO CONCERT', artist: '임영웅', venue: '부산 사직야구장', concertDate: '2026-07-18T18:00:00', totalSeats: 20000, availableSeats: 0, price: 110000, status: 'SOLD_OUT' },
-  8: { id: 8, title: 'EXO EXIST', artist: 'EXO', venue: '서울 올림픽공원 88잔디마당', concertDate: '2026-11-01T19:00:00', totalSeats: 5500, availableSeats: 4200, price: 165000, status: 'AVAILABLE' },
-  9: { id: 9, title: 'SEVENTEEN FOLLOW AGAIN', artist: 'SEVENTEEN', venue: 'KSPO DOME', concertDate: '2026-08-30T18:00:00', totalSeats: 6800, availableSeats: 88, price: 139000, status: 'AVAILABLE' },
-  10: { id: 10, title: 'TWICE READY TO BE', artist: 'TWICE', venue: '고척 스카이돔', concertDate: '2026-12-06T19:00:00', totalSeats: 10000, availableSeats: 5500, price: 132000, status: 'AVAILABLE' },
-};
-
-const GRADIENT_PALETTES: Record<number, string> = {
-  1: 'from-rose-900 via-pink-900 to-purple-900',
-  2: 'from-blue-900 via-indigo-900 to-violet-900',
-  3: 'from-emerald-900 via-teal-900 to-cyan-900',
-  4: 'from-amber-900 via-orange-900 to-red-900',
-  5: 'from-violet-900 via-purple-900 to-fuchsia-900',
-  6: 'from-sky-900 via-blue-900 to-indigo-900',
-  7: 'from-orange-900 via-amber-900 to-yellow-900',
-  8: 'from-teal-900 via-emerald-900 to-green-900',
-  9: 'from-pink-900 via-rose-900 to-red-900',
-  10: 'from-indigo-900 via-violet-900 to-purple-900',
-};
+const GRADIENT_PALETTES = [
+  'from-rose-900 via-pink-900 to-purple-900',
+  'from-blue-900 via-indigo-900 to-violet-900',
+  'from-emerald-900 via-teal-900 to-cyan-900',
+  'from-amber-900 via-orange-900 to-red-900',
+  'from-violet-900 via-purple-900 to-fuchsia-900',
+  'from-sky-900 via-blue-900 to-indigo-900',
+  'from-orange-900 via-amber-900 to-yellow-900',
+  'from-teal-900 via-emerald-900 to-green-900',
+  'from-pink-900 via-rose-900 to-red-900',
+  'from-indigo-900 via-violet-900 to-purple-900',
+];
 
 function formatDate(dateStr: string) {
   const d = new Date(dateStr);
@@ -45,26 +32,22 @@ function formatPrice(price: number) {
 export default function ConcertDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { user } = useAuthStore();
+  const { user, isAdmin } = useAuthStore();
   const [concert, setConcert] = useState<Concert | null>(null);
   const [loading, setLoading] = useState(true);
   const [availableSeats, setAvailableSeats] = useState<number>(0);
   const [bookingComplete, setBookingComplete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const fetchConcert = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     try {
-      // TODO: Phase 1 이후 실제 API 연동
       const data = await getConcertById(Number(id));
       setConcert(data);
       setAvailableSeats(data.availableSeats);
     } catch {
-      const dummy = DUMMY_CONCERTS[Number(id)];
-      if (dummy) {
-        setConcert(dummy);
-        setAvailableSeats(dummy.availableSeats);
-      }
+      setConcert(null);
     } finally {
       setLoading(false);
     }
@@ -87,6 +70,19 @@ export default function ConcertDetail() {
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
   }, []);
+
+  const handleDelete = async () => {
+    if (!concert) return;
+    if (!window.confirm(`"${concert.title}"을(를) 삭제하시겠습니까?`)) return;
+    setDeleting(true);
+    try {
+      await deleteConcert(concert.id);
+      navigate('/');
+    } catch {
+      alert('삭제에 실패했습니다.');
+      setDeleting(false);
+    }
+  };
 
   const handleBooking = () => {
     if (!user) {
@@ -124,7 +120,7 @@ export default function ConcertDetail() {
     );
   }
 
-  const gradient = GRADIENT_PALETTES[concert.id] || 'from-zinc-900 to-zinc-800';
+  const gradient = GRADIENT_PALETTES[(concert.id - 1) % GRADIENT_PALETTES.length];
   const isSoldOut = concert.status === 'SOLD_OUT' || availableSeats === 0;
   const isLowStock = !isSoldOut && availableSeats < 200;
 
@@ -137,16 +133,38 @@ export default function ConcertDetail() {
         </div>
       )}
 
-      {/* Back button */}
-      <button
-        onClick={() => navigate('/')}
-        className="flex items-center gap-2 text-sm text-zinc-500 hover:text-white mb-8 transition-colors group"
-      >
-        <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-        </svg>
-        콘서트 목록
-      </button>
+      {/* Back button + admin actions */}
+      <div className="flex items-center justify-between mb-8">
+        <button
+          onClick={() => navigate('/')}
+          className="flex items-center gap-2 text-sm text-zinc-500 hover:text-white transition-colors group"
+        >
+          <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+          </svg>
+          콘서트 목록
+        </button>
+        {isAdmin && concert && (
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-400 text-xs font-bold tracking-widest uppercase">
+              Admin
+            </span>
+            <button
+              onClick={() => navigate(`/admin/concerts/${concert.id}/edit`)}
+              className="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs text-zinc-300 font-semibold hover:border-amber-500 hover:text-amber-400 transition-all"
+            >
+              수정
+            </button>
+            <button
+              onClick={handleDelete}
+              disabled={deleting}
+              className="px-3 py-1.5 rounded-lg border border-zinc-700 text-xs text-zinc-300 font-semibold hover:border-red-500 hover:text-red-400 disabled:opacity-50 transition-all"
+            >
+              {deleting ? '삭제 중...' : '삭제'}
+            </button>
+          </div>
+        )}
+      </div>
 
       {/* Hero banner */}
       <div className={`relative h-72 sm:h-96 rounded-3xl bg-gradient-to-br ${gradient} overflow-hidden mb-10`}>
