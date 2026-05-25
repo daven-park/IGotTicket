@@ -27,4 +27,7 @@ export interface Booking {
 
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
-| - | - | - | - |
+| 예매 생성 | 인증 사용자 기반 예매 생성 + 좌석/콘서트 상태 검증 + `seat_id` UNIQUE 충돌 처리 | `backend/src/main/java/com/ticketing/backend/domain/booking/{controller,service,repository,entity,dto}/**` | `POST /api/bookings` |
+| 내 예매 내역 조회 | 사용자별 예매 목록 조회(`bookedAt DESC`) + `EntityGraph` 로 연관 엔티티 로드 | `backend/src/main/java/com/ticketing/backend/domain/booking/{controller,service,repository,dto}/**` | `GET /api/bookings/me` |
+| 예매 취소 | 본인 소유 예매 취소 + 좌석 상태 복원 + 콘서트 잔여좌석 복구 | `backend/src/main/java/com/ticketing/backend/domain/booking/{controller,service,entity}/**` | `DELETE /api/bookings/{id}` → `204 No Content` |
+| 예매 충돌 응답 표준화 | `BookingConflictException` + 글로벌 핸들러에서 `409 CONFLICT` 매핑 | `backend/src/main/java/com/ticketing/backend/global/exception/{BookingConflictException,GlobalExceptionHandler}.java` | 중복 예매/품절 충돌 처리 |

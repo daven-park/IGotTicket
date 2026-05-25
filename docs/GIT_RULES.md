@@ -5,6 +5,7 @@
 ## 브랜치 전략
 
 - 기능 단위로 브랜치 생성
+- 백엔드 기능 개발은 기본적으로 **worktree 생성 후 작업**을 사용한다.
 - 네이밍: `{type}/{기능명}`
 
 | 타입 | 용도 | 예시 |
@@ -52,17 +53,39 @@ docs: update auth service implementation notes
 ## 작업 흐름
 
 ```
-1. 브랜치 생성
-   git checkout -b feat/{기능명}
+1. main 최신화
+   git checkout main
+   git pull origin main
 
-2. 함수/로직 단위로 짧게 커밋
+2. worktree 생성 + 기능 브랜치 생성
+   git worktree add ../virtual_room-{기능명} -b feat/{기능명} main
+
+3. 새 worktree에서 작업
+   cd ../virtual_room-{기능명}
+
+4. 함수/로직 단위로 짧게 커밋
    git commit -m "feat: add ..."
 
-3. PR 생성 (아래 PR 생성 규칙 참고)
+5. PR 생성 전 main 충돌 체크/해결 (필수)
+   git fetch origin main
+   git merge origin/main
+   # 충돌 시 해결 후 커밋
 
-4. PR 머지 후 브랜치 삭제
+6. 원격 푸시
+   git push -u origin feat/{기능명}
+
+7. PR 생성 (main 대상)
+   gh pr create --base main --head feat/{기능명}
+
+8. PR 머지 후 정리
+   git worktree remove ../virtual_room-{기능명}
    git branch -d feat/{기능명}
 ```
+
+### 백엔드 기본 원칙
+- 백엔드 기능 구현은 기본적으로 `worktree` 기반으로 진행한다.
+- 각 기능은 독립 worktree 디렉토리에서 개발하고 PR 단위로 merge한다.
+- 이슈 자동 종료가 필요하면 커밋 메시지 또는 PR 본문에 `Closes #번호`를 명시한다.
 
 ---
 
@@ -72,9 +95,9 @@ docs: update auth service implementation notes
 - 하나의 PR에 여러 기능이 포함된 경우 기능 단위로 커밋을 나눌 것
 - 커밋 메시지는 위의 커밋 규칙을 따를 것
 
-### 2. PR 생성 후 main 최신화 확인 (필수)
+### 2. PR 생성 전 main 최신화 확인 (필수)
 
-PR 생성 직후 아래 절차를 반드시 수행한다.
+PR 생성 전에 아래 절차를 반드시 수행한다.
 
 ```bash
 # 원격 main 최신 상태 가져오기
@@ -87,7 +110,7 @@ git diff HEAD...origin/main --name-only
 ```
 
 #### 충돌 없는 경우
-- 별도 작업 없이 PR 유지
+- 이후 PR 생성 진행
 
 #### 충돌 있는 경우
 ```bash
