@@ -18,8 +18,9 @@
 | 라우터 설정 (`main.tsx`) | ✅ 완료 | 공개/인증/관리자 라우트 분리 |
 | Layout (헤더 + 반응형 네비) | ✅ 완료 | `src/components/Layout.tsx` |
 | ProtectedRoute / AdminRoute | ✅ 완료 | `src/components/` |
-| ConcertList 페이지 | ✅ 완료 | 더미 10개, 검색 기능 |
-| ConcertDetail 페이지 | ✅ 완료 | 예매 버튼 → `window.open` 새 창 |
+| ConcertList 페이지 | ✅ 완료 | 실제 API 연동, 검색, 에러 처리, 어드민 수정/삭제 버튼 |
+| ConcertDetail 페이지 | ✅ 완료 | 실제 API 연동, 예매 버튼 → `window.open` 새 창, 어드민 수정/삭제 버튼 |
+| ConcertForm 페이지 (관리자) | ✅ 완료 | 생성/수정 겸용, `/admin/concerts/new`, `/admin/concerts/:id/edit`, AdminRoute 보호 |
 | BookingRoom 페이지 (새 창) | ✅ 완료 | CHECKING→WAITING→SEAT_SELECT→PAYMENT→COMPLETE |
 | Login / Signup 페이지 | ✅ 완료 | JWT, 유효성 검사 |
 | BookingList 페이지 | ✅ 완료 | 더미 3개, 취소 기능 |
