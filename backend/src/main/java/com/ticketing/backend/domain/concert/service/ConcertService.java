@@ -1,10 +1,13 @@
 package com.ticketing.backend.domain.concert.service;
 
+import com.ticketing.backend.domain.booking.repository.BookingRepository;
 import com.ticketing.backend.domain.concert.dto.ConcertCreateRequest;
 import com.ticketing.backend.domain.concert.dto.ConcertResponse;
 import com.ticketing.backend.domain.concert.dto.ConcertUpdateRequest;
+import com.ticketing.backend.domain.concert.dto.SeatPlanRequest;
 import com.ticketing.backend.domain.concert.dto.SeatResponse;
 import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.repository.SeatRepository;
 import com.ticketing.backend.global.response.PageResponse;
@@ -18,13 +21,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class ConcertService {
 
+    private final BookingRepository bookingRepository;
     private final ConcertRepository concertRepository;
     private final SeatRepository seatRepository;
 
@@ -62,7 +69,7 @@ public class ConcertService {
 
     @Transactional
     public ConcertResponse createConcert(ConcertCreateRequest request) {
-        validateSeatCounts(request.totalSeats(), request.availableSeats());
+        validateSeatPlanConsistency(request.totalSeats(), request.availableSeats(), request.seatPlans());
 
         Concert concert = Concert.builder()
                 .title(request.title().trim())
@@ -76,15 +83,24 @@ public class ConcertService {
                 .status(request.status())
                 .build();
 
+        List<Seat> seats = createSeats(concert, request.seatPlans());
+        concert.replaceSeats(seats);
+
         return ConcertResponse.from(concertRepository.save(concert));
     }
 
     @Transactional
     public ConcertResponse updateConcert(Long concertId, ConcertUpdateRequest request) {
-        validateSeatCounts(request.totalSeats(), request.availableSeats());
+        validateSeatPlanConsistency(request.totalSeats(), request.availableSeats(), request.seatPlans());
 
         Concert concert = findConcert(concertId);
+        if (bookingRepository.existsByConcertId(concertId)) {
+            throw new IllegalArgumentException("예매 이력이 있는 콘서트는 좌석 구성을 변경할 수 없습니다.");
+        }
+
         concert.update(request);
+        List<Seat> seats = createSeats(concert, request.seatPlans());
+        concert.replaceSeats(seats);
 
         return ConcertResponse.from(concert);
     }
@@ -100,9 +116,50 @@ public class ConcertService {
                 .orElseThrow(() -> new EntityNotFoundException("콘서트를 찾을 수 없습니다. id=" + concertId));
     }
 
-    private void validateSeatCounts(int totalSeats, int availableSeats) {
+    private void validateSeatPlanConsistency(int totalSeats, int availableSeats, List<SeatPlanRequest> seatPlans) {
         if (availableSeats > totalSeats) {
             throw new IllegalArgumentException("availableSeats는 totalSeats보다 클 수 없습니다.");
         }
+        if (availableSeats != totalSeats) {
+            throw new IllegalArgumentException("좌석 자동 생성 방식에서는 availableSeats와 totalSeats가 같아야 합니다.");
+        }
+        int planSeatCount = seatPlans.stream()
+                .mapToInt(SeatPlanRequest::seatCount)
+                .sum();
+        if (planSeatCount != totalSeats) {
+            throw new IllegalArgumentException("seatPlans의 총 좌석 수 합계가 totalSeats와 일치해야 합니다.");
+        }
+
+        Set<String> sections = new HashSet<>();
+        for (SeatPlanRequest seatPlan : seatPlans) {
+            String normalizedSection = seatPlan.section().trim().toUpperCase();
+            if (!sections.add(normalizedSection)) {
+                throw new IllegalArgumentException("section 값은 중복될 수 없습니다. section=" + seatPlan.section());
+            }
+        }
+    }
+
+    private List<Seat> createSeats(Concert concert, List<SeatPlanRequest> seatPlans) {
+        List<Seat> seats = new ArrayList<>();
+        for (SeatPlanRequest seatPlan : seatPlans) {
+            String section = seatPlan.section().trim();
+            int seatCount = seatPlan.seatCount();
+            int seatsPerRow = seatPlan.seatsPerRow();
+
+            for (int i = 0; i < seatCount; i++) {
+                int row = (i / seatsPerRow) + 1;
+                int seatNumber = (i % seatsPerRow) + 1;
+
+                seats.add(Seat.builder()
+                        .concert(concert)
+                        .section(section)
+                        .seatRow(String.valueOf(row))
+                        .seatNumber(seatNumber)
+                        .grade(seatPlan.grade())
+                        .price(seatPlan.price())
+                        .build());
+            }
+        }
+        return seats;
     }
 }

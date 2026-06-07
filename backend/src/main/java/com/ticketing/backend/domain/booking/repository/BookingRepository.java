@@ -14,4 +14,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @EntityGraph(attributePaths = {"concert", "seat", "seat.concert", "user"})
     Optional<Booking> findWithDetailsById(Long id);
+
+    boolean existsByConcertId(Long concertId);
 }

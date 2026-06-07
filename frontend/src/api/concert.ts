@@ -1,5 +1,5 @@
 import { apiClient } from './axios';
-import { Concert, Seat } from '../types/concert';
+import { Concert, Seat, SeatPlan } from '../types/concert';
 import { ApiResponse, PageResponse } from '../types/common';
 
 export const getConcerts = async (
@@ -23,6 +23,7 @@ export const getSeats = async (concertId: number): Promise<Seat[]> => {
   return res.data.data;
 };
 
+/** POST /api/concerts, PUT /api/concerts/:id 요청 바디 */
 export interface ConcertFormData {
   title: string;
   artist: string;
@@ -33,6 +34,7 @@ export interface ConcertFormData {
   price: number;
   imageUrl?: string;
   status: Concert['status'];
+  seatPlans: SeatPlan[];
 }
 
 export const createConcert = async (data: ConcertFormData): Promise<Concert> => {

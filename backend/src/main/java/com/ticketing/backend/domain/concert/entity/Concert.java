@@ -105,4 +105,9 @@ public class Concert {
         this.imageUrl = request.imageUrl();
         this.status = request.status() != null ? request.status() : ConcertStatus.AVAILABLE;
     }
+
+    public void replaceSeats(List<Seat> newSeats) {
+        this.seats.clear();
+        this.seats.addAll(newSeats);
+    }
 }
