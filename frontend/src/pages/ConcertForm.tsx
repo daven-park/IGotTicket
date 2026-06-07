@@ -126,7 +126,6 @@ export default function ConcertForm() {
 
   const [form, setForm] = useState<BaseForm>(EMPTY_FORM);
   const [seatPlans, setSeatPlans] = useState<SeatPlan[]>([{ ...DEFAULT_SEAT_PLAN }]);
-  const [existingAvailableSeats, setExistingAvailableSeats] = useState(0);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(isEdit);
@@ -156,7 +155,6 @@ export default function ConcertForm() {
           imageUrl: concert.imageUrl ?? '',
           status: concert.status,
         });
-        setExistingAvailableSeats(concert.availableSeats);
 
         const plans = buildSeatPlansFromSeats(seats);
         setSeatPlans(plans.length > 0 ? plans : [{ ...DEFAULT_SEAT_PLAN }]);
@@ -203,6 +201,13 @@ export default function ConcertForm() {
         if (sp.seatsPerRow < 1) e[`sp_seatsPerRow_${i}`] = '행당 좌석 수는 1 이상이어야 합니다.';
         if (sp.price < 0) e[`sp_price_${i}`] = '가격은 0 이상이어야 합니다.';
       });
+
+      const normalizedSections = seatPlans
+        .map((sp) => sp.section.trim().toUpperCase())
+        .filter((section) => section.length > 0);
+      if (normalizedSections.length !== new Set(normalizedSections).size) {
+        e.seatPlans = '구역명이 중복되었습니다. 각 구역명은 고유해야 합니다.';
+      }
     }
 
     setErrors(e);
@@ -227,8 +232,6 @@ export default function ConcertForm() {
         price: form.price,
         imageUrl: form.imageUrl.trim() || undefined,
         status: form.status,
-        totalSeats,
-        availableSeats: isEdit ? existingAvailableSeats : totalSeats,
         seatPlans,
       };
 

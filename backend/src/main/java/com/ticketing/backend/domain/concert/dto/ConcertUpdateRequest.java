@@ -17,8 +17,6 @@ public record ConcertUpdateRequest(
         @NotBlank @Size(max = 100) String artist,
         @NotBlank @Size(max = 200) String venue,
         @NotNull @FutureOrPresent LocalDateTime concertDate,
-        @Min(1) int totalSeats,
-        @Min(0) int availableSeats,
         @Min(0) int price,
         @Size(max = 500) String imageUrl,
         ConcertStatus status,

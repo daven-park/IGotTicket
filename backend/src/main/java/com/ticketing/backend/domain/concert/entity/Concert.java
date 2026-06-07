@@ -94,13 +94,13 @@ public class Concert {
         }
     }
 
-    public void update(ConcertUpdateRequest request) {
+    public void update(ConcertUpdateRequest request, int totalSeats, int availableSeats) {
         this.title = request.title().trim();
         this.artist = request.artist().trim();
         this.venue = request.venue().trim();
         this.concertDate = request.concertDate();
-        this.totalSeats = request.totalSeats();
-        this.availableSeats = request.availableSeats();
+        this.totalSeats = totalSeats;
+        this.availableSeats = availableSeats;
         this.price = request.price();
         this.imageUrl = request.imageUrl();
         this.status = request.status() != null ? request.status() : ConcertStatus.AVAILABLE;

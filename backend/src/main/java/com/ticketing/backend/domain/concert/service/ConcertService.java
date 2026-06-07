@@ -10,6 +10,7 @@ import com.ticketing.backend.domain.concert.entity.Concert;
 import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.repository.SeatRepository;
+import com.ticketing.backend.global.exception.ConcertUpdateNotAllowedException;
 import com.ticketing.backend.global.response.PageResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -69,15 +70,15 @@ public class ConcertService {
 
     @Transactional
     public ConcertResponse createConcert(ConcertCreateRequest request) {
-        validateSeatPlanConsistency(request.totalSeats(), request.availableSeats(), request.seatPlans());
+        int totalSeats = validateSeatPlanConsistency(request.seatPlans());
 
         Concert concert = Concert.builder()
                 .title(request.title().trim())
                 .artist(request.artist().trim())
                 .venue(request.venue().trim())
                 .concertDate(request.concertDate())
-                .totalSeats(request.totalSeats())
-                .availableSeats(request.availableSeats())
+                .totalSeats(totalSeats)
+                .availableSeats(totalSeats)
                 .price(request.price())
                 .imageUrl(request.imageUrl())
                 .status(request.status())
@@ -91,14 +92,14 @@ public class ConcertService {
 
     @Transactional
     public ConcertResponse updateConcert(Long concertId, ConcertUpdateRequest request) {
-        validateSeatPlanConsistency(request.totalSeats(), request.availableSeats(), request.seatPlans());
+        int totalSeats = validateSeatPlanConsistency(request.seatPlans());
 
         Concert concert = findConcert(concertId);
         if (bookingRepository.existsByConcertId(concertId)) {
-            throw new IllegalArgumentException("예매 이력이 있는 콘서트는 좌석 구성을 변경할 수 없습니다.");
+            throw new ConcertUpdateNotAllowedException("예매 이력이 있는 콘서트는 좌석 구성을 변경할 수 없습니다.");
         }
 
-        concert.update(request);
+        concert.update(request, totalSeats, totalSeats);
         List<Seat> seats = createSeats(concert, request.seatPlans());
         concert.replaceSeats(seats);
 
@@ -116,19 +117,10 @@ public class ConcertService {
                 .orElseThrow(() -> new EntityNotFoundException("콘서트를 찾을 수 없습니다. id=" + concertId));
     }
 
-    private void validateSeatPlanConsistency(int totalSeats, int availableSeats, List<SeatPlanRequest> seatPlans) {
-        if (availableSeats > totalSeats) {
-            throw new IllegalArgumentException("availableSeats는 totalSeats보다 클 수 없습니다.");
-        }
-        if (availableSeats != totalSeats) {
-            throw new IllegalArgumentException("좌석 자동 생성 방식에서는 availableSeats와 totalSeats가 같아야 합니다.");
-        }
+    private int validateSeatPlanConsistency(List<SeatPlanRequest> seatPlans) {
         int planSeatCount = seatPlans.stream()
                 .mapToInt(SeatPlanRequest::seatCount)
                 .sum();
-        if (planSeatCount != totalSeats) {
-            throw new IllegalArgumentException("seatPlans의 총 좌석 수 합계가 totalSeats와 일치해야 합니다.");
-        }
 
         Set<String> sections = new HashSet<>();
         for (SeatPlanRequest seatPlan : seatPlans) {
@@ -137,12 +129,13 @@ public class ConcertService {
                 throw new IllegalArgumentException("section 값은 중복될 수 없습니다. section=" + seatPlan.section());
             }
         }
+        return planSeatCount;
     }
 
     private List<Seat> createSeats(Concert concert, List<SeatPlanRequest> seatPlans) {
         List<Seat> seats = new ArrayList<>();
         for (SeatPlanRequest seatPlan : seatPlans) {
-            String section = seatPlan.section().trim();
+            String section = seatPlan.section().trim().toUpperCase();
             int seatCount = seatPlan.seatCount();
             int seatsPerRow = seatPlan.seatsPerRow();
 

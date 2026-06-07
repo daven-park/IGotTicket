@@ -29,8 +29,6 @@ export interface ConcertFormData {
   artist: string;
   venue: string;
   concertDate: string;
-  totalSeats: number;
-  availableSeats: number;
   price: number;
   imageUrl?: string;
   status: Concert['status'];

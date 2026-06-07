@@ -43,8 +43,6 @@ export interface SeatPlan {
 export interface ConcertFormData {
   title: string; artist: string; venue: string;
   concertDate: string; // ISO LocalDateTime "YYYY-MM-DDTHH:mm:ss"
-  totalSeats: number;       // seatPlans.seatCount 합계 (자동 계산)
-  availableSeats: number;   // 생성 시 = totalSeats, 수정 시 기존값 유지
   price: number;            // 대표 가격 (콘서트 카드 표시용)
   imageUrl?: string;
   status: ConcertStatus;
@@ -62,7 +60,7 @@ export interface ConcertFormData {
 | 콘서트 상세 조회 | `getConcertById()` API 호출, 예매 완료 시 `postMessage`로 잔여석 즉시 반영 | `src/pages/ConcertDetail.tsx`, `src/api/concert.ts` | `GET /api/concerts/{id}` |
 | 좌석 조회 | `getSeats()` API 호출 | `src/api/concert.ts` | `GET /api/concerts/{id}/seats`, BookingRoom에서 사용 |
 | 가용성 확인 | `checkAvailability()` — Phase 4까지 항상 `available: true` 반환 | `src/api/concert.ts` | Phase 4 이후 실제 연동 |
-| 콘서트 등록 | `createConcert()` POST, seatPlans 동적 입력 UI 포함, AdminRoute 보호 | `src/pages/ConcertForm.tsx`, `src/api/concert.ts` | `totalSeats`는 seatPlans 합산 자동 계산 |
+| 콘서트 등록 | `createConcert()` POST, seatPlans 동적 입력 UI 포함, AdminRoute 보호 | `src/pages/ConcertForm.tsx`, `src/api/concert.ts` | `totalSeats`/`availableSeats`는 백엔드에서 seatPlans 기반 계산 |
 | 콘서트 수정 | `updateConcert()` PUT, `getSeats()` 로 기존 좌석 로드 후 seatPlans pre-fill | `src/pages/ConcertForm.tsx` (`/admin/concerts/:id/edit`) | section+grade 기준 그룹핑 복원 |
 | 콘서트 삭제 | `deleteConcert()` DELETE, confirm 다이얼로그 후 삭제 | `src/pages/ConcertList.tsx`, `src/pages/ConcertDetail.tsx` | ADMIN 로그인 시에만 버튼 노출 |
 | 콘서트 목록 조회 (검색 + 페이징) | Spring Data JPA `Pageable` + 제목/아티스트 `ContainingIgnoreCase` 검색 | `backend/.../concert/{controller,service,repository}/**` | `GET /api/concerts` |

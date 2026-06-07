@@ -137,8 +137,6 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
   "artist": "아이유",
   "venue": "KSPO DOME",
   "concertDate": "2026-08-01T19:00:00",
-  "totalSeats": 320,
-  "availableSeats": 320,
   "price": 150000,
   "imageUrl": "https://example.com/poster.jpg",
   "status": "AVAILABLE",
@@ -152,6 +150,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 #### `seatPlans` 규칙
 - 프론트는 섹션 단위 입력만 수행한다. (`section`, `grade`, `price`, `seatCount`, `seatsPerRow`)
 - 백엔드는 `seatPlans`를 기반으로 좌석을 자동 생성한다.
+- `totalSeats`, `availableSeats`는 요청으로 받지 않고 백엔드에서 계산한다.
 - `row`는 숫자 문자열 기준으로 생성한다. (`"1"`, `"2"`, `"3"` ...)
 - 각 row의 seat number는 `1..seatsPerRow`로 자동 부여된다.
 
