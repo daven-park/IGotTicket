@@ -88,7 +88,7 @@ CREATE TABLE concerts (
 | id | BIGINT | PK, AUTO_INCREMENT | |
 | concert_id | BIGINT | FK → concerts.id | |
 | section | VARCHAR(10) | NOT NULL | 구역 (A, B, C ...) |
-| row | VARCHAR(10) | NOT NULL | 열 번호 |
+| row | VARCHAR(10) | NOT NULL | 숫자 row (`"1"`, `"2"` ...) |
 | number | INT | NOT NULL | 좌석 번호 |
 | grade | VARCHAR(10) | NOT NULL | `VIP` \| `R` \| `S` \| `A` |
 | price | INT | NOT NULL | 좌석별 가격 |
@@ -111,6 +111,14 @@ CREATE TABLE seats (
     UNIQUE (concert_id, section, row, number)
 );
 ```
+
+### 좌석 자동 생성 규칙 (콘서트 생성/수정 시)
+
+- 입력은 섹션 단위 `seatPlans`로 받는다.
+  - `section`, `grade`, `price`, `seatCount`, `seatsPerRow`
+- 각 섹션 좌석은 백엔드가 자동 생성한다.
+- `row`는 숫자 문자열 (`"1"`, `"2"`, `"3"` ...)로 생성한다.
+- 각 row 내 `number`는 `1..seatsPerRow`로 자동 부여한다.
 
 ---
 

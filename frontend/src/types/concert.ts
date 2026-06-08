@@ -25,3 +25,12 @@ export interface Seat {
   price: number;
   status: SeatStatus;
 }
+
+/** 좌석 구성 플랜 — ConcertCreateRequest/UpdateRequest의 seatPlans 항목 */
+export interface SeatPlan {
+  section: string;    // 구역명 (max 10)
+  grade: SeatGrade;   // VIP | R | S | A
+  price: number;      // 해당 등급 가격
+  seatCount: number;  // 해당 구역 총 좌석 수
+  seatsPerRow: number; // 한 행의 좌석 수
+}
