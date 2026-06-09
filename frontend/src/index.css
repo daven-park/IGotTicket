@@ -1,8 +1,29 @@
 @import "tailwindcss";
 
+/* Tailwind v4: class-based dark mode */
+@variant dark (&:where(.dark, .dark *));
+
 @layer base {
+  /* Light mode (default) */
   :root {
+    --color-bg: #ffffff;
+    --color-surface: #f4f4f5;
+    --color-surface-2: #e4e4e7;
+    --color-border: #d4d4d8;
+    --color-text: #18181b;
+    --color-text-muted: #71717a;
+    --color-accent: #d97706;
+    --color-accent-hover: #b45309;
+  }
+
+  /* Dark mode */
+  .dark {
     --color-bg: #0a0a0f;
+    --color-surface: #18181b;
+    --color-surface-2: #27272a;
+    --color-border: #3f3f46;
+    --color-text: #f4f4f5;
+    --color-text-muted: #a1a1aa;
     --color-accent: #f59e0b;
     --color-accent-hover: #fbbf24;
   }
@@ -17,26 +38,24 @@
 
   body {
     background-color: var(--color-bg);
-    color: #f4f4f5;
+    color: var(--color-text);
     font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #18181b;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #3f3f46;
-    border-radius: 3px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #52525b;
-  }
+  /* Scrollbar - dark */
+  .dark ::-webkit-scrollbar { width: 6px; }
+  .dark ::-webkit-scrollbar-track { background: #18181b; }
+  .dark ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+  .dark ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+  /* Scrollbar - light */
+  :root:not(.dark) ::-webkit-scrollbar { width: 6px; }
+  :root:not(.dark) ::-webkit-scrollbar-track { background: #f4f4f5; }
+  :root:not(.dark) ::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
+  :root:not(.dark) ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
 }
 
 @layer utilities {
