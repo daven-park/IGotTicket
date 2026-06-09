@@ -4,7 +4,7 @@ spring:
 
   # DataSource — PostgreSQL
   datasource:
-    url: jdbc:postgresql://localhost:5432/ticketing
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/ticketing
     username: ${DB_USERNAME:ticketing}
     password: ${DB_PASSWORD:ticketing}
     driver-class-name: org.postgresql.Driver
