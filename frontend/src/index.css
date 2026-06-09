@@ -4,19 +4,20 @@
 @variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  /* Light mode (default) */
+  /* ── Light mode (default / NOL-inspired) ── */
   :root {
-    --color-bg: #ffffff;
-    --color-surface: #f4f4f5;
-    --color-surface-2: #e4e4e7;
-    --color-border: #d4d4d8;
-    --color-text: #18181b;
-    --color-text-muted: #71717a;
-    --color-accent: #d97706;
-    --color-accent-hover: #b45309;
+    --color-bg: #f4f5fc;          /* 청회색 페이지 배경 */
+    --color-surface: #ffffff;      /* 흰색 카드/서피스 */
+    --color-surface-2: #eceef8;   /* 보조 서피스 */
+    --color-border: #dde1f0;      /* 연한 테두리 */
+    --color-text: #111827;        /* 진한 텍스트 */
+    --color-text-muted: #6b7280;  /* 보조 텍스트 */
+    --color-primary: #4f46e5;     /* 인디고 primary */
+    --color-primary-hover: #4338ca;
+    --color-accent: #e11d48;      /* 장미색 강조(가격 등) */
   }
 
-  /* Dark mode */
+  /* ── Dark mode ── */
   .dark {
     --color-bg: #0a0a0f;
     --color-surface: #18181b;
@@ -24,8 +25,9 @@
     --color-border: #3f3f46;
     --color-text: #f4f4f5;
     --color-text-muted: #a1a1aa;
-    --color-accent: #f59e0b;
-    --color-accent-hover: #fbbf24;
+    --color-primary: #818cf8;
+    --color-primary-hover: #a5b4fc;
+    --color-accent: #fb7185;
   }
 
   * {
@@ -53,9 +55,9 @@
 
   /* Scrollbar - light */
   :root:not(.dark) ::-webkit-scrollbar { width: 6px; }
-  :root:not(.dark) ::-webkit-scrollbar-track { background: #f4f4f5; }
-  :root:not(.dark) ::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 3px; }
-  :root:not(.dark) ::-webkit-scrollbar-thumb:hover { background: #a1a1aa; }
+  :root:not(.dark) ::-webkit-scrollbar-track { background: #eceef8; }
+  :root:not(.dark) ::-webkit-scrollbar-thumb { background: #c7cae8; border-radius: 3px; }
+  :root:not(.dark) ::-webkit-scrollbar-thumb:hover { background: #a5aad6; }
 }
 
 @layer utilities {
