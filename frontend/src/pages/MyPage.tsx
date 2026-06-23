@@ -57,39 +57,39 @@ export default function MyPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 sm:px-6 py-12">
       <div className="mb-8">
-        <h1 className="font-display text-4xl font-bold text-white mb-2">마이페이지</h1>
+        <h1 className="font-display text-4xl font-bold text-zinc-900 dark:text-white mb-2">마이페이지</h1>
         <p className="text-zinc-500 text-sm">계정 정보를 관리하세요</p>
       </div>
 
       {/* Profile info card */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-6">
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-6 mb-6 shadow-sm">
         <div className="flex items-center gap-4 mb-6">
-          <div className="w-16 h-16 rounded-full bg-amber-500/20 border border-amber-500/40 flex items-center justify-center">
-            <span className="text-2xl font-bold text-amber-400">
+          <div className="w-16 h-16 rounded-full bg-indigo-100 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-500/40 flex items-center justify-center">
+            <span className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">
               {user.name.charAt(0)}
             </span>
           </div>
           <div>
-            <p className="font-bold text-white text-lg">{user.name}</p>
+            <p className="font-bold text-zinc-900 dark:text-white text-lg">{user.name}</p>
             <p className="text-sm text-zinc-500">{user.email}</p>
             <span className={`inline-flex mt-1 items-center px-2 py-0.5 rounded-full text-xs font-bold ${
               user.role === 'ADMIN'
-                ? 'bg-purple-500/20 text-purple-400'
-                : 'bg-zinc-700 text-zinc-400'
+                ? 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400'
+                : 'bg-zinc-100 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'
             }`}>
               {user.role === 'ADMIN' ? '관리자' : '일반 회원'}
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-800">
+        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
           <div>
-            <p className="text-xs text-zinc-600 mb-1">이메일</p>
-            <p className="text-sm text-zinc-300">{user.email}</p>
+            <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-1">이메일</p>
+            <p className="text-sm text-zinc-700 dark:text-zinc-300">{user.email}</p>
           </div>
           <div>
-            <p className="text-xs text-zinc-600 mb-1">가입일</p>
-            <p className="text-sm text-zinc-300">
+            <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-1">가입일</p>
+            <p className="text-sm text-zinc-700 dark:text-zinc-300">
               {user.createdAt
                 ? new Date(user.createdAt).toLocaleDateString('ko-KR')
                 : '2026-05-19'}
@@ -99,62 +99,62 @@ export default function MyPage() {
       </div>
 
       {/* Edit form */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-        <h2 className="text-sm font-bold text-zinc-300 mb-5">정보 수정</h2>
+      <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
+        <h2 className="text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-5">정보 수정</h2>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-2">이름</label>
+            <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">이름</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
+              className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-2">
-              새 비밀번호 <span className="text-zinc-600 normal-case">(변경 시에만 입력)</span>
+            <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">
+              새 비밀번호 <span className="text-zinc-400 dark:text-zinc-600 normal-case">(변경 시에만 입력)</span>
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="6자 이상"
-              className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
+              className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
             />
           </div>
 
           {password && (
             <div>
-              <label className="block text-xs font-semibold text-zinc-400 uppercase tracking-widest mb-2">비밀번호 확인</label>
+              <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">비밀번호 확인</label>
               <input
                 type="password"
                 value={passwordConfirm}
                 onChange={(e) => setPasswordConfirm(e.target.value)}
                 placeholder="비밀번호 재입력"
-                className="w-full bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-3 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-all"
+                className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
               />
             </div>
           )}
 
           {error && (
-            <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3">
-              <p className="text-sm text-red-400">{error}</p>
+            <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 px-4 py-3">
+              <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
             </div>
           )}
 
           {successMsg && (
-            <div className="rounded-xl bg-green-500/10 border border-green-500/20 px-4 py-3">
-              <p className="text-sm text-green-400">{successMsg}</p>
+            <div className="rounded-xl bg-emerald-50 dark:bg-green-500/10 border border-emerald-200 dark:border-green-500/20 px-4 py-3">
+              <p className="text-sm text-emerald-700 dark:text-green-400">{successMsg}</p>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-amber-500 text-black font-bold text-sm hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
           >
             {loading ? '저장 중...' : '변경 사항 저장'}
           </button>

@@ -44,28 +44,28 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#0a0a0f] text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
+    <div className="min-h-screen bg-[#f4f5fc] dark:bg-[#0a0a0f] text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-zinc-200/60 dark:border-zinc-800/60 bg-white/90 dark:bg-[#0a0a0f]/90 backdrop-blur-md transition-colors duration-200">
+      <header className="sticky top-0 z-50 border-b border-zinc-200/80 dark:border-zinc-800/60 bg-white/95 dark:bg-[#0a0a0f]/90 backdrop-blur-md shadow-sm transition-colors duration-200">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex h-16 items-center justify-between">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-2 group">
-              <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-white group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors duration-200">
-                TICKET<span className="text-amber-500 dark:text-amber-400">VAULT</span>
+            <Link to="/" className="flex items-center gap-2 group flex-shrink-0">
+              <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors duration-200">
+                TICKET<span className="text-indigo-600 dark:text-indigo-400">VAULT</span>
               </span>
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden md:flex items-center gap-0.5 mx-6">
               {navLinks.map((link) => (
                 <Link
                   key={link.to}
                   to={link.to}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                     isActive(link.to)
-                      ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 dark:bg-amber-400/10'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                      ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-400/10 font-semibold'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
                   }`}
                 >
                   {link.label}
@@ -78,11 +78,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               {user ? (
                 <div className="flex items-center gap-3">
                   <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                    <span className="text-zinc-900 dark:text-white font-medium">{user.name}</span>님
+                    <span className="text-zinc-900 dark:text-white font-semibold">{user.name}</span>님
                   </span>
                   <button
                     onClick={logout}
-                    className="px-4 py-1.5 text-sm rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:border-zinc-400 dark:hover:border-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-all duration-200"
+                    className="px-4 py-1.5 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-all duration-200"
                   >
                     로그아웃
                   </button>
@@ -91,13 +91,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <>
                   <Link
                     to="/login"
-                    className="px-4 py-1.5 text-sm rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white transition-colors duration-200"
+                    className="px-4 py-1.5 text-sm rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-200"
                   >
                     로그인
                   </Link>
                   <Link
                     to="/signup"
-                    className="px-4 py-1.5 text-sm rounded-lg bg-amber-500 text-black font-semibold hover:bg-amber-400 transition-colors duration-200"
+                    className="px-4 py-1.5 text-sm rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-500 transition-colors duration-200 shadow-sm"
                   >
                     회원가입
                   </Link>
@@ -108,7 +108,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <button
                 onClick={toggle}
                 aria-label={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-                className="ml-1 p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200"
+                className="ml-1 p-1.5 rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200"
               >
                 {isDark ? <SunIcon /> : <MoonIcon />}
               </button>
@@ -120,7 +120,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               <button
                 onClick={toggle}
                 aria-label={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-                className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                className="p-2 rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
               >
                 {isDark ? <SunIcon /> : <MoonIcon />}
               </button>
@@ -140,7 +140,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div className="md:hidden border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0a0a0f] px-4 py-3 space-y-1 transition-colors duration-200">
+          <div className="md:hidden border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-[#0a0a0f] px-4 py-3 space-y-1 transition-colors duration-200 shadow-lg">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
@@ -148,14 +148,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 onClick={() => setMenuOpen(false)}
                 className={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   isActive(link.to)
-                    ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 dark:bg-amber-400/10'
+                    ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-400/10 font-semibold'
                     : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
                 }`}
               >
                 {link.label}
               </Link>
             ))}
-            <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 mt-2">
+            <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 mt-2">
               {user ? (
                 <button
                   onClick={() => { setMenuOpen(false); logout(); }}
@@ -175,7 +175,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <Link
                     to="/signup"
                     onClick={() => setMenuOpen(false)}
-                    className="block px-3 py-2 mt-1 rounded-lg text-sm bg-amber-500 text-black font-semibold text-center hover:bg-amber-400 transition-colors"
+                    className="block px-3 py-2 mt-1 rounded-lg text-sm bg-indigo-600 text-white font-semibold text-center hover:bg-indigo-500 transition-colors"
                   >
                     회원가입
                   </Link>
@@ -190,10 +190,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <main>{children}</main>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-200/60 dark:border-zinc-800/60 mt-20 py-8 transition-colors duration-200">
+      <footer className="border-t border-zinc-200/60 dark:border-zinc-800/60 mt-20 py-8 bg-white dark:bg-[#0a0a0f] transition-colors duration-200">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <span className="font-display text-sm font-bold text-zinc-400 dark:text-zinc-600">
-            TICKET<span className="text-amber-500 dark:text-amber-600">VAULT</span>
+            TICKET<span className="text-indigo-500 dark:text-indigo-700">VAULT</span>
           </span>
           <p className="text-xs text-zinc-400 dark:text-zinc-600">
             학습/포트폴리오용 프로젝트 — 실제 결제 처리 없음
