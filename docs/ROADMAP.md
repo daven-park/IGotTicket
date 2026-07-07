@@ -5,7 +5,20 @@
 ---
 
 ## 현재 진행 Phase
-> Phase 1 구현 완료 (JWT/콘서트 CRUD/예매 API), 부하 테스트 준비 중
+> Phase 1 구현 완료 (JWT/콘서트 CRUD/예매 API), 단일 VM baseline 배포 및 부하 테스트 준비 중
+> GCP/GKE 기반 DevOps, GitOps, 관측성, 런북 문서화 진행 중
+
+---
+
+## 참조 문서
+
+| 문서 | 용도 |
+|------|------|
+| `docs/LOAD_TEST_SPEC.md` | Phase별 부하 테스트 시나리오와 결과 기록 기준 |
+| `docs/OBSERVABILITY_SPEC.md` | Prometheus/Grafana/OpenTelemetry 기반 관측성 설계 |
+| `docs/GITOPS_SPEC.md` | GitHub Actions + Helm + Argo CD + GKE 배포 전략 |
+| `docs/RUNBOOK_SPEC.md` | 알림별 런북과 운영 자동화 도구 설계 |
+| `docs/DEVOPS_SPEC.md` | GCP 인프라와 Terraform 상위 설계 |
 
 ---
 
@@ -15,9 +28,10 @@
 |------|------|
 | 목표 | 아무 보호 없는 티켓 예매 API 구현 |
 | 구현 범위 | 회원가입/로그인, 콘서트 CRUD, 좌석 조회, 예매 API |
+| 배포 환경 | GCE 단일 최소 VM + Docker Compose baseline |
 | 의도적 문제 | 재고 음수, 중복 예매, DB 커넥션 풀 고갈 |
 | 부하 | k6 500 동시 요청 |
-| 상태 | 구현 완료 (부하 테스트 전) |
+| 상태 | 구현 완료, VM baseline IaC 준비 완료 (부하 테스트 전) |
 
 ---
 
@@ -58,12 +72,65 @@
 
 ---
 
-## Phase 5 — 확장성 + 모니터링
+## Phase 5 — 확장성 + 관측성
 
 | 항목 | 내용 |
 |------|------|
 | 목표 | 분산 환경 대응 + 각 Phase 지표 비교 시각화 |
-| 구현 범위 | Redis Pub/Sub or Lua Script, Prometheus + Grafana |
+| 구현 범위 | Redis Pub/Sub or Lua Script, Prometheus + Grafana + OpenTelemetry Collector |
+| GCP 구성 | GKE 워크로드 메트릭, Cloud Logging, Cloud Monitoring 연동 검토 |
+| 참조 문서 | `docs/OBSERVABILITY_SPEC.md` |
+| 상태 | 대기 중 |
+
+---
+
+## Phase 6 — GCP/GKE 배포 + GitOps
+
+| 항목 | 내용 |
+|------|------|
+| 목표 | GCP 관리형 서비스를 사용해 Kubernetes 운영 환경 구성 |
+| 구현 범위 | GKE, Cloud SQL PostgreSQL, Memorystore Redis, Artifact Registry, Cloud Load Balancing, Secret Manager |
+| IaC | Terraform + GCS backend |
+| GitOps | GitHub Actions + Helm + Argo CD |
+| 핵심 검증 | 이미지 태그 기반 배포, Argo CD diff/sync, dev/prod values 분리 |
+| 참조 문서 | `docs/DEVOPS_SPEC.md`, `docs/GITOPS_SPEC.md` |
+| 상태 | 대기 중 |
+
+## Phase 6 이전 — VM Baseline 배포 실험
+
+| 항목 | 내용 |
+|------|------|
+| 목표 | 최소 사양 단일 VM에서 병목을 먼저 재현하고 이후 구조 개선 근거 확보 |
+| 구현 범위 | GCE VM, VPC, 고정 IP, firewall, Docker Compose startup script |
+| IaC 위치 | `infra/vm-baseline` |
+| 실행 서비스 | frontend, backend, PostgreSQL, Redis |
+| 핵심 검증 | `/actuator/health`, 프론트 접속, k6 Scenario A/B |
+| 다음 조치 | 부하 테스트 결과를 바탕으로 DB/Redis 분리 또는 애플리케이션 동시성 개선 |
+
+---
+
+## Phase 7 — GKE 오토스케일링 + Admission Control 실험
+
+| 항목 | 내용 |
+|------|------|
+| 목표 | 대기열 기반 트래픽 제어와 GKE 오토스케일링의 역할 분리 검증 |
+| 구현 범위 | HPA, Cluster Autoscaler 또는 Node Auto Provisioning, queue admitRate 조정 |
+| 비교 실험 | HPA only vs Queue + HPA vs Queue + HPA + Cluster Autoscaler |
+| 핵심 지표 | p95 latency, 5xx rate, pending pod, scale-out 시간, queue wait time |
+| 참조 문서 | `docs/LOAD_TEST_SPEC.md`, `docs/OBSERVABILITY_SPEC.md` |
+| 상태 | 대기 중 |
+
+---
+
+## Phase 8 — 런북 기반 운영 자동화 / AIOps
+
+| 항목 | 내용 |
+|------|------|
+| 목표 | 알림 발생 시 런북 기반으로 원인 조사 흐름 표준화 |
+| 구현 범위 | Alert rule, Markdown runbook, 읽기 전용 진단 스크립트 |
+| 운영 도구 | Python/Go/Shell 기반 `scripts/ops/` |
+| 핵심 원칙 | 자동 복구보다 증거 수집, 중복 알림 억제, 조사 경로 표준화 우선 |
+| 참조 문서 | `docs/RUNBOOK_SPEC.md`, `docs/OBSERVABILITY_SPEC.md` |
 | 상태 | 대기 중 |
 
 ---

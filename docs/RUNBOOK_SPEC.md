@@ -1,0 +1,143 @@
+# Runbook Specification — 콘서트 티켓팅 시스템
+
+> 목적: 알림 발생 시 매번 같은 방식으로 원인을 좁히고, 조사 결과를 문서화한다.
+> 기준: STCLab SRE 직무와 연결되는 런북 기반 운영 자동화 연습.
+
+---
+
+## 목표
+
+- 장애 조사 순서를 Markdown 런북으로 표준화한다.
+- 알림과 런북을 1:1로 연결한다.
+- Python/Go/Shell 운영 도구가 런북 메타데이터를 읽고 필요한 조사 명령을 추천할 수 있게 한다.
+- 추측성 원인 분석을 줄이고, 지표/로그/트레이스로 검증한다.
+
+---
+
+## 런북 위치
+
+```
+runbooks/
+├── high-api-error-rate.md
+├── high-db-pool-usage.md
+├── queue-backlog-growing.md
+├── redis-latency-high.md
+└── pod-restart-loop.md
+```
+
+---
+
+## 런북 템플릿
+
+````md
+# {Alert Name}
+
+## Meta
+
+scope: namespace=virtual-room
+severity: warning|critical
+tools: grafana,prometheus,loki,tempo,kubectl,gcloud
+related_dashboards:
+  - Virtual Room / Phase Comparison
+  - Virtual Room / Queue Control
+caution:
+  - 운영 데이터 변경 명령 금지
+  - 원인 확정 전 리소스 삭제 금지
+
+## Symptoms
+
+- 사용자가 보는 증상
+- 시스템에서 관찰되는 증상
+
+## First Checks
+
+1. 현재 배포 버전 확인
+2. 최근 30분 error rate 확인
+3. p95 latency와 RPS 확인
+
+## Investigation
+
+### Metrics
+
+- PromQL:
+
+```promql
+sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+```
+
+### Logs
+
+- Loki query:
+
+```logql
+{namespace="virtual-room", app="backend"} |= "ERROR"
+```
+
+### Traces
+
+- Tempo에서 slow trace 확인
+
+## Decision
+
+| 조건 | 판단 | 조치 |
+|------|------|------|
+| DB pool pending 증가 | DB 병목 | admit rate 감소 검토 |
+| Redis latency 증가 | queue 병목 | Redis 상태 확인 |
+| 특정 API만 5xx | 애플리케이션 버그 | 최근 배포 diff 확인 |
+
+## Recovery
+
+- 안전한 완화 조치만 작성
+- 데이터 변경이나 삭제가 필요한 조치는 사용자 승인 후 수행
+
+## Postmortem Notes
+
+- 원인
+- 영향 범위
+- 재발 방지
+````
+
+---
+
+## 초기 런북 목록
+
+| 런북 | 트리거 | 주요 확인 지표 |
+|------|--------|----------------|
+| `high-api-error-rate.md` | 5xx 비율 증가 | error rate, deployment revision, logs |
+| `high-db-pool-usage.md` | DB pool 사용률 80% 초과 | HikariCP active/pending, slow query |
+| `queue-backlog-growing.md` | 대기열 지속 증가 | waiting users, admit rate, active sessions |
+| `redis-latency-high.md` | Redis p95 latency 증가 | Redis latency, ops/sec, timeout logs |
+| `pod-restart-loop.md` | Pod restart 증가 | restart count, OOMKilled, container logs |
+
+---
+
+## 운영 자동화 도구 초안
+
+위치:
+
+```
+scripts/ops/
+├── diagnose_alert.py
+└── collect_k8s_snapshot.sh
+```
+
+역할:
+
+| 도구 | 역할 |
+|------|------|
+| `diagnose_alert.py` | alert name을 받아 관련 런북, PromQL, LogQL 후보 출력 |
+| `collect_k8s_snapshot.sh` | namespace의 pod/event/deployment 상태를 읽기 전용으로 수집 |
+
+원칙:
+
+- 기본 동작은 읽기 전용이다.
+- `kubectl delete`, `rollout restart`, DB update 같은 변경 작업은 자동화하지 않는다.
+- 복구 명령은 런북에 설명만 두고 실제 실행은 사용자가 승인한 뒤 수행한다.
+
+---
+
+## STCLab 직무 연결 포인트
+
+- HolmesGPT/Robusta 같은 AIOps 도구를 바로 붙이기 전에 런북을 먼저 구조화한다.
+- LLM이 사용할 수 있는 조사 범위와 금지할 추측을 런북 메타데이터로 제한한다.
+- 자동화의 핵심은 모델 자체가 아니라 알림 라우팅, 중복 제거, 런북 품질, 읽기 전용 증거 수집이다.

@@ -4,9 +4,22 @@
 
 ## 브랜치 전략
 
-- 기능 단위로 브랜치 생성
+- `main`은 GCP 배포 가능한 안정 브랜치로 유지한다.
+- `develop`은 로컬/테스트 환경 통합 브랜치로 사용한다.
+- 기능 단위로 `feature/*`, `fix/*`, `chore/*` 브랜치를 생성하고, 먼저 `develop`에 병합한다.
+- `develop`에서 빌드/로컬 테스트/필요 시 dev 배포를 검증한 뒤 `main`으로 반영한다.
 - 백엔드 기능 개발은 기본적으로 **worktree 생성 후 작업**을 사용한다.
 - 네이밍: `{type}/{기능명}`
+
+### 브랜치 역할
+
+| 브랜치 | 역할 | 포함 가능 항목 | 배포 대상 |
+|--------|------|----------------|----------|
+| `main` | 운영/포트폴리오 기준 안정 브랜치 | 배포 가능한 backend/frontend 소스, Dockerfile, 운영 compose/Terraform, 운영 문서 | GCP prod-like VM/GKE |
+| `develop` | 로컬/테스트 통합 브랜치 | 실험 기능, 로컬 helper, k6 스크립트, dev Terraform/GitOps 설정, dummy/feature-flagged 기능 | local, dev VM/GKE |
+| `feature/*` | 기능 개발 | 기능 단위 변경 | 없음 |
+| `fix/*` | 버그 수정 | 결함 수정과 회귀 테스트 | 없음 |
+| `chore/*` | 설정/문서/정리 | 빌드, IaC, 문서, 저장소 정리 | 없음 |
 
 | 타입 | 용도 | 예시 |
 |------|------|------|
@@ -15,6 +28,53 @@
 | `chore` | 설정/기타 | `chore/vite-config` |
 | `style` | UI 스타일 | `style/waiting-room-ui` |
 | `refactor` | 리팩토링 | `refactor/auth-hook` |
+
+### 환경 매핑
+
+| 환경 | Git 기준 | Terraform | GitOps/배포 선언 |
+|------|----------|-----------|------------------|
+| local | `develop` | 필요 시 로컬 compose | `docker-compose.yml`, develop-only helper |
+| dev/test | `develop` | `infra/envs/dev` 또는 VM baseline dev vars | `deploy/envs/dev` 또는 dev values |
+| prod-like | `main` | `infra/envs/prod` 또는 `infra/vm-baseline` | `deploy/envs/prod` 또는 prod values |
+
+초기 GCE 단일 VM baseline 단계에서는 `infra/vm-baseline`을 `main` 배포 기준으로 사용할 수 있다. 이후 GKE/GitOps 단계로 넘어가면 `infra/envs/{dev,prod}`와 `deploy/envs/{dev,prod}`를 추가해 환경별 선언을 분리한다.
+
+---
+
+## main 유지 기준
+
+`main`은 언제든 GCP에 배포 가능한 상태여야 한다.
+
+### main에 유지
+
+| 항목 | 이유 |
+|------|------|
+| `backend/`, `frontend/` 실제 소스 | MVP 런타임 코드 |
+| `backend/Dockerfile`, `frontend/Dockerfile` | 컨테이너 빌드 |
+| `docker-compose.yml` | VM baseline 배포 |
+| `infra/vm-baseline/**` | GCE 단일 VM IaC |
+| `infra/**/.terraform.lock.hcl` | Terraform provider 버전 고정 |
+| `package-lock.json`, Gradle wrapper | 재현 가능한 빌드 |
+| `docs/` 운영/아키텍처 문서 | 포트폴리오와 운영 기록 |
+
+### main에서 제외
+
+| 항목 | 처리 |
+|------|------|
+| `.env`, `*.env`, `terraform.tfvars`, `*.tfstate`, `.terraform/` | `.gitignore`, 절대 커밋 금지 |
+| `node_modules/`, `frontend/dist/`, `backend/build/`, `.gradle/` | 빌드 산출물/캐시, 커밋 금지 |
+| IDE/OS/에이전트 설정 (`.idea/`, `.DS_Store`, `.codex/`, `.claude/`, `.omc/`) | 로컬 전용, 커밋 금지 |
+| 로컬 helper (`scripts/dev.sh` 등) | develop 전용 |
+| 미구현/dummy 기능 노출 | feature flag로 비활성화하거나 main 병합 제외 |
+
+### Feature Flag
+
+main에 코드가 존재하더라도 운영에서 아직 노출하면 안 되는 기능은 기본값 `false`인 feature flag 뒤에 둔다.
+
+| 환경변수 | 기본값 | 용도 |
+|----------|--------|------|
+| `VITE_ENABLE_INQUIRY` | `false` | 문의 UI/API 노출 |
+| `VITE_ENABLE_ADMIN_DASHBOARD` | `false` | 미구현 관리자 대기열 대시보드 노출 |
 
 ---
 
@@ -52,13 +112,15 @@ docs: update auth service implementation notes
 
 ## 작업 흐름
 
+### 일반 기능 개발
+
 ```
-1. main 최신화
-   git checkout main
-   git pull origin main
+1. develop 최신화
+   git checkout develop
+   git pull origin develop
 
 2. worktree 생성 + 기능 브랜치 생성
-   git worktree add ../virtual_room-{기능명} -b feat/{기능명} main
+   git worktree add ../virtual_room-{기능명} -b feat/{기능명} develop
 
 3. 새 worktree에서 작업
    cd ../virtual_room-{기능명}
@@ -66,21 +128,55 @@ docs: update auth service implementation notes
 4. 함수/로직 단위로 짧게 커밋
    git commit -m "feat: add ..."
 
-5. PR 생성 전 main 충돌 체크/해결 (필수)
-   git fetch origin main
-   git merge origin/main
+5. PR 생성 전 develop 충돌 체크/해결 (필수)
+   git fetch origin develop
+   git merge origin/develop
    # 충돌 시 해결 후 커밋
 
 6. 원격 푸시
    git push -u origin feat/{기능명}
 
-7. PR 생성 (main 대상)
-   gh pr create --base main --head feat/{기능명}
+7. PR 생성 (develop 대상)
+   gh pr create --base develop --head feat/{기능명}
 
 8. PR 머지 후 정리
    git worktree remove ../virtual_room-{기능명}
    git branch -d feat/{기능명}
 ```
+
+### develop에서 main 반영
+
+`develop`을 `main`에 반영할 때는 배포 가능한 변경만 포함한다.
+
+```bash
+git checkout main
+git pull origin main
+git fetch origin develop
+git merge origin/develop
+```
+
+반영 전 확인:
+- `main`에 로컬 helper, 시크릿, 빌드 산출물이 포함되지 않았는지 확인
+- dummy 기능이 운영 메뉴에 노출되지 않는지 확인
+- feature flag 기본값이 운영 안전값인지 확인
+- Terraform/GitOps 파일이 prod-like 환경 기준을 가리키는지 확인
+
+필수 검증:
+
+```bash
+cd backend
+./gradlew bootJar -x test
+
+cd ../frontend
+npm run build
+
+cd ..
+docker compose config
+terraform -chdir=infra/vm-baseline validate
+```
+
+> 현재 `./gradlew test`는 PostgreSQL 의존 테스트가 있어 DB가 떠 있지 않으면 실패할 수 있다.
+> Testcontainers 또는 테스트 DB 구성이 추가되면 `test`를 main merge gate로 승격한다.
 
 ### 백엔드 기본 원칙
 - 백엔드 기능 구현은 기본적으로 `worktree` 기반으로 진행한다.
@@ -95,18 +191,18 @@ docs: update auth service implementation notes
 - 하나의 PR에 여러 기능이 포함된 경우 기능 단위로 커밋을 나눌 것
 - 커밋 메시지는 위의 커밋 규칙을 따를 것
 
-### 2. PR 생성 전 main 최신화 확인 (필수)
+### 2. PR 생성 전 대상 브랜치 최신화 확인 (필수)
 
 PR 생성 전에 아래 절차를 반드시 수행한다.
 
 ```bash
-# 원격 main 최신 상태 가져오기
-git fetch origin main
+# 원격 대상 브랜치 최신 상태 가져오기
+git fetch origin develop
 
-# 현재 브랜치와 main 사이의 충돌 여부 확인
-git merge-tree $(git merge-base HEAD origin/main) HEAD origin/main
+# 현재 브랜치와 대상 브랜치 사이의 충돌 여부 확인
+git merge-tree $(git merge-base HEAD origin/develop) HEAD origin/develop
 # 또는
-git diff HEAD...origin/main --name-only
+git diff HEAD...origin/develop --name-only
 ```
 
 #### 충돌 없는 경우
@@ -114,19 +210,21 @@ git diff HEAD...origin/main --name-only
 
 #### 충돌 있는 경우
 ```bash
-# main을 현재 브랜치에 merge
-git merge origin/main
+# 대상 브랜치를 현재 브랜치에 merge
+git merge origin/develop
 
 # 충돌 파일 직접 확인 후 해결
 # 해결 완료 후 커밋
 git add {충돌 해결 파일}
-git commit -m "chore: resolve merge conflicts with main"
+git commit -m "chore: resolve merge conflicts with develop"
 
 git push
 ```
 
 > ⚠️ 충돌 해결 시 `--force`, `git reset --hard` 등 파괴적 명령 사용 금지.
 > 충돌 내용을 직접 확인하고 수동으로 해결할 것.
+
+`main` 대상 PR은 release/promote 성격으로만 생성한다. 이때 PR 본문에는 develop 검증 결과와 배포 대상 환경을 포함한다.
 
 ### 3. PR 본문 포함 항목
 

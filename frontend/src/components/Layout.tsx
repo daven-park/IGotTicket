@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
+import { features } from '../config/features';
 
 function SunIcon() {
   return (
@@ -34,10 +35,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { to: '/', label: '콘서트' },
     ...(user ? [
       { to: '/bookings', label: '예매내역' },
-      { to: '/inquiry', label: '문의' },
+      ...(features.inquiry ? [{ to: '/inquiry', label: '문의' }] : []),
       { to: '/mypage', label: '마이페이지' },
     ] : []),
-    ...(isAdmin ? [{ to: '/admin', label: '관리자' }] : []),
+    ...(isAdmin && features.adminDashboard ? [{ to: '/admin', label: '관리자' }] : []),
   ];
 
   const isActive = (to: string) =>

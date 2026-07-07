@@ -1,0 +1,143 @@
+# GitOps Specification — 콘서트 티켓팅 시스템
+
+> 목적: GKE 배포를 수동 명령이 아닌 Git 변경과 Argo CD 동기화로 관리한다.
+> 기준 환경: GitHub Actions, Artifact Registry, Helm, Argo CD, GKE.
+
+---
+
+## 목표
+
+- PR 리뷰 → 테스트 → 이미지 빌드 → 매니페스트 변경 → Argo CD 배포 흐름을 만든다.
+- 배포 변경 이력을 Git commit으로 남긴다.
+- dev/prod 환경 차이를 Helm values로 분리한다.
+- Secret은 Git에 저장하지 않고 GCP Secret Manager와 Workload Identity로 연결한다.
+
+---
+
+## 전체 흐름
+
+```
+[Pull Request]
+    │
+    ├─ GitHub Actions: test/build 검증
+    │
+    ▼
+[main merge]
+    │
+    ├─ Docker image build
+    ├─ Artifact Registry push
+    └─ Helm values image tag update PR
+            │
+            ▼
+[Argo CD]
+    │
+    ├─ Git diff 감지
+    ├─ sync
+    └─ GKE 배포
+```
+
+---
+
+## 권장 디렉토리 구조
+
+```
+deploy/
+├── helm/
+│   └── virtual-room/
+│       ├── Chart.yaml
+│       ├── values.yaml
+│       └── templates/
+│           ├── backend-deployment.yaml
+│           ├── backend-service.yaml
+│           ├── frontend-deployment.yaml
+│           ├── frontend-service.yaml
+│           ├── ingress.yaml
+│           ├── hpa.yaml
+│           ├── pdb.yaml
+│           └── service-monitor.yaml
+├── environments/
+│   ├── dev/
+│   │   └── values.yaml
+│   └── prod/
+│       └── values.yaml
+└── argocd/
+    ├── virtual-room-dev.yaml
+    └── virtual-room-prod.yaml
+```
+
+---
+
+## GitHub Actions
+
+| Workflow | Trigger | 역할 |
+|----------|---------|------|
+| `test.yml` | PR | 백엔드 테스트, 프론트 빌드, 정적 검증 |
+| `build.yml` | main push | Docker 이미지 빌드, Artifact Registry push |
+| `deploy-dev.yml` | develop/main push | dev values image tag 업데이트 |
+| `deploy-prod.yml` | release tag 또는 수동 승인 | prod values image tag 업데이트 |
+
+---
+
+## 이미지 태그 전략
+
+| 환경 | 태그 | 설명 |
+|------|------|------|
+| dev | Git short SHA | 커밋 단위 추적 |
+| prod | Git tag + SHA | 릴리즈 추적 |
+
+예시:
+
+```yaml
+backend:
+  image:
+    repository: asia-northeast3-docker.pkg.dev/{project}/virtual-room/backend
+    tag: "a1b2c3d"
+```
+
+---
+
+## Argo CD 정책
+
+| 환경 | Sync Policy | 비고 |
+|------|-------------|------|
+| dev | automated sync + selfHeal | 빠른 검증 |
+| prod | manual sync 또는 승인 후 automated | 운영 안정성 우선 |
+
+운영에서 `prune`은 리소스 삭제가 발생할 수 있으므로 도입 전 변경 범위를 반드시 확인한다.
+
+---
+
+## GCP Secret 연결
+
+| 항목 | 방식 |
+|------|------|
+| Cloud SQL 접속 정보 | Secret Manager + External Secrets 또는 CSI Driver |
+| JWT Secret | Secret Manager |
+| Redis 접속 정보 | Secret Manager |
+| GCP 권한 | GKE Workload Identity |
+
+서비스 계정 키 파일을 컨테이너 이미지나 GitHub 저장소에 저장하지 않는다.
+
+---
+
+## 배포 전 체크리스트
+
+| 항목 | 기준 |
+|------|------|
+| 테스트 | 백엔드 테스트와 프론트 빌드 통과 |
+| 이미지 | Artifact Registry에 SHA 태그 존재 |
+| Helm render | dev/prod values 렌더링 성공 |
+| Diff | Argo CD diff에서 의도한 리소스만 변경 |
+| Probe | readiness/liveness probe 설정 |
+| Resource | requests/limits 설정 |
+| Rollback | 이전 image tag 확인 가능 |
+
+---
+
+## 면접 설명 포인트
+
+- 배포 대상은 GCP/GKE지만 운영 원리는 EKS 환경과 동일한 Kubernetes GitOps 패턴이다.
+- CI는 이미지를 만들고 CD는 Git 상태를 GKE에 수렴시킨다.
+- Secret과 cloud 권한은 Workload Identity로 분리해 장기 키 노출을 피한다.
+- 배포 안정성은 Argo CD diff, probe, HPA, PDB, rollback 가능한 image tag로 확보한다.
+

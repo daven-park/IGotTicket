@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-05-24
+> 마지막 업데이트: 2026-06-23
 
 ---
 
@@ -54,3 +54,16 @@
 | Phase 2 | 락 적용 후 재테스트 | ⬜ 미실시 | - |
 | Phase 3 | Redis 캐싱 후 재테스트 | ⬜ 미실시 | - |
 | Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | - |
+
+---
+
+## DevOps / SRE 문서
+
+| 항목 | 상태 | 비고 |
+|------|------|------|
+| GCP DevOps 상위 설계 | ✅ 완료 | `docs/DEVOPS_SPEC.md` |
+| VM Baseline Terraform | ✅ 완료 | `infra/vm-baseline/`, 단일 GCE VM + Docker Compose |
+| GitOps 상세 설계 | ✅ 완료 | `docs/GITOPS_SPEC.md` |
+| 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md` |
+| 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |
+| 런북/AIOps 설계 | ✅ 완료 | `docs/RUNBOOK_SPEC.md` |

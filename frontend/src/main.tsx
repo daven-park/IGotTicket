@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
 import './index.css';
 
 import Layout from './components/Layout';
@@ -17,6 +17,7 @@ import MyPage from './pages/MyPage';
 import Inquiry from './pages/Inquiry';
 import Admin from './pages/Admin';
 import ConcertForm from './pages/ConcertForm';
+import { features } from './config/features';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -53,21 +54,25 @@ createRoot(document.getElementById('root')!).render(
                 />
                 <Route
                   path="/inquiry"
-                  element={
+                  element={features.inquiry ? (
                     <ProtectedRoute>
                       <Inquiry />
                     </ProtectedRoute>
-                  }
+                  ) : (
+                    <Navigate to="/" replace />
+                  )}
                 />
                 <Route
                   path="/admin"
-                  element={
+                  element={features.adminDashboard ? (
                     <ProtectedRoute>
                       <AdminRoute>
                         <Admin />
                       </AdminRoute>
                     </ProtectedRoute>
-                  }
+                  ) : (
+                    <Navigate to="/" replace />
+                  )}
                 />
                 <Route
                   path="/admin/concerts/new"

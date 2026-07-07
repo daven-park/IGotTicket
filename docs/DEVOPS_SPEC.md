@@ -6,6 +6,17 @@
 
 ---
 
+## 관련 문서
+
+| 문서 | 내용 |
+|------|------|
+| `docs/GITOPS_SPEC.md` | GitHub Actions, Helm, Argo CD 배포 상세 |
+| `docs/OBSERVABILITY_SPEC.md` | Prometheus, Grafana, OpenTelemetry, 로그/트레이스/알림 |
+| `docs/LOAD_TEST_SPEC.md` | GKE 배포 전후 부하 테스트 기준 |
+| `docs/RUNBOOK_SPEC.md` | 알림 대응 런북과 운영 자동화 |
+
+---
+
 ## 전체 아키텍처
 
 ```
@@ -30,6 +41,35 @@
 
 ## GCP 인프라 구성
 
+### VM Baseline (Phase 1 부하 테스트용)
+
+> 최종 운영 목표인 GKE 전 단계로, 병목 재현과 트러블슈팅 기록을 위해 단일 최소 VM 배포를 먼저 사용한다.
+
+| 리소스 | 용도 |
+|--------|------|
+| Compute Engine | `e2-micro` 기본값, Docker Compose로 frontend/backend/PostgreSQL/Redis 동시 실행 |
+| 고정 External IP | 프론트/백엔드 접속 URL 고정 |
+| VPC / Firewall | SSH, frontend `5173`, backend `8080` 최소 허용 |
+| Startup Script | Docker/Git 설치, 선택적 repository clone, `docker compose up -d --build` 실행 |
+
+Terraform 위치:
+
+```
+infra/vm-baseline/
+├── main.tf
+├── variables.tf
+├── outputs.tf
+├── terraform.tfvars.example
+└── scripts/
+    └── startup.sh.tftpl
+```
+
+실험 원칙:
+- 단일 VM 안에서 애플리케이션과 DB/Redis가 자원을 경쟁하도록 두어 Phase 1 병목을 먼저 관찰한다.
+- 부하 테스트 결과를 기록한 뒤 DB 분리, Redis 활용, 대기열, GKE/HPA 순서로 개선 효과를 비교한다.
+
+### GKE Target (Phase 6 이후)
+
 | 서비스 | 용도 |
 |--------|------|
 | GKE (Google Kubernetes Engine) | 애플리케이션 컨테이너 운영 |
@@ -40,6 +80,9 @@
 | VPC | 네트워크 격리 |
 | GCS (Cloud Storage) | Terraform 상태 파일 저장 |
 | Secret Manager | 환경변수 / 시크릿 관리 |
+| Cloud Logging | 로그 수집 및 조회 |
+| Cloud Monitoring | 인프라/알림 연동 |
+| Managed Service for Prometheus | GKE 메트릭 수집 후보 |
 
 ---
 
@@ -56,7 +99,9 @@ infra/
     ├── cloudsql/        ← PostgreSQL
     ├── memorystore/     ← Redis
     ├── vpc/             ← 네트워크
-    └── artifact-registry/
+    ├── artifact-registry/
+    ├── secret-manager/
+    └── observability/   ← Prometheus/Grafana/OTel 관련 리소스
 ```
 
 ### 상태 파일 관리 (GCS)
@@ -86,6 +131,8 @@ infra/
 ---
 
 ## GitOps — ArgoCD
+
+> 상세 배포 전략은 `docs/GITOPS_SPEC.md`를 우선 확인한다.
 
 ### 리포지토리 구조
 ```
@@ -160,6 +207,8 @@ main push
 
 ## K8s 리소스 구성
 
+> 관측성 리소스와 대시보드는 `docs/OBSERVABILITY_SPEC.md` 기준으로 관리한다.
+
 ### Backend
 ```yaml
 # deployment.yaml (요약)
@@ -213,7 +262,9 @@ spec:
 | DB 접속 정보 | GCP Secret Manager | PostgreSQL URL, 계정 |
 | Redis 접속 정보 | GCP Secret Manager | Host, Port, Password |
 | JWT Secret | GCP Secret Manager | 토큰 서명 키 |
-| GCP SA Key | GitHub Secrets | CI에서 GCR 푸시용 |
+| GCP Workload Identity Provider | GitHub Secrets / GCP IAM | CI에서 Artifact Registry 푸시용 |
+
+> 장기 서비스 계정 키 파일 사용은 피하고, GitHub Actions OIDC와 GKE Workload Identity 사용을 우선 검토한다.
 
 ---
 
@@ -235,4 +286,4 @@ spec:
 
 | 항목 | 구현 내용 | 날짜 | 비고 |
 |------|----------|------|------|
-| - | - | - | - |
+| VM Baseline Terraform | 단일 GCE VM, VPC, subnet, 고정 IP, SSH/app firewall, Docker Compose startup script 구성 | 2026-06-23 | `infra/vm-baseline`, Phase 1 부하 테스트용 |

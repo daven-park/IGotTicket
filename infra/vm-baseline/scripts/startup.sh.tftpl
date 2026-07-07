@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="/opt/virtual_room"
+LOG_FILE="/var/log/virtual-room-startup.log"
+
+exec > >(tee -a "$LOG_FILE") 2>&1
+
+if [ ! -f /swapfile ]; then
+  echo "[startup] creating 2GB swapfile for source image builds"
+  fallocate -l 2G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=2048
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo "/swapfile none swap sw 0 0" >> /etc/fstab
+fi
+
+echo "[startup] installing docker and git"
+apt-get update
+apt-get install -y ca-certificates curl git docker.io docker-compose-plugin || \
+  apt-get install -y ca-certificates curl git docker.io docker-compose
+
+systemctl enable docker
+systemctl start docker
+
+COMPOSE_CMD="docker compose"
+if ! docker compose version >/dev/null 2>&1; then
+  COMPOSE_CMD="docker-compose"
+fi
+
+if ! getent group docker >/dev/null; then
+  groupadd docker
+fi
+
+if id debian >/dev/null 2>&1; then
+  usermod -aG docker debian
+fi
+
+mkdir -p "$APP_DIR"
+
+if [ -n "${app_repo_url}" ]; then
+  if [ ! -d "$APP_DIR/.git" ]; then
+    echo "[startup] cloning ${app_repo_url} (${app_repo_ref})"
+    git clone --branch "${app_repo_ref}" --depth 1 "${app_repo_url}" "$APP_DIR"
+  else
+    echo "[startup] app repository already exists; skipping clone"
+  fi
+else
+  echo "[startup] app_repo_url is empty; infrastructure is ready, but app deployment is manual"
+fi
+
+cat > "$APP_DIR/.env" <<'EOF'
+POSTGRES_DB=${db_name}
+POSTGRES_USER=${db_username}
+POSTGRES_PASSWORD=${db_password}
+DB_USERNAME=${db_username}
+DB_PASSWORD=${db_password}
+REDIS_PASSWORD=${redis_password}
+JWT_SECRET=${jwt_secret}
+CORS_ALLOWED_ORIGINS=${cors_allowed_origins}
+VITE_API_BASE_URL=${vite_api_base_url}
+BACKEND_URL=http://backend:8080
+EOF
+
+chmod 600 "$APP_DIR/.env"
+
+if [ -f "$APP_DIR/docker-compose.yml" ]; then
+  echo "[startup] starting docker compose services"
+  cd "$APP_DIR"
+  $COMPOSE_CMD --env-file .env up -d --build
+else
+  echo "[startup] docker-compose.yml not found; upload or clone the repository, then run docker compose"
+fi
+
+echo "[startup] done"

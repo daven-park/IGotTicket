@@ -11,6 +11,7 @@ backend/.gradle/
 backend/bin/
 backend/*.log
 backend/application-local.yml
+backend/HELP.md
 
 # ===== IDE =====
 .idea/
@@ -32,7 +33,16 @@ frontend/.omc/
 *.env
 .env
 application-secret.yml
+terraform.tfvars
+*.auto.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/
 
 # ===== AI Agent Auto-generated =====
 .codex/
 AGENTS.md
+CLAUDE.md
+
+# ===== Develop-only local helpers =====
+scripts/dev.sh
