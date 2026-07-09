@@ -142,7 +142,32 @@
 | `runbook-service` | runbook match rate | Runbook 품질 확인 |
 | `notification-service` | notification success/failure count | 알림 전송 신뢰성 확인 |
 
+
 ---
+
+## 부하 테스트 검증 대시보드 체크리스트
+
+`docs/LOAD_TEST_SPEC.md`의 k6 실행 결과는 동일한 타임윈도우의 관측성 지표와 묶어서 검증한다. 대시보드는 최소한 아래 패널을 제공해야 한다.
+
+| 검증 질문 | 필수 지표/패널 | 해석 기준 |
+|-----------|----------------|-----------|
+| 요청량이 실제로 목표 부하에 도달했는가? | RPS, active VU, `http.server.requests` | k6 요청량과 서버 요청량이 같은 추세여야 함 |
+| 사용자 체감 지연이 어디서 증가했는가? | k6 p95/p99, API p95, slow trace | k6와 서버 p95가 함께 증가하면 서버 병목, k6만 증가하면 네트워크/클라이언트 병목 의심 |
+| 예매 정합성 문제가 재발했는가? | `booking_success_total`, `booking_conflict_total`, DB booked count | single-seat 성공 수가 1건 초과하면 회귀 |
+| DB pool이 병목인가? | `hikaricp_connections_active`, `hikaricp_connections_pending`, DB CPU | pending 증가와 latency 증가가 같은 타임윈도우에 나타나는지 확인 |
+| Redis/queue가 병목인가? | Redis latency, `queue_waiting_users`, `queue_admit_rate`, `queue_estimated_wait_seconds` | backlog 증가 시 admit rate와 wait time이 함께 설명되어야 함 |
+| admission control이 5xx를 대체했는가? | 5xx rate, 429 rate, queue active/waiting | Phase 4 이후 5xx 감소 없이 429만 증가하면 실패 |
+
+### Evidence Bundle
+
+부하 테스트 PR/작업 결과에는 다음을 함께 첨부한다.
+
+1. k6 명령과 summary threshold 결과.
+2. 테스트 시작/종료 시각과 배포 revision 또는 이미지 tag.
+3. Grafana/Prometheus 링크 또는 캡처.
+4. 예매 사후 정합성 확인 결과(중복 예매, 음수 재고, 성공 예매 수).
+5. 병목 판단: API, DB, Redis, queue, platform 중 하나 이상으로 분류하고 근거 지표를 명시.
+
 
 ## 구현 단계
 
