@@ -138,6 +138,46 @@
 
 ---
 
+
+## Phase sequencing and risk tracking gates
+
+> 이 표는 Phase 간 선후관계와 진행/중단 기준을 한 곳에서 추적하기 위한 실행 게이트다. 각 Phase는 이전 Phase의 결과 수치와 위험 완화 증거를 남긴 뒤 다음 Phase로 이동한다.
+
+| 순서 | Phase | 선행 조건 | 완료 기준 | 주요 위험 | 완화/추적 방법 |
+|------|-------|-----------|-----------|-----------|----------------|
+| 0 | VM Baseline 안정화 | `infra/vm-baseline` 배포 완료, frontend/backend/PostgreSQL/Redis health 확인 | backend warm-up 후 `/actuator/health=UP`, smoke test 성공 | VM 내부 빌드/기동 지연으로 부하 테스트 결과 왜곡 | image pre-build, health check, warm-up 시간을 결과에 함께 기록 |
+| 1 | Phase 1 결과 고정 | 예매/콘서트/인증 기본 API 동작, Scenario A/B 실행 가능 | 보호 없는 예매 API의 정합성/지연시간 baseline 수치 기록 | 테스트 전 데이터 상태 불일치, seat 중복 충돌만 관찰되고 재고 음수 재현 누락 | seed/reset 절차와 k6 입력 데이터를 테스트 결과와 같이 보관 |
+| 2 | Phase 2 DB 락 비교 | Phase 1 baseline 확정 | 중복 예매 방지 여부와 p95 latency/lock wait trade-off 기록 | 락으로 정합성은 개선되지만 처리량 급락 가능 | lock timeout, DB connection, failed booking reason을 Phase 1과 같은 표로 비교 |
+| 3 | Phase 3 Redis 재고 선점 | Phase 2 병목 원인 정리 | DB 부하 감소와 Redis/동기화 실패 케이스 기록 | Redis-DB 불일치, 실패 보상 로직 누락 | DECR 실패/rollback/DB sync 결과를 별도 metric과 테스트 케이스로 추적 |
+| 4 | Phase 4 Virtual Room | Redis 재고 구조와 token TTL 기준 확정 | 5xx 억제, queue wait time, admit rate 제어 결과 기록 | 토큰 우회, SSE 재연결 폭주, admit rate 과소/과대 설정 | QueueFilter, token validation, SSE fallback, queue_config 변경 이력 기록 |
+| 4a | Booking-room integration gate | backend queue package/API/filter 구현 완료, availability endpoint가 실제 429/queue-needed contract 반환 | `availability -> queue enter -> queue status -> queue token -> booking` e2e 통과 | UI가 stub fallback으로 seat-select에 진입해 backend queue 미구현을 숨김 | non-429 availability/queue-entry 실패는 명시적 blocked/error 상태로 노출하고, `X-Queue-Token` 전달을 계약 테스트로 검증 |
+| 5 | Phase 5 Observability | Phase 1~4 공통 지표 이름 확정 | Grafana Phase Comparison dashboard와 alert 초안 생성 | Phase별 metric label 불일치로 비교 불가 | metric naming convention과 dashboard JSON을 Git으로 관리 |
+| 6 | Phase 6 GitOps/GKE | container image build/push와 values 변경 경로 확정 | dev/prod values 분리, Argo CD diff/sync, rollback rehearsal | 단일 backend에서 MSA 분리 시 경계/데이터 소유권 혼선 | `docs/PLANNING.md`의 서비스 분리 초안을 기준으로 API/DB ownership 재검토 |
+| 7 | Phase 7 Autoscaling 실험 | GKE 관측성 + queue metrics 수집 가능 | HPA only vs Queue+HPA vs Queue+HPA+CA 비교 결과 기록 | autoscaling과 admission control 역할 혼동 | scale-out 시간, pending pod, queue wait time을 같은 실험표에 병렬 기록 |
+| 8 | Phase 8 AIOps/Runbook | alert rule, runbook metadata, incident 상태 모델 확정 | Alert 수신→Incident 생성→Runbook 추천→알림→상태 추적 e2e 성공 | 운영 서비스가 예매 장애와 함께 영향받는 구조 | `virtual-room-ops` namespace 분리와 읽기 전용 진단 원칙 유지 |
+
+### Active risk register
+
+| ID | 위험 | 영향 Phase | 상태 | Trigger | Owner artifact | Next check |
+|----|------|------------|------|---------|----------------|------------|
+| R1 | Phase 1/2 부하 테스트 전 데이터 reset 절차가 문서화되지 않음 | 1~2 | Open | Scenario A/B 재실행 전 | `docs/LOAD_TEST_SPEC.md` | 테스트 입력/초기 seat 상태 기록 추가 |
+| R2 | DB 락 적용 후 latency 급등 원인을 metric 없이 설명할 수 없음 | 2 | Open | 락 구현 PR 전 | `docs/OBSERVABILITY_SPEC.md` | lock wait, DB connection, booking failure metric 후보 확정 |
+| R3 | Redis 재고 선점과 DB 최종 반영 사이 불일치 보상 경로가 미정 | 3 | Watch | Redis 도입 설계 전 | `docs/BACKEND_SPEC.md` | 실패 보상/재시도/정산 규칙 설계 |
+| R4 | Virtual Room 토큰 검증이 예매 API에 일관되게 적용되지 않을 수 있음 | 4 | Watch | QueueFilter 구현 전 | `docs/API_SPEC.md` | `X-Queue-Token` 필수 경로와 예외 경로 점검 |
+| R4a | backend `domain/queue`, QueueFilter, scheduler/token issuer, admin queue config surface가 아직 없어 Phase 4 UI 통합을 검증할 수 없음 | 4 | Open | Queue-dependent frontend completion 판정 전 | `docs/BACKEND_SPEC.md`, `docs/API_SPEC.md` | queue backend scaffold와 contract test 추가 |
+| R4b | `BookingRoom` availability/queue 실패 fallback이 장애를 성공 경로처럼 보이게 할 수 있음 | 4 | Open | availability endpoint 실제 연동 전 | `frontend/src/pages/BookingRoom.tsx`, `frontend/src/hooks/useQueueSSE.ts` | fail/blocked state, SSE retry/cleanup, polling fallback acceptance 기준 확정 |
+| R5 | Phase 5 이후 metric 이름/label이 Phase별로 달라 비교 대시보드가 깨질 수 있음 | 5~7 | Watch | custom metric 추가 전 | `docs/OBSERVABILITY_SPEC.md` | metric naming convention 표 확정 |
+| R6 | GKE/MSA 전환 시 장애 대응 서비스와 예매 서비스의 배포/장애 경계가 섞일 수 있음 | 6~8 | Watch | Helm chart 분리 전 | `docs/PLANNING.md`, `docs/GITOPS_SPEC.md` | namespace/chart/values ownership 점검 |
+
+### Phase transition checklist
+
+- 이전 Phase의 테스트 결과 표가 `docs/ROADMAP.md` 또는 `docs/LOAD_TEST_SPEC.md`에 기록되어 있다.
+- 새 Phase에서 바뀌는 API/DB/Redis/metric contract가 관련 spec 문서에 반영되어 있다.
+- Queue/booking-room 전환은 UI stub 완료와 backend queue 통합 완료를 분리해 판정하고, non-429 fallback이 장애를 숨기지 않는지 확인한다.
+- 위험 register의 Open 항목이 다음 Phase의 선행 조건을 막는지 확인하고, 막는 경우 해당 Phase를 착수하지 않는다.
+- 부하 테스트, observability, GitOps 변경은 같은 commit/revision 기준으로 추적한다.
+- 다음 Phase 착수 선언은 구현 완료가 아니라 검증 가능한 baseline과 위험 완화 계획이 있을 때만 갱신한다.
+
 ## 부하 테스트 결과 기록
 
 | Phase | 동시 요청 | 발생 문제 | 해결 방법 | 결과 |
