@@ -10,6 +10,7 @@
 
 | 문서 | 내용 |
 |------|------|
+| `docs/PLANNING.md` | 운영형 플랫폼 상위 기획, GKE MSA, AX 장애 대응 서비스 경계 |
 | `docs/GITOPS_SPEC.md` | GitHub Actions, Helm, Argo CD 배포 상세 |
 | `docs/OBSERVABILITY_SPEC.md` | Prometheus, Grafana, OpenTelemetry, 로그/트레이스/알림 |
 | `docs/LOAD_TEST_SPEC.md` | GKE 배포 전후 부하 테스트 기준 |
@@ -83,6 +84,33 @@ infra/vm-baseline/
 | Cloud Logging | 로그 수집 및 조회 |
 | Cloud Monitoring | 인프라/알림 연동 |
 | Managed Service for Prometheus | GKE 메트릭 수집 후보 |
+
+---
+
+## GKE MSA 서비스 구성
+
+최종 운영 목표는 단일 backend 배포가 아니라 예매/대기열/장애 대응 도메인을 GKE 위의 독립 워크로드로 운영하는 것이다. 초기 Phase에서는 단일 backend로 기능을 검증하고, GKE/GitOps 단계에서 서비스 경계를 점진적으로 분리한다.
+
+| 서비스 | Kubernetes workload | 책임 | 주요 의존성 |
+|--------|---------------------|------|------------|
+| Frontend | `deployment/frontend` | 사용자/관리자 UI | Ingress, Backend APIs |
+| Auth | `deployment/auth-service` | 인증/JWT | Cloud SQL, Secret Manager |
+| Concert | `deployment/concert-service` | 콘서트/좌석 조회와 관리 | Cloud SQL |
+| Booking | `deployment/booking-service` | 예매 생성/취소, 좌석 정합성 | Cloud SQL, Memorystore |
+| Queue | `deployment/queue-service` | Virtual Room 대기열, 토큰, SSE | Memorystore |
+| Incident | `deployment/incident-service` | 장애 이벤트 저장과 상태 추적 | Cloud SQL |
+| Alert Ingestor | `deployment/alert-ingestor` | Alert webhook 수신 | Grafana/Alertmanager/Cloud Monitoring |
+| Diagnosis | `deployment/diagnosis-service` | 메트릭/로그/트레이스/Argo CD revision 기반 장애 유형 분석 | Prometheus, Logging/Loki, Tempo, Argo CD |
+| Runbook | `deployment/runbook-service` | Runbook 검색과 추천 | Git repo, ConfigMap |
+| Notification | `deployment/notification-service` | Slack/Discord/Email 알림 | Secret Manager, external webhook |
+
+권장 namespace 분리:
+
+```text
+virtual-room-apps     # frontend, auth, concert, booking, queue
+virtual-room-ops      # incident, alert-ingestor, diagnosis, runbook, notification
+virtual-room-observe  # prometheus, grafana, otel collector 등
+```
 
 ---
 

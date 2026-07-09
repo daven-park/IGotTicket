@@ -67,6 +67,25 @@ deploy/
 
 ---
 
+## MSA GitOps 배포 전략
+
+GKE 전환 후에는 예매/대기열/장애 대응 기능을 서비스별 워크로드로 분리하고, 각 서비스의 이미지 태그와 설정 변경을 Git으로 추적한다.
+
+| 그룹 | 서비스 | 배포 전략 |
+|------|--------|----------|
+| 사용자 서비스 | frontend, auth-service, concert-service, booking-service, queue-service | 서비스별 image tag, HPA, readiness/liveness probe 관리 |
+| 운영 자동화 서비스 | incident-service, alert-ingestor, diagnosis-service, runbook-service, notification-service | `virtual-room-ops` namespace에 독립 배포, 알림/런북 설정 Git 관리 |
+| 관측성 | prometheus/grafana/otel-collector | dashboard, alert rule, service monitor를 GitOps로 관리 |
+
+권장 방식:
+
+- Helm chart는 공통 템플릿을 재사용하되 values는 서비스별로 분리한다.
+- Argo CD Application은 app 서비스 그룹과 ops 서비스 그룹을 분리한다.
+- 장애 대응 서비스 배포 변경은 예매 서비스 배포와 독립적으로 rollback 가능해야 한다.
+- `diagnosis-service`는 Argo CD API 또는 Application 상태를 읽어 장애 이벤트에 최근 sync revision을 첨부한다.
+
+---
+
 ## GitHub Actions
 
 | Workflow | Trigger | 역할 |

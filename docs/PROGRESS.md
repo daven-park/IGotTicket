@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-06-23
+> 마지막 업데이트: 2026-07-09
 
 ---
 
@@ -51,7 +51,7 @@
 | Phase | 시나리오 | 결과 | 발견 문제 |
 |-------|---------|------|----------|
 | Phase 1 | 500 동시 예매 요청 | ⬜ 미실시 | - |
-| Phase 2 | 락 적용 후 재테스트 | ⬜ 미실시 | - |
+| Phase 2 | 락 적용 후 재테스트 | 🟨 착수 | 백엔드 락 구현 후 Scenario A/B 재실행 예정 |
 | Phase 3 | Redis 캐싱 후 재테스트 | ⬜ 미실시 | - |
 | Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | - |
 
@@ -61,8 +61,11 @@
 
 | 항목 | 상태 | 비고 |
 |------|------|------|
+| 운영형 플랫폼 상위 기획 | ✅ 완료 | `docs/PLANNING.md`, GKE MSA + GitOps + AX 장애 대응 워크플로우 |
 | GCP DevOps 상위 설계 | ✅ 완료 | `docs/DEVOPS_SPEC.md` |
 | VM Baseline Terraform | ✅ 완료 | `infra/vm-baseline/`, 단일 GCE VM + Docker Compose |
+| VM Baseline 배포 | ✅ 완료 | GCE `ticketing-vm-baseline-app`, frontend/backend/PostgreSQL/Redis health 확인 |
+| VM Baseline 배포 회고 | ✅ 완료 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
 | GitOps 상세 설계 | ✅ 완료 | `docs/GITOPS_SPEC.md` |
 | 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md` |
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |

@@ -40,9 +40,17 @@ terraform.tfvars
 .terraform/
 
 # ===== AI Agent Auto-generated =====
-.codex/
 AGENTS.md
 CLAUDE.md
 
 # ===== Develop-only local helpers =====
 scripts/dev.sh
+.omx/
+.codex/*
+!.codex/agents/
+!.codex/agents/**
+!.codex/skills/
+!.codex/skills/**
+.codex/skills/.system/**
+!.codex/prompts/
+!.codex/prompts/**

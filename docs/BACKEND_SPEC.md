@@ -64,6 +64,18 @@ src/main/java/com/ticketing/
 - `@Lock(LockModeType.PESSIMISTIC_WRITE)` or `@Version`
 - 의도적 문제: 락 대기 타임아웃, 응답속도 급락
 
+#### Phase 2 착수 가이드
+- 우선 후보: 좌석 단위 비관적 락
+  - `SeatRepository`에 `@Lock(PESSIMISTIC_WRITE)` 기반 `findByIdForUpdate(Long id)` 추가
+  - `BookingService.createBooking()`에서 일반 `findById` 대신 잠금 조회 사용
+  - 같은 좌석 중복 예매는 1건만 성공하고 나머지는 `409 Conflict`로 수렴하는지 확인
+- 보조 후보: 콘서트 잔여 좌석 정합성 보호
+  - 전체 잔여 좌석(`Concert.availableSeats`) 갱신 경쟁이 관찰되면 `ConcertRepository`에도 잠금 조회 추가 검토
+  - 단, 좌석 잠금과 콘서트 잠금을 함께 쓰면 락 범위가 커져 p95/p99 지연 증가 가능성이 높음
+- 비교 실험
+  - 구현 전/후 `scripts/load/phase1-single-seat.js`와 `scripts/load/phase1-concert-booking.js`를 같은 파라미터로 실행
+  - 결과는 `docs/LOAD_TEST_SPEC.md` 실행 결과 기록과 `docs/ROADMAP.md` 요약 테이블에 남김
+
 ### Phase 3 — Redis 캐싱 + 재고 관리
 - 목표: `DECR` 명령어로 재고 선점, DB 부하 분산
 - 의도적 문제: 대규모 동시 접속 시 서버 다운

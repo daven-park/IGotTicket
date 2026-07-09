@@ -111,11 +111,65 @@
 
 ```
 scripts/load/
-├── phase1-single-seat.js
-├── phase1-concert-booking.js
+├── phase1-smoke.js
+├── phase1-single-seat-smoke.js
+├── phase1-single-seat.js          # Scenario A: 500 VU 같은 좌석 동시 예매
+├── phase1-concert-booking.js      # Scenario B: 1,000 VU 콘서트 좌석 분산 예매
 ├── phase4-queue-enter.js
 └── spike-queue.js
 ```
+
+### Phase 2 착수용 실행 예시
+
+Phase 2는 백엔드 락 구현 전/후에 동일 스크립트를 재사용해 정합성과 지연시간 trade-off를 비교한다.
+
+```bash
+# Scenario A — 단일 좌석 동시 예매
+BASE_URL=http://localhost:8080 VUS=500 DURATION=1m CONCERT_ID=1 SEAT_ID=1 \
+  k6 run scripts/load/phase1-single-seat.js
+
+# Scenario B — 콘서트 전체 좌석 분산 예매
+BASE_URL=http://localhost:8080 VUS=1000 DURATION=2m CONCERT_ID=1 SEAT_START_ID=1 SEAT_COUNT=12 \
+  k6 run scripts/load/phase1-concert-booking.js
+```
+
+---
+
+## 실행 결과 기록
+
+### Phase 1 Smoke — VM Baseline
+
+| 항목 | 결과 |
+|------|------|
+| 날짜 | 2026-07-07 |
+| 환경 | GCE VM baseline (`e2-micro`, Docker Compose) |
+| 대상 | `/actuator/health`, `/api/concerts`, `/api/concerts/1/seats` |
+| VU | 5 |
+| duration | 30s |
+| 총 요청 | 369 |
+| RPS | 11.87 req/s |
+| p95 latency | 199.62ms |
+| error rate | 0% |
+| 결과 | 배포 상태 정상, 짧은 공개 API smoke 통과 |
+
+### Phase 1 Single Seat Smoke — VM Baseline
+
+| 항목 | 결과 |
+|------|------|
+| 날짜 | 2026-07-07 |
+| 환경 | GCE VM baseline (`e2-micro`, Docker Compose) |
+| 대상 | `POST /api/bookings` (`concertId=1`, `seatId=1`) |
+| VU | 10 |
+| duration | 10s |
+| 총 요청 | 91 |
+| RPS | 8.17 req/s |
+| p95 latency | 935.99ms |
+| booking success | 1 |
+| booking conflict | 89 |
+| unexpected error | 0 |
+| 테스트 후 상태 | `availableSeats=11`, seat `1=SOLD`, 예매 내역 1건 |
+| 주요 관찰 | 같은 좌석 동시 예매는 1건만 성공하고 나머지는 409로 정리됨. 짧은 smoke에서는 중복 예매/음수 재고는 재현되지 않음 |
+| 다음 조치 | 좌석 분산/동시성 증가 시나리오로 DB pool, latency, 재고 정합성 관찰 |
 
 ---
 
@@ -129,4 +183,3 @@ scripts/load/
 | Phase 4 | backend 5xx를 억제하면서 대기열로 트래픽 제어 |
 | Phase 5 | Grafana 대시보드로 Phase별 차이 확인 가능 |
 | Phase 6~7 | GKE에서 HPA/Cluster Autoscaler와 admission control 관계 설명 가능 |
-

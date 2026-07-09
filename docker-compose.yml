@@ -47,8 +47,8 @@ services:
     environment:
       DB_HOST: postgres
       DB_PORT: 5432
-      DB_USERNAME: ${DB_USERNAME:-${POSTGRES_USER:-ticketing}}
-      DB_PASSWORD: ${DB_PASSWORD:-${POSTGRES_PASSWORD:-ticketing}}
+      DB_USERNAME: ${DB_USERNAME:-ticketing}
+      DB_PASSWORD: ${DB_PASSWORD:-ticketing}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-ticketing}

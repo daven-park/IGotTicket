@@ -44,6 +44,9 @@
             │
             ▼
 [Grafana Dashboard + Alert]
+            │
+            ├─ dashboard: 운영자/SRE 시각화
+            └─ alert webhook → alert-ingestor → incident-service → diagnosis/runbook/notification services
 ```
 
 ---
@@ -113,6 +116,31 @@
 | Queue Backlog Growing | 10분간 대기열 증가 + admit rate 감소 | `runbooks/queue-backlog-growing.md` |
 | Redis Latency High | Redis p95 latency > 50ms | `runbooks/redis-latency-high.md` |
 | Pod Restart Loop | 10분간 restart count 증가 | `runbooks/pod-restart-loop.md` |
+
+---
+
+## 장애 대응 MSA 연동
+
+관측성 시스템은 Phase 8의 장애 대응 서비스들과 webhook/API로 연결된다. 목표는 알림 발생 이후 운영자가 직접 여러 도구를 오가며 확인하는 과정을 줄이고, 장애 이벤트 생성부터 Runbook 추천까지의 흐름을 자동화하는 것이다.
+
+| 관측성 이벤트 | 전달 대상 | 후속 처리 |
+|--------------|----------|----------|
+| Grafana/Alertmanager alert | `alert-ingestor` | 알림 payload 표준화, deduplication key 생성 |
+| API 5xx / latency / DB pool metric | `diagnosis-service` | PromQL 기반 장애 유형 후보 분석 |
+| 애플리케이션 로그 | `diagnosis-service` | 에러 로그와 trace id 후보 수집 |
+| Trace slow span | `diagnosis-service` | 병목 API와 downstream 의존성 확인 |
+| Argo CD sync/revision 정보 | `diagnosis-service` | 최근 배포 변경과 장애 발생 시점 비교 |
+| 분석 결과 | `incident-service`, `runbook-service`, `notification-service` | 상태 저장, Runbook 추천, 알림 발송 |
+
+장애 대응 서비스 자체도 별도 SLI를 가진다.
+
+| 서비스 | SLI | 목적 |
+|--------|-----|------|
+| `alert-ingestor` | webhook receive count, failed parse count | 알림 수신 안정성 확인 |
+| `incident-service` | open incident count, status transition latency | 장애 처리 병목 확인 |
+| `diagnosis-service` | diagnosis duration, evidence collection failure count | 자동 분석 지연/실패 확인 |
+| `runbook-service` | runbook match rate | Runbook 품질 확인 |
+| `notification-service` | notification success/failure count | 알림 전송 신뢰성 확인 |
 
 ---
 
