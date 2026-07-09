@@ -2,58 +2,6 @@ import { useState, useEffect } from 'react';
 import { Booking } from '../types/booking';
 import { getMyBookings, cancelBooking } from '../api/booking';
 
-// Dummy data — TODO: Phase 1 이후 실제 API 연동
-const DUMMY_BOOKINGS: Booking[] = [
-  {
-    id: 100001,
-    userId: 1,
-    concert: {
-      id: 1, title: '아이유 콘서트 HEREH', artist: '아이유 (IU)',
-      venue: '서울 올림픽주경기장', concertDate: '2026-07-12T19:00:00',
-      totalSeats: 8000, availableSeats: 342, price: 154000, status: 'AVAILABLE',
-    },
-    seat: {
-      id: 42, concertId: 1, section: 'A', row: '3', number: 7,
-      grade: 'VIP', price: 154000, status: 'SOLD',
-    },
-    status: 'CONFIRMED',
-    bookedAt: '2026-05-19T10:30:00',
-    totalPrice: 154000,
-  },
-  {
-    id: 100002,
-    userId: 1,
-    concert: {
-      id: 3, title: 'NewJeans 뉴진스 팬미팅', artist: '뉴진스 (NewJeans)',
-      venue: 'KSPO DOME', concertDate: '2026-07-25T19:30:00',
-      totalSeats: 6000, availableSeats: 1204, price: 132000, status: 'AVAILABLE',
-    },
-    seat: {
-      id: 88, concertId: 3, section: 'B', row: '5', number: 12,
-      grade: 'R', price: 105600, status: 'SOLD',
-    },
-    status: 'CONFIRMED',
-    bookedAt: '2026-05-15T14:20:00',
-    totalPrice: 105600,
-  },
-  {
-    id: 100003,
-    userId: 1,
-    concert: {
-      id: 5, title: 'Stray Kids DOMINÓ', artist: 'Stray Kids',
-      venue: '수원월드컵경기장', concertDate: '2026-08-22T18:30:00',
-      totalSeats: 9500, availableSeats: 560, price: 143000, status: 'AVAILABLE',
-    },
-    seat: {
-      id: 215, concertId: 5, section: 'C', row: '8', number: 3,
-      grade: 'S', price: 92950, status: 'SOLD',
-    },
-    status: 'CANCELLED',
-    bookedAt: '2026-05-10T09:15:00',
-    totalPrice: 92950,
-  },
-];
-
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('ko-KR', {
     year: 'numeric', month: 'long', day: 'numeric',
@@ -65,15 +13,17 @@ export default function BookingList() {
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
       try {
-        // TODO: Phase 1 이후 실제 API 연동
         const data = await getMyBookings();
         setBookings(data);
+        setError(null);
       } catch {
-        setBookings(DUMMY_BOOKINGS);
+        setError('예매 내역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
+        setBookings([]);
       } finally {
         setLoading(false);
       }
@@ -84,16 +34,13 @@ export default function BookingList() {
     if (!window.confirm('예매를 취소하시겠습니까?')) return;
     setCancellingId(id);
     try {
-      // TODO: Phase 1 이후 실제 API 연동
       await cancelBooking(id);
       setBookings((prev) =>
         prev.map((b) => (b.id === id ? { ...b, status: 'CANCELLED' as const } : b))
       );
+      setError(null);
     } catch {
-      // Dummy: update locally
-      setBookings((prev) =>
-        prev.map((b) => (b.id === id ? { ...b, status: 'CANCELLED' as const } : b))
-      );
+      setError('예매 취소에 실패했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       setCancellingId(null);
     }
@@ -119,6 +66,12 @@ export default function BookingList() {
         <h1 className="font-display text-4xl font-bold text-zinc-900 dark:text-white mb-2">예매 내역</h1>
         <p className="text-zinc-500 text-sm">총 {bookings.length}건의 예매 내역</p>
       </div>
+
+      {error && (
+        <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-300">
+          {error}
+        </div>
+      )}
 
       {bookings.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 text-center">

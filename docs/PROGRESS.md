@@ -23,7 +23,7 @@
 | ConcertForm 페이지 (관리자) | ✅ 완료 | 생성/수정 겸용, `/admin/concerts/new`, `/admin/concerts/:id/edit`, AdminRoute 보호 |
 | BookingRoom 페이지 (새 창) | ✅ 완료 | CHECKING→WAITING→SEAT_SELECT→PAYMENT→COMPLETE |
 | Login / Signup 페이지 | ✅ 완료 | JWT, 유효성 검사 |
-| BookingList 페이지 | ✅ 완료 | 더미 3개, 취소 기능 |
+| BookingList 페이지 | ✅ 완료 | `/api/bookings/me` 조회 + 취소 API 연동, 실패 시 오류 안내 |
 | MyPage | ✅ 완료 | 이름/비밀번호 수정 |
 | Inquiry 페이지 | ✅ 완료 | 더미 2개, 작성 form |
 | Admin 대시보드 | ✅ 완료 | 통계, 설정 슬라이더, 대기열 초기화 |

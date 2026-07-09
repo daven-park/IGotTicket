@@ -25,7 +25,7 @@
 | `/concerts/:id` | 콘서트 상세 + 좌석 선택 | X | |
 | `/login` | 로그인 | X | |
 | `/signup` | 회원가입 | X | |
-| `/waiting/:concertId` | 대기창 | O | 트래픽 초과 시 자동 진입 |
+| `/booking-room/:concertId` | 예매/대기 새 창 | O | 예매 진입 후 대기열/좌석 선택/결제 플로우 처리 |
 | `/bookings` | 예매 내역 | O | |
 | `/mypage` | 마이페이지 | O | |
 | `/inquiry` | 문의 목록/작성 | O | |
