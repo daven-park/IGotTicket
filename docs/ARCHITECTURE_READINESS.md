@@ -78,3 +78,40 @@
 - Queue 관련 변경은 `waiting_queue`, `active_session`, `token`, `queue_config` 개념과 충돌하지 않는가?
 - 관측성 변경은 booking/queue/infra SLI와 연결되는가?
 - 장애 대응 변경은 읽기 전용 증거 수집과 운영자 승인 원칙을 지키는가?
+
+## 6. Lightweight project team initialization lanes
+
+> 기준일: 2026-07-10. 이 섹션은 가벼운 병렬 팀 작업이 같은 단계/아키텍처 기준을 공유하도록 하는 작업자 handoff 기준선이다.
+
+### 6.1 Worker-1 orchestration lane
+
+| 항목 | 결정 | 이유 |
+|------|------|------|
+| 현재 stop/go 기준 | Phase 2 재테스트 준비와 VM baseline 안정화가 먼저다 | Phase 3~8은 이전 Phase 수치와 위험 완화 증거가 있어야 비교 가능하다 |
+| 아키텍처 기준 | 단일 `backend` 유지, GKE 전환 시 `queue-service`와 `incident/ops` 도메인부터 분리 | 현 구현 속도를 유지하면서 MSA/GitOps 전환 경계를 잃지 않기 위함 |
+| GitOps 기준 | 아직 `deploy/` 산출물은 없으므로 문서 기준은 `docs/GITOPS_SPEC.md`와 `docs/DEVOPS_SPEC.md`가 source of truth다 | 실제 Helm/Kustomize 생성 전까지 추상 구조와 구현 상태를 분리한다 |
+| AX 기준 | 자동 복구가 아니라 읽기 전용 증거 수집, Runbook 추천, 상태 추적이 기본 범위다 | 운영자 승인 없는 상태 변경 위험을 줄인다 |
+
+### 6.2 Phase sequencing handoff
+
+1. **Phase 1/2 evidence first**: `docs/LOAD_TEST_SPEC.md`와 `docs/ROADMAP.md`에 동일한 시나리오/데이터 reset 기준으로 baseline과 DB lock 비교 결과를 남긴다.
+2. **Queue contract before UI success 판정**: Phase 4는 `availability -> queue enter -> queue status -> queue token -> booking` 계약이 backend와 frontend에서 함께 검증될 때 완료로 본다.
+3. **Observability before autoscaling claims**: Phase 5~7은 p95 latency, 5xx rate, queue wait time, pending pod, scale-out time을 같은 revision 기준으로 추적한다.
+4. **GitOps before GKE drift**: Phase 6부터는 service별 image tag/values, namespace(`virtual-room-apps`, `virtual-room-ops`, `virtual-room-observe`), Argo CD diff/sync 결과를 배포 증거로 둔다.
+5. **AX after alert/runbook schema**: Phase 8은 alert event schema, runbook metadata, incident state model이 고정된 뒤 e2e 자동화로 확장한다.
+
+### 6.3 Documentation consistency checklist
+
+- Phase 상태 변경은 `docs/ROADMAP.md`와 `docs/PROGRESS.md`를 함께 갱신한다.
+- 서비스/API/Redis/metric contract 변경은 해당 spec(`API_SPEC`, `BACKEND_SPEC`, `OBSERVABILITY_SPEC`)에 먼저 반영한다.
+- GKE/MSA/GitOps 변경은 `docs/DEVOPS_SPEC.md`, `docs/GITOPS_SPEC.md`, 이 readiness 문서의 경계를 깨지 않는지 확인한다.
+- AX/Runbook 변경은 자동 복구 제외, 읽기 전용 진단, 운영자 승인 원칙을 유지한다.
+
+### 6.4 Immediate next actions
+
+| 우선순위 | 다음 행동 | 산출물 |
+|----------|-----------|--------|
+| P0 | Phase 1/2 k6 재실행을 위한 데이터 reset 절차 고정 | `docs/LOAD_TEST_SPEC.md` 결과/절차 보강 |
+| P0 | backend queue contract scaffold 범위 결정 | `docs/API_SPEC.md`, `docs/BACKEND_SPEC.md`, `docs/services/queue.md` 정합성 점검 |
+| P1 | GitHub Actions image pre-build와 VM baseline 재배포 경로 확정 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` 후속 항목 또는 workflow 초안 |
+| P1 | GKE Helm/Kustomize 산출물 생성 시 namespace/service values ownership 확인 | `deploy/` 또는 GitOps repo 초안 |
