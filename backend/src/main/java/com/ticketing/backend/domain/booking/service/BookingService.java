@@ -8,8 +8,7 @@ import com.ticketing.backend.domain.concert.entity.Concert;
 import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.concert.entity.SeatStatus;
-import com.ticketing.backend.domain.concert.repository.ConcertRepository;
-import com.ticketing.backend.domain.concert.repository.SeatRepository;
+import com.ticketing.backend.domain.concert.service.SeatService;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
@@ -31,16 +30,14 @@ public class BookingService {
 
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
-    private final ConcertRepository concertRepository;
-    private final SeatRepository seatRepository;
+    private final SeatService seatService;
 
     @Transactional
     public BookingResponse createBooking(Authentication authentication, BookingCreateRequest request) {
         User user = findAuthenticatedUser(authentication);
-        Concert concert = findConcert(request.concertId());
-        Seat seat = findSeat(request.seatId());
+        Seat seat = seatService.lockAvailableSeat(request.concertId(), request.seatId());
+        Concert concert = seat.getConcert();
 
-        validateSeatBelongsToConcert(request.concertId(), seat);
         validateBookable(concert, seat);
 
         seat.confirm();
@@ -95,22 +92,6 @@ public class BookingService {
 
         return userRepository.findById(authenticatedUser.getId())
                 .orElseThrow(() -> new EntityNotFoundException("사용자를 찾을 수 없습니다. id=" + authenticatedUser.getId()));
-    }
-
-    private Concert findConcert(Long concertId) {
-        return concertRepository.findById(concertId)
-                .orElseThrow(() -> new EntityNotFoundException("콘서트를 찾을 수 없습니다. id=" + concertId));
-    }
-
-    private Seat findSeat(Long seatId) {
-        return seatRepository.findById(seatId)
-                .orElseThrow(() -> new EntityNotFoundException("좌석을 찾을 수 없습니다. id=" + seatId));
-    }
-
-    private void validateSeatBelongsToConcert(Long concertId, Seat seat) {
-        if (!seat.getConcert().getId().equals(concertId)) {
-            throw new IllegalArgumentException("선택한 좌석이 해당 콘서트에 속하지 않습니다.");
-        }
     }
 
     private void validateBookable(Concert concert, Seat seat) {

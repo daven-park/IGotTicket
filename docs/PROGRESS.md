@@ -40,7 +40,7 @@
 | PostgreSQL 연동 | ⬜ 미착수 | |
 | 인증 API (JWT) | ✅ 완료 | `signup/login/refresh/logout`, JwtFilter, `/api/users/me` |
 | 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), `data.sql` 시드 데이터, 리뷰 이슈(#8/#9) 개선 반영 |
-| 예매 API (Phase 1 — 보호 없음) | ✅ 완료 | `POST /api/bookings`, `GET /api/bookings/me`, `DELETE /api/bookings/{id}` |
+| 예매 API (Phase 2 — 좌석 비관적 락) | ✅ 완료 | `POST /api/bookings`에서 `SeatService.lockAvailableSeat()` + `PESSIMISTIC_WRITE` 적용 |
 | Redis 연동 | ⬜ 미착수 | |
 | 대기열 API (Phase 4) | ⬜ 미착수 | |
 
@@ -51,7 +51,7 @@
 | Phase | 시나리오 | 결과 | 발견 문제 |
 |-------|---------|------|----------|
 | Phase 1 | 500 동시 예매 요청 | ⬜ 미실시 | - |
-| Phase 2 | 락 적용 후 재테스트 | 🟨 착수 | 백엔드 락 구현 후 Scenario A/B 재실행 예정 |
+| Phase 2 | 락 적용 후 재테스트 | 🟨 구현 완료 / 재테스트 대기 | 좌석 단위 비관적 락 적용, k6 Scenario A/B 재실행 필요 |
 | Phase 3 | Redis 캐싱 후 재테스트 | ⬜ 미실시 | - |
 | Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | - |
 
