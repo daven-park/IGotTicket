@@ -1,25 +1,6 @@
-import { useState, useEffect, FormEvent } from 'react';
+import { useState, useEffect, useCallback, FormEvent } from 'react';
 import { Inquiry } from '../types/inquiry';
 import { getMyInquiries, createInquiry } from '../api/inquiry';
-
-// Dummy data — TODO: Phase 1 이후 실제 API 연동
-const DUMMY_INQUIRIES: Inquiry[] = [
-  {
-    id: 1,
-    title: '예매 취소 후 환불은 얼마나 걸리나요?',
-    content: '콘서트 예매를 취소했는데 환불이 언제 처리되는지 문의드립니다.',
-    status: 'ANSWERED',
-    createdAt: '2026-05-15T10:00:00',
-    answer: '환불은 영업일 기준 3~5일 내로 처리됩니다. 불편을 드려서 죄송합니다.',
-  },
-  {
-    id: 2,
-    title: '좌석 변경이 가능한가요?',
-    content: '예매한 좌석을 다른 구역으로 변경하고 싶습니다.',
-    status: 'PENDING',
-    createdAt: '2026-05-18T14:30:00',
-  },
-];
 
 function formatDate(dateStr: string) {
   return new Date(dateStr).toLocaleDateString('ko-KR', {
@@ -35,43 +16,40 @@ export default function InquiryPage() {
   const [content, setContent] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [error, setError] = useState('');
+
+  const fetchInquiries = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await getMyInquiries();
+      setInquiries(data);
+    } catch {
+      setError('문의 내역을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.');
+      setInquiries([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    (async () => {
-      try {
-        // TODO: Phase 1 이후 실제 API 연동
-        const data = await getMyInquiries();
-        setInquiries(data);
-      } catch {
-        setInquiries(DUMMY_INQUIRIES);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+    void fetchInquiries();
+  }, [fetchInquiries]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !content.trim()) return;
     setSubmitting(true);
+    setError('');
     try {
-      // TODO: Phase 1 이후 실제 API 연동
       const newInquiry = await createInquiry({ title: title.trim(), content: content.trim() });
       setInquiries((prev) => [newInquiry, ...prev]);
-    } catch {
-      // Dummy: add locally
-      const dummy: Inquiry = {
-        id: Date.now(),
-        title: title.trim(),
-        content: content.trim(),
-        status: 'PENDING',
-        createdAt: new Date().toISOString(),
-      };
-      setInquiries((prev) => [dummy, ...prev]);
-    } finally {
       setTitle('');
       setContent('');
       setShowForm(false);
+    } catch {
+      setError('문의를 제출하지 못했습니다. 입력 내용을 확인한 뒤 다시 시도해주세요.');
+    } finally {
       setSubmitting(false);
     }
   };
@@ -126,6 +104,19 @@ export default function InquiryPage() {
               {submitting ? '제출 중...' : '문의 제출'}
             </button>
           </form>
+        </div>
+      )}
+
+      {error && (
+        <div className="mb-6 rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 px-4 py-3 flex items-center justify-between gap-4">
+          <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+          <button
+            type="button"
+            onClick={fetchInquiries}
+            className="flex-shrink-0 text-xs font-bold text-red-700 dark:text-red-300 hover:underline"
+          >
+            다시 시도
+          </button>
         </div>
       )}
 
