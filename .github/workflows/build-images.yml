@@ -1,0 +1,89 @@
+name: Build and Push Images
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: build-images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and push Docker images
+    runs-on: ubuntu-latest
+    outputs:
+      backend_image: ${{ steps.meta.outputs.backend_image }}
+      frontend_image: ${{ steps.meta.outputs.frontend_image }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ vars.GAR_LOCATION }}-docker.pkg.dev" --quiet
+
+      - name: Compute image metadata
+        id: meta
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BRANCH="${GITHUB_REF_NAME//\//-}"
+          PREFIX="${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}"
+          echo "image_tag=${BRANCH}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "backend_image=${PREFIX}/backend:${BRANCH}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "frontend_image=${PREFIX}/frontend:${BRANCH}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve frontend API base URL
+        id: frontend_env
+        env:
+          DEV_VITE_API_BASE_URL: ${{ vars.DEV_VITE_API_BASE_URL }}
+          PROD_VITE_API_BASE_URL: ${{ vars.PROD_VITE_API_BASE_URL }}
+        run: |
+          set -euo pipefail
+          API_BASE_URL="$DEV_VITE_API_BASE_URL"
+          if [ "$GITHUB_REF_NAME" = "main" ] && [ -n "${PROD_VITE_API_BASE_URL:-}" ]; then
+            API_BASE_URL="$PROD_VITE_API_BASE_URL"
+          fi
+          if [ -z "$API_BASE_URL" ]; then
+            API_BASE_URL="http://localhost:8080"
+          fi
+          echo "api_base_url=$API_BASE_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Build backend image
+        run: |
+          docker build \
+            -t "${{ steps.meta.outputs.backend_image }}" \
+            -t "${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/backend:${{ github.ref_name }}-latest" \
+            ./backend
+
+      - name: Build frontend image
+        run: |
+          docker build \
+            --build-arg VITE_API_BASE_URL="${{ steps.frontend_env.outputs.api_base_url }}" \
+            -t "${{ steps.meta.outputs.frontend_image }}" \
+            -t "${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/frontend:${{ github.ref_name }}-latest" \
+            ./frontend
+
+      - name: Push images
+        run: |
+          docker push "${{ steps.meta.outputs.backend_image }}"
+          docker push "${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/backend:${{ github.ref_name }}-latest"
+          docker push "${{ steps.meta.outputs.frontend_image }}"
+          docker push "${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/frontend:${{ github.ref_name }}-latest"

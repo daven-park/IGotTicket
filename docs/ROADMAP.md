@@ -108,7 +108,7 @@
 | 실행 서비스 | frontend, backend, PostgreSQL, Redis |
 | 핵심 검증 | `/actuator/health`, 프론트 접속 완료, k6 Scenario A/B 예정 |
 | 배포 회고 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
-| 다음 조치 | VM 내부 빌드 제거를 위한 GitHub Actions image build 설계 후 k6 부하 테스트 |
+| 다음 조치 | GitHub Actions image build/push + dev VM 자동 배포를 실제 develop 브랜치에서 검증한 뒤 k6 부하 테스트 |
 
 ---
 

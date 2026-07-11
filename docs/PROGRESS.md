@@ -67,6 +67,7 @@
 | VM Baseline 배포 | ✅ 완료 | GCE `ticketing-vm-baseline-app`, frontend/backend/PostgreSQL/Redis health 확인 |
 | VM Baseline 배포 회고 | ✅ 완료 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
 | GitOps 상세 설계 | ✅ 완료 | `docs/GITOPS_SPEC.md` |
+| GitHub Actions CI/image build + dev VM 배포 MVP | ✅ 완료 | `.github/workflows/`, `scripts/ci/`, `docker-compose.deploy.yml`, `frontend/nginx.conf`, `docs/CI_CD_SPEC.md` |
 | 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md` |
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |
 | 런북/AIOps 설계 | ✅ 완료 | `docs/RUNBOOK_SPEC.md` |
