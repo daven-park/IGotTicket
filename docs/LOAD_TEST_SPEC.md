@@ -115,6 +115,7 @@ scripts/load/
 ├── phase1-single-seat-smoke.js
 ├── phase1-single-seat.js          # Scenario A: 500 VU 같은 좌석 동시 예매
 ├── phase1-concert-booking.js      # Scenario B: 1,000 VU 콘서트 좌석 분산 예매
+├── phase2-seat-lock-smoke.js      # Phase 2: 좌석 락 smoke 검증
 ├── phase4-queue-enter.js
 └── spike-queue.js
 ```
@@ -215,6 +216,20 @@ Phase별 변경은 아래 조건을 만족해야 완료로 본다.
 | 테스트 후 상태 | `availableSeats=11`, seat `1=SOLD`, 예매 내역 1건 |
 | 주요 관찰 | 같은 좌석 동시 예매는 1건만 성공하고 나머지는 409로 정리됨. 짧은 smoke에서는 중복 예매/음수 재고는 재현되지 않음 |
 | 다음 조치 | 좌석 분산/동시성 증가 시나리오로 DB pool, latency, 재고 정합성 관찰 |
+
+
+### Phase 2 Local Gate — Seat Lock Readiness
+
+| 항목 | 결과 |
+|------|------|
+| 날짜 | 2026-07-13 |
+| 환경 | local validation gate |
+| 명령 | `scripts/test/phase1-phase2-gate.sh` |
+| backend test | 11 tests, failures 0, errors 0 |
+| k6 inspect | 5 scripts PASS |
+| 검증 범위 | 콘서트 좌석 생성/조회 서비스, 좌석 잠금 서비스, 예매 생성/충돌 처리, Phase 1/2 k6 script syntax/threshold |
+| 주요 조치 | 외부 PostgreSQL 의존 `@SpringBootTest`를 순수 loadability 테스트로 축소하고 도메인 단위 테스트로 분리 |
+| 남은 작업 | GCP dev VM 배포 후 500/1000 VU Scenario A/B 실측 |
 
 ---
 

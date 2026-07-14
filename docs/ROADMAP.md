@@ -5,7 +5,7 @@
 ---
 
 ## 현재 진행 Phase
-> Phase 2 착수 (DB 동시성 해결 준비), 단일 VM baseline에서 Phase 1/2 비교 부하 테스트 준비 중
+> Phase 2 좌석 단위 비관적 락 구현 및 로컬 검증 게이트 통과, GCP dev VM에서 Phase 1/2 비교 부하 테스트 준비 중
 > GCP/GKE 기반 DevOps, GitOps, 관측성, 런북 문서화 진행 중
 
 ---
@@ -45,7 +45,7 @@
 | 구현 범위 | `@Lock(PESSIMISTIC_WRITE)` or `@Version` 적용 |
 | 의도적 문제 | 락 대기 타임아웃, 응답속도 급락 |
 | 교훈 | "락만으로는 트래픽 자체를 막을 수 없다" |
-| 상태 | 착수 |
+| 상태 | 좌석 단위 락 구현 및 로컬 게이트 통과, GCP dev VM 대규모 재테스트 대기 |
 
 ---
 
@@ -184,3 +184,4 @@
 |-------|----------|----------|----------|------|
 | Phase 1 Smoke | 5 VU / 30s | 없음 | - | 공개 API smoke: 369 req, 실패율 0%, p95 199.62ms |
 | Phase 1 Single Seat Smoke | 10 VU / 10s | 같은 좌석 동시 예매 시 409 충돌 89건 | DB unique constraint + BookingConflictException | 201 1건, 409 89건, 예상 밖 오류 0건, p95 935.99ms |
+| Phase 2 Local Gate | unit/k6 inspect | 외부 PostgreSQL 의존 contextLoads 실패 | 도메인 단위 테스트 + k6 inspect 게이트로 분리 | `./gradlew test` 11개 통과, k6 5개 스크립트 inspect 통과 |

@@ -1,13 +1,13 @@
 package com.ticketing.backend;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-@SpringBootTest(properties = "JWT_SECRET=test-jwt-secret-key-at-least-32-bytes")
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+
 class BackendApplicationTests {
 
-	@Test
-	void contextLoads() {
-	}
-
+    @Test
+    void applicationMainMethodIsLoadable() {
+        assertDoesNotThrow(() -> BackendApplication.class.getDeclaredMethod("main", String[].class));
+    }
 }

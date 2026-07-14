@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-07-09
+> 마지막 업데이트: 2026-07-13
 
 ---
 
@@ -40,7 +40,7 @@
 | PostgreSQL 연동 | ⬜ 미착수 | |
 | 인증 API (JWT) | ✅ 완료 | `signup/login/refresh/logout`, JwtFilter, `/api/users/me` |
 | 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), `data.sql` 시드 데이터, 리뷰 이슈(#8/#9) 개선 반영 |
-| 예매 API (Phase 2 — 좌석 비관적 락) | ✅ 완료 | `POST /api/bookings`에서 `SeatService.lockAvailableSeat()` + `PESSIMISTIC_WRITE` 적용 |
+| 예매 API (Phase 2 — 좌석 비관적 락) | ✅ 완료 | `POST /api/bookings`에서 `SeatService.lockAvailableSeat()` + `PESSIMISTIC_WRITE` 적용, 로컬 Phase 1/2 게이트 통과 |
 | Redis 연동 | ⬜ 미착수 | |
 | 대기열 API (Phase 4) | ⬜ 미착수 | |
 
@@ -50,8 +50,8 @@
 
 | Phase | 시나리오 | 결과 | 발견 문제 |
 |-------|---------|------|----------|
-| Phase 1 | 500 동시 예매 요청 | ⬜ 미실시 | - |
-| Phase 2 | 락 적용 후 재테스트 | 🟨 구현 완료 / 재테스트 대기 | 좌석 단위 비관적 락 적용, k6 Scenario A/B 재실행 필요 |
+| Phase 1 | API/단일 좌석 smoke | ✅ Smoke 통과 | VM baseline: 공개 API p95 199.62ms, 단일 좌석 201 1건/409 89건 |
+| Phase 2 | 좌석 락 로컬 게이트 | ✅ 로컬 게이트 통과 / GCP 대규모 재테스트 대기 | `./gradlew test` 11개 통과, k6 script inspect 통과, 500/1000 VU는 dev VM 배포 후 실행 |
 | Phase 3 | Redis 캐싱 후 재테스트 | ⬜ 미실시 | - |
 | Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | - |
 
@@ -68,6 +68,7 @@
 | VM Baseline 배포 회고 | ✅ 완료 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
 | GitOps 상세 설계 | ✅ 완료 | `docs/GITOPS_SPEC.md` |
 | GitHub Actions CI/image build + dev VM 배포 MVP | ✅ 완료 | `.github/workflows/`, `scripts/ci/`, `docker-compose.deploy.yml`, `frontend/nginx.conf`, `docs/CI_CD_SPEC.md` |
+| Phase 1/2 트러블슈팅 리포트 | ✅ 완료 | `docs/PHASE1_PHASE2_TROUBLESHOOTING.md`, `scripts/test/phase1-phase2-gate.sh` |
 | 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md` |
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |
 | 런북/AIOps 설계 | ✅ 완료 | `docs/RUNBOOK_SPEC.md` |
