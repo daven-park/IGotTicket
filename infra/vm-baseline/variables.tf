@@ -92,3 +92,8 @@ variable "labels" {
   }
 }
 
+variable "github_actions_service_account_email" {
+  description = "Email of the GitHub Actions service account."
+  type        = string
+  default     = ""
+}
