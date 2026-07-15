@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: 'Image tag to deploy, for example develop-a1b2c3d. Empty uses develop-latest.'
+        description: "Image tag to deploy, for example develop-a1b2c3d. Empty uses develop-latest."
         required: false
         type: string
 
@@ -59,11 +59,13 @@ jobs:
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap \
             --command "sudo mkdir -p /opt/virtual_room && sudo chown \$USER: /opt/virtual_room"
           gcloud compute scp docker-compose.deploy.yml \
             "${{ vars.DEV_VM_NAME }}:/opt/virtual_room/docker-compose.deploy.yml" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
-            --project "${{ vars.GCP_PROJECT_ID }}"
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap \
 
       - name: Write deployment env file
         env:
@@ -90,7 +92,8 @@ jobs:
           gcloud compute scp /tmp/virtual-room-dev.env \
             "${{ vars.DEV_VM_NAME }}:/opt/virtual_room/.env" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
-            --project "${{ vars.GCP_PROJECT_ID }}"
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap \
 
       - name: Deploy containers on VM
         run: |
@@ -100,6 +103,7 @@ jobs:
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap \
             --command "set -euo pipefail; cd /opt/virtual_room; chmod 600 .env; ACCESS_TOKEN=\$(printf '%s' '$ACCESS_TOKEN_B64' | base64 -d); printf '%s' \"\$ACCESS_TOKEN\" | sudo docker login -u oauth2accesstoken --password-stdin https://${{ vars.GAR_LOCATION }}-docker.pkg.dev; if sudo docker compose version >/dev/null 2>&1; then COMPOSE='sudo docker compose'; else COMPOSE='sudo docker-compose'; fi; \$COMPOSE --env-file .env -f docker-compose.deploy.yml pull; \$COMPOSE --env-file .env -f docker-compose.deploy.yml up -d; \$COMPOSE -f docker-compose.deploy.yml ps"
 
       - name: Smoke check
@@ -108,4 +112,5 @@ jobs:
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap \
             --command "set -euo pipefail; curl -fsS http://localhost:8080/actuator/health; curl -fsS http://localhost:5173/health"

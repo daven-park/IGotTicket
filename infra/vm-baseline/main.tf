@@ -89,3 +89,32 @@ resource "google_compute_instance" "app" {
   }
 }
 
+resource "google_project_service" "iap" {
+  project = var.project_id
+  service = "iap.googleapis.com"
+
+  disable_on_destroy = false
+}
+
+resource "google_compute_firewall" "iap_ssh" {
+  name    = "${var.name_prefix}-allow-iap-ssh"
+  network = google_compute_network.this.name
+
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
+  }
+
+  source_ranges = ["35.235.240.0/20"]
+  target_tags   = ["${var.name_prefix}-ssh"]
+}
+
+resource "google_project_iam_member" "github_actions_iap_tunnel" {
+  count = var.github_actions_service_account_email == "" ? 0 : 1
+
+  project = var.project_id
+  role    = "roles/iap.tunnelResourceAccessor"
+  member  = "serviceAccount:${var.github_actions_service_account_email}"
+
+  depends_on = [google_project_service.iap]
+}
