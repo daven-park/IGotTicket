@@ -49,7 +49,7 @@ while IFS='=' read -r key value; do
     ''|'#'*) continue ;;
   esac
   echo "[var] ${key}"
-  gh variable set "$key" --repo "$REPO" --body "$value"
+  gh variable set "$key" --repo "$REPO" --body "$value" </dev/null
 done < "$FILE"
 
 echo "[done] GitHub variables set. Set secrets manually: DEV_POSTGRES_PASSWORD, DEV_REDIS_PASSWORD, DEV_JWT_SECRET"

@@ -55,6 +55,11 @@ required DEV_VM_NAME
 required DEV_VM_ZONE
 required DEV_VM_IP
 
+if [[ "${GITHUB_REPOSITORY}" == http://* || "${GITHUB_REPOSITORY}" == https://* || "${GITHUB_REPOSITORY}" == *.git ]]; then
+  echo "[error] GITHUB_REPOSITORY must be owner/repo, not a URL: ${GITHUB_REPOSITORY}" >&2
+  exit 1
+fi
+
 GAR_LOCATION="${GAR_LOCATION:-asia-northeast3}"
 GAR_REPOSITORY="${GAR_REPOSITORY:-virtual-room}"
 WIF_POOL_ID="${WIF_POOL_ID:-github-actions-pool}"
