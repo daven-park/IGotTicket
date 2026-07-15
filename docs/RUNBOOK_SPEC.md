@@ -136,6 +136,26 @@ scripts/ops/
 
 ---
 
+## AX 장애 대응 MSA 구성
+
+Phase 8의 장애 대응 자동화는 GKE 내부의 별도 운영 도메인 서비스로 구현한다. 예매/대기열 서비스에 장애가 발생해도 장애 대응 서비스가 독립적으로 이벤트를 수집하고 상태를 추적할 수 있도록 `virtual-room-ops` namespace에 분리 배포한다.
+
+| 서비스 | 역할 |
+|--------|------|
+| `alert-ingestor` | Grafana/Alertmanager/Cloud Monitoring webhook 수신, 표준 incident event 변환 |
+| `incident-service` | incident 저장, deduplication, OPEN/ACKED/INVESTIGATING/MITIGATED/RESOLVED/CLOSED 상태 관리 |
+| `diagnosis-service` | Prometheus, logs, traces, Argo CD revision을 조회해 장애 유형 후보 생성 |
+| `runbook-service` | 장애 유형과 서비스 기준으로 Markdown Runbook 추천 |
+| `notification-service` | Slack/Discord/Email 알림 발송과 에스컬레이션 |
+
+기본 원칙:
+
+- 자동 복구보다 감지, 증거 수집, Runbook 추천, 상태 추적을 우선한다.
+- 진단 서비스의 기본 권한은 읽기 전용으로 제한한다.
+- 변경성 조치, 예를 들어 rollback, scale 조정, queue admit rate 변경은 운영자 승인 후 수행한다.
+
+---
+
 ## STCLab 직무 연결 포인트
 
 - HolmesGPT/Robusta 같은 AIOps 도구를 바로 붙이기 전에 런북을 먼저 구조화한다.

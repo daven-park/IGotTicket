@@ -1,0 +1,298 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1020" viewBox="0 0 1800 1020" role="img" aria-labelledby="title desc">
+  <title id="title">Virtual Waiting Room GCP GitOps GKE Architecture</title>
+  <desc id="desc">GCP, Terraform, GitOps, Argo CD, GKE, Cloud SQL, Memorystore, Artifact Registry, Secret Manager, Cloud Monitoring and Grafana architecture for a virtual waiting room ticketing system.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#071528"/>
+      <stop offset="0.55" stop-color="#0b1f3f"/>
+      <stop offset="1" stop-color="#273057"/>
+    </linearGradient>
+    <linearGradient id="gke" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b2450"/>
+      <stop offset="1" stop-color="#102e65"/>
+    </linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#020617" flood-opacity="0.36"/>
+    </filter>
+    <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#66b3ff"/>
+    </marker>
+    <marker id="arrow-yellow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#fbbc04"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#34a853"/>
+    </marker>
+    <style>
+      .title{font:700 34px Arial, sans-serif;fill:#f8fafc}
+      .subtitle{font:400 17px Arial, sans-serif;fill:#b8c7df}
+      .section{font:700 18px Arial, sans-serif;fill:#eaf2ff}
+      .small{font:400 13px Arial, sans-serif;fill:#c7d7ef}
+      .tiny{font:400 11px Arial, sans-serif;fill:#a8bbd6}
+      .label{font:700 13px Arial, sans-serif;fill:#f8fafc}
+      .note{font:400 12px Arial, sans-serif;fill:#d9e6f7}
+      .box{fill:#10264d;stroke:#4e8df7;stroke-width:1.5;rx:10}
+      .ns{fill:#0a1d3c;stroke:#2b62db;stroke-width:1.3;stroke-dasharray:7 6;rx:12}
+      .system{fill:#eef2f7;fill-opacity:0.17;stroke:#dbeafe;stroke-opacity:0.65;stroke-width:1.2;rx:12}
+      .gcpBlue{fill:#4285f4}.gcpRed{fill:#ea4335}.gcpYellow{fill:#fbbc04}.gcpGreen{fill:#34a853}
+      .iconText{font:700 18px Arial, sans-serif;fill:#fff}
+      .lineBlue{fill:none;stroke:#66b3ff;stroke-width:2.3;marker-end:url(#arrow-blue)}
+      .lineGreen{fill:none;stroke:#34a853;stroke-width:2.3;marker-end:url(#arrow-green)}
+      .lineYellow{fill:none;stroke:#fbbc04;stroke-width:2.1;stroke-dasharray:6 5;marker-end:url(#arrow-yellow)}
+      .lineDim{fill:none;stroke:#7da3d8;stroke-width:1.7;stroke-dasharray:5 5;marker-end:url(#arrow-blue);opacity:0.9}
+      .dashYellow{fill:none;stroke:#fbbc04;stroke-width:1.4;stroke-dasharray:6 5}
+    </style>
+  </defs>
+
+  <rect width="1800" height="1020" fill="url(#bg)"/>
+  <path d="M1330 0H1800V1020H1570L1800 750V0Z" fill="#6f4d7d" opacity="0.28"/>
+  <path d="M0 790L310 1020H0Z" fill="#103b58" opacity="0.32"/>
+
+  <text x="54" y="56" class="title">Virtual Waiting Room on GCP</text>
+  <text x="55" y="86" class="subtitle">Terraform-managed infrastructure + GitHub Actions image build + Argo CD GitOps sync to GKE</text>
+
+  <!-- Legend -->
+  <rect x="1180" y="35" width="565" height="68" class="system"/>
+  <circle cx="1210" cy="58" r="6" fill="#66b3ff"/><text x="1225" y="63" class="tiny">User traffic</text>
+  <circle cx="1345" cy="58" r="6" fill="#34a853"/><text x="1360" y="63" class="tiny">CI / GitOps deploy</text>
+  <circle cx="1515" cy="58" r="6" fill="#fbbc04"/><text x="1530" y="63" class="tiny">IaC / secret / config</text>
+  <text x="1210" y="87" class="tiny">Portfolio view: runtime, platform, data, observability, and delivery flow in one diagram</text>
+
+  <!-- External clients -->
+  <rect x="38" y="160" width="132" height="86" class="system" filter="url(#shadow)"/>
+  <circle cx="104" cy="192" r="23" fill="#2f68f7"/>
+  <path d="M92 198h24M97 188h14l7 10M99 204h10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <text x="104" y="231" text-anchor="middle" class="label">Users</text>
+
+  <rect x="38" y="612" width="132" height="86" class="system" filter="url(#shadow)"/>
+  <circle cx="104" cy="644" r="23" fill="#7c3aed"/>
+  <path d="M91 653l13-24 13 24M97 644h14" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <text x="104" y="683" text-anchor="middle" class="label">SRE / Admin</text>
+
+  <!-- Top platform services -->
+  <g transform="translate(260 120)">
+    <rect width="1160" height="86" class="system"/>
+    <text x="20" y="28" class="section">GCP Edge, Registry, Secrets, and DNS</text>
+    <g transform="translate(255 20)">
+      <rect width="72" height="50" rx="8" fill="#4285f4"/><text x="36" y="32" text-anchor="middle" class="iconText">DNS</text>
+      <text x="36" y="72" text-anchor="middle" class="tiny">Cloud DNS</text>
+    </g>
+    <g transform="translate(380 20)">
+      <rect width="72" height="50" rx="8" fill="#34a853"/><text x="36" y="32" text-anchor="middle" class="iconText">SSL</text>
+      <text x="36" y="72" text-anchor="middle" class="tiny">Managed Cert</text>
+    </g>
+    <g transform="translate(505 20)">
+      <rect width="72" height="50" rx="8" fill="#fbbc04"/><text x="36" y="32" text-anchor="middle" class="iconText">AR</text>
+      <text x="36" y="72" text-anchor="middle" class="tiny">Artifact Registry</text>
+    </g>
+    <g transform="translate(630 20)">
+      <rect width="72" height="50" rx="8" fill="#ea4335"/><text x="36" y="32" text-anchor="middle" class="iconText">SEC</text>
+      <text x="36" y="72" text-anchor="middle" class="tiny">Secret Manager</text>
+    </g>
+    <g transform="translate(755 20)">
+      <rect width="72" height="50" rx="8" fill="#4285f4"/><text x="36" y="32" text-anchor="middle" class="iconText">WI</text>
+      <text x="36" y="72" text-anchor="middle" class="tiny">Workload Identity</text>
+    </g>
+    <g transform="translate(880 20)">
+      <rect width="72" height="50" rx="8" fill="#34a853"/><text x="36" y="32" text-anchor="middle" class="iconText">GCS</text>
+      <text x="36" y="72" text-anchor="middle" class="tiny">Terraform State</text>
+    </g>
+  </g>
+
+  <!-- CI/CD -->
+  <rect x="260" y="246" width="1160" height="115" class="system"/>
+  <text x="280" y="276" class="section">Delivery Pipeline</text>
+  <g transform="translate(300 292)">
+    <rect width="142" height="46" class="box"/><text x="71" y="28" text-anchor="middle" class="label">GitHub Repo</text>
+  </g>
+  <g transform="translate(490 292)">
+    <rect width="162" height="46" class="box"/><text x="81" y="28" text-anchor="middle" class="label">GitHub Actions</text>
+  </g>
+  <g transform="translate(700 292)">
+    <rect width="156" height="46" class="box"/><text x="78" y="28" text-anchor="middle" class="label">Docker Build</text>
+  </g>
+  <g transform="translate(905 292)">
+    <rect width="180" height="46" class="box"/><text x="90" y="28" text-anchor="middle" class="label">Helm values PR</text>
+  </g>
+  <g transform="translate(1135 292)">
+    <rect width="150" height="46" class="box"/><text x="75" y="28" text-anchor="middle" class="label">Argo CD Sync</text>
+  </g>
+  <path d="M442 315H490" class="lineGreen"/>
+  <path d="M652 315H700" class="lineGreen"/>
+  <path d="M856 315H905" class="lineGreen"/>
+  <path d="M1085 315H1135" class="lineGreen"/>
+  <path d="M778 292V175H800" class="lineGreen"/>
+  <text x="737" y="240" class="tiny">push image</text>
+
+  <!-- Terraform -->
+  <rect x="1455" y="142" width="285" height="220" class="system" filter="url(#shadow)"/>
+  <text x="1480" y="174" class="section">Terraform IaC</text>
+  <g transform="translate(1482 198)">
+    <rect width="220" height="42" class="box"/><text x="110" y="26" text-anchor="middle" class="label">infra/envs/dev, prod</text>
+  </g>
+  <g transform="translate(1482 258)">
+    <rect width="220" height="42" class="box"/><text x="110" y="26" text-anchor="middle" class="label">modules: vpc, gke, sql</text>
+  </g>
+  <g transform="translate(1482 318)">
+    <rect width="220" height="42" class="box"/><text x="110" y="26" text-anchor="middle" class="label">modules: redis, secrets</text>
+  </g>
+  <path d="M1455 250H1368V175H1214" class="lineYellow"/>
+  <text x="1300" y="167" class="tiny">state backend</text>
+
+  <!-- GCP VPC / GKE main -->
+  <rect x="220" y="395" width="1160" height="550" fill="none" stroke="#fbbc04" stroke-width="1.6" stroke-dasharray="7 6" rx="14"/>
+  <text x="245" y="425" class="section">GCP VPC - asia-northeast3</text>
+  <text x="245" y="448" class="tiny">Private GKE nodes, private access to Cloud SQL and Memorystore, external ingress through Cloud Load Balancing</text>
+
+  <rect x="255" y="478" width="760" height="410" fill="url(#gke)" stroke="#4285f4" stroke-width="2" rx="16" filter="url(#shadow)"/>
+  <text x="280" y="510" class="section">Google Kubernetes Engine Cluster</text>
+  <text x="845" y="510" class="tiny">Autopilot or Standard + HPA + Cluster Autoscaler</text>
+
+  <!-- Ingress namespace -->
+  <rect x="286" y="538" width="190" height="170" class="ns"/>
+  <text x="304" y="565" class="label">ingress namespace</text>
+  <g transform="translate(337 590)">
+    <rect width="86" height="58" rx="10" fill="#4285f4"/>
+    <path d="M23 38h40M23 30h40M23 22h40" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <text x="43" y="84" text-anchor="middle" class="tiny">GKE Ingress</text>
+  </g>
+
+  <!-- App namespace -->
+  <rect x="505" y="538" width="480" height="250" class="ns"/>
+  <text x="524" y="565" class="label">app namespace</text>
+  <g transform="translate(540 590)">
+    <rect width="115" height="58" rx="10" fill="#4285f4"/><text x="57" y="35" text-anchor="middle" class="iconText">FE</text>
+    <text x="57" y="84" text-anchor="middle" class="tiny">React Pods</text>
+  </g>
+  <g transform="translate(700 590)">
+    <rect width="115" height="58" rx="10" fill="#34a853"/><text x="57" y="35" text-anchor="middle" class="iconText">API</text>
+    <text x="57" y="84" text-anchor="middle" class="tiny">Spring Boot Pods</text>
+  </g>
+  <g transform="translate(860 590)">
+    <rect width="90" height="58" rx="10" fill="#fbbc04"/><text x="45" y="35" text-anchor="middle" class="iconText">SSE</text>
+    <text x="45" y="84" text-anchor="middle" class="tiny">Queue Stream</text>
+  </g>
+  <g transform="translate(594 710)">
+    <rect width="105" height="50" rx="10" fill="#10264d" stroke="#66b3ff"/><text x="52" y="30" text-anchor="middle" class="label">Service</text>
+  </g>
+  <g transform="translate(742 710)">
+    <rect width="105" height="50" rx="10" fill="#10264d" stroke="#66b3ff"/><text x="52" y="30" text-anchor="middle" class="label">HPA</text>
+  </g>
+  <path d="M423 619H540" class="lineBlue"/>
+  <path d="M655 619H700" class="lineBlue"/>
+  <path d="M815 619H860" class="lineBlue"/>
+  <path d="M752 648V710" class="lineDim"/>
+
+  <!-- GitOps/kube-system -->
+  <rect x="286" y="735" width="190" height="125" class="ns"/>
+  <text x="304" y="762" class="label">gitops namespace</text>
+  <g transform="translate(335 787)">
+    <rect width="92" height="46" rx="9" fill="#ea4335"/><text x="46" y="29" text-anchor="middle" class="iconText">ARGO</text>
+    <text x="46" y="68" text-anchor="middle" class="tiny">Argo CD</text>
+  </g>
+
+  <rect x="505" y="810" width="480" height="50" class="ns"/>
+  <text x="524" y="841" class="label">kube-system: metrics-server, External Secrets/CSI, Gateway/Ingress controller</text>
+
+  <!-- Observability namespace -->
+  <rect x="1045" y="538" width="300" height="350" class="ns"/>
+  <text x="1065" y="565" class="label">observability namespace</text>
+  <g transform="translate(1080 590)">
+    <rect width="94" height="54" rx="10" fill="#4285f4"/><text x="47" y="33" text-anchor="middle" class="iconText">OTEL</text>
+    <text x="47" y="78" text-anchor="middle" class="tiny">Collector</text>
+  </g>
+  <g transform="translate(1218 590)">
+    <rect width="94" height="54" rx="10" fill="#34a853"/><text x="47" y="33" text-anchor="middle" class="iconText">PROM</text>
+    <text x="47" y="78" text-anchor="middle" class="tiny">Prometheus</text>
+  </g>
+  <g transform="translate(1080 710)">
+    <rect width="94" height="54" rx="10" fill="#fbbc04"/><text x="47" y="33" text-anchor="middle" class="iconText">GRAF</text>
+    <text x="47" y="78" text-anchor="middle" class="tiny">Grafana</text>
+  </g>
+  <g transform="translate(1218 710)">
+    <rect width="94" height="54" rx="10" fill="#ea4335"/><text x="47" y="33" text-anchor="middle" class="iconText">ALRT</text>
+    <text x="47" y="78" text-anchor="middle" class="tiny">Alerting</text>
+  </g>
+  <path d="M1174 617H1218" class="lineGreen"/>
+  <path d="M1265 644V710" class="lineGreen"/>
+  <path d="M1218 735H1174" class="lineGreen"/>
+
+  <!-- Load balancing -->
+  <rect x="38" y="278" width="170" height="70" class="system" filter="url(#shadow)"/>
+  <text x="123" y="307" text-anchor="middle" class="label">Cloud Armor</text>
+  <text x="123" y="330" text-anchor="middle" class="tiny">WAF / rate limit</text>
+
+  <rect x="38" y="390" width="170" height="78" class="system" filter="url(#shadow)"/>
+  <text x="123" y="419" text-anchor="middle" class="label">Cloud Load</text>
+  <text x="123" y="439" text-anchor="middle" class="label">Balancing</text>
+  <text x="123" y="460" text-anchor="middle" class="tiny">HTTPS global edge</text>
+  <path d="M104 246V278" class="lineBlue"/>
+  <path d="M123 348V390" class="lineBlue"/>
+  <path d="M208 429H238V619H337" class="lineBlue"/>
+  <path d="M546 206V245H123V278" class="lineDim"/>
+  <text x="145" y="252" class="tiny">DNS record</text>
+
+  <!-- External managed data systems -->
+  <rect x="1430" y="440" width="320" height="255" class="system" filter="url(#shadow)"/>
+  <text x="1518" y="470" class="section">Managed Data System</text>
+  <g transform="translate(1470 500)">
+    <rect width="96" height="64" rx="10" fill="#4285f4"/><text x="48" y="39" text-anchor="middle" class="iconText">SQL</text>
+    <text x="48" y="91" text-anchor="middle" class="tiny">Cloud SQL</text>
+    <text x="48" y="107" text-anchor="middle" class="tiny">PostgreSQL</text>
+  </g>
+  <g transform="translate(1610 500)">
+    <rect width="96" height="64" rx="10" fill="#ea4335"/><text x="48" y="39" text-anchor="middle" class="iconText">REDIS</text>
+    <text x="48" y="91" text-anchor="middle" class="tiny">Memorystore</text>
+  </g>
+  <g transform="translate(1470 625)">
+    <rect width="96" height="44" rx="10" fill="#34a853"/><text x="48" y="28" text-anchor="middle" class="iconText">PSA</text>
+    <text x="48" y="66" text-anchor="middle" class="tiny">Private Access</text>
+  </g>
+  <g transform="translate(1610 625)">
+    <rect width="96" height="44" rx="10" fill="#fbbc04"/><text x="48" y="28" text-anchor="middle" class="iconText">BKUP</text>
+    <text x="48" y="66" text-anchor="middle" class="tiny">Backup / PITR</text>
+  </g>
+
+  <path d="M985 619H1430" class="lineBlue"/>
+  <text x="1108" y="607" class="tiny">JDBC private IP</text>
+  <path d="M950 619C1090 642 1200 642 1430 532" class="lineBlue"/>
+  <text x="1130" y="656" class="tiny">queue / cache / token</text>
+
+  <!-- External monitoring systems -->
+  <rect x="1430" y="730" width="320" height="190" class="system" filter="url(#shadow)"/>
+  <text x="1510" y="760" class="section">Monitoring &amp; Notification</text>
+  <g transform="translate(1470 790)">
+    <rect width="95" height="44" rx="8" fill="#4285f4"/><text x="47" y="28" text-anchor="middle" class="iconText">LOG</text>
+    <text x="47" y="66" text-anchor="middle" class="tiny">Cloud Logging</text>
+  </g>
+  <g transform="translate(1610 790)">
+    <rect width="95" height="44" rx="8" fill="#34a853"/><text x="47" y="28" text-anchor="middle" class="iconText">MON</text>
+    <text x="47" y="66" text-anchor="middle" class="tiny">Cloud Monitoring</text>
+  </g>
+  <g transform="translate(1470 875)">
+    <rect width="95" height="34" rx="8" fill="#fbbc04"/><text x="47" y="23" text-anchor="middle" class="label">Grafana</text>
+  </g>
+  <g transform="translate(1610 875)">
+    <rect width="95" height="34" rx="8" fill="#7c3aed"/><text x="47" y="23" text-anchor="middle" class="label">Slack</text>
+  </g>
+  <path d="M1345 617C1395 640 1406 735 1430 812" class="lineGreen"/>
+  <path d="M1312 737C1380 760 1390 806 1430 812" class="lineGreen"/>
+  <path d="M1265 764C1375 810 1470 860 1610 892" class="lineGreen"/>
+
+  <!-- IaC and secret/config arrows -->
+  <path d="M1592 362V440" class="lineYellow"/>
+  <path d="M1592 362C1450 390 1315 410 1215 478" class="lineYellow"/>
+  <path d="M950 175V538" class="lineYellow"/>
+  <text x="956" y="388" class="tiny">Secret Manager via Workload Identity</text>
+  <path d="M630 338C615 390 475 425 381 735" class="lineGreen"/>
+  <text x="448" y="420" class="tiny">Argo watches Helm chart repo</text>
+
+  <!-- SRE flows -->
+  <path d="M170 655H1080" class="lineDim"/>
+  <text x="230" y="642" class="tiny">dashboards, alerts, runbooks</text>
+
+  <!-- Footer notes -->
+  <rect x="54" y="930" width="1692" height="56" class="system"/>
+  <text x="78" y="956" class="note">Runtime path: Users → Cloud DNS / Cloud Armor / Cloud Load Balancing → GKE Ingress → React frontend → Spring Boot API → Cloud SQL + Memorystore.</text>
+  <text x="78" y="977" class="note">Delivery path: GitHub Actions builds SHA-tagged images in Artifact Registry, updates Helm values, and Argo CD syncs the desired state into GKE. Terraform manages VPC, GKE, managed data services, secrets, and remote state in GCS.</text>
+</svg>

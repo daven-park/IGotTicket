@@ -64,6 +64,18 @@ src/main/java/com/ticketing/
 - `@Lock(LockModeType.PESSIMISTIC_WRITE)` or `@Version`
 - 의도적 문제: 락 대기 타임아웃, 응답속도 급락
 
+#### Phase 2 착수 가이드
+- 우선 후보: 좌석 단위 비관적 락
+  - `SeatRepository`에 `@Lock(PESSIMISTIC_WRITE)` 기반 `findByIdForUpdate(Long id)` 추가
+  - `BookingService.createBooking()`에서 일반 `findById` 대신 잠금 조회 사용
+  - 같은 좌석 중복 예매는 1건만 성공하고 나머지는 `409 Conflict`로 수렴하는지 확인
+- 보조 후보: 콘서트 잔여 좌석 정합성 보호
+  - 전체 잔여 좌석(`Concert.availableSeats`) 갱신 경쟁이 관찰되면 `ConcertRepository`에도 잠금 조회 추가 검토
+  - 단, 좌석 잠금과 콘서트 잠금을 함께 쓰면 락 범위가 커져 p95/p99 지연 증가 가능성이 높음
+- 비교 실험
+  - 구현 전/후 `scripts/load/phase1-single-seat.js`와 `scripts/load/phase1-concert-booking.js`를 같은 파라미터로 실행
+  - 결과는 `docs/LOAD_TEST_SPEC.md` 실행 결과 기록과 `docs/ROADMAP.md` 요약 테이블에 남김
+
 ### Phase 3 — Redis 캐싱 + 재고 관리
 - 목표: `DECR` 명령어로 재고 선점, DB 부하 분산
 - 의도적 문제: 대규모 동시 접속 시 서버 다운
@@ -112,3 +124,5 @@ src/main/java/com/ticketing/
 | 1 | 콘서트 CRUD + 좌석 조회 API | Spring Data JPA + `Pageable` 검색 + Service 트랜잭션 + DTO 검증(`@FutureOrPresent`) + 엔티티 감사 필드(`@CreatedDate/@LastModifiedDate`) + `seatPlans` 기반 좌석 자동 생성 | `backend/src/main/java/com/ticketing/backend/domain/concert/**` | `GET /api/concerts`, `GET /api/concerts/{id}`, `GET /api/concerts/{id}/seats`, `POST/PUT/DELETE /api/concerts`, 삭제 응답 `204`, `totalSeats/availableSeats`는 백엔드 계산, row는 숫자 문자열 자동 생성 |
 | 1 | 예매 API (`POST/GET/DELETE`) | 인증 사용자 기반 Service 트랜잭션 + 좌석/콘서트 상태 검증 + 충돌 예외(`409`) + 취소 시 좌석/잔여좌석 복구 | `backend/src/main/java/com/ticketing/backend/domain/booking/**`, `backend/src/main/java/com/ticketing/backend/global/exception/{BookingConflictException,GlobalExceptionHandler}.java` | `POST /api/bookings`, `GET /api/bookings/me`, `DELETE /api/bookings/{id}` |
 | 1 | 초기 시드 데이터 로딩 | `spring.sql.init.mode=always` + `data.sql` | `backend/src/main/resources/{application.yml,data.sql}` | 테스트 계정(USER/ADMIN), 샘플 콘서트/좌석 자동 삽입 |
+| 2 | 예매 좌석 비관적 락 | `SeatRepository.findByIdForUpdate()` + `SeatService.lockAvailableSeat()` + `BookingService.createBooking()`에서 잠금 조회 사용 | `backend/src/main/java/com/ticketing/backend/domain/concert/{repository/SeatRepository.java,service/SeatService.java}`, `backend/src/main/java/com/ticketing/backend/domain/booking/service/BookingService.java` | 같은 좌석 동시 예매는 DB row lock으로 직렬화, `AVAILABLE -> SOLD` 직접 확정, HOLD는 Phase 4 선점 플로우에서 사용 예정 |
+| 2 | Phase 1/2 검증 게이트 | JUnit service tests + k6 inspect script | `backend/src/test/java/com/ticketing/backend/domain/{concert,booking}/**`, `scripts/test/phase1-phase2-gate.sh`, `scripts/load/phase2-seat-lock-smoke.js` | 외부 DB 없이 11개 테스트 통과, k6 5개 스크립트 inspect 통과 |

@@ -31,24 +31,23 @@ export default function MyPage() {
       return;
     }
 
+    if (!accessToken || !refreshToken) {
+      setError('로그인 세션을 확인할 수 없습니다. 다시 로그인해주세요.');
+      return;
+    }
+
     setLoading(true);
     try {
-      // TODO: Phase 1 이후 실제 API 연동
       const updated = await updateMe({
         name: name.trim(),
         ...(password ? { password } : {}),
       });
-      setAuth(accessToken!, refreshToken!, updated);
+      setAuth(accessToken, refreshToken, updated);
       setSuccessMsg('프로필이 업데이트되었습니다.');
       setPassword('');
       setPasswordConfirm('');
     } catch {
-      // Dummy update
-      const updatedUser = { ...user, name: name.trim() };
-      setAuth(accessToken!, refreshToken!, updatedUser);
-      setSuccessMsg('프로필이 업데이트되었습니다.');
-      setPassword('');
-      setPasswordConfirm('');
+      setError('프로필 업데이트에 실패했습니다. 잠시 후 다시 시도해주세요.');
     } finally {
       setLoading(false);
     }

@@ -57,6 +57,9 @@ public class Seat {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
+    @Column(name = "hold_user_id")
+    private Long holdUserId;
+
     @Builder
     public Seat(Concert concert, String section, String seatRow, int seatNumber,
                 SeatGrade grade, int price) {
@@ -77,10 +80,23 @@ public class Seat {
     }
 
     public void confirm() {
+        if (this.status != SeatStatus.AVAILABLE && this.status != SeatStatus.HOLD) {
+            throw new IllegalStateException("예매 확정 불가능한 좌석입니다. 현재 상태: " + this.status);
+        }
         this.status = SeatStatus.SOLD;
+        this.holdUserId = null;
+    }
+
+    public void hold(Long userId){
+        if (this.status != SeatStatus.AVAILABLE){
+            throw new IllegalStateException("선점 불가능한 좌석입니다. 현재 상태: " + this.status);
+        }
+        this.status = SeatStatus.HOLD;
+        this.holdUserId = userId;
     }
 
     public void release() {
         this.status = SeatStatus.AVAILABLE;
+        this.holdUserId = null;
     }
 }

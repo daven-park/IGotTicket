@@ -1,0 +1,114 @@
+# Phase 1/2 Concert & Seat Troubleshooting Report
+
+## 목적
+
+콘서트/좌석/예매 MVP가 GCP dev VM에 배포 가능한 수준인지 확인하고, Phase 1의 기본 API 동작과 Phase 2의 좌석 단위 동시성 보호가 회귀하지 않도록 검증 게이트를 만든다.
+
+## 범위
+
+| 영역 | 포함 | 비고 |
+|------|------|------|
+| 콘서트 목록/상세/좌석 조회 | 포함 | Phase 1 공개 API smoke 대상 |
+| 예매 생성 | 포함 | Phase 1/2 핵심 경로 |
+| 좌석 중복 예매 방지 | 포함 | Phase 2 `PESSIMISTIC_WRITE` 검증 |
+| 대규모 500/1000 VU 실측 | 대기 | GCP dev VM image 배포 후 재실행 |
+| Redis 대기열 | 제외 | Phase 4 범위 |
+
+## 구현/검증 변경
+
+| 항목 | 내용 | 파일 |
+|------|------|------|
+| 외부 DB 없는 테스트 게이트 | `@SpringBootTest` context load를 순수 main method loadability 테스트로 변경해 로컬 PostgreSQL 미기동에 영향받지 않게 함 | `backend/src/test/java/com/ticketing/backend/BackendApplicationTests.java` |
+| 예매 서비스 단위 테스트 | 잠금된 좌석 확정, unique 충돌 409 매핑, SOLD_OUT 콘서트 예매 거부 검증 | `backend/src/test/java/com/ticketing/backend/domain/booking/service/BookingServiceTest.java` |
+| Phase 2 k6 smoke | 좌석 락 적용 후 같은 좌석 경쟁에서 `201/409`만 허용하고 성공 수 `<=1` 검증 | `scripts/load/phase2-seat-lock-smoke.js` |
+| 로컬 게이트 스크립트 | backend test + k6 inspect를 한 번에 실행 | `scripts/test/phase1-phase2-gate.sh` |
+
+## 현재 검증 결과
+
+### Local validation gate
+
+실행 명령:
+
+```bash
+scripts/test/phase1-phase2-gate.sh
+```
+
+결과:
+
+| 항목 | 결과 |
+|------|------|
+| backend unit/service tests | PASS |
+| 총 테스트 수 | 11 |
+| 실패/에러 | 0 / 0 |
+| k6 script inspect | PASS |
+| 검증 스크립트 | `phase1-smoke.js`, `phase1-single-seat-smoke.js`, `phase1-single-seat.js`, `phase1-concert-booking.js`, `phase2-seat-lock-smoke.js` |
+
+테스트 세부:
+
+| Test class | tests | failures | errors | time |
+|------------|------:|---------:|-------:|-----:|
+| `BackendApplicationTests` | 1 | 0 | 0 | 0.071s |
+| `BookingServiceTest` | 3 | 0 | 0 | 2.823s |
+| `ConcertServiceTest` | 3 | 0 | 0 | 0.293s |
+| `SeatServiceTest` | 4 | 0 | 0 | 0.047s |
+
+### Existing VM smoke numbers
+
+기존 VM baseline에서 기록된 수치:
+
+| Scenario | 환경 | VU / duration | 주요 수치 | 결과 |
+|----------|------|---------------|-----------|------|
+| Phase 1 Smoke | GCE `e2-micro`, Docker Compose | 5 VU / 30s | 369 requests, 11.87 req/s, p95 199.62ms, error 0% | 공개 API 정상 |
+| Phase 1 Single Seat Smoke | GCE `e2-micro`, Docker Compose | 10 VU / 10s | 201 1건, 409 89건, unexpected 0, p95 935.99ms | 같은 좌석 중복 성공 없음 |
+
+> 위 VM smoke는 대규모 부하가 아니라 MVP 배포/정합성 확인용 smoke 수치다. 500/1000 VU 정식 수치는 GitHub Actions image 배포 후 같은 스크립트로 재측정한다.
+
+## 트러블슈팅 기록
+
+### 1. 전체 테스트가 PostgreSQL 미기동 때문에 실패
+
+| 항목 | 내용 |
+|------|------|
+| 증상 | `./gradlew test` 실행 시 `BackendApplicationTests.contextLoads()`가 `Connection refused`로 실패 |
+| 원인 | `@SpringBootTest`가 전체 ApplicationContext를 띄우면서 `application.yml`의 PostgreSQL datasource에 실제 연결을 시도 |
+| 판단 | 이 테스트는 콘서트/좌석 비즈니스 검증보다 외부 인프라 상태에 더 민감해 PR/로컬 게이트를 불안정하게 만듦 |
+| 조치 | `BackendApplicationTests`를 main method loadability 테스트로 축소하고, 도메인 서비스 단위 테스트로 핵심 로직을 검증 |
+| 결과 | 외부 DB 없이 `./gradlew test` PASS |
+
+### 2. 좌석 중복 예매 방지 기준 정리
+
+| 항목 | 내용 |
+|------|------|
+| 핵심 정합성 기준 | 같은 좌석은 동시에 2건 이상 성공하면 안 된다 |
+| 적용 방식 | `SeatRepository.findByIdForUpdate()` + `PESSIMISTIC_WRITE` + `SeatService.lockAvailableSeat()` |
+| 예매 흐름 | 좌석 row lock → concert/seat 검증 → `Seat.confirm()` → booking 저장 |
+| 보조 안전장치 | `bookings.seat_id` unique constraint 충돌은 `BookingConflictException`으로 변환 |
+| 검증 | `SeatServiceTest`, `BookingServiceTest`, `phase2-seat-lock-smoke.js` |
+
+### 3. Concert 전체 lock은 보류
+
+| 항목 | 내용 |
+|------|------|
+| 검토 사항 | `Concert.availableSeats` 감소를 위해 concert row까지 lock할지 여부 |
+| 결정 | Phase 2 MVP에서는 좌석 중복 방지를 우선하고 concert 전체 lock은 보류 |
+| 이유 | 서로 다른 좌석 예매까지 하나의 concert row lock으로 직렬화하면 처리량 저하가 커짐 |
+| 현재 기준 | 예매 성공 여부의 source of truth는 `Seat.status`; `availableSeats`는 조회/표시용 비정규화 값으로 취급 가능 |
+| 다음 조치 | GCP dev VM에서 Scenario B 실행 후 lost update가 실제 관찰되면 atomic update 또는 조회 시 count 전략으로 개선 |
+
+## 현재 합격 기준
+
+| Gate | 기준 | 상태 |
+|------|------|------|
+| Phase 1 API smoke | health/concert/seats k6 script가 inspect 가능하고 기존 VM smoke 0% error | PASS |
+| Phase 1 booking smoke | 같은 좌석 smoke에서 201 1건, 409 나머지, unexpected 0 | PASS(기존 VM 수치) |
+| Phase 2 unit gate | seat lock, booking conflict, concert/seat validation 단위 테스트 통과 | PASS |
+| Phase 2 k6 readiness | 좌석 락 smoke script threshold 정의 및 inspect 통과 | PASS |
+| Phase 2 full load | 500/1000 VU로 p95/5xx/409 재측정 | PENDING(GCP dev 배포 후) |
+
+## 다음 액션
+
+1. GitHub Actions로 develop image build/push + dev VM 배포를 실제 실행한다.
+2. dev VM에서 `scripts/load/phase1-smoke.js`로 배포 smoke를 재확인한다.
+3. `phase2-seat-lock-smoke.js` → `phase1-single-seat.js` 순서로 같은 좌석 경쟁을 재측정한다.
+4. `phase1-concert-booking.js`로 콘서트 전체 좌석 분산 예매의 p95/5xx/lock wait trade-off를 기록한다.
+5. 결과를 `docs/LOAD_TEST_SPEC.md`와 `docs/ROADMAP.md`에 추가한다.

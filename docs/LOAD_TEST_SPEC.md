@@ -111,11 +111,125 @@
 
 ```
 scripts/load/
-├── phase1-single-seat.js
-├── phase1-concert-booking.js
+├── phase1-smoke.js
+├── phase1-single-seat-smoke.js
+├── phase1-single-seat.js          # Scenario A: 500 VU 같은 좌석 동시 예매
+├── phase1-concert-booking.js      # Scenario B: 1,000 VU 콘서트 좌석 분산 예매
+├── phase2-seat-lock-smoke.js      # Phase 2: 좌석 락 smoke 검증
 ├── phase4-queue-enter.js
 └── spike-queue.js
 ```
+
+### Phase 2 착수용 실행 예시
+
+Phase 2는 백엔드 락 구현 전/후에 동일 스크립트를 재사용해 정합성과 지연시간 trade-off를 비교한다.
+
+```bash
+# Scenario A — 단일 좌석 동시 예매
+BASE_URL=http://localhost:8080 VUS=500 DURATION=1m CONCERT_ID=1 SEAT_ID=1 \
+  k6 run scripts/load/phase1-single-seat.js
+
+# Scenario B — 콘서트 전체 좌석 분산 예매
+BASE_URL=http://localhost:8080 VUS=1000 DURATION=2m CONCERT_ID=1 SEAT_START_ID=1 SEAT_COUNT=12 \
+  k6 run scripts/load/phase1-concert-booking.js
+```
+
+
+---
+
+## 검증 전략 — k6 / Load / Observability
+
+이 섹션은 부하 테스트가 단순 실행 로그가 아니라 Phase별 개선 효과를 검증하는 회귀 체크로 남도록 하는 최소 전략이다.
+
+### 실행 레벨
+
+| 레벨 | 목적 | 대상 스크립트 | 기본 명령 | 통과 기준 |
+|------|------|---------------|-----------|-----------|
+| L0 Smoke | 배포/readiness 확인 | `phase1-smoke.js` | `BASE_URL=<url> VUS=5 DURATION=30s k6 run scripts/load/phase1-smoke.js` | `http_req_failed<5%`, p95 `<2s` |
+| L1 Single-seat correctness | 같은 좌석 중복 예매 회귀 확인 | `phase1-single-seat-smoke.js`, `phase1-single-seat.js` | `CONCERT_ID=1 SEAT_ID=1 k6 run ...` | 성공 예매 `<=1`, unexpected `0` 또는 분류된 pressure 응답만 허용 |
+| L2 Concert-wide pressure | 좌석 분산 예매에서 DB pool/latency 병목 확인 | `phase1-concert-booking.js` | `SEAT_START_ID=1 SEAT_COUNT=12 k6 run ...` | p95/5xx/409/DB pool 지표가 결과표에 기록됨 |
+| L3 Queue admission | 대기실이 5xx 대신 429/WAITING으로 압력을 흡수하는지 확인 | 예정: `phase4-queue-enter.js` | Phase 4 구현 후 추가 | backend 5xx 억제, queue wait/admit 지표 기록 |
+| L4 Spike | micro-burst 흡수와 회복 시간 확인 | 예정: `spike-queue.js` | Phase 4 구현 후 추가 | backlog 증가 후 admit rate에 따라 감소, pod restart 없음 |
+
+> 현재 저장소에는 L0~L2 스크립트만 존재한다. L3~L4는 `docs/OBSERVABILITY_SPEC.md`의 Queue SLI와 백엔드 queue API가 구현된 뒤 스크립트 추가가 필요하다.
+
+### 표준 실행 순서
+
+1. 테스트 시작 전 `/actuator/health`에서 `status=UP`, DB/Redis readiness를 확인한다.
+2. 같은 배포 버전과 같은 seed 데이터로 L0 → L1 → L2를 순서대로 실행한다.
+3. 각 실행은 k6 summary와 관측성 스냅샷을 같은 타임윈도우로 남긴다.
+4. Phase 개선 작업 전/후는 동일한 `BASE_URL`, `VUS`, `DURATION`, `CONCERT_ID`, `SEAT_*` 파라미터를 사용한다.
+5. 실패한 테스트도 삭제하지 않고 "재현된 병목"으로 결과표에 기록한다.
+
+### 필수 산출물
+
+| 산출물 | 저장/기록 위치 | 내용 |
+|--------|----------------|------|
+| k6 console summary | PR 또는 작업 로그 | checks, thresholds, `http_req_duration`, `http_req_failed`, custom counter |
+| 결과 요약 | 이 문서의 실행 결과 기록 + `docs/ROADMAP.md` 요약 | 날짜, 환경, VU, duration, RPS, p95, error rate, 성공/충돌/예상외 응답 |
+| 관측성 스냅샷 | Grafana/Prometheus 링크 또는 캡처 | `http.server.requests`, p95, 5xx/429, HikariCP active/pending, Redis latency |
+| 정합성 확인 | DB/API 사후 확인 | booked count, duplicate booking, negative inventory 여부 |
+
+### Regression Gate
+
+Phase별 변경은 아래 조건을 만족해야 완료로 본다.
+
+- L0 smoke 통과 후에만 L1/L2 수치를 비교한다.
+- Single-seat 시나리오는 성공 예매가 1건을 초과하면 회귀로 처리한다.
+- Concert-wide 시나리오는 5xx가 증가한 경우 HikariCP active/pending, DB CPU, 애플리케이션 로그를 함께 첨부한다.
+- Queue 도입 후에는 5xx 감소와 429/WAITING 증가를 함께 확인해야 하며, 429만 증가하고 active session/admit rate가 기록되지 않으면 불완전한 검증으로 처리한다.
+- p95 latency 개선/악화 판단은 k6 단독 수치가 아니라 같은 타임윈도우의 DB/Redis/queue 지표와 함께 해석한다.
+
+
+## 실행 결과 기록
+
+### Phase 1 Smoke — VM Baseline
+
+| 항목 | 결과 |
+|------|------|
+| 날짜 | 2026-07-07 |
+| 환경 | GCE VM baseline (`e2-micro`, Docker Compose) |
+| 대상 | `/actuator/health`, `/api/concerts`, `/api/concerts/1/seats` |
+| VU | 5 |
+| duration | 30s |
+| 총 요청 | 369 |
+| RPS | 11.87 req/s |
+| p95 latency | 199.62ms |
+| error rate | 0% |
+| 결과 | 배포 상태 정상, 짧은 공개 API smoke 통과 |
+
+### Phase 1 Single Seat Smoke — VM Baseline
+
+| 항목 | 결과 |
+|------|------|
+| 날짜 | 2026-07-07 |
+| 환경 | GCE VM baseline (`e2-micro`, Docker Compose) |
+| 대상 | `POST /api/bookings` (`concertId=1`, `seatId=1`) |
+| VU | 10 |
+| duration | 10s |
+| 총 요청 | 91 |
+| RPS | 8.17 req/s |
+| p95 latency | 935.99ms |
+| booking success | 1 |
+| booking conflict | 89 |
+| unexpected error | 0 |
+| 테스트 후 상태 | `availableSeats=11`, seat `1=SOLD`, 예매 내역 1건 |
+| 주요 관찰 | 같은 좌석 동시 예매는 1건만 성공하고 나머지는 409로 정리됨. 짧은 smoke에서는 중복 예매/음수 재고는 재현되지 않음 |
+| 다음 조치 | 좌석 분산/동시성 증가 시나리오로 DB pool, latency, 재고 정합성 관찰 |
+
+
+### Phase 2 Local Gate — Seat Lock Readiness
+
+| 항목 | 결과 |
+|------|------|
+| 날짜 | 2026-07-13 |
+| 환경 | local validation gate |
+| 명령 | `scripts/test/phase1-phase2-gate.sh` |
+| backend test | 11 tests, failures 0, errors 0 |
+| k6 inspect | 5 scripts PASS |
+| 검증 범위 | 콘서트 좌석 생성/조회 서비스, 좌석 잠금 서비스, 예매 생성/충돌 처리, Phase 1/2 k6 script syntax/threshold |
+| 주요 조치 | 외부 PostgreSQL 의존 `@SpringBootTest`를 순수 loadability 테스트로 축소하고 도메인 단위 테스트로 분리 |
+| 남은 작업 | GCP dev VM 배포 후 500/1000 VU Scenario A/B 실측 |
 
 ---
 
@@ -129,4 +243,3 @@ scripts/load/
 | Phase 4 | backend 5xx를 억제하면서 대기열로 트래픽 제어 |
 | Phase 5 | Grafana 대시보드로 Phase별 차이 확인 가능 |
 | Phase 6~7 | GKE에서 HPA/Cluster Autoscaler와 admission control 관계 설명 가능 |
-
