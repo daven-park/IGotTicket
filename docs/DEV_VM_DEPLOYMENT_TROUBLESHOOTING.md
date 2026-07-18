@@ -1,0 +1,100 @@
+# Dev VM Deployment Troubleshooting — `.env` 권한과 Secret 주입
+
+> 목적: GCP dev VM Docker Compose 배포 자동화 중 만난 `.env` 권한 문제와 해결 방향을 기록한다.
+> 범위: `.github/workflows/deploy-dev-vm.yml`, `/opt/virtual_room/.env`, GCP IAP SSH/SCP, Secret Manager.
+
+---
+
+## 최종 결정
+
+dev VM 배포의 민감 설정은 **GCP Secret Manager**를 원천으로 사용한다.
+
+```text
+GitHub Actions OIDC
+→ GCP Secret Manager에서 secret 조회
+→ runner에서 배포용 .env 생성
+→ IAP SCP로 VM /tmp 고유 파일 경로에 업로드
+→ IAP SSH에서 sudo install로 /opt/virtual_room/.env 설치
+→ sudo docker compose --env-file .env pull/up
+```
+
+이 방식은 수동 `.env` 관리보다 자동화 수준이 높고, GitHub Secrets에 DB/Redis/JWT 값을 직접 저장하지 않아도 된다.
+
+---
+
+## 발생한 문제와 시도 이력
+
+| 순서 | 시도 | 결과 | 원인/교훈 |
+|------|------|------|-----------|
+| 1 | GitHub Actions에서 `/opt/virtual_room/.env`로 직접 `gcloud compute scp` | 실패: `Permission denied` | `/opt/virtual_room/.env` 또는 상위 디렉터리가 root 소유인 경우 SSH 접속 사용자에게 쓰기 권한이 없다. |
+| 2 | `/tmp/virtual-room-dev.env`로 업로드 후 `sudo install` | 부분 개선 | `/opt` 직접 쓰기 문제는 피할 수 있다. 단, 이후 step에서 일반 사용자로 `.env`를 수정하면 다시 실패한다. |
+| 3 | root 소유 `.env`에 일반 사용자로 `chmod 600 .env` | 실패 가능 | `sudo install -o root -g root -m 600`으로 만든 파일은 일반 사용자가 chmod/read/write할 수 없다. |
+| 4 | VM에서 `.env` 수동 관리 | 동작 가능하지만 자동화 약화 | dev 테스트 우회로는 가능하지만 운영 자동화로 설명하기 어렵다. |
+| 5 | GCP Secret Manager + 고유 `/tmp` 파일 + `sudo install` | 채택 | secret 원천 관리와 배포 자동화를 함께 확보한다. 고유 `/tmp` 경로를 사용해 이전 root-owned 임시 파일과 충돌하지 않는다. |
+
+---
+
+## 관련 경고
+
+IAP 터널 사용 중 아래 메시지가 나올 수 있다.
+
+```text
+To increase the performance of the tunnel, consider installing NumPy.
+```
+
+이 메시지는 성능 최적화 경고이며, `.env` 권한 실패의 직접 원인이 아니다.
+
+---
+
+## 최종 workflow 핵심
+
+1. `gcloud secrets versions access latest`로 아래 secret 조회
+   - `dev-postgres-password`
+   - `dev-redis-password`
+   - `dev-jwt-secret`
+2. GitHub Actions runner의 `/tmp/virtual-room-dev.env` 생성
+3. VM의 고유 임시 경로로 업로드
+   - `/tmp/virtual-room-dev-${GITHUB_RUN_ID}.env`
+4. VM에서 root 권한으로 설치
+
+```bash
+sudo install -o root -g root -m 600 /tmp/virtual-room-dev-${GITHUB_RUN_ID}.env /opt/virtual_room/.env
+```
+
+5. compose 실행은 root 권한으로 수행
+
+```bash
+sudo docker compose --env-file .env -f docker-compose.deploy.yml pull
+sudo docker compose --env-file .env -f docker-compose.deploy.yml up -d
+```
+
+---
+
+## Secret Manager 수동 준비 항목
+
+사용자가 GCP에서 직접 생성/업데이트해야 하는 secret:
+
+| Secret ID | 용도 |
+|-----------|------|
+| `dev-postgres-password` | dev PostgreSQL password |
+| `dev-redis-password` | dev Redis password |
+| `dev-jwt-secret` | 32바이트 이상 JWT secret |
+
+secret id를 다르게 쓰려면 GitHub repository variables에 아래 값을 설정한다.
+
+| Variable | 기본값 |
+|----------|--------|
+| `DEV_POSTGRES_PASSWORD_SECRET_ID` | `dev-postgres-password` |
+| `DEV_REDIS_PASSWORD_SECRET_ID` | `dev-redis-password` |
+| `DEV_JWT_SECRET_SECRET_ID` | `dev-jwt-secret` |
+
+---
+
+## 재발 방지 체크리스트
+
+- Actions에서 `/opt/virtual_room/.env`에 직접 `scp`하지 않는다.
+- root 소유 `.env`를 일반 사용자로 `chmod`, `cat`, overwrite하지 않는다.
+- VM `/tmp` 업로드 경로는 실행마다 고유하게 만든다.
+- GitHub Actions service account에 `roles/secretmanager.secretAccessor`가 있어야 한다.
+- Secret Manager API(`secretmanager.googleapis.com`)가 활성화되어 있어야 한다.
+- `docker compose`는 `sudo`로 실행해 root-owned `.env`를 읽을 수 있게 한다.
