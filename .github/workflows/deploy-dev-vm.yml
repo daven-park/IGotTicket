@@ -67,38 +67,14 @@ jobs:
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
 
-      - name: Write deployment env file
-        env:
-          BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
-          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend_image }}
-          POSTGRES_DB: ticketing
-          POSTGRES_USER: ticketing
-          POSTGRES_PASSWORD: ${{ secrets.DEV_POSTGRES_PASSWORD }}
-          REDIS_PASSWORD: ${{ secrets.DEV_REDIS_PASSWORD }}
-          JWT_SECRET: ${{ secrets.DEV_JWT_SECRET }}
-          CORS_ALLOWED_ORIGINS: ${{ vars.DEV_CORS_ALLOWED_ORIGINS }}
+      - name: Verify manual deployment env file
         run: |
           set -euo pipefail
-          {
-            printf 'BACKEND_IMAGE=%s\n' "$BACKEND_IMAGE"
-            printf 'FRONTEND_IMAGE=%s\n' "$FRONTEND_IMAGE"
-            printf 'POSTGRES_DB=%s\n' "$POSTGRES_DB"
-            printf 'POSTGRES_USER=%s\n' "$POSTGRES_USER"
-            printf 'POSTGRES_PASSWORD=%s\n' "$POSTGRES_PASSWORD"
-            printf 'REDIS_PASSWORD=%s\n' "$REDIS_PASSWORD"
-            printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
-            printf 'CORS_ALLOWED_ORIGINS=%s\n' "$CORS_ALLOWED_ORIGINS"
-          } > /tmp/virtual-room-dev.env
-          gcloud compute scp /tmp/virtual-room-dev.env \
-            "${{ vars.DEV_VM_NAME }}:/tmp/virtual-room-dev.env" \
-            --zone "${{ vars.DEV_VM_ZONE }}" \
-            --project "${{ vars.GCP_PROJECT_ID }}" \
-            --tunnel-through-iap
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "sudo install -o root -g root -m 600 /tmp/virtual-room-dev.env /opt/virtual_room/.env"
+            --command "sudo test -f /opt/virtual_room/.env"
 
       - name: Deploy containers on VM
         run: |

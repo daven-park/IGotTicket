@@ -43,19 +43,13 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | `GAR_REPOSITORY` | `virtual-room` | Docker repository name |
 | `DEV_VM_NAME` | `ticketing-vm-baseline-app` | dev VM instance name |
 | `DEV_VM_ZONE` | `asia-northeast3-a` | dev VM zone |
-| `DEV_CORS_ALLOWED_ORIGINS` | `http://DEV_VM_IP:5173` | backend CORS origin |
+| `DEV_CORS_ALLOWED_ORIGINS` | `http://DEV_VM_IP:5173` | backend CORS origin. VM `.env`는 수동 관리 |
 | `DEV_VITE_API_BASE_URL` | `http://DEV_VM_IP:8080` | frontend build-time API base URL |
 | `PROD_VITE_API_BASE_URL` | `https://api.example.com` | main image build 시 사용할 API URL, 없으면 fallback |
 
 ## GitHub repository secrets
 
-아래 값만 수동 Secret으로 설정한다.
-
-| 이름 | 설명 |
-|------|------|
-| `DEV_POSTGRES_PASSWORD` | dev PostgreSQL password |
-| `DEV_REDIS_PASSWORD` | dev Redis password |
-| `DEV_JWT_SECRET` | 32바이트 이상 JWT secret |
+현재 `deploy-dev-vm.yml`은 VM의 `/opt/virtual_room/.env`를 GitHub Actions에서 생성/수정하지 않는다. DB/Redis/JWT secret과 `BACKEND_IMAGE`, `FRONTEND_IMAGE`는 dev VM에서 수동으로 관리한다.
 
 `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`는 민감정보가 아니므로 `scripts/ci/set-github-actions-vars.sh`가 GitHub repository variables로 설정한다.
 
@@ -110,7 +104,8 @@ PR 생성
 merge to develop
   → backend/frontend image build
   → Artifact Registry push
-  → dev VM에 docker-compose.deploy.yml + .env 복사
+  → dev VM에 docker-compose.deploy.yml 복사
+  → dev VM의 수동 관리 `.env` 존재 확인
   → dev VM에서 Artifact Registry login
   → docker compose pull
   → docker compose up -d
@@ -133,5 +128,6 @@ develop-a1b2c3d
 
 - 현재 dev VM은 PostgreSQL/Redis/backend/frontend가 한 VM에 같이 올라간다. 병목 재현과 MVP 확인 목적이다.
 - `VITE_API_BASE_URL`은 frontend image build 시점에 주입된다. dev VM IP/domain이 바뀌면 image rebuild가 필요하다.
+- `/opt/virtual_room/.env`는 VM에서 수동 관리한다. Actions는 파일 존재 여부만 확인하고 내용을 쓰지 않는다.
 - PR별 preview environment는 아직 만들지 않는다. 우선 `develop` 브랜치가 dev VM 하나를 대표한다.
 - GKE/Argo CD 전환 시 `deploy-dev-vm.yml`은 Helm values image tag 업데이트 workflow로 대체한다.
