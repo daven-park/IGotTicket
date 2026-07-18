@@ -135,4 +135,4 @@ jobs:
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "set -euo pipefail; curl -fsS http://localhost:8080/actuator/health; curl -fsS http://localhost:5173/health"
+            --command "set -euo pipefail; cd /opt/virtual_room; for i in \$(seq 1 30); do printf '[smoke] attempt %s/30\n' \$i; if curl -fsS http://localhost:8080/actuator/health >/tmp/backend-health.json && curl -fsS http://localhost:5173/health >/tmp/frontend-health.txt; then cat /tmp/backend-health.json; cat /tmp/frontend-health.txt; exit 0; fi; sleep 5; done; echo '[smoke] failed after retries'; if sudo docker compose version >/dev/null 2>&1; then COMPOSE='sudo docker compose'; else COMPOSE='sudo docker-compose'; fi; \$COMPOSE -f docker-compose.deploy.yml ps; sudo docker logs ticketing-backend --tail 200; sudo docker logs ticketing-frontend --tail 100; exit 1"
