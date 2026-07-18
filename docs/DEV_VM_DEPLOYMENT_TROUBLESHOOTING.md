@@ -98,3 +98,18 @@ secret id를 다르게 쓰려면 GitHub repository variables에 아래 값을 �
 - GitHub Actions service account에 `roles/secretmanager.secretAccessor`가 있어야 한다.
 - Secret Manager API(`secretmanager.googleapis.com`)가 활성화되어 있어야 한다.
 - `docker compose`는 `sudo`로 실행해 root-owned `.env`를 읽을 수 있게 한다.
+
+---
+
+## Smoke check `curl: (56) Recv failure: Connection reset by peer`
+
+`curl: (56)`은 포트 연결 중 원격 프로세스가 연결을 끊었다는 의미다. dev VM 배포에서는 보통 아래 중 하나다.
+
+| 가능 원인 | 확인 방법 | 대응 |
+|-----------|-----------|------|
+| Spring Boot backend가 아직 시작 중 | GitHub Actions smoke retry 로그 | smoke check를 즉시 실패시키지 않고 retry한다. |
+| backend container crash/restart | `sudo docker logs ticketing-backend --tail 200` | 로그의 DB/Redis/JWT/env 오류를 수정한다. |
+| frontend nginx container 미기동 | `sudo docker logs ticketing-frontend --tail 100` | image pull/up 결과와 nginx 로그를 확인한다. |
+| `.env` 값 불일치 | `sudo sed 's/=.*/=<masked>/' /opt/virtual_room/.env` | Secret Manager 값과 GitHub variables를 확인한다. |
+
+workflow는 smoke check를 30회, 5초 간격으로 재시도하고 실패 시 compose 상태와 backend/frontend 로그를 출력한다.
