@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-07-13
+> 마지막 업데이트: 2026-07-18
 
 ---
 
@@ -67,7 +67,7 @@
 | VM Baseline 배포 | ✅ 완료 | GCE `ticketing-vm-baseline-app`, frontend/backend/PostgreSQL/Redis health 확인 |
 | VM Baseline 배포 회고 | ✅ 완료 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
 | GitOps 상세 설계 | ✅ 완료 | `docs/GITOPS_SPEC.md` |
-| GitHub Actions CI/image build + dev VM 배포 MVP | ✅ 완료 | `.github/workflows/`, `scripts/ci/`, `docker-compose.deploy.yml`, `frontend/nginx.conf`, `docs/CI_CD_SPEC.md` |
+| GitHub Actions CI/image build + dev VM 배포 MVP | ✅ 완료 | `.github/workflows/`, `scripts/ci/`, `docker-compose.deploy.yml`, `frontend/nginx.conf`, `docs/CI_CD_SPEC.md`; dev VM `.env`는 GCP Secret Manager 기반 자동 생성으로 전환 |
 | Phase 1/2 트러블슈팅 리포트 | ✅ 완료 | `docs/PHASE1_PHASE2_TROUBLESHOOTING.md`, `scripts/test/phase1-phase2-gate.sh` |
 | 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md` |
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |

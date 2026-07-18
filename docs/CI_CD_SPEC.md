@@ -10,7 +10,7 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 |------|------|
 | `.github/workflows/pr-ci.yml` | PR → `develop`/`main` 검증 |
 | `.github/workflows/build-images.yml` | `develop`/`main` push 시 backend/frontend image build + Artifact Registry push |
-| `.github/workflows/deploy-dev-vm.yml` | `develop` image build 성공 후 GCE dev VM 배포 |
+| `.github/workflows/deploy-dev-vm.yml` | `develop` image build 성공 후 Secret Manager 기반 `.env` 생성 + GCE dev VM 배포 |
 | `scripts/ci/setup-gcp-mvp-ci.sh` | GCP Artifact Registry, IAM, Workload Identity Federation 준비 |
 | `scripts/ci/set-github-actions-vars.sh` | GitHub Actions repository variables 자동 설정 |
 | `scripts/ci/check-mvp-ci-config.sh` | 로컬 CI/CD 구성 정적 검증 |
@@ -43,13 +43,24 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | `GAR_REPOSITORY` | `virtual-room` | Docker repository name |
 | `DEV_VM_NAME` | `ticketing-vm-baseline-app` | dev VM instance name |
 | `DEV_VM_ZONE` | `asia-northeast3-a` | dev VM zone |
-| `DEV_CORS_ALLOWED_ORIGINS` | `http://DEV_VM_IP:5173` | backend CORS origin. VM `.env`는 수동 관리 |
+| `DEV_CORS_ALLOWED_ORIGINS` | `http://DEV_VM_IP:5173` | backend CORS origin |
 | `DEV_VITE_API_BASE_URL` | `http://DEV_VM_IP:8080` | frontend build-time API base URL |
 | `PROD_VITE_API_BASE_URL` | `https://api.example.com` | main image build 시 사용할 API URL, 없으면 fallback |
+| `DEV_POSTGRES_PASSWORD_SECRET_ID` | `dev-postgres-password` | Secret Manager secret id |
+| `DEV_REDIS_PASSWORD_SECRET_ID` | `dev-redis-password` | Secret Manager secret id |
+| `DEV_JWT_SECRET_SECRET_ID` | `dev-jwt-secret` | Secret Manager secret id |
 
-## GitHub repository secrets
+## Secret 관리
 
-현재 `deploy-dev-vm.yml`은 VM의 `/opt/virtual_room/.env`를 GitHub Actions에서 생성/수정하지 않는다. DB/Redis/JWT secret과 `BACKEND_IMAGE`, `FRONTEND_IMAGE`는 dev VM에서 수동으로 관리한다.
+`deploy-dev-vm.yml`은 DB/Redis/JWT 값을 GitHub Secrets가 아니라 **GCP Secret Manager**에서 조회한다.
+
+| Secret ID | 설명 |
+|-----------|------|
+| `dev-postgres-password` | dev PostgreSQL password |
+| `dev-redis-password` | dev Redis password |
+| `dev-jwt-secret` | 32바이트 이상 JWT secret |
+
+secret id를 바꾸고 싶으면 GitHub repository variables의 `DEV_*_SECRET_ID` 값을 수정한다.
 
 `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`는 민감정보가 아니므로 `scripts/ci/set-github-actions-vars.sh`가 GitHub repository variables로 설정한다.
 
@@ -104,8 +115,8 @@ PR 생성
 merge to develop
   → backend/frontend image build
   → Artifact Registry push
-  → dev VM에 docker-compose.deploy.yml 복사
-  → dev VM의 수동 관리 `.env` 존재 확인
+  → Secret Manager에서 DB/Redis/JWT secret 조회
+  → dev VM에 docker-compose.deploy.yml + generated .env 설치
   → dev VM에서 Artifact Registry login
   → docker compose pull
   → docker compose up -d
@@ -128,6 +139,7 @@ develop-a1b2c3d
 
 - 현재 dev VM은 PostgreSQL/Redis/backend/frontend가 한 VM에 같이 올라간다. 병목 재현과 MVP 확인 목적이다.
 - `VITE_API_BASE_URL`은 frontend image build 시점에 주입된다. dev VM IP/domain이 바뀌면 image rebuild가 필요하다.
-- `/opt/virtual_room/.env`는 VM에서 수동 관리한다. Actions는 파일 존재 여부만 확인하고 내용을 쓰지 않는다.
+- `/opt/virtual_room/.env`는 Actions가 Secret Manager 값을 조회해 생성하고, VM에는 root-owned `600` 파일로 설치한다.
+- `.env` 권한 문제와 해결 이력은 `docs/DEV_VM_DEPLOYMENT_TROUBLESHOOTING.md`에 기록한다.
 - PR별 preview environment는 아직 만들지 않는다. 우선 `develop` 브랜치가 dev VM 하나를 대표한다.
 - GKE/Argo CD 전환 시 `deploy-dev-vm.yml`은 Helm values image tag 업데이트 workflow로 대체한다.
