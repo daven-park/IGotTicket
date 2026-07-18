@@ -98,7 +98,7 @@ jobs:
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "sudo install -o root -g root -m 600 /tmp/virtual-room-dev.env /opt/virtual_room/.env && rm -f /tmp/virtual-room-dev.env"
+            --command "sudo install -o root -g root -m 600 /tmp/virtual-room-dev.env /opt/virtual_room/.env"
 
       - name: Deploy containers on VM
         run: |
@@ -109,7 +109,7 @@ jobs:
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "set -euo pipefail; cd /opt/virtual_room; chmod 600 .env; ACCESS_TOKEN=\$(printf '%s' '$ACCESS_TOKEN_B64' | base64 -d); printf '%s' \"\$ACCESS_TOKEN\" | sudo docker login -u oauth2accesstoken --password-stdin https://${{ vars.GAR_LOCATION }}-docker.pkg.dev; if sudo docker compose version >/dev/null 2>&1; then COMPOSE='sudo docker compose'; else COMPOSE='sudo docker-compose'; fi; \$COMPOSE --env-file .env -f docker-compose.deploy.yml pull; \$COMPOSE --env-file .env -f docker-compose.deploy.yml up -d; \$COMPOSE -f docker-compose.deploy.yml ps"
+            --command "set -euo pipefail; cd /opt/virtual_room; ACCESS_TOKEN=\$(printf '%s' '$ACCESS_TOKEN_B64' | base64 -d); printf '%s' \"\$ACCESS_TOKEN\" | sudo docker login -u oauth2accesstoken --password-stdin https://${{ vars.GAR_LOCATION }}-docker.pkg.dev; if sudo docker compose version >/dev/null 2>&1; then COMPOSE='sudo docker compose'; else COMPOSE='sudo docker-compose'; fi; \$COMPOSE --env-file .env -f docker-compose.deploy.yml pull; \$COMPOSE --env-file .env -f docker-compose.deploy.yml up -d; \$COMPOSE -f docker-compose.deploy.yml ps"
 
       - name: Smoke check
         run: |
