@@ -19,6 +19,7 @@ check_file frontend/Dockerfile
 check_file frontend/nginx.conf
 check_file backend/Dockerfile
 check_file docs/CI_CD_SPEC.md
+check_file docs/DEV_VM_DEPLOYMENT_TROUBLESHOOTING.md
 
 if command -v ruby >/dev/null 2>&1; then
   ruby -e 'require "yaml"; Dir[".github/workflows/*.yml"].sort.each { |f| YAML.load_file(f); puts "[yaml-ok] #{f}" }'
