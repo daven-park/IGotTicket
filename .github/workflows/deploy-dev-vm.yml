@@ -14,6 +14,16 @@ on:
         description: "Image tag to deploy, for example develop-a1b2c3d. Empty uses develop-latest."
         required: false
         type: string
+      reset_postgres_data:
+        description: "DANGER: remove the dev VM PostgreSQL volume before deploy. Use only when dev DB data can be discarded."
+        required: false
+        default: false
+        type: boolean
+      deploy_observability:
+        description: "Deploy Grafana/Loki/Promtail on the dev VM for IAP-tunneled log dashboards."
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
@@ -25,7 +35,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Deploy latest develop images to GCE dev VM
+    name: Deploy develop images to GCE dev VM
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
@@ -41,19 +51,23 @@ jobs:
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Resolve image names
-        id: images
+      - name: Resolve deployment inputs
+        id: deploy_inputs
         run: |
           set -euo pipefail
           TAG="${{ inputs.image_tag }}"
           if [ -z "$TAG" ]; then
             TAG="develop-latest"
           fi
+          RESET_POSTGRES_DATA="${{ inputs.reset_postgres_data || false }}"
+          DEPLOY_OBSERVABILITY="${{ inputs.deploy_observability != false }}"
           PREFIX="${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}"
+          echo "reset_postgres_data=${RESET_POSTGRES_DATA}" >> "$GITHUB_OUTPUT"
+          echo "deploy_observability=${DEPLOY_OBSERVABILITY}" >> "$GITHUB_OUTPUT"
           echo "backend_image=${PREFIX}/backend:${TAG}" >> "$GITHUB_OUTPUT"
           echo "frontend_image=${PREFIX}/frontend:${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Copy compose file to VM
+      - name: Copy deployment files to VM
         run: |
           set -euo pipefail
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
@@ -61,22 +75,29 @@ jobs:
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
             --command "sudo mkdir -p /opt/virtual_room && sudo chown \$USER: /opt/virtual_room"
-          gcloud compute scp docker-compose.deploy.yml \
-            "${{ vars.DEV_VM_NAME }}:/opt/virtual_room/docker-compose.deploy.yml" \
+          gcloud compute scp docker-compose.deploy.yml docker-compose.observability.yml \
+            "${{ vars.DEV_VM_NAME }}:/opt/virtual_room/" \
+            --zone "${{ vars.DEV_VM_ZONE }}" \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap
+          gcloud compute scp --recurse observability scripts/ci \
+            "${{ vars.DEV_VM_NAME }}:/opt/virtual_room/" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap
 
       - name: Build deployment env file from Secret Manager
         env:
-          BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
-          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend_image }}
+          BACKEND_IMAGE: ${{ steps.deploy_inputs.outputs.backend_image }}
+          FRONTEND_IMAGE: ${{ steps.deploy_inputs.outputs.frontend_image }}
           POSTGRES_DB: ticketing
           POSTGRES_USER: ticketing
           POSTGRES_PASSWORD_SECRET_ID: ${{ vars.DEV_POSTGRES_PASSWORD_SECRET_ID }}
           REDIS_PASSWORD_SECRET_ID: ${{ vars.DEV_REDIS_PASSWORD_SECRET_ID }}
           JWT_SECRET_SECRET_ID: ${{ vars.DEV_JWT_SECRET_SECRET_ID }}
           CORS_ALLOWED_ORIGINS: ${{ vars.DEV_CORS_ALLOWED_ORIGINS }}
+          GRAFANA_ADMIN_USER: ${{ vars.DEV_GRAFANA_ADMIN_USER }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.DEV_GRAFANA_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
           POSTGRES_PASSWORD_SECRET_ID="${POSTGRES_PASSWORD_SECRET_ID:-dev-postgres-password}"
@@ -87,9 +108,13 @@ jobs:
           REDIS_PASSWORD="$(gcloud secrets versions access latest --secret="$REDIS_PASSWORD_SECRET_ID" --project "${{ vars.GCP_PROJECT_ID }}")"
           JWT_SECRET="$(gcloud secrets versions access latest --secret="$JWT_SECRET_SECRET_ID" --project "${{ vars.GCP_PROJECT_ID }}")"
 
+          GRAFANA_ADMIN_USER="${GRAFANA_ADMIN_USER:-admin}"
+          GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-admin}"
+
           echo "::add-mask::$POSTGRES_PASSWORD"
           echo "::add-mask::$REDIS_PASSWORD"
           echo "::add-mask::$JWT_SECRET"
+          echo "::add-mask::$GRAFANA_ADMIN_PASSWORD"
 
           {
             printf 'BACKEND_IMAGE=%s\n' "$BACKEND_IMAGE"
@@ -100,6 +125,8 @@ jobs:
             printf 'REDIS_PASSWORD=%s\n' "$REDIS_PASSWORD"
             printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
             printf 'CORS_ALLOWED_ORIGINS=%s\n' "$CORS_ALLOWED_ORIGINS"
+            printf 'GRAFANA_ADMIN_USER=%s\n' "$GRAFANA_ADMIN_USER"
+            printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$GRAFANA_ADMIN_PASSWORD"
           } > /tmp/virtual-room-dev.env
 
       - name: Install deployment env file on VM
@@ -117,22 +144,31 @@ jobs:
             --tunnel-through-iap \
             --command "sudo install -o root -g root -m 600 ${REMOTE_ENV_PATH} /opt/virtual_room/.env"
 
+      - name: Reset PostgreSQL dev volume when explicitly requested
+        if: ${{ steps.deploy_inputs.outputs.reset_postgres_data == 'true' }}
+        run: |
+          set -euo pipefail
+          gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
+            --zone "${{ vars.DEV_VM_ZONE }}" \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap \
+            --command "bash /opt/virtual_room/ci/vm-reset-postgres-volume.sh"
+
       - name: Deploy containers on VM
         run: |
           set -euo pipefail
-          ACCESS_TOKEN="$(gcloud auth print-access-token)"
-          ACCESS_TOKEN_B64="$(printf '%s' "$ACCESS_TOKEN" | base64 -w 0)"
+          ACCESS_TOKEN_B64="$(gcloud auth print-access-token | base64 -w 0)"
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "set -euo pipefail; cd /opt/virtual_room; ACCESS_TOKEN=\$(printf '%s' '$ACCESS_TOKEN_B64' | base64 -d); printf '%s' \"\$ACCESS_TOKEN\" | sudo docker login -u oauth2accesstoken --password-stdin https://${{ vars.GAR_LOCATION }}-docker.pkg.dev; if sudo docker compose version >/dev/null 2>&1; then COMPOSE='sudo docker compose'; else COMPOSE='sudo docker-compose'; fi; \$COMPOSE --env-file .env -f docker-compose.deploy.yml pull; \$COMPOSE --env-file .env -f docker-compose.deploy.yml up -d; \$COMPOSE -f docker-compose.deploy.yml ps"
+            --command "GAR_LOCATION='${{ vars.GAR_LOCATION }}' ACCESS_TOKEN_B64='${ACCESS_TOKEN_B64}' DEPLOY_OBSERVABILITY='${{ steps.deploy_inputs.outputs.deploy_observability }}' bash /opt/virtual_room/ci/vm-deploy-compose.sh"
 
-      - name: Smoke check
+      - name: Health and API smoke gate
         run: |
           set -euo pipefail
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "set -euo pipefail; cd /opt/virtual_room; for i in \$(seq 1 30); do printf '[smoke] attempt %s/30\n' \$i; if curl -fsS http://localhost:8080/actuator/health >/tmp/backend-health.json && curl -fsS http://localhost:5173/health >/tmp/frontend-health.txt; then cat /tmp/backend-health.json; cat /tmp/frontend-health.txt; exit 0; fi; sleep 5; done; echo '[smoke] failed after retries'; if sudo docker compose version >/dev/null 2>&1; then COMPOSE='sudo docker compose'; else COMPOSE='sudo docker-compose'; fi; \$COMPOSE -f docker-compose.deploy.yml ps; sudo docker logs ticketing-backend --tail 200; sudo docker logs ticketing-frontend --tail 100; exit 1"
+            --command "bash /opt/virtual_room/ci/vm-smoke-check.sh"

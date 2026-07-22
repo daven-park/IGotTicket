@@ -113,3 +113,43 @@ secret id를 다르게 쓰려면 GitHub repository variables에 아래 값을 �
 | `.env` 값 불일치 | `sudo sed 's/=.*/=<masked>/' /opt/virtual_room/.env` | Secret Manager 값과 GitHub variables를 확인한다. |
 
 workflow는 smoke check를 30회, 5초 간격으로 재시도하고 실패 시 compose 상태와 backend/frontend 로그를 출력한다.
+
+---
+
+## PostgreSQL password mismatch 복구 순서
+
+PostgreSQL Docker volume이 이미 초기화된 뒤 Secret Manager의 `dev-postgres-password`가 바뀌면, backend는 새 password로 접속하지만 기존 volume 내부의 `ticketing` user password는 예전 값이라 아래 오류가 발생한다.
+
+```text
+FATAL: password authentication failed for user "ticketing"
+```
+
+dev DB에 보존할 데이터가 없다면 `Deploy Dev VM` workflow를 수동 실행하면서 아래 옵션을 사용한다.
+
+| 옵션 | 값 |
+|------|----|
+| `image_tag` | 비워두면 `develop-latest` |
+| `reset_postgres_data` | `true` |
+| `deploy_observability` | `true` |
+
+workflow는 `/opt/virtual_room/.env`를 먼저 Secret Manager 최신 값으로 설치한 뒤, `virtual_room_postgres_data` volume을 삭제하고 compose를 다시 올린다. 이 reset은 수동 dispatch에서 명시적으로 선택한 경우에만 실행한다.
+
+## Dev VM Grafana 접근
+
+Dev VM에서는 Grafana port `3000`을 외부 공개하지 않고 IAP 터널로 접근한다.
+
+```bash
+gcloud compute ssh DEV_VM_NAME \
+  --zone DEV_VM_ZONE \
+  --project GCP_PROJECT_ID \
+  --tunnel-through-iap \
+  -- -L 3000:localhost:3000
+```
+
+터널 연결 후 브라우저에서 접속한다.
+
+```text
+http://localhost:3000
+```
+
+기본 계정은 `admin/admin`이며, 공유 VM에서는 GitHub secret `DEV_GRAFANA_ADMIN_PASSWORD`를 설정한다.

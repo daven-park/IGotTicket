@@ -52,4 +52,4 @@ while IFS='=' read -r key value; do
   gh variable set "$key" --repo "$REPO" --body "$value" </dev/null
 done < "$FILE"
 
-echo "[done] GitHub variables set. Set secrets manually: DEV_POSTGRES_PASSWORD, DEV_REDIS_PASSWORD, DEV_JWT_SECRET"
+echo "[done] GitHub variables set. Set required GitHub environment secrets manually, for example DEV_GRAFANA_ADMIN_PASSWORD / PROD_GRAFANA_ADMIN_PASSWORD when Grafana is enabled."
