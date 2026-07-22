@@ -18,6 +18,15 @@ Optional env:
   WIF_PROVIDER_ID=github-actions-provider
   SERVICE_ACCOUNT_ID=github-actions-virtual-room
   PROD_VITE_API_BASE_URL=
+  DEV_POSTGRES_PASSWORD_SECRET_ID=dev-postgres-password
+  DEV_REDIS_PASSWORD_SECRET_ID=dev-redis-password
+  DEV_JWT_SECRET_SECRET_ID=dev-jwt-secret
+  PROD_VM_NAME=
+  PROD_VM_ZONE=
+  PROD_VM_IP=
+  PROD_POSTGRES_PASSWORD_SECRET_ID=prod-postgres-password
+  PROD_REDIS_PASSWORD_SECRET_ID=prod-redis-password
+  PROD_JWT_SECRET_SECRET_ID=prod-jwt-secret
 
 This script prepares non-secret GCP resources for GitHub Actions MVP deploy:
   - enables required GCP APIs
@@ -26,12 +35,16 @@ This script prepares non-secret GCP resources for GitHub Actions MVP deploy:
   - grants required IAM roles
   - creates Workload Identity Federation pool/provider when missing
   - grants repository-scoped workloadIdentityUser binding
+  - grants Secret Manager read access to the GitHub Actions service account
   - writes generated GitHub repository variables to .omx/generated/github-actions-vars.env
 
-It does not set GitHub Secrets. You still need to set:
-  DEV_POSTGRES_PASSWORD
-  DEV_REDIS_PASSWORD
-  DEV_JWT_SECRET
+It does not create Secret Manager secret values. You still need to create/update:
+  dev-postgres-password
+  dev-redis-password
+  dev-jwt-secret
+  prod-postgres-password  # only when production VM deploy is enabled
+  prod-redis-password     # only when production VM deploy is enabled
+  prod-jwt-secret         # only when production VM deploy is enabled
 USAGE
 }
 
@@ -66,9 +79,25 @@ WIF_POOL_ID="${WIF_POOL_ID:-github-actions-pool}"
 WIF_PROVIDER_ID="${WIF_PROVIDER_ID:-github-actions-provider}"
 SERVICE_ACCOUNT_ID="${SERVICE_ACCOUNT_ID:-github-actions-virtual-room}"
 SERVICE_ACCOUNT_EMAIL="${SERVICE_ACCOUNT_ID}@${GCP_PROJECT_ID}.iam.gserviceaccount.com"
+DEV_POSTGRES_PASSWORD_SECRET_ID="${DEV_POSTGRES_PASSWORD_SECRET_ID:-dev-postgres-password}"
+DEV_REDIS_PASSWORD_SECRET_ID="${DEV_REDIS_PASSWORD_SECRET_ID:-dev-redis-password}"
+DEV_JWT_SECRET_SECRET_ID="${DEV_JWT_SECRET_SECRET_ID:-dev-jwt-secret}"
 DEV_CORS_ALLOWED_ORIGINS="http://${DEV_VM_IP}:5173"
 DEV_VITE_API_BASE_URL="http://${DEV_VM_IP}:8080"
+PROD_VM_NAME="${PROD_VM_NAME:-}"
+PROD_VM_ZONE="${PROD_VM_ZONE:-}"
+PROD_VM_IP="${PROD_VM_IP:-}"
+PROD_CORS_ALLOWED_ORIGINS="${PROD_CORS_ALLOWED_ORIGINS:-}"
+if [ -z "$PROD_CORS_ALLOWED_ORIGINS" ] && [ -n "$PROD_VM_IP" ]; then
+  PROD_CORS_ALLOWED_ORIGINS="http://${PROD_VM_IP}:5173"
+fi
 PROD_VITE_API_BASE_URL="${PROD_VITE_API_BASE_URL:-}"
+if [ -z "$PROD_VITE_API_BASE_URL" ] && [ -n "$PROD_VM_IP" ]; then
+  PROD_VITE_API_BASE_URL="http://${PROD_VM_IP}:8080"
+fi
+PROD_POSTGRES_PASSWORD_SECRET_ID="${PROD_POSTGRES_PASSWORD_SECRET_ID:-prod-postgres-password}"
+PROD_REDIS_PASSWORD_SECRET_ID="${PROD_REDIS_PASSWORD_SECRET_ID:-prod-redis-password}"
+PROD_JWT_SECRET_SECRET_ID="${PROD_JWT_SECRET_SECRET_ID:-prod-jwt-secret}"
 
 command -v gcloud >/dev/null 2>&1 || { echo "[error] gcloud CLI is required" >&2; exit 1; }
 
@@ -83,6 +112,7 @@ APIS=(
   compute.googleapis.com
   iam.googleapis.com
   iamcredentials.googleapis.com
+  secretmanager.googleapis.com
   sts.googleapis.com
 )
 
@@ -115,6 +145,7 @@ ROLES=(
   roles/artifactregistry.writer
   roles/compute.instanceAdmin.v1
   roles/iam.serviceAccountUser
+  roles/secretmanager.secretAccessor
 )
 
 echo "[setup] granting project IAM roles to ${SERVICE_ACCOUNT_EMAIL}"
@@ -166,7 +197,16 @@ DEV_VM_NAME=${DEV_VM_NAME}
 DEV_VM_ZONE=${DEV_VM_ZONE}
 DEV_CORS_ALLOWED_ORIGINS=${DEV_CORS_ALLOWED_ORIGINS}
 DEV_VITE_API_BASE_URL=${DEV_VITE_API_BASE_URL}
+DEV_POSTGRES_PASSWORD_SECRET_ID=${DEV_POSTGRES_PASSWORD_SECRET_ID}
+DEV_REDIS_PASSWORD_SECRET_ID=${DEV_REDIS_PASSWORD_SECRET_ID}
+DEV_JWT_SECRET_SECRET_ID=${DEV_JWT_SECRET_SECRET_ID}
+PROD_VM_NAME=${PROD_VM_NAME}
+PROD_VM_ZONE=${PROD_VM_ZONE}
+PROD_CORS_ALLOWED_ORIGINS=${PROD_CORS_ALLOWED_ORIGINS}
 PROD_VITE_API_BASE_URL=${PROD_VITE_API_BASE_URL}
+PROD_POSTGRES_PASSWORD_SECRET_ID=${PROD_POSTGRES_PASSWORD_SECRET_ID}
+PROD_REDIS_PASSWORD_SECRET_ID=${PROD_REDIS_PASSWORD_SECRET_ID}
+PROD_JWT_SECRET_SECRET_ID=${PROD_JWT_SECRET_SECRET_ID}
 GCP_WORKLOAD_IDENTITY_PROVIDER=${WIF_PROVIDER_RESOURCE}
 GCP_SERVICE_ACCOUNT=${SERVICE_ACCOUNT_EMAIL}
 VARS
@@ -180,8 +220,8 @@ Generated GitHub variables file:
 Next non-secret step:
   scripts/ci/set-github-actions-vars.sh --repo ${GITHUB_REPOSITORY} --file .omx/generated/github-actions-vars.env
 
-Manual GitHub Secrets still required:
-  DEV_POSTGRES_PASSWORD
-  DEV_REDIS_PASSWORD
-  DEV_JWT_SECRET
+Manual Secret Manager values still required:
+  ${DEV_POSTGRES_PASSWORD_SECRET_ID}
+  ${DEV_REDIS_PASSWORD_SECRET_ID}
+  ${DEV_JWT_SECRET_SECRET_ID}
 DONE

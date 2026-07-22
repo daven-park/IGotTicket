@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-07-13
+> 마지막 업데이트: 2026-07-20
 
 ---
 
@@ -67,8 +67,10 @@
 | VM Baseline 배포 | ✅ 완료 | GCE `ticketing-vm-baseline-app`, frontend/backend/PostgreSQL/Redis health 확인 |
 | VM Baseline 배포 회고 | ✅ 완료 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
 | GitOps 상세 설계 | ✅ 완료 | `docs/GITOPS_SPEC.md` |
-| GitHub Actions CI/image build + dev VM 배포 MVP | ✅ 완료 | `.github/workflows/`, `scripts/ci/`, `docker-compose.deploy.yml`, `frontend/nginx.conf`, `docs/CI_CD_SPEC.md` |
+| GitHub Actions CI/image build + dev/production VM 배포 MVP | ✅ 완료 | develop→dev VM, main→production VM workflow 분리; Buildx cache + 병렬 image build 최적화; Secret Manager `.env`, health/API smoke gate, dev Postgres reset 옵션, observability 배포 옵션 |
 | Phase 1/2 트러블슈팅 리포트 | ✅ 완료 | `docs/PHASE1_PHASE2_TROUBLESHOOTING.md`, `scripts/test/phase1-phase2-gate.sh` |
-| 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md` |
+| Docker image build 트러블슈팅 | ✅ 완료 | `docs/DOCKER_BUILD_TROUBLESHOOTING.md`; 변경 전 baseline 3m07s, 최적화 후 cold/warm cache 측정 슬롯 준비 |
+| 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md`; 로컬 Loki/Grafana/Promtail 로그 대시보드 구성 추가 |
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |
+| 로컬 로그 대시보드 | ✅ 완료 | `docker-compose.observability.yml`, `observability/`; Grafana + Loki + Promtail로 `ticketing-*` 컨테이너 로그 수집 |
 | 런북/AIOps 설계 | ✅ 완료 | `docs/RUNBOOK_SPEC.md` |

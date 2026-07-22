@@ -10,7 +10,7 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 |------|------|
 | `.github/workflows/pr-ci.yml` | PR → `develop`/`main` 검증 |
 | `.github/workflows/build-images.yml` | `develop`/`main` push 시 backend/frontend image build + Artifact Registry push |
-| `.github/workflows/deploy-dev-vm.yml` | `develop` image build 성공 후 GCE dev VM 배포 |
+| `.github/workflows/deploy-dev-vm.yml` | `develop` image build 성공 후 Secret Manager 기반 `.env` 생성 + GCE dev VM 배포 |
 | `scripts/ci/setup-gcp-mvp-ci.sh` | GCP Artifact Registry, IAM, Workload Identity Federation 준비 |
 | `scripts/ci/set-github-actions-vars.sh` | GitHub Actions repository variables 자동 설정 |
 | `scripts/ci/check-mvp-ci-config.sh` | 로컬 CI/CD 구성 정적 검증 |
@@ -34,6 +34,23 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | develop | `develop-a1b2c3d`, `develop-latest` | 개발 서버 배포 |
 | main | `main-a1b2c3d`, `main-latest` | 이후 staging/prod 후보 |
 
+
+## Docker image build 최적화
+
+> 업데이트: 2026-07-20
+> 상세 기록: `docs/DOCKER_BUILD_TROUBLESHOOTING.md`
+
+`Build and Push Images` workflow는 backend/frontend image build를 병렬 job으로 분리하고 Docker Buildx GitHub Actions cache를 사용한다.
+
+| 항목 | 방식 |
+|------|------|
+| backend cache | `cache-from/to: type=gha,scope=backend-${branch}` |
+| frontend cache | `cache-from/to: type=gha,scope=frontend-${branch}` |
+| backend Dockerfile | BuildKit cache mount로 `/root/.gradle` 재사용 |
+| frontend Dockerfile | BuildKit cache mount로 `/root/.npm` 재사용 |
+
+변경 전 baseline은 develop `Build and Push Images` run `29399435059` 기준 전체 3m07s이며, 최적화 후 cold/warm cache 결과는 Actions 실행 후 `docs/DOCKER_BUILD_TROUBLESHOOTING.md`에 기록한다.
+
 ## GitHub repository variables
 
 | 이름 | 예시 | 설명 |
@@ -46,16 +63,21 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | `DEV_CORS_ALLOWED_ORIGINS` | `http://DEV_VM_IP:5173` | backend CORS origin |
 | `DEV_VITE_API_BASE_URL` | `http://DEV_VM_IP:8080` | frontend build-time API base URL |
 | `PROD_VITE_API_BASE_URL` | `https://api.example.com` | main image build 시 사용할 API URL, 없으면 fallback |
+| `DEV_POSTGRES_PASSWORD_SECRET_ID` | `dev-postgres-password` | Secret Manager secret id |
+| `DEV_REDIS_PASSWORD_SECRET_ID` | `dev-redis-password` | Secret Manager secret id |
+| `DEV_JWT_SECRET_SECRET_ID` | `dev-jwt-secret` | Secret Manager secret id |
 
-## GitHub repository secrets
+## Secret 관리
 
-아래 값만 수동 Secret으로 설정한다.
+`deploy-dev-vm.yml`은 DB/Redis/JWT 값을 GitHub Secrets가 아니라 **GCP Secret Manager**에서 조회한다.
 
-| 이름 | 설명 |
-|------|------|
-| `DEV_POSTGRES_PASSWORD` | dev PostgreSQL password |
-| `DEV_REDIS_PASSWORD` | dev Redis password |
-| `DEV_JWT_SECRET` | 32바이트 이상 JWT secret |
+| Secret ID | 설명 |
+|-----------|------|
+| `dev-postgres-password` | dev PostgreSQL password |
+| `dev-redis-password` | dev Redis password |
+| `dev-jwt-secret` | 32바이트 이상 JWT secret |
+
+secret id를 바꾸고 싶으면 GitHub repository variables의 `DEV_*_SECRET_ID` 값을 수정한다.
 
 `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`는 민감정보가 아니므로 `scripts/ci/set-github-actions-vars.sh`가 GitHub repository variables로 설정한다.
 
@@ -89,6 +111,7 @@ scripts/ci/set-github-actions-vars.sh   --repo OWNER/REPO   --file .omx/generate
 - dev VM firewall에서 MVP 확인용 port가 열려 있어야 한다.
   - frontend: `5173`
   - backend: `8080`
+- PostgreSQL(`5432`)과 Redis(`6379`)는 `docker-compose.deploy.yml`에서 `127.0.0.1` host bind만 사용해 VM 외부에 직접 공개하지 않는다.
 
 
 ## 로컬 구성 검증
@@ -110,7 +133,8 @@ PR 생성
 merge to develop
   → backend/frontend image build
   → Artifact Registry push
-  → dev VM에 docker-compose.deploy.yml + .env 복사
+  → Secret Manager에서 DB/Redis/JWT secret 조회
+  → dev VM에 docker-compose.deploy.yml + generated .env 설치
   → dev VM에서 Artifact Registry login
   → docker compose pull
   → docker compose up -d
@@ -133,5 +157,88 @@ develop-a1b2c3d
 
 - 현재 dev VM은 PostgreSQL/Redis/backend/frontend가 한 VM에 같이 올라간다. 병목 재현과 MVP 확인 목적이다.
 - `VITE_API_BASE_URL`은 frontend image build 시점에 주입된다. dev VM IP/domain이 바뀌면 image rebuild가 필요하다.
+- `/opt/virtual_room/.env`는 Actions가 Secret Manager 값을 조회해 생성하고, VM에는 root-owned `600` 파일로 설치한다.
+- `.env` 설치는 runner temp file을 IAP SSH stdin으로 pipe해 `sudo install -o root -g root -m 600 /dev/stdin /opt/virtual_room/.env`로 수행하며, VM `/tmp`에 secret 임시 파일을 만들지 않는다.
+- `.env` 권한 문제와 해결 이력은 `docs/DEV_VM_DEPLOYMENT_TROUBLESHOOTING.md`에 기록한다.
 - PR별 preview environment는 아직 만들지 않는다. 우선 `develop` 브랜치가 dev VM 하나를 대표한다.
 - GKE/Argo CD 전환 시 `deploy-dev-vm.yml`은 Helm values image tag 업데이트 workflow로 대체한다.
+
+---
+
+## Develop / Production 배포 분리
+
+> 업데이트: 2026-07-20
+
+Docker image는 브랜치 기준으로 구분한다.
+
+| 브랜치 | 이미지 태그 | 배포 workflow | 대상 |
+|--------|-------------|---------------|------|
+| `develop` | `develop-${short_sha}`, `develop-latest` | `.github/workflows/deploy-dev-vm.yml` | GCE dev VM |
+| `main` | `main-${short_sha}`, `main-latest` | `.github/workflows/deploy-production-vm.yml` | production VM |
+
+### develop flow
+
+```text
+push to develop
+  → Build and Push Images
+  → develop-latest / develop-${short_sha} push
+  → Deploy Dev VM
+  → optional PostgreSQL dev volume reset
+  → docker compose deploy with optional Grafana/Loki/Promtail
+  → health + API smoke gate
+  → 실패 시 compose ps + backend/postgres/redis/frontend/observability logs 출력 후 중단
+```
+
+수동 실행 옵션:
+
+| 옵션 | 기본값 | 설명 |
+|------|--------|------|
+| `image_tag` | `develop-latest` | 특정 develop image tag 재배포 |
+| `reset_postgres_data` | `false` | dev DB 데이터를 버릴 수 있을 때만 PostgreSQL volume 재생성 |
+| `deploy_observability` | `true` | dev VM에 Grafana/Loki/Promtail 로그 대시보드 배포 |
+
+### production flow
+
+```text
+push to main
+  → Build and Push Images
+  → main-latest / main-${short_sha} push
+  → Deploy Production VM
+  → docker compose deploy
+  → health + API smoke gate
+  → 실패 시 workflow 중단
+```
+
+production workflow는 GitHub Actions `environment: production`을 사용한다. Repository/Environment protection rule을 설정하면 main image가 build된 뒤에도 승인 전 production 배포를 멈출 수 있다.
+
+수동 실행 옵션:
+
+| 옵션 | 기본값 | 설명 |
+|------|--------|------|
+| `image_tag` | `main-latest` | 특정 main image tag 재배포 |
+| `deploy_observability` | `false` | production VM에 Grafana/Loki/Promtail 배포. 외부 포트 오픈 대신 IAP 터널 접근을 전제로 한다. |
+
+### production repository variables/secrets
+
+production VM 배포를 사용하려면 아래 GitHub variables/secrets가 추가로 필요하다.
+
+| 이름 | 종류 | 설명 |
+|------|------|------|
+| `PROD_VM_NAME` | variable | production VM instance name |
+| `PROD_VM_ZONE` | variable | production VM zone |
+| `PROD_CORS_ALLOWED_ORIGINS` | variable | production frontend origin |
+| `PROD_POSTGRES_PASSWORD_SECRET_ID` | variable | Secret Manager PostgreSQL password secret id, 기본값 `prod-postgres-password` |
+| `PROD_REDIS_PASSWORD_SECRET_ID` | variable | Secret Manager Redis password secret id, 기본값 `prod-redis-password` |
+| `PROD_JWT_SECRET_SECRET_ID` | variable | Secret Manager JWT secret id, 기본값 `prod-jwt-secret` |
+| `PROD_GRAFANA_ADMIN_USER` | variable | optional Grafana admin user |
+| `PROD_GRAFANA_ADMIN_PASSWORD` | GitHub environment secret | optional Grafana admin password |
+
+### VM 공통 실행 스크립트
+
+배포 workflow의 SSH command quoting을 줄이기 위해 VM에서 실행되는 공통 스크립트를 사용한다.
+
+| 파일 | 용도 |
+|------|------|
+| `scripts/ci/vm-reset-postgres-volume.sh` | 명시적 dev PostgreSQL volume reset. `reset_postgres_data=true`일 때만 backend/postgres 컨테이너를 stop/remove 후 volume 삭제 |
+| `scripts/ci/vm-deploy-compose.sh` | Artifact Registry login, compose pull/up/ps |
+| `scripts/ci/vm-smoke-check.sh` | backend health, frontend health, concerts/seats API smoke 검증 |

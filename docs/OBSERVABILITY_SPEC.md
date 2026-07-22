@@ -2,6 +2,7 @@
 
 > 목적: Phase별 병목과 개선 효과를 수치로 설명하기 위한 관측성 설계.
 > 기준 환경: GCP + GKE, Cloud SQL PostgreSQL, Memorystore Redis, OpenTelemetry Collector.
+> 현재 Compose observability 구성은 GKE 이전 dev/pre-GKE 로그 대시보드이며, 운영형 Phase 5 관측성의 선구축 범위다.
 
 ---
 
@@ -181,3 +182,71 @@
 | 6 | Loki/Tempo 연동 | Phase 6 |
 | 7 | Alert rule + Runbook 연결 | Phase 8 |
 
+
+---
+
+## Local VM/Compose 로그 대시보드 선구축
+
+> 추가일: 2026-07-20
+> 목적: Phase 1/2 dev VM 및 로컬 Docker Compose smoke 실패 시 SSH로 컨테이너별 로그를 수동 조회하기 전에, Grafana에서 backend/PostgreSQL/Redis/frontend 로그를 한 화면에서 검색한다.
+
+### 구성 파일
+
+| 구성 | 파일 | 역할 |
+|------|------|------|
+| Compose override | `docker-compose.observability.yml` | `grafana`, `loki`, `promtail` 로컬 기동 |
+| Loki config | `observability/loki/config.yml` | 단일 노드 filesystem 저장소, TSDB schema |
+| Promtail config | `observability/promtail/config.yml` | Docker socket 기반 `ticketing-*` 컨테이너 stdout/stderr 수집 |
+| Grafana datasource | `observability/grafana/provisioning/datasources/loki.yml` | Loki datasource 자동 등록 |
+| Grafana dashboard provider | `observability/grafana/provisioning/dashboards/dashboards.yml` | dashboard JSON 자동 로드 |
+| Container logs dashboard | `observability/grafana/dashboards/container-logs.json` | 컨테이너별 로그, backend/postgres 장애 키워드, 로그량 패널 |
+
+### 로컬 실행
+
+```bash
+docker compose -f docker-compose.deploy.yml -f docker-compose.observability.yml up -d
+```
+
+`docker-compose.deploy.yml`은 production Nginx frontend image(`FRONTEND_IMAGE`)를 사용하므로 VM 배포 형태와 같은 로그를 확인할 수 있다.
+
+Grafana 접속은 localhost bind 또는 IAP/SSH 터널을 전제로 한다.
+
+```text
+http://localhost:3000
+admin / admin
+```
+
+> 로컬 기본 비밀번호는 개발 편의 목적이다. 공유 VM이나 외부 공개 환경에서는 `.env`에 `GRAFANA_ADMIN_PASSWORD`를 별도로 지정한다.
+
+### 자주 쓰는 LogQL
+
+전체 ticketing 컨테이너 로그:
+
+```logql
+{container_name=~"ticketing-.+"}
+```
+
+백엔드 에러/부팅 실패 힌트:
+
+```logql
+{container_name="ticketing-backend"} |~ "ERROR|WARN|Exception|FATAL|failed|Connection|HikariPool|Hibernate"
+```
+
+PostgreSQL 인증/ready 힌트:
+
+```logql
+{container_name="ticketing-postgres"} |~ "FATAL|ERROR|password|authentication|database system|ready"
+```
+
+컨테이너별 로그량:
+
+```logql
+sum by (container_name) (rate({container_name=~"ticketing-.+"}[1m]))
+```
+
+### 현재 범위와 후속 작업
+
+- 현재 범위는 **로그 중앙화**이며 Prometheus metric scrape/alerting은 아직 포함하지 않는다.
+- Promtail의 Docker socket read-only mount는 로컬/dev VM 로그 수집 편의를 위한 dev-only 위험 수용 사항이며, 외부 공개/운영 GKE 방식으로 사용하지 않는다.
+- Phase 5에서 Prometheus, Actuator metric dashboard, alert rule을 추가한다.
+- GKE 전환 시 Promtail Docker socket 방식은 Fluent Bit 또는 Cloud Logging/GKE 로그 수집 방식으로 대체한다.
