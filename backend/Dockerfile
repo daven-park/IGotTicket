@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 FROM eclipse-temurin:21-jdk-alpine AS builder
 WORKDIR /app
 
@@ -6,11 +7,13 @@ COPY gradlew .
 COPY gradle gradle
 COPY build.gradle .
 COPY settings.gradle .
-RUN chmod +x gradlew && ./gradlew dependencies --no-daemon --quiet
+RUN --mount=type=cache,target=/root/.gradle \
+    chmod +x gradlew && ./gradlew dependencies --no-daemon --quiet
 
 # 소스 빌드
 COPY src src
-RUN ./gradlew bootJar -x test --no-daemon --quiet
+RUN --mount=type=cache,target=/root/.gradle \
+    ./gradlew bootJar -x test --no-daemon --quiet
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app

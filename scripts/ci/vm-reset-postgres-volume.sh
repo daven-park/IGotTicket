@@ -11,10 +11,13 @@ else
   COMPOSE=(sudo docker-compose)
 fi
 
-echo "[reset] stopping backend/postgres before PostgreSQL volume reset"
+echo "[reset] stopping backend/postgres before explicit dev PostgreSQL volume reset"
 if [ -f docker-compose.deploy.yml ]; then
   "${COMPOSE[@]}" --env-file .env -f docker-compose.deploy.yml stop backend postgres || true
 fi
+
+echo "[reset] removing stopped backend/postgres containers before volume reset"
+sudo docker rm ticketing-backend ticketing-postgres || true
 
 if sudo docker volume inspect "$POSTGRES_VOLUME_NAME" >/dev/null 2>&1; then
   echo "[reset] removing dev PostgreSQL volume: ${POSTGRES_VOLUME_NAME}"

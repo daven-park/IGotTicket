@@ -37,6 +37,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
@@ -121,22 +123,17 @@ jobs:
             printf 'CORS_ALLOWED_ORIGINS=%s\n' "$CORS_ALLOWED_ORIGINS"
             printf 'GRAFANA_ADMIN_USER=%s\n' "$GRAFANA_ADMIN_USER"
             printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$GRAFANA_ADMIN_PASSWORD"
-          } > /tmp/virtual-room-prod.env
+          } > "${RUNNER_TEMP}/virtual-room-prod.env"
 
       - name: Install deployment env file on VM
         run: |
           set -euo pipefail
-          REMOTE_ENV_PATH="/tmp/virtual-room-prod-${GITHUB_RUN_ID}.env"
-          gcloud compute scp /tmp/virtual-room-prod.env \
-            "${{ vars.PROD_VM_NAME }}:${REMOTE_ENV_PATH}" \
-            --zone "${{ vars.PROD_VM_ZONE }}" \
-            --project "${{ vars.GCP_PROJECT_ID }}" \
-            --tunnel-through-iap
           gcloud compute ssh "${{ vars.PROD_VM_NAME }}" \
             --zone "${{ vars.PROD_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "sudo install -o root -g root -m 600 ${REMOTE_ENV_PATH} /opt/virtual_room/.env"
+            --command "sudo install -o root -g root -m 600 /dev/stdin /opt/virtual_room/.env" \
+            < "${RUNNER_TEMP}/virtual-room-prod.env"
 
       - name: Deploy containers on VM
         run: |

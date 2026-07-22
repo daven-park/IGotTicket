@@ -2,6 +2,7 @@
 
 > 목적: Phase별 병목과 개선 효과를 수치로 설명하기 위한 관측성 설계.
 > 기준 환경: GCP + GKE, Cloud SQL PostgreSQL, Memorystore Redis, OpenTelemetry Collector.
+> 현재 Compose observability 구성은 GKE 이전 dev/pre-GKE 로그 대시보드이며, 운영형 Phase 5 관측성의 선구축 범위다.
 
 ---
 
@@ -203,10 +204,12 @@
 ### 로컬 실행
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+docker compose -f docker-compose.deploy.yml -f docker-compose.observability.yml up -d
 ```
 
-Grafana 접속:
+`docker-compose.deploy.yml`은 production Nginx frontend image(`FRONTEND_IMAGE`)를 사용하므로 VM 배포 형태와 같은 로그를 확인할 수 있다.
+
+Grafana 접속은 localhost bind 또는 IAP/SSH 터널을 전제로 한다.
 
 ```text
 http://localhost:3000
@@ -244,5 +247,6 @@ sum by (container_name) (rate({container_name=~"ticketing-.+"}[1m]))
 ### 현재 범위와 후속 작업
 
 - 현재 범위는 **로그 중앙화**이며 Prometheus metric scrape/alerting은 아직 포함하지 않는다.
+- Promtail의 Docker socket read-only mount는 로컬/dev VM 로그 수집 편의를 위한 dev-only 위험 수용 사항이며, 외부 공개/운영 GKE 방식으로 사용하지 않는다.
 - Phase 5에서 Prometheus, Actuator metric dashboard, alert rule을 추가한다.
 - GKE 전환 시 Promtail Docker socket 방식은 Fluent Bit 또는 Cloud Logging/GKE 로그 수집 방식으로 대체한다.

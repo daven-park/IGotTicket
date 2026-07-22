@@ -13,8 +13,7 @@ dev VM 배포의 민감 설정은 **GCP Secret Manager**를 원천으로 사용�
 GitHub Actions OIDC
 → GCP Secret Manager에서 secret 조회
 → runner에서 배포용 .env 생성
-→ IAP SCP로 VM /tmp 고유 파일 경로에 업로드
-→ IAP SSH에서 sudo install로 /opt/virtual_room/.env 설치
+→ IAP SSH stdin pipe로 sudo install 실행
 → sudo docker compose --env-file .env pull/up
 ```
 
@@ -30,7 +29,7 @@ GitHub Actions OIDC
 | 2 | `/tmp/virtual-room-dev.env`로 업로드 후 `sudo install` | 부분 개선 | `/opt` 직접 쓰기 문제는 피할 수 있다. 단, 이후 step에서 일반 사용자로 `.env`를 수정하면 다시 실패한다. |
 | 3 | root 소유 `.env`에 일반 사용자로 `chmod 600 .env` | 실패 가능 | `sudo install -o root -g root -m 600`으로 만든 파일은 일반 사용자가 chmod/read/write할 수 없다. |
 | 4 | VM에서 `.env` 수동 관리 | 동작 가능하지만 자동화 약화 | dev 테스트 우회로는 가능하지만 운영 자동화로 설명하기 어렵다. |
-| 5 | GCP Secret Manager + 고유 `/tmp` 파일 + `sudo install` | 채택 | secret 원천 관리와 배포 자동화를 함께 확보한다. 고유 `/tmp` 경로를 사용해 이전 root-owned 임시 파일과 충돌하지 않는다. |
+| 5 | GCP Secret Manager + runner temp file + SSH stdin pipe + `sudo install` | 채택 | secret 원천 관리와 배포 자동화를 함께 확보한다. VM `/tmp`에 secret 임시 파일을 만들지 않고 `/dev/stdin`에서 바로 root-owned `.env`로 설치한다. |
 
 ---
 
@@ -52,16 +51,16 @@ To increase the performance of the tunnel, consider installing NumPy.
    - `dev-postgres-password`
    - `dev-redis-password`
    - `dev-jwt-secret`
-2. GitHub Actions runner의 `/tmp/virtual-room-dev.env` 생성
-3. VM의 고유 임시 경로로 업로드
-   - `/tmp/virtual-room-dev-${GITHUB_RUN_ID}.env`
-4. VM에서 root 권한으로 설치
+2. GitHub Actions runner의 `${RUNNER_TEMP}/virtual-room-dev.env` 생성
+3. IAP SSH stdin pipe로 VM에서 root 권한 설치
 
 ```bash
-sudo install -o root -g root -m 600 /tmp/virtual-room-dev-${GITHUB_RUN_ID}.env /opt/virtual_room/.env
+gcloud compute ssh DEV_VM_NAME ... \
+  --command "sudo install -o root -g root -m 600 /dev/stdin /opt/virtual_room/.env" \
+  < "${RUNNER_TEMP}/virtual-room-dev.env"
 ```
 
-5. compose 실행은 root 권한으로 수행
+4. compose 실행은 root 권한으로 수행
 
 ```bash
 sudo docker compose --env-file .env -f docker-compose.deploy.yml pull
@@ -93,8 +92,8 @@ secret id를 다르게 쓰려면 GitHub repository variables에 아래 값을 �
 ## 재발 방지 체크리스트
 
 - Actions에서 `/opt/virtual_room/.env`에 직접 `scp`하지 않는다.
+- VM `/tmp`에 secret `.env` 임시 파일을 업로드하지 않는다.
 - root 소유 `.env`를 일반 사용자로 `chmod`, `cat`, overwrite하지 않는다.
-- VM `/tmp` 업로드 경로는 실행마다 고유하게 만든다.
 - GitHub Actions service account에 `roles/secretmanager.secretAccessor`가 있어야 한다.
 - Secret Manager API(`secretmanager.googleapis.com`)가 활성화되어 있어야 한다.
 - `docker compose`는 `sudo`로 실행해 root-owned `.env`를 읽을 수 있게 한다.
@@ -136,7 +135,7 @@ workflow는 `/opt/virtual_room/.env`를 먼저 Secret Manager 최신 값으로 �
 
 ## Dev VM Grafana 접근
 
-Dev VM에서는 Grafana port `3000`을 외부 공개하지 않고 IAP 터널로 접근한다.
+Dev VM에서는 Grafana port `3000`을 외부 공개하지 않고 IAP 터널 또는 VM localhost에서만 접근한다.
 
 ```bash
 gcloud compute ssh DEV_VM_NAME \

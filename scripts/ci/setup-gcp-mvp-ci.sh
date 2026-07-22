@@ -21,6 +21,12 @@ Optional env:
   DEV_POSTGRES_PASSWORD_SECRET_ID=dev-postgres-password
   DEV_REDIS_PASSWORD_SECRET_ID=dev-redis-password
   DEV_JWT_SECRET_SECRET_ID=dev-jwt-secret
+  PROD_VM_NAME=
+  PROD_VM_ZONE=
+  PROD_VM_IP=
+  PROD_POSTGRES_PASSWORD_SECRET_ID=prod-postgres-password
+  PROD_REDIS_PASSWORD_SECRET_ID=prod-redis-password
+  PROD_JWT_SECRET_SECRET_ID=prod-jwt-secret
 
 This script prepares non-secret GCP resources for GitHub Actions MVP deploy:
   - enables required GCP APIs
@@ -36,6 +42,9 @@ It does not create Secret Manager secret values. You still need to create/update
   dev-postgres-password
   dev-redis-password
   dev-jwt-secret
+  prod-postgres-password  # only when production VM deploy is enabled
+  prod-redis-password     # only when production VM deploy is enabled
+  prod-jwt-secret         # only when production VM deploy is enabled
 USAGE
 }
 
@@ -75,7 +84,20 @@ DEV_REDIS_PASSWORD_SECRET_ID="${DEV_REDIS_PASSWORD_SECRET_ID:-dev-redis-password
 DEV_JWT_SECRET_SECRET_ID="${DEV_JWT_SECRET_SECRET_ID:-dev-jwt-secret}"
 DEV_CORS_ALLOWED_ORIGINS="http://${DEV_VM_IP}:5173"
 DEV_VITE_API_BASE_URL="http://${DEV_VM_IP}:8080"
+PROD_VM_NAME="${PROD_VM_NAME:-}"
+PROD_VM_ZONE="${PROD_VM_ZONE:-}"
+PROD_VM_IP="${PROD_VM_IP:-}"
+PROD_CORS_ALLOWED_ORIGINS="${PROD_CORS_ALLOWED_ORIGINS:-}"
+if [ -z "$PROD_CORS_ALLOWED_ORIGINS" ] && [ -n "$PROD_VM_IP" ]; then
+  PROD_CORS_ALLOWED_ORIGINS="http://${PROD_VM_IP}:5173"
+fi
 PROD_VITE_API_BASE_URL="${PROD_VITE_API_BASE_URL:-}"
+if [ -z "$PROD_VITE_API_BASE_URL" ] && [ -n "$PROD_VM_IP" ]; then
+  PROD_VITE_API_BASE_URL="http://${PROD_VM_IP}:8080"
+fi
+PROD_POSTGRES_PASSWORD_SECRET_ID="${PROD_POSTGRES_PASSWORD_SECRET_ID:-prod-postgres-password}"
+PROD_REDIS_PASSWORD_SECRET_ID="${PROD_REDIS_PASSWORD_SECRET_ID:-prod-redis-password}"
+PROD_JWT_SECRET_SECRET_ID="${PROD_JWT_SECRET_SECRET_ID:-prod-jwt-secret}"
 
 command -v gcloud >/dev/null 2>&1 || { echo "[error] gcloud CLI is required" >&2; exit 1; }
 
@@ -178,7 +200,13 @@ DEV_VITE_API_BASE_URL=${DEV_VITE_API_BASE_URL}
 DEV_POSTGRES_PASSWORD_SECRET_ID=${DEV_POSTGRES_PASSWORD_SECRET_ID}
 DEV_REDIS_PASSWORD_SECRET_ID=${DEV_REDIS_PASSWORD_SECRET_ID}
 DEV_JWT_SECRET_SECRET_ID=${DEV_JWT_SECRET_SECRET_ID}
+PROD_VM_NAME=${PROD_VM_NAME}
+PROD_VM_ZONE=${PROD_VM_ZONE}
+PROD_CORS_ALLOWED_ORIGINS=${PROD_CORS_ALLOWED_ORIGINS}
 PROD_VITE_API_BASE_URL=${PROD_VITE_API_BASE_URL}
+PROD_POSTGRES_PASSWORD_SECRET_ID=${PROD_POSTGRES_PASSWORD_SECRET_ID}
+PROD_REDIS_PASSWORD_SECRET_ID=${PROD_REDIS_PASSWORD_SECRET_ID}
+PROD_JWT_SECRET_SECRET_ID=${PROD_JWT_SECRET_SECRET_ID}
 GCP_WORKLOAD_IDENTITY_PROVIDER=${WIF_PROVIDER_RESOURCE}
 GCP_SERVICE_ACCOUNT=${SERVICE_ACCOUNT_EMAIL}
 VARS
