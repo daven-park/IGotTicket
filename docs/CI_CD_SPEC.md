@@ -10,7 +10,7 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 |------|------|
 | `.github/workflows/pr-ci.yml` | PR → `develop`/`main` 검증 |
 | `.github/workflows/build-images.yml` | `develop`/`main` push 시 backend/frontend image build + Artifact Registry push |
-| `.github/workflows/deploy-dev-vm.yml` | `develop` image build 성공 후 Secret Manager 기반 `.env` 생성 + GCE dev VM 배포 |
+| `.github/workflows/deploy-dev-vm.yml` | `develop` 이미지 빌드 workflow가 호출하는 재사용 가능한 dev VM 배포 workflow. Secret Manager 기반 `.env` 생성 + GCE dev VM 배포 |
 | `scripts/ci/setup-gcp-mvp-ci.sh` | GCP Artifact Registry, IAM, Workload Identity Federation 준비 |
 | `scripts/ci/set-github-actions-vars.sh` | GitHub Actions repository variables 자동 설정 |
 | `scripts/ci/check-mvp-ci-config.sh` | 로컬 CI/CD 구성 정적 검증 |
@@ -25,7 +25,7 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 |--------|----------|------|
 | PR → `develop`/`main` | `pr-ci.yml` | backend test, frontend build, Docker image build 검증 |
 | push → `develop`/`main` | `build-images.yml` | Docker image build + Artifact Registry push |
-| `develop` image build 성공 | `deploy-dev-vm.yml` | GCE dev VM에 MVP 자동 배포 |
+| `develop` image build 성공 | `build-images.yml`의 `deploy-dev-vm` job | GCE dev VM에 MVP 자동 배포 |
 
 ## 이미지 태그
 
@@ -182,9 +182,9 @@ Docker image는 브랜치 기준으로 구분한다.
 push to develop
   → Build and Push Images
   → develop-latest / develop-${short_sha} push
-  → Deploy Dev VM
+  → same workflow's Deploy Dev VM reusable job
   → optional PostgreSQL dev volume reset
-  → docker compose deploy with optional Grafana/Loki/Promtail
+  → docker compose deploy with optional Grafana/Loki/Prometheus/cAdvisor
   → health + API smoke gate
   → 실패 시 compose ps + backend/postgres/redis/frontend/observability logs 출력 후 중단
 ```
@@ -195,7 +195,7 @@ push to develop
 |------|--------|------|
 | `image_tag` | `develop-latest` | 특정 develop image tag 재배포 |
 | `reset_postgres_data` | `false` | dev DB 데이터를 버릴 수 있을 때만 PostgreSQL volume 재생성 |
-| `deploy_observability` | `true` | dev VM에 Grafana/Loki/Promtail 로그 대시보드 배포 |
+| `deploy_observability` | `true` | dev VM에 Grafana/Loki/Prometheus/cAdvisor 관측성 스택 배포 |
 
 ### production flow
 
