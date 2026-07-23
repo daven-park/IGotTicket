@@ -30,6 +30,7 @@ GitHub Actions OIDC
 | 3 | root 소유 `.env`에 일반 사용자로 `chmod 600 .env` | 실패 가능 | `sudo install -o root -g root -m 600`으로 만든 파일은 일반 사용자가 chmod/read/write할 수 없다. |
 | 4 | VM에서 `.env` 수동 관리 | 동작 가능하지만 자동화 약화 | dev 테스트 우회로는 가능하지만 운영 자동화로 설명하기 어렵다. |
 | 5 | GCP Secret Manager + runner temp file + SSH stdin pipe + `sudo install` | 채택 | secret 원천 관리와 배포 자동화를 함께 확보한다. VM `/tmp`에 secret 임시 파일을 만들지 않고 `/dev/stdin`에서 바로 root-owned `.env`로 설치한다. |
+| 6 | Compose·관측성 파일을 `/opt/virtual_room`으로 직접 SCP | 실패: `Permission denied` | 일반 SSH 사용자가 쓰기 가능한 VM `/tmp`에 staging한 뒤, `sudo install`/`sudo cp`로 root-owned 배포 디렉터리에 설치해야 한다. |
 
 ---
 
@@ -92,6 +93,7 @@ secret id를 다르게 쓰려면 GitHub repository variables에 아래 값을 �
 ## 재발 방지 체크리스트
 
 - Actions에서 `/opt/virtual_room/.env`에 직접 `scp`하지 않는다.
+- Actions에서 Compose·관측성 파일을 `/opt/virtual_room`에 직접 `scp`하지 않는다. `/tmp/virtual-room-deploy-<run-id>`에 staging 후 sudo로 설치한다.
 - VM `/tmp`에 secret `.env` 임시 파일을 업로드하지 않는다.
 - root 소유 `.env`를 일반 사용자로 `chmod`, `cat`, overwrite하지 않는다.
 - GitHub Actions service account에 `roles/secretmanager.secretAccessor`가 있어야 한다.
