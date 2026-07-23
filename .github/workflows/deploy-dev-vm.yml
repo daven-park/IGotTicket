@@ -1,13 +1,22 @@
 name: Deploy Dev VM
 
 on:
-  workflow_run:
-    workflows:
-      - Build and Push Images
-    types:
-      - completed
-    branches:
-      - develop
+  workflow_call:
+    inputs:
+      image_tag:
+        description: "Image tag to deploy, for example develop-a1b2c3d. Empty uses develop-latest."
+        required: false
+        type: string
+      reset_postgres_data:
+        description: "Remove the dev VM PostgreSQL volume before deploy."
+        required: false
+        default: false
+        type: boolean
+      deploy_observability:
+        description: "Deploy Grafana, Loki, Prometheus, and cAdvisor on the dev VM."
+        required: false
+        default: true
+        type: boolean
   workflow_dispatch:
     inputs:
       image_tag:
@@ -36,13 +45,10 @@ concurrency:
 jobs:
   deploy:
     name: Deploy develop images to GCE dev VM
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2

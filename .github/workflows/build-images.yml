@@ -131,3 +131,17 @@ jobs:
             ${{ needs.metadata.outputs.frontend_latest_image }}
           cache-from: type=gha,scope=frontend-${{ needs.metadata.outputs.branch }}
           cache-to: type=gha,mode=max,scope=frontend-${{ needs.metadata.outputs.branch }}
+
+  deploy-dev-vm:
+    name: Deploy successful develop build to Dev VM
+    needs:
+      - metadata
+      - backend
+      - frontend
+    if: github.ref == 'refs/heads/develop'
+    uses: ./.github/workflows/deploy-dev-vm.yml
+    with:
+      image_tag: ${{ needs.metadata.outputs.image_tag }}
+      reset_postgres_data: false
+      deploy_observability: true
+    secrets: inherit
