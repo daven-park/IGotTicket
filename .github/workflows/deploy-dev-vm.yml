@@ -75,24 +75,42 @@ jobs:
           echo "backend_image=${PREFIX}/backend:${TAG}" >> "$GITHUB_OUTPUT"
           echo "frontend_image=${PREFIX}/frontend:${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Copy deployment files to VM
+      - name: Stage deployment files on VM
         run: |
           set -euo pipefail
+          REMOTE_STAGE_DIR="/tmp/virtual-room-deploy-${GITHUB_RUN_ID}"
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "sudo mkdir -p /opt/virtual_room && sudo chown \$USER: /opt/virtual_room"
+            --command "rm -rf '${REMOTE_STAGE_DIR}' && mkdir -p '${REMOTE_STAGE_DIR}'"
           gcloud compute scp docker-compose.deploy.yml docker-compose.observability.yml \
-            "${{ vars.DEV_VM_NAME }}:/opt/virtual_room/" \
+            "${{ vars.DEV_VM_NAME }}:${REMOTE_STAGE_DIR}/" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap
           gcloud compute scp --recurse observability scripts/ci \
-            "${{ vars.DEV_VM_NAME }}:/opt/virtual_room/" \
+            "${{ vars.DEV_VM_NAME }}:${REMOTE_STAGE_DIR}/" \
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap
+
+      - name: Install deployment files with root ownership
+        run: |
+          set -euo pipefail
+          REMOTE_STAGE_DIR="/tmp/virtual-room-deploy-${GITHUB_RUN_ID}"
+          gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
+            --zone "${{ vars.DEV_VM_ZONE }}" \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap \
+            --command "set -euo pipefail
+              sudo install -d -o root -g root -m 755 /opt/virtual_room /opt/virtual_room/observability /opt/virtual_room/ci
+              sudo install -o root -g root -m 644 '${REMOTE_STAGE_DIR}/docker-compose.deploy.yml' /opt/virtual_room/docker-compose.deploy.yml
+              sudo install -o root -g root -m 644 '${REMOTE_STAGE_DIR}/docker-compose.observability.yml' /opt/virtual_room/docker-compose.observability.yml
+              sudo cp -R '${REMOTE_STAGE_DIR}/observability/.' /opt/virtual_room/observability/
+              sudo cp -R '${REMOTE_STAGE_DIR}/ci/.' /opt/virtual_room/ci/
+              sudo chown -R root:root /opt/virtual_room/observability /opt/virtual_room/ci
+              rm -rf '${REMOTE_STAGE_DIR}'"
 
       - name: Build deployment env file from Secret Manager
         env:
