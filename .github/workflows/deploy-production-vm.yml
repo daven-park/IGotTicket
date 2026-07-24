@@ -26,7 +26,9 @@ concurrency:
 jobs:
   deploy:
     name: Deploy main images to production VM
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # Automatic production deployment stays disabled until PROD_DEPLOY_ENABLED=true
+    # is configured as a repository or production-environment variable.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && vars.PROD_DEPLOY_ENABLED == 'true') }}
     runs-on: ubuntu-latest
     environment: production
     steps:
