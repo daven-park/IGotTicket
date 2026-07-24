@@ -13,7 +13,7 @@ check_file() {
 
 check_file .github/workflows/pr-ci.yml
 check_file .github/workflows/build-images.yml
-check_file .github/workflows/deploy-dev-vm.yml
+check_file .github/workflows/deploy-production-vm.yml
 check_file docker-compose.deploy.yml
 check_file frontend/Dockerfile
 check_file frontend/nginx.conf
