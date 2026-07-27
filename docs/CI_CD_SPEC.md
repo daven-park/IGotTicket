@@ -50,6 +50,17 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | `DEV_REDIS_PASSWORD_SECRET_ID` | `dev-redis-password` | Secret Manager secret id |
 | `DEV_JWT_SECRET_SECRET_ID` | `dev-jwt-secret` | Secret Manager secret id |
 
+## Production 배포 활성화 전제 조건
+
+`Deploy Production VM`은 수동 실행은 항상 가능하지만, main 빌드 성공 뒤 자동 배포는 `PROD_DEPLOY_ENABLED=true`가 명시적으로 설정된 경우에만 실행한다.
+
+자동 배포를 활성화하기 전에 아래를 준비한다.
+
+- GitHub `production` Environment 및 required reviewer 보호 규칙
+- `PROD_VM_NAME`, `PROD_VM_ZONE`, `PROD_CORS_ALLOWED_ORIGINS` repository/environment variables
+- `prod-postgres-password`, `prod-redis-password`, `prod-jwt-secret` Secret Manager secrets 또는 해당 `PROD_*_SECRET_ID` overrides
+- production VM의 IAP SSH, Artifact Registry pull, 방화벽 및 도메인/TLS 설정
+
 ## Secret 관리
 
 `deploy-dev-vm.yml`은 DB/Redis/JWT 값을 GitHub Secrets가 아니라 **GCP Secret Manager**에서 조회한다.
