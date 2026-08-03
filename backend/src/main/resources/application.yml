@@ -2,6 +2,9 @@ spring:
   application:
     name: ticketing
 
+  profiles:
+    default: dev
+
   # DataSource — PostgreSQL
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/ticketing
@@ -13,21 +16,14 @@ spring:
       minimum-idle: 5
       connection-timeout: 30000
 
-  # JPA
+  # JPA settings shared by every profile. Schema ownership belongs to the active profile.
   jpa:
-    hibernate:
-      ddl-auto: create            # 개발 초기: create / 스키마 확정 후: validate
     show-sql: false
     properties:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
-    defer-datasource-initialization: true
-
-  sql:
-    init:
-      mode: always
 
   # Redis
   data:
@@ -49,20 +45,3 @@ jwt:
   secret: ${JWT_SECRET}
   access-token-expiry: 1800000   # 30분 (ms)
   refresh-token-expiry: 604800000 # 7일 (ms)
-
-# Actuator
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health, info, metrics
-  endpoint:
-    health:
-      show-details: always
-
-# Logging
-logging:
-  level:
-    com.ticketing: DEBUG
-    org.hibernate.SQL: DEBUG
-    org.springframework.security: INFO
