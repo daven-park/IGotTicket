@@ -55,3 +55,9 @@ PR 배포 후 새 `AVAILABLE` 좌석에 대해 동일한 `phase1-single-seat.js`
 2. 100 VU에서 `rejected`가 증가하고 Hikari `pending`, PostgreSQL lock wait가 Phase 2보다 줄어드는지 비교한다.
 3. Redis를 의도적으로 중단한 smoke에서 API가 503으로 빠르게 실패하고 Hikari pending이 증가하지 않는지 확인한다.
 4. 예매 취소 뒤 같은 좌석을 다시 예매해 confirmed key가 commit 뒤 해제되는지 확인한다.
+
+## 구현 보정 기록
+
+첫 100 VU 실행에서 p95 26.77초, Hikari pending 최대 59가 관찰됐다. backend 로그에는 Redis `EVALSHA` command timeout도 있었지만, 더 근본적으로 `BookingService.createBooking()`의 Spring transaction이 Redis 선점보다 먼저 시작돼 경쟁 요청도 DB connection pool을 얻으려는 문제가 확인됐다.
+
+이를 수정해 Redis 선점은 트랜잭션 밖의 `BookingService`에서 수행하고, 선점 성공 요청만 별도 `BookingPersistenceService`의 `@Transactional` 메서드로 DB에 진입하게 했다. 따라서 이 첫 결과는 Phase 2와의 성능 비교값으로 사용하지 않으며, 수정 배포 뒤 새 좌석으로 100 VU를 다시 측정한다.

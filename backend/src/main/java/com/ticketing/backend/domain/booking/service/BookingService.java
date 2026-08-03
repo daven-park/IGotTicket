@@ -4,11 +4,6 @@ import com.ticketing.backend.domain.booking.dto.BookingCreateRequest;
 import com.ticketing.backend.domain.booking.dto.BookingResponse;
 import com.ticketing.backend.domain.booking.entity.Booking;
 import com.ticketing.backend.domain.booking.repository.BookingRepository;
-import com.ticketing.backend.domain.concert.entity.Concert;
-import com.ticketing.backend.domain.concert.entity.ConcertStatus;
-import com.ticketing.backend.domain.concert.entity.Seat;
-import com.ticketing.backend.domain.concert.entity.SeatStatus;
-import com.ticketing.backend.domain.concert.service.SeatService;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
@@ -16,7 +11,6 @@ import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,15 +21,13 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class BookingService {
 
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
-    private final SeatService seatService;
+    private final BookingPersistenceService bookingPersistenceService;
     private final SeatReservationService seatReservationService;
 
-    @Transactional
     public BookingResponse createBooking(Authentication authentication, BookingCreateRequest request) {
         AuthenticatedUser authenticatedUser = authenticatedUser(authentication);
         SeatReservationService.Reservation reservation = seatReservationService.tryReserve(
@@ -46,28 +38,10 @@ public class BookingService {
         }
 
         try {
-            User user = findUser(authenticatedUser.getId());
-            Seat seat = seatService.lockAvailableSeat(request.concertId(), request.seatId());
-            Concert concert = seat.getConcert();
-
-            validateBookable(concert, seat);
-
-            seat.confirm();
-            concert.decreaseAvailableSeats();
-
-            Booking booking = Booking.builder()
-                    .user(user)
-                    .concert(concert)
-                    .seat(seat)
-                    .totalPrice(seat.getPrice())
-                    .build();
-
-            BookingResponse response = BookingResponse.from(bookingRepository.save(booking));
-            confirmAfterCommit(reservation);
-            return response;
-        } catch (DataIntegrityViolationException e) {
+            BookingResponse response = bookingPersistenceService.createBooking(authenticatedUser.getId(), request);
+            // The separate transactional bean has returned only after DB commit succeeds.
             seatReservationService.confirm(reservation);
-            throw new BookingConflictException("이미 예약된 좌석입니다.");
+            return response;
         } catch (BookingConflictException e) {
             // DB is still the source of truth. Cache the known-unavailable seat to avoid repeated lock attempts.
             seatReservationService.confirm(reservation);
@@ -124,27 +98,6 @@ public class BookingService {
                 .orElseThrow(() -> new EntityNotFoundException("사용자를 찾을 수 없습니다. id=" + userId));
     }
 
-    private void confirmAfterCommit(SeatReservationService.Reservation reservation) {
-        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
-            seatReservationService.confirm(reservation);
-            return;
-        }
-
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override
-            public void afterCommit() {
-                seatReservationService.confirm(reservation);
-            }
-
-            @Override
-            public void afterCompletion(int status) {
-                if (status != TransactionSynchronization.STATUS_COMMITTED) {
-                    seatReservationService.releasePending(reservation);
-                }
-            }
-        });
-    }
-
     private void releaseConfirmedAfterCommit(Long seatId) {
         if (!TransactionSynchronizationManager.isSynchronizationActive()) {
             seatReservationService.releaseConfirmed(seatId);
@@ -159,13 +112,4 @@ public class BookingService {
         });
     }
 
-    private void validateBookable(Concert concert, Seat seat) {
-        if (concert.getStatus() != ConcertStatus.AVAILABLE) {
-            throw new BookingConflictException("예매 가능한 콘서트가 아닙니다. 현재 상태: " + concert.getStatus());
-        }
-
-        if (seat.getStatus() != SeatStatus.AVAILABLE) {
-            throw new BookingConflictException("이미 예약된 좌석입니다. 현재 상태: " + seat.getStatus());
-        }
-    }
 }
