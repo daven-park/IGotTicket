@@ -40,6 +40,7 @@ class BookingServiceTest {
 
     @Test
     void createBookingEntersDatabaseTransactionOnlyAfterRedisReservation() {
+        // Redis 선점에 성공한 요청만 별도 DB transaction 경로로 전달되는지 검증한다.
         User user = createUser(1L);
         Authentication authentication = authentication(user);
         BookingCreateRequest request = new BookingCreateRequest(1L, 1L);
@@ -58,6 +59,7 @@ class BookingServiceTest {
 
     @Test
     void createBookingRejectsRedisReservationBeforeAnyDatabaseInteraction() {
+        // 이미 선점/판매된 좌석은 409으로 끝나며 DB repository나 transaction을 건드리지 않아야 한다.
         Authentication authentication = authentication(createUser(1L));
         when(seatReservationService.tryReserve(1L, 1L)).thenReturn(null);
 
@@ -69,6 +71,7 @@ class BookingServiceTest {
 
     @Test
     void createBookingConfirmsRedisWhenDatabaseReportsSeatConflict() {
+        // Redis key가 유실됐더라도 DB가 SOLD를 source of truth로 판정하면 confirmed key를 다시 만든다.
         Authentication authentication = authentication(createUser(1L));
         BookingCreateRequest request = new BookingCreateRequest(1L, 1L);
         SeatReservationService.Reservation reservation = reservation(1L, 1L);
@@ -83,6 +86,7 @@ class BookingServiceTest {
 
     @Test
     void createBookingReleasesPendingReservationWhenDatabasePreparationFails() {
+        // DB 조회·검증 중 예외가 나면 90초 TTL만 기다리지 않고 pending 선점을 즉시 보상 해제한다.
         Authentication authentication = authentication(createUser(1L));
         BookingCreateRequest request = new BookingCreateRequest(1L, 1L);
         SeatReservationService.Reservation reservation = reservation(1L, 1L);
@@ -98,6 +102,7 @@ class BookingServiceTest {
 
     @Test
     void createBookingDoesNotEnterDatabaseWhenRedisIsUnavailable() {
+        // Redis 장애는 DB fallback이 아닌 fail-closed 503 경로여야 하므로 DB 진입이 없어야 한다.
         Authentication authentication = authentication(createUser(1L));
         ReservationUnavailableException unavailable = new ReservationUnavailableException("redis down", new RuntimeException());
         when(seatReservationService.tryReserve(1L, 1L)).thenThrow(unavailable);
@@ -110,6 +115,7 @@ class BookingServiceTest {
 
     @Test
     void cancelBookingReleasesConfirmedRedisReservationAfterCancellation() {
+        // 예매 취소가 확정되면 좌석/재고를 되돌리고, 같은 좌석의 CONFIRMED Redis key도 해제해야 한다.
         User user = createUser(1L);
         Authentication authentication = authentication(user);
         Booking booking = org.mockito.Mockito.mock(Booking.class);
