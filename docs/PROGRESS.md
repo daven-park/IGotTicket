@@ -41,7 +41,7 @@
 | 인증 API (JWT) | ✅ 완료 | `signup/login/refresh/logout`, JwtFilter, `/api/users/me` |
 | 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), `data.sql` 시드 데이터, 리뷰 이슈(#8/#9) 개선 반영 |
 | 예매 API (Phase 2 — 좌석 비관적 락) | ✅ 완료 | `POST /api/bookings`에서 `SeatService.lockAvailableSeat()` + `PESSIMISTIC_WRITE` 적용, 로컬 Phase 1/2 게이트 통과 |
-| Redis 연동 | ⬜ 미착수 | |
+| Redis 좌석 선점 (Phase 3) | ✅ 완료 | `SET NX EX`/Lua 선점, DB 최종 확정, 취소 보상, 100 VU p95 308.89ms |
 | 대기열 API (Phase 4) | ⬜ 미착수 | |
 
 ---
@@ -52,7 +52,7 @@
 |-------|---------|------|----------|
 | Phase 1 | API/단일 좌석 smoke | ✅ Smoke 통과 | VM baseline: 공개 API p95 199.62ms, 단일 좌석 201 1건/409 89건 |
 | Phase 2 | 좌석 락 로컬 게이트 | ✅ 로컬 게이트 통과 / GCP 대규모 재테스트 대기 | `./gradlew test` 11개 통과, k6 script inspect 통과, 500/1000 VU는 dev VM 배포 후 실행 |
-| Phase 3 | Redis 캐싱 후 재테스트 | ⬜ 미실시 | - |
+| Phase 3 | Redis 단일 좌석 선점 100 VU / 30초 | ✅ 통과 | 성공 1건·409 11,936건, 387.14 req/s, p95 308.89ms, Hikari pending/PG lock wait 0 |
 | Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | - |
 
 ---

@@ -2,11 +2,15 @@ package com.ticketing.backend.domain.booking.service;
 
 import com.ticketing.backend.domain.booking.dto.BookingCreateRequest;
 import com.ticketing.backend.domain.booking.dto.BookingResponse;
+import com.ticketing.backend.domain.booking.entity.Booking;
 import com.ticketing.backend.domain.booking.repository.BookingRepository;
+import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.entity.UserRole;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
+import com.ticketing.backend.global.exception.ReservationUnavailableException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -90,6 +94,40 @@ class BookingServiceTest {
                 () -> bookingService.createBooking(authentication, request));
 
         verify(seatReservationService).releasePending(reservation);
+    }
+
+    @Test
+    void createBookingDoesNotEnterDatabaseWhenRedisIsUnavailable() {
+        Authentication authentication = authentication(createUser(1L));
+        ReservationUnavailableException unavailable = new ReservationUnavailableException("redis down", new RuntimeException());
+        when(seatReservationService.tryReserve(1L, 1L)).thenThrow(unavailable);
+
+        assertThrows(ReservationUnavailableException.class,
+                () -> bookingService.createBooking(authentication, new BookingCreateRequest(1L, 1L)));
+
+        verifyNoInteractions(bookingPersistenceService, userRepository, bookingRepository);
+    }
+
+    @Test
+    void cancelBookingReleasesConfirmedRedisReservationAfterCancellation() {
+        User user = createUser(1L);
+        Authentication authentication = authentication(user);
+        Booking booking = org.mockito.Mockito.mock(Booking.class);
+        Seat seat = org.mockito.Mockito.mock(Seat.class);
+        Concert concert = org.mockito.Mockito.mock(Concert.class);
+        when(booking.getUser()).thenReturn(user);
+        when(booking.getSeat()).thenReturn(seat);
+        when(booking.getConcert()).thenReturn(concert);
+        when(seat.getId()).thenReturn(7L);
+        when(userRepository.findById(1L)).thenReturn(java.util.Optional.of(user));
+        when(bookingRepository.findWithDetailsById(3L)).thenReturn(java.util.Optional.of(booking));
+
+        bookingService.cancelBooking(authentication, 3L);
+
+        verify(booking).cancel();
+        verify(seat).release();
+        verify(concert).increaseAvailableSeats();
+        verify(seatReservationService).releaseConfirmed(7L);
     }
 
     private SeatReservationService.Reservation reservation(Long seatId, Long userId) {

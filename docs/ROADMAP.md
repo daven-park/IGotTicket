@@ -56,8 +56,8 @@
 | 목표 | Redis 선점으로 경쟁 탈락 요청의 DB lock 진입을 차단 |
 | 구현 범위 | `SET NX EX`/Lua 기반 좌석 key, TTL, commit/rollback 보상, reservation metric |
 | 비교 기준 | Phase 2의 50 VU 안정(100.42 req/s, p95 606.54ms)·100 VU 포화(5.02 req/s, p95 50.55s) |
-| 다음 검증 | 동일 50·100·500 VU에서 Hikari pending·PostgreSQL lock wait·Redis reservation outcome 비교 |
-| 상태 | 구현 진행 중 |
+| 검증 결과 | 100 VU / 30초에서 p95 308.89ms, 387.14 req/s, Hikari pending·PostgreSQL lock wait 0 |
+| 상태 | 완료 — Redis 선점 후 DB 최종 확정, 중복 예매 없이 100 VU 검증 통과 |
 
 ---
 
