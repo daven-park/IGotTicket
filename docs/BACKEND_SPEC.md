@@ -76,9 +76,11 @@ src/main/java/com/ticketing/
   - 구현 전/후 `scripts/load/phase1-single-seat.js`와 `scripts/load/phase1-concert-booking.js`를 같은 파라미터로 실행
   - 결과는 `docs/LOAD_TEST_SPEC.md` 실행 결과 기록과 `docs/ROADMAP.md` 요약 테이블에 남김
 
-### Phase 3 — Redis 캐싱 + 재고 관리
-- 목표: `DECR` 명령어로 재고 선점, DB 부하 분산
-- 의도적 문제: 대규모 동시 접속 시 서버 다운
+### Phase 3 — Redis 좌석 선점 + DB 최종 확정
+- 목표: Redis `SET NX EX`와 Lua script로 좌석별 선점을 원자 처리해, 경쟁에서 진 요청을 DB lock까지 보내지 않는다.
+- 구현: `booking:seat-reservation:{seatId}`의 `PENDING:{userId}` TTL 90초 → DB commit 뒤 `CONFIRMED:{userId}` 전환 → DB rollback 시 owner 조건 pending key 해제
+- 장애 정책: Redis 선점 연결 실패는 DB fallback 대신 503으로 fail-closed 처리한다.
+- 상세 계약/검증: `docs/PHASE3_REDIS_RESERVATION.md`
 
 ### Phase 4 — 가상 대기실 (핵심)
 - 목표: Redis Queue + Token + Scheduler 구조

@@ -36,6 +36,13 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(e.getMessage()));
     }
 
+    @ExceptionHandler(ReservationUnavailableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleReservationUnavailable(ReservationUnavailableException e) {
+        log.warn("Seat reservation system is unavailable", e);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(ApiResponse.failure("좌석 선점 시스템이 일시적으로 응답하지 않습니다. 잠시 후 다시 시도해주세요."));
+    }
+
     @ExceptionHandler(ConcertUpdateNotAllowedException.class)
     public ResponseEntity<ApiResponse<Void>> handleConcertUpdateNotAllowed(ConcertUpdateNotAllowedException e) {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(e.getMessage()));
