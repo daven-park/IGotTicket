@@ -37,6 +37,18 @@ jobs:
         with:
           ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
 
+      - name: Validate production runtime contract (variables)
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          GAR_LOCATION: ${{ vars.GAR_LOCATION }}
+          GAR_REPOSITORY: ${{ vars.GAR_REPOSITORY }}
+          PROD_VM_NAME: ${{ vars.PROD_VM_NAME }}
+          PROD_VM_ZONE: ${{ vars.PROD_VM_ZONE }}
+          PROD_CORS_ALLOWED_ORIGINS: ${{ vars.PROD_CORS_ALLOWED_ORIGINS }}
+        run: scripts/ci/validate-prod-runtime-contract.sh check-vars
+
       - name: Authenticate to Google Cloud
         uses: google-github-actions/auth@v2
         with:
@@ -45,6 +57,15 @@ jobs:
 
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
+
+      - name: Validate production runtime contract (secrets)
+        id: contract
+        env:
+          GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+          PROD_POSTGRES_PASSWORD_SECRET_ID: ${{ vars.PROD_POSTGRES_PASSWORD_SECRET_ID }}
+          PROD_REDIS_PASSWORD_SECRET_ID: ${{ vars.PROD_REDIS_PASSWORD_SECRET_ID }}
+          PROD_JWT_SECRET_SECRET_ID: ${{ vars.PROD_JWT_SECRET_SECRET_ID }}
+        run: scripts/ci/validate-prod-runtime-contract.sh check-secrets
 
       - name: Resolve image names
         id: images
@@ -82,15 +103,12 @@ jobs:
         env:
           BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
           FRONTEND_IMAGE: ${{ steps.images.outputs.frontend_image }}
-          POSTGRES_PASSWORD_SECRET_ID: ${{ vars.PROD_POSTGRES_PASSWORD_SECRET_ID }}
-          REDIS_PASSWORD_SECRET_ID: ${{ vars.PROD_REDIS_PASSWORD_SECRET_ID }}
-          JWT_SECRET_SECRET_ID: ${{ vars.PROD_JWT_SECRET_SECRET_ID }}
+          POSTGRES_PASSWORD_SECRET_ID: ${{ steps.contract.outputs.postgres_password_secret_id }}
+          REDIS_PASSWORD_SECRET_ID: ${{ steps.contract.outputs.redis_password_secret_id }}
+          JWT_SECRET_SECRET_ID: ${{ steps.contract.outputs.jwt_secret_secret_id }}
           CORS_ALLOWED_ORIGINS: ${{ vars.PROD_CORS_ALLOWED_ORIGINS }}
         run: |
           set -euo pipefail
-          POSTGRES_PASSWORD_SECRET_ID="${POSTGRES_PASSWORD_SECRET_ID:-prod-postgres-password}"
-          REDIS_PASSWORD_SECRET_ID="${REDIS_PASSWORD_SECRET_ID:-prod-redis-password}"
-          JWT_SECRET_SECRET_ID="${JWT_SECRET_SECRET_ID:-prod-jwt-secret}"
           POSTGRES_PASSWORD="$(gcloud secrets versions access latest --secret="$POSTGRES_PASSWORD_SECRET_ID" --project "${{ vars.GCP_PROJECT_ID }}")"
           REDIS_PASSWORD="$(gcloud secrets versions access latest --secret="$REDIS_PASSWORD_SECRET_ID" --project "${{ vars.GCP_PROJECT_ID }}")"
           JWT_SECRET="$(gcloud secrets versions access latest --secret="$JWT_SECRET_SECRET_ID" --project "${{ vars.GCP_PROJECT_ID }}")"

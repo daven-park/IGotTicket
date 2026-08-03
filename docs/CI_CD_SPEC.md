@@ -10,10 +10,12 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 |------|------|
 | `.github/workflows/pr-ci.yml` | PR → `develop`/`main` 검증 |
 | `.github/workflows/build-images.yml` | `develop`/`main` push 시 backend/frontend image build + Artifact Registry push |
-| `.github/workflows/deploy-dev-vm.yml` | `develop` image build 성공 후 Secret Manager 기반 `.env` 생성 + GCE dev VM 배포 |
+| `.github/workflows/deploy-production-vm.yml` | `main` image build 성공 후(`PROD_DEPLOY_ENABLED=true`인 경우) Production Runtime Contract 검증 + Secret Manager 기반 `.env` 생성 + GCE production VM 배포 |
 | `scripts/ci/setup-gcp-mvp-ci.sh` | GCP Artifact Registry, IAM, Workload Identity Federation 준비 |
-| `scripts/ci/set-github-actions-vars.sh` | GitHub Actions repository variables 자동 설정 |
+| `scripts/ci/set-github-actions-vars.sh` | GitHub Actions repository/environment variables 자동 설정 |
 | `scripts/ci/check-mvp-ci-config.sh` | 로컬 CI/CD 구성 정적 검증 |
+| `scripts/ci/validate-prod-runtime-contract.sh` | production 배포 전 필수 변수/Secret Manager secret 존재 여부 fail-fast 검증 |
+| `scripts/ci/templates/prod-github-actions-vars.env.example` | `production` Environment variables 등록용 template |
 | `docker-compose.deploy.yml` | VM에서 source build 없이 image pull로 실행하는 compose |
 | `frontend/Dockerfile` | React build 결과를 Nginx로 서빙하는 production image |
 | `frontend/nginx.conf` | SPA fallback과 `/health` endpoint |
@@ -50,16 +52,60 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | `DEV_REDIS_PASSWORD_SECRET_ID` | `dev-redis-password` | Secret Manager secret id |
 | `DEV_JWT_SECRET_SECRET_ID` | `dev-jwt-secret` | Secret Manager secret id |
 
+## Production Runtime Contract
+
+`deploy-production-vm.yml`의 `deploy` job은 `environment: production`을 선언하지만, 어떤 값이 채워지는지는 GitHub Environment 설정에 달려있다. 값이 비어 있거나 잘못돼도 job은 일단 시작되므로, 배포가 원격 VM에 실제 변경을 가하기 **전에** 필요한 값이 모두 존재하는지 확인하는 fail-fast 검증 단계를 둔다.
+
+`scripts/ci/validate-prod-runtime-contract.sh`가 이 계약을 정의한다.
+
+| 단계 | 실행 시점 | 확인 대상 |
+|------|-----------|-----------|
+| `check-vars` | Checkout 직후, GCP 인증 전 | `GCP_PROJECT_ID`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `GAR_LOCATION`, `GAR_REPOSITORY`, `PROD_VM_NAME`, `PROD_VM_ZONE`, `PROD_CORS_ALLOWED_ORIGINS`가 비어 있지 않은지 |
+| `check-secrets` | GCP 인증 직후, VM 변경 전 | `prod-postgres-password`, `prod-redis-password`, `prod-jwt-secret`(또는 `PROD_*_SECRET_ID` override)이 Secret Manager에 실제로 존재하는지 |
+
+누락된 값이 있으면 어떤 이름이 빠졌는지 명시하고 job을 즉시 실패시킨다. `check-secrets`는 해석한 secret id를 `$GITHUB_OUTPUT`으로 내보내, 뒤의 "Build production env file" 단계가 기본값 결정 로직을 중복하지 않고 그대로 재사용한다.
+
+```bash
+scripts/ci/validate-prod-runtime-contract.sh check-vars
+scripts/ci/validate-prod-runtime-contract.sh check-secrets   # gcloud 인증 이후 실행
+```
+
+`scripts/ci/check-mvp-ci-config.sh`는 로컬에서 이 스크립트의 문법과 fail-fast 동작(값이 채워졌을 때 통과, 비었을 때 실패)을 정적으로 검증한다.
+
+### Production 변수 template
+
+`scripts/ci/templates/prod-github-actions-vars.env.example`는 `production` Environment에 등록할 변수 목록과 설명을 담은 template이다. dev와 달리 prod 인프라는 자동 스크립트가 아니라 수동 검토를 거치므로, `setup-gcp-mvp-ci.sh`처럼 값을 생성하지 않고 사람이 직접 채운다.
+
+```bash
+cp scripts/ci/templates/prod-github-actions-vars.env.example /tmp/prod-vars.env
+# /tmp/prod-vars.env 값을 실제 production 값으로 채운 뒤
+
+scripts/ci/set-github-actions-vars.sh \
+  --repo OWNER/REPO \
+  --env production \
+  --file /tmp/prod-vars.env
+```
+
+`set-github-actions-vars.sh`는 `--env <name>`을 받으면 repository variable이 아니라 해당 GitHub Environment에 scope된 variable을 설정한다(`gh variable set --env`). 값이 비어 있는 줄은 건너뛴다. 이 명령은 대상 GitHub Environment가 이미 존재해야 동작한다.
+
 ## Production 배포 활성화 전제 조건
 
 `Deploy Production VM`은 수동 실행은 항상 가능하지만, main 빌드 성공 뒤 자동 배포는 `PROD_DEPLOY_ENABLED=true`가 명시적으로 설정된 경우에만 실행한다.
 
-자동 배포를 활성화하기 전에 아래를 준비한다.
+이 저장소의 코드 변경만으로는 끝낼 수 없고 GitHub/GCP 콘솔 접근 권한과 승인이 필요한 항목이다. 자동 배포를 활성화하기 전에 아래를 순서대로 준비한다.
 
-- GitHub `production` Environment 및 required reviewer 보호 규칙
-- `PROD_VM_NAME`, `PROD_VM_ZONE`, `PROD_CORS_ALLOWED_ORIGINS` repository/environment variables
-- `prod-postgres-password`, `prod-redis-password`, `prod-jwt-secret` Secret Manager secrets 또는 해당 `PROD_*_SECRET_ID` overrides
-- production VM의 IAP SSH, Artifact Registry pull, 방화벽 및 도메인/TLS 설정
+1. **[외부 승인 필요]** GitHub repo Settings에서 `production` Environment 생성 및 required reviewer 보호 규칙 설정 — repo admin 권한 필요
+2. **[외부 승인 필요]** 위 template으로 `PROD_VM_NAME`, `PROD_VM_ZONE`, `PROD_CORS_ALLOWED_ORIGINS`, `PROD_VITE_API_BASE_URL` 등 environment variables 등록 — 1이 끝난 뒤에만 가능
+3. **[외부 승인 필요]** GCP Secret Manager에 `prod-postgres-password`, `prod-redis-password`, `prod-jwt-secret` secret 값 생성 — 실제 운영 비밀값이므로 사람이 직접 생성
+4. **[외부 승인 필요]** GitHub Actions service account에 위 prod secret에 대한 `secretmanager.secretAccessor`와 Artifact Registry pull 권한을 **최소 범위로** 부여 — 기존 dev 권한을 재사용하지 않고 prod 전용으로 검토
+5. **[외부 승인 필요]** 실제 HTTPS 도메인 발급/DNS/TLS 구성 후 그 값 기준으로 2번의 CORS/API URL 확정
+6. **[외부 승인 필요]** 위 1~5를 모두 마친 뒤에만 `PROD_DEPLOY_ENABLED=true` 설정 — 이 저장소는 절대 자동으로 켜지 않는다
+
+완료 기준(모두 위 전제 조건이 끝난 뒤에만 성립):
+
+- main 배포는 Environment 승인 없이는 시작되지 않음
+- dev/prod secret·변수 이름과 값이 분리됨
+- production 설정 누락 시 Production Runtime Contract 검증 단계에서 배포가 사전에 중단됨
 
 ## Secret 관리
 
