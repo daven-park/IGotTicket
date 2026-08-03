@@ -20,6 +20,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
 
@@ -31,29 +33,48 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final SeatService seatService;
+    private final SeatReservationService seatReservationService;
 
     @Transactional
     public BookingResponse createBooking(Authentication authentication, BookingCreateRequest request) {
-        User user = findAuthenticatedUser(authentication);
-        Seat seat = seatService.lockAvailableSeat(request.concertId(), request.seatId());
-        Concert concert = seat.getConcert();
-
-        validateBookable(concert, seat);
-
-        seat.confirm();
-        concert.decreaseAvailableSeats();
-
-        Booking booking = Booking.builder()
-                .user(user)
-                .concert(concert)
-                .seat(seat)
-                .totalPrice(seat.getPrice())
-                .build();
+        AuthenticatedUser authenticatedUser = authenticatedUser(authentication);
+        SeatReservationService.Reservation reservation = seatReservationService.tryReserve(
+                request.seatId(), authenticatedUser.getId()
+        );
+        if (reservation == null) {
+            throw new BookingConflictException("이미 예약 진행 중이거나 판매된 좌석입니다.");
+        }
 
         try {
-            return BookingResponse.from(bookingRepository.save(booking));
+            User user = findUser(authenticatedUser.getId());
+            Seat seat = seatService.lockAvailableSeat(request.concertId(), request.seatId());
+            Concert concert = seat.getConcert();
+
+            validateBookable(concert, seat);
+
+            seat.confirm();
+            concert.decreaseAvailableSeats();
+
+            Booking booking = Booking.builder()
+                    .user(user)
+                    .concert(concert)
+                    .seat(seat)
+                    .totalPrice(seat.getPrice())
+                    .build();
+
+            BookingResponse response = BookingResponse.from(bookingRepository.save(booking));
+            confirmAfterCommit(reservation);
+            return response;
         } catch (DataIntegrityViolationException e) {
+            seatReservationService.confirm(reservation);
             throw new BookingConflictException("이미 예약된 좌석입니다.");
+        } catch (BookingConflictException e) {
+            // DB is still the source of truth. Cache the known-unavailable seat to avoid repeated lock attempts.
+            seatReservationService.confirm(reservation);
+            throw e;
+        } catch (RuntimeException e) {
+            seatReservationService.releasePending(reservation);
+            throw e;
         }
     }
 
@@ -78,9 +99,10 @@ public class BookingService {
         booking.cancel();
         booking.getSeat().release();
         booking.getConcert().increaseAvailableSeats();
+        releaseConfirmedAfterCommit(booking.getSeat().getId());
     }
 
-    private User findAuthenticatedUser(Authentication authentication) {
+    private AuthenticatedUser authenticatedUser(Authentication authentication) {
         if (authentication == null) {
             throw new UnauthorizedException("인증 정보가 없습니다.");
         }
@@ -90,8 +112,51 @@ public class BookingService {
             throw new UnauthorizedException("유효하지 않은 인증 정보입니다.");
         }
 
-        return userRepository.findById(authenticatedUser.getId())
-                .orElseThrow(() -> new EntityNotFoundException("사용자를 찾을 수 없습니다. id=" + authenticatedUser.getId()));
+        return authenticatedUser;
+    }
+
+    private User findAuthenticatedUser(Authentication authentication) {
+        return findUser(authenticatedUser(authentication).getId());
+    }
+
+    private User findUser(Long userId) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("사용자를 찾을 수 없습니다. id=" + userId));
+    }
+
+    private void confirmAfterCommit(SeatReservationService.Reservation reservation) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            seatReservationService.confirm(reservation);
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                seatReservationService.confirm(reservation);
+            }
+
+            @Override
+            public void afterCompletion(int status) {
+                if (status != TransactionSynchronization.STATUS_COMMITTED) {
+                    seatReservationService.releasePending(reservation);
+                }
+            }
+        });
+    }
+
+    private void releaseConfirmedAfterCommit(Long seatId) {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            seatReservationService.releaseConfirmed(seatId);
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                seatReservationService.releaseConfirmed(seatId);
+            }
+        });
     }
 
     private void validateBookable(Concert concert, Seat seat) {

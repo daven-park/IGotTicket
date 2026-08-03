@@ -32,6 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -46,6 +47,9 @@ class BookingServiceTest {
     @Mock
     private SeatService seatService;
 
+    @Mock
+    private SeatReservationService seatReservationService;
+
     @InjectMocks
     private BookingService bookingService;
 
@@ -55,7 +59,9 @@ class BookingServiceTest {
         Concert concert = createConcert(1L, 12, 12, ConcertStatus.AVAILABLE);
         Seat seat = createSeat(1L, concert);
         Authentication authentication = authentication(user);
+        SeatReservationService.Reservation reservation = reservation(1L, 1L);
 
+        when(seatReservationService.tryReserve(1L, 1L)).thenReturn(reservation);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(seatService.lockAvailableSeat(1L, 1L)).thenReturn(seat);
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -72,6 +78,7 @@ class BookingServiceTest {
         assertEquals(concert, savedBooking.getConcert());
         assertEquals(seat, savedBooking.getSeat());
         assertEquals(seat.getPrice(), savedBooking.getTotalPrice());
+        verify(seatReservationService).confirm(reservation);
     }
 
     @Test
@@ -80,7 +87,9 @@ class BookingServiceTest {
         Concert concert = createConcert(1L, 12, 12, ConcertStatus.AVAILABLE);
         Seat seat = createSeat(1L, concert);
         Authentication authentication = authentication(user);
+        SeatReservationService.Reservation reservation = reservation(1L, 1L);
 
+        when(seatReservationService.tryReserve(1L, 1L)).thenReturn(reservation);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(seatService.lockAvailableSeat(1L, 1L)).thenReturn(seat);
         when(bookingRepository.save(any(Booking.class))).thenThrow(new DataIntegrityViolationException("duplicate seat"));
@@ -89,6 +98,7 @@ class BookingServiceTest {
                 BookingConflictException.class,
                 () -> bookingService.createBooking(authentication, new BookingCreateRequest(1L, 1L))
         );
+        verify(seatReservationService).confirm(reservation);
     }
 
     @Test
@@ -97,13 +107,54 @@ class BookingServiceTest {
         Concert concert = createConcert(1L, 12, 12, ConcertStatus.SOLD_OUT);
         Seat seat = createSeat(1L, concert);
         Authentication authentication = authentication(user);
+        SeatReservationService.Reservation reservation = reservation(1L, 1L);
 
+        when(seatReservationService.tryReserve(1L, 1L)).thenReturn(reservation);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(seatService.lockAvailableSeat(1L, 1L)).thenReturn(seat);
 
         assertThrows(
                 BookingConflictException.class,
                 () -> bookingService.createBooking(authentication, new BookingCreateRequest(1L, 1L))
+        );
+        verify(seatReservationService).confirm(reservation);
+    }
+
+    @Test
+    void createBookingRejectsRedisReservationBeforeDatabaseLookup() {
+        User user = createUser(1L);
+        Authentication authentication = authentication(user);
+
+        when(seatReservationService.tryReserve(1L, 1L)).thenReturn(null);
+
+        assertThrows(
+                BookingConflictException.class,
+                () -> bookingService.createBooking(authentication, new BookingCreateRequest(1L, 1L))
+        );
+
+        verifyNoInteractions(userRepository, seatService, bookingRepository);
+    }
+
+    @Test
+    void createBookingReleasesPendingReservationWhenDatabasePreparationFails() {
+        User user = createUser(1L);
+        Authentication authentication = authentication(user);
+        SeatReservationService.Reservation reservation = reservation(1L, 1L);
+
+        when(seatReservationService.tryReserve(1L, 1L)).thenReturn(reservation);
+        when(userRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(
+                jakarta.persistence.EntityNotFoundException.class,
+                () -> bookingService.createBooking(authentication, new BookingCreateRequest(1L, 1L))
+        );
+
+        verify(seatReservationService).releasePending(reservation);
+    }
+
+    private SeatReservationService.Reservation reservation(Long seatId, Long userId) {
+        return new SeatReservationService.Reservation(
+                seatId, "PENDING:" + userId, "CONFIRMED:" + userId
         );
     }
 

@@ -49,15 +49,15 @@
 
 ---
 
-## Phase 3 — Redis 캐싱 + 재고 관리
+## Phase 3 — Redis 좌석 선점 + DB 최종 확정
 
 | 항목 | 내용 |
 |------|------|
-| 목표 | Redis DECR로 재고 선점, DB 부하 분산 |
-| 구현 범위 | Redis 재고 캐싱, DB 동기화 전략 |
-| 의도적 문제 | 대규모 동시 접속 시 서버 다운 |
-| 교훈 | "캐싱으로 DB는 보호했지만 서버 자체가 버티지 못한다" |
-| 상태 | 대기 중 |
+| 목표 | Redis 선점으로 경쟁 탈락 요청의 DB lock 진입을 차단 |
+| 구현 범위 | `SET NX EX`/Lua 기반 좌석 key, TTL, commit/rollback 보상, reservation metric |
+| 비교 기준 | Phase 2의 50 VU 안정(100.42 req/s, p95 606.54ms)·100 VU 포화(5.02 req/s, p95 50.55s) |
+| 다음 검증 | 동일 50·100·500 VU에서 Hikari pending·PostgreSQL lock wait·Redis reservation outcome 비교 |
+| 상태 | 구현 진행 중 |
 
 ---
 
