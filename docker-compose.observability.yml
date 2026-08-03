@@ -48,6 +48,19 @@ services:
       timeout: 5s
       retries: 10
 
+  postgres-exporter:
+    image: quay.io/prometheuscommunity/postgres-exporter:v0.19.1
+    container_name: ticketing-postgres-exporter
+    restart: unless-stopped
+    environment:
+      DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-ticketing}?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USER:-ticketing}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      PG_EXPORTER_COLLECTION_TIMEOUT: 10s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
   prometheus:
     image: prom/prometheus:v2.55.1
     container_name: ticketing-prometheus
@@ -64,6 +77,8 @@ services:
     depends_on:
       cadvisor:
         condition: service_healthy
+      postgres-exporter:
+        condition: service_started
     healthcheck:
       test: ["CMD-SHELL", "wget --no-verbose --tries=1 --spider http://localhost:9090/-/ready || exit 1"]
       interval: 10s

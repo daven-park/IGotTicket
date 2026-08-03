@@ -9,6 +9,7 @@
 - Prometheus: http://localhost:9090 (host localhost bind, cAdvisor 컨테이너 메트릭 및 k6 결과 수집)
 - Promtail: Docker socket 기반 컨테이너 로그 수집(dev-only 위험 수용, GKE 전환 시 대체)
 - cAdvisor: Docker 컨테이너 CPU, 메모리, 네트워크 사용량 수집(dev-only 권한 수용)
+- PostgreSQL exporter: PostgreSQL connection/activity/lock 메트릭 수집 (외부 포트 미노출)
 
 ## 실행
 
@@ -68,6 +69,22 @@ scripts/load/run-with-observability.sh scripts/load/phase1-smoke.js
 ```
 
 Prometheus 원격 쓰기 수신기는 dev VM의 localhost에만 바인딩되며, IAP 터널을 통해서만 로컬 k6 결과를 수신한다. Native Histogram은 사용하지 않는다. 기본 Trend stats 방식은 `k6_http_req_duration_seconds_p95`와 `k6_http_req_failed_rate`를 생성하며, 대시보드도 이 메트릭을 사용한다.
+
+## HikariCP와 PostgreSQL lock wait
+
+`backend`의 Actuator Prometheus endpoint를 Prometheus가 내부 네트워크에서 scrape한다. Grafana의 **HikariCP connection pool** 패널에서 다음을 확인한다.
+
+- `hikaricp_connections_active`: 사용 중인 DB connection 수
+- `hikaricp_connections_idle`: 유휴 connection 수
+- `hikaricp_connections_pending`: pool connection을 기다리는 요청 수
+- `hikaricp_connections_max`: pool 상한
+
+`postgres-exporter`의 **PostgreSQL lock waits and held locks** 패널은 다음을 제공한다.
+
+- `pg_stat_activity_count{wait_event_type="Lock"}`: PostgreSQL에서 실제 lock event를 기다리는 세션 수
+- `pg_locks_count`: 현재 보유 중인 lock 수. lock wait와 같지 않으므로 첫 번째 메트릭과 함께 해석한다.
+
+예매 부하 중 `active=max`, `idle=0`, `pending>0`이면서 `pg_stat_activity_count{wait_event_type="Lock"}`가 증가하면, HikariCP 포화가 좌석 row lock 대기와 연결된 것으로 판단할 수 있다.
 
 ## 대시보드 변경 적용
 

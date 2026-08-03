@@ -143,6 +143,60 @@ changes(container_start_time_seconds{name=~".*ticketing-(backend|postgres|redis)
 3. VM 밖의 uptime probe 또는 Cloud Monitoring을 추가해, 애플리케이션과 observability 컨테이너가 함께 포화돼도 응답 불가 시간과 회복 시간을 남긴다.
 4. Phase 5/GKE 이전에는 Prometheus/Grafana/Loki를 대상 애플리케이션과 별도 장애 도메인으로 분리하는 방안을 비교한다.
 
+### 5. 50 VU는 통과했지만 100 VU에서 HikariCP connection pool 포화
+
+| 항목 | 50 VU 안정 구간 | 100 VU 포화 구간 |
+|------|------:|------:|
+| 실행 | 같은 좌석, 30초 | 같은 좌석, 30초 |
+| 처리량 | 3,072 requests, 100.42 req/s | 274 requests, 5.02 req/s |
+| 응답 시간 | avg 389.76ms, p95 606.54ms | avg 14.24s, p95 50.55s |
+| 예매 정합성 | created 1, conflict 3,070 | created 1, conflict 242 |
+| 서버 압박 응답 | 없음 (`unexpected=0`) | 30건 (`booking_unexpected`) |
+| threshold | PASS (`p95 < 10s`) | FAIL (`p95 < 10s`) |
+
+#### 로그 증거
+
+100 VU 실행 뒤 dev VM의 `ticketing-backend` 컨테이너 로그를 직접 조회해 다음 오류를 확인했다. 시간은 Docker 로그의 UTC 기준이며, KST로는 2026-08-03 14:01:59이다.
+
+```text
+2026-08-03T05:01:59.061916490Z
+Caused by: java.sql.SQLTransientConnectionException:
+HikariPool-1 - Connection is not available, request timed out after 30077ms
+(total=10, active=10, idle=0, waiting=27)
+
+2026-08-03T05:01:59.178736508Z
+Caused by: java.sql.SQLTransientConnectionException:
+HikariPool-1 - Connection is not available, request timed out after 30278ms
+(total=10, active=10, idle=0, waiting=23)
+```
+
+로그에는 인증 정보, 요청 본문, DB 접속 문자열을 포함하지 않고 exception의 원인 행만 발췌했다. `maximum-pool-size=10`인 connection pool이 모두 사용 중이었고, 추가 23~27개 요청이 connection을 기다리다 약 30초 후 실패했다. 이 시점의 k6 p95 50.55초와도 일치한다.
+
+재확인 명령(Dev VM 내부 권한이 있는 환경에서 실행):
+
+```bash
+sudo docker logs --timestamps --tail 500 ticketing-backend 2>&1 \
+  | grep 'HikariPool-1 - Connection is not available'
+```
+
+#### 원인과 해석
+
+현재 예매 경로는 각 요청이 사용자 조회와 `SeatRepository.findByIdForUpdate()`를 수행한다. 같은 좌석을 향한 요청은 `PESSIMISTIC_WRITE` row lock을 기다리는 동안 DB connection을 점유할 수 있다. 따라서 흐름은 다음과 같다.
+
+```text
+동시 예매 요청 → DB connection 획득 → 좌석 row lock 대기/확인
+→ pool 10개 모두 active → 후속 요청은 pool 대기 → connection timeout → 지연·5xx
+```
+
+PostgreSQL CPU가 낮게 보인 것은 DB가 유휴라는 뜻이 아니다. 이 경우 병목은 CPU 연산보다 row lock 및 connection 대기이므로, DB CPU 대신 Hikari active/idle/waiting과 PostgreSQL lock wait를 함께 봐야 한다. 50 VU에서 backend CPU가 약 114%까지 오른 것도 단일 VM의 backend 처리 부담이 이미 큰 상태였음을 보여 준다.
+
+#### 판단 및 다음 조치
+
+- `maximum-pool-size`만 늘리지 않는다. 동일한 e2-micro VM에서는 더 많은 lock 대기 요청이 DB에 유입되어 상황을 악화시킬 수 있다.
+- 현 시점의 재현 가능한 안정 기준은 **50 VU / 30초**다. 100 VU는 가용성 기준을 통과하지 못한 capacity knee로 기록한다.
+- 정확한 경계가 필요하면 75 VU를 30초로 한 번만 측정한다. 100 → 200 VU 확대는 현재 구조의 문제를 반복 확인할 뿐이므로, Redis 기반 선점/TTL/보상 설계를 적용한 뒤 전후 비교 목적으로 진행한다.
+- Phase 3에서는 Redis에서 좌석 선점을 원자적으로 판정하고, 선점 실패 요청을 DB lock까지 보내지 않는 구조를 구현한다. DB 저장 실패 시 Redis rollback, TTL 만료 및 정합성 보정, 관련 메트릭을 함께 둔다.
+
 ## 현재 합격 기준
 
 | Gate | 기준 | 상태 |
@@ -151,12 +205,13 @@ changes(container_start_time_seconds{name=~".*ticketing-(backend|postgres|redis)
 | Phase 1 booking smoke | 같은 좌석 smoke에서 201 1건, 409 나머지, unexpected 0 | PASS(기존 VM 수치) |
 | Phase 2 unit gate | seat lock, booking conflict, concert/seat validation 단위 테스트 통과 | PASS |
 | Phase 2 k6 readiness | 좌석 락 smoke script threshold 정의 및 inspect 통과 | PASS |
-| Phase 2 full load | 500/1000 VU로 p95/5xx/409 재측정 | PARTIAL — 500 VU에서 정합성 확인, 가용성 실패; 1000 VU 대기 |
+| Phase 2 full load | 단일 좌석 경쟁 시 정합성 및 가용성 재측정 | PARTIAL — 50 VU 안정, 100/500 VU에서 정합성은 유지했지만 가용성 실패 |
 
 ## 다음 액션
 
 1. GitHub Actions로 develop image build/push + dev VM 배포를 실제 실행한다.
 2. dev VM에서 `scripts/load/phase1-smoke.js`로 배포 smoke를 재확인한다.
-3. 새 좌석으로 50 → 100 → 200 VU를 실행해 안정적인 단일 좌석 경쟁 구간을 기록한다.
-4. `phase1-concert-booking.js`로 콘서트 전체 좌석 분산 예매의 p95/5xx/lock wait trade-off를 기록한다.
-5. 결과를 `docs/LOAD_TEST_SPEC.md`와 `docs/ROADMAP.md`에 추가한다.
+3. 필요 시 새 좌석으로 75 VU를 30초 실행해 안정 구간의 경계를 보완한다.
+4. Hikari pool 및 PostgreSQL lock wait를 수집할 메트릭을 추가한다.
+5. Redis 선점/TTL/rollback 설계와 구현 후 동일한 50·100·500 VU 조건으로 전후 수치를 비교한다.
+6. `phase1-concert-booking.js`로 콘서트 전체 좌석 분산 예매의 p95/5xx/lock wait trade-off를 기록한다.

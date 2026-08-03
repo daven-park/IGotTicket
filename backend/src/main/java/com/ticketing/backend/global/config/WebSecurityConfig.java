@@ -65,6 +65,7 @@ public class WebSecurityConfig {
                                 "/api/auth/logout",
                                 "/actuator/health",
                                 "/actuator/info",
+                                "/actuator/prometheus",
                                 "/error"
                         ).permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
