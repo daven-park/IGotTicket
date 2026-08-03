@@ -38,7 +38,8 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ReservationUnavailableException.class)
     public ResponseEntity<ApiResponse<Void>> handleReservationUnavailable(ReservationUnavailableException e) {
-        log.warn("Seat reservation system is unavailable", e);
+        // 부하 상황의 예상 가능한 503에 stack trace를 반복 기록하면 장애 자체를 증폭시킬 수 있다.
+        log.warn("Seat reservation system is unavailable: {}", e.getMessage());
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .body(ApiResponse.failure("좌석 선점 시스템이 일시적으로 응답하지 않습니다. 잠시 후 다시 시도해주세요."));
     }
