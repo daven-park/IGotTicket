@@ -37,6 +37,12 @@ spring:
       password: ${REDIS_PASSWORD:ticketing}
       timeout: 3000ms
 
+queue:
+  max-concurrent: 50
+  admit-rate-per-second: 5
+  token-ttl-seconds: 300
+  scheduler-delay-ms: 1000
+
 server:
   port: 8080
 
