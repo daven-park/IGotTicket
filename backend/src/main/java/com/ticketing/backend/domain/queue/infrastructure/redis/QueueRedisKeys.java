@@ -35,4 +35,18 @@ public final class QueueRedisKeys {
     public static String token(String token) {
         return PREFIX + ":token:" + token;
     }
+
+    /**
+     * STRING: waiting ZSET score로 사용할 증가 순번
+     */
+    public static String sequence(Long concertId) {
+        return PREFIX + ":{" + concertId + "}:sequence";
+    }
+
+    /**
+     * STRING: 중복 입장을 막기 위한 현재 세션 UUID 인덱스
+     */
+    public static String userConcertSession(Long userId, Long concertId) {
+        return PREFIX + ":{" + concertId + "}:user:" + userId + ":session";
+    }
 }

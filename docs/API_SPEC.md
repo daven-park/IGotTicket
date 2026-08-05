@@ -314,7 +314,9 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 | Key 패턴 | Type | 용도 |
 |----------|------|------|
-| `waiting_queue:{serviceId}` | Sorted Set | 대기열 (score = 입장 timestamp) |
-| `active_session:{serviceId}` | Set | 현재 활성 세션 UUID |
-| `token:{token}` | String (TTL) | 입장 허가 토큰 |
-| `queue_config:{serviceId}` | Hash | maxConcurrent, admitRate, tokenTtl |
+| `queue:{concertId}:waiting` | Sorted Set | 콘서트별 대기 세션 UUID (score = 증가 순번) |
+| `queue:{concertId}:sequence` | String | 콘서트별 대기 순번 증가 시퀀스 |
+| `queue:session:{uuid}` | Hash | 사용자·콘서트·상태·생성 시각을 담은 대기 세션 |
+| `queue:{concertId}:user:{userId}:session` | String | 동일 사용자의 콘서트별 현재 세션 UUID |
+| `queue:{concertId}:active` | Set | 입장 권한(READY)을 받은 세션 UUID |
+| `queue:token:{token}` | String (TTL) | 입장 허가 토큰 → 세션 UUID 매핑 |
