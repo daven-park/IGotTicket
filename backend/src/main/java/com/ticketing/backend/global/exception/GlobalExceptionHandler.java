@@ -69,6 +69,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiResponse.failure(e.getMessage()));
     }
 
+    @ExceptionHandler(QueueAdmissionNotReadyException.class)
+    public ResponseEntity<ApiResponse<Void>> handleQueueAdmissionNotReady(QueueAdmissionNotReadyException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler(QueueSessionExpiredException.class)
+    public ResponseEntity<ApiResponse<Void>> handleQueueSessionExpired(QueueSessionExpiredException e) {
+        return ResponseEntity.status(HttpStatus.GONE).body(ApiResponse.failure(e.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnhandled(Exception e) {
         log.error("Unhandled exception", e);

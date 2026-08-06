@@ -1,9 +1,6 @@
 package com.ticketing.backend.domain.queue.controller;
 
-import com.ticketing.backend.domain.queue.dto.QueueEnterRequest;
-import com.ticketing.backend.domain.queue.dto.QueueEnterResponse;
-import com.ticketing.backend.domain.queue.dto.QueueExitRequest;
-import com.ticketing.backend.domain.queue.dto.QueueStatusResponse;
+import com.ticketing.backend.domain.queue.dto.*;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.service.QueueService;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
@@ -61,5 +58,15 @@ public class QueueController {
         }
 
         return emitter;
+    }
+
+    @GetMapping("/token/{uuid}")
+    public ResponseEntity<ApiResponse<QueueTokenResponse>> issueToken(
+            Authentication authentication,
+            @PathVariable UUID uuid
+    ) {
+        return ResponseEntity.ok(
+                ApiResponse.success(queueService.issueToken(authentication, uuid))
+        );
     }
 }

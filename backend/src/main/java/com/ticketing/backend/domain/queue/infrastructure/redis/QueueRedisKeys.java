@@ -23,7 +23,7 @@ public final class QueueRedisKeys {
     }
 
     /**
-     * HASH: 대기열 세션의 사용자·콘서트·상태·생성 시각을 보관한다.
+     * HASH: 대기열 세션의 사용자·콘서트·상태·생성 시각과 현재 유효 admissionToken을 보관한다.
      */
     public static String session(UUID uuid) {
         return PREFIX + ":session:" + uuid;

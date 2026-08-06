@@ -3,13 +3,12 @@ package com.ticketing.backend.domain.queue.service;
 import com.ticketing.backend.domain.concert.entity.Concert;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.queue.config.QueueProperties;
-import com.ticketing.backend.domain.queue.dto.QueueEnterRequest;
-import com.ticketing.backend.domain.queue.dto.QueueEnterResponse;
-import com.ticketing.backend.domain.queue.dto.QueueExitRequest;
-import com.ticketing.backend.domain.queue.dto.QueueStatusResponse;
+import com.ticketing.backend.domain.queue.dto.*;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.global.exception.ForbiddenException;
+import com.ticketing.backend.global.exception.QueueAdmissionNotReadyException;
+import com.ticketing.backend.global.exception.QueueSessionExpiredException;
 import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
@@ -17,7 +16,11 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.Base64;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -25,9 +28,13 @@ import java.util.UUID;
 @Service
 public class QueueService {
 
+    private static final String ADMISSION_TOKEN_FIELD = "admissionToken";
+
     private final StringRedisTemplate redisTemplate;
     private final ConcertRepository concertRepository;
     private final QueueProperties queueProperties;
+    private final SecureRandom secureRandom = new SecureRandom();
+
 
     public QueueService(
             StringRedisTemplate redisTemplate, ConcertRepository concertRepository, QueueProperties queueProperties
@@ -116,6 +123,12 @@ public class QueueService {
                 QueueRedisKeys.active(currentSession.concertId()),
                 uuidValue
         );
+        Object admissionToken = redisTemplate.opsForHash()
+                .get(QueueRedisKeys.session(currentSession.uuid()), ADMISSION_TOKEN_FIELD);
+        if (admissionToken != null) {
+            // 수정: 토큰을 아직 발급받지 않은 WAITING 세션도 정상적으로 exit할 수 있어야 한다.
+            redisTemplate.delete(QueueRedisKeys.token(admissionToken.toString()));
+        }
         redisTemplate.delete(QueueRedisKeys.session(currentSession.uuid()));
         redisTemplate.delete(
                 QueueRedisKeys.userConcertSession(currentSession.userId(), currentSession.concertId())
@@ -148,6 +161,52 @@ public class QueueService {
                 estimatedWaitSeconds(position),
                 session.status()
         );
+    }
+
+    public QueueTokenResponse issueToken(Authentication authentication, UUID uuid) {
+        QueueSession currentSession = loadOwnedSession(authentication, uuid);
+        return switch (currentSession.status()) {
+            case READY -> createAdmissionToken(currentSession);
+            case WAITING -> throw new QueueAdmissionNotReadyException(
+                    "아직 입장 가능한 상태가 아닙니다."
+            );
+            case EXPIRED -> throw new QueueSessionExpiredException(
+                    "만료된 대기열 세션입니다."
+            );
+        };
+    }
+
+    private QueueTokenResponse createAdmissionToken(QueueSession session) {
+        // TODO(Phase 5): 다중 인스턴스에서는 이전 토큰 삭제·신규 토큰 저장·HASH 갱신을 Lua로 원자화한다.
+        String sessionKey = QueueRedisKeys.session(session.uuid());
+
+        Object previousToken = redisTemplate.opsForHash()
+                .get(sessionKey, ADMISSION_TOKEN_FIELD);
+
+        if (previousToken != null) {
+            // 수정: 재발급 시 이전 token → session UUID 매핑을 먼저 제거해 하나만 유효하게 한다.
+            redisTemplate.delete(QueueRedisKeys.token(previousToken.toString()));
+        }
+
+        byte[] bytes = new byte[32];
+        secureRandom.nextBytes(bytes);
+        String token = Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(bytes);
+
+        redisTemplate.opsForValue().set(
+                QueueRedisKeys.token(token),
+                session.uuid().toString(),
+                Duration.ofSeconds(queueProperties.tokenTtlSeconds())
+        );
+
+        // 수정: session HASH의 토큰 값이 현재 유효 토큰의 기준점이다.
+        // 이후 Booking Filter는 이 값과 요청 토큰을 비교해 이전 토큰을 거절한다.
+        redisTemplate.opsForHash().put(sessionKey, ADMISSION_TOKEN_FIELD, token);
+
+        return new QueueTokenResponse(token,
+                session.concertId(),
+                LocalDateTime.now().plusSeconds(queueProperties.tokenTtlSeconds()));
     }
 
     private QueueSession loadOwnedSession(Authentication authentication, UUID uuid) {
