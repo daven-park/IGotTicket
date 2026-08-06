@@ -36,6 +36,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(e.getMessage()));
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ApiResponse<Void>> handleForbidden(ForbiddenException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.failure(e.getMessage()));
+    }
+
     @ExceptionHandler(ReservationUnavailableException.class)
     public ResponseEntity<ApiResponse<Void>> handleReservationUnavailable(ReservationUnavailableException e) {
         // 부하 상황의 예상 가능한 503에 stack trace를 반복 기록하면 장애 자체를 증폭시킬 수 있다.

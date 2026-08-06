@@ -2,6 +2,7 @@ package com.ticketing.backend.domain.queue.controller;
 
 import com.ticketing.backend.domain.queue.dto.QueueEnterRequest;
 import com.ticketing.backend.domain.queue.dto.QueueEnterResponse;
+import com.ticketing.backend.domain.queue.dto.QueueExitRequest;
 import com.ticketing.backend.domain.queue.service.QueueService;
 import com.ticketing.backend.global.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -27,4 +28,9 @@ public class QueueController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(response));
     }
 
+    @PostMapping("/exit")
+    public ResponseEntity<Void> exit(Authentication authentication, @RequestBody @Valid QueueExitRequest request) {
+        queueService.exit(authentication, request);
+        return ResponseEntity.noContent().build();
+    }
 }

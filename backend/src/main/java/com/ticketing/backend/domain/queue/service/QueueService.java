@@ -5,8 +5,11 @@ import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.queue.config.QueueProperties;
 import com.ticketing.backend.domain.queue.dto.QueueEnterRequest;
 import com.ticketing.backend.domain.queue.dto.QueueEnterResponse;
+import com.ticketing.backend.domain.queue.dto.QueueExitRequest;
+import com.ticketing.backend.domain.queue.dto.QueueStatusResponse;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
+import com.ticketing.backend.global.exception.ForbiddenException;
 import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
@@ -100,6 +103,81 @@ public class QueueService {
         return new QueueEnterResponse(uuid, position, totalWaiting, estimatedWaitSeconds(position));
     }
 
+    public void exit(Authentication authentication, QueueExitRequest request) {
+        QueueSession currentSession = loadOwnedSession(authentication, request.uuid());
+        String uuidValue = currentSession.uuid().toString();
+
+        // 수정: 콘서트 전체 대기열 키를 삭제하지 않고 현재 세션 UUID만 제거한다.
+        redisTemplate.opsForZSet().remove(
+                QueueRedisKeys.waiting(currentSession.concertId()),
+                uuidValue
+        );
+        redisTemplate.opsForSet().remove(
+                QueueRedisKeys.active(currentSession.concertId()),
+                uuidValue
+        );
+        redisTemplate.delete(QueueRedisKeys.session(currentSession.uuid()));
+        redisTemplate.delete(
+                QueueRedisKeys.userConcertSession(currentSession.userId(), currentSession.concertId())
+        );
+    }
+
+    public QueueStatusResponse getStatus(Authentication authentication, UUID uuid) {
+        QueueSession session = loadOwnedSession(authentication, uuid);
+
+        if (session.status() != QueueSessionStatus.WAITING) {
+            // 수정: READY/EXPIRED에는 대기 순번과 예상 시간이 존재하지 않는다.
+            return new QueueStatusResponse(uuid, null, null, null, session.status());
+        }
+
+        String waitingKey = QueueRedisKeys.waiting(session.concertId());
+        Long rank = Objects.requireNonNull(
+                redisTemplate.opsForZSet().rank(waitingKey, uuid.toString()),
+                "WAITING 세션의 대기 순번을 조회할 수 없습니다."
+        );
+        Long totalWaiting = Objects.requireNonNull(
+                redisTemplate.opsForZSet().zCard(waitingKey),
+                "대기열 인원을 조회할 수 없습니다."
+        );
+
+        long position = rank + 1;
+        return new QueueStatusResponse(
+                uuid,
+                position,
+                totalWaiting,
+                estimatedWaitSeconds(position),
+                session.status()
+        );
+    }
+
+    private QueueSession loadOwnedSession(Authentication authentication, UUID uuid) {
+        Long currentUserId = authenticatedUserId(authentication);
+
+        Map<Object, Object> fields = redisTemplate.opsForHash()
+                .entries(QueueRedisKeys.session(uuid));
+
+        if (fields.isEmpty()) {
+            throw new EntityNotFoundException("대기열 세션을 찾을 수 없습니다.");
+        }
+
+        Long sessionUserId = requiredLongField(fields, "userId");
+
+        if (!currentUserId.equals(sessionUserId)) {
+            throw new ForbiddenException("다른 사용자의 대기열 세션에 접근할 수 없습니다.");
+        }
+
+        Long concertId = requiredLongField(fields, "concertId");
+
+        QueueSessionStatus status;
+        try {
+            status = QueueSessionStatus.valueOf(requiredField(fields, "status"));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalStateException("대기열 세션 상태가 올바르지 않습니다.", e);
+        }
+
+        return new QueueSession(uuid, sessionUserId, concertId, status);
+    }
+
     private Long authenticatedUserId(Authentication authentication) {
         if (authentication == null) {
             throw new UnauthorizedException("인증 정보가 없습니다.");
@@ -141,4 +219,23 @@ public class QueueService {
                 / queueProperties.admitRatePerSecond();
     }
 
+    private String requiredField(Map<Object, Object> fields, String fieldName) {
+        Object value = fields.get(fieldName);
+
+        if (value == null) {
+            throw new IllegalStateException("대기열 세션 필드가 없습니다. field=" + fieldName);
+        }
+        return value.toString();
+    }
+
+    private Long requiredLongField(Map<Object, Object> fields, String fieldName) {
+        try {
+            return Long.valueOf(requiredField(fields, fieldName));
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException("대기열 세션 숫자 필드가 올바르지 않습니다. field=" + fieldName, e);
+        }
+    }
+
+    private record QueueSession(UUID uuid, Long userId, Long concertId, QueueSessionStatus status) {
+    }
 }
