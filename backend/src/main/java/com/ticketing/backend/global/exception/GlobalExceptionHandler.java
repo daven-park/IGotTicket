@@ -79,6 +79,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.GONE).body(ApiResponse.failure(e.getMessage()));
     }
 
+    @ExceptionHandler(QueueAdmissionDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleQueueAdmissionDenied(QueueAdmissionDeniedException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.failure(e.getMessage()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleUnhandled(Exception e) {
         log.error("Unhandled exception", e);
