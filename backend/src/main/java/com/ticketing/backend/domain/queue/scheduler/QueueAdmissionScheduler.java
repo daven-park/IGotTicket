@@ -3,8 +3,10 @@ package com.ticketing.backend.domain.queue.scheduler;
 import com.ticketing.backend.domain.concert.entity.Concert;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.queue.config.QueueProperties;
+import com.ticketing.backend.domain.queue.dto.QueueStatusResponse;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
+import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -20,6 +22,7 @@ public class QueueAdmissionScheduler {
     private final QueueProperties queueProperties;
     private final ConcertRepository concertRepository;
     private final StringRedisTemplate redisTemplate;
+    private final QueueSseEmitterRegistry queueSseEmitterRegistry;
 
     // TODO(Phase 5): Lua script 또는 분산 락으로 WAITING → READY 전환을 원자화한다.
     // TODO(Phase 4): 브라우저 강제 종료/네트워크 단절에도 슬롯이 남지 않도록
@@ -73,6 +76,18 @@ public class QueueAdmissionScheduler {
                         "status",
                         QueueSessionStatus.READY.name()
                 );
+                // 수정: 상태 갱신 뒤 READY 이벤트를 보내고, 단말 상태이므로 연결을 종료한다.
+                queueSseEmitterRegistry.send(
+                        sessionUuid,
+                        new QueueStatusResponse(
+                                sessionUuid,
+                                null,
+                                null,
+                                null,
+                                QueueSessionStatus.READY
+                        )
+                );
+                queueSseEmitterRegistry.complete(sessionUuid);
             }
         }
     }
