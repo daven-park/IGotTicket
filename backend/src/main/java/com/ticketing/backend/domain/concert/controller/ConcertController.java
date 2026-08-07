@@ -1,10 +1,8 @@
 package com.ticketing.backend.domain.concert.controller;
 
-import com.ticketing.backend.domain.concert.dto.ConcertCreateRequest;
-import com.ticketing.backend.domain.concert.dto.ConcertResponse;
-import com.ticketing.backend.domain.concert.dto.ConcertUpdateRequest;
-import com.ticketing.backend.domain.concert.dto.SeatResponse;
+import com.ticketing.backend.domain.concert.dto.*;
 import com.ticketing.backend.domain.concert.service.ConcertService;
+import com.ticketing.backend.domain.queue.service.QueueAvailabilityService;
 import com.ticketing.backend.global.response.ApiResponse;
 import com.ticketing.backend.global.response.PageResponse;
 import jakarta.validation.Valid;
@@ -29,6 +27,7 @@ import java.util.List;
 public class ConcertController {
 
     private final ConcertService concertService;
+    private final QueueAvailabilityService queueAvailabilityService;
 
     @GetMapping
     public ResponseEntity<ApiResponse<PageResponse<ConcertResponse>>> getConcerts(
@@ -37,6 +36,19 @@ public class ConcertController {
             @RequestParam(defaultValue = "10") int size
     ) {
         return ResponseEntity.ok(ApiResponse.success(concertService.getConcerts(search, page, size)));
+    }
+
+    @GetMapping("/{concertId}/availability")
+    public ResponseEntity<ApiResponse<ConcertAvailabilityResponse>> availability(@PathVariable Long concertId) {
+        boolean queueRequired = queueAvailabilityService.isQueueRequired(concertId);
+
+        if (queueRequired) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(ApiResponse.failure("현재 접속자가 많아 대기열 진입이 필요합니다."));
+        }
+
+        ConcertAvailabilityResponse response = new ConcertAvailabilityResponse(queueRequired);
+        return ResponseEntity.ok(ApiResponse.success(response));
     }
 
     @GetMapping("/{concertId}")

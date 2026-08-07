@@ -17,7 +17,7 @@ public record ApiResponse<T>(
         return new ApiResponse<>(true, null, message);
     }
 
-    public static ApiResponse<Void> failure(String message) {
+    public static <T> ApiResponse<T> failure(String message) {
         return new ApiResponse<>(false, null, message);
     }
 }
