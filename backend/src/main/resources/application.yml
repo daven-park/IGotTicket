@@ -42,6 +42,10 @@ queue:
   admit-rate-per-second: 5
   token-ttl-seconds: 300
   scheduler-delay-ms: 1000
+  waiting-ttl-seconds: 900          # 15분
+  ready-ttl-seconds: 300            # 5분
+  expired-session-retention-seconds: 60  # EXPIRED 조회를 위한 보관 시간
+
 
 server:
   port: 8080
