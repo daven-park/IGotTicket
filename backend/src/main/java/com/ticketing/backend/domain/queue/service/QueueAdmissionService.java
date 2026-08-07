@@ -23,21 +23,7 @@ public class QueueAdmissionService {
     private static final String ADMISSION_TOKEN_FIELD = "admissionToken";
 
 
-    /**
-     *
-     1. token 문자열이 비어 있지 않은지
-     2. queue:token:{token}에서 session UUID 조회
-     3. UUID 문자열이 올바른지
-     4. queue:session:{uuid} HASH 조회
-     5. HASH가 존재하는지
-     6. HASH userId == 현재 JWT userId인지
-     7. HASH status == READY인지
-     8. HASH admissionToken == 요청 token인지
-     9. QueueAdmission 반환
-     * @param token
-     * @param currentUserId
-     * @return
-     */
+
     public QueueAdmission validate(String token, Long currentUserId) {
         if (!StringUtils.hasText(token)) {
             throw new QueueAdmissionDeniedException(
@@ -99,6 +85,17 @@ public class QueueAdmissionService {
         );
     }
 
+    // 예매 성공 뒤에만 호출한다. READY 세션의 토큰과 active slot을 함께 정리한다.
+    // TODO(Phase 5): token 검증·소비를 Lua로 원자화해 동시에 들어온 예매 요청 하나만 통과시킨다.
+    public void completeAdmission(QueueAdmission admission) {
+        redisTemplate.delete(QueueRedisKeys.token(admission.token()));
+        redisTemplate.opsForSet().remove(
+                QueueRedisKeys.active(admission.concertId()),
+                admission.sessionUuid().toString());
+        redisTemplate.delete(QueueRedisKeys.session(admission.sessionUuid()));
+        redisTemplate.delete(QueueRedisKeys.userConcertSession(admission.userId(), admission.concertId()));
+    }
+
     private String requiredField(Map<Object, Object> fields, String fieldName) {
         Object value = fields.get(fieldName);
 
@@ -120,4 +117,6 @@ public class QueueAdmissionService {
             );
         }
     }
+
+
 }

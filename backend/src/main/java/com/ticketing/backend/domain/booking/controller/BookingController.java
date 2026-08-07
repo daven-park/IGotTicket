@@ -4,6 +4,7 @@ import com.ticketing.backend.domain.booking.dto.BookingCreateRequest;
 import com.ticketing.backend.domain.booking.dto.BookingResponse;
 import com.ticketing.backend.domain.booking.service.BookingService;
 import com.ticketing.backend.domain.queue.model.QueueAdmission;
+import com.ticketing.backend.domain.queue.service.QueueAdmissionService;
 import com.ticketing.backend.global.exception.ForbiddenException;
 import com.ticketing.backend.global.filter.QueueAdmissionFilter;
 import com.ticketing.backend.global.response.ApiResponse;
@@ -22,6 +23,7 @@ import java.util.List;
 public class BookingController {
 
     private final BookingService bookingService;
+    private final QueueAdmissionService queueAdmissionService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<BookingResponse>> createBooking(
@@ -35,6 +37,7 @@ public class BookingController {
             throw new ForbiddenException("다른 콘서트의 입장 토큰은 사용할 수 없습니다.");
         }
         BookingResponse response = bookingService.createBooking(authentication, request);
+        queueAdmissionService.completeAdmission(admission);
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(response));
     }
 
