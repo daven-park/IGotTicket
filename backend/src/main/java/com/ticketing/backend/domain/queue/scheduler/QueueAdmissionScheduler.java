@@ -8,6 +8,7 @@ import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -28,10 +29,20 @@ public class QueueAdmissionScheduler {
     private final StringRedisTemplate redisTemplate;
     private final QueueSseEmitterRegistry queueSseEmitterRegistry;
 
+    @Value("${queue.scheduler.enabled:true}")
+    private boolean schedulerEnabled;
     // TODO(Phase 5): Lua script 또는 분산 락으로 WAITING → READY 전환을 원자화한다.
     // TODO(Phase 5): 만료 시각 전용 ZSET을 도입해 전체 대기열 순회 없이 만료 세션을 정리한다.
 
     @Scheduled(fixedDelayString = "${queue.scheduler-delay-ms}")
+    public void scheduledProcessQueues(){
+        if (!schedulerEnabled){
+            return;
+        }
+
+        processQueues();
+    }
+
     public void processQueues() {
         List<Concert> concerts = concertRepository.findAll();
 
