@@ -75,7 +75,7 @@
 
 - 변경이 현재 Phase의 단일 backend 전략을 깨지 않는가?
 - GKE 전환 시 서비스 경계로 이동 가능한 패키지/API 경계를 유지하는가?
-- Queue 관련 변경은 `waiting_queue`, `active_session`, `token`, `queue_config` 개념과 충돌하지 않는가?
+- Queue 관련 변경은 `queue:{concertId}:waiting`, `queue:{concertId}:active`, `queue:session:{uuid}`, `queue:token:{token}` 계약과 충돌하지 않는가?
 - 관측성 변경은 booking/queue/infra SLI와 연결되는가?
 - 장애 대응 변경은 읽기 전용 증거 수집과 운영자 승인 원칙을 지키는가?
 

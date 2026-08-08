@@ -24,7 +24,7 @@
 | 실제 결제 API 연동 | 더미 처리 | 중 |
 | 이메일 인증 발송 | 미구현 | 하 |
 | 문의 답변 API | 미구현 | 하 |
-| 콘서트 예매 가능 여부 조회 API (`/api/concerts/{id}/availability`) | 미구현 | 중 |
+| 관리자 큐 API (`/api/admin/queue/stats`, `config`, `flush`) | API/프론트 타입만 존재, 백엔드 미구현 | 중 |
 | 분산 환경 Redis 동기화 | Phase 5 예정 | 상 |
 | Prometheus 메트릭 수집 | Phase 5 예정 | 상 |
 

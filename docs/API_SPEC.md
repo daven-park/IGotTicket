@@ -190,7 +190,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | Method | URL | Request Body | Response | 인증 | 비고 |
 |--------|-----|-------------|----------|------|------|
 | POST | `/api/queue/enter` | `{ "concertId": number }` | `QueueEnterResponse` | O | |
-| GET | `/api/queue/status/:uuid` | - | `QueueStatus` (SSE) | O | EventSource |
+| GET | `/api/queue/status/:uuid` | - | `QueueStatus` (SSE) | O | EventSource는 이 경로에서만 `?token={JWT}` 허용 |
 | GET | `/api/queue/token/:uuid` | - | `QueueToken` | O | READY 상태일 때 |
 | POST | `/api/queue/exit` | `{ "uuid": string }` | - | O | 세션 반납 |
 
@@ -235,7 +235,9 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ---
 
-## 관리자 API
+## 관리자 API (계획 — 백엔드 미구현)
+
+> 아래 관리자 큐 API는 프론트엔드 타입/화면 계획에만 존재하며, 현재 Phase 4 백엔드에는 구현되지 않았다. 구현하거나 다음 Phase로 명시적으로 이관하기 전에는 호출 가능한 API로 간주하지 않는다.
 
 | Method | URL | Request Body | Response | 인증 |
 |--------|-----|-------------|----------|------|
@@ -296,7 +298,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
                             (헤더: X-Queue-Token: {token} — Phase 4~)
                                         │
                             ┌───────────┴────────┐
-                         성공 (200)           실패
+                         성공 (201)           실패
                             │                   └─ 에러 표시
                             ▼
                      step: PAYMENT (더미 결제)
