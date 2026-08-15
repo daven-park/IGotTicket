@@ -17,7 +17,6 @@ import com.ticketing.backend.global.exception.QueueSessionExpiredException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import com.ticketing.backend.support.IntegrationTestSupport;
 import jakarta.persistence.EntityNotFoundException;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,14 +48,6 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
     private QueueAdmissionScheduler queueAdmissionScheduler;
     @Autowired
     private QueueProperties queueProperties;
-
-    @AfterEach
-    void clearRedis(){
-        redisTemplate.getConnectionFactory()
-                .getConnection()
-                .serverCommands()
-                .flushDb();
-    }
 
     @Test
     void redisContainerIsConnected(){

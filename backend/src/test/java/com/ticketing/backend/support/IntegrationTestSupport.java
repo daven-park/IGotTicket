@@ -2,28 +2,27 @@ package com.ticketing.backend.support;
 
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.junit.jupiter.api.AfterEach;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Testcontainers
 public abstract class IntegrationTestSupport {
 
-    @Container
     static final PostgreSQLContainer postgres =
             // 개발 VM docker-compose와 동일한 PostgreSQL 메이저 버전
             new PostgreSQLContainer("postgres:16")
                     .withDatabaseName("ticketing")
                     .withUsername("ticketing")
                     .withPassword("ticketing");
-
-    @Container
     static final GenericContainer<?> redis =
             // 개발 VM docker-compose와 동일한 Redis 메이저 버전·비밀번호 인증 방식
             new GenericContainer<>(DockerImageName.parse("redis:7"))
@@ -33,6 +32,17 @@ public abstract class IntegrationTestSupport {
                             "--requirepass", "test-password",
                             "--appendonly", "yes"
                     );
+
+    static {
+        postgres.start();
+        redis.start();
+    }
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     @DynamicPropertySource
     static void configureProperties(DynamicPropertyRegistry registry) {
@@ -51,5 +61,18 @@ public abstract class IntegrationTestSupport {
         registry.add("spring.task.scheduling.enabled", () -> false);
         registry.add("spring.sql.init.mode", () -> "never");
         registry.add("queue.scheduler.enabled", () -> false);
+    }
+
+    @AfterEach
+    void cleanTestData() {
+        redisTemplate.execute((RedisCallback<Void>) connection -> {
+            connection.serverCommands().flushDb();
+            return null;
+        });
+
+        jdbcTemplate.execute(
+                "TRUNCATE TABLE bookings, seats, concerts, users, inquiries "
+                        + "RESTART IDENTITY CASCADE"
+        );
     }
 }

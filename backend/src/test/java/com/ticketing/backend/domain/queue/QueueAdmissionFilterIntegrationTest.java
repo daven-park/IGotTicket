@@ -19,7 +19,6 @@ import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import com.ticketing.backend.global.util.JwtUtil;
 import com.ticketing.backend.support.IntegrationTestSupport;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -60,14 +59,6 @@ public class QueueAdmissionFilterIntegrationTest extends IntegrationTestSupport 
     SeatRepository seatRepository;
     @Autowired
     BookingRepository bookingRepository;
-
-    @AfterEach
-    void clearRedis(){
-        redisTemplate.getConnectionFactory()
-                .getConnection()
-                .serverCommands()
-                .flushDb();
-    }
 
     @Test
     @DisplayName("다른 콘서트의 Queue Token으로 예매하면 컨트롤러가 403으로 차단한다")

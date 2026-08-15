@@ -12,7 +12,6 @@ import com.ticketing.backend.domain.queue.scheduler.QueueAdmissionScheduler;
 import com.ticketing.backend.domain.user.entity.UserRole;
 import com.ticketing.backend.global.util.JwtUtil;
 import com.ticketing.backend.support.IntegrationTestSupport;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,14 +43,6 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
     private ObjectMapper objectMapper;
     @Autowired
     private QueueAdmissionScheduler queueAdmissionScheduler;
-
-    @AfterEach
-    void clearRedis() {
-        redisTemplate.getConnectionFactory()
-                .getConnection()
-                .serverCommands()
-                .flushDb();
-    }
 
     @Test
     @DisplayName("인증된 사용자가 큐 입장을 요청하면 WAITING 세션과 초기 순번을 반환한다")

@@ -12,7 +12,6 @@ import com.ticketing.backend.domain.user.entity.UserRole;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import com.ticketing.backend.global.util.JwtUtil;
 import com.ticketing.backend.support.IntegrationTestSupport;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,14 +43,6 @@ public class QueueAvailabilityIntegrationTest extends IntegrationTestSupport {
     private QueueService queueService;
     @Autowired
     private QueueProperties queueProperties;
-
-    @AfterEach
-    void clearRedis(){
-        redisTemplate.getConnectionFactory()
-                .getConnection()
-                .serverCommands()
-                .flushDb();
-    }
 
     @Test
     @DisplayName("인증없이 콘서트 입장 가능 여부를 조회하면 401을 반환한다")
