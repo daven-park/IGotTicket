@@ -16,9 +16,9 @@ export interface QueueEnterResponse {
 
 export interface QueueStatus {
   uuid: string;
-  position: number;
-  totalWaiting: number;
-  estimatedWaitSeconds: number;
+  position: number | null;
+  totalWaiting: number | null;
+  estimatedWaitSeconds: number | null;
   status: 'WAITING' | 'READY' | 'EXPIRED';
 }
 

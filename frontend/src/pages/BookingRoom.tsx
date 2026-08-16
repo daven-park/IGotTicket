@@ -17,50 +17,6 @@ import {
 type Step = 'CHECKING' | 'WAITING' | 'ADMISSION_IN_PROGRESS' | 'SEAT_SELECT' | 'PAYMENT' | 'COMPLETE';
 type SectionId = 'A' | 'B' | 'C' | 'D';
 
-// Dummy concert data fallback
-const DUMMY_CONCERTS: Record<number, Concert> = {
-  1: { id: 1, title: '아이유 콘서트 HEREH', artist: '아이유 (IU)', venue: '서울 올림픽주경기장', concertDate: '2026-07-12T19:00:00', totalSeats: 8000, availableSeats: 342, price: 154000, status: 'AVAILABLE' },
-  2: { id: 2, title: 'BTS PERMISSION TO DANCE', artist: 'BTS', venue: '잠실 실내체육관', concertDate: '2026-08-05T18:00:00', totalSeats: 12000, availableSeats: 0, price: 198000, status: 'SOLD_OUT' },
-  3: { id: 3, title: 'NewJeans 뉴진스 팬미팅', artist: '뉴진스 (NewJeans)', venue: 'KSPO DOME', concertDate: '2026-07-25T19:30:00', totalSeats: 6000, availableSeats: 1204, price: 132000, status: 'AVAILABLE' },
-  4: { id: 4, title: 'BLACKPINK WORLD TOUR', artist: 'BLACKPINK', venue: '고척 스카이돔', concertDate: '2026-09-13T19:00:00', totalSeats: 15000, availableSeats: 2880, price: 176000, status: 'AVAILABLE' },
-  5: { id: 5, title: 'Stray Kids DOMINÓ', artist: 'Stray Kids', venue: '수원월드컵경기장', concertDate: '2026-08-22T18:30:00', totalSeats: 9500, availableSeats: 560, price: 143000, status: 'AVAILABLE' },
-  6: { id: 6, title: 'aespa MY WORLD TOUR', artist: 'aespa', venue: '인천 문학경기장', concertDate: '2026-10-04T19:00:00', totalSeats: 7000, availableSeats: 3100, price: 121000, status: 'AVAILABLE' },
-  7: { id: 7, title: '임영웅 IM HERO CONCERT', artist: '임영웅', venue: '부산 사직야구장', concertDate: '2026-07-18T18:00:00', totalSeats: 20000, availableSeats: 0, price: 110000, status: 'SOLD_OUT' },
-  8: { id: 8, title: 'EXO EXIST', artist: 'EXO', venue: '서울 올림픽공원 88잔디마당', concertDate: '2026-11-01T19:00:00', totalSeats: 5500, availableSeats: 4200, price: 165000, status: 'AVAILABLE' },
-  9: { id: 9, title: 'SEVENTEEN FOLLOW AGAIN', artist: 'SEVENTEEN', venue: 'KSPO DOME', concertDate: '2026-08-30T18:00:00', totalSeats: 6800, availableSeats: 88, price: 139000, status: 'AVAILABLE' },
-  10: { id: 10, title: 'TWICE READY TO BE', artist: 'TWICE', venue: '고척 스카이돔', concertDate: '2026-12-06T19:00:00', totalSeats: 10000, availableSeats: 5500, price: 132000, status: 'AVAILABLE' },
-};
-
-// Generate dummy seats for a section
-function generateDummySeats(concertId: number, section: SectionId, basePrice: number): Seat[] {
-  const gradeMap: Record<SectionId, SeatGrade> = { A: 'VIP', B: 'R', C: 'S', D: 'A' };
-  const priceMap: Record<SectionId, number> = {
-    A: basePrice,
-    B: Math.round(basePrice * 0.8),
-    C: Math.round(basePrice * 0.65),
-    D: Math.round(basePrice * 0.5),
-  };
-  const seats: Seat[] = [];
-  let id = (section.charCodeAt(0) - 65) * 100 + 1;
-  for (let row = 1; row <= 5; row++) {
-    for (let num = 1; num <= 10; num++) {
-      const rand = Math.random();
-      const status = rand < 0.35 ? 'SOLD' : rand < 0.5 ? 'RESERVED' : 'AVAILABLE';
-      seats.push({
-        id: id++,
-        concertId,
-        section,
-        row: String(row),
-        number: num,
-        grade: gradeMap[section],
-        price: priceMap[section],
-        status,
-      });
-    }
-  }
-  return seats;
-}
-
 function formatSeconds(sec: number) {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -80,6 +36,18 @@ function CheckingStep() {
         <p className="text-white font-semibold text-lg mb-1">트래픽 확인 중</p>
         <p className="text-zinc-500 text-sm">잠시만 기다려주세요...</p>
       </div>
+    </div>
+  );
+}
+
+function ErrorStep({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center flex-1 gap-6 py-16 px-6 text-center">
+      <div>
+        <p className="text-white font-semibold text-lg mb-2">예매를 진행할 수 없습니다</p>
+        <p className="text-zinc-500 text-sm">{message}</p>
+      </div>
+      <button onClick={onRetry} className="w-full max-w-xs py-3 rounded-xl bg-amber-500 text-black font-bold">다시 시도</button>
     </div>
   );
 }
@@ -149,6 +117,7 @@ function SeatSelectStep({
   const [seats, setSeats] = useState<Seat[]>([]);
   const [selectedSeat, setSelectedSeat] = useState<Seat | null>(null);
   const [loadingSeats, setLoadingSeats] = useState(false);
+  const [seatError, setSeatError] = useState<string | null>(null);
 
   const sections: { id: SectionId; label: string; grade: SeatGrade; color: string }[] = [
     { id: 'A', label: 'A구역', grade: 'VIP', color: 'border-amber-500 text-amber-400 bg-amber-500/10' },
@@ -160,13 +129,14 @@ function SeatSelectStep({
   const handleSectionSelect = async (sectionId: SectionId) => {
     setSelectedSection(sectionId);
     setSelectedSeat(null);
+    setSeatError(null);
     setLoadingSeats(true);
     try {
-      // TODO: Phase 1 이후 실제 API 연동
       const data = await getSeats(concert.id);
       setSeats(data.filter((s) => s.section === sectionId));
     } catch {
-      setSeats(generateDummySeats(concert.id, sectionId, concert.price));
+      setSeats([]);
+      setSeatError('좌석 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');
     } finally {
       setLoadingSeats(false);
     }
@@ -225,6 +195,8 @@ function SeatSelectStep({
               <div className="flex justify-center py-8">
                 <div className="w-8 h-8 rounded-full border-2 border-zinc-700 border-t-amber-400 animate-spin" />
               </div>
+            ) : seatError ? (
+              <p className="py-8 text-center text-sm text-red-400">{seatError}</p>
             ) : (
               <>
                 <div className="grid gap-1.5" style={{ gridTemplateColumns: 'repeat(10, 1fr)' }}>
@@ -401,6 +373,8 @@ export default function BookingRoom() {
   const [selectedSeat, setSelectedSeat] = useState<Seat | null>(null);
   const [bookingId, setBookingId] = useState<number | null>(null);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const queueChannelRef = useRef<BroadcastChannel | null>(null);
@@ -455,7 +429,7 @@ export default function BookingRoom() {
         const data = await getConcertById(id);
         setConcert(data);
       } catch {
-        setConcert(DUMMY_CONCERTS[id] ?? null);
+        setErrorMessage('콘서트 정보를 불러오지 못했습니다.');
       }
     })();
   }, [id]);
@@ -465,7 +439,6 @@ export default function BookingRoom() {
     if (!id) return;
     (async () => {
       try {
-        // TODO: Phase 4 이후 실제 availability check
         await checkAvailability(id);
         // If no 429, go straight to seat select
         setStep('SEAT_SELECT');
@@ -478,10 +451,10 @@ export default function BookingRoom() {
             applyQueueEntry(qRes);
             setStep('WAITING');
           } catch {
-            setStep('SEAT_SELECT');
+            setErrorMessage('대기열에 입장하지 못했습니다. 잠시 후 다시 시도해 주세요.');
           }
         } else {
-          setStep('SEAT_SELECT');
+          setErrorMessage('입장 가능 여부를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
         }
       }
     })();
@@ -490,7 +463,7 @@ export default function BookingRoom() {
   // SSE / polling for queue status
   const handleQueueUpdate = useCallback(async (status: QueueStatus) => {
     setQueueStatus(status);
-    setCountdown(status.estimatedWaitSeconds);
+    setCountdown(status.estimatedWaitSeconds ?? 0);
 
     if (status.status === 'READY') {
       const storedSession = readQueueTabSession(id);
@@ -505,14 +478,14 @@ export default function BookingRoom() {
         setQueueToken(tokenRes.token);
         setStep('SEAT_SELECT');
       } catch {
-        setStep('ADMISSION_IN_PROGRESS');
+        setErrorMessage('입장 토큰을 발급하지 못했습니다. 다시 시도해 주세요.');
       }
     } else if (status.status === 'EXPIRED') {
       try {
         const qRes = await enterQueue({ concertId: id, clientId });
         applyQueueEntry(qRes);
       } catch {
-        setStep('ADMISSION_IN_PROGRESS');
+        setErrorMessage('만료된 대기열 세션을 다시 시작하지 못했습니다.');
       }
     }
   }, [applyQueueEntry, clientId, id]);
@@ -540,11 +513,9 @@ export default function BookingRoom() {
 
   const handlePayment = async () => {
     if (!concert || !selectedSeat) return;
+    setPaymentError(null);
     setPaymentLoading(true);
     try {
-      // Simulate 3-second payment processing
-      await new Promise((resolve) => setTimeout(resolve, 3000));
-      // TODO: Phase 1 이후 실제 API 연동
       const booking = await createBooking(
         { concertId: concert.id, seatId: selectedSeat.id },
         queueToken ?? undefined
@@ -552,9 +523,7 @@ export default function BookingRoom() {
       setBookingId(booking.id);
       setStep('COMPLETE');
     } catch {
-      // Dummy: use random booking id
-      setBookingId(Math.floor(Math.random() * 900000) + 100000);
-      setStep('COMPLETE');
+      setPaymentError('예매 요청에 실패했습니다. 좌석 상태를 확인한 뒤 다시 시도해 주세요.');
     } finally {
       setPaymentLoading(false);
     }
@@ -562,21 +531,29 @@ export default function BookingRoom() {
 
   const handleTakeOver = async () => {
     if (!queueUuid) return;
-    const entry = await takeOverQueue({ uuid: queueUuid, clientId });
-    applyQueueEntry(entry);
-    if (entry.status === 'READY') {
-      const token = await getQueueToken(entry.uuid, clientId);
-      setQueueToken(token.token);
-      setStep('SEAT_SELECT');
+    try {
+      const entry = await takeOverQueue({ uuid: queueUuid, clientId });
+      applyQueueEntry(entry);
+      if (entry.status === 'READY') {
+        const token = await getQueueToken(entry.uuid, clientId);
+        setQueueToken(token.token);
+        setStep('SEAT_SELECT');
+      }
+    } catch {
+      setErrorMessage('예매 권한을 이 창으로 이전하지 못했습니다.');
     }
   };
 
   const handleReplace = async () => {
     if (!queueUuid) return;
     if (!window.confirm('기존 입장 권한을 포기하고 새 대기열로 이동할까요? 기존 순번은 복구할 수 없습니다.')) return;
-    const entry = await replaceQueue({ uuid: queueUuid, concertId: id, clientId });
-    applyQueueEntry(entry);
-    setStep('WAITING');
+    try {
+      const entry = await replaceQueue({ uuid: queueUuid, concertId: id, clientId });
+      applyQueueEntry(entry);
+      setStep('WAITING');
+    } catch {
+      setErrorMessage('새 대기열을 시작하지 못했습니다.');
+    }
   };
 
   const handleClose = () => {
@@ -658,17 +635,18 @@ export default function BookingRoom() {
 
       {/* Content */}
       <div className="flex flex-col flex-1 overflow-y-auto">
-        {step === 'CHECKING' && <CheckingStep />}
-        {step === 'WAITING' && (
+        {errorMessage && <ErrorStep message={errorMessage} onRetry={() => window.location.reload()} />}
+        {!errorMessage && step === 'CHECKING' && <CheckingStep />}
+        {!errorMessage && step === 'WAITING' && (
           <WaitingStep queueStatus={queueStatus} countdown={countdown} />
         )}
-        {step === 'ADMISSION_IN_PROGRESS' && (
+        {!errorMessage && step === 'ADMISSION_IN_PROGRESS' && (
           <AdmissionInProgressStep onTakeOver={handleTakeOver} onReplace={handleReplace} />
         )}
-        {step === 'SEAT_SELECT' && concert && (
+        {!errorMessage && step === 'SEAT_SELECT' && concert && (
           <SeatSelectStep concert={concert} onSeatSelected={handleSeatSelected} />
         )}
-        {step === 'PAYMENT' && concert && selectedSeat && (
+        {!errorMessage && step === 'PAYMENT' && concert && selectedSeat && (
           <PaymentStep
             concert={concert}
             seat={selectedSeat}
@@ -676,7 +654,8 @@ export default function BookingRoom() {
             loading={paymentLoading}
           />
         )}
-        {step === 'COMPLETE' && bookingId !== null && (
+        {paymentError && <p className="px-4 text-center text-sm text-red-400">{paymentError}</p>}
+        {!errorMessage && step === 'COMPLETE' && bookingId !== null && (
           <CompleteStep bookingId={bookingId} onClose={handleClose} />
         )}
       </div>

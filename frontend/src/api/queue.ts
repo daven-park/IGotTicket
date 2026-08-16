@@ -15,7 +15,7 @@ export const enterQueue = async (data: QueueEnterRequest): Promise<QueueEnterRes
 };
 
 export const getQueueStatus = async (uuid: string): Promise<QueueStatus> => {
-  const res = await apiClient.get<ApiResponse<QueueStatus>>(`/api/queue/status/${uuid}`);
+  const res = await apiClient.get<ApiResponse<QueueStatus>>(`/api/queue/status/${uuid}/snapshot`);
   return res.data.data;
 };
 
