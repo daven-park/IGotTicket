@@ -42,6 +42,7 @@ export interface QueueToken {
 | SSE 상태 전달 | UUID별 emitter 등록, 상태 변경 전달 및 terminal 상태 종료 | `backend/.../domain/queue/sse/QueueSseEmitterRegistry.java` | EventSource용 query JWT는 status SSE 경로에서만 허용 |
 | 예매 입장 제어 | JWT 뒤 Queue Token 검증, 성공 예매 뒤 admission 소비 | `backend/.../global/filter/QueueAdmissionFilter.java`, `backend/.../domain/queue/service/QueueAdmissionService.java` | `POST /api/bookings`에만 적용 |
 | 입장 가능 여부 | active 정원 또는 대기자 존재 시 `429` | `backend/.../domain/queue/service/QueueAvailabilityService.java` | `GET /api/concerts/{id}/availability` |
-| 통합 테스트 | Testcontainers PostgreSQL 16 + Redis 7 | `backend/src/test/java/com/ticketing/backend/domain/queue/**` | lifecycle, 만료, 소유권, 예매 Token 필터·소모 검증 완료 |
+| 백엔드 자동화 테스트 | Testcontainers PostgreSQL 16 + Redis 7, MockMvc | `backend/src/test/java/com/ticketing/backend/domain/queue/**` | lifecycle, 만료, 소유권, availability/SSE HTTP 계약, 예매 Token 필터·소모 검증 완료 |
+| 예매 대기열 E2E | Playwright Chromium + API 계약 모킹 | `frontend/e2e/booking-room-queue.spec.ts` | 일반 입장과 `429 → enter → SSE READY → token → booking` 브라우저 흐름 검증 |
 
-> 상태: 🟡 백엔드 핵심 구현과 lifecycle/admission 통합 테스트 완료. availability/SSE HTTP 계약 테스트, 프론트엔드 E2E, k6 재테스트, 관리자 큐 API 범위 결정은 남아 있다.
+> 상태: 🟡 구현·자동화 테스트 완료. Phase 4 완료 게이트로는 k6 admission/spike 실측 및 결과 기록이 남아 있다. 관리자 큐 API는 별도 범위 결정이 필요한 후속 기능이며, 다중 인스턴스 scheduler 원자화는 Phase 5 범위다.

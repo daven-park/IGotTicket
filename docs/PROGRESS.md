@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-08-08
+> 마지막 업데이트: 2026-08-16
 
 ---
 
@@ -29,6 +29,7 @@
 | Admin 대시보드 | ✅ 완료 | 통계, 설정 슬라이더, 대기열 초기화 |
 | 빌드 검증 (`npm run build`) | ✅ 성공 | 에러 0 |
 | 런타임 동작 확인 | ✅ 완료 | 콘서트목록/로그인/상세/대기창 스크린샷 확인 |
+| 예매 대기열 E2E (Playwright) | ✅ 완료 | API 계약 모킹 브라우저 테스트: 일반 입장 및 `429 → enter → SSE READY → token → booking` |
 
 ---
 
@@ -42,7 +43,7 @@
 | 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), `data.sql` 시드 데이터, 리뷰 이슈(#8/#9) 개선 반영 |
 | 예매 API (Phase 2 — 좌석 비관적 락) | ✅ 완료 | `POST /api/bookings`에서 `SeatService.lockAvailableSeat()` + `PESSIMISTIC_WRITE` 적용, 로컬 Phase 1/2 게이트 통과 |
 | Redis 좌석 선점 (Phase 3) | ✅ 완료 | `SET NX EX`/Lua 선점, DB 최종 확정, 취소 보상, 100 VU p95 308.89ms |
-| 대기열 API (Phase 4) | 🟡 백엔드 핵심 구현·통합 테스트 완료 | 콘서트별 Redis 대기열, Scheduler, SSE, READY 토큰, 예매 QueueFilter, availability 429 구현. availability/SSE HTTP 계약 테스트, 프론트엔드 E2E, 부하 재테스트는 진행 예정 |
+| 대기열 API (Phase 4) | 🟡 기능·자동화 테스트 완료, 부하 검증 대기 | 콘서트별 Redis 대기열, Scheduler, SSE, READY 토큰, 예매 QueueFilter, availability 429 구현. Testcontainers/MockMvc와 Playwright E2E 통과; k6 admission·spike 실측과 결과 기록이 남음 |
 
 ---
 
@@ -53,7 +54,7 @@
 | Phase 1 | API/단일 좌석 smoke | ✅ Smoke 통과 | VM baseline: 공개 API p95 199.62ms, 단일 좌석 201 1건/409 89건 |
 | Phase 2 | 좌석 락 로컬 게이트 | ✅ 로컬 게이트 통과 / GCP 대규모 재테스트 대기 | `./gradlew test` 11개 통과, k6 script inspect 통과, 500/1000 VU는 dev VM 배포 후 실행 |
 | Phase 3 | Redis 단일 좌석 선점 100 VU / 30초 | ✅ 통과 | 성공 1건·409 11,936건, 387.14 req/s, p95 308.89ms, Hikari pending/PG lock wait 0 |
-| Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | 백엔드 Testcontainers 통합 테스트는 완료, k6 기반 429/대기열 감소 검증은 미실시 |
+| Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | 백엔드 Testcontainers/MockMvc 및 Playwright E2E는 완료. k6 기반 429·WAITING·admit rate·5xx 억제 실측은 미실시 |
 
 ---
 

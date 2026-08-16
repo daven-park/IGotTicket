@@ -14,6 +14,7 @@
 | 라우팅 | React Router | v7 |
 | 스타일 | Tailwind CSS | 4.x |
 | 실시간 | SSE (EventSource), polling fallback | - |
+| E2E | Playwright (Chromium) | 1.62.x |
 
 ---
 
@@ -153,6 +154,15 @@ GET /api/concerts/:id/availability  (트래픽 여유 확인)
 | `SEAT_SELECT` | 구역 선택 → 좌석 선택 | SVG 시각적 좌석 맵 |
 | `PAYMENT` | 결제 | 더미 결제 플로우 |
 | `COMPLETE` | 완료 | 예매 번호 표시 후 창 닫기 |
+
+### E2E 검증
+
+`frontend/e2e/booking-room-queue.spec.ts`는 실제 Vite 앱을 Chromium에서 실행한다. 백엔드 데이터 준비와 외부 인프라 변동을 분리하기 위해 HTTP 응답은 API 계약 형식으로 모킹하며, 아래 화면 전환과 헤더 전달을 검증한다.
+
+- 입장 가능 응답이면 대기열 호출 없이 `SEAT_SELECT`로 진입한다.
+- availability `429`이면 `enter → SSE READY → token → booking` 순서로 진행하고 예매 요청의 `X-Queue-Token`을 확인한다.
+
+실행 명령은 `npm run build`, `npm run test:e2e`다. 이 테스트는 백엔드 실환경 부하 검증을 대체하지 않으며, 해당 범위는 k6 시나리오에서 다룬다.
 
 ### 원래 창 ↔ 새 창 통신
 ```typescript

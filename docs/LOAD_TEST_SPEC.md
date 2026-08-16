@@ -148,10 +148,10 @@ BASE_URL=http://localhost:8080 VUS=1000 DURATION=2m CONCERT_ID=1 SEAT_START_ID=1
 | L0 Smoke | 배포/readiness 확인 | `phase1-smoke.js` | `BASE_URL=<url> VUS=5 DURATION=30s k6 run scripts/load/phase1-smoke.js` | `http_req_failed<5%`, p95 `<2s` |
 | L1 Single-seat correctness | 같은 좌석 중복 예매 회귀 확인 | `phase1-single-seat-smoke.js`, `phase1-single-seat.js` | `CONCERT_ID=1 SEAT_ID=1 k6 run ...` | 성공 예매 `<=1`, unexpected `0` 또는 분류된 pressure 응답만 허용 |
 | L2 Concert-wide pressure | 좌석 분산 예매에서 DB pool/latency 병목 확인 | `phase1-concert-booking.js` | `SEAT_START_ID=1 SEAT_COUNT=12 k6 run ...` | p95/5xx/409/DB pool 지표가 결과표에 기록됨 |
-| L3 Queue admission | 대기실이 5xx 대신 429/WAITING으로 압력을 흡수하는지 확인 | 예정: `phase4-queue-enter.js` | Phase 4 구현 후 추가 | backend 5xx 억제, queue wait/admit 지표 기록 |
-| L4 Spike | micro-burst 흡수와 회복 시간 확인 | 예정: `spike-queue.js` | Phase 4 구현 후 추가 | backlog 증가 후 admit rate에 따라 감소, pod restart 없음 |
+| L3 Queue admission | 대기실이 5xx 대신 429/WAITING으로 압력을 흡수하는지 확인 | 예정: `phase4-queue-enter.js` | 다음 작업: 스크립트 작성 후 실행 | backend 5xx 억제, queue wait/admit 지표 기록 |
+| L4 Spike | micro-burst 흡수와 회복 시간 확인 | 예정: `spike-queue.js` | L3 결과 기록 후 작성·실행 | backlog 증가 후 admit rate에 따라 감소, pod restart 없음 |
 
-> 현재 저장소에는 L0~L2 스크립트만 존재한다. L3~L4는 `docs/OBSERVABILITY_SPEC.md`의 Queue SLI와 백엔드 queue API가 구현된 뒤 스크립트 추가가 필요하다.
+> 현재 저장소에는 L0~L2 스크립트만 존재한다. Phase 4의 backend 자동화 테스트와 프론트엔드 E2E는 완료됐으며, L3~L4 스크립트 작성·실행 및 Queue SLI 결과 기록이 다음 완료 작업이다.
 
 ### 표준 실행 순서
 
