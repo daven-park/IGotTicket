@@ -33,6 +33,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 public class QueueControllerIntegrationTest extends IntegrationTestSupport {
+    private static final String OWNER_CLIENT_ID = "owner-tab";
+    private static final String OTHER_CLIENT_ID = "other-tab";
     @Autowired
     private StringRedisTemplate redisTemplate;
     @Autowired
@@ -66,6 +68,32 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
         assertThat(redisTemplate.opsForZSet().rank(
                 QueueRedisKeys.waiting(concert.getId()), sessionUuid
         )).isEqualTo(0L);
+    }
+
+    @Test
+    @DisplayName("같은 계정의 다른 탭이 enter해도 기존 WAITING 세션을 재사용한다")
+    void duplicateEnterReusesWaitingSessionForOtherTab() throws Exception {
+        Concert concert = createConcert();
+        String accessToken = jwtUtil.createAccessToken(1L, "user1@test.com", UserRole.USER.name());
+
+        MvcResult firstEntry = requestQueueEntry(accessToken, concert.getId(), OWNER_CLIENT_ID);
+        String firstUuid = extractSessionUuid(firstEntry);
+
+        MvcResult secondEntry = mockMvc.perform(post("/api/queue/enter")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new QueueEnterRequest(concert.getId(), OTHER_CLIENT_ID)
+                        )))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.uuid").value(firstUuid))
+                .andExpect(jsonPath("$.data.status").value("WAITING"))
+                .andExpect(jsonPath("$.data.reused").value(true))
+                .andExpect(jsonPath("$.data.owner").value(false))
+                .andReturn();
+
+        assertThat(extractSessionUuid(secondEntry)).isEqualTo(firstUuid);
+        assertThat(redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concert.getId()))).isEqualTo(1L);
     }
 
     @Test
@@ -124,7 +152,8 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
         queueAdmissionScheduler.processQueues();
 
         MvcResult tokenResponseResult = mockMvc.perform(get("/api/queue/token/{uuid}", sessionUuid)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                .header("X-Queue-Client-Id", OWNER_CLIENT_ID))
                 // 수정: GET /token은 새 리소스를 생성하는 endpoint가 아니므로 200 OK가 계약이다.
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true))
@@ -158,7 +187,8 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
         String sessionUuid = extractSessionUuid(queueEntryResult);
 
         mockMvc.perform(get("/api/queue/token/{uuid}", sessionUuid)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .header("X-Queue-Client-Id", OWNER_CLIENT_ID))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").isNotEmpty());
@@ -192,7 +222,8 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
         );
 
         mockMvc.perform(get("/api/queue/token/{uuid}", sessionUuid)
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherAccessToken))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + otherAccessToken)
+                        .header("X-Queue-Client-Id", OTHER_CLIENT_ID))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.message").isNotEmpty());
@@ -376,17 +407,39 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
                 .contains("EXPIRED");
     }
 
+    @Test
+    @DisplayName("READY 세션은 owner가 아닌 탭에서 입장 토큰을 발급할 수 없다")
+    void nonOwnerTabCannotIssueTokenForReadySession() throws Exception {
+        Concert concert = createConcert();
+        String accessToken = jwtUtil.createAccessToken(1L, "user1@test.com", UserRole.USER.name());
+        String sessionUuid = extractSessionUuid(requestQueueEntry(accessToken, concert.getId(), OWNER_CLIENT_ID));
+        queueAdmissionScheduler.processQueues();
+
+        mockMvc.perform(get("/api/queue/token/{uuid}", sessionUuid)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .header("X-Queue-Client-Id", OTHER_CLIENT_ID))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
     private MvcResult requestQueueEntry(String accessToken, Long concertId) throws Exception {
+        return requestQueueEntry(accessToken, concertId, OWNER_CLIENT_ID);
+    }
+
+    private MvcResult requestQueueEntry(String accessToken, Long concertId, String clientId) throws Exception {
         return mockMvc.perform(post("/api/queue/enter")
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(new QueueEnterRequest(concertId))))
+                        .content(objectMapper.writeValueAsString(new QueueEnterRequest(concertId, clientId))))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.uuid").isNotEmpty())
                 .andExpect(jsonPath("$.data.position").value(1))
                 .andExpect(jsonPath("$.data.totalWaiting").value(1))
                 .andExpect(jsonPath("$.data.estimatedWaitSeconds").isNumber())
+                .andExpect(jsonPath("$.data.status").value("WAITING"))
+                .andExpect(jsonPath("$.data.reused").value(false))
+                .andExpect(jsonPath("$.data.owner").value(true))
                 .andReturn();
     }
 

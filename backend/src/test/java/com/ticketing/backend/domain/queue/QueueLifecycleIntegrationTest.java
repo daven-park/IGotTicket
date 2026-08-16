@@ -446,6 +446,60 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
         )).isEqualTo(0L);
     }
 
+    @Test
+    @DisplayName("기존 READY 권한을 교체하면 이전 token과 active 세션을 정리하고 새 WAITING 세션을 만든다")
+    void replaceReadySessionCreatesOnlyOneNewWaitingSession() {
+        Concert concert = createConcert();
+        Authentication authentication = authentication(1L);
+        QueueEnterResponse entered = queueService.enter(
+                authentication, new QueueEnterRequest(concert.getId(), "owner-tab")
+        );
+        queueAdmissionScheduler.processQueues();
+        QueueTokenResponse previousToken = queueService.issueToken(
+                authentication, entered.uuid(), "owner-tab"
+        );
+
+        QueueEnterResponse replaced = queueService.replace(
+                authentication,
+                new QueueReplaceRequest(entered.uuid(), concert.getId(), "other-tab")
+        );
+
+        assertThat(replaced.uuid()).isNotEqualTo(entered.uuid());
+        assertThat(replaced.status()).isEqualTo(QueueSessionStatus.WAITING);
+        assertThat(replaced.owner()).isTrue();
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.token(previousToken.token()))).isFalse();
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.session(entered.uuid()))).isFalse();
+        assertThat(redisTemplate.opsForSet().isMember(
+                QueueRedisKeys.active(concert.getId()), entered.uuid().toString()
+        )).isFalse();
+        assertThat(redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concert.getId()))).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("takeover 뒤에는 이전 owner의 token을 무효화하고 새 owner만 token을 발급할 수 있다")
+    void takeoverRevokesPreviousOwnerToken() {
+        Concert concert = createConcert();
+        Authentication authentication = authentication(1L);
+        QueueEnterResponse entered = queueService.enter(
+                authentication, new QueueEnterRequest(concert.getId(), "owner-tab")
+        );
+        queueAdmissionScheduler.processQueues();
+        QueueTokenResponse previousToken = queueService.issueToken(
+                authentication, entered.uuid(), "owner-tab"
+        );
+
+        QueueEnterResponse takenOver = queueService.takeOver(
+                authentication, new QueueTakeoverRequest(entered.uuid(), "other-tab")
+        );
+
+        assertThat(takenOver.status()).isEqualTo(QueueSessionStatus.READY);
+        assertThat(takenOver.owner()).isTrue();
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.token(previousToken.token()))).isFalse();
+        assertThatThrownBy(() -> queueService.issueToken(authentication, entered.uuid(), "owner-tab"))
+                .isInstanceOf(ForbiddenException.class);
+        assertThat(queueService.issueToken(authentication, entered.uuid(), "other-tab").token()).isNotBlank();
+    }
+
 
     private Concert createConcert(){
         return concertRepository.save(

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -32,13 +33,31 @@ public class QueueController {
     public ResponseEntity<ApiResponse<QueueEnterResponse>> enter(Authentication authentication, @RequestBody @Valid QueueEnterRequest request) {
         QueueEnterResponse response = queueService.enter(authentication, request);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(response));
+        HttpStatus status = response.reused() ? HttpStatus.OK : HttpStatus.CREATED;
+        return ResponseEntity.status(status).body(ApiResponse.success(response));
     }
 
     @PostMapping("/exit")
     public ResponseEntity<Void> exit(Authentication authentication, @RequestBody @Valid QueueExitRequest request) {
         queueService.exit(authentication, request);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/replace")
+    public ResponseEntity<ApiResponse<QueueEnterResponse>> replace(
+            Authentication authentication,
+            @RequestBody @Valid QueueReplaceRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(queueService.replace(authentication, request)));
+    }
+
+    @PostMapping("/takeover")
+    public ResponseEntity<ApiResponse<QueueEnterResponse>> takeOver(
+            Authentication authentication,
+            @RequestBody @Valid QueueTakeoverRequest request
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(queueService.takeOver(authentication, request)));
     }
 
     @GetMapping(value = "/status/{uuid}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -63,10 +82,11 @@ public class QueueController {
     @GetMapping("/token/{uuid}")
     public ResponseEntity<ApiResponse<QueueTokenResponse>> issueToken(
             Authentication authentication,
-            @PathVariable UUID uuid
+            @PathVariable UUID uuid,
+            @RequestHeader("X-Queue-Client-Id") String clientId
     ) {
         return ResponseEntity.ok(
-                ApiResponse.success(queueService.issueToken(authentication, uuid))
+                ApiResponse.success(queueService.issueToken(authentication, uuid, clientId))
         );
     }
 }

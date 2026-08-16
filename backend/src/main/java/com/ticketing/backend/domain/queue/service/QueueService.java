@@ -29,6 +29,7 @@ import java.util.UUID;
 public class QueueService {
 
     private static final String ADMISSION_TOKEN_FIELD = "admissionToken";
+    private static final String OWNER_CLIENT_ID_FIELD = "ownerClientId";
 
     private final StringRedisTemplate redisTemplate;
     private final ConcertRepository concertRepository;
@@ -56,21 +57,53 @@ public class QueueService {
             try {
                 UUID existingUuid = UUID.fromString(existingUuidValue);
 
-                QueueEnterResponse existingResponse = findReusableSession(userId, concertId, existingUuid);
+                QueueEnterResponse existingResponse = findExistingSession(
+                        userId, concertId, request.clientId(), existingUuid
+                );
                 if (existingResponse != null) {
-                    // 수정: 유효한 기존 세션은 삭제하지 않고 그대로 재사용한다.
+                    // 동일 사용자·콘서트는 상태와 무관하게 하나의 Queue session만 유지한다.
                     return existingResponse;
                 }
             } catch (IllegalArgumentException e) {
-                // 수정: 잘못된 UUID 문자열은 stale index로 보고 아래에서 정리한다.
+                // 잘못된 UUID 문자열은 stale index로 보고 아래에서 정리한다.
             }
         }
 
-        // 수정: index가 stale인 경우에도 새 세션 생성 흐름을 계속 진행한다.
         redisTemplate.delete(indexKey);
+        return createWaitingSession(userId, concertId, request.clientId());
+    }
 
+    public QueueEnterResponse replace(Authentication authentication, QueueReplaceRequest request) {
+        QueueSession existingSession = loadOwnedSession(authentication, request.uuid());
+        if (!existingSession.concertId().equals(request.concertId())) {
+            throw new ForbiddenException("다른 콘서트의 대기열 세션은 교체할 수 없습니다.");
+        }
+
+        deleteSession(existingSession);
+        return createWaitingSession(existingSession.userId(), existingSession.concertId(), request.clientId());
+    }
+
+    public QueueEnterResponse takeOver(Authentication authentication, QueueTakeoverRequest request) {
+        QueueSession session = loadOwnedSession(authentication, request.uuid());
+        if (session.status() == QueueSessionStatus.EXPIRED) {
+            throw new QueueSessionExpiredException("만료된 대기열 세션입니다.");
+        }
+
+        String sessionKey = QueueRedisKeys.session(session.uuid());
+        Object previousToken = redisTemplate.opsForHash().get(sessionKey, ADMISSION_TOKEN_FIELD);
+        if (previousToken != null) {
+            redisTemplate.delete(QueueRedisKeys.token(previousToken.toString()));
+            redisTemplate.opsForHash().delete(sessionKey, ADMISSION_TOKEN_FIELD);
+        }
+        redisTemplate.opsForHash().put(sessionKey, OWNER_CLIENT_ID_FIELD, request.clientId());
+
+        return toEnterResponse(session.withOwnerClientId(request.clientId()), true, true);
+    }
+
+    private QueueEnterResponse createWaitingSession(Long userId, Long concertId, String clientId) {
         UUID uuid = UUID.randomUUID();
         String waitingKey = QueueRedisKeys.waiting(concertId);
+        String indexKey = QueueRedisKeys.userConcertSession(userId, concertId);
         Long sequence = Objects.requireNonNull(
                 redisTemplate.opsForValue().increment(QueueRedisKeys.sequence(concertId)),
                 "대기열 순번을 생성할 수 없습니다."
@@ -81,7 +114,8 @@ public class QueueService {
                         "userId", userId.toString(),
                         "concertId", concertId.toString(),
                         "status", QueueSessionStatus.WAITING.name(),
-                        "createdAt", Instant.now().toString()
+                        "createdAt", Instant.now().toString(),
+                        OWNER_CLIENT_ID_FIELD, clientId
                 )
         );
         Boolean added = redisTemplate.opsForZSet().add(
@@ -96,25 +130,21 @@ public class QueueService {
 
         redisTemplate.opsForValue().set(indexKey, uuid.toString());
 
-        // 수정: ZSET 순번은 0부터 시작하므로 API 응답에는 반드시 1을 더한다.
-        Long rank = Objects.requireNonNull(
-                redisTemplate.opsForZSet().rank(waitingKey, uuid.toString()),
-                "대기열 순번을 조회할 수 없습니다."
+        return toEnterResponse(
+                new QueueSession(uuid, userId, concertId, QueueSessionStatus.WAITING, clientId),
+                false,
+                true
         );
-        Long totalWaiting = Objects.requireNonNull(
-                redisTemplate.opsForZSet().zCard(waitingKey),
-                "대기열 인원을 조회할 수 없습니다."
-        );
-
-        long position = rank + 1;
-        return new QueueEnterResponse(uuid, position, totalWaiting, estimatedWaitSeconds(position));
     }
 
     public void exit(Authentication authentication, QueueExitRequest request) {
         QueueSession currentSession = loadOwnedSession(authentication, request.uuid());
+        deleteSession(currentSession);
+    }
+
+    private void deleteSession(QueueSession currentSession) {
         String uuidValue = currentSession.uuid().toString();
 
-        // 수정: 콘서트 전체 대기열 키를 삭제하지 않고 현재 세션 UUID만 제거한다.
         redisTemplate.opsForZSet().remove(
                 QueueRedisKeys.waiting(currentSession.concertId()),
                 uuidValue
@@ -126,7 +156,6 @@ public class QueueService {
         Object admissionToken = redisTemplate.opsForHash()
                 .get(QueueRedisKeys.session(currentSession.uuid()), ADMISSION_TOKEN_FIELD);
         if (admissionToken != null) {
-            // 수정: 토큰을 아직 발급받지 않은 WAITING 세션도 정상적으로 exit할 수 있어야 한다.
             redisTemplate.delete(QueueRedisKeys.token(admissionToken.toString()));
         }
         redisTemplate.delete(QueueRedisKeys.session(currentSession.uuid()));
@@ -163,8 +192,9 @@ public class QueueService {
         );
     }
 
-    public QueueTokenResponse issueToken(Authentication authentication, UUID uuid) {
+    public QueueTokenResponse issueToken(Authentication authentication, UUID uuid, String clientId) {
         QueueSession currentSession = loadOwnedSession(authentication, uuid);
+        assertOwner(currentSession, clientId);
         return switch (currentSession.status()) {
             case READY -> createAdmissionToken(currentSession);
             case WAITING -> throw new QueueAdmissionNotReadyException(
@@ -174,6 +204,11 @@ public class QueueService {
                     "만료된 대기열 세션입니다."
             );
         };
+    }
+
+    public QueueTokenResponse issueToken(Authentication authentication, UUID uuid) {
+        QueueSession currentSession = loadOwnedSession(authentication, uuid);
+        return issueToken(authentication, uuid, currentSession.ownerClientId());
     }
 
     private QueueTokenResponse createAdmissionToken(QueueSession session) {
@@ -234,7 +269,13 @@ public class QueueService {
             throw new IllegalStateException("대기열 세션 상태가 올바르지 않습니다.", e);
         }
 
-        return new QueueSession(uuid, sessionUserId, concertId, status);
+        return new QueueSession(
+                uuid,
+                sessionUserId,
+                concertId,
+                status,
+                Objects.toString(fields.get(OWNER_CLIENT_ID_FIELD), null)
+        );
     }
 
     private Long authenticatedUserId(Authentication authentication) {
@@ -250,27 +291,73 @@ public class QueueService {
         return authenticatedUser.getId();
     }
 
-    private QueueEnterResponse findReusableSession(Long userId, Long concertId, UUID uuid) {
+    private QueueEnterResponse findExistingSession(Long userId, Long concertId, String clientId, UUID uuid) {
         String sessionKey = QueueRedisKeys.session(uuid);
         Object storedUserId = redisTemplate.opsForHash().get(sessionKey, "userId");
         Object storedConcertId = redisTemplate.opsForHash().get(sessionKey, "concertId");
         Object storedStatus = redisTemplate.opsForHash().get(sessionKey, "status");
 
-        if (!userId.toString().equals(storedUserId)
-                || !concertId.toString().equals(storedConcertId)
-                || !QueueSessionStatus.WAITING.name().equals(storedStatus)) {
+        if (!userId.toString().equals(storedUserId) || !concertId.toString().equals(storedConcertId)) {
             return null;
         }
 
-        String waitingKey = QueueRedisKeys.waiting(concertId);
-        Long rank = redisTemplate.opsForZSet().rank(waitingKey, uuid.toString());
-        Long totalWaiting = redisTemplate.opsForZSet().zCard(waitingKey);
-        if (rank == null || totalWaiting == null) {
+        QueueSessionStatus status;
+        try {
+            status = QueueSessionStatus.valueOf(Objects.toString(storedStatus));
+        } catch (IllegalArgumentException e) {
             return null;
         }
+
+        if (status == QueueSessionStatus.EXPIRED) {
+            return null;
+        }
+
+        String ownerClientId = Objects.toString(
+                redisTemplate.opsForHash().get(sessionKey, OWNER_CLIENT_ID_FIELD), null
+        );
+        if (ownerClientId == null) {
+            // 기존 세션은 현재 요청 탭을 owner로 승격해 배포 중 세션도 안전하게 이어간다.
+            ownerClientId = clientId;
+            redisTemplate.opsForHash().put(sessionKey, OWNER_CLIENT_ID_FIELD, ownerClientId);
+        }
+
+        QueueSession session = new QueueSession(uuid, userId, concertId, status, ownerClientId);
+        if (status == QueueSessionStatus.WAITING
+                && redisTemplate.opsForZSet().rank(QueueRedisKeys.waiting(concertId), uuid.toString()) == null) {
+            return null;
+        }
+
+        return toEnterResponse(session, true, clientId.equals(ownerClientId));
+    }
+
+    private QueueEnterResponse toEnterResponse(QueueSession session, boolean reused, boolean owner) {
+        if (session.status() != QueueSessionStatus.WAITING) {
+            return new QueueEnterResponse(
+                    session.uuid(), null, null, null, session.status(), reused, owner, session.ownerClientId()
+            );
+        }
+
+        String waitingKey = QueueRedisKeys.waiting(session.concertId());
+        Long rank = Objects.requireNonNull(
+                redisTemplate.opsForZSet().rank(waitingKey, session.uuid().toString()),
+                "대기열 순번을 조회할 수 없습니다."
+        );
+        Long totalWaiting = Objects.requireNonNull(
+                redisTemplate.opsForZSet().zCard(waitingKey),
+                "대기열 인원을 조회할 수 없습니다."
+        );
 
         long position = rank + 1;
-        return new QueueEnterResponse(uuid, position, totalWaiting, estimatedWaitSeconds(position));
+        return new QueueEnterResponse(
+                session.uuid(), position, totalWaiting, estimatedWaitSeconds(position),
+                QueueSessionStatus.WAITING, reused, owner, session.ownerClientId()
+        );
+    }
+
+    private void assertOwner(QueueSession session, String clientId) {
+        if (!Objects.equals(session.ownerClientId(), clientId)) {
+            throw new ForbiddenException("다른 탭에서 대기열 입장 권한을 사용 중입니다.");
+        }
     }
 
     private long estimatedWaitSeconds(long position) {
@@ -295,6 +382,11 @@ public class QueueService {
         }
     }
 
-    private record QueueSession(UUID uuid, Long userId, Long concertId, QueueSessionStatus status) {
+    private record QueueSession(
+            UUID uuid, Long userId, Long concertId, QueueSessionStatus status, String ownerClientId
+    ) {
+        private QueueSession withOwnerClientId(String clientId) {
+            return new QueueSession(uuid, userId, concertId, status, clientId);
+        }
     }
 }
