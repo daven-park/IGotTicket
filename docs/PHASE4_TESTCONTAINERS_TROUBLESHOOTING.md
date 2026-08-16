@@ -1,7 +1,7 @@
 # Phase 4 Queue 통합 테스트 트러블슈팅 — Testcontainers 생명주기와 Spring Context Cache
 
-> 작성일: 2026-08-15  
-> 범위: `backend/src/test/java/com/ticketing/backend/domain/queue/**`  
+> 작성일: 2026-08-15
+> 범위: `backend/src/test/java/com/ticketing/backend/domain/queue/**`
 > 상태: 공유 컨테이너와 테스트 데이터 cleanup을 `IntegrationTestSupport`로 중앙화했고, 전체 테스트 스위트 통과를 확인했다.
 
 ## 1. 증상
