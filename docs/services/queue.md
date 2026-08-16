@@ -31,6 +31,26 @@ export interface QueueToken {
 
 ---
 
+## 다중 탭 대기열·예매 권한 정책 (구현 예정)
+
+같은 계정이 같은 콘서트의 대기열을 여러 브라우저 탭에서 열어도 **Queue 세션은 하나만** 유지한다. 이는 순번 중복, active slot 낭비, token 재발급 경쟁을 막기 위한 정책이다.
+
+| 기존 세션 상태 | 다른 탭의 진입 결과 | UI 동작 |
+|---|---|---|
+| `WAITING` | 새 UUID를 만들지 않고 기존 세션을 조회·재사용 | 같은 UUID의 순번과 예상 시간을 읽기 전용으로 표시 |
+| `READY` | 새 UUID를 만들지 않고 기존 admission 상태를 반환 | owner 탭만 token 발급·좌석 선택·예매 가능, 다른 탭은 “다른 탭에서 예매 진행 중” 표시 |
+| `EXPIRED` 또는 세션 없음 | 새 WAITING 세션 생성 | 새 대기열 진행 |
+
+- 최초로 대기열을 연 탭이 owner다. owner는 탭별 `clientId`를 `sessionStorage`에 보관하고, 서버는 Queue session HASH에 owner clientId를 저장한다.
+- `localStorage`와 `BroadcastChannel`로 같은 브라우저의 다른 탭에 UUID·상태·owner 변경 이벤트를 공유한다. 이는 편의 기능이며, 권한 검증의 기준은 JWT 사용자와 서버의 Queue session이다.
+- `READY → token → booking`은 owner 탭만 실행한다. 다른 탭이 동일 UUID로 token을 재발급해서 기존 token을 무효화하면 안 된다.
+- 기존 순번 또는 READY 권한을 포기하고 다른 탭에서 다시 시작하는 기능은 별도 `replace` 동작으로 제공한다. 기존 waiting/active/token/session/index 정리와 새 WAITING 생성은 하나의 서버 연산으로 처리한다.
+- owner 탭 종료 뒤에는 다른 탭이 자동으로 takeover하지 않는다. 사용자가 “이 창에서 이어서 진행”을 선택할 때만 owner를 이전한다.
+
+> 현재 구현은 WAITING 세션만 재사용한다. READY 세션 중복 enter 방지, clientId 기반 owner 검증, replace/takeover API와 UI는 다음 구현 단위에서 추가해야 한다.
+
+---
+
 ## 구현 내역
 
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
@@ -45,4 +65,4 @@ export interface QueueToken {
 | 백엔드 자동화 테스트 | Testcontainers PostgreSQL 16 + Redis 7, MockMvc | `backend/src/test/java/com/ticketing/backend/domain/queue/**` | lifecycle, 만료, 소유권, availability/SSE HTTP 계약, 예매 Token 필터·소모 검증 완료 |
 | 예매 대기열 E2E | Playwright Chromium + API 계약 모킹 | `frontend/e2e/booking-room-queue.spec.ts` | 일반 입장과 `429 → enter → SSE READY → token → booking` 브라우저 흐름 검증 |
 
-> 상태: 🟡 구현·자동화 테스트 완료. Phase 4 완료 게이트로는 k6 admission/spike 실측 및 결과 기록이 남아 있다. 관리자 큐 API는 별도 범위 결정이 필요한 후속 기능이며, 다중 인스턴스 scheduler 원자화는 Phase 5 범위다.
+> 상태: 🟡 구현·자동화 테스트 완료. 다음 기능 보완은 다중 탭 owner 정책이며, 이후 Phase 4 완료 게이트로 k6 admission/spike 실측 및 결과 기록이 남아 있다. 관리자 큐 API는 별도 범위 결정이 필요한 후속 기능이며, 다중 인스턴스 scheduler 원자화는 Phase 5 범위다.

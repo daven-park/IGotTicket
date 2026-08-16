@@ -155,12 +155,21 @@ GET /api/concerts/:id/availability  (트래픽 여유 확인)
 | `PAYMENT` | 결제 | 더미 결제 플로우 |
 | `COMPLETE` | 완료 | 예매 번호 표시 후 창 닫기 |
 
+### 동일 브라우저 다중 탭 정책 (구현 예정)
+
+- 콘서트별 Queue UUID와 owner 정보는 브라우저 저장소로 동기화한다. 탭마다 고유한 `clientId`는 `sessionStorage`에, 공유 Queue 메타데이터는 `localStorage`에 둔다.
+- `WAITING`에서는 모든 탭이 동일한 UUID의 상태를 보여 줄 수 있지만, 새 대기열을 만들지 않는다.
+- `READY`에서는 owner 탭만 `getQueueToken()`과 예매 화면 전환을 수행한다. 다른 탭은 읽기 전용 “다른 탭에서 예매 진행 중” 화면을 표시한다.
+- 탭 간 상태 이벤트는 `BroadcastChannel`로 전달한다. owner가 종료됐다고 추정해서 자동 전환하지 않으며, 사용자의 명시적 takeover 선택이 있을 때만 전환한다.
+- 기존 순번/READY 권한을 포기하고 새 대기열로 이동하는 UI는 확인 모달을 통해서만 실행한다. 순번을 잃는다는 안내를 포함한다.
+
 ### E2E 검증
 
 `frontend/e2e/booking-room-queue.spec.ts`는 실제 Vite 앱을 Chromium에서 실행한다. 백엔드 데이터 준비와 외부 인프라 변동을 분리하기 위해 HTTP 응답은 API 계약 형식으로 모킹하며, 아래 화면 전환과 헤더 전달을 검증한다.
 
 - 입장 가능 응답이면 대기열 호출 없이 `SEAT_SELECT`로 진입한다.
 - availability `429`이면 `enter → SSE READY → token → booking` 순서로 진행하고 예매 요청의 `X-Queue-Token`을 확인한다.
+- 다중 탭 정책 구현 뒤에는 WAITING 상태 공유, READY owner 단독 token 발급, owner 이전을 별도 Playwright 다중 페이지 시나리오로 검증한다.
 
 실행 명령은 `npm run build`, `npm run test:e2e`다. 이 테스트는 백엔드 실환경 부하 검증을 대체하지 않으며, 해당 범위는 k6 시나리오에서 다룬다.
 

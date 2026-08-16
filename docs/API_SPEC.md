@@ -194,6 +194,15 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | GET | `/api/queue/token/:uuid` | - | `QueueToken` | O | READY 상태일 때 |
 | POST | `/api/queue/exit` | `{ "uuid": string }` | - | O | 세션 반납 |
 
+### 동일 계정의 다중 탭 정책 (구현 예정)
+
+- 동일 사용자·동일 콘서트에 대해 Queue session은 하나만 허용한다.
+- 중복 `enter`는 새 UUID를 만들지 않고 기존 세션 식별자와 상태를 반환하도록 계약을 확장한다. `WAITING`은 여러 탭에서 조회할 수 있지만, `READY` 상태의 token 발급과 예매는 owner 탭 하나만 수행한다.
+- 이를 위해 `enter`/`token` 요청에 탭별 `clientId`를 포함하고, 서버 session HASH의 owner clientId와 대조하는 계약을 추가한다. 정확한 request/response DTO와 `replace`/takeover endpoint는 구현 커밋에서 확정한다.
+- 기존 admission을 포기하고 새 대기열을 시작할 때는 `exit` 후 별도 `enter`를 호출하지 않는다. 기존 token·active slot·세션을 정리하고 새 WAITING 세션을 만드는 원자적 `replace` 동작을 사용한다.
+
+> 이 절의 정책은 구현 전 설계 결정이다. 현재 API는 아직 clientId·replace/takeover 계약을 제공하지 않는다.
+
 ```json
 // POST /api/queue/enter → Response
 {
