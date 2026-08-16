@@ -311,6 +311,28 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("큐 상태 snapshot 조회는 현재 상태를 JSON으로 반환한다")
+    void queueStatusSnapshotReturnsCurrentStatusAsJson() throws Exception {
+        Concert concert = createConcert();
+        String accessToken = jwtUtil.createAccessToken(
+                1L,
+                "user1@test.com",
+                UserRole.USER.name()
+        );
+        String sessionUuid = extractSessionUuid(requestQueueEntry(accessToken, concert.getId()));
+
+        mockMvc.perform(get("/api/queue/status/{uuid}/snapshot", sessionUuid)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.uuid").value(sessionUuid))
+                .andExpect(jsonPath("$.data.status").value("WAITING"))
+                .andExpect(jsonPath("$.data.position").value(1))
+                .andExpect(jsonPath("$.data.totalWaiting").value(1));
+    }
+
+    @Test
     @DisplayName("SSE 상태 조회에 연결하면 현재 WAITING 상태를 즉시 전송한다")
     void queueStatusStreamSendsCurrentWaitingStatusOnConnect() throws Exception {
         Concert concert = createConcert();

@@ -224,6 +224,49 @@ public class QueueAdmissionFilterIntegrationTest extends IntegrationTestSupport 
     }
 
     @Test
+    @DisplayName("대기열이 필요 없는 콘서트는 Queue Token 없이도 예매할 수 있다")
+    void bookingWithoutQueueTokenSucceedsWhenQueueIsNotRequired() throws Exception {
+        User user = userRepository.save(
+                User.builder()
+                        .email("direct-booking-user@test.com")
+                        .password("encoded-password")
+                        .name("일반 예매 사용자")
+                        .role(UserRole.USER)
+                        .build()
+        );
+        Concert concert = createConcert();
+        Seat seat = seatRepository.save(
+                Seat.builder()
+                        .concert(concert)
+                        .section("A")
+                        .seatRow("1")
+                        .seatNumber(1)
+                        .grade(SeatGrade.R)
+                        .price(100000)
+                        .build()
+        );
+        String accessToken = jwtUtil.createAccessToken(
+                user.getId(),
+                user.getEmail(),
+                user.getRole().name()
+        );
+
+        mockMvc.perform(post("/api/bookings")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new BookingCreateRequest(concert.getId(), seat.getId())
+                        )))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.userId").value(user.getId()));
+
+        assertThat(bookingRepository.count()).isEqualTo(1);
+        assertThat(seatRepository.findById(seat.getId()).orElseThrow().getStatus())
+                .isEqualTo(SeatStatus.SOLD);
+    }
+
+    @Test
     @DisplayName("유효하지 않은 Queue Token으로 예매하면 입장 필터가 403으로 차단한다")
     void bookingWithInvalidQueueTokenIsForbidden() throws Exception {
         String accessToken = jwtUtil.createAccessToken(
