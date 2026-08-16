@@ -5,6 +5,7 @@ import com.ticketing.backend.domain.booking.dto.BookingResponse;
 import com.ticketing.backend.domain.booking.service.BookingService;
 import com.ticketing.backend.domain.queue.model.QueueAdmission;
 import com.ticketing.backend.domain.queue.service.QueueAdmissionService;
+import com.ticketing.backend.domain.queue.service.QueueAvailabilityService;
 import com.ticketing.backend.global.exception.ForbiddenException;
 import com.ticketing.backend.global.filter.QueueAdmissionFilter;
 import com.ticketing.backend.global.response.ApiResponse;
@@ -24,20 +25,25 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final QueueAdmissionService queueAdmissionService;
+    private final QueueAvailabilityService queueAvailabilityService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<BookingResponse>> createBooking(
             Authentication authentication,
-            @RequestAttribute(QueueAdmissionFilter.QUEUE_ADMISSION_ATTRIBUTE)
+            @RequestAttribute(value = QueueAdmissionFilter.QUEUE_ADMISSION_ATTRIBUTE, required = false)
             QueueAdmission admission,
             @RequestBody @Valid BookingCreateRequest request
     ) {
-        // 수정: 필터가 검증한 토큰은 해당 콘서트에서만 사용할 수 있다.
-        if (!admission.concertId().equals(request.concertId())) {
+        if (admission == null && queueAvailabilityService.isQueueRequired(request.concertId())) {
+            throw new ForbiddenException("대기열 입장 토큰이 필요합니다.");
+        }
+        if (admission != null && !admission.concertId().equals(request.concertId())) {
             throw new ForbiddenException("다른 콘서트의 입장 토큰은 사용할 수 없습니다.");
         }
         BookingResponse response = bookingService.createBooking(authentication, request);
-        queueAdmissionService.completeAdmission(admission);
+        if (admission != null) {
+            queueAdmissionService.completeAdmission(admission);
+        }
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(response));
     }
 

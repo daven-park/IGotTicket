@@ -206,6 +206,8 @@ public class QueueAdmissionFilterIntegrationTest extends IntegrationTestSupport 
     @Test
     @DisplayName("Queue Token 없이 예매하면 입장 필터가 403으로 차단한다")
     void bookingWithoutQueueTokenIsForbidden() throws Exception {
+        Concert concert = createConcert();
+        queueService.enter(authentication(2L), new QueueEnterRequest(concert.getId()));
         String accessToken = jwtUtil.createAccessToken(
                 1L,
                 "user1@test.com",
@@ -216,7 +218,7 @@ public class QueueAdmissionFilterIntegrationTest extends IntegrationTestSupport 
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(
-                                new BookingCreateRequest(1L, 1L)
+                                new BookingCreateRequest(concert.getId(), 1L)
                         )))
                 .andExpect(status().isForbidden());
     }

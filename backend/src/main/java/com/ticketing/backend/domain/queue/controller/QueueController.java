@@ -79,6 +79,14 @@ public class QueueController {
         return emitter;
     }
 
+    @GetMapping("/status/{uuid}/snapshot")
+    public ResponseEntity<ApiResponse<QueueStatusResponse>> statusSnapshot(
+            Authentication authentication,
+            @PathVariable UUID uuid
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(queueService.getStatus(authentication, uuid)));
+    }
+
     @GetMapping("/token/{uuid}")
     public ResponseEntity<ApiResponse<QueueTokenResponse>> issueToken(
             Authentication authentication,

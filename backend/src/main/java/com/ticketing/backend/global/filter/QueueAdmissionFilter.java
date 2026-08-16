@@ -48,6 +48,12 @@ public class QueueAdmissionFilter extends OncePerRequestFilter {
         }
 
         String token = request.getHeader("X-Queue-Token");
+        if (token == null || token.isBlank()) {
+            // 대기열이 필요한지 여부는 request body의 concertId를 기준으로 controller에서 판단한다.
+            // Filter에서 body를 읽으면 controller가 다시 읽을 수 없으므로 여기서는 정상 흐름을 넘긴다.
+            filterChain.doFilter(request, response);
+            return;
+        }
         try {
             QueueAdmission admission = queueAdmissionService.validate(
                     token,
