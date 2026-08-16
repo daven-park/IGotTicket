@@ -155,7 +155,7 @@ GET /api/concerts/:id/availability  (트래픽 여유 확인)
 | `PAYMENT` | 결제 | 더미 결제 플로우 |
 | `COMPLETE` | 완료 | 예매 번호 표시 후 창 닫기 |
 
-### 동일 브라우저 다중 탭 정책 (구현 예정)
+### 동일 브라우저 다중 탭 정책
 
 - 콘서트별 Queue UUID와 owner 정보는 브라우저 저장소로 동기화한다. 탭마다 고유한 `clientId`는 `sessionStorage`에, 공유 Queue 메타데이터는 `localStorage`에 둔다.
 - `WAITING`에서는 모든 탭이 동일한 UUID의 상태를 보여 줄 수 있지만, 새 대기열을 만들지 않는다.
@@ -169,7 +169,7 @@ GET /api/concerts/:id/availability  (트래픽 여유 확인)
 
 - 입장 가능 응답이면 대기열 호출 없이 `SEAT_SELECT`로 진입한다.
 - availability `429`이면 `enter → SSE READY → token → booking` 순서로 진행하고 예매 요청의 `X-Queue-Token`을 확인한다.
-- 다중 탭 정책 구현 뒤에는 WAITING 상태 공유, READY owner 단독 token 발급, owner 이전을 별도 Playwright 다중 페이지 시나리오로 검증한다.
+- Playwright 다중 페이지 시나리오로 같은 브라우저의 두 번째 탭이 READY여도 token을 발급하지 않는지 검증한다.
 
 실행 명령은 `npm run build`, `npm run test:e2e`다. 이 테스트는 백엔드 실환경 부하 검증을 대체하지 않으며, 해당 범위는 k6 시나리오에서 다룬다.
 

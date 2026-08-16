@@ -70,7 +70,7 @@
 | Redis 구조 | `queue:{concertId}:waiting`, `queue:{concertId}:active`, `queue:session:{uuid}`, `queue:token:{token}` 등 |
 | 핵심 API | `POST /api/queue/enter`, `GET /api/queue/status/{uuid}` (SSE), `GET /api/queue/token/{uuid}`, `POST /api/queue/exit` |
 | 의도적 문제 | 단일 서버 한계, 분산 환경 동기화 문제 |
-| 상태 | 🟡 backend Testcontainers/MockMvc와 frontend Playwright E2E 완료; 다중 탭 owner 정책 구현 후 k6 admission/spike 실측·결과 기록 대기 |
+| 상태 | 🟡 backend Testcontainers/MockMvc와 frontend Playwright E2E 및 다중 탭 owner 정책 완료; k6 admission/spike 실측·결과 기록 대기 |
 
 ---
 
@@ -165,7 +165,7 @@
 | R3 | Redis 재고 선점과 DB 최종 반영 사이 불일치 보상 경로가 미정 | 3 | Watch | Redis 도입 설계 전 | `docs/BACKEND_SPEC.md` | 실패 보상/재시도/정산 규칙 설계 |
 | R4 | Virtual Room 토큰 검증이 예매 API에 일관되게 적용되지 않을 수 있음 | 4 | Mitigated (backend) | Queue Token 검증 변경 시 | `backend/.../QueueAdmissionFilter.java`, `docs/API_SPEC.md` | Testcontainers/MockMvc로 무토큰·무효·타인·다른 콘서트·성공 후 재사용을 검증; API 범위 확장 시 재점검 |
 | R4a | 관리자 큐 API 범위가 아직 결정되지 않음 | 4 | Open (후속 범위) | 관리자 기능 착수 전 | `docs/API_SPEC.md`, `docs/PENDING_FEATURES.md` | Phase 4 core 완료 게이트와 분리해 구현 여부·우선순위 결정 |
-| R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4 | Open | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 계정·콘서트별 단일 세션, owner clientId, WAITING 상태 공유, READY 단일 owner, replace/takeover 및 다중 페이지 E2E 구현 |
+| R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4 | Mitigated (single instance) | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 단일 세션, owner clientId, replace/takeover 및 다중 페이지 E2E 구현 완료; 다중 인스턴스 원자화는 Phase 5에서 재점검 |
 | R5 | Phase 5 이후 metric 이름/label이 Phase별로 달라 비교 대시보드가 깨질 수 있음 | 5~7 | Watch | custom metric 추가 전 | `docs/OBSERVABILITY_SPEC.md` | metric naming convention 표 확정 |
 | R6 | GKE/MSA 전환 시 장애 대응 서비스와 예매 서비스의 배포/장애 경계가 섞일 수 있음 | 6~8 | Watch | Helm chart 분리 전 | `docs/PLANNING.md`, `docs/GITOPS_SPEC.md` | namespace/chart/values ownership 점검 |
 
