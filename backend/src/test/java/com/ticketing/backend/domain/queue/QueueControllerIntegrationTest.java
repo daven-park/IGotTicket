@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.backend.domain.concert.entity.Concert;
 import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
+import com.ticketing.backend.domain.queue.config.QueueProperties;
 import com.ticketing.backend.domain.queue.dto.QueueEnterRequest;
 import com.ticketing.backend.domain.queue.dto.QueueExitRequest;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
@@ -22,6 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -43,6 +45,8 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
     private ObjectMapper objectMapper;
     @Autowired
     private QueueAdmissionScheduler queueAdmissionScheduler;
+    @Autowired
+    private QueueProperties queueProperties;
 
     @Test
     @DisplayName("인증된 사용자가 큐 입장을 요청하면 WAITING 세션과 초기 순번을 반환한다")
@@ -273,6 +277,103 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
         mockMvc.perform(get("/api/queue/token/{uuid}", sessionUuid)
                         .queryParam("token", accessToken))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("SSE 상태 조회에 연결하면 현재 WAITING 상태를 즉시 전송한다")
+    void queueStatusStreamSendsCurrentWaitingStatusOnConnect() throws Exception {
+        Concert concert = createConcert();
+
+        String accessToken = jwtUtil.createAccessToken(
+                1L,
+                "user1@test.com",
+                UserRole.USER.name()
+        );
+        MvcResult result = requestQueueEntry(accessToken, concert.getId());
+        String sessionUuid = extractSessionUuid(result);
+
+        MvcResult sseResult = mockMvc.perform(
+                        get("/api/queue/status/{uuid}", sessionUuid)
+                                .queryParam("token", accessToken)
+                                .accept(MediaType.TEXT_EVENT_STREAM)
+                ).andExpect(status().isOk())
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        assertThat(sseResult.getResponse().getContentAsString())
+                .contains("WAITING")
+                .contains(sessionUuid);
+    }
+
+    @Test
+    @DisplayName("대기 세션이 READY가 되면 SSE로 READY 상태를 전송한다")
+    void queueStatusStreamSendsReadyStatusWhenAdmitted() throws Exception {
+        Concert concert = createConcert();
+
+        String accessToken = jwtUtil.createAccessToken(
+                1L,
+                "user1@test.com",
+                UserRole.USER.name()
+        );
+
+        MvcResult response = requestQueueEntry(accessToken, concert.getId());
+        String sessionUuid = extractSessionUuid(response);
+
+        MvcResult sseResult = mockMvc.perform(
+                        get("/api/queue/status/{uuid}", sessionUuid)
+                                .queryParam("token", accessToken)
+                                .accept(MediaType.TEXT_EVENT_STREAM)
+                ).andExpect(status().isOk())
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        queueAdmissionScheduler.processQueues();
+
+        String streamBody = sseResult.getResponse().getContentAsString();
+
+        assertThat(streamBody)
+                .contains(sessionUuid)
+                .contains("WAITING")
+                .contains("READY");
+    }
+
+    @Test
+    @DisplayName("대기 세션이 만료되면 SSE로 EXPIRED 상태를 전송한다")
+    void queueStatusStreamSendsExpiredStatusWhenSessionExpires() throws Exception {
+        Concert concert = createConcert();
+
+        String accessToken = jwtUtil.createAccessToken(
+                1L,
+                "user1@test.com",
+                UserRole.USER.name()
+        );
+
+        MvcResult response = requestQueueEntry(accessToken, concert.getId());
+        String sessionUuid = extractSessionUuid(response);
+
+        MvcResult sseResult = mockMvc.perform(
+                        get("/api/queue/status/{uuid}", sessionUuid)
+                                .queryParam("token", accessToken)
+                                .accept(MediaType.TEXT_EVENT_STREAM)
+                ).andExpect(status().isOk())
+                .andExpect(request().asyncStarted())
+                .andReturn();
+
+        // WAITING 세션 만료는 session HASH의 createdAt을 기준으로 판단한다.
+        redisTemplate.opsForHash().put(
+                QueueRedisKeys.session(UUID.fromString(sessionUuid)),
+                "createdAt",
+                Instant.now()
+                        .minusSeconds(queueProperties.waitingTtlSeconds() + 1)
+                        .toString()
+                );
+
+        queueAdmissionScheduler.processQueues();
+
+        assertThat(sseResult.getResponse().getContentAsString())
+                .contains(sessionUuid)
+                .contains("WAITING")
+                .contains("EXPIRED");
     }
 
     private MvcResult requestQueueEntry(String accessToken, Long concertId) throws Exception {
