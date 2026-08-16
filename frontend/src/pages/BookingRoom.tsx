@@ -1,13 +1,20 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Concert, Seat, SeatGrade } from '../types/concert';
-import { QueueStatus } from '../types/queue';
+import { QueueEnterResponse, QueueStatus } from '../types/queue';
 import { getConcertById, getSeats, checkAvailability } from '../api/concert';
-import { enterQueue, getQueueToken, exitQueue } from '../api/queue';
+import { enterQueue, getQueueToken, exitQueue, replaceQueue, takeOverQueue } from '../api/queue';
 import { createBooking } from '../api/booking';
 import { useQueueSSE } from '../hooks/useQueueSSE';
+import {
+  clearQueueTabSession,
+  getQueueClientId,
+  queueTabStorageKey,
+  readQueueTabSession,
+  saveQueueTabSession,
+} from '../utils/queueTab';
 
-type Step = 'CHECKING' | 'WAITING' | 'SEAT_SELECT' | 'PAYMENT' | 'COMPLETE';
+type Step = 'CHECKING' | 'WAITING' | 'ADMISSION_IN_PROGRESS' | 'SEAT_SELECT' | 'PAYMENT' | 'COMPLETE';
 type SectionId = 'A' | 'B' | 'C' | 'D';
 
 // Dummy concert data fallback
@@ -364,6 +371,23 @@ function CompleteStep({ bookingId, onClose }: { bookingId: number; onClose: () =
   );
 }
 
+function AdmissionInProgressStep({ onTakeOver, onReplace }: { onTakeOver: () => void; onReplace: () => void }) {
+  return (
+    <div className="flex flex-col items-center justify-center flex-1 gap-6 py-16 px-6 text-center">
+      <div>
+        <p className="text-white font-semibold text-lg mb-2">다른 탭에서 예매 진행 중</p>
+        <p className="text-zinc-500 text-sm">같은 대기열의 입장 토큰은 한 탭에서만 사용할 수 있습니다.</p>
+      </div>
+      <button onClick={onTakeOver} className="w-full max-w-xs py-3 rounded-xl bg-amber-500 text-black font-bold">
+        이 창에서 예매 이어서 진행
+      </button>
+      <button onClick={onReplace} className="text-sm text-zinc-400 underline underline-offset-4">
+        기존 권한을 포기하고 새 대기열로 이동
+      </button>
+    </div>
+  );
+}
+
 // --- Main BookingRoom ---
 export default function BookingRoom() {
   const { concertId } = useParams<{ concertId: string }>();
@@ -379,6 +403,49 @@ export default function BookingRoom() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [countdown, setCountdown] = useState(0);
   const countdownRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const queueChannelRef = useRef<BroadcastChannel | null>(null);
+  const clientIdRef = useRef(getQueueClientId());
+  const isQueueOwnerRef = useRef(false);
+  const clientId = clientIdRef.current;
+
+  const applyQueueEntry = useCallback((entry: QueueEnterResponse, broadcast = true) => {
+    setQueueUuid(entry.uuid);
+    setQueueStatus({
+      uuid: entry.uuid,
+      position: entry.position ?? 0,
+      totalWaiting: entry.totalWaiting ?? 0,
+      estimatedWaitSeconds: entry.estimatedWaitSeconds ?? 0,
+      status: entry.status,
+    });
+    setCountdown(entry.estimatedWaitSeconds ?? 0);
+    isQueueOwnerRef.current = entry.owner;
+    saveQueueTabSession(id, { uuid: entry.uuid, ownerClientId: entry.ownerClientId });
+    if (broadcast) {
+      queueChannelRef.current?.postMessage({ type: 'QUEUE_SESSION_UPDATED', entry });
+    }
+  }, [id]);
+
+  useEffect(() => {
+    const channel = new BroadcastChannel(`ticketvault-queue:${id}`);
+    queueChannelRef.current = channel;
+    channel.onmessage = (event: MessageEvent<{ type: string; entry: QueueEnterResponse }>) => {
+      if (event.data.type === 'QUEUE_SESSION_UPDATED') applyQueueEntry(event.data.entry, false);
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== queueTabStorageKey(id)) return;
+      const session = readQueueTabSession(id);
+      if (!session) return;
+      setQueueUuid(session.uuid);
+      isQueueOwnerRef.current = session.ownerClientId === clientId;
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      channel.close();
+      queueChannelRef.current = null;
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [applyQueueEntry, clientId, id]);
 
   // Load concert info
   useEffect(() => {
@@ -407,9 +474,8 @@ export default function BookingRoom() {
         if (status === 429) {
           // Enter queue
           try {
-            const qRes = await enterQueue({ concertId: id });
-            setQueueUuid(qRes.uuid);
-            setCountdown(qRes.estimatedWaitSeconds);
+            const qRes = await enterQueue({ concertId: id, clientId });
+            applyQueueEntry(qRes);
             setStep('WAITING');
           } catch {
             setStep('SEAT_SELECT');
@@ -419,7 +485,7 @@ export default function BookingRoom() {
         }
       }
     })();
-  }, [id]);
+  }, [applyQueueEntry, clientId, id]);
 
   // SSE / polling for queue status
   const handleQueueUpdate = useCallback(async (status: QueueStatus) => {
@@ -427,25 +493,29 @@ export default function BookingRoom() {
     setCountdown(status.estimatedWaitSeconds);
 
     if (status.status === 'READY') {
-      // Get token
-      try {
-        const tokenRes = await getQueueToken(status.uuid);
-        setQueueToken(tokenRes.token);
-      } catch {
-        // proceed without token
+      const storedSession = readQueueTabSession(id);
+      const isOwner = isQueueOwnerRef.current
+        || (storedSession?.uuid === status.uuid && storedSession.ownerClientId === clientId);
+      if (!isOwner) {
+        setStep('ADMISSION_IN_PROGRESS');
+        return;
       }
-      setStep('SEAT_SELECT');
-    } else if (status.status === 'EXPIRED') {
-      // Re-enter queue
       try {
-        const qRes = await enterQueue({ concertId: id });
-        setQueueUuid(qRes.uuid);
-        setCountdown(qRes.estimatedWaitSeconds);
-      } catch {
+        const tokenRes = await getQueueToken(status.uuid, clientId);
+        setQueueToken(tokenRes.token);
         setStep('SEAT_SELECT');
+      } catch {
+        setStep('ADMISSION_IN_PROGRESS');
+      }
+    } else if (status.status === 'EXPIRED') {
+      try {
+        const qRes = await enterQueue({ concertId: id, clientId });
+        applyQueueEntry(qRes);
+      } catch {
+        setStep('ADMISSION_IN_PROGRESS');
       }
     }
-  }, [id]);
+  }, [applyQueueEntry, clientId, id]);
 
   useQueueSSE(step === 'WAITING' ? queueUuid : null, handleQueueUpdate);
 
@@ -490,6 +560,25 @@ export default function BookingRoom() {
     }
   };
 
+  const handleTakeOver = async () => {
+    if (!queueUuid) return;
+    const entry = await takeOverQueue({ uuid: queueUuid, clientId });
+    applyQueueEntry(entry);
+    if (entry.status === 'READY') {
+      const token = await getQueueToken(entry.uuid, clientId);
+      setQueueToken(token.token);
+      setStep('SEAT_SELECT');
+    }
+  };
+
+  const handleReplace = async () => {
+    if (!queueUuid) return;
+    if (!window.confirm('기존 입장 권한을 포기하고 새 대기열로 이동할까요? 기존 순번은 복구할 수 없습니다.')) return;
+    const entry = await replaceQueue({ uuid: queueUuid, concertId: id, clientId });
+    applyQueueEntry(entry);
+    setStep('WAITING');
+  };
+
   const handleClose = () => {
     // Notify opener window
     if (window.opener) {
@@ -501,6 +590,7 @@ export default function BookingRoom() {
     // Exit queue if still in it
     if (queueUuid) {
       exitQueue(queueUuid).catch(() => {});
+      clearQueueTabSession(id);
     }
     window.close();
   };
@@ -508,6 +598,7 @@ export default function BookingRoom() {
   const stepLabels: Record<Step, string> = {
     CHECKING: '확인 중',
     WAITING: '대기 중',
+    ADMISSION_IN_PROGRESS: '다른 탭 진행 중',
     SEAT_SELECT: '좌석 선택',
     PAYMENT: '결제',
     COMPLETE: '완료',
@@ -570,6 +661,9 @@ export default function BookingRoom() {
         {step === 'CHECKING' && <CheckingStep />}
         {step === 'WAITING' && (
           <WaitingStep queueStatus={queueStatus} countdown={countdown} />
+        )}
+        {step === 'ADMISSION_IN_PROGRESS' && (
+          <AdmissionInProgressStep onTakeOver={handleTakeOver} onReplace={handleReplace} />
         )}
         {step === 'SEAT_SELECT' && concert && (
           <SeatSelectStep concert={concert} onSeatSelected={handleSeatSelected} />

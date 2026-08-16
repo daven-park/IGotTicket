@@ -103,6 +103,10 @@ test('429 응답이면 대기열 입장 후 READY 토큰으로 예매 요청을 
       position: 1,
       totalWaiting: 1,
       estimatedWaitSeconds: 10,
+      status: 'WAITING',
+      reused: false,
+      owner: true,
+      ownerClientId: 'e2e-owner-tab',
     }), 201)
   );
   await page.route(`${API_BASE_URL}/api/queue/status/${queueUuid}?token=e2e-access-token`, async (route) => {
@@ -150,4 +154,89 @@ test('429 응답이면 대기열 입장 후 READY 토큰으로 예매 요청을 
 
   await expect(page.getByRole('heading', { name: '예매 완료!' })).toBeVisible();
   expect(bookingRequestReceived).toBe(true);
+});
+
+test('같은 브라우저의 두 번째 탭은 READY여도 입장 토큰을 발급하지 않는다', async ({ context }) => {
+  let ownerClientId = '';
+  let enterRequests = 0;
+  let tokenRequests = 0;
+  let streamRequests = 0;
+  let releaseReadyEvent: (() => void) | undefined;
+  const readyEvent = new Promise<void>((resolve) => {
+    releaseReadyEvent = resolve;
+  });
+
+  await context.addInitScript(() => {
+    localStorage.setItem(
+      'ticketvault-auth',
+      JSON.stringify({
+        state: {
+          accessToken: 'e2e-access-token',
+          refreshToken: 'e2e-refresh-token',
+          user: { id: 1, email: 'e2e@example.com', name: 'E2E User', role: 'USER' },
+          isAdmin: false,
+        },
+        version: 0,
+      })
+    );
+  });
+
+  await context.route(`${API_BASE_URL}/api/concerts/1`, (route) => fulfillJson(route, success(concert)));
+  await context.route(`${API_BASE_URL}/api/concerts/1/seats`, (route) => fulfillJson(route, success([])));
+  await context.route(`${API_BASE_URL}/api/concerts/1/availability`, (route) =>
+    fulfillJson(route, JSON.stringify({ success: false }), 429)
+  );
+  await context.route(`${API_BASE_URL}/api/queue/enter`, async (route) => {
+    enterRequests += 1;
+    const requestClientId = JSON.parse(route.request().postData() ?? '{}').clientId;
+    if (enterRequests === 1) ownerClientId = requestClientId;
+    await fulfillJson(route, success({
+      uuid: queueUuid,
+      position: 1,
+      totalWaiting: 1,
+      estimatedWaitSeconds: 10,
+      status: 'WAITING',
+      reused: enterRequests > 1,
+      owner: enterRequests === 1,
+      ownerClientId: enterRequests === 1 ? requestClientId : ownerClientId,
+    }), enterRequests === 1 ? 201 : 200);
+  });
+  await context.route(`**/api/queue/status/${queueUuid}*`, async (route) => {
+    streamRequests += 1;
+    await readyEvent;
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/event-stream',
+      body: `data: ${JSON.stringify({
+        uuid: queueUuid,
+        position: null,
+        totalWaiting: null,
+        estimatedWaitSeconds: null,
+        status: 'READY',
+      })}\n\n`,
+    });
+  });
+  await context.route(`${API_BASE_URL}/api/queue/token/${queueUuid}`, async (route) => {
+    tokenRequests += 1;
+    await fulfillJson(route, success({ token: 'owner-token', concertId: 1, expiresAt: '2026-12-31T19:05:00Z' }));
+  });
+
+  const ownerPage = await context.newPage();
+  await ownerPage.goto('/booking-room/1');
+  await expect(ownerPage.getByText('현재 대기 순번')).toBeVisible();
+
+  const otherPage = await context.newPage();
+  await otherPage.goto('/booking-room/1');
+  await expect(otherPage.getByText('현재 대기 순번')).toBeVisible();
+  await expect.poll(() => streamRequests).toBe(2);
+  releaseReadyEvent?.();
+
+  await expect(ownerPage.getByText('구역 선택')).toBeVisible();
+  await expect(otherPage.getByText('다른 탭에서 예매 진행 중')).toBeVisible();
+
+  // React StrictMode 개발 렌더에서는 effect가 재실행될 수 있다.
+  // 서버의 단일 세션 재사용 계약은 backend 통합 테스트에서 검증하고,
+  // 여기서는 두 탭 중 owner 하나만 token을 요청하는 UI 정책을 검증한다.
+  expect(enterRequests).toBeGreaterThanOrEqual(2);
+  expect(tokenRequests).toBe(1);
 });
