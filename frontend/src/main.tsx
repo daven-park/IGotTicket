@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import './index.css';
 
 import Layout from './components/Layout';
@@ -17,6 +17,7 @@ import MyPage from './pages/MyPage';
 import Inquiry from './pages/Inquiry';
 import Admin from './pages/Admin';
 import ConcertForm from './pages/ConcertForm';
+import FeatureComingSoon from './components/FeatureComingSoon';
 import { features } from './config/features';
 
 createRoot(document.getElementById('root')!).render(
@@ -59,7 +60,7 @@ createRoot(document.getElementById('root')!).render(
                       <Inquiry />
                     </ProtectedRoute>
                   ) : (
-                    <Navigate to="/" replace />
+                    <FeatureComingSoon title="문의 기능 준비 중" description="문의 등록·조회 API 구현 후 제공됩니다." />
                   )}
                 />
                 <Route
@@ -71,7 +72,7 @@ createRoot(document.getElementById('root')!).render(
                       </AdminRoute>
                     </ProtectedRoute>
                   ) : (
-                    <Navigate to="/" replace />
+                    <FeatureComingSoon title="관리자 대기열 기능 준비 중" description="운영용 Queue 통계·설정 API 구현 후 제공됩니다." />
                   )}
                 />
                 <Route

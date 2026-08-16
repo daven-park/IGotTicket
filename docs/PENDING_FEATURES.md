@@ -14,7 +14,7 @@
 | 이메일 인증 | 미구현 | 하 |
 | 비밀번호 찾기 / 재설정 | 미구현 | 하 |
 | 콘서트 카테고리 / 필터 | 검색만 지원 | 중 |
-| 문의 답변 기능 | 작성 + 상태 표시만 | 하 |
+| 문의 등록·조회 및 답변 기능 | 프론트 route는 준비 중 화면 표시, backend Inquiry controller/service/repository 및 권한 정책 미구현 | 하 |
 | Push 알림 (대기 완료 시) | 미구현 | 중 |
 
 ## 백엔드
@@ -24,7 +24,7 @@
 | 실제 결제 API 연동 | 더미 처리 | 중 |
 | 이메일 인증 발송 | 미구현 | 하 |
 | 문의 답변 API | 미구현 | 하 |
-| 관리자 큐 API (`/api/admin/queue/stats`, `config`, `flush`) | API/프론트 타입만 존재, 백엔드 미구현 | 중 |
+| 관리자 큐 API (`/api/admin/queue/stats`, `config`, `flush`) | 준비 중 화면 표시. backend 통계 집계, 설정 변경 검증·감사 로그, flush 권한/안전장치와 프론트 실제 연동 미구현 | 하 |
 | 분산 환경 Redis 동기화 | Phase 5 예정 | 상 |
 | Prometheus 메트릭 수집 | Phase 5 예정 | 상 |
 
