@@ -79,7 +79,7 @@
 | 항목 | 내용 |
 |------|------|
 | 목표 | 분산 환경 대응 + 각 Phase 지표 비교 시각화 |
-| 구현 범위 | Redis Pub/Sub or Lua Script, Prometheus + Grafana + OpenTelemetry Collector |
+| 구현 범위 | Redis Pub/Sub or Lua Script, Prometheus + Grafana + OpenTelemetry Collector, Flyway DB migration 도입 후 Hibernate schema `validate` 전환 |
 | GCP 구성 | GKE 워크로드 메트릭, Cloud Logging, Cloud Monitoring 연동 검토 |
 | 참조 문서 | `docs/OBSERVABILITY_SPEC.md` |
 | 상태 | 대기 중 |
