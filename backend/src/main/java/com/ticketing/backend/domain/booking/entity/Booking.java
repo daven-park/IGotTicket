@@ -49,7 +49,7 @@ public class Booking {
     private Concert concert;
 
     @OneToOne(optional = false)
-    @JoinColumn(name = "seat_id", nullable = false, unique = true)
+    @JoinColumn(name = "seat_id", nullable = false)
     private Seat seat;
 
     @Enumerated(EnumType.STRING)

@@ -1,11 +1,9 @@
--- 테스트 계정
--- password: password123
+-- 개발·통합 테스트에서 사용하는 기본 계정. password: password123
 INSERT INTO users (id, email, password, name, role, created_at, updated_at)
 VALUES
     (1, 'user@test.com', '$2y$10$uUakgqds7vLkKR0gAJ9m1u/zGeTGmO3VTBdClDvTZGvZaGNFgmRyC', '테스트유저', 'USER', now(), now()),
     (2, 'admin@test.com', '$2y$10$uUakgqds7vLkKR0gAJ9m1u/zGeTGmO3VTBdClDvTZGvZaGNFgmRyC', '테스트관리자', 'ADMIN', now(), now());
 
--- 테스트 콘서트
 INSERT INTO concerts (
     id, title, artist, venue, concert_date,
     total_seats, available_seats, price, image_url, status, created_at, updated_at
@@ -16,7 +14,6 @@ VALUES
     (2, 'DAY6 월드투어 서울 앵콜', 'DAY6', 'KSPO DOME', '2026-07-05 19:00:00',
      12, 12, 130000, 'https://example.com/posters/day6-seoul.jpg', 'AVAILABLE', now(), now());
 
--- 테스트 좌석
 INSERT INTO seats (
     id, concert_id, section, seat_row, seat_number, grade, price, status, created_at, updated_at
 )

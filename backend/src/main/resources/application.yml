@@ -16,20 +16,14 @@ spring:
   # JPA
   jpa:
     hibernate:
-      # Dev VM의 k6 seed·테스트 데이터를 보존한다. Phase 5에서 Flyway를 도입한 뒤 validate로 전환한다.
-      ddl-auto: update
+      # 스키마 변경은 Flyway migration으로만 적용하고, 엔티티와 DB 스키마의 불일치만 검증한다.
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
-    defer-datasource-initialization: true
-
-  sql:
-    init:
-      mode: always
-
   # Redis
   data:
     redis:

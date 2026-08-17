@@ -27,7 +27,7 @@
 | 관리자 큐 API (`/api/admin/queue/stats`, `config`, `flush`) | 준비 중 화면 표시. backend 통계 집계, 설정 변경 검증·감사 로그, flush 권한/안전장치와 프론트 실제 연동 미구현 | 하 |
 | 분산 환경 Redis 동기화 | Phase 5 예정 | 상 |
 | Prometheus 메트릭 수집 | Phase 5 예정 | 상 |
-| Flyway DB migration 도입 | 현재 Dev VM은 Hibernate `ddl-auto=update`로 기존 데이터를 보존. Phase 5에서 versioned migration을 도입하고 Dev/Production 정책을 `validate`로 전환 | 상 |
+| Flyway DB migration 고도화 | `V1` 스키마·`V2` 개발 seed와 Hibernate `ddl-auto=validate` 전환 완료. Phase 5에서 환경별 migration 정책과 운영 DB 변경 절차를 고도화 | 중 |
 
 ## 운영·CI
 
