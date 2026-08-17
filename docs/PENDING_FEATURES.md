@@ -28,6 +28,12 @@
 | 분산 환경 Redis 동기화 | Phase 5 예정 | 상 |
 | Prometheus 메트릭 수집 | Phase 5 예정 | 상 |
 
+## 운영·CI
+
+| 작업 | 현재 상태 | 우선순위 |
+|------|----------|----------|
+| production 자동 배포 보호 | Phase 4 PR 범위에서 분리. `chore/production-deploy-gate` 브랜치에 workflow와 CI/CD 문서 변경을 보관했으며, main 자동 배포를 활성화하기 전에 별도 PR로 검토·병합 필요 | 중 |
+
 ---
 
 ## 완료된 항목

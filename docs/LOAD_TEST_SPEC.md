@@ -116,8 +116,8 @@ scripts/load/
 ├── phase1-single-seat.js          # Scenario A: 500 VU 같은 좌석 동시 예매
 ├── phase1-concert-booking.js      # Scenario B: 1,000 VU 콘서트 좌석 분산 예매
 ├── phase2-seat-lock-smoke.js      # Phase 2: 좌석 락 smoke 검증
-├── phase4-queue-enter.js
-└── spike-queue.js
+├── phase4-queue-enter.js          # Phase 4 L3: queue admission lifecycle
+└── seed-phase4-queue-users.sh     # L3 전용 계정 사전 생성
 ```
 
 ### Phase 2 착수용 실행 예시
@@ -148,10 +148,57 @@ BASE_URL=http://localhost:8080 VUS=1000 DURATION=2m CONCERT_ID=1 SEAT_START_ID=1
 | L0 Smoke | 배포/readiness 확인 | `phase1-smoke.js` | `BASE_URL=<url> VUS=5 DURATION=30s k6 run scripts/load/phase1-smoke.js` | `http_req_failed<5%`, p95 `<2s` |
 | L1 Single-seat correctness | 같은 좌석 중복 예매 회귀 확인 | `phase1-single-seat-smoke.js`, `phase1-single-seat.js` | `CONCERT_ID=1 SEAT_ID=1 k6 run ...` | 성공 예매 `<=1`, unexpected `0` 또는 분류된 pressure 응답만 허용 |
 | L2 Concert-wide pressure | 좌석 분산 예매에서 DB pool/latency 병목 확인 | `phase1-concert-booking.js` | `SEAT_START_ID=1 SEAT_COUNT=12 k6 run ...` | p95/5xx/409/DB pool 지표가 결과표에 기록됨 |
-| L3 Queue admission | 대기실이 5xx 대신 429/WAITING으로 압력을 흡수하는지 확인 | 예정: `phase4-queue-enter.js` | 다음 작업: 스크립트 작성 후 실행 | backend 5xx 억제, queue wait/admit 지표 기록 |
+| L3 Queue admission | 대기실이 5xx 대신 429/WAITING으로 압력을 흡수하는지 확인 | `phase4-queue-enter.js` | 아래 Phase 4 실행 절차 | backend 5xx 억제, queue wait/admit 지표 기록 |
 | L4 Spike | micro-burst 흡수와 회복 시간 확인 | 예정: `spike-queue.js` | L3 결과 기록 후 작성·실행 | backlog 증가 후 admit rate에 따라 감소, pod restart 없음 |
 
-> 현재 저장소에는 L0~L2 스크립트만 존재한다. Phase 4의 backend 자동화 테스트와 프론트엔드 E2E는 완료됐으며, L3~L4 스크립트 작성·실행 및 Queue SLI 결과 기록이 다음 완료 작업이다.
+> Phase 4 L3 스크립트와 계정 seed 절차는 준비됐다. 실제 Dev VM 실행, L4 spike 스크립트 작성·실행 및 Queue SLI 결과 기록이 남아 있다.
+
+### Phase 4 L3 실행 절차 — Dev VM 배포 후 수동 실행
+
+이 절차는 실제 Dev VM에 배포된 develop 버전을 대상으로 한다. 스크립트 작성·문법 검증 단계에서는 실행하지 않으며, 테스트용 콘서트과 전용 계정을 사용한다.
+
+1. Dev VM 배포 완료 후 `/actuator/health`가 `200`인지 확인한다.
+2. 부하를 주려는 콘서트 ID를 정한다. 예매 API는 호출하지 않으므로 좌석 seed는 필요하지 않다.
+3. k6 VU 수와 같은 수의 계정을 사전 생성한다. 계정 생성 자체는 대기열 측정에서 제외한다. 전용 테스트 비밀번호는 Git·문서·shell history에 쓰지 말고 현재 shell 환경에서만 설정한다.
+
+```bash
+read -r -s -p 'Load-test credential: ' LOAD_TEST_CREDENTIAL
+export LOAD_TEST_CREDENTIAL
+printf '\n'
+
+BASE_URL=http://localhost:8080 \
+RUN_ID=20260817-l3 \
+USER_COUNT=100 \
+bash scripts/load/seed-phase4-queue-users.sh
+```
+
+4. 100 VU smoke를 먼저 실행한다. `READY`가 된 사용자는 스크립트가 `POST /api/queue/exit`으로 slot을 즉시 반납하므로, 이후 대기자도 admission rate 검증에 참여한다.
+
+```bash
+BASE_URL=http://localhost:8080 \
+CONCERT_ID=1 \
+RUN_ID=20260817-l3 \
+VUS=100 \
+MAX_WAIT_SECONDS=180 \
+k6 run scripts/load/phase4-queue-enter.js
+```
+
+5. smoke가 통과한 뒤 500 VU, 마지막으로 목표 3,000 VU로 올린다. 3,000 VU는 기본 admission rate 5명/초에서 마지막 사용자의 READY까지 약 10분이 걸리므로 `MAX_WAIT_SECONDS=720` 이상으로 설정한다.
+
+```bash
+BASE_URL=http://localhost:8080 \
+CONCERT_ID=1 \
+RUN_ID=20260817-l3-3000 \
+VUS=3000 \
+MAX_WAIT_SECONDS=720 \
+k6 run scripts/load/phase4-queue-enter.js
+
+unset LOAD_TEST_CREDENTIAL
+```
+
+6. 관측성이 연결된 환경에서는 `scripts/load/run-with-observability.sh`로 같은 명령을 감싸고, k6 summary와 같은 시간대의 429/5xx, queue wait/admit rate, DB·Redis 지표를 함께 기록한다.
+
+`RUN_ID`마다 계정 namespace가 분리된다. 같은 `RUN_ID`로 seed를 재실행하면 이미 존재하는 계정의 `409`를 정상으로 처리하므로, 중단된 준비를 안전하게 이어갈 수 있다.
 
 ### 표준 실행 순서
 
