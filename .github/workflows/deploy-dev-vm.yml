@@ -13,9 +13,9 @@ on:
         default: false
         type: boolean
       deploy_observability:
-        description: "Deploy Grafana, Loki, Prometheus, and cAdvisor on the dev VM."
+        description: "Deploy the observability stack on the dev VM. Keep false while the App VM is resource-constrained."
         required: false
-        default: true
+        default: false
         type: boolean
   workflow_dispatch:
     inputs:
@@ -29,9 +29,9 @@ on:
         default: false
         type: boolean
       deploy_observability:
-        description: "Deploy Grafana/Loki/Promtail on the dev VM for IAP-tunneled log dashboards."
+        description: "Deploy the observability stack on the dev VM. Keep false while the App VM is resource-constrained."
         required: false
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -68,7 +68,7 @@ jobs:
             TAG="develop-latest"
           fi
           RESET_POSTGRES_DATA="${{ inputs.reset_postgres_data || false }}"
-          DEPLOY_OBSERVABILITY="${{ inputs.deploy_observability != false }}"
+          DEPLOY_OBSERVABILITY="${{ inputs.deploy_observability || false }}"
           PREFIX="${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}"
           echo "reset_postgres_data=${RESET_POSTGRES_DATA}" >> "$GITHUB_OUTPUT"
           echo "deploy_observability=${DEPLOY_OBSERVABILITY}" >> "$GITHUB_OUTPUT"
@@ -192,4 +192,4 @@ jobs:
             --zone "${{ vars.DEV_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "bash /opt/virtual_room/ci/vm-smoke-check.sh"
+            --command "DEPLOY_OBSERVABILITY='${{ steps.deploy_inputs.outputs.deploy_observability }}' bash /opt/virtual_room/ci/vm-smoke-check.sh"

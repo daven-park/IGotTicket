@@ -143,5 +143,5 @@ jobs:
     with:
       image_tag: ${{ needs.metadata.outputs.image_tag }}
       reset_postgres_data: false
-      deploy_observability: true
+      deploy_observability: false
     secrets: inherit

@@ -196,7 +196,13 @@ k6 run scripts/load/phase4-queue-enter.js
 unset LOAD_TEST_CREDENTIAL
 ```
 
-6. 관측성이 연결된 환경에서는 `scripts/load/run-with-observability.sh`로 같은 명령을 감싸고, k6 summary와 같은 시간대의 429/5xx, queue wait/admit rate, DB·Redis 지표를 함께 기록한다.
+6. 기본 App VM 경량 환경에서는 k6 summary와 아래 VM 스냅샷을 함께 기록한다. 별도 관측성 환경이 연결된 경우에는 `scripts/load/run-with-observability.sh`로 같은 명령을 감싸고, 같은 시간대의 429/5xx, queue wait/admit rate, DB·Redis 지표를 추가한다.
+
+```bash
+free -h
+sudo docker stats --no-stream
+sudo docker logs --since 10m ticketing-backend
+```
 
 `RUN_ID`마다 계정 namespace가 분리된다. 같은 `RUN_ID`로 seed를 재실행하면 이미 존재하는 계정의 `409`를 정상으로 처리하므로, 중단된 준비를 안전하게 이어갈 수 있다.
 
@@ -214,7 +220,7 @@ unset LOAD_TEST_CREDENTIAL
 |--------|----------------|------|
 | k6 console summary | PR 또는 작업 로그 | checks, thresholds, `http_req_duration`, `http_req_failed`, custom counter |
 | 결과 요약 | 이 문서의 실행 결과 기록 + `docs/ROADMAP.md` 요약 | 날짜, 환경, VU, duration, RPS, p95, error rate, 성공/충돌/예상외 응답 |
-| 관측성 스냅샷 | Grafana/Prometheus 링크 또는 캡처 | `http.server.requests`, p95, 5xx/429, HikariCP active/pending, Redis latency |
+| 관측성/VM 스냅샷 | 기본 환경: `free -h`, `docker stats`, backend logs. 관측성 연결 환경: Grafana/Prometheus 링크 또는 캡처 | `http.server.requests`, p95, 5xx/429, HikariCP active/pending, Redis latency |
 | 정합성 확인 | DB/API 사후 확인 | booked count, duplicate booking, negative inventory 여부 |
 
 ### Regression Gate
