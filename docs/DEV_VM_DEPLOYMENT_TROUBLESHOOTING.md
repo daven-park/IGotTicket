@@ -173,7 +173,7 @@ dev DB에 보존할 데이터가 없다면 `Deploy Dev VM` workflow를 수동 �
 |------|----|
 | `image_tag` | 비워두면 `develop-latest` |
 | `reset_postgres_data` | `true` |
-| `deploy_observability` | `true` |
+| `deploy_observability` | `false` (별도 관측성 검증이 필요할 때만 `true`) |
 
 workflow는 `/opt/virtual_room/.env`를 먼저 Secret Manager 최신 값으로 설치한 뒤, `virtual_room_postgres_data` volume을 삭제하고 compose를 다시 올린다. 이 reset은 수동 dispatch에서 명시적으로 선택한 경우에만 실행한다.
 
