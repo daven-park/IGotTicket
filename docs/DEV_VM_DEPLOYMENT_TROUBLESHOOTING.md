@@ -115,6 +115,48 @@ secret id를 다르게 쓰려면 GitHub repository variables에 아래 값을 �
 
 workflow는 smoke check를 30회, 5초 간격으로 재시도하고 실패 시 compose 상태와 backend/frontend 로그를 출력한다.
 
+## e2-micro App VM startup 지연과 관측성 분리
+
+### 관찰된 증상
+
+- 배포 후 `curl: (56) Recv failure: Connection reset by peer`가 150초 smoke 기간 내 반복됐다.
+- Flyway migration은 즉시 성공했지만, JPA/Spring 초기화가 오래 걸려 `/actuator/health`가 준비 상태가 되지 못했다.
+- App VM(약 1GB 메모리)에 backend, PostgreSQL, Redis와 Grafana, Prometheus, Loki, Promtail, cAdvisor, postgres-exporter를 함께 실행하고 있었다.
+
+### 확인 결과
+
+관측성 컨테이너 제거 전후의 Dev VM 스냅샷:
+
+| 상태 | 가용 메모리 | backend health |
+|------|------------:|----------------|
+| 관측성 포함 | 약 185MiB | connection reset, smoke 실패 |
+| 관측성 제거 | 약 429MiB | `200 UP` |
+
+따라서 이 상황은 smoke retry 횟수만 늘려 해결할 문제가 아니라, App VM의 CPU/메모리 경합 문제로 판단했다.
+
+### 현재 결정
+
+- Dev VM 자동 배포의 `deploy_observability` 기본값은 `false`다.
+- App VM은 backend, frontend, PostgreSQL, Redis만 기본 실행한다.
+- `DEPLOY_OBSERVABILITY=false` 배포 시 기존 Grafana, Prometheus, Loki, Promtail, cAdvisor, postgres-exporter도 정리한다.
+- 관측성이 필요한 k6 분석은 별도 Observability VM을 일시적으로 사용하거나, GKE 전환 뒤 Managed Prometheus/Cloud Monitoring으로 이관한다.
+
+### App VM에서 수동 정리
+
+```bash
+cd /opt/virtual_room
+sudo docker-compose -f docker-compose.deploy.yml -f docker-compose.observability.yml \
+  stop grafana prometheus loki promtail cadvisor postgres-exporter
+sudo docker-compose -f docker-compose.deploy.yml -f docker-compose.observability.yml \
+  rm -f grafana prometheus loki promtail cadvisor postgres-exporter
+```
+
+Compose plugin을 사용하는 VM에서는 `docker-compose` 대신 `docker compose`를 사용한다. volume은 삭제하지 않으므로 나중에 의도적으로 관측성 스택을 재기동할 수 있다.
+
+### smoke 임시 파일 재발 방지
+
+고정 경로(`/tmp/backend-health.json`)는 이전 root 실행이 남긴 파일과 소유권이 충돌할 수 있다. `vm-smoke-check.sh`는 `mktemp -d`와 `trap`을 사용해 실행별 임시 디렉터리를 만들고 종료 시 정리한다.
+
 ---
 
 ## PostgreSQL password mismatch 복구 순서
