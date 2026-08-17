@@ -83,10 +83,12 @@ src/main/java/com/ticketing/
 - 상세 계약/검증: `docs/PHASE3_REDIS_RESERVATION.md`
 
 ### Phase 4 — 가상 대기실 (핵심)
-- 목표: Redis Queue + Token + Scheduler 구조
-- QueueFilter: 요청 진입 시 활성 세션 수 확인 → 초과 시 429 반환
-- Scheduler: 주기적으로 대기열에서 꺼내 토큰 발급
-- SSE: 클라이언트에 실시간 순번 push
+- 목표: 콘서트별 Redis Queue + READY 입장 Token + Scheduler 구조로 예매 진입 트래픽을 제어한다.
+- QueueAvailabilityService: active 정원이 찼거나 WAITING 세션이 있으면 `GET /api/concerts/{id}/availability`에서 `429`를 반환한다.
+- QueueAdmissionFilter: JWT 인증 뒤 `POST /api/bookings`의 `X-Queue-Token`을 검증하고, 검증된 admission만 Controller에 전달한다.
+- Scheduler: WAITING 세션을 READY로 전환하고 WAITING/READY 만료 세션을 정리한다.
+- SSE: 상태·순번 변경을 전달하며 READY/EXPIRED는 terminal event 뒤 연결을 종료한다.
+- 검증 상태: Testcontainers PostgreSQL 16/Redis 7 통합 테스트로 lifecycle·token·booking admission 경로를 검증했다. 프론트엔드 E2E와 부하 재테스트는 별도 진행한다.
 
 ### Phase 5 — 확장성 + 모니터링
 - Redis Pub/Sub or Lua Script 분산 환경 대응
@@ -98,10 +100,12 @@ src/main/java/com/ticketing/
 
 | Key 패턴 | Type | 용도 |
 |----------|------|------|
-| `waiting_queue:{serviceId}` | Sorted Set | 대기열 (score = 입장 timestamp) |
-| `active_session:{serviceId}` | Set | 현재 활성 세션 UUID |
-| `token:{token}` | String (TTL) | 입장 허가 토큰 |
-| `queue_config:{serviceId}` | Hash | maxConcurrent, admitRate, tokenTtl |
+| `queue:{concertId}:waiting` | Sorted Set | 콘서트별 대기 세션 UUID (score = 증가 순번) |
+| `queue:{concertId}:active` | Set | READY 상태 세션 UUID |
+| `queue:session:{uuid}` | Hash | 사용자·콘서트·상태·생성/READY 시각·현재 admission token |
+| `queue:token:{token}` | String (TTL) | 입장 토큰 → 세션 UUID 매핑 |
+| `queue:{concertId}:user:{userId}:session` | String | 사용자별 콘서트 현재 세션 UUID 인덱스 |
+| `queue:{concertId}:sequence` | String | ZSET score용 증가 순번 |
 
 ---
 
@@ -128,3 +132,5 @@ src/main/java/com/ticketing/
 | 1 | 초기 시드 데이터 로딩 | `spring.sql.init.mode=always` + `data.sql` | `backend/src/main/resources/{application.yml,data.sql}` | 테스트 계정(USER/ADMIN), 샘플 콘서트/좌석 자동 삽입 |
 | 2 | 예매 좌석 비관적 락 | `SeatRepository.findByIdForUpdate()` + `SeatService.lockAvailableSeat()` + `BookingService.createBooking()`에서 잠금 조회 사용 | `backend/src/main/java/com/ticketing/backend/domain/concert/{repository/SeatRepository.java,service/SeatService.java}`, `backend/src/main/java/com/ticketing/backend/domain/booking/service/BookingService.java` | 같은 좌석 동시 예매는 DB row lock으로 직렬화, `AVAILABLE -> SOLD` 직접 확정, HOLD는 Phase 4 선점 플로우에서 사용 예정 |
 | 2 | Phase 1/2 검증 게이트 | JUnit service tests + k6 inspect script | `backend/src/test/java/com/ticketing/backend/domain/{concert,booking}/**`, `scripts/test/phase1-phase2-gate.sh`, `scripts/load/phase2-seat-lock-smoke.js` | 외부 DB 없이 11개 테스트 통과, k6 5개 스크립트 inspect 통과 |
+| 4 | Virtual Room backend | 콘서트별 Redis Queue, Scheduler/SSE, single READY token, Booking QueueAdmissionFilter, availability 429 | `backend/src/main/java/com/ticketing/backend/domain/queue/**`, `backend/src/main/java/com/ticketing/backend/global/filter/QueueAdmissionFilter.java` | 단일 인스턴스 기준 구현 완료; Lua 원자화·분산 락은 Phase 5 |
+| 4 | Queue 통합 테스트 | Testcontainers PostgreSQL 16 + Redis 7, MockMvc JWT/filter 검증 | `backend/src/test/java/com/ticketing/backend/{support,domain/queue}/**` | 세션 lifecycle/만료/소유권, Token 단일 소비, 예매 차단·성공 경로 검증 완료 |

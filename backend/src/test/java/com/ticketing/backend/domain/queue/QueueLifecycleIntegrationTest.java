@@ -1,0 +1,537 @@
+package com.ticketing.backend.domain.queue;
+
+
+import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.ConcertStatus;
+import com.ticketing.backend.domain.concert.repository.ConcertRepository;
+import com.ticketing.backend.domain.queue.config.QueueProperties;
+import com.ticketing.backend.domain.queue.dto.*;
+import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
+import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
+import com.ticketing.backend.domain.queue.scheduler.QueueAdmissionScheduler;
+import com.ticketing.backend.domain.queue.service.QueueService;
+import com.ticketing.backend.domain.user.entity.User;
+import com.ticketing.backend.domain.user.entity.UserRole;
+import com.ticketing.backend.global.exception.ForbiddenException;
+import com.ticketing.backend.global.exception.QueueSessionExpiredException;
+import com.ticketing.backend.global.security.AuthenticatedUser;
+import com.ticketing.backend.support.IntegrationTestSupport;
+import jakarta.persistence.EntityNotFoundException;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.IntStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
+
+    @Autowired
+    private StringRedisTemplate redisTemplate;
+    @Autowired
+    private QueueService queueService;
+    @Autowired
+    private ConcertRepository concertRepository;
+    @Autowired
+    private QueueAdmissionScheduler queueAdmissionScheduler;
+    @Autowired
+    private QueueProperties queueProperties;
+
+    @Test
+    void redisContainerIsConnected(){
+        redisTemplate.opsForValue().set("test:connection", "ok");
+
+        assertThat(redisTemplate.opsForValue().get("test:connection"))
+                .isEqualTo("ok");
+    }
+
+    @Test
+    void otherUserCannotAccessQueueSession() {
+        Concert concert = createConcert();
+
+        Authentication owner = authentication(1L);
+        Authentication otherUser = authentication(2L);
+
+        QueueEnterResponse entered = queueService.enter(
+                owner,
+                new QueueEnterRequest(concert.getId())
+        );
+
+        assertThatThrownBy(() ->
+                queueService.getStatus(otherUser, entered.uuid())
+        ).isInstanceOf(ForbiddenException.class);
+
+        assertThatThrownBy(() ->
+                queueService.exit(otherUser, new QueueExitRequest(entered.uuid()))
+        ).isInstanceOf(ForbiddenException.class);
+
+        assertThatThrownBy(() ->
+                queueService.issueToken(otherUser, entered.uuid())
+        ).isInstanceOf(ForbiddenException.class);
+
+        QueueStatusResponse ownerStatus = queueService.getStatus(owner, entered.uuid());
+
+        assertThat(ownerStatus.status()).isEqualTo(QueueSessionStatus.WAITING);
+    }
+
+    @Test
+    void exitRemovesReadySessionAndAdmissionToken(){
+        Long userId = 1L;
+        Concert concert = createConcert();
+        Authentication authentication = authentication(userId);
+
+        QueueEnterResponse entered = queueService.enter(
+                authentication,
+                new QueueEnterRequest(concert.getId())
+        );
+
+        queueAdmissionScheduler.processQueues();
+
+        QueueTokenResponse issuedToken = queueService.issueToken(
+                authentication,
+                entered.uuid()
+        );
+
+        assertThat(redisTemplate.hasKey(
+                QueueRedisKeys.token(issuedToken.token())
+        )).isTrue();
+
+        queueService.exit(
+                authentication,
+                new QueueExitRequest(entered.uuid())
+        );
+
+        assertThat(redisTemplate.opsForSet().isMember(
+                QueueRedisKeys.active(concert.getId()),
+                entered.uuid().toString()
+        )).isFalse();
+
+        assertThat(redisTemplate.hasKey(
+                QueueRedisKeys.token(issuedToken.token())
+        )).isFalse();
+
+        assertThat(redisTemplate.hasKey(
+                QueueRedisKeys.session(entered.uuid())
+        )).isFalse();
+
+        assertThat(redisTemplate.hasKey(
+                QueueRedisKeys.userConcertSession(userId, concert.getId())
+        )).isFalse();
+
+        assertThatThrownBy(() ->
+                queueService.getStatus(authentication, entered.uuid())
+        ).isInstanceOf(EntityNotFoundException.class);
+
+    }
+
+    @Test
+    void expiredReadySessionRevokesAdmissionTokenAndReleasesActiveSlot(){
+        Long userId = 1L;
+        Concert concert = createConcert();
+        Authentication authentication = authentication(userId);
+
+        QueueEnterResponse entered = queueService.enter(
+                authentication,
+                new QueueEnterRequest(concert.getId())
+        );
+
+        queueAdmissionScheduler.processQueues();
+
+        QueueTokenResponse issuedToken = queueService.issueToken(
+                authentication,
+                entered.uuid()
+        );
+
+        assertThat(redisTemplate.hasKey(
+                QueueRedisKeys.token(issuedToken.token())
+        )).isTrue();
+
+        redisTemplate.opsForHash().put(
+                QueueRedisKeys.session(entered.uuid()),
+                "readyAt",
+                Instant.now()
+                        .minusSeconds(
+                                queueProperties.readyTtlSeconds() + 1
+                        )
+                        .toString()
+        );
+
+        queueAdmissionScheduler.processQueues();
+
+        QueueStatusResponse statusResponse = queueService.getStatus(
+                authentication,
+                entered.uuid()
+        );
+
+        assertThat(statusResponse.status()).isEqualTo(QueueSessionStatus.EXPIRED);
+
+        assertThat(redisTemplate.opsForSet().isMember(
+                QueueRedisKeys.active(concert.getId()),
+                entered.uuid().toString()
+        )).isFalse();
+
+        assertThat(redisTemplate.hasKey(
+                QueueRedisKeys.token(issuedToken.token())
+        )).isFalse();
+
+        assertThat(redisTemplate.hasKey(
+                QueueRedisKeys.userConcertSession(userId, concert.getId())
+        )).isFalse();
+
+        assertThatThrownBy(() ->
+                queueService.issueToken(authentication, entered.uuid())
+        ).isInstanceOf(QueueSessionExpiredException.class);
+    }
+
+    @Test
+    void expiredWaitingSessionReleasesQueueMembershipAndDuplicateEntryIndex() {
+        Long userId = 1L;
+        Concert concert = createConcert();
+        Authentication authentication = authentication(userId);
+
+        QueueEnterResponse entered = queueService.enter(
+                authentication,
+                new QueueEnterRequest(concert.getId())
+        );
+
+        redisTemplate.opsForHash().put(
+                QueueRedisKeys.session(entered.uuid()),
+                "createdAt",
+                Instant.now()
+                        .minusSeconds(queueProperties.waitingTtlSeconds() + 1)
+                        .toString()
+        );
+
+        queueAdmissionScheduler.processQueues();
+
+        QueueStatusResponse statusResponse = queueService.getStatus(
+                authentication,
+                entered.uuid()
+        );
+
+        assertThat(statusResponse.status()).isEqualTo(QueueSessionStatus.EXPIRED);
+
+        assertThat(redisTemplate.opsForZSet().rank(
+                QueueRedisKeys.waiting(concert.getId()),
+                entered.uuid().toString()
+        )).isNull();
+
+        assertThat(redisTemplate.opsForSet().isMember(
+                QueueRedisKeys.active(concert.getId()),
+                entered.uuid().toString()
+        )).isFalse();
+
+        assertThat(redisTemplate.hasKey(
+                QueueRedisKeys.userConcertSession(userId, concert.getId())
+        )).isFalse();
+    }
+
+    @Test
+    void enterThenSchedulerMovesWaitingSessionToReady(){
+        Concert concert = createConcert();
+        Authentication authentication = authentication(1L);
+
+        QueueEnterResponse entered = queueService.enter(
+                authentication,
+                new QueueEnterRequest(concert.getId())
+        );
+
+        assertThat(redisTemplate.opsForZSet().rank(
+                QueueRedisKeys.waiting(concert.getId()),
+                entered.uuid().toString()
+        )).isEqualTo(0L);
+
+        queueAdmissionScheduler.processQueues();
+
+        QueueStatusResponse status = queueService.getStatus(
+                authentication,
+                entered.uuid()
+        );
+
+        assertThat(status.status()).isEqualTo(QueueSessionStatus.READY);
+
+        assertThat(redisTemplate.opsForZSet().rank(
+                QueueRedisKeys.waiting(concert.getId()),
+                entered.uuid().toString()
+        )).isNull();
+
+        assertThat(redisTemplate.opsForSet().isMember(
+                QueueRedisKeys.active(concert.getId()),
+                entered.uuid().toString()
+        )).isTrue();
+    }
+
+    @Test
+    @DisplayName("스케줄러는 한 번 실행할 때 초당 입장 허용 수만큼만 세션을 READY로 전환한다")
+    void schedulerAdmitsAtMostConfiguredRatePerRun() {
+        Concert concert = createConcert();
+
+        List<QueueEntry> queueEntries = new ArrayList<>();
+        for (long userId = 1; userId <= queueProperties.admitRatePerSecond() + 1L; userId++){
+            Authentication authentication = authentication(userId);
+            QueueEnterResponse response = queueService.enter(
+                    authentication,
+                    new QueueEnterRequest(concert.getId()));
+            queueEntries.add(new QueueEntry(authentication, response));
+        }
+        queueAdmissionScheduler.processQueues();
+        int admitCount = queueProperties.admitRatePerSecond();
+        for (int index = 0; index < admitCount; index++) {
+            QueueEntry admitted = queueEntries.get(index);
+
+            QueueStatusResponse status = queueService.getStatus(
+                    admitted.authentication(),
+                    admitted.response.uuid()
+            );
+
+            assertThat(status.status()).isEqualTo(QueueSessionStatus.READY);
+            assertThat(redisTemplate.opsForSet().isMember(
+                    QueueRedisKeys.active(concert.getId()),
+                    admitted.response().uuid().toString()
+            )).isTrue();
+        }
+        QueueEntry stillWaiting = queueEntries.get(admitCount);
+
+        QueueStatusResponse status = queueService.getStatus(
+                stillWaiting.authentication(),
+                stillWaiting.response().uuid()
+        );
+
+        assertThat(status.status()).isEqualTo(QueueSessionStatus.WAITING);
+
+        assertThat(redisTemplate.opsForZSet().rank(
+                QueueRedisKeys.waiting(concert.getId()),
+                stillWaiting.response().uuid().toString()
+        )).isEqualTo(0L);
+
+        assertThat(redisTemplate.opsForSet().size(
+                QueueRedisKeys.active(concert.getId())
+        )).isEqualTo((long) admitCount);
+        assertThat(redisTemplate.opsForZSet().zCard(
+                QueueRedisKeys.waiting(concert.getId())
+        )).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("활성 세션이 최대 인원에 도달하면 스케줄러는 추가 세션을 READY로 전환하지 않는다")
+    void schedulerDoesNotAdmitWhenActiveSessionsAreFull() {
+        Concert concert = createConcert();
+
+        // 수정: Scheduler는 session HASH가 없는 active member를 stale 데이터로 정리한다.
+        // 따라서 active SET뿐 아니라 만료되지 않은 READY session HASH도 함께 만들어 실제 점유 slot을 구성한다.
+        IntStream.range(0, queueProperties.maxConcurrent())
+                .forEach(index -> {
+                    UUID activeSessionUuid = UUID.randomUUID();
+                    redisTemplate.opsForSet().add(
+                            QueueRedisKeys.active(concert.getId()),
+                            activeSessionUuid.toString()
+                    );
+                    redisTemplate.opsForHash().putAll(
+                            QueueRedisKeys.session(activeSessionUuid),
+                            Map.of(
+                                    "userId", String.valueOf(index + 1000L),
+                                    "concertId", concert.getId().toString(),
+                                    "status", QueueSessionStatus.READY.name(),
+                                    "readyAt", Instant.now().toString()
+                            )
+                    );
+                });
+
+        Long userId = 1L;
+        Authentication authentication = authentication(userId);
+        QueueEnterResponse waitingEntry = queueService.enter(
+                authentication,
+                new QueueEnterRequest(concert.getId())
+        );
+
+        queueAdmissionScheduler.processQueues();
+
+        // 수정: maxConcurrent만큼의 slot이 이미 사용 중이므로 새 세션은 WAITING으로 남아야 한다.
+        QueueStatusResponse status = queueService.getStatus(
+                authentication,
+                waitingEntry.uuid()
+        );
+        assertThat(status.status()).isEqualTo(QueueSessionStatus.WAITING);
+
+        assertThat(redisTemplate.opsForZSet().rank(
+                QueueRedisKeys.waiting(concert.getId()),
+                waitingEntry.uuid().toString()
+        )).isEqualTo(0L);
+
+        assertThat(redisTemplate.opsForSet().isMember(
+                QueueRedisKeys.active(concert.getId()),
+                waitingEntry.uuid().toString()
+        )).isFalse();
+
+        assertThat(redisTemplate.opsForSet().size(
+                QueueRedisKeys.active(concert.getId())
+        )).isEqualTo((long) queueProperties.maxConcurrent());
+    }
+
+    @Test
+    @DisplayName("활성 인원이 최대치에 근접하면 스케줄러는 남은 슬롯만큼만 입장을 허가한다")
+    void schedulerAdmitsOnlyRemainingActiveSlotsWhenCapacityIsNearlyFull() throws Exception {
+        Concert concert = createConcert();
+
+        int remainingSlots = 2;
+        int activeCount = queueProperties.maxConcurrent() - remainingSlots;
+
+        IntStream.range(0, activeCount)
+                .forEach(index -> {
+                    UUID activeSessionUuid = UUID.randomUUID();
+                    redisTemplate.opsForSet().add(
+                            QueueRedisKeys.active(concert.getId()),
+                            activeSessionUuid.toString()
+                    );
+                    redisTemplate.opsForHash().putAll(
+                            QueueRedisKeys.session(activeSessionUuid),
+                            Map.of(
+                                    "userId", String.valueOf(index + 1_000L),
+                                    "concertId", concert.getId().toString(),
+                                    "status", QueueSessionStatus.READY.name(),
+                                    "readyAt", Instant.now().toString()
+                            )
+                    );
+                });
+
+        List<QueueEntry> waitingEntries = new ArrayList<>();
+
+        IntStream.range(0, remainingSlots + 1)
+                .forEach(index -> {
+                    Long userId = index + 1L;
+                    Authentication authentication = authentication(userId);
+
+                    QueueEnterResponse response =
+                            queueService.enter(authentication, new QueueEnterRequest(concert.getId()));
+
+                    waitingEntries.add(new QueueEntry(authentication, response));
+                });
+
+        queueAdmissionScheduler.processQueues();
+
+        assertThat(redisTemplate.opsForSet().size(QueueRedisKeys.active(concert.getId())))
+                .isEqualTo((long) queueProperties.maxConcurrent());
+
+        for (int index = 0; index < remainingSlots; index++) {
+            QueueEntry admitted = waitingEntries.get(index);
+
+            assertThat(queueService.getStatus(
+                    admitted.authentication(),
+                    admitted.response().uuid()
+            ).status()).isEqualTo(QueueSessionStatus.READY);
+        }
+
+        QueueEntry stillWaiting = waitingEntries.get(remainingSlots);
+
+        assertThat(queueService.getStatus(
+                stillWaiting.authentication(),
+                stillWaiting.response().uuid()
+        ).status()).isEqualTo(QueueSessionStatus.WAITING);
+
+        assertThat(redisTemplate.opsForZSet().rank(
+                QueueRedisKeys.waiting(concert.getId()),
+                stillWaiting.response().uuid().toString()
+        )).isEqualTo(0L);
+    }
+
+    @Test
+    @DisplayName("기존 READY 권한을 교체하면 이전 token과 active 세션을 정리하고 새 WAITING 세션을 만든다")
+    void replaceReadySessionCreatesOnlyOneNewWaitingSession() {
+        Concert concert = createConcert();
+        Authentication authentication = authentication(1L);
+        QueueEnterResponse entered = queueService.enter(
+                authentication, new QueueEnterRequest(concert.getId(), "owner-tab")
+        );
+        queueAdmissionScheduler.processQueues();
+        QueueTokenResponse previousToken = queueService.issueToken(
+                authentication, entered.uuid(), "owner-tab"
+        );
+
+        QueueEnterResponse replaced = queueService.replace(
+                authentication,
+                new QueueReplaceRequest(entered.uuid(), concert.getId(), "other-tab")
+        );
+
+        assertThat(replaced.uuid()).isNotEqualTo(entered.uuid());
+        assertThat(replaced.status()).isEqualTo(QueueSessionStatus.WAITING);
+        assertThat(replaced.owner()).isTrue();
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.token(previousToken.token()))).isFalse();
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.session(entered.uuid()))).isFalse();
+        assertThat(redisTemplate.opsForSet().isMember(
+                QueueRedisKeys.active(concert.getId()), entered.uuid().toString()
+        )).isFalse();
+        assertThat(redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concert.getId()))).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("takeover 뒤에는 이전 owner의 token을 무효화하고 새 owner만 token을 발급할 수 있다")
+    void takeoverRevokesPreviousOwnerToken() {
+        Concert concert = createConcert();
+        Authentication authentication = authentication(1L);
+        QueueEnterResponse entered = queueService.enter(
+                authentication, new QueueEnterRequest(concert.getId(), "owner-tab")
+        );
+        queueAdmissionScheduler.processQueues();
+        QueueTokenResponse previousToken = queueService.issueToken(
+                authentication, entered.uuid(), "owner-tab"
+        );
+
+        QueueEnterResponse takenOver = queueService.takeOver(
+                authentication, new QueueTakeoverRequest(entered.uuid(), "other-tab")
+        );
+
+        assertThat(takenOver.status()).isEqualTo(QueueSessionStatus.READY);
+        assertThat(takenOver.owner()).isTrue();
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.token(previousToken.token()))).isFalse();
+        assertThatThrownBy(() -> queueService.issueToken(authentication, entered.uuid(), "owner-tab"))
+                .isInstanceOf(ForbiddenException.class);
+        assertThat(queueService.issueToken(authentication, entered.uuid(), "other-tab").token()).isNotBlank();
+    }
+
+
+    private Concert createConcert(){
+        return concertRepository.save(
+                Concert.builder()
+                        .title("테스트 콘서트")
+                        .artist("테스트 아티스트")
+                        .venue("테스트 공연장")
+                        .concertDate(LocalDateTime.now().plusDays(1))
+                        .totalSeats(10)
+                        .availableSeats(10)
+                        .price(10000)
+                        .status(ConcertStatus.AVAILABLE)
+                        .build()
+        );
+    }
+
+    private Authentication authentication(Long userId) {
+        User user = User.builder()
+                .email("user" + userId + "@test.com")
+                .password("encoded-password")
+                .name("테스트 사용자")
+                .role(UserRole.USER)
+                .build();
+
+        ReflectionTestUtils.setField(user, "id", userId);
+        AuthenticatedUser principal = AuthenticatedUser.from(user);
+
+        return new UsernamePasswordAuthenticationToken(
+                principal,
+                null,
+                principal.getAuthorities());
+    }
+
+    private record QueueEntry(Authentication authentication, QueueEnterResponse response) {}
+}

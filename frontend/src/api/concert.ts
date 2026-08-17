@@ -49,15 +49,14 @@ export const deleteConcert = async (id: number): Promise<void> => {
   await apiClient.delete(`/api/concerts/${id}`);
 };
 
-// Phase 4: Check traffic availability (returns 429 if queue needed)
-export const checkAvailability = async (concertId: number): Promise<{ available: boolean }> => {
-  // TODO: Phase 4 이후 실제 API 연동 — GET /api/concerts/:id/availability
-  try {
-    const res = await apiClient.get<ApiResponse<{ available: boolean }>>(
-      `/api/concerts/${concertId}/availability`
-    );
-    return res.data.data;
-  } catch {
-    return { available: true };
-  }
+export interface ConcertAvailability {
+  queueRequired: boolean;
+}
+
+// Phase 4: 429 응답은 BookingRoom이 대기열 진입으로 분기할 수 있도록 그대로 전파한다.
+export const checkAvailability = async (concertId: number): Promise<ConcertAvailability> => {
+  const res = await apiClient.get<ApiResponse<ConcertAvailability>>(
+    `/api/concerts/${concertId}/availability`
+  );
+  return res.data.data;
 };

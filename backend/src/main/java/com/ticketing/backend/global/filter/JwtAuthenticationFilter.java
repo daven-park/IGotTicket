@@ -24,6 +24,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
+    private static final String QUEUE_STATUS_PATH_PREFIX = "/api/queue/status/";
+    private static final String SSE_TOKEN_PARAMETER = "token";
 
     private final JwtUtil jwtUtil;
 
@@ -58,9 +60,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private String resolveToken(HttpServletRequest request) {
         String authorization = request.getHeader(AUTHORIZATION_HEADER);
-        if (!StringUtils.hasText(authorization) || !authorization.startsWith(BEARER_PREFIX)) {
-            return null;
+        if (StringUtils.hasText(authorization) && authorization.startsWith(BEARER_PREFIX)) {
+            return authorization.substring(BEARER_PREFIX.length());
         }
-        return authorization.substring(BEARER_PREFIX.length());
+
+        // 수정: EventSource는 Authorization 헤더를 설정할 수 없다.
+        // 쿼리 토큰 허용 범위를 인증이 필요한 queue 상태 SSE GET 하나로 제한한다.
+        if (isQueueStatusSseRequest(request)) {
+            return request.getParameter(SSE_TOKEN_PARAMETER);
+        }
+
+        return null;
+    }
+
+    private boolean isQueueStatusSseRequest(HttpServletRequest request) {
+        return "GET".equalsIgnoreCase(request.getMethod())
+                && request.getRequestURI().startsWith(QUEUE_STATUS_PATH_PREFIX);
     }
 }

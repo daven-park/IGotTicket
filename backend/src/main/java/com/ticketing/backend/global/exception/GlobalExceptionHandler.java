@@ -36,6 +36,11 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(e.getMessage()));
     }
 
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ApiResponse<Void>> handleForbidden(ForbiddenException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.failure(e.getMessage()));
+    }
+
     @ExceptionHandler(ReservationUnavailableException.class)
     public ResponseEntity<ApiResponse<Void>> handleReservationUnavailable(ReservationUnavailableException e) {
         // 부하 상황의 예상 가능한 503에 stack trace를 반복 기록하면 장애 자체를 증폭시킬 수 있다.
@@ -62,6 +67,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException e) {
         return ResponseEntity.badRequest().body(ApiResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler(QueueAdmissionNotReadyException.class)
+    public ResponseEntity<ApiResponse<Void>> handleQueueAdmissionNotReady(QueueAdmissionNotReadyException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler(QueueSessionExpiredException.class)
+    public ResponseEntity<ApiResponse<Void>> handleQueueSessionExpired(QueueSessionExpiredException e) {
+        return ResponseEntity.status(HttpStatus.GONE).body(ApiResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler(QueueAdmissionDeniedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleQueueAdmissionDenied(QueueAdmissionDeniedException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.failure(e.getMessage()));
     }
 
     @ExceptionHandler(Exception.class)

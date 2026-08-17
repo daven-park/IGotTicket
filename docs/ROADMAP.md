@@ -5,7 +5,7 @@
 ---
 
 ## 현재 진행 Phase
-> Phase 2 좌석 단위 비관적 락 구현 및 로컬 검증 게이트 통과, GCP dev VM에서 Phase 1/2 비교 부하 테스트 준비 중
+> Phase 4 가상 대기실 기능과 자동화 테스트를 완료했고, k6 admission/spike 부하 검증 및 결과 기록을 준비 중
 > GCP/GKE 기반 DevOps, GitOps, 관측성, 런북 문서화 진행 중
 
 ---
@@ -65,12 +65,12 @@
 
 | 항목 | 내용 |
 |------|------|
-| 목표 | Redis Queue + Token + Scheduler 구조 구현 |
-| 구현 범위 | QueueFilter, Scheduler, SSE, 대기창 UI |
-| Redis 구조 | `waiting_queue`, `active_session`, `token`, `queue_config` |
-| 핵심 API | POST /queue/enter, GET /queue/status (SSE), GET /queue/token, POST /queue/exit |
+| 목표 | 콘서트별 Redis Queue + READY Token + Scheduler 구조로 예매 진입 트래픽 제어 |
+| 구현 범위 | QueueFilter, Scheduler, SSE, 대기열 API, availability 429, frontend BookingRoom E2E |
+| Redis 구조 | `queue:{concertId}:waiting`, `queue:{concertId}:active`, `queue:session:{uuid}`, `queue:token:{token}` 등 |
+| 핵심 API | `POST /api/queue/enter`, `GET /api/queue/status/{uuid}` (SSE), `GET /api/queue/token/{uuid}`, `POST /api/queue/exit` |
 | 의도적 문제 | 단일 서버 한계, 분산 환경 동기화 문제 |
-| 상태 | 대기 중 |
+| 상태 | 🟡 backend Testcontainers/MockMvc와 frontend Playwright E2E 및 다중 탭 owner 정책 완료; k6 admission/spike 실측·결과 기록 대기 |
 
 ---
 
@@ -149,8 +149,8 @@
 | 1 | Phase 1 결과 고정 | 예매/콘서트/인증 기본 API 동작, Scenario A/B 실행 가능 | 보호 없는 예매 API의 정합성/지연시간 baseline 수치 기록 | 테스트 전 데이터 상태 불일치, seat 중복 충돌만 관찰되고 재고 음수 재현 누락 | seed/reset 절차와 k6 입력 데이터를 테스트 결과와 같이 보관 |
 | 2 | Phase 2 DB 락 비교 | Phase 1 baseline 확정 | 중복 예매 방지 여부와 p95 latency/lock wait trade-off 기록 | 락으로 정합성은 개선되지만 처리량 급락 가능 | lock timeout, DB connection, failed booking reason을 Phase 1과 같은 표로 비교 |
 | 3 | Phase 3 Redis 재고 선점 | Phase 2 병목 원인 정리 | DB 부하 감소와 Redis/동기화 실패 케이스 기록 | Redis-DB 불일치, 실패 보상 로직 누락 | DECR 실패/rollback/DB sync 결과를 별도 metric과 테스트 케이스로 추적 |
-| 4 | Phase 4 Virtual Room | Redis 재고 구조와 token TTL 기준 확정 | 5xx 억제, queue wait time, admit rate 제어 결과 기록 | 토큰 우회, SSE 재연결 폭주, admit rate 과소/과대 설정 | QueueFilter, token validation, SSE fallback, queue_config 변경 이력 기록 |
-| 4a | Booking-room integration gate | backend queue package/API/filter 구현 완료, availability endpoint가 실제 429/queue-needed contract 반환 | `availability -> queue enter -> queue status -> queue token -> booking` e2e 통과 | UI가 stub fallback으로 seat-select에 진입해 backend queue 미구현을 숨김 | non-429 availability/queue-entry 실패는 명시적 blocked/error 상태로 노출하고, `X-Queue-Token` 전달을 계약 테스트로 검증 |
+| 4 | Phase 4 Virtual Room | Redis 재고 구조와 token TTL 기준 확정 | backend lifecycle/filter 통합 테스트 및 L3/L4 k6에서 5xx·queue wait time·admit rate 기록 | 토큰 우회, SSE 재연결 폭주, admit rate 과소/과대 설정 | QueueFilter·token validation·SSE·availability HTTP 계약 및 frontend E2E 완료; 부하 검증 진행 |
+| 4a | Booking-room integration gate | backend queue package/API/filter 구현 및 availability 429 contract 완료 | `availability -> queue enter -> queue status -> queue token -> booking` 프론트엔드 E2E 통과 | UI가 stub fallback으로 seat-select에 진입해 backend queue 미구현을 숨김 | ✅ Playwright로 일반 입장과 429→SSE READY→예매 흐름, `X-Queue-Token` 전달 검증 완료 |
 | 5 | Phase 5 Observability | Phase 1~4 공통 지표 이름 확정 | Grafana Phase Comparison dashboard와 alert 초안 생성 | Phase별 metric label 불일치로 비교 불가 | metric naming convention과 dashboard JSON을 Git으로 관리 |
 | 6 | Phase 6 GitOps/GKE | container image build/push와 values 변경 경로 확정 | dev/prod values 분리, Argo CD diff/sync, rollback rehearsal | 단일 backend에서 MSA 분리 시 경계/데이터 소유권 혼선 | `docs/PLANNING.md`의 서비스 분리 초안을 기준으로 API/DB ownership 재검토 |
 | 7 | Phase 7 Autoscaling 실험 | GKE 관측성 + queue metrics 수집 가능 | HPA only vs Queue+HPA vs Queue+HPA+CA 비교 결과 기록 | autoscaling과 admission control 역할 혼동 | scale-out 시간, pending pod, queue wait time을 같은 실험표에 병렬 기록 |
@@ -163,9 +163,9 @@
 | R1 | Phase 1/2 부하 테스트 전 데이터 reset 절차가 문서화되지 않음 | 1~2 | Open | Scenario A/B 재실행 전 | `docs/LOAD_TEST_SPEC.md` | 테스트 입력/초기 seat 상태 기록 추가 |
 | R2 | DB 락 적용 후 latency 급등 원인을 metric 없이 설명할 수 없음 | 2 | Open | 락 구현 PR 전 | `docs/OBSERVABILITY_SPEC.md` | lock wait, DB connection, booking failure metric 후보 확정 |
 | R3 | Redis 재고 선점과 DB 최종 반영 사이 불일치 보상 경로가 미정 | 3 | Watch | Redis 도입 설계 전 | `docs/BACKEND_SPEC.md` | 실패 보상/재시도/정산 규칙 설계 |
-| R4 | Virtual Room 토큰 검증이 예매 API에 일관되게 적용되지 않을 수 있음 | 4 | Watch | QueueFilter 구현 전 | `docs/API_SPEC.md` | `X-Queue-Token` 필수 경로와 예외 경로 점검 |
-| R4a | backend `domain/queue`, QueueFilter, scheduler/token issuer, admin queue config surface가 아직 없어 Phase 4 UI 통합을 검증할 수 없음 | 4 | Open | Queue-dependent frontend completion 판정 전 | `docs/BACKEND_SPEC.md`, `docs/API_SPEC.md` | queue backend scaffold와 contract test 추가 |
-| R4b | `BookingRoom` availability/queue 실패 fallback이 장애를 성공 경로처럼 보이게 할 수 있음 | 4 | Open | availability endpoint 실제 연동 전 | `frontend/src/pages/BookingRoom.tsx`, `frontend/src/hooks/useQueueSSE.ts` | fail/blocked state, SSE retry/cleanup, polling fallback acceptance 기준 확정 |
+| R4 | Virtual Room 토큰 검증이 예매 API에 일관되게 적용되지 않을 수 있음 | 4 | Mitigated (backend) | Queue Token 검증 변경 시 | `backend/.../QueueAdmissionFilter.java`, `docs/API_SPEC.md` | Testcontainers/MockMvc로 무토큰·무효·타인·다른 콘서트·성공 후 재사용을 검증; API 범위 확장 시 재점검 |
+| R4a | 관리자 큐 API 범위가 아직 결정되지 않음 | 4 | Open (후속 범위) | 관리자 기능 착수 전 | `docs/API_SPEC.md`, `docs/PENDING_FEATURES.md` | Phase 4 core 완료 게이트와 분리해 구현 여부·우선순위 결정 |
+| R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4 | Mitigated (single instance) | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 단일 세션, owner clientId, replace/takeover 및 다중 페이지 E2E 구현 완료; 다중 인스턴스 원자화는 Phase 5에서 재점검 |
 | R5 | Phase 5 이후 metric 이름/label이 Phase별로 달라 비교 대시보드가 깨질 수 있음 | 5~7 | Watch | custom metric 추가 전 | `docs/OBSERVABILITY_SPEC.md` | metric naming convention 표 확정 |
 | R6 | GKE/MSA 전환 시 장애 대응 서비스와 예매 서비스의 배포/장애 경계가 섞일 수 있음 | 6~8 | Watch | Helm chart 분리 전 | `docs/PLANNING.md`, `docs/GITOPS_SPEC.md` | namespace/chart/values ownership 점검 |
 

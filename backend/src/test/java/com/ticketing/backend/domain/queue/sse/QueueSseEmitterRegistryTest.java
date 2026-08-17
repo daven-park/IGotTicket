@@ -1,0 +1,143 @@
+package com.ticketing.backend.domain.queue.sse;
+
+import com.ticketing.backend.domain.queue.dto.QueueStatusResponse;
+import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.io.IOException;
+import java.util.UUID;
+
+import static org.mockito.Mockito.*;
+
+public class QueueSseEmitterRegistryTest {
+    private QueueSseEmitterRegistry queueSseEmitterRegistry;
+
+    @BeforeEach
+    void setUp() {
+        queueSseEmitterRegistry = new QueueSseEmitterRegistry();
+    }
+
+    @Test
+    @DisplayName("등록된 emitter에 큐 상태 이벤트를 전송한다")
+    void sendsQueueStatusToRegisteredEmitter() throws Exception {
+        UUID sessionUuid = UUID.randomUUID();
+
+        SseEmitter emitter = mock(SseEmitter.class);
+
+        queueSseEmitterRegistry.register(sessionUuid, emitter);
+
+        QueueStatusResponse status = new QueueStatusResponse(
+                sessionUuid,
+                1L,
+                3L,
+                1L,
+                QueueSessionStatus.WAITING
+        );
+
+        queueSseEmitterRegistry.send(sessionUuid, status);
+
+        verify(emitter, times(1))
+                .send(any(SseEmitter.SseEventBuilder.class));
+    }
+
+    @Test
+    @DisplayName("세션을 완료하면 등록된 모든 emitter를 완료하고 제거한다")
+    void completesAndRemovesAllEmittersForSession() throws Exception {
+        UUID sessionUuid = UUID.randomUUID();
+        SseEmitter firstEmitter = mock(SseEmitter.class);
+        SseEmitter secondEmitter = mock(SseEmitter.class);
+
+        queueSseEmitterRegistry.register(sessionUuid, firstEmitter);
+        queueSseEmitterRegistry.register(sessionUuid, secondEmitter);
+
+        queueSseEmitterRegistry.complete(sessionUuid);
+
+        verify(firstEmitter).complete();
+        verify(secondEmitter).complete();
+
+        QueueStatusResponse status = new QueueStatusResponse(
+                sessionUuid,
+                1L,
+                1L,
+                0L,
+                QueueSessionStatus.READY
+        );
+
+        queueSseEmitterRegistry.send(sessionUuid, status);
+
+        verify(firstEmitter, never())
+                .send(any(SseEmitter.SseEventBuilder.class));
+        verify(secondEmitter, never())
+                .send(any(SseEmitter.SseEventBuilder.class));
+
+    }
+
+    @Test
+    @DisplayName("이벤트 전송에 실패한 emitter는 완료 처리 후 제거한다")
+    void removesEmitterWhenStatusDeliveryFails() throws Exception {
+        UUID sessionUuid = UUID.randomUUID();
+        SseEmitter emitter = mock(SseEmitter.class);
+
+        queueSseEmitterRegistry.register(sessionUuid, emitter);
+
+        doThrow(new IOException("connection closed"))
+                .when(emitter)
+                .send(any(SseEmitter.SseEventBuilder.class));
+
+        QueueStatusResponse status = new QueueStatusResponse(
+                sessionUuid,
+                1L,
+                1L,
+                0L,
+                QueueSessionStatus.READY
+        );
+
+        queueSseEmitterRegistry.send(sessionUuid, status);
+
+        verify(emitter).completeWithError(any(IOException.class));
+
+        queueSseEmitterRegistry.send(sessionUuid, status);
+
+        verify(emitter, times(1))
+                .send(any(SseEmitter.SseEventBuilder.class));
+    }
+
+    @Test
+    @DisplayName("같은 세션에서 한 emitter 전송이 실패해도 다른 emitter에는 이벤트를 전송한다")
+    void continuesSendingToOtherEmittersWhenOneEmitterFails() throws Exception {
+        UUID sessionUuid = UUID.randomUUID();
+        SseEmitter failedEmitter = mock(SseEmitter.class);
+        SseEmitter healthyEmitter = mock(SseEmitter.class);
+
+        queueSseEmitterRegistry.register(sessionUuid, failedEmitter);
+        queueSseEmitterRegistry.register(sessionUuid, healthyEmitter);
+
+        doThrow(new IOException("connection closed"))
+                .when(failedEmitter)
+                .send(any(SseEmitter.SseEventBuilder.class));
+
+        QueueStatusResponse status = new QueueStatusResponse(
+                sessionUuid,
+                1L,
+                1L,
+                0L,
+                QueueSessionStatus.READY
+        );
+
+        queueSseEmitterRegistry.send(sessionUuid, status);
+
+        verify(failedEmitter).completeWithError(any(IOException.class));
+        verify(healthyEmitter, times(1))
+                .send(any(SseEmitter.SseEventBuilder.class));
+
+        queueSseEmitterRegistry.send(sessionUuid, status);
+
+        verify(failedEmitter, times(1))
+                .send(any(SseEmitter.SseEventBuilder.class));
+        verify(healthyEmitter, times(2))
+                .send(any(SseEmitter.SseEventBuilder.class));
+    }
+}

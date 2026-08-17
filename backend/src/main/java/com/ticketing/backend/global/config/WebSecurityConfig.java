@@ -2,6 +2,7 @@ package com.ticketing.backend.global.config;
 
 
 import com.ticketing.backend.global.filter.JwtAuthenticationFilter;
+import com.ticketing.backend.global.filter.QueueAdmissionFilter;
 import com.ticketing.backend.global.security.RestAccessDeniedHandler;
 import com.ticketing.backend.global.security.RestAuthenticationEntryPoint;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class WebSecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
+    private final QueueAdmissionFilter queueAdmissionFilter;
     @Value("${cors.allowed-origins}")
     private String allowedOrigins;
 
@@ -52,6 +54,7 @@ public class WebSecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(authorize -> authorize
+                        .requestMatchers(HttpMethod.GET, "/api/concerts/*/availability").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/concerts/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/concerts/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/concerts/**").hasRole("ADMIN")
@@ -71,7 +74,8 @@ public class WebSecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated()
                 )
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(queueAdmissionFilter, JwtAuthenticationFilter.class);
 
         return http.build();
     }

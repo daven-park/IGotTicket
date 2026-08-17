@@ -189,10 +189,19 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 | Method | URL | Request Body | Response | 인증 | 비고 |
 |--------|-----|-------------|----------|------|------|
-| POST | `/api/queue/enter` | `{ "concertId": number }` | `QueueEnterResponse` | O | |
-| GET | `/api/queue/status/:uuid` | - | `QueueStatus` (SSE) | O | EventSource |
-| GET | `/api/queue/token/:uuid` | - | `QueueToken` | O | READY 상태일 때 |
+| POST | `/api/queue/enter` | `{ "concertId": number, "clientId": string }` | `QueueEnterResponse` | O | 신규 `201`, 기존 세션 재사용 `200` |
+| GET | `/api/queue/status/:uuid` | - | `QueueStatus` (SSE) | O | EventSource는 이 경로에서만 `?token={JWT}` 허용 |
+| GET | `/api/queue/token/:uuid` | `X-Queue-Client-Id` header | `QueueToken` | O | READY owner 탭만 발급 가능 |
 | POST | `/api/queue/exit` | `{ "uuid": string }` | - | O | 세션 반납 |
+| POST | `/api/queue/replace` | `{ "uuid": string, "concertId": number, "clientId": string }` | `QueueEnterResponse` | O | 기존 권한을 취소하고 새 WAITING 세션 생성 |
+| POST | `/api/queue/takeover` | `{ "uuid": string, "clientId": string }` | `QueueEnterResponse` | O | 명시적으로 owner 탭 이전, 기존 token 무효화 |
+
+### 동일 계정의 다중 탭 정책
+
+- 동일 사용자·동일 콘서트에 대해 Queue session은 하나만 허용한다.
+- 중복 `enter`는 새 UUID를 만들지 않고 기존 세션 식별자·상태·owner 여부를 반환한다. `WAITING`은 여러 탭에서 조회할 수 있지만, `READY` 상태의 token 발급과 예매는 owner 탭 하나만 수행한다.
+- `clientId`는 탭 구분용 식별자이며, 서버 session HASH의 `ownerClientId`와 대조한다. JWT 사용자 검증을 대체하는 보안 credential은 아니다.
+- 기존 admission을 포기하고 새 대기열을 시작할 때는 `replace`를 사용한다. 기존 token·active slot·세션·중복 index 정리와 새 WAITING 생성이 하나의 서비스 연산으로 처리된다.
 
 ```json
 // POST /api/queue/enter → Response
@@ -200,8 +209,15 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
   "uuid": "550e8400-e29b-41d4-a716-446655440000",
   "position": 342,
   "totalWaiting": 1200,
-  "estimatedWaitSeconds": 68
+  "estimatedWaitSeconds": 68,
+  "status": "WAITING",
+  "reused": false,
+  "owner": true,
+  "ownerClientId": "tab-client-id"
 }
+
+// 기존 READY 세션 재사용 시 position/totalWaiting/estimatedWaitSeconds는 null
+// owner=false인 탭은 GET /api/queue/token 요청이 403으로 거절된다.
 
 // SSE: GET /api/queue/status/:uuid
 // Content-Type: text/event-stream
@@ -235,7 +251,9 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ---
 
-## 관리자 API
+## 관리자 API (계획 — 백엔드 미구현)
+
+> 아래 관리자 큐 API는 프론트엔드 타입/화면 계획에만 존재하며, 현재 Phase 4 백엔드에는 구현되지 않았다. 구현하거나 다음 Phase로 명시적으로 이관하기 전에는 호출 가능한 API로 간주하지 않는다.
 
 | Method | URL | Request Body | Response | 인증 |
 |--------|-----|-------------|----------|------|
@@ -296,7 +314,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
                             (헤더: X-Queue-Token: {token} — Phase 4~)
                                         │
                             ┌───────────┴────────┐
-                         성공 (200)           실패
+                         성공 (201)           실패
                             │                   └─ 에러 표시
                             ▼
                      step: PAYMENT (더미 결제)
@@ -314,7 +332,9 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 | Key 패턴 | Type | 용도 |
 |----------|------|------|
-| `waiting_queue:{serviceId}` | Sorted Set | 대기열 (score = 입장 timestamp) |
-| `active_session:{serviceId}` | Set | 현재 활성 세션 UUID |
-| `token:{token}` | String (TTL) | 입장 허가 토큰 |
-| `queue_config:{serviceId}` | Hash | maxConcurrent, admitRate, tokenTtl |
+| `queue:{concertId}:waiting` | Sorted Set | 콘서트별 대기 세션 UUID (score = 증가 순번) |
+| `queue:{concertId}:sequence` | String | 콘서트별 대기 순번 증가 시퀀스 |
+| `queue:session:{uuid}` | Hash | 사용자·콘서트·상태·생성 시각을 담은 대기 세션 |
+| `queue:{concertId}:user:{userId}:session` | String | 동일 사용자의 콘서트별 현재 세션 UUID |
+| `queue:{concertId}:active` | Set | 입장 권한(READY)을 받은 세션 UUID |
+| `queue:token:{token}` | String (TTL) | 입장 허가 토큰 → 세션 UUID 매핑 |
