@@ -16,7 +16,8 @@ spring:
   # JPA
   jpa:
     hibernate:
-      ddl-auto: create            # 개발 초기: create / 스키마 확정 후: validate
+      # Dev VM의 k6 seed·테스트 데이터를 보존한다. Phase 5에서 Flyway를 도입한 뒤 validate로 전환한다.
+      ddl-auto: update
     show-sql: false
     properties:
       hibernate:
