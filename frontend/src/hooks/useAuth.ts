@@ -5,7 +5,7 @@ import { login as loginApi, signup as signupApi, logout as logoutApi } from '../
 import { LoginRequest, SignupRequest } from '../types/auth';
 
 export function useAuth() {
-  const { setAuth, clearAuth } = useAuthStore();
+  const { setAuth, clearAuth, refreshToken } = useAuthStore();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +45,9 @@ export function useAuth() {
 
   const logout = async () => {
     try {
-      await logoutApi();
+      if (refreshToken) {
+        await logoutApi(refreshToken);
+      }
     } catch {
       // ignore
     } finally {
