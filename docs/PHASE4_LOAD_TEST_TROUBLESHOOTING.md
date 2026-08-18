@@ -1,0 +1,282 @@
+# Phase 4 Queue 부하 테스트 트러블슈팅
+
+> 목적: Phase 4 가상 대기실의 부하 검증에서 재현한 병목, 근거, 개선 전후 결과를 누적한다.
+> 
+> 원칙: 실패한 실행도 삭제하지 않는다. 다만 실행 경로(IAP 여부), 포함 API(로그인 포함 여부), VM 사양이 달라졌다면 동일 지표로 직접 비교하지 않는다.
+
+## 기록 원칙
+
+각 항목은 반드시 아래 질문에 답한다.
+
+1. **무슨 문제가 어떤 사용자 영향으로 나타났는가?** k6 실패율·지연, API 상태, 원문 오류를 남긴다.
+2. **어떤 근거로 원인을 가설화했는가?** 로그, metric, 재현 절차, 비교 실행을 함께 남긴다.
+3. **어떤 대안을 검토했고 왜 이 방법을 선택했는가?** 선택의 trade-off와 보류한 대안을 명시한다.
+4. **실제로 무엇을 변경했는가?** 코드·설정·인프라 변경의 commit/PR/revision을 연결한다.
+5. **같은 조건에서 재검증해 개선됐는가?** 변경 전후의 동일 지표를 비교한다. 재검증 전에는 `Open`으로 남기며 성공했다고 쓰지 않는다.
+
+오류 메시지는 비밀값, JWT, 비밀번호, DB 접속 문자열, 개인정보를 제외하고 원문에 가깝게 발췌한다. 요약만 남기지 않고, 다음 조사자가 원인을 다시 판단할 수 있는 근거를 보존한다.
+
+## 테스트 환경
+
+| 구분 | 구성 |
+|---|---|
+| 대상 앱 | GCE Dev VM `ticketing-vm-baseline-app`, `e2-micro`, Docker Compose backend/PostgreSQL/Redis/frontend |
+| 대기열 설정 | `max-concurrent=50`, `admit-rate-per-second=5`, scheduler 1초 주기 |
+| 부하 생성기 | 초기 실행은 로컬 Mac + IAP TCP tunnel, 이후 실행은 같은 VPC/zone의 임시 `e2-standard-2` k6 VM |
+| 내부 대상 주소 | `http://10.10.0.2:8080` |
+| 사전 조건 | `/actuator/health`에서 DB·Redis를 포함해 `UP`, 전용 부하 계정은 시나리오 이전에 순차 생성 |
+
+## 실행 결과 요약
+
+| 날짜 | 시나리오 | 실행 경로 | 결과 | 해석 |
+|---|---|---|---|---|
+| 2026-08-18 | L3 100 VU, 로그인 → availability → enter → snapshot → exit | 로컬 Mac → IAP tunnel → Dev VM | PASS. 601 checks 모두 성공, `http_req_failed=0%`, `queue_unexpected=0`, 100명 모두 READY | end-to-end smoke 성공. IAP tunnel이 포함되므로 HTTP 지연은 순수 앱 latency로 사용하지 않는다. |
+| 2026-08-18 | L3 500 VU, 같은 전체 흐름 | 로컬 Mac → 단일 IAP tunnel → Dev VM | FAIL. 로그인 247/500 성공, `http_req_failed=13.04%`, READY 247명 | IAP tunnel과 앱 부하가 함께 섞여 있어 앱 용량 결론으로 사용하지 않는다. 내부망 재실행이 필요했다. |
+| 2026-08-18 | L3 500 VU, 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. 로그인 285/500, queue enter 38명, `http_req_failed=49.20%`, `queue_unexpected=462` | IAP를 제거해도 DB connection pool 포화가 재현됐다. 현재 전체 admission 경로는 500 VU burst를 흡수하지 못한다. |
+
+---
+
+## 1. 500 VU 내부망 실행에서 HikariCP connection pool 포화
+
+### 재현 목적
+
+IAP 단일 tunnel이 아닌 내부망에서 L3 전체 흐름을 실행해, 500명의 동시 사용자가 `login → availability → queue enter → status → exit`을 수행할 때 대기실이 압력을 흡수하는지 확인한다.
+
+### 재현 절차
+
+1. Dev VM과 같은 VPC·같은 zone에 임시 `e2-standard-2` k6 VM을 생성한다.
+2. 전용 계정 500개를 **순차** signup한다. 이 준비 요청은 본 측정에서 제외한다.
+3. k6 VM에서 `BASE_URL=http://10.10.0.2:8080`, `VUS=500`, `MAX_WAIT_SECONDS=180`으로 `scripts/load/phase4-queue-enter.js`를 실행한다.
+4. 같은 시간대의 backend logs, `docker stats`, `free -h`, restart/OOM 상태를 저장한다.
+
+### k6 결과
+
+| 항목 | 결과 |
+|---|---|
+| VU / iterations | 500 / 500 |
+| 성공 로그인 | 285 / 500 |
+| queue enter 성공 | 38 |
+| READY 전환 | 38 |
+| `http_req_failed` | 49.20% (462 / 939) |
+| `queue_unexpected` | 462 |
+| `queue_time_to_ready` | avg 6.71s, p95 9.48s, p99 25.09s, max 34.24s |
+| HTTP duration | p95/p99 60s (k6 request timeout) |
+
+이 실행에서 38명만 실제 대기열에 진입했으므로 `queue_time_to_ready`는 500명 대기열의 admission 성능을 나타내지 않는다.
+
+### 오류 메시지와 근거 로그
+
+#### k6에서 관찰한 오류
+
+```text
+WARN[0087] Request Failed
+error="Get \"http://10.10.0.2:8080/api/concerts/1/availability\": request timeout"
+
+http_req_failed: 49.20% (462 / 939)
+queue_unexpected: 462
+```
+
+#### backend에서 관찰한 오류
+
+```text
+HikariPool-1 - Connection is not available, request timed out after 30000ms
+(total=10, active=10, idle=0, waiting=165)
+
+org.springframework.transaction.CannotCreateTransactionException:
+Could not open JPA EntityManager for transaction
+
+Caused by: org.hibernate.exception.JDBCConnectionException:
+Unable to acquire JDBC Connection
+```
+
+- HikariCP의 10개 커넥션이 모두 active였고 idle은 0개였다.
+- 추가 요청은 약 157~178개가 커넥션을 기다리다 약 30초 뒤 `CannotCreateTransactionException`/`JDBCConnectionException`으로 실패했다.
+- 테스트 후 backend·PostgreSQL·Redis 컨테이너의 restart count는 모두 0, backend `OOMKilled=false`, `/actuator/health=UP`이었다.
+- 테스트 후 Dev VM은 available memory 약 123MiB, swap 약 443MiB를 사용했다. 이는 **테스트 종료 후 스냅샷**이므로 peak 자원 사용량으로 해석하지 않는다.
+
+### 가설 검증과 선택
+
+| 가설 / 선택지 | 검증 또는 선택 근거 | trade-off | 결과 |
+|---|---|---|---|
+| 단일 IAP tunnel이 500 VU 실패의 주원인 | 같은 스크립트를 임시 k6 VM에서 앱의 내부 IP로 재실행 | 임시 VM 생성·삭제와 소량의 비용이 든다 | IAP를 제거해도 49.20% 실패와 Hikari timeout이 재현됐다. IAP는 첫 실행의 교란 요인이었지만 근본 원인은 아니다. |
+| Hikari pool을 즉시 10보다 크게 늘린다 | 적용하지 않음. active 10/idle 0만으로는 “pool 크기 부족”과 “커넥션 장기 점유”를 구분할 수 없다 | 단기적으로는 timeout 수가 줄 수 있지만 e2-micro의 DB/JVM 메모리·CPU 경쟁과 PostgreSQL 부하를 키울 수 있다 | 보류. 먼저 login transaction 범위와 hot path DB 조회를 점검한다. |
+| 현재 결과를 queue scheduler 성능으로 판단한다 | queue enter가 38명만 성공했다 | 빠르게 수치를 낼 수 있지만 500명 대기열의 순서·admit rate를 검증하지 못한다 | 채택하지 않음. 순수 queue harness를 별도로 만든다. |
+
+### 원인 판단
+
+이번 스크립트는 각 VU가 동시에 DB를 사용하는 로그인과 availability 요청부터 시작한다. e2-micro 단일 VM에서 backend·PostgreSQL·Redis가 자원을 공유하고, Hikari pool은 10개이므로 burst가 pool 대기열을 만들었다. 따라서 timeout의 직접 원인은 Redis queue나 scheduler가 아니라 **인증/availability를 포함한 전체 입장 경로의 DB connection pool 포화**다.
+
+이는 “대기열이 500명을 잘 admission했다”는 성공 결과도, “queue 구현이 500명에서 실패했다”는 단독 결론도 아니다. 올바른 결론은 다음과 같다.
+
+> 현재 Dev VM 사양과 전체 admission 경로는 500 VU 동시 burst에서 DB pool 고갈로 5xx/timeout을 만든다. 서버는 재시작 없이 복구했지만, 압력을 WAITING/429로 일관되게 전환하지 못했다.
+
+### 선택한 해결 방향과 trade-off
+
+현재는 **근본 원인을 식별한 상태**이며, 코드 변경과 성공 재검증은 아직 완료되지 않았다.
+
+1. `login()`의 DB transaction 범위를 BCrypt 비교보다 짧게 만든다. 이는 pool 크기를 늘리는 것보다 먼저 수행할 저위험 변경이다.
+   - trade-off: 트랜잭션 밖에서 조회한 엔티티는 이후 lazy relation 접근에 제약이 있다. 현재 login은 `User`의 단순 필드만 읽으므로 적합하다.
+2. DB pool 고갈 요청은 30초간 적체시키지 않고 빠르게 제어된 overload 응답으로 바꾼다.
+   - trade-off: 일부 사용자는 더 빨리 실패하지만, 서버 전체의 긴 timeout과 thread 적체를 줄인다.
+3. 로그인 내구성 테스트와 순수 queue 정책 테스트를 분리한다.
+   - trade-off: harness와 사전 JWT 발급 절차가 추가되지만, 인증 병목과 queue admission 결과를 정확히 구분할 수 있다.
+
+### 해결 시도 1 — 로그인 DB transaction 범위 축소
+
+#### 선택 이유
+
+`AuthService` 클래스의 `@Transactional(readOnly = true)`가 `login()`까지 적용되고 있었다. 로그인은 DB 조회 뒤 CPU 비용이 큰 BCrypt 비교와 JWT 생성을 수행한다. 이 범위를 하나의 service transaction으로 두면 DB 조회 이후 작업에도 connection이 점유될 수 있으므로, pool 크기를 키우기 전에 transaction 경계를 줄이는 저위험 변경을 먼저 적용한다.
+
+#### 수정 전
+
+```java
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class AuthService {
+
+    public LoginResponse login(LoginRequest request) {
+        String email = normalizeEmail(request.email());
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(...);
+
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new UnauthorizedException(...);
+        }
+        // JWT 생성
+    }
+}
+```
+
+#### 수정 후
+
+```java
+@Service
+@RequiredArgsConstructor
+public class AuthService {
+
+    @Transactional
+    public UserResponse signup(SignupRequest request) {
+        // 쓰기 작업만 transaction으로 처리
+    }
+
+    public LoginResponse login(LoginRequest request) {
+        String email = normalizeEmail(request.email());
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(...);
+
+        if (!passwordEncoder.matches(request.password(), user.getPassword())) {
+            throw new UnauthorizedException(...);
+        }
+        // JWT 생성
+    }
+}
+```
+
+`signup()`의 쓰기 transaction은 유지한다. `login()`과 `refresh()`는 단순 조회 결과의 필드로 토큰을 만들며, 현재 lazy relation 접근이나 여러 DB 변경의 원자성이 필요하지 않으므로 class-level transaction을 제거한다.
+
+#### trade-off와 기대 효과
+
+| 선택지 | 장점 | trade-off | 선택 |
+|---|---|---|---|
+| login transaction 제거 | BCrypt/JWT 처리 중 DB connection 장기 점유를 피하고 Hikari pending 감소를 기대 | login에서 이후 lazy relation을 접근하면 `LazyInitializationException` 가능 | 채택. 현재 `User`의 단순 필드만 사용 |
+| Hikari pool만 즉시 확대 | 코드 변경이 작아 보임 | e2-micro에서 PostgreSQL/JVM 자원 경쟁을 키우고 장기 점유 문제를 숨길 수 있음 | 보류 |
+
+#### 동일 조건 재검증 계획
+
+변경 전후 수치를 비교하려면 아래 조건을 고정한다.
+
+| 항목 | 변경 전 baseline | 변경 후 |
+|---|---:|---:|
+| 네트워크 경로 | 임시 k6 VM → `10.10.0.2:8080` | 동일 |
+| 부하 생성 VM | `e2-standard-2` | 동일 |
+| 대상 VM / pool | `e2-micro` / Hikari 10 | 동일 |
+| 흐름 | login → availability → enter → status → exit | 동일 |
+| VU | 500 | 500 |
+| login 성공 | 285 / 500 | 재측정 예정 |
+| queue enter 성공 | 38 | 재측정 예정 |
+| `http_req_failed` | 49.20% | 재측정 예정 |
+| Hikari 상태 | active 10, idle 0, waiting 157~178 | 재측정 예정 |
+| p95 / p99 HTTP duration | 60s / 60s | 재측정 예정 |
+
+이 변경만으로 500 VU 전체 흐름을 통과하지 못해도, login 성공 수 증가·Hikari waiting 감소·timeout 비율 감소가 나타나는지 확인한다. 개선이 없으면 다음 가설(availability/queue hot path의 DB 조회, login rate limit)을 우선순위로 검증한다.
+
+#### 변경 직후 회귀 검증
+
+| 검증 | 결과 | 해석 |
+|---|---|---|
+| 로컬 `./gradlew test` | PASS (2026-08-18) | 컴파일 및 기존 backend 단위·통합 테스트 회귀 없음. Dev VM의 pool 병목 개선을 증명하는 성능 결과는 아니다. |
+| 동일 조건 500 VU 내부망 재실행 | 대기 | 배포 revision을 기록한 뒤 위 표의 변경 후 수치를 채운다. |
+
+### 조치와 다음 검증
+
+1. **인증 내구성 테스트와 순수 queue 정책 테스트를 분리한다.** 현재 스크립트는 전자를 측정한다.
+2. 순수 queue 테스트용 harness를 추가한다. 전용 계정의 JWT를 사전에 순차 발급하고, k6 본 실행에서는 `queue enter → status → exit`만 수행한다.
+3. 순수 queue harness에서도 500 VU가 실패하면, `enter`/availability의 DB 의존성과 scheduler DB 조회를 분리해 관찰한다.
+4. Hikari `maximum-pool-size`를 테스트 통과만을 위해 즉시 늘리지 않는다. e2-micro에서는 DB·JVM 메모리와 CPU 경쟁이 커질 수 있으므로, 실제 동시성·쿼리 시간·PostgreSQL 자원과 함께 조정한다.
+5. 재실행부터는 테스트 중에도 일정 간격으로 `docker stats`, `free -h`, Hikari pending 로그를 수집한다. 종료 후 단일 snapshot만으로 peak 병목을 판단하지 않는다.
+
+### 해결 상태와 완료 기준
+
+| 상태 | 의미 |
+|---|---|
+| 조사 | ✅ 완료 — IAP 교란을 제거하고 HikariCP pool 포화를 근거로 확인했다. |
+| 근본 해결 | ⬜ Open — 코드/설정 변경과 같은 조건의 재실행이 아직 없다. |
+
+다음 두 결과를 분리해 기록한 뒤 근본 해결 여부를 판단한다.
+
+- 전체 admission 경로: 500 VU burst에서 예상되는 429 또는 명시적 overload 응답으로 제어되고, unhandled 5xx/timeout이 기준 이하인지
+- 순수 queue 정책: 500명 전원이 `WAITING → READY → exit`을 완료하고, READY 순서와 대기 시간이 설정한 5명/초 admission rate와 일관되는지
+
+---
+
+## 후속 실행 기록 템플릿
+
+```md
+## {번호}. {문제 제목}
+
+### 상태
+
+`조사 중` / `해결 시도 중` / `해결 완료` / `재발`
+
+### 사용자 영향과 재현 조건
+
+| 항목 | 값 |
+|---|---|
+| 날짜 / 배포 revision | |
+| 부하 생성 위치·사양 | |
+| 대상 VM·사양 | |
+| 네트워크 경로 | IAP / 내부 IP / 외부 LB |
+| 포함 API | |
+| VU / duration | |
+
+### 오류 메시지와 관측 근거
+
+```text
+# k6, backend, DB, Redis 로그에서 비밀값을 제거한 원문 발췌
+```
+
+| 항목 | 값 |
+|---|---|
+| http_req_failed | |
+| p95 / p99 | |
+| queue entered / ready / timeout | |
+| Hikari active / pending | |
+| backend restart / OOM | |
+
+### 가설·대안·선택
+
+| 가설 또는 대안 | 근거 | trade-off | 선택 여부 |
+|---|---|---|---|
+| | | | |
+
+### 변경과 재검증
+
+| 구분 | 내용 |
+|---|---|
+| 변경한 코드·설정·인프라 | |
+| commit / PR / 배포 revision | |
+| 변경 전 결과 | |
+| 변경 후 동일 조건 결과 | |
+| 최종 판단 | 해결 완료 / 부분 개선 / 미해결 |
+```

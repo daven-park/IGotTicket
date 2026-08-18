@@ -84,7 +84,7 @@
 
 ## 결과 기록 템플릿
 
-`docs/ROADMAP.md`의 "부하 테스트 결과 기록" 테이블에도 요약을 남긴다.
+`docs/ROADMAP.md`의 "부하 테스트 결과 기록" 테이블에도 요약을 남긴다. Phase 4 Queue 실행의 상세 원인 분석과 재검증 이력은 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`에 누적한다.
 
 ```md
 ## {Phase} - {Scenario}
@@ -151,7 +151,7 @@ BASE_URL=http://localhost:8080 VUS=1000 DURATION=2m CONCERT_ID=1 SEAT_START_ID=1
 | L3 Queue admission | 대기실이 5xx 대신 429/WAITING으로 압력을 흡수하는지 확인 | `phase4-queue-enter.js` | 아래 Phase 4 실행 절차 | backend 5xx 억제, queue wait/admit 지표 기록 |
 | L4 Spike | micro-burst 흡수와 회복 시간 확인 | 예정: `spike-queue.js` | L3 결과 기록 후 작성·실행 | backlog 증가 후 admit rate에 따라 감소, pod restart 없음 |
 
-> Phase 4 L3 스크립트와 계정 seed 절차는 준비됐다. 실제 Dev VM 실행, L4 spike 스크립트 작성·실행 및 Queue SLI 결과 기록이 남아 있다.
+> Phase 4 L3 100 VU end-to-end smoke는 통과했다. 500 VU 전체 admission 경로는 내부망에서도 HikariCP pool 포화를 재현했으며, 상세 결과와 후속 분리 검증 계획은 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`를 참조한다. L4 spike 스크립트 작성·실행과 순수 queue admission 재검증이 남아 있다.
 
 ### Phase 4 L3 실행 절차 — Dev VM 배포 후 수동 실행
 

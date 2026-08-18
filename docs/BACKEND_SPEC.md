@@ -88,7 +88,7 @@ src/main/java/com/ticketing/
 - QueueAdmissionFilter: JWT 인증 뒤 `POST /api/bookings`의 `X-Queue-Token`을 검증하고, 검증된 admission만 Controller에 전달한다.
 - Scheduler: WAITING 세션을 READY로 전환하고 WAITING/READY 만료 세션을 정리한다.
 - SSE: 상태·순번 변경을 전달하며 READY/EXPIRED는 terminal event 뒤 연결을 종료한다.
-- 검증 상태: Testcontainers PostgreSQL 16/Redis 7 통합 테스트로 lifecycle·token·booking admission 경로를 검증했다. 프론트엔드 E2E와 부하 재테스트는 별도 진행한다.
+- 검증 상태: Testcontainers PostgreSQL 16/Redis 7 통합 테스트로 lifecycle·token·booking admission 경로를 검증했다. 프론트엔드 E2E는 완료했고, L3 100 VU smoke는 통과했다. 내부망 500 VU 전체 admission 경로에서는 HikariCP pool 포화를 재현했으며, 순수 queue 재검증과 L4 spike가 남아 있다. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`.
 
 ### Phase 5 — 확장성 + 모니터링
 - Redis Pub/Sub or Lua Script 분산 환경 대응

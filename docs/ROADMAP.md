@@ -70,7 +70,7 @@
 | Redis 구조 | `queue:{concertId}:waiting`, `queue:{concertId}:active`, `queue:session:{uuid}`, `queue:token:{token}` 등 |
 | 핵심 API | `POST /api/queue/enter`, `GET /api/queue/status/{uuid}` (SSE), `GET /api/queue/token/{uuid}`, `POST /api/queue/exit` |
 | 의도적 문제 | 단일 서버 한계, 분산 환경 동기화 문제 |
-| 상태 | 🟡 backend Testcontainers/MockMvc와 frontend Playwright E2E 및 다중 탭 owner 정책 완료; k6 admission/spike 실측·결과 기록 대기 |
+| 상태 | 🟡 backend Testcontainers/MockMvc와 frontend Playwright E2E 및 다중 탭 owner 정책 완료. L3 100 VU smoke 통과, 내부망 500 VU 전체 admission 경로에서 Hikari pool 포화 재현; 순수 queue 재검증과 L4 spike가 남음 (`docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`) |
 
 ---
 

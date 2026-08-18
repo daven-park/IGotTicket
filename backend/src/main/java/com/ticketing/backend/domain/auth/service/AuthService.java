@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AuthService {
 
     private final UserRepository userRepository;
@@ -47,6 +46,8 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
+        // Keep BCrypt verification outside a service transaction so a DB connection is not held
+        // while performing CPU-bound password verification and JWT creation.
         String email = normalizeEmail(request.email());
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("이메일 또는 비밀번호가 올바르지 않습니다."));
