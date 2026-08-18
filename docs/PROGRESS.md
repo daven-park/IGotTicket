@@ -55,7 +55,7 @@
 | Phase 1 | API/단일 좌석 smoke | ✅ Smoke 통과 | VM baseline: 공개 API p95 199.62ms, 단일 좌석 201 1건/409 89건 |
 | Phase 2 | 좌석 락 로컬 게이트 | ✅ 로컬 게이트 통과 / GCP 대규모 재테스트 대기 | `./gradlew test` 11개 통과, k6 script inspect 통과, 500/1000 VU는 dev VM 배포 후 실행 |
 | Phase 3 | Redis 단일 좌석 선점 100 VU / 30초 | ✅ 통과 | 성공 1건·409 11,936건, 387.14 req/s, p95 308.89ms, Hikari pending/PG lock wait 0 |
-| Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | 백엔드 Testcontainers/MockMvc 및 Playwright E2E는 완료. k6 기반 429·WAITING·admit rate·5xx 억제 실측은 미실시 |
+| Phase 4 | 가상 대기실 L3 admission | 🟡 100 VU smoke 통과 / 500 VU 병목 재현 | 100 VU는 100% 성공. 내부망 500 VU 전체 admission 경로는 Hikari pool(10) 포화로 49.20% 실패; 순수 queue 정책 테스트와 L4 spike가 남음. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md` |
 
 ---
 

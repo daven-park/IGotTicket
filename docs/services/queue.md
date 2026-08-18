@@ -66,4 +66,4 @@ export interface QueueToken {
 | 예매 대기열 E2E | Playwright Chromium + API 계약 모킹 | `frontend/e2e/booking-room-queue.spec.ts` | 일반 입장과 `429 → enter → SSE READY → token → booking` 브라우저 흐름 검증 |
 | 다중 탭 owner 제어 | `clientId`, `localStorage`, `BroadcastChannel`, replace/takeover | `backend/.../QueueService.java`, `frontend/src/{pages/BookingRoom.tsx,utils/queueTab.ts}` | 기존 세션 재사용, READY 단일 token 발급, 이전 token 무효화 검증 |
 
-> 상태: 🟡 구현·자동화 테스트 완료. Phase 4 완료 게이트로 k6 admission/spike 실측 및 결과 기록이 남아 있다. 관리자 큐 API는 별도 범위 결정이 필요한 후속 기능이며, 다중 인스턴스 scheduler 원자화는 Phase 5 범위다.
+> 상태: 🟡 구현·자동화 테스트 완료. L3 100 VU end-to-end smoke는 통과했고, 내부망 500 VU 전체 admission 경로에서는 HikariCP connection pool 포화를 재현했다. 순수 queue admission 재검증과 L4 spike가 남아 있으며, 실행 근거와 후속 조치는 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`를 참조한다. 관리자 큐 API는 별도 범위 결정이 필요한 후속 기능이며, 다중 인스턴스 scheduler 원자화는 Phase 5 범위다.
