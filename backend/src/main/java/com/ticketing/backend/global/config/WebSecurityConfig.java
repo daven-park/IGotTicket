@@ -63,9 +63,6 @@ public class WebSecurityConfig {
                                 "/api/auth/signup",
                                 "/api/auth/login",
                                 "/api/auth/refresh",
-                                // JWT stateless logout is client-side token deletion.
-                                // Even expired/invalid tokens must be able to call logout for local cleanup.
-                                "/api/auth/logout",
                                 "/actuator/health",
                                 "/actuator/info",
                                 "/actuator/prometheus",

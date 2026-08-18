@@ -13,8 +13,8 @@ export const signup = async (data: SignupRequest): Promise<User> => {
   return res.data.data;
 };
 
-export const logout = async (): Promise<void> => {
-  await apiClient.post('/api/auth/logout');
+export const logout = async (refreshToken: string): Promise<void> => {
+  await apiClient.post('/api/auth/logout', { refreshToken });
 };
 
 export const refreshToken = async (token: string): Promise<{ accessToken: string }> => {

@@ -2,6 +2,7 @@ package com.ticketing.backend.global.filter;
 
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import com.ticketing.backend.global.util.JwtUtil;
+import com.ticketing.backend.domain.auth.service.TokenRevocationService;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -28,6 +29,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private static final String SSE_TOKEN_PARAMETER = "token";
 
     private final JwtUtil jwtUtil;
+    private final TokenRevocationService tokenRevocationService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -38,6 +40,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (claims.isPresent()
                 && jwtUtil.isAccessToken(claims.get())
+                && !tokenRevocationService.isRevoked(token)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
             AuthenticatedUser principal = AuthenticatedUser.fromClaims(
                     jwtUtil.getUserId(claims.get()),

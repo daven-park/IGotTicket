@@ -51,7 +51,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 |--------|-----|-------------|----------|------|
 | POST | `/api/auth/signup` | `SignupRequest` | `User` | |
 | POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` | JWT 발급 |
-| POST | `/api/auth/logout` | - | - | |
+| POST | `/api/auth/logout` | `{ "refreshToken": string }` | - | 인증된 현재 access token과 refresh token을 Redis에 만료 시각까지 폐기 |
 | POST | `/api/auth/refresh` | `{ "refreshToken": string }` | `{ "accessToken": string }` | |
 
 ```json
