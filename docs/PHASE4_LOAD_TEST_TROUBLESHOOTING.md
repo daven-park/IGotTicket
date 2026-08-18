@@ -33,6 +33,7 @@
 | 2026-08-18 | L3 100 VU, 로그인 → availability → enter → snapshot → exit | 로컬 Mac → IAP tunnel → Dev VM | PASS. 601 checks 모두 성공, `http_req_failed=0%`, `queue_unexpected=0`, 100명 모두 READY | end-to-end smoke 성공. IAP tunnel이 포함되므로 HTTP 지연은 순수 앱 latency로 사용하지 않는다. |
 | 2026-08-18 | L3 500 VU, 같은 전체 흐름 | 로컬 Mac → 단일 IAP tunnel → Dev VM | FAIL. 로그인 247/500 성공, `http_req_failed=13.04%`, READY 247명 | IAP tunnel과 앱 부하가 함께 섞여 있어 앱 용량 결론으로 사용하지 않는다. 내부망 재실행이 필요했다. |
 | 2026-08-18 | L3 500 VU, 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. 로그인 285/500, queue enter 38명, `http_req_failed=49.20%`, `queue_unexpected=462` | IAP를 제거해도 DB connection pool 포화가 재현됐다. 현재 전체 admission 경로는 500 VU burst를 흡수하지 못한다. |
+| 2026-08-18 | L3 500 VU, login transaction 범위 축소 후 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. 로그인 131/500, queue enter 0, `http_req_failed=79.11%`, Redis timeout 54건 | Hikari timeout은 0건으로 사라졌지만, Redis command timeout과 60초 request timeout이 지배했다. 부분 개선이며 전체 admission 성공 기준은 미달이다. |
 
 ---
 
@@ -206,7 +207,46 @@ public class AuthService {
 | 검증 | 결과 | 해석 |
 |---|---|---|
 | 로컬 `./gradlew test` | PASS (2026-08-18) | 컴파일 및 기존 backend 단위·통합 테스트 회귀 없음. Dev VM의 pool 병목 개선을 증명하는 성능 결과는 아니다. |
-| 동일 조건 500 VU 내부망 재실행 | 대기 | 배포 revision을 기록한 뒤 위 표의 변경 후 수치를 채운다. |
+| 동일 조건 500 VU 내부망 재실행 | 완료 (2026-08-18) | 아래 변경 전후 표에 배포 revision과 결과를 기록했다. |
+
+#### 500 VU 재검증 결과
+
+배포 revision `3e863d9`에서 같은 내부망 경로와 500 VU 전체 흐름을 재실행했다.
+
+| 항목 | 변경 전 | 변경 후 | 판단 |
+|---|---:|---:|---|
+| 로그인 성공 | 285 / 500 | 131 / 500 | 악화 |
+| queue enter 성공 | 38 | 0 | 악화 |
+| `http_req_failed` | 49.20% | 79.11% | 악화 |
+| Hikari connection timeout 로그 | active 10, idle 0, waiting 157~178 | 0건 | 특정 DB pool 실패 원인은 제거됨 |
+| Redis command timeout 로그 | 기록 없음 | 54건 | 새 지배 병목 |
+| HTTP p95 / p99 | 60s / 60s | 60s / 60s | 개선 없음 |
+
+#### 오류 메시지와 관측 근거
+
+```text
+# k6
+Post "http://10.10.0.2:8080/api/auth/login": request timeout
+Get "http://10.10.0.2:8080/api/concerts/1/availability": request timeout
+
+# backend
+org.springframework.dao.QueryTimeoutException: Redis command timed out
+Caused by: io.lettuce.core.RedisCommandTimeoutException:
+SCARD. Command timed out after 3 second(s)
+```
+
+```text
+HikariPool-1 - Connection is not available: 0 occurrences
+RedisCommandTimeoutException: 54 occurrences
+```
+
+테스트 종료 후 container snapshot은 backend 370.7MiB, PostgreSQL 46.63MiB, Redis 7.191MiB였고 각 CPU 사용률은 1% 미만이었다. Redis 컨테이너 로그에는 별도 오류가 없었다. 이는 종료 후 값이라 peak CPU/메모리나 Redis server 포화를 증명하지 않는다.
+
+#### 결과 해석
+
+로그인 transaction 제거 뒤 Hikari timeout이 0건인 것은 DB connection을 장시간 점유하던 이전 실패 모드가 줄었다는 유의미한 관측이다. 그러나 500개의 동시 BCrypt 비교가 e2-micro backend의 요청 처리·Lettuce event loop를 지연시켰을 가능성이 있고, availability의 Redis `SCARD`가 3초 안에 완료되지 않아 전체 흐름은 더 많이 실패했다.
+
+따라서 이 변경을 “성능 개선 완료”라고 결론 내리지 않는다. **DB pool 고갈은 완화됐지만, 전체 admission 경로는 Redis timeout과 request backlog 때문에 여전히 실패한다.** 다음 해결 시도는 Redis timeout만 늘리는 것이 아니라, login 전용 동시성 제한 또는 rate limit으로 BCrypt burst가 backend/Redis 처리까지 적체시키지 않도록 하는 것이다.
 
 ### 조치와 다음 검증
 
