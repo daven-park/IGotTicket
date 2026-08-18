@@ -20,6 +20,7 @@ const queueWaiting = new Counter('queue_waiting');
 const queueReady = new Counter('queue_ready');
 const queueTimedOut = new Counter('queue_timed_out');
 const queueUnexpected = new Counter('queue_unexpected');
+const loginRateLimited = new Counter('login_rate_limited');
 const queueTimeToReady = new Trend('queue_time_to_ready', true);
 
 http.setResponseCallback(http.expectedStatuses(200, 201, 204, 429));
@@ -150,6 +151,10 @@ function login(email) {
     },
   );
   const token = responseData(response)?.accessToken;
+  if (response.status === 429) {
+    loginRateLimited.add(1);
+    return null;
+  }
   if (!check(response, {
     'load user login is 200': (result) => result.status === 200 && Boolean(token),
   })) {

@@ -60,6 +60,12 @@ jwt:
   access-token-expiry: 1800000   # 30분 (ms)
   refresh-token-expiry: 604800000 # 7일 (ms)
 
+auth:
+  login:
+    # e2-micro에서 BCrypt burst가 DB/Redis 요청까지 적체시키지 않도록 login만 빠르게 429 처리한다.
+    max-concurrent: 8
+    retry-after-seconds: 1
+
 # Actuator
 management:
   endpoints:
