@@ -104,6 +104,7 @@ public class QueueService {
         UUID uuid = UUID.randomUUID();
         String waitingKey = QueueRedisKeys.waiting(concertId);
         String indexKey = QueueRedisKeys.userConcertSession(userId, concertId);
+        Instant createdAt = Instant.now();
         Long sequence = Objects.requireNonNull(
                 redisTemplate.opsForValue().increment(QueueRedisKeys.sequence(concertId)),
                 "대기열 순번을 생성할 수 없습니다."
@@ -114,7 +115,7 @@ public class QueueService {
                         "userId", userId.toString(),
                         "concertId", concertId.toString(),
                         "status", QueueSessionStatus.WAITING.name(),
-                        "createdAt", Instant.now().toString(),
+                        "createdAt", createdAt.toString(),
                         OWNER_CLIENT_ID_FIELD, clientId
                 )
         );
@@ -129,6 +130,11 @@ public class QueueService {
         }
 
         redisTemplate.opsForValue().set(indexKey, uuid.toString());
+        redisTemplate.opsForZSet().add(
+                QueueRedisKeys.waitingExpiration(concertId),
+                uuid.toString(),
+                createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()
+        );
 
         return toEnterResponse(
                 new QueueSession(uuid, userId, concertId, QueueSessionStatus.WAITING, clientId),
@@ -151,6 +157,14 @@ public class QueueService {
         );
         redisTemplate.opsForSet().remove(
                 QueueRedisKeys.active(currentSession.concertId()),
+                uuidValue
+        );
+        redisTemplate.opsForZSet().remove(
+                QueueRedisKeys.waitingExpiration(currentSession.concertId()),
+                uuidValue
+        );
+        redisTemplate.opsForZSet().remove(
+                QueueRedisKeys.readyExpiration(currentSession.concertId()),
                 uuidValue
         );
         Object admissionToken = redisTemplate.opsForHash()

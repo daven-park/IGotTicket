@@ -34,6 +34,8 @@
 | 2026-08-18 | L3 500 VU, 같은 전체 흐름 | 로컬 Mac → 단일 IAP tunnel → Dev VM | FAIL. 로그인 247/500 성공, `http_req_failed=13.04%`, READY 247명 | IAP tunnel과 앱 부하가 함께 섞여 있어 앱 용량 결론으로 사용하지 않는다. 내부망 재실행이 필요했다. |
 | 2026-08-18 | L3 500 VU, 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. 로그인 285/500, queue enter 38명, `http_req_failed=49.20%`, `queue_unexpected=462` | IAP를 제거해도 DB connection pool 포화가 재현됐다. 현재 전체 admission 경로는 500 VU burst를 흡수하지 못한다. |
 | 2026-08-18 | L3 500 VU, login transaction 범위 축소 후 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. 로그인 131/500, queue enter 0, `http_req_failed=79.11%`, Redis timeout 54건 | Hikari timeout은 0건으로 사라졌지만, Redis command timeout과 60초 request timeout이 지배했다. 부분 개선이며 전체 admission 성공 기준은 미달이다. |
+| 2026-08-19 | L3 500 VU, 로그인 동시성 제한 후 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | PASS (overload 보호). `http_req_failed=0%`, `queue_unexpected=0`, 로그인 429 492건, READY 8명 | 초과 login burst를 빠른 429로 제어했다. HTTP p99 1.8s, Hikari/Redis timeout/Unhandled exception 모두 0건. 순수 queue 500명 처리량 검증은 별도 시나리오로 남는다. |
+| 2026-08-19 | L3 500 VU, 사전 인증된 순수 queue lifecycle | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. enter 436/500, READY 140/500, timeout 291, `queue_unexpected=69` | login은 분리됐지만 scheduler의 전체 waiting scan과 queue status polling 중 Redis command timeout 70건이 재현됐다. 실패 도중 orphan session HASH 44개도 확인됐다. |
 
 ---
 
@@ -248,6 +250,178 @@ RedisCommandTimeoutException: 54 occurrences
 
 따라서 이 변경을 “성능 개선 완료”라고 결론 내리지 않는다. **DB pool 고갈은 완화됐지만, 전체 admission 경로는 Redis timeout과 request backlog 때문에 여전히 실패한다.** 다음 해결 시도는 Redis timeout만 늘리는 것이 아니라, login 전용 동시성 제한 또는 rate limit으로 BCrypt burst가 backend/Redis 처리까지 적체시키지 않도록 하는 것이다.
 
+### 해결 시도 2 — 로그인 동시성 제한으로 overload를 429로 전환
+
+#### 사용자 영향과 문제 정의
+
+트랜잭션 범위를 축소한 뒤에도 500개의 동시 로그인은 60초 request timeout과 Redis `SCARD` command timeout을 만들었다. 사용자는 로그인 화면에서 장시간 기다린 뒤 실패하고, 대기열은 압력을 `WAITING`으로 제어하기도 전에 인증 단계에서 무너졌다.
+
+목표는 500명이 모두 즉시 로그인하는 것이 아니라, Dev VM이 감당할 수 없는 로그인 요청을 **짧고 명시적인 429**로 돌려주어 backend·Redis·PostgreSQL과 이미 진행 중인 정상 요청을 보호하는 것이다.
+
+#### 가설, 대안, 선택
+
+| 가설 또는 대안 | 근거 | trade-off | 선택 |
+|---|---|---|---|
+| BCrypt login burst가 Tomcat 요청 처리와 Redis 접근을 함께 적체시킨다 | transaction 제거 후 Hikari 오류는 0건인데 Redis command timeout 54건과 60초 login/availability timeout이 남았다 | 종료 후 container snapshot만으로 CPU/event loop 포화를 단정할 수는 없다 | 과부하 보호를 먼저 적용하고 동일 조건으로 검증 |
+| Redis command timeout을 3초보다 길게 설정 | 일부 요청이 성공할 여지는 있다 | 사용자는 더 오래 기다리고 backlog·thread 점유를 키우며 근본 압력은 줄지 않는다 | 보류 |
+| Hikari pool 크기를 확대 | 코드 변경이 작다 | e2-micro에서 PostgreSQL/JVM 메모리·CPU 경쟁을 키우며, Redis timeout 원인을 해결하지 못한다 | 보류 |
+| 로그인 동시 실행 수를 제한하고 즉시 429 반환 | 비용이 큰 BCrypt/DB/Redis 작업에 들어가기 전 압력을 차단한다 | 초과 사용자는 재시도해야 하고, JVM-local Semaphore는 다중 인스턴스 전체에 공유되지 않는다 | 채택 |
+
+#### 변경 전
+
+```java
+@PostMapping("/login")
+public ResponseEntity<ApiResponse<LoginResponse>> login(@RequestBody @Valid LoginRequest request) {
+    LoginResponse response = authService.login(request);
+    return ResponseEntity.ok(ApiResponse.success(response));
+}
+```
+
+모든 로그인 요청이 제한 없이 `AuthService.login()`으로 들어가 BCrypt 비교, DB 조회, JWT/Redis 작업을 시작했다.
+
+#### 변경 후
+
+```java
+@PostMapping("/login")
+public ResponseEntity<ApiResponse<LoginResponse>> login(@RequestBody @Valid LoginRequest request) {
+    LoginResponse response = loginConcurrencyLimiter.execute(() -> authService.login(request));
+    return ResponseEntity.ok(ApiResponse.success(response));
+}
+```
+
+```java
+public <T> T execute(Supplier<T> loginAction) {
+    if (!permits.tryAcquire()) {
+        throw new LoginOverloadedException(retryAfterSeconds);
+    }
+
+    try {
+        return loginAction.get();
+    } finally {
+        permits.release();
+    }
+}
+```
+
+- `auth.login.max-concurrent=8`, `auth.login.retry-after-seconds=1`
+- 공정(fair) `Semaphore` permit을 얻지 못하면 `LoginOverloadedException`을 던진다.
+- 전역 예외 처리기가 `429 Too Many Requests`와 `Retry-After: 1` 헤더를 반환한다.
+- `finally`에서 permit을 반납하므로 login 성공·인증 실패·예외 모두 다음 요청의 permit을 누수하지 않는다.
+
+변경은 PR #59, deploy revision `6e60360`에 포함됐다.
+
+#### 동일 조건 500 VU 재검증
+
+조건은 이전 재시험과 동일하게 임시 `e2-standard-2` k6 VM에서 Dev VM 내부 IP `10.10.0.2:8080`으로 실행했다. 기존에 순차 seed한 500 계정 묶음 `RUN_ID=l3-500-auth-tx-20260818100023`을 재사용했다. k6에서는 의도된 login 429를 `login_rate_limited`로 따로 집계하고, timeout/예상 밖 상태만 실패로 계산했다.
+
+| 항목 | transaction 범위 축소 후 | 동시성 제한 후 | 판단 |
+|---|---:|---:|---|
+| VU / iterations | 500 / 500 | 500 / 500 | 동일 |
+| login 200 | 131 | 8 | 의도적으로 제한됨 |
+| login 429 | 미분류 (timeout 다수) | 492 | 빠른 overload 응답 |
+| queue enter / READY | 0 / 0 | 8 / 8 | 허용된 요청은 끝까지 완료 |
+| `http_req_failed` | 79.11% | **0.00%** | 개선 |
+| `queue_unexpected` | 500 | **0** | 개선 |
+| HTTP p95 / p99 / max | 60s / 60s / 60s | **1.15s / 1.8s / 2.0s** | 개선 |
+| queue READY p95 / p99 / max | 측정 불가 | **2.05s / 2.05s / 2.05s** | 허용된 8개 표본 |
+| Hikari connection timeout | 0 | **0** | 유지 |
+| RedisCommandTimeoutException | 54 | **0** | 개선 |
+| Unhandled exception | 미기록 | **0** | 정상 종료 |
+
+#### 오류 메시지와 검증 근거
+
+변경 전에는 다음 오류가 있었다.
+
+```text
+Post "http://10.10.0.2:8080/api/auth/login": request timeout
+Get "http://10.10.0.2:8080/api/concerts/1/availability": request timeout
+
+org.springframework.dao.QueryTimeoutException: Redis command timed out
+Caused by: io.lettuce.core.RedisCommandTimeoutException:
+SCARD. Command timed out after 3 second(s)
+```
+
+변경 후 500 VU 결과:
+
+```text
+http_req_failed: 0.00% (0 / 541)
+queue_unexpected: 0
+login_rate_limited: 492
+http_req_duration: p(95)=1.15s p(99)=1.8s max=2s
+queue_time_to_ready: p(95)=2.05s p(99)=2.05s max=2.05s
+```
+
+테스트 직후 backend logs(최근 10분)를 다시 집계했다.
+
+```text
+HikariPool-1 - Connection is not available: 0
+RedisCommandTimeoutException: 0
+Unhandled exception: 0
+```
+
+종료 후 `docker stats` snapshot에서 backend는 CPU 6.98%, memory 358MiB / 970MiB였다. 이는 종료 후 snapshot이므로 peak 자원 사용량의 증거로 사용하지 않는다.
+
+#### 최종 판단과 남은 범위
+
+**이 문제(로그인 burst가 Dev VM을 timeout으로 붕괴시키는 문제)는 해결 완료**다. 같은 내부망 500 VU 조건에서 의도되지 않은 HTTP 실패와 Redis/Hikari 오류가 0이 되었고, p99가 60초 timeout 상한에서 1.8초로 감소했다.
+
+다만 이 결과는 500명이 모두 queue에 들어가는 처리량 시험이 아니다. 492명은 제품 계약에 따라 `Retry-After`를 보고 재시도해야 한다. 또한 현재 limiter는 단일 JVM 기준이다. 다중 backend 인스턴스 환경에서는 Redis 기반 distributed rate limiter/bulkhead 또는 gateway rate limit으로 전환하는 작업을 Phase 5로 남긴다.
+
+### 순수 queue 500 VU 재검증 — Redis scheduler scan 병목
+
+#### 재현 조건과 결과
+
+로그인 부담을 제거하기 위해 k6 `setup()`에서 500개 전용 계정을 **순차** 로그인해 token을 메모리에 준비하고, VU 본문에서는 `queue enter → snapshot polling → READY → exit`만 실행했다. 같은 계정 묶음과 내부 IP 경로를 사용했다.
+
+| 항목 | 값 |
+|---|---:|
+| VU / iterations | 500 / 500 |
+| queue enter / exit | 436 / 436 |
+| READY | 140 |
+| timeout | 291 |
+| `queue_unexpected` | 69 |
+| `http_req_failed` | 0.91% (69 / 7,508) |
+| queue API p95 / p99 / max | 26.51s / 34.74s / 38.99s |
+| READY 대기 p95 / p99 / max | 2m50s / 2m55s / 2m57s |
+
+설정상 5명/초 admission이면 500번째 사용자는 약 100초 전후에 READY가 예상된다. 실제 p99 175초는 scheduler가 설정 속도로 처리되지 못했다는 결과다.
+
+#### 오류와 Redis 상태 근거
+
+```text
+org.springframework.dao.QueryTimeoutException: Redis command timed out
+Caused by: io.lettuce.core.RedisCommandTimeoutException:
+Command timed out after 3 second(s)
+
+RedisCommandTimeoutException: 70
+Unhandled exception: 62
+HikariPool-1 - Connection is not available: 0
+```
+
+테스트 종료 후 Redis 자료구조를 확인했다.
+
+```text
+ZCARD queue:concert:1:waiting = 0
+SCARD queue:concert:1:active = 0
+queue:session:* 중 concertId=1: READY 32, WAITING 12
+```
+
+`finally` exit은 enter 응답을 받은 436개의 세션을 정리했지만, enter의 여러 Redis 명령 중 timeout이 난 요청은 uuid를 클라이언트에 반환하지 못했다. 그 결과 waiting/active에는 없는 session HASH 44개가 남았다. 이는 slot을 막지는 않지만, user-concert index까지 남았다면 해당 사용자의 재입장 정책을 깨뜨릴 수 있는 불완전 상태다.
+
+#### 원인 판단과 수정 상태
+
+현재 scheduler는 1초마다 모든 waiting UUID를 `ZRANGE 0 -1`으로 읽고 각 세션에 `HGETALL`을 실행해 만료 여부를 검사한다. 500명 대기 시 scheduler만 초당 수백 Redis 명령을 만들고, snapshot polling·JWT revoked-token `hasKey`·enter/exit 명령과 겹치면서 Lettuce command가 3초를 넘겼다.
+
+Redis timeout을 단순히 늘리는 대신, 만료 전용 ZSET을 적용했다.
+
+1. WAITING/READY 만료 시각을 per-concert expiration ZSET score로 저장하고, scheduler는 `ZRANGEBYSCORE <= now`로 **만료 후보만** 조회하게 변경했다. 기존의 1초 전체 queue scan을 제거했다.
+2. create/admit/exit/expire 경로에서 해당 expiration ZSET membership도 함께 추가·삭제한다.
+3. 만료 및 SSE lifecycle 통합 테스트 fixture를 새 index까지 포함하도록 보완했고, backend 전체 테스트 57개와 `k6 inspect`가 통과했다.
+4. enter/READY transition/exit의 다중 Redis 변경을 Lua script 또는 동등한 원자적 경계로 묶는 작업은 남아 있다. 이는 중간 Redis 실패 시 orphan HASH·index를 원천 차단하기 위한 Phase 5 강화 항목이다.
+5. Dev VM의 기존 테스트 데이터는 재시험 전에 queue key를 명시적으로 정리하거나 전용 새 concert/run으로 격리한다. 정상 운영 데이터에는 광범위한 삭제를 적용하지 않는다.
+
+상태는 **로컬 수정·회귀 검증 완료, Dev VM 재시험 대기**다. 로그인 overload 보호와 달리 순수 Queue 500 VU lifecycle은 아직 통과하지 못했으므로, 같은 조건의 배포 후 재실행 전에는 해결 완료로 판단하지 않는다.
+
 ### 조치와 다음 검증
 
 1. **인증 내구성 테스트와 순수 queue 정책 테스트를 분리한다.** 현재 스크립트는 전자를 측정한다.
@@ -261,7 +435,7 @@ RedisCommandTimeoutException: 54 occurrences
 | 상태 | 의미 |
 |---|---|
 | 조사 | ✅ 완료 — IAP 교란을 제거하고 HikariCP pool 포화를 근거로 확인했다. |
-| 근본 해결 | ⬜ Open — 코드/설정 변경과 같은 조건의 재실행이 아직 없다. |
+| 근본 해결 | ✅ 완료 — 로그인 burst를 429로 제어하고 동일 500 VU 내부망 재실행에서 timeout/Redis 오류 없이 p99 1.8초를 확인했다. |
 
 다음 두 결과를 분리해 기록한 뒤 근본 해결 여부를 판단한다.
 

@@ -1,0 +1,210 @@
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+import { Counter, Trend } from 'k6/metrics';
+
+// This scenario isolates QueueService, Redis, and the admission scheduler.
+// setup() authenticates one pre-seeded account per VU sequentially; the VU phase
+// then runs only queue enter -> status snapshot -> READY -> exit.
+const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
+const CONCERT_ID = Number(__ENV.CONCERT_ID || 1);
+const RUN_ID = __ENV.RUN_ID || 'local';
+const LOAD_TEST_CREDENTIAL = __ENV.LOAD_TEST_CREDENTIAL;
+const EMAIL_DOMAIN = __ENV.EMAIL_DOMAIN || 'load.test';
+const VUS = Number(__ENV.VUS || 100);
+const MAX_WAIT_SECONDS = Number(__ENV.MAX_WAIT_SECONDS || 180);
+const POLL_INTERVAL_SECONDS = Number(__ENV.POLL_INTERVAL_SECONDS || 5);
+const ADMISSION_GRACE_SECONDS = Number(__ENV.ADMISSION_GRACE_SECONDS || 1);
+
+const queueEntered = new Counter('queue_entered');
+const queueWaiting = new Counter('queue_waiting');
+const queueReady = new Counter('queue_ready');
+const queueExited = new Counter('queue_exited');
+const queueTimedOut = new Counter('queue_timed_out');
+const queueUnexpected = new Counter('queue_unexpected');
+const queueTimeToReady = new Trend('queue_time_to_ready', true);
+const queueApiDuration = new Trend('queue_api_duration', true);
+
+http.setResponseCallback(http.expectedStatuses(200, 201, 204));
+
+export const options = {
+  // Sequential token acquisition can take longer than k6's default setup timeout
+  // because every account performs a BCrypt password verification.
+  setupTimeout: '10m',
+  summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
+  scenarios: {
+    queueAdmissionOnly: {
+      executor: 'per-vu-iterations',
+      vus: VUS,
+      iterations: 1,
+      maxDuration: `${MAX_WAIT_SECONDS + 60}s`,
+    },
+  },
+  thresholds: {
+    http_req_failed: ['rate<0.01'],
+    queue_unexpected: ['count==0'],
+    queue_timed_out: ['count==0'],
+    queue_ready: [`count==${VUS}`],
+    queue_exited: [`count==${VUS}`],
+  },
+};
+
+export function setup() {
+  if (!LOAD_TEST_CREDENTIAL) {
+    throw new Error('Set LOAD_TEST_CREDENTIAL in the execution environment before running the queue load test.');
+  }
+
+  const health = http.get(`${BASE_URL}/actuator/health`, {
+    tags: { name: 'queue-health' },
+  });
+  if (!check(health, { 'health is 200': (response) => response.status === 200 })) {
+    throw new Error('Target is not ready. Check /actuator/health before the queue run.');
+  }
+
+  const tokens = [];
+  for (let index = 1; index <= VUS; index += 1) {
+    const email = `queue-load-${RUN_ID}-${index}@${EMAIL_DOMAIN}`;
+    tokens.push(loginForSetup(email));
+  }
+
+  return { tokens };
+}
+
+export default function (data) {
+  const accessToken = data.tokens[__VU - 1];
+  if (!accessToken) {
+    throw new Error(`No access token prepared for VU ${__VU}.`);
+  }
+
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${accessToken}`,
+  };
+
+  let uuid;
+  try {
+    const enteredAt = Date.now();
+    const enter = http.post(
+      `${BASE_URL}/api/queue/enter`,
+      JSON.stringify({ concertId: CONCERT_ID, clientId: `queue-only-${__VU}` }),
+      { headers, tags: { name: 'queue-enter' } },
+    );
+    queueApiDuration.add(enter.timings.duration);
+    const session = responseData(enter);
+    if (!check(enter, {
+      'queue enter creates a session': (response) => response.status === 201 && Boolean(responseData(response)?.uuid),
+    })) {
+      queueUnexpected.add(1);
+      return;
+    }
+
+    uuid = session.uuid;
+    queueEntered.add(1);
+
+    let waitingRecorded = false;
+    let status = readStatus(uuid, headers);
+    if (!status) {
+      return;
+    }
+    if (status.status === 'WAITING') {
+      queueWaiting.add(1);
+      waitingRecorded = true;
+    }
+
+    // The estimate follows the configured admission rate. Waiting first prevents
+    // fallback polling from becoming the dominant workload at 500 VUs.
+    const estimatedWait = Number(session.estimatedWaitSeconds || 0);
+    const firstWait = Math.min(
+      MAX_WAIT_SECONDS,
+      Math.max(1, estimatedWait + ADMISSION_GRACE_SECONDS),
+    );
+    sleep(firstWait);
+
+    const deadline = enteredAt + (MAX_WAIT_SECONDS * 1000);
+    while (Date.now() <= deadline) {
+      status = readStatus(uuid, headers);
+      if (!status) {
+        return;
+      }
+      if (status.status === 'WAITING' && !waitingRecorded) {
+        queueWaiting.add(1);
+        waitingRecorded = true;
+      }
+      if (status.status === 'READY') {
+        queueReady.add(1);
+        queueTimeToReady.add(Date.now() - enteredAt);
+        return;
+      }
+      if (status.status === 'EXPIRED') {
+        queueUnexpected.add(1);
+        return;
+      }
+
+      sleep(POLL_INTERVAL_SECONDS);
+    }
+
+    queueTimedOut.add(1);
+  } finally {
+    // A completed, expired, or failed lifecycle must not leave an active/waiting
+    // session behind and influence the following load-test run.
+    if (uuid) {
+      exitQueue(uuid, headers);
+    }
+  }
+}
+
+function loginForSetup(email) {
+  const response = http.post(
+    `${BASE_URL}/api/auth/login`,
+    JSON.stringify({ email, password: LOAD_TEST_CREDENTIAL }),
+    {
+      headers: { 'Content-Type': 'application/json' },
+      tags: { name: 'queue-token-setup-login' },
+    },
+  );
+  const token = responseData(response)?.accessToken;
+  if (!check(response, {
+    'setup login is 200': (result) => result.status === 200 && Boolean(token),
+  })) {
+    throw new Error(`Could not prepare an access token for ${email}.`);
+  }
+  return token;
+}
+
+function readStatus(uuid, headers) {
+  const response = http.get(
+    `${BASE_URL}/api/queue/status/${uuid}/snapshot`,
+    { headers, tags: { name: 'queue-status-snapshot' } },
+  );
+  queueApiDuration.add(response.timings.duration);
+  if (!check(response, {
+    'queue status snapshot is 200': (result) => result.status === 200,
+  })) {
+    queueUnexpected.add(1);
+    return null;
+  }
+  return responseData(response);
+}
+
+function exitQueue(uuid, headers) {
+  const response = http.post(
+    `${BASE_URL}/api/queue/exit`,
+    JSON.stringify({ uuid }),
+    { headers, tags: { name: 'queue-exit' } },
+  );
+  queueApiDuration.add(response.timings.duration);
+  if (!check(response, {
+    'queue session exits with 204': (result) => result.status === 204,
+  })) {
+    queueUnexpected.add(1);
+    return;
+  }
+  queueExited.add(1);
+}
+
+function responseData(response) {
+  try {
+    return response.json('data');
+  } catch (_) {
+    return null;
+  }
+}
