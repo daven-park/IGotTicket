@@ -1,7 +1,6 @@
 package com.ticketing.backend.domain.queue.controller;
 
 import com.ticketing.backend.domain.queue.dto.*;
-import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.service.QueueService;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
 import com.ticketing.backend.global.response.ApiResponse;

@@ -7,12 +7,16 @@ import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.queue.config.QueueProperties;
 import com.ticketing.backend.domain.queue.dto.*;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
+import com.ticketing.backend.domain.queue.model.QueueAdmission;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.scheduler.QueueAdmissionScheduler;
+import com.ticketing.backend.domain.queue.service.QueueAdmissionService;
 import com.ticketing.backend.domain.queue.service.QueueService;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.entity.UserRole;
 import com.ticketing.backend.global.exception.ForbiddenException;
+import com.ticketing.backend.global.exception.QueueAdmissionDeniedException;
+import com.ticketing.backend.global.exception.QueueAdmissionNotReadyException;
 import com.ticketing.backend.global.exception.QueueSessionExpiredException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import com.ticketing.backend.support.IntegrationTestSupport;
@@ -46,6 +50,8 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
     private ConcertRepository concertRepository;
     @Autowired
     private QueueAdmissionScheduler queueAdmissionScheduler;
+    @Autowired
+    private QueueAdmissionService queueAdmissionService;
     @Autowired
     private QueueProperties queueProperties;
 
@@ -516,6 +522,42 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
         assertThatThrownBy(() -> queueService.issueToken(authentication, entered.uuid(), "owner-tab"))
                 .isInstanceOf(ForbiddenException.class);
         assertThat(queueService.issueToken(authentication, entered.uuid(), "other-tab").token()).isNotBlank();
+    }
+
+    @Test
+    @DisplayName("예매 claim이 있는 READY 세션은 만료 정리와 중복 예매 검증에서 보호된다")
+    void admissionClaimPreventsDuplicateValidationAndReadyExpiration() {
+        Concert concert = createConcert();
+        Authentication authentication = authentication(1L);
+        QueueEnterResponse entered = queueService.enter(
+                authentication, new QueueEnterRequest(concert.getId(), "owner-tab")
+        );
+        queueAdmissionScheduler.processQueues();
+        QueueTokenResponse token = queueService.issueToken(authentication, entered.uuid(), "owner-tab");
+
+        QueueAdmission admission = queueAdmissionService.validate(token.token(), 1L);
+        assertThatThrownBy(() -> queueAdmissionService.validate(token.token(), 1L))
+                .isInstanceOf(QueueAdmissionDeniedException.class);
+        assertThatThrownBy(() -> queueService.exit(authentication, new QueueExitRequest(entered.uuid())))
+                .isInstanceOf(QueueAdmissionNotReadyException.class);
+
+        redisTemplate.opsForZSet().add(
+                QueueRedisKeys.readyExpiration(concert.getId()),
+                entered.uuid().toString(),
+                Instant.now().minusSeconds(1).toEpochMilli()
+        );
+        queueAdmissionScheduler.processQueues();
+
+        assertThat(queueService.getStatus(authentication, entered.uuid()).status())
+                .isEqualTo(QueueSessionStatus.READY);
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.token(token.token()))).isTrue();
+
+        queueAdmissionService.releaseAdmissionClaim(admission);
+        queueAdmissionScheduler.processQueues();
+
+        assertThat(queueService.getStatus(authentication, entered.uuid()).status())
+                .isEqualTo(QueueSessionStatus.EXPIRED);
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.token(token.token()))).isFalse();
     }
 
 

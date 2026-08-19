@@ -58,12 +58,29 @@ export interface QueueToken {
 | Queue 설정 | `@ConfigurationProperties` + 검증 | `backend/.../domain/queue/config/QueueProperties.java` | 최대 동시 입장, 초당 입장 수, 토큰·세션 TTL, Scheduler 주기 |
 | Redis 키 | 콘서트별 ZSET/SET, 세션 HASH, 토큰·중복 입장 인덱스 | `backend/.../domain/queue/infrastructure/redis/QueueRedisKeys.java` | 실제 키 패턴은 `docs/API_SPEC.md`의 Redis 구조 참조 |
 | 대기열 API | enter/status(SSE)/token/exit | `backend/.../domain/queue/{controller,service}/**` | 상태: `WAITING`, `READY`, `EXPIRED` |
-| 입장 전환·만료 | Scheduler가 WAITING→READY 전환 및 WAITING/READY 만료 정리 | `backend/.../domain/queue/scheduler/QueueAdmissionScheduler.java` | 단일 인스턴스 기준; 원자화는 Phase 5 |
-| SSE 상태 전달 | UUID별 emitter 등록, 상태 변경 전달 및 terminal 상태 종료 | `backend/.../domain/queue/sse/QueueSseEmitterRegistry.java` | EventSource용 query JWT는 status SSE 경로에서만 허용 |
-| 예매 입장 제어 | JWT 뒤 Queue Token 검증, 성공 예매 뒤 admission 소비 | `backend/.../global/filter/QueueAdmissionFilter.java`, `backend/.../domain/queue/service/QueueAdmissionService.java` | `POST /api/bookings`에만 적용 |
+| 입장 전환·만료 | Scheduler가 WAITING→READY 전환 및 WAITING/READY 만료 정리 | `backend/.../domain/queue/scheduler/QueueAdmissionScheduler.java` | Lua로 정원·초당 허용량·상태·만료 자료구조를 함께 갱신 |
+| SSE 상태 전달 | UUID별 emitter 등록 및 상태 변경 전달 | `backend/.../domain/queue/sse/QueueSseEmitterRegistry.java` | terminal event 뒤 연결 종료는 EventSource/Gatling 클라이언트가 수행. EventSource용 query JWT는 status SSE 경로에서만 허용 |
+| 예매 입장 제어 | JWT 뒤 token 단일 claim, 성공 예매 뒤 admission 소비 | `backend/.../global/filter/QueueAdmissionFilter.java`, `backend/.../domain/queue/service/QueueAdmissionService.java` | `POST /api/bookings`에만 적용. 같은 token의 동시 예매 검증은 Lua `SET NX EX` claim으로 하나만 통과 |
 | 입장 가능 여부 | active 정원 또는 대기자 존재 시 `429` | `backend/.../domain/queue/service/QueueAvailabilityService.java` | `GET /api/concerts/{id}/availability` |
 | 백엔드 자동화 테스트 | Testcontainers PostgreSQL 16 + Redis 7, MockMvc | `backend/src/test/java/com/ticketing/backend/domain/queue/**` | lifecycle, 만료, 소유권, availability/SSE HTTP 계약, 예매 Token 필터·소모 검증 완료 |
 | 예매 대기열 E2E | Playwright Chromium + API 계약 모킹 | `frontend/e2e/booking-room-queue.spec.ts` | 일반 입장과 `429 → enter → SSE READY → token → booking` 브라우저 흐름 검증 |
 | 다중 탭 owner 제어 | `clientId`, `localStorage`, `BroadcastChannel`, replace/takeover | `backend/.../QueueService.java`, `frontend/src/{pages/BookingRoom.tsx,utils/queueTab.ts}` | 기존 세션 재사용, READY 단일 token 발급, 이전 token 무효화 검증 |
 
-> 상태: 🟡 구현·자동화 테스트 완료. L3 100 VU end-to-end smoke는 통과했고, 내부망 500 VU 전체 admission 경로에서는 HikariCP connection pool 포화를 재현했다. 순수 queue admission 재검증과 L4 spike가 남아 있으며, 실행 근거와 후속 조치는 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`를 참조한다. 관리자 큐 API는 별도 범위 결정이 필요한 후속 기능이며, 다중 인스턴스 scheduler 원자화는 Phase 5 범위다.
+> 상태: 🟡 구현·자동화 테스트 완료. L3 100 VU end-to-end smoke와 login overload 보호는 통과했다. Redis 내부의 상태 변경은 Lua로 원자화했으며, 이 변경의 Dev VM 500 VU 재검증과 L4 spike가 남아 있다. 실행 근거와 후속 조치는 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`를 참조한다. 관리자 큐 API와 다중 인스턴스 SSE event fan-out은 별도 후속 범위다.
+
+## Redis 원자성 경계
+
+다음처럼 **여러 Redis 자료구조를 함께 바꾸거나, 판단과 변경이 한 덩어리여야 하는 경로**는 Lua script로 실행한다.
+
+| 경로 | 함께 보호하는 불변식 |
+|---|---|
+| `enter` / `replace` | user-concert index 하나당 유효 Queue session 하나, WAITING HASH·ZSET·만료 ZSET 동시 생성 |
+| scheduler admission | WAITING member 존재, `maxConcurrent`, 초당 admission rate, WAITING→READY 자료구조 전환 |
+| scheduler expiration | 현재 상태·만료 시각 확인, waiting/active/token/index 정리, 예매 claim 중인 READY 세션 보호 |
+| token 발급·takeover | owner 검증, 이전 token 무효화, 새 token 또는 owner 갱신 |
+| booking admission | token→session, 사용자·콘서트·READY 상태 검증과 단일 `SET NX EX` claim, 성공 뒤 token/active/session/index 정리 |
+| status / availability 조회 | HASH·ZSET 또는 SET·ZSET을 한 Redis 실행 단위의 스냅샷으로 읽음 |
+
+Lua는 Redis 내부 연산의 중간 상태 노출을 막는다. 반면 DB 예매 commit과 Redis admission 소비를 하나의 ACID transaction으로 만들 수는 없다. 예매 DB commit 뒤 Redis 장애에 대비한 idempotency/outbox 설계와, 여러 애플리케이션 인스턴스의 SSE 전달은 Phase 5 확장성 작업으로 관리한다.
+
+예매 claim(60초)이 존재하는 동안에는 같은 세션의 `exit`·`replace`·`takeover`를 `409`로 막는다. 예매 DB 실패 시에는 claim만 반환해 사용자가 같은 READY 권한으로 재시도할 수 있고, DB 성공 뒤 Redis 소비 실패 시에는 즉시 claim을 반환하지 않아 token의 다른 좌석 재사용을 우선 차단한다.

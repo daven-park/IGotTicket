@@ -2,27 +2,44 @@ package com.ticketing.backend.domain.queue.service;
 
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueAdmission;
-import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.global.exception.QueueAdmissionDeniedException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
-import java.util.Map;
+import java.util.List;
 import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 public class QueueAdmissionService {
+    private static final long CLAIM_TTL_SECONDS = 60;
+    private static final DefaultRedisScript<String> CLAIM_ADMISSION_SCRIPT = new DefaultRedisScript<>("""
+            local sessionUuid = redis.call('GET', KEYS[1])
+            if not sessionUuid then return 'N' end
+            local userId = redis.call('HGET', KEYS[2], 'userId')
+            local concertId = redis.call('HGET', KEYS[2], 'concertId')
+            local status = redis.call('HGET', KEYS[2], 'status')
+            local activeToken = redis.call('HGET', KEYS[2], 'admissionToken')
+            if not userId or not concertId or status ~= 'READY' or activeToken ~= ARGV[1] then return 'N' end
+            if userId ~= ARGV[2] then return 'F' end
+            if not redis.call('SET', KEYS[3], sessionUuid, 'NX', 'EX', tonumber(ARGV[3])) then return 'C' end
+            return 'O:' .. sessionUuid .. ':' .. userId .. ':' .. concertId
+            """, String.class);
+    private static final DefaultRedisScript<Long> COMPLETE_ADMISSION_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+            if redis.call('HGET', KEYS[3], 'admissionToken') ~= ARGV[2] then return 0 end
+            if redis.call('GET', KEYS[5]) ~= ARGV[1] then return 0 end
+            redis.call('DEL', KEYS[1])
+            redis.call('SREM', KEYS[2], ARGV[1])
+            redis.call('DEL', KEYS[3])
+            redis.call('DEL', KEYS[4])
+            redis.call('DEL', KEYS[5])
+            return 1
+            """, Long.class);
     private final StringRedisTemplate redisTemplate;
-
-    private static final String USER_ID_FIELD = "userId";
-    private static final String CONCERT_ID_FIELD = "concertId";
-    private static final String STATUS_FIELD = "status";
-    private static final String ADMISSION_TOKEN_FIELD = "admissionToken";
-
-
 
     public QueueAdmission validate(String token, Long currentUserId) {
         if (!StringUtils.hasText(token)) {
@@ -30,93 +47,64 @@ public class QueueAdmissionService {
                     "대기열 입장 토큰이 필요합니다."
             );
         }
-        String sessionUuidValue = redisTemplate.opsForValue()
-                .get(QueueRedisKeys.token(token));
-
+        String sessionUuidValue = redisTemplate.opsForValue().get(QueueRedisKeys.token(token));
         if (!StringUtils.hasText(sessionUuidValue)) {
-            throw new QueueAdmissionDeniedException(
-                    "유효하지 않거나 만료된 대기열 입장 토큰입니다."
-            );
+            throw new QueueAdmissionDeniedException("유효하지 않거나 만료된 대기열 입장 토큰입니다.");
         }
         UUID sessionUuid;
         try {
             sessionUuid = UUID.fromString(sessionUuidValue);
         } catch (IllegalArgumentException e) {
-            throw new QueueAdmissionDeniedException(
-                    "유효하지 않은 대기열 입장 토큰입니다."
-            );
+            throw new QueueAdmissionDeniedException("유효하지 않은 대기열 입장 토큰입니다.");
         }
 
-        Map<Object, Object> fields = redisTemplate.opsForHash()
-                .entries(QueueRedisKeys.session(sessionUuid));
-
-        if (fields.isEmpty()) {
-            throw new QueueAdmissionDeniedException(
-                    "유효하지 않거나 만료된 대기열 세션입니다."
-            );
+        String result = redisTemplate.execute(
+                CLAIM_ADMISSION_SCRIPT,
+                List.of(QueueRedisKeys.token(token), QueueRedisKeys.session(sessionUuid), QueueRedisKeys.admissionClaim(token)),
+                token, currentUserId.toString(), String.valueOf(CLAIM_TTL_SECONDS)
+        );
+        if (result == null || "N".equals(result)) {
+            throw new QueueAdmissionDeniedException("유효하지 않거나 만료된 대기열 입장 토큰입니다.");
         }
-
-        Long sessionUserId = requiredLongField(fields, USER_ID_FIELD);
-        Long concertId = requiredLongField(fields, CONCERT_ID_FIELD);
-        String status = requiredField(fields, STATUS_FIELD);
-        String activeToken = requiredField(fields, ADMISSION_TOKEN_FIELD);
-
-        if (!currentUserId.equals(sessionUserId)) {
-            throw new QueueAdmissionDeniedException(
-                    "다른 사용자의 대기열 입장 토큰입니다."
-            );
+        if ("F".equals(result)) {
+            throw new QueueAdmissionDeniedException("다른 사용자의 대기열 입장 토큰입니다.");
         }
-        if (!QueueSessionStatus.READY.name().equals(status)) {
-            throw new QueueAdmissionDeniedException(
-                    "현재 입장 가능한 대기열 상태가 아닙니다."
-            );
+        if ("C".equals(result)) {
+            throw new QueueAdmissionDeniedException("이미 예매 처리 중인 대기열 입장 토큰입니다.");
         }
-        if (!token.equals(activeToken)) {
-            throw new QueueAdmissionDeniedException(
-                    "현재 입장 가능한 대기열 상태가 아닙니다."
-            );
+        String[] values = result.split(":");
+        if (values.length != 4 || !"O".equals(values[0])) {
+            throw new QueueAdmissionDeniedException("유효하지 않은 대기열 입장 토큰입니다.");
         }
 
         return new QueueAdmission(
-                sessionUuid,
-                sessionUserId,
-                concertId,
+                UUID.fromString(values[1]),
+                Long.valueOf(values[2]),
+                Long.valueOf(values[3]),
                 token
         );
     }
 
-    // 예매 성공 뒤에만 호출한다. READY 세션의 토큰과 active slot을 함께 정리한다.
-    // TODO(Phase 5): token 검증·소비를 Lua로 원자화해 동시에 들어온 예매 요청 하나만 통과시킨다.
+    // 예매 성공 뒤에만 호출한다. READY 세션의 token, active slot, claim을 함께 정리한다.
     public void completeAdmission(QueueAdmission admission) {
-        redisTemplate.delete(QueueRedisKeys.token(admission.token()));
-        redisTemplate.opsForSet().remove(
-                QueueRedisKeys.active(admission.concertId()),
-                admission.sessionUuid().toString());
-        redisTemplate.delete(QueueRedisKeys.session(admission.sessionUuid()));
-        redisTemplate.delete(QueueRedisKeys.userConcertSession(admission.userId(), admission.concertId()));
-    }
-
-    private String requiredField(Map<Object, Object> fields, String fieldName) {
-        Object value = fields.get(fieldName);
-
-        if (value == null) {
-            throw new QueueAdmissionDeniedException(
-                    "유효하지 않은 대기열 세션입니다."
-            );
-        }
-
-        return value.toString();
-    }
-
-    private Long requiredLongField(Map<Object, Object> fields, String fieldName) {
-        try {
-            return Long.valueOf(requiredField(fields, fieldName));
-        } catch (NumberFormatException e) {
-            throw new QueueAdmissionDeniedException(
-                    "유효하지 않은 대기열 세션입니다."
-            );
+        Long completed = redisTemplate.execute(
+                COMPLETE_ADMISSION_SCRIPT,
+                List.of(
+                        QueueRedisKeys.token(admission.token()),
+                        QueueRedisKeys.active(admission.concertId()),
+                        QueueRedisKeys.session(admission.sessionUuid()),
+                        QueueRedisKeys.userConcertSession(admission.userId(), admission.concertId()),
+                        QueueRedisKeys.admissionClaim(admission.token())
+                ),
+                admission.sessionUuid().toString(), admission.token()
+        );
+        if (!Long.valueOf(1L).equals(completed)) {
+            throw new IllegalStateException("대기열 입장 권한 소비 상태가 변경되었습니다.");
         }
     }
 
+    public void releaseAdmissionClaim(QueueAdmission admission) {
+        redisTemplate.delete(QueueRedisKeys.admissionClaim(admission.token()));
+    }
 
 }

@@ -18,7 +18,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
@@ -31,7 +30,16 @@ import java.util.UUID;
 public class QueueService {
     private static final DefaultRedisScript<String> CREATE_WAITING_SESSION_SCRIPT = new DefaultRedisScript<>("""
             local existing = redis.call('GET', KEYS[4])
-            if existing then return 'E:' .. existing end
+            if existing then
+                local existingSessionKey = ARGV[7] .. existing
+                local existingUserId = redis.call('HGET', existingSessionKey, 'userId')
+                local existingConcertId = redis.call('HGET', existingSessionKey, 'concertId')
+                local existingStatus = redis.call('HGET', existingSessionKey, 'status')
+                if existingUserId == ARGV[1] and existingConcertId == ARGV[2] and existingStatus and existingStatus ~= 'EXPIRED' then
+                    return 'E:' .. existing
+                end
+                redis.call('DEL', KEYS[4])
+            end
             local sequence = redis.call('INCR', KEYS[1])
             redis.call('HSET', KEYS[2], 'userId', ARGV[1], 'concertId', ARGV[2], 'status', 'WAITING', 'createdAt', ARGV[3], 'ownerClientId', ARGV[4])
             redis.call('ZADD', KEYS[3], sequence, ARGV[5])
@@ -40,17 +48,22 @@ public class QueueService {
             return 'C:' .. redis.call('ZRANK', KEYS[3], ARGV[5]) .. ':' .. redis.call('ZCARD', KEYS[3])
             """, String.class);
 
-    private static final DefaultRedisScript<Long> DELETE_SESSION_SCRIPT = new DefaultRedisScript<>("""
+    private static final DefaultRedisScript<String> DELETE_SESSION_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('GET', KEYS[6]) ~= ARGV[1] then return 'N' end
             local token = redis.call('HGET', KEYS[5], 'admissionToken')
+            if token and redis.call('EXISTS', 'queue:admission:claim:' .. token) == 1 then return 'C' end
             redis.call('ZREM', KEYS[1], ARGV[1])
             redis.call('SREM', KEYS[2], ARGV[1])
             redis.call('ZREM', KEYS[3], ARGV[1])
             redis.call('ZREM', KEYS[4], ARGV[1])
-            if token then redis.call('DEL', ARGV[2] .. token) end
+            if token then
+                redis.call('DEL', ARGV[2] .. token)
+                redis.call('DEL', 'queue:admission:claim:' .. token)
+            end
             redis.call('DEL', KEYS[5])
             redis.call('DEL', KEYS[6])
-            return 1
-            """, Long.class);
+            return 'O'
+            """, String.class);
 
     /**
      * session HASH의 status와 WAITING ZSET의 rank를 같은 Redis 명령 단위에서 읽는다.
@@ -64,6 +77,54 @@ public class QueueService {
             local rank = redis.call('ZRANK', KEYS[2], ARGV[1])
             if not rank then return 'I' end
             return 'W:' .. rank .. ':' .. redis.call('ZCARD', KEYS[2])
+            """, String.class);
+    private static final DefaultRedisScript<String> ISSUE_TOKEN_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('HGET', KEYS[1], 'userId') ~= ARGV[1] then return 'N' end
+            if redis.call('HGET', KEYS[1], 'status') ~= 'READY' then return 'R' end
+            if redis.call('HGET', KEYS[1], 'ownerClientId') ~= ARGV[2] then return 'F' end
+            local oldToken = redis.call('HGET', KEYS[1], 'admissionToken')
+            if oldToken then redis.call('DEL', ARGV[3] .. oldToken) end
+            redis.call('SET', KEYS[2], ARGV[4], 'EX', tonumber(ARGV[6]))
+            redis.call('HSET', KEYS[1], 'admissionToken', ARGV[5])
+            return 'O'
+            """, String.class);
+    private static final DefaultRedisScript<String> TAKE_OVER_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('HGET', KEYS[1], 'userId') ~= ARGV[1] then return 'N' end
+            local status = redis.call('HGET', KEYS[1], 'status')
+            if not status then return 'N' end
+            if status == 'EXPIRED' then return 'X' end
+            local oldToken = redis.call('HGET', KEYS[1], 'admissionToken')
+            if oldToken and redis.call('EXISTS', 'queue:admission:claim:' .. oldToken) == 1 then return 'C' end
+            if oldToken then redis.call('DEL', ARGV[2] .. oldToken) end
+            redis.call('HDEL', KEYS[1], 'admissionToken')
+            redis.call('HSET', KEYS[1], 'ownerClientId', ARGV[3])
+            return 'O'
+            """, String.class);
+    /**
+     * 기존 세션을 제거하고 새 WAITING 세션을 만드는 교체를 하나의 Redis 명령으로 수행한다.
+     * 삭제와 생성 사이에 다른 요청이 user-concert index를 빈 값으로 관찰하지 않게 한다.
+     */
+    private static final DefaultRedisScript<String> REPLACE_SESSION_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('GET', KEYS[6]) ~= ARGV[1] then return 'R' end
+            if redis.call('HGET', KEYS[5], 'userId') ~= ARGV[2] then return 'R' end
+            if redis.call('HGET', KEYS[5], 'concertId') ~= ARGV[3] then return 'R' end
+            local oldToken = redis.call('HGET', KEYS[5], 'admissionToken')
+            if oldToken and redis.call('EXISTS', 'queue:admission:claim:' .. oldToken) == 1 then return 'C' end
+            redis.call('ZREM', KEYS[1], ARGV[1])
+            redis.call('SREM', KEYS[2], ARGV[1])
+            redis.call('ZREM', KEYS[3], ARGV[1])
+            redis.call('ZREM', KEYS[4], ARGV[1])
+            if oldToken then
+                redis.call('DEL', ARGV[8] .. oldToken)
+                redis.call('DEL', 'queue:admission:claim:' .. oldToken)
+            end
+            redis.call('DEL', KEYS[5])
+            local sequence = redis.call('INCR', KEYS[7])
+            redis.call('HSET', KEYS[8], 'userId', ARGV[2], 'concertId', ARGV[3], 'status', 'WAITING', 'createdAt', ARGV[5], 'ownerClientId', ARGV[4])
+            redis.call('ZADD', KEYS[1], sequence, ARGV[6])
+            redis.call('SET', KEYS[6], ARGV[6])
+            redis.call('ZADD', KEYS[3], ARGV[7], ARGV[6])
+            return 'C:' .. redis.call('ZRANK', KEYS[1], ARGV[6]) .. ':' .. redis.call('ZCARD', KEYS[1])
             """, String.class);
 
     private static final String ADMISSION_TOKEN_FIELD = "admissionToken";
@@ -116,23 +177,52 @@ public class QueueService {
             throw new ForbiddenException("다른 콘서트의 대기열 세션은 교체할 수 없습니다.");
         }
 
-        deleteSession(existingSession);
-        return createWaitingSession(existingSession.userId(), existingSession.concertId(), request.clientId());
+        UUID replacementUuid = UUID.randomUUID();
+        Instant createdAt = Instant.now();
+        Long concertId = existingSession.concertId();
+        String result = redisTemplate.execute(
+                REPLACE_SESSION_SCRIPT,
+                List.of(
+                        QueueRedisKeys.waiting(concertId),
+                        QueueRedisKeys.active(concertId),
+                        QueueRedisKeys.waitingExpiration(concertId),
+                        QueueRedisKeys.readyExpiration(concertId),
+                        QueueRedisKeys.session(existingSession.uuid()),
+                        QueueRedisKeys.userConcertSession(existingSession.userId(), concertId),
+                        QueueRedisKeys.sequence(concertId),
+                        QueueRedisKeys.session(replacementUuid)
+                ),
+                existingSession.uuid().toString(),
+                existingSession.userId().toString(),
+                concertId.toString(),
+                request.clientId(),
+                createdAt.toString(),
+                replacementUuid.toString(),
+                String.valueOf(createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()),
+                "queue:token:"
+        );
+        if ("C".equals(result)) {
+            throw new QueueAdmissionNotReadyException("예매 처리 중인 대기열 세션은 교체할 수 없습니다.");
+        }
+        return toCreatedWaitingResponse(result, replacementUuid, request.clientId());
     }
 
     public QueueEnterResponse takeOver(Authentication authentication, QueueTakeoverRequest request) {
         QueueSession session = loadOwnedSession(authentication, request.uuid());
-        if (session.status() == QueueSessionStatus.EXPIRED) {
+        String result = redisTemplate.execute(
+                TAKE_OVER_SCRIPT,
+                List.of(QueueRedisKeys.session(session.uuid())),
+                session.userId().toString(), "queue:token:", request.clientId()
+        );
+        if ("X".equals(result)) {
             throw new QueueSessionExpiredException("만료된 대기열 세션입니다.");
         }
-
-        String sessionKey = QueueRedisKeys.session(session.uuid());
-        Object previousToken = redisTemplate.opsForHash().get(sessionKey, ADMISSION_TOKEN_FIELD);
-        if (previousToken != null) {
-            redisTemplate.delete(QueueRedisKeys.token(previousToken.toString()));
-            redisTemplate.opsForHash().delete(sessionKey, ADMISSION_TOKEN_FIELD);
+        if ("C".equals(result)) {
+            throw new QueueAdmissionNotReadyException("예매 처리 중인 대기열 세션은 변경할 수 없습니다.");
         }
-        redisTemplate.opsForHash().put(sessionKey, OWNER_CLIENT_ID_FIELD, request.clientId());
+        if (!"O".equals(result)) {
+            throw new EntityNotFoundException("대기열 세션을 찾을 수 없습니다.");
+        }
 
         return toEnterResponse(session.withOwnerClientId(request.clientId()), true, true);
     }
@@ -147,8 +237,25 @@ public class QueueService {
                 List.of(QueueRedisKeys.sequence(concertId), QueueRedisKeys.session(uuid), waitingKey, indexKey,
                         QueueRedisKeys.waitingExpiration(concertId)),
                 userId.toString(), concertId.toString(), createdAt.toString(), clientId, uuid.toString(),
-                String.valueOf(createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli())
+                String.valueOf(createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()),
+                "queue:session:"
         );
+        if (result != null && result.startsWith("E:")) {
+            try {
+                QueueEnterResponse existing = findExistingSession(
+                        userId, concertId, clientId, UUID.fromString(result.substring(2))
+                );
+                if (existing != null) {
+                    return existing;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // Redis index가 가리키는 UUID가 손상된 경우 아래의 일관성 오류로 처리한다.
+            }
+        }
+        return toCreatedWaitingResponse(result, uuid, clientId);
+    }
+
+    private QueueEnterResponse toCreatedWaitingResponse(String result, UUID uuid, String clientId) {
         if (result == null || !result.startsWith("C:")) {
             throw new IllegalStateException("대기열 세션을 원자적으로 생성할 수 없습니다.");
         }
@@ -161,13 +268,19 @@ public class QueueService {
 
     public void exit(Authentication authentication, QueueExitRequest request) {
         QueueSession currentSession = loadOwnedSession(authentication, request.uuid());
-        deleteSession(currentSession);
+        String result = deleteSession(currentSession);
+        if ("C".equals(result)) {
+            throw new QueueAdmissionNotReadyException("예매 처리 중인 대기열 세션은 종료할 수 없습니다.");
+        }
+        if (!"O".equals(result)) {
+            throw new EntityNotFoundException("대기열 세션을 찾을 수 없습니다.");
+        }
     }
 
-    private void deleteSession(QueueSession currentSession) {
+    private String deleteSession(QueueSession currentSession) {
         String uuidValue = currentSession.uuid().toString();
 
-        redisTemplate.execute(DELETE_SESSION_SCRIPT,
+        return redisTemplate.execute(DELETE_SESSION_SCRIPT,
                 List.of(QueueRedisKeys.waiting(currentSession.concertId()), QueueRedisKeys.active(currentSession.concertId()),
                         QueueRedisKeys.waitingExpiration(currentSession.concertId()), QueueRedisKeys.readyExpiration(currentSession.concertId()),
                         QueueRedisKeys.session(currentSession.uuid()), QueueRedisKeys.userConcertSession(currentSession.userId(), currentSession.concertId())),
@@ -233,32 +346,24 @@ public class QueueService {
     }
 
     private QueueTokenResponse createAdmissionToken(QueueSession session) {
-        // TODO(Phase 5): 다중 인스턴스에서는 이전 토큰 삭제·신규 토큰 저장·HASH 갱신을 Lua로 원자화한다.
-        String sessionKey = QueueRedisKeys.session(session.uuid());
-
-        Object previousToken = redisTemplate.opsForHash()
-                .get(sessionKey, ADMISSION_TOKEN_FIELD);
-
-        if (previousToken != null) {
-            // 수정: 재발급 시 이전 token → session UUID 매핑을 먼저 제거해 하나만 유효하게 한다.
-            redisTemplate.delete(QueueRedisKeys.token(previousToken.toString()));
-        }
-
         byte[] bytes = new byte[32];
         secureRandom.nextBytes(bytes);
         String token = Base64.getUrlEncoder()
                 .withoutPadding()
                 .encodeToString(bytes);
 
-        redisTemplate.opsForValue().set(
-                QueueRedisKeys.token(token),
-                session.uuid().toString(),
-                Duration.ofSeconds(queueProperties.tokenTtlSeconds())
+        String result = redisTemplate.execute(
+                ISSUE_TOKEN_SCRIPT,
+                List.of(QueueRedisKeys.session(session.uuid()), QueueRedisKeys.token(token)),
+                session.userId().toString(), session.ownerClientId(), "queue:token:", session.uuid().toString(), token,
+                String.valueOf(queueProperties.tokenTtlSeconds())
         );
-
-        // 수정: session HASH의 토큰 값이 현재 유효 토큰의 기준점이다.
-        // 이후 Booking Filter는 이 값과 요청 토큰을 비교해 이전 토큰을 거절한다.
-        redisTemplate.opsForHash().put(sessionKey, ADMISSION_TOKEN_FIELD, token);
+        if ("F".equals(result)) {
+            throw new ForbiddenException("다른 탭에서 대기열 입장 권한을 사용 중입니다.");
+        }
+        if (!"O".equals(result)) {
+            throw new QueueAdmissionNotReadyException("현재 입장 가능한 대기열 상태가 아닙니다.");
+        }
 
         return new QueueTokenResponse(token,
                 session.concertId(),

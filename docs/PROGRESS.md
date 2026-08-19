@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-08-16
+> 마지막 업데이트: 2026-08-19
 
 ---
 
@@ -44,7 +44,7 @@
 | DB schema migration | ✅ 완료 | Flyway `V1` 초기 스키마 + `V2` 개발 시드, Hibernate `ddl-auto=validate`로 엔티티/스키마 불일치 검증 |
 | 예매 API (Phase 2 — 좌석 비관적 락) | ✅ 완료 | `POST /api/bookings`에서 `SeatService.lockAvailableSeat()` + `PESSIMISTIC_WRITE` 적용, 로컬 Phase 1/2 게이트 통과 |
 | Redis 좌석 선점 (Phase 3) | ✅ 완료 | `SET NX EX`/Lua 선점, DB 최종 확정, 취소 보상, 100 VU p95 308.89ms |
-| 대기열 API (Phase 4) | 🟡 기능·자동화 테스트 및 admission overload 보호 검증 완료 | 콘서트별 Redis 대기열, Scheduler, SSE, READY 토큰, 예매 QueueFilter, availability 429 구현. Testcontainers/MockMvc와 Playwright E2E 통과; 내부망 500 VU에서 login 429로 overload를 제어해 HTTP p99 1.8s·timeout 0 확인. 순수 queue 500 VU 및 spike 실측이 남음 |
+| 대기열 API (Phase 4) | 🟡 기능·자동화 테스트 및 admission overload 보호 검증 완료 | 콘서트별 Redis 대기열, Scheduler, SSE, READY 토큰, 예매 QueueFilter, availability 429 구현. Redis 내부 lifecycle은 Lua로 원자화했고 Testcontainers/MockMvc와 Playwright E2E 통과. 내부망 500 VU login overload 보호는 HTTP p99 1.8s·timeout 0 확인; Lua 변경 뒤 순수 queue 500 VU 및 spike 재실측이 남음 |
 
 ---
 
@@ -55,7 +55,7 @@
 | Phase 1 | API/단일 좌석 smoke | ✅ Smoke 통과 | VM baseline: 공개 API p95 199.62ms, 단일 좌석 201 1건/409 89건 |
 | Phase 2 | 좌석 락 로컬 게이트 | ✅ 로컬 게이트 통과 / GCP 대규모 재테스트 대기 | `./gradlew test` 11개 통과, k6 script inspect 통과, 500/1000 VU는 dev VM 배포 후 실행 |
 | Phase 3 | Redis 단일 좌석 선점 100 VU / 30초 | ✅ 통과 | 성공 1건·409 11,936건, 387.14 req/s, p95 308.89ms, Hikari pending/PG lock wait 0 |
-| Phase 4 | 가상 대기실 L3 admission | 🟡 100 VU smoke 및 500 VU overload 보호 통과 | 초기 내부망 500 VU는 Hikari/Redis timeout을 재현했다. login bulkhead 후에는 login 429 492건, `http_req_failed=0%`, HTTP p99 1.8s, Hikari/Redis 오류 0. 순수 queue 정책 테스트와 L4 spike가 남음. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md` |
+| Phase 4 | 가상 대기실 L3 admission | 🟡 100 VU smoke 및 500 VU overload 보호 통과 | 초기 내부망 500 VU는 Hikari/Redis timeout을 재현했다. login bulkhead 후에는 login 429 492건, `http_req_failed=0%`, HTTP p99 1.8s, Hikari/Redis 오류 0. 순수 queue lifecycle을 Lua로 원자화했으며 Dev VM 500 VU 재검증과 L4 spike가 남음. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md` |
 
 ---
 
