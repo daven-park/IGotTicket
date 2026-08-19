@@ -7,6 +7,7 @@ import com.ticketing.backend.domain.auth.dto.LogoutRequest;
 import com.ticketing.backend.domain.auth.dto.RefreshTokenRequest;
 import com.ticketing.backend.domain.auth.dto.SignupRequest;
 import com.ticketing.backend.domain.auth.service.AuthService;
+import com.ticketing.backend.domain.auth.service.LoginConcurrencyLimiter;
 import com.ticketing.backend.domain.user.dto.UserResponse;
 import com.ticketing.backend.global.response.ApiResponse;
 import jakarta.validation.Valid;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final LoginConcurrencyLimiter loginConcurrencyLimiter;
 
     @PostMapping("/signup")
     public ResponseEntity<ApiResponse<UserResponse>> signup(@RequestBody @Valid SignupRequest request) {
@@ -36,7 +38,8 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<ApiResponse<LoginResponse>> login(@RequestBody @Valid LoginRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(authService.login(request)));
+        LoginResponse response = loginConcurrencyLimiter.execute(() -> authService.login(request));
+        return ResponseEntity.ok(ApiResponse.success(response));
     }
 
     @PostMapping("/refresh")
@@ -52,7 +55,6 @@ public class AuthController {
         authService.logout(extractBearerToken(authorization), request.refreshToken());
         return ResponseEntity.ok(ApiResponse.successMessage("로그아웃 되었습니다."));
     }
-
     private String extractBearerToken(String authorization) {
         String prefix = "Bearer ";
         if (authorization == null || !authorization.startsWith(prefix)) {

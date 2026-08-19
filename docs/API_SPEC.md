@@ -50,7 +50,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | Method | URL | Request Body | Response | 비고 |
 |--------|-----|-------------|----------|------|
 | POST | `/api/auth/signup` | `SignupRequest` | `User` | |
-| POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` | JWT 발급 |
+| POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` | JWT 발급. 동시 로그인 처리 한도 초과 시 `429` + `Retry-After` 반환 |
 | POST | `/api/auth/logout` | `{ "refreshToken": string }` | - | 인증된 현재 access token과 refresh token을 Redis에 만료 시각까지 폐기 |
 | POST | `/api/auth/refresh` | `{ "refreshToken": string }` | `{ "accessToken": string }` | |
 
