@@ -32,6 +32,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final TokenRevocationService tokenRevocationService;
 
     @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        // SseEmitter 완료 시 Servlet ASYNC dispatch가 다시 보안 체인을 통과한다.
+        // EventSource의 query token으로 이 dispatch에서도 SecurityContext를 다시 만든다.
+        return false;
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
