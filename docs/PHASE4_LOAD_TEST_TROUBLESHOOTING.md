@@ -37,6 +37,7 @@
 | 2026-08-19 | L3 500 VU, 로그인 동시성 제한 후 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | PASS (overload 보호). `http_req_failed=0%`, `queue_unexpected=0`, 로그인 429 492건, READY 8명 | 초과 login burst를 빠른 429로 제어했다. HTTP p99 1.8s, Hikari/Redis timeout/Unhandled exception 모두 0건. 순수 queue 500명 처리량 검증은 별도 시나리오로 남는다. |
 | 2026-08-19 | L3 500 VU, 사전 인증된 순수 queue lifecycle | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. enter 436/500, READY 140/500, timeout 291, `queue_unexpected=69` | login은 분리됐지만 scheduler의 전체 waiting scan과 queue status polling 중 Redis command timeout 70건이 재현됐다. 실패 도중 orphan session HASH 44개도 확인됐다. |
 | 2026-08-19 | L3b 100 VU, 사전 인증 Queue SSE lifecycle | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | **기능 통과, 서버 오류 재현**. Gatling 500/500 OK, READY 100/100, exit 100/100. 단 backend에 SSE–exit 경쟁 조건 500 로그 발생 | Gatling check만으로는 이미 commit된 SSE 응답 뒤의 서버 예외를 잡지 못했다. 500 VU 확대 전 controller race를 수정하고 같은 조건으로 재검증한다. |
+| 2026-08-19 | L3b 100 VU, controller exit-race 보완 후 재실행 | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. SSE 99/100 OK, READY·exit 99/100, Gatling error rate 0.20% | exit 삭제 경쟁은 보완했지만, `WAITING` HASH를 읽은 직후 scheduler가 ZSET에서 제거해 순번이 `null`이 되는 별도 상태 스냅샷 경쟁을 재현했다. 실패 VU가 `exit`을 건너뛰어 active 1건도 남았다. |
 
 ---
 
@@ -44,7 +45,7 @@
 
 ### 상태
 
-`해결 시도 중` — 100 VU에서 재현했고, controller의 종료 경쟁 조건을 보완했다. Dev VM 재배포 후 동일 시나리오 재검증 전에는 해결 완료로 판단하지 않는다.
+`해결 시도 중` — controller의 세션 삭제 경쟁은 보완했지만, 재검증에서 상태 스냅샷 경쟁이 별도로 확인됐다. 두 경쟁 조건과 실패 경로 cleanup을 보완한 뒤 동일 조건으로 다시 검증한다.
 
 ### 사용자 영향과 재현 조건
 
@@ -149,15 +150,66 @@ try {
 
 회귀 방지 단위 테스트는 “두 번째 상태 조회에서 세션이 삭제된 경우 controller가 emitter를 완료하고 예외를 밖으로 던지지 않는다”를 검증한다. Gatling 콘솔의 Netty DEBUG가 실행 요약을 가리지 않도록 `load/gatling/src/gatling/resources/logback.xml`도 INFO/WARN 수준으로 추가했다.
 
+### 1차 수정 후 재검증에서 확인한 추가 경쟁 조건
+
+동일한 100 VU 실행(`queuesseadmissionsimulation-20260819113235712`)에서 다음 결과가 나왔다.
+
+```text
+Global                             497  496    1
+queue enter                        100  100    0
+queue status SSE                   100   99    1
+READY event                         99   99    0
+queue exit                          99   99    0
+
+SseInvalidStatusException: Server returned http response with code 500
+```
+
+| 항목 | 값 |
+|---|---:|
+| global p50 / p95 / p99 | 501ms / 15.57s / 19.91s |
+| global error rate | 0.20% (1 / 497) |
+| 종료 직후 Redis waiting / active | 0 / 1 |
+| 종료 직후 Redis waiting-expiration / ready-expiration | 0 / 1 |
+
+직접 원인은 아래와 같았다. `QueueService.getStatus()`가 session HASH에서 `WAITING`을 읽고, 다음 Redis 왕복에서 `ZRANK`를 읽는 사이 scheduler가 같은 세션을 READY로 전환했다. scheduler는 WAITING ZSET에서 UUID를 제거하므로 `ZRANK`는 `null`이 되고, `Objects.requireNonNull`이 500을 만들었다.
+
+```text
+Request processing failed: java.lang.NullPointerException:
+WAITING 세션의 대기 순번을 조회할 수 없습니다.
+    at com.ticketing.backend.domain.queue.controller.QueueController.status(QueueController.java:76)
+```
+
+이후의 `AuthorizationDeniedException: Access Denied`와 `response is already committed`는 SSE async dispatch가 이미 commit된 응답을 다시 보안 처리하며 남긴 연쇄 로그다. 직접 500의 원인은 위 순번 스냅샷 경쟁이다.
+
+#### 추가 수정 전 / 수정 후
+
+수정 전에는 HASH status와 ZSET rank를 별도 Redis 명령으로 읽었다.
+
+```java
+QueueSession session = loadOwnedSession(authentication, uuid);
+if (session.status() == WAITING) {
+    Long rank = redisTemplate.opsForZSet().rank(waitingKey, uuid.toString());
+}
+```
+
+수정 후에는 Lua script가 HASH status, ZSET rank, ZSET 인원을 한 Redis 실행 단위에서 읽는다. 따라서 scheduler의 Lua 전환과 중간 상태가 섞이지 않는다. 또한 `OncePerRequestFilter`가 SSE ASYNC dispatch에서도 query JWT를 다시 해석하도록 하고, Gatling은 SSE 실패 뒤에도 queue exit을 수행해 부하 테스트가 Redis 세션을 오염시키지 않게 한다.
+
+```java
+local status = redis.call('HGET', KEYS[1], 'status')
+if status ~= 'WAITING' then return 'S:' .. status end
+local rank = redis.call('ZRANK', KEYS[2], ARGV[1])
+return 'W:' .. rank .. ':' .. redis.call('ZCARD', KEYS[2])
+```
+
 ### 재검증 계획과 완료 기준
 
 같은 내부망·같은 `RUN_ID` namespace를 새로 생성해 100 VU를 재실행한다.
 
 | 항목 | 수정 전 | 수정 후 통과 기준 |
 |---|---:|---:|
-| Gatling `queue enter` / `READY event` / `queue exit` | 각 100 OK | 각 100 OK |
+| Gatling `queue enter` / `READY event` / `queue exit` | enter 100, READY·exit 99 | 각 100 OK |
 | Gatling global error rate | 0% | 0% |
-| backend `EntityNotFoundException` (queue status) | 발생 | 0건 |
+| backend `NullPointerException` (WAITING ZRANK) | 1건 | 0건 |
 | `response is already committed` / `AuthorizationDeniedException` | 발생 | 0건 |
 | Redis waiting / active | 0 / 0 | 0 / 0 |
 

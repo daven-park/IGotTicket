@@ -64,7 +64,8 @@ public class QueueSseAdmissionSimulation extends Simulation {
                                             .check(jsonPath("$.data.uuid").isEL("#{queueUuid}"))
                             )
             )
-            .exitHereIfFailed()
+            // SSE 연결이 실패해도 이미 만든 queue session은 반드시 exit으로 정리한다.
+            // 실패 자체는 Gatling assertion이 계속 검출한다.
             .exec(sse("close queue SSE").close())
             .exec(
                     http("queue exit")

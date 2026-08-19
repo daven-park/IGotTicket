@@ -52,6 +52,20 @@ public class QueueService {
             return 1
             """, Long.class);
 
+    /**
+     * session HASH의 status와 WAITING ZSET의 rank를 같은 Redis 명령 단위에서 읽는다.
+     * scheduler의 READY 전환은 ZSET 삭제와 HASH status 변경을 Lua로 함께 수행하므로,
+     * 여기서 WAITING이면 rank도 함께 존재하는 일관된 스냅샷이어야 한다.
+     */
+    private static final DefaultRedisScript<String> READ_STATUS_SNAPSHOT_SCRIPT = new DefaultRedisScript<>("""
+            local status = redis.call('HGET', KEYS[1], 'status')
+            if not status then return 'N' end
+            if status ~= 'WAITING' then return 'S:' .. status end
+            local rank = redis.call('ZRANK', KEYS[2], ARGV[1])
+            if not rank then return 'I' end
+            return 'W:' .. rank .. ':' .. redis.call('ZCARD', KEYS[2])
+            """, String.class);
+
     private static final String ADMISSION_TOKEN_FIELD = "admissionToken";
     private static final String OWNER_CLIENT_ID_FIELD = "ownerClientId";
 
@@ -162,29 +176,40 @@ public class QueueService {
 
     public QueueStatusResponse getStatus(Authentication authentication, UUID uuid) {
         QueueSession session = loadOwnedSession(authentication, uuid);
+        return readStatusSnapshot(session);
+    }
 
-        if (session.status() != QueueSessionStatus.WAITING) {
-            // 수정: READY/EXPIRED에는 대기 순번과 예상 시간이 존재하지 않는다.
-            return new QueueStatusResponse(uuid, null, null, null, session.status());
+    private QueueStatusResponse readStatusSnapshot(QueueSession session) {
+        String snapshot = redisTemplate.execute(
+                READ_STATUS_SNAPSHOT_SCRIPT,
+                List.of(QueueRedisKeys.session(session.uuid()), QueueRedisKeys.waiting(session.concertId())),
+                session.uuid().toString()
+        );
+        if (snapshot == null || snapshot.isBlank()) {
+            throw new IllegalStateException("대기열 상태 스냅샷을 조회할 수 없습니다.");
         }
 
-        String waitingKey = QueueRedisKeys.waiting(session.concertId());
-        Long rank = Objects.requireNonNull(
-                redisTemplate.opsForZSet().rank(waitingKey, uuid.toString()),
-                "WAITING 세션의 대기 순번을 조회할 수 없습니다."
-        );
-        Long totalWaiting = Objects.requireNonNull(
-                redisTemplate.opsForZSet().zCard(waitingKey),
-                "대기열 인원을 조회할 수 없습니다."
-        );
+        if ("N".equals(snapshot)) {
+            throw new EntityNotFoundException("대기열 세션을 찾을 수 없습니다.");
+        }
+        if (snapshot.startsWith("S:")) {
+            QueueSessionStatus status = QueueSessionStatus.valueOf(snapshot.substring(2));
+            return new QueueStatusResponse(session.uuid(), null, null, null, status);
+        }
+        if (!snapshot.startsWith("W:")) {
+            // WAITING인데 ZSET에 없는 상태는 Lua 외부에서 자료구조를 변경한 데이터 불일치다.
+            throw new IllegalStateException("WAITING 세션의 Redis 자료구조가 일치하지 않습니다.");
+        }
 
-        long position = rank + 1;
+        String[] values = snapshot.split(":");
+        long position = Long.parseLong(values[1]) + 1;
+        long totalWaiting = Long.parseLong(values[2]);
         return new QueueStatusResponse(
-                uuid,
+                session.uuid(),
                 position,
                 totalWaiting,
                 estimatedWaitSeconds(position),
-                session.status()
+                QueueSessionStatus.WAITING
         );
     }
 
@@ -327,26 +352,12 @@ public class QueueService {
     }
 
     private QueueEnterResponse toEnterResponse(QueueSession session, boolean reused, boolean owner) {
-        if (session.status() != QueueSessionStatus.WAITING) {
-            return new QueueEnterResponse(
-                    session.uuid(), null, null, null, session.status(), reused, owner, session.ownerClientId()
-            );
-        }
-
-        String waitingKey = QueueRedisKeys.waiting(session.concertId());
-        Long rank = Objects.requireNonNull(
-                redisTemplate.opsForZSet().rank(waitingKey, session.uuid().toString()),
-                "대기열 순번을 조회할 수 없습니다."
-        );
-        Long totalWaiting = Objects.requireNonNull(
-                redisTemplate.opsForZSet().zCard(waitingKey),
-                "대기열 인원을 조회할 수 없습니다."
-        );
-
-        long position = rank + 1;
+        // 기존 세션을 재사용하는 사이에도 scheduler가 READY로 전환할 수 있다.
+        // status와 순번을 원자적으로 읽어 stale WAITING 응답이나 NPE를 막는다.
+        QueueStatusResponse status = readStatusSnapshot(session);
         return new QueueEnterResponse(
-                session.uuid(), position, totalWaiting, estimatedWaitSeconds(position),
-                QueueSessionStatus.WAITING, reused, owner, session.ownerClientId()
+                session.uuid(), status.position(), status.totalWaiting(), status.estimatedWaitSeconds(),
+                status.status(), reused, owner, session.ownerClientId()
         );
     }
 
