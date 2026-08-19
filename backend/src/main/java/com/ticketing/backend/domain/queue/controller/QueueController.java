@@ -5,6 +5,7 @@ import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.service.QueueService;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
 import com.ticketing.backend.global.response.ApiResponse;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -68,8 +69,17 @@ public class QueueController {
         SseEmitter emitter = new SseEmitter(60 * 1000L * 30);
         queueSseEmitterRegistry.register(uuid, emitter);
 
-        // 수정: 등록 직후 상태를 다시 읽어 연결-상태변경 사이의 누락 가능성을 줄인다.
-        QueueStatusResponse statusResponse = queueService.getStatus(authentication, uuid);
+        // 등록 직후 상태를 다시 읽어 연결-상태변경 사이의 누락 가능성을 줄인다.
+        // 단, READY 이벤트를 받은 클라이언트가 즉시 exit하면 이 짧은 구간에 세션이 삭제될 수 있다.
+        QueueStatusResponse statusResponse;
+        try {
+            statusResponse = queueService.getStatus(authentication, uuid);
+        } catch (EntityNotFoundException ignored) {
+            // 이미 전송된 READY를 받은 뒤의 정상적인 exit 경쟁 조건이다.
+            // SSE 응답을 500으로 바꾸지 않고 등록한 emitter만 종료한다.
+            queueSseEmitterRegistry.complete(uuid);
+            return emitter;
+        }
         queueSseEmitterRegistry.send(uuid, statusResponse);
 
         if (statusResponse.status() != QueueSessionStatus.WAITING) {

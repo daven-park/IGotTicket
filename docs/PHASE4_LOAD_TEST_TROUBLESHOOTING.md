@@ -36,6 +36,132 @@
 | 2026-08-18 | L3 500 VU, login transaction 범위 축소 후 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. 로그인 131/500, queue enter 0, `http_req_failed=79.11%`, Redis timeout 54건 | Hikari timeout은 0건으로 사라졌지만, Redis command timeout과 60초 request timeout이 지배했다. 부분 개선이며 전체 admission 성공 기준은 미달이다. |
 | 2026-08-19 | L3 500 VU, 로그인 동시성 제한 후 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | PASS (overload 보호). `http_req_failed=0%`, `queue_unexpected=0`, 로그인 429 492건, READY 8명 | 초과 login burst를 빠른 429로 제어했다. HTTP p99 1.8s, Hikari/Redis timeout/Unhandled exception 모두 0건. 순수 queue 500명 처리량 검증은 별도 시나리오로 남는다. |
 | 2026-08-19 | L3 500 VU, 사전 인증된 순수 queue lifecycle | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. enter 436/500, READY 140/500, timeout 291, `queue_unexpected=69` | login은 분리됐지만 scheduler의 전체 waiting scan과 queue status polling 중 Redis command timeout 70건이 재현됐다. 실패 도중 orphan session HASH 44개도 확인됐다. |
+| 2026-08-19 | L3b 100 VU, 사전 인증 Queue SSE lifecycle | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | **기능 통과, 서버 오류 재현**. Gatling 500/500 OK, READY 100/100, exit 100/100. 단 backend에 SSE–exit 경쟁 조건 500 로그 발생 | Gatling check만으로는 이미 commit된 SSE 응답 뒤의 서버 예외를 잡지 못했다. 500 VU 확대 전 controller race를 수정하고 같은 조건으로 재검증한다. |
+
+---
+
+## 0. Gatling 100 VU SSE lifecycle — READY 직후 exit 경쟁 조건
+
+### 상태
+
+`해결 시도 중` — 100 VU에서 재현했고, controller의 종료 경쟁 조건을 보완했다. Dev VM 재배포 후 동일 시나리오 재검증 전에는 해결 완료로 판단하지 않는다.
+
+### 사용자 영향과 재현 조건
+
+Gatling은 사전 발급한 서로 다른 JWT 100개로 동시에 `queue enter → SSE READY event → queue exit`을 수행했다. 클라이언트 관점에서는 READY를 받은 뒤 정상적으로 exit했지만, 서버는 SSE 초기화의 두 번째 상태 조회와 exit 삭제가 경합하면서 500/stack trace를 기록했다. 실제 브라우저도 READY 수신 직후 예매 화면으로 전환하거나 연결을 닫을 수 있으므로, 단순한 부하 도구 특이사항으로 무시하면 안 된다.
+
+| 항목 | 값 |
+|---|---|
+| 날짜 | 2026-08-19 |
+| 부하 생성 VM | `ticketing-k6-load`, `e2-standard-2`, JDK 21, Gatling Java DSL |
+| 대상 VM | `ticketing-vm-baseline-app`, `e2-micro`, Docker Compose |
+| 네트워크 경로 | 같은 VPC·같은 zone 내부 IP `http://10.10.0.2:8080` |
+| VU / 시나리오 | 100 / 사전 인증 `enter → SSE READY → exit` |
+| queue 설정 | max concurrent 50, admit rate 5명/초, scheduler 1초 |
+| Gatling report | `queuesseadmissionsimulation-20260819100738622` |
+
+### Gatling 결과
+
+```text
+Requests                         Total   OK   KO
+Global                             500  500    0
+queue enter                        100  100    0
+queue status SSE                   100  100    0
+READY event                        100  100    0
+close queue SSE                    100  100    0
+queue exit                         100  100    0
+
+Simulation completed in 25 seconds
+```
+
+| 항목 | 결과 |
+|---|---:|
+| global error rate | 0% |
+| global p50 / p95 / p99 | 469ms / 15.74s / 20.14s |
+| max response time | 20.79s |
+| mean throughput | 19.23 req/s |
+| 종료 후 `queue:{1}:waiting` / `queue:{1}:active` | 0 / 0 |
+
+Gatling assertion은 통과했지만, 이 수치는 SSE event를 수신한 결과일 뿐 backend가 예외 없이 종료됐음을 보장하지 않는다.
+
+### 오류 메시지와 근거 로그
+
+Gatling debug 로그에서 SSE 연결이 이미 event를 받은 후 HTTP 500을 관찰했다.
+
+```text
+HTTP/1.1 500
+Connection: close
+```
+
+같은 시각 App VM backend 로그의 핵심 원문은 다음과 같다.
+
+```text
+jakarta.persistence.EntityNotFoundException: 대기열 세션을 찾을 수 없습니다.
+    at com.ticketing.backend.domain.queue.service.QueueService.loadOwnedSession(QueueService.java:250)
+    at com.ticketing.backend.domain.queue.service.QueueService.getStatus(QueueService.java:164)
+    at com.ticketing.backend.domain.queue.controller.QueueController.status(QueueController.java:72)
+
+Unable to handle the Spring Security Exception because the response is already committed.
+
+org.springframework.security.authorization.AuthorizationDeniedException: Access Denied
+
+org.springframework.web.HttpMediaTypeNotAcceptableException: No acceptable representation
+```
+
+### 원인 판단
+
+SSE controller는 emitter를 등록한 뒤, 상태 변경과 연결 등록 사이의 누락을 줄이기 위해 `getStatus()`를 한 번 더 호출한다. 이 재조회 전에 scheduler가 READY를 emitter로 전송할 수 있다. Gatling은 READY를 받자마자 SSE를 닫고 `POST /queue/exit`을 호출해 세션 HASH를 삭제했다. 이어서 실행된 controller의 두 번째 `getStatus()`는 삭제된 세션을 찾아 `EntityNotFoundException`을 던졌다.
+
+SSE body는 이미 commit되어 JSON 오류 응답으로 바꿀 수 없었다. 따라서 Spring의 일반 예외/Security 처리도 `response is already committed`와 `AuthorizationDeniedException`을 연쇄 기록했다. Security 오류는 최초 원인이 아니라, commit 뒤 예외를 HTTP 오류로 바꾸려는 과정의 결과다.
+
+### 대안·선택·trade-off
+
+| 대안 | 장점 | trade-off / 미채택 이유 |
+|---|---|---|
+| Gatling의 READY 후 exit을 지연 | 재현 빈도를 낮춘다 | 실제 브라우저의 즉시 전환·연결 종료를 숨기므로 원인을 해결하지 못한다. |
+| 두 번째 상태 조회 제거 | 예외 지점을 없앤다 | emitter 등록 직후 READY가 된 상태의 이벤트 누락을 다시 만들 수 있다. |
+| 두 번째 조회에서 삭제된 세션을 정상 종료로 처리 | 이벤트 누락 방지 재조회는 유지하면서, READY 이후 정상 exit을 500으로 만들지 않는다 | 해당 좁은 구간의 stale 연결은 즉시 종료된다. 이미 exit된 세션에는 올바른 동작이다. **채택** |
+| 전역 예외 handler가 SSE 오류 body를 쓰도록 변경 | 겉으로 보이는 stack trace를 줄일 수 있다 | 이미 commit된 SSE 응답에는 body를 쓸 수 없어 근본 해결이 아니다. |
+
+### 수정 전 / 수정 후
+
+#### 수정 전
+
+```java
+queueSseEmitterRegistry.register(uuid, emitter);
+QueueStatusResponse statusResponse = queueService.getStatus(authentication, uuid);
+queueSseEmitterRegistry.send(uuid, statusResponse);
+```
+
+#### 수정 후
+
+```java
+queueSseEmitterRegistry.register(uuid, emitter);
+try {
+    QueueStatusResponse statusResponse = queueService.getStatus(authentication, uuid);
+    queueSseEmitterRegistry.send(uuid, statusResponse);
+} catch (EntityNotFoundException ignored) {
+    // READY 수신 뒤 exit으로 세션이 삭제된 정상 경쟁 조건
+    queueSseEmitterRegistry.complete(uuid);
+    return emitter;
+}
+```
+
+회귀 방지 단위 테스트는 “두 번째 상태 조회에서 세션이 삭제된 경우 controller가 emitter를 완료하고 예외를 밖으로 던지지 않는다”를 검증한다. Gatling 콘솔의 Netty DEBUG가 실행 요약을 가리지 않도록 `load/gatling/src/gatling/resources/logback.xml`도 INFO/WARN 수준으로 추가했다.
+
+### 재검증 계획과 완료 기준
+
+같은 내부망·같은 `RUN_ID` namespace를 새로 생성해 100 VU를 재실행한다.
+
+| 항목 | 수정 전 | 수정 후 통과 기준 |
+|---|---:|---:|
+| Gatling `queue enter` / `READY event` / `queue exit` | 각 100 OK | 각 100 OK |
+| Gatling global error rate | 0% | 0% |
+| backend `EntityNotFoundException` (queue status) | 발생 | 0건 |
+| `response is already committed` / `AuthorizationDeniedException` | 발생 | 0건 |
+| Redis waiting / active | 0 / 0 | 0 / 0 |
+
+100 VU 기준을 통과한 뒤에만 500 VU SSE lifecycle을 진행한다.
 
 ---
 
