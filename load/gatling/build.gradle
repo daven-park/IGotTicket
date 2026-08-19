@@ -17,5 +17,13 @@ gatling {
     // 이 프로젝트는 부하 테스트만 담당한다. Spring 애플리케이션 클래스패스는 포함하지 않는다.
     includeMainOutput = false
     includeTestOutput = false
-    jvmArgs = ['-server', '-Xms256M', '-Xmx768M']
+    // jvmArgs를 지정하면 Gatling plugin 기본값을 대체한다.
+    // Java 21에서 Gatling의 내부 통계 writer가 사용하는 모듈을 명시적으로 연다.
+    jvmArgs = [
+            '-server',
+            '-Xms256M',
+            '-Xmx768M',
+            '--add-opens=java.base/java.lang=ALL-UNNAMED',
+            '--add-opens=java.base/jdk.internal.misc=ALL-UNNAMED'
+    ]
 }
