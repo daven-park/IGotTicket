@@ -1,0 +1,82 @@
+# Queue SSE Gatling Load Test
+
+이 프로젝트는 Phase 4 queue의 SSE 경로를 k6 snapshot fallback 부하와 분리해 검증한다.
+
+- 대상: 사전 인증된 사용자의 `queue enter → SSE READY event → queue exit`
+- 제외: 로그인/계정 생성 부하. 이것은 `scripts/load/phase4-queue-enter.js`로 별도 검증한다.
+- 이유: 로그인 bulkhead의 의도된 `429`가 SSE 연결·이벤트 전달 결과를 가리지 않도록 하기 위해서다.
+
+Gatling은 Gradle의 별도 프로젝트다. 백엔드의 `test` 태스크나 Spring 의존성에는 포함되지 않는다.
+
+## 실행 순서
+
+아래 모든 명령은 **부하 생성 VM (`ticketing-k6-load`)** 에서 실행한다. 대상은 Dev App VM의 내부 IP다.
+
+```bash
+# 1. load VM: 저장소를 준비한다. backend Gradle wrapper를 그대로 재사용한다.
+git clone https://github.com/daven-park/virtual_room_test.git ~/virtual-room
+cd ~/virtual-room
+git checkout develop
+git pull --ff-only origin develop
+
+# JDK 21이 없는 경우에만 설치한다. Gradle은 별도 설치하지 않는다.
+java -version || { sudo apt-get update && sudo apt-get install -y openjdk-21-jdk; }
+```
+
+```bash
+# 2. load VM: 테스트 계정을 준비한다. 한 번만 실행하면 된다.
+#    이미 같은 RUN_ID 계정을 seed 했다면 생략한다.
+RUN_ID=phase4-sse-500
+BASE_URL=http://10.10.0.2:8080
+USER_COUNT=500
+
+read -r -s -p 'Load-test credential: ' LOAD_TEST_CREDENTIAL; printf '\n'
+export RUN_ID BASE_URL USER_COUNT LOAD_TEST_CREDENTIAL
+bash scripts/load/seed-phase4-queue-users.sh
+unset LOAD_TEST_CREDENTIAL
+```
+
+```bash
+# 3. load VM: JWT CSV를 순차 준비한다. 토큰 파일은 Git에 올리지 말고 테스트 후 삭제한다.
+read -r -s -p 'Load-test credential: ' LOAD_TEST_CREDENTIAL; printf '\n'
+export LOAD_TEST_CREDENTIAL
+
+RUN_ID=phase4-sse-500 \
+BASE_URL=http://10.10.0.2:8080 \
+USER_COUNT=500 \
+OUTPUT_FILE=$HOME/tokens-phase4-sse-500.csv \
+bash scripts/load/prepare-phase4-queue-tokens.sh
+
+unset LOAD_TEST_CREDENTIAL
+```
+
+```bash
+# 4. load VM: 100명 smoke 후 500명 본 실행.
+#    backend Gradle wrapper를 재사용하므로 load VM에 Gradle을 별도로 설치할 필요가 없다.
+backend/gradlew -p load/gatling gatlingRun \
+  --simulation com.ticketing.load.QueueSseAdmissionSimulation \
+  -DbaseUrl=http://10.10.0.2:8080 \
+  -DconcertId=1 \
+  -Dusers=100 \
+  -DtokenFile=$HOME/tokens-phase4-sse-500.csv \
+  -DreadyTimeoutSeconds=180
+```
+
+500명 실행은 위 명령의 `-Dusers=500`으로 바꾼다. `queue.max-concurrent=50`,
+`admit-rate-per-second=5`면 마지막 사용자의 READY는 약 100초가 걸리므로 timeout은 최소 180초로 둔다.
+
+## 통과 기준과 결과 해석
+
+- `queue enter`, `queue status SSE`, `queue exit`은 각각 실패 0건이어야 한다.
+- 전체 실패율은 1% 미만이어야 한다.
+- Gatling HTML report의 `queue status SSE` 응답 시간은 **SSE 연결을 맺은 뒤 READY 이벤트를 받을 때까지의 시간**으로 해석한다. HTTP snapshot의 단발 응답 시간과 비교하면 안 된다.
+- 완료 후 App VM에서 `ZCARD queue:{1}:waiting`, `SCARD queue:{1}:active`가 0인지와 backend Redis timeout/Unhandled exception 로그를 함께 기록한다.
+
+## 보안 및 정리
+
+`tokens-*.csv`에는 bearer JWT가 들어간다. 권한은 `600`으로 만들며, 실행 후 삭제한다.
+
+```bash
+# load VM
+rm -f ~/tokens-phase4-sse-500.csv
+```
