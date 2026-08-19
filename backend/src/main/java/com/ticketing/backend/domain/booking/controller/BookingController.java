@@ -38,10 +38,23 @@ public class BookingController {
             throw new ForbiddenException("대기열 입장 토큰이 필요합니다.");
         }
         if (admission != null && !admission.concertId().equals(request.concertId())) {
+            queueAdmissionService.releaseAdmissionClaim(admission);
             throw new ForbiddenException("다른 콘서트의 입장 토큰은 사용할 수 없습니다.");
         }
-        BookingResponse response = bookingService.createBooking(authentication, request);
+        BookingResponse response;
+        try {
+            response = bookingService.createBooking(authentication, request);
+        } catch (RuntimeException exception) {
+            if (admission != null) {
+                // DB 예매가 실패하면 짧은 claim만 반환하고 token/READY 권한은 보존한다.
+                queueAdmissionService.releaseAdmissionClaim(admission);
+            }
+            throw exception;
+        }
+
         if (admission != null) {
+            // DB 예매가 성공한 뒤 Redis 소비가 실패하면 claim을 즉시 반환하지 않는다.
+            // 같은 token이 다른 좌석 예매로 재사용되는 것보다 60초 재시도 제한이 안전하다.
             queueAdmissionService.completeAdmission(admission);
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(response));

@@ -14,9 +14,7 @@ import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.time.Instant;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,12 +24,35 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class QueueAdmissionScheduler {
     private static final DefaultRedisScript<Long> ADMIT_SESSION_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('HGET', KEYS[5], 'status') ~= 'WAITING' then return 0 end
+            if not redis.call('ZSCORE', KEYS[1], ARGV[1]) then return 0 end
+            if redis.call('SCARD', KEYS[2]) >= tonumber(ARGV[4]) then return 0 end
+            local admittedInWindow = redis.call('INCR', KEYS[6])
+            if admittedInWindow == 1 then redis.call('PEXPIRE', KEYS[6], 1000) end
+            if admittedInWindow > tonumber(ARGV[5]) then return 0 end
             if redis.call('ZREM', KEYS[1], ARGV[1]) == 0 then return 0 end
             redis.call('ZREM', KEYS[3], ARGV[1])
-            if redis.call('EXISTS', KEYS[5]) == 0 then return 0 end
             redis.call('SADD', KEYS[2], ARGV[1])
             redis.call('HSET', KEYS[5], 'status', 'READY', 'readyAt', ARGV[2])
             redis.call('ZADD', KEYS[4], ARGV[3], ARGV[1])
+            return 1
+            """, Long.class);
+    private static final DefaultRedisScript<Long> EXPIRE_SESSION_SCRIPT = new DefaultRedisScript<>("""
+            local status = redis.call('HGET', KEYS[5], 'status')
+            if status ~= ARGV[2] then return 0 end
+            local expirationKey = ARGV[2] == 'WAITING' and KEYS[3] or KEYS[4]
+            local expiresAt = redis.call('ZSCORE', expirationKey, ARGV[1])
+            if not expiresAt or tonumber(expiresAt) > tonumber(ARGV[3]) then return 0 end
+            local token = redis.call('HGET', KEYS[5], 'admissionToken')
+            if token and redis.call('EXISTS', 'queue:admission:claim:' .. token) == 1 then return 0 end
+            redis.call('HSET', KEYS[5], 'status', 'EXPIRED')
+            redis.call('ZREM', KEYS[1], ARGV[1])
+            redis.call('SREM', KEYS[2], ARGV[1])
+            redis.call('ZREM', KEYS[3], ARGV[1])
+            redis.call('ZREM', KEYS[4], ARGV[1])
+            if token then redis.call('DEL', ARGV[4] .. token) end
+            redis.call('DEL', KEYS[6])
+            redis.call('EXPIRE', KEYS[5], tonumber(ARGV[5]))
             return 1
             """, Long.class);
     private final QueueProperties queueProperties;
@@ -41,7 +62,6 @@ public class QueueAdmissionScheduler {
 
     @Value("${queue.scheduler.enabled:true}")
     private boolean schedulerEnabled;
-    // TODO(Phase 5): Lua script 또는 분산 락으로 WAITING → READY 전환을 원자화한다.
 
     @Scheduled(fixedDelayString = "${queue.scheduler-delay-ms}")
     public void scheduledProcessQueues(){
@@ -74,8 +94,6 @@ public class QueueAdmissionScheduler {
                 concertId,
                 activeUuids,
                 QueueSessionStatus.READY,
-                "readyAt",
-                queueProperties.readyTtlSeconds(),
                 now
         );
     }
@@ -89,8 +107,6 @@ public class QueueAdmissionScheduler {
                 concertId,
                 waitingUuids,
                 QueueSessionStatus.WAITING,
-                "createdAt",
-                queueProperties.waitingTtlSeconds(),
                 now
         );
     }
@@ -99,8 +115,6 @@ public class QueueAdmissionScheduler {
             Long concertId,
             Set<String> uuidValues,
             QueueSessionStatus expectedStatus,
-            String timestampField,
-            long ttlSeconds,
             Instant now
     ) {
         if (uuidValues == null || uuidValues.isEmpty()) {
@@ -132,59 +146,36 @@ public class QueueAdmissionScheduler {
                 continue;
             }
 
-            if (isExpired(fields, timestampField, ttlSeconds, now)) {
-                expireSession(sessionUuid, concertId, fields);
+            Long userId = findUserId(fields);
+            if (userId == null) {
+                removeQueueMembership(concertId, uuidValue);
+                continue;
+            }
+
+            Long expired = redisTemplate.execute(
+                    EXPIRE_SESSION_SCRIPT,
+                    List.of(
+                            QueueRedisKeys.waiting(concertId),
+                            QueueRedisKeys.active(concertId),
+                            QueueRedisKeys.waitingExpiration(concertId),
+                            QueueRedisKeys.readyExpiration(concertId),
+                            QueueRedisKeys.session(sessionUuid),
+                            QueueRedisKeys.userConcertSession(userId, concertId)
+                    ),
+                    uuidValue,
+                    expectedStatus.name(),
+                    String.valueOf(now.toEpochMilli()),
+                    "queue:token:",
+                    String.valueOf(queueProperties.expiredSessionRetentionSeconds())
+            );
+            if (Long.valueOf(1L).equals(expired)) {
+                notifyExpired(sessionUuid);
             }
         }
     }
 
-    private void expireSession(
-            UUID sessionUuid,
-            Long concertId,
-            Map<Object, Object> fields
-    ) {
-        String sessionKey = QueueRedisKeys.session(sessionUuid);
-
-        // 1. 상태를 먼저 EXPIRED로 기록한다.
-        redisTemplate.opsForHash().put(
-                sessionKey,
-                "status",
-                QueueSessionStatus.EXPIRED.name()
-        );
-
-        // 2. 어느 상태에서 왔든 두 컬렉션에서 모두 제거한다.
-        redisTemplate.opsForZSet().remove(
-                QueueRedisKeys.waiting(concertId),
-                sessionUuid.toString()
-        );
-        redisTemplate.opsForSet().remove(
-                QueueRedisKeys.active(concertId),
-                sessionUuid.toString()
-        );
-        redisTemplate.opsForZSet().remove(
-                QueueRedisKeys.waitingExpiration(concertId),
-                sessionUuid.toString()
-        );
-        redisTemplate.opsForZSet().remove(
-                QueueRedisKeys.readyExpiration(concertId),
-                sessionUuid.toString()
-        );
-
-        // 3. 발급된 토큰이 있다면 무효화한다.
-        Object token = fields.get("admissionToken");
-        if (token != null) {
-            redisTemplate.delete(QueueRedisKeys.token(token.toString()));
-        }
-
-        // 4. 새 대기열 입장을 허용하도록 중복 입장 index를 지운다.
-        Long userId = findUserId(fields);
-        if (userId != null) {
-            redisTemplate.delete(
-                    QueueRedisKeys.userConcertSession(userId, concertId)
-            );
-        }
-
-        // 5. SSE로 EXPIRED를 알린다.
+    private void notifyExpired(UUID sessionUuid) {
+        // Redis 상태 전환을 성공한 경우에만 SSE event를 보낸다.
         queueSseEmitterRegistry.send(
                 sessionUuid,
                 new QueueStatusResponse(
@@ -195,38 +186,8 @@ public class QueueAdmissionScheduler {
                         QueueSessionStatus.EXPIRED
                 )
         );
-
         // EventSource는 서버가 stream을 닫으면 자동 재연결한다.
         // terminal event를 수신한 클라이언트가 close()하도록 두어, exit 직후의 재연결을 막는다.
-
-        // 6. 즉시 HASH를 지우지 않고 잠시 보관한다.
-        redisTemplate.expire(
-                sessionKey,
-                Duration.ofSeconds(
-                        queueProperties.expiredSessionRetentionSeconds()
-                )
-        );
-    }
-
-    private boolean isExpired(
-            Map<Object, Object> fields,
-            String timestampField,
-            long ttlSeconds,
-            Instant now
-    ) {
-        Object timestampValue = fields.get(timestampField);
-        if (timestampValue == null) {
-            // 수정: 필수 시간 필드가 없으면 session이 slot을 영구 점유하지 않도록 만료 처리한다.
-            return true;
-        }
-
-        try {
-            Instant startedAt = Instant.parse(timestampValue.toString());
-            return !now.isBefore(startedAt.plusSeconds(ttlSeconds));
-        } catch (DateTimeParseException e) {
-            // 수정: 손상된 시간 형식도 정상 대기열을 막지 않도록 만료 처리한다.
-            return true;
-        }
     }
 
     private void removeQueueMembership(Long concertId, String uuidValue) {
@@ -306,8 +267,10 @@ public class QueueAdmissionScheduler {
         String sessionKey = QueueRedisKeys.session(sessionUuid);
         Long admitted = redisTemplate.execute(ADMIT_SESSION_SCRIPT,
                 List.of(QueueRedisKeys.waiting(concertId), QueueRedisKeys.active(concertId),
-                        QueueRedisKeys.waitingExpiration(concertId), QueueRedisKeys.readyExpiration(concertId), sessionKey),
-                uuidValue, now.toString(), String.valueOf(now.plusSeconds(queueProperties.readyTtlSeconds()).toEpochMilli()));
+                        QueueRedisKeys.waitingExpiration(concertId), QueueRedisKeys.readyExpiration(concertId), sessionKey,
+                        QueueRedisKeys.admissionRateWindow(concertId)),
+                uuidValue, now.toString(), String.valueOf(now.plusSeconds(queueProperties.readyTtlSeconds()).toEpochMilli()),
+                String.valueOf(queueProperties.maxConcurrent()), String.valueOf(queueProperties.admitRatePerSecond()));
         if (!Long.valueOf(1L).equals(admitted)) {
             return;
         }
@@ -321,7 +284,6 @@ public class QueueAdmissionScheduler {
                         QueueSessionStatus.READY
                 )
         );
-
         // READY 수신 후 프론트/Gatling이 SSE를 닫고 다음 단계로 진행한다.
         // 여기서 서버가 먼저 complete하면 EventSource 재연결과 exit 삭제가 경합할 수 있다.
     }

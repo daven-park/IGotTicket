@@ -238,6 +238,26 @@ Request processing failed: jakarta.persistence.EntityNotFoundException: 대기�
 
 100 VU 기준을 통과한 뒤에만 500 VU SSE lifecycle을 진행한다.
 
+### 3차 수정 준비: Queue lifecycle Redis 원자화
+
+`Open — Dev VM 재검증 대기`
+
+Gatling 100 VU에서 반복적으로 관찰된 문제는 Redis가 느려서라기보다, 하나의 business transition을 Java의 여러 Redis 왕복으로 나눠 실행한 데서 시작했다. 예를 들어 scheduler는 WAITING ZSET 삭제, active SET 추가, session HASH의 READY 갱신, 만료 ZSET 등록을 순차 호출했으며, 그 사이 status/exit/만료 요청은 부분 상태를 관찰할 수 있었다.
+
+이번 수정은 Redis 내부에서 끝나는 lifecycle을 다음 Lua 경계로 묶는다.
+
+| 변경 경로 | 수정 전 | 수정 후 |
+|---|---|---|
+| `enter`/`replace` | index, HASH, ZSET, 만료 ZSET을 여러 명령으로 생성 또는 삭제 후 생성 | 중복 index 검증·stale index 회복·자료구조 갱신을 한 script로 처리 |
+| READY 전환 | scheduler의 후보 조회 뒤 Java에서 여러 자료구조 변경 | WAITING 존재·정원·1초 rate window를 재검증한 뒤 READY 전환을 한 script로 처리 |
+| 만료 | Java에서 status/시간을 확인한 뒤 별도 cleanup | 상태·만료 score를 script 안에서 재확인하고 token/index/membership을 같이 정리 |
+| token/owner/booking | token 재발급·takeover·booking 처리 중 일부 명령이 분리됨 | 발급/owner 변경과 token claim/소비를 script로 묶고, claim 중 READY 만료는 60초 동안 보류 |
+| status/availability | 여러 읽기 명령의 조합 | Lua snapshot으로 같은 Redis 실행 시점의 값을 반환 |
+
+선택의 trade-off는 Lua가 Redis 단일 스레드를 더 오래 점유한다는 점이다. 다만 여기서 사용하는 명령은 단일 UUID와 소수의 키에 대한 `HGET`, `ZREM`, `SADD` 수준이며, 전체 대기열을 순회하지 않는다. 네트워크 왕복과 부분 상태 노출을 줄이는 이득이 현재 `e2-micro` 단일 Redis 환경에서 더 크다고 판단했다.
+
+자동화 검증은 lifecycle, availability, controller SSE, booking filter 테스트와 claim–READY 만료 경쟁 테스트를 포함해 통과했다. 이 문서에는 Dev VM에서 같은 500 VU 사전 인증 queue lifecycle을 다시 실행한 수치(성공 enter/READY/exit, p95/p99, Redis timeout, 잔여 Redis 키)를 후속으로 추가한다. 아직 이 변경의 실측 성공 결과는 기록하지 않는다.
+
 ---
 
 ## 1. 500 VU 내부망 실행에서 HikariCP connection pool 포화

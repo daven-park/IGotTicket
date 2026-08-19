@@ -59,9 +59,23 @@ public final class QueueRedisKeys {
     }
 
     /**
+     * STRING with 1 second TTL: 다중 scheduler 인스턴스에서도 콘서트별 admission rate를 공유한다.
+     */
+    public static String admissionRateWindow(Long concertId) {
+        return PREFIX + ":{" + concertId + "}:admit:window";
+    }
+
+    /**
      * STRING: 중복 입장을 막기 위한 현재 세션 UUID 인덱스
      */
     public static String userConcertSession(Long userId, Long concertId) {
         return PREFIX + ":{" + concertId + "}:user:" + userId + ":session";
+    }
+
+    /**
+     * STRING with short TTL: 예매 처리 중인 admission token의 단일 소비 claim이다.
+     */
+    public static String admissionClaim(String token) {
+        return PREFIX + ":admission:claim:" + token;
     }
 }
