@@ -1,7 +1,7 @@
 # Load Test Specification — 콘서트 티켓팅 시스템
 
 > 목적: Phase별 문제와 해결 효과를 같은 시나리오로 재현하고 기록한다.
-> 도구: k6 우선, 필요 시 Locust 보조.
+> 도구: HTTP/snapshot fallback은 k6, SSE 연결·이벤트 lifecycle은 Gatling Java DSL.
 
 ---
 
@@ -118,8 +118,12 @@ scripts/load/
 ├── phase2-seat-lock-smoke.js      # Phase 2: 좌석 락 smoke 검증
 ├── phase4-queue-enter.js          # Phase 4 L3: queue admission lifecycle
 ├── phase4-queue-admission-only.js # Phase 4 L3: pre-authenticated queue-only lifecycle
-└── seed-phase4-queue-users.sh     # L3 전용 계정 사전 생성
+├── seed-phase4-queue-users.sh     # L3 전용 계정 사전 생성
+└── prepare-phase4-queue-tokens.sh # Gatling feeder용 임시 JWT CSV 생성
 ```
+
+SSE 부하 테스트 소스와 실행 절차는 `load/gatling/`에 둔다. 이 모듈은 backend Gradle
+프로젝트와 분리되어 있으므로 Spring 단위/통합 테스트에 포함되지 않는다.
 
 ### Phase 2 착수용 실행 예시
 
@@ -149,10 +153,11 @@ BASE_URL=http://localhost:8080 VUS=1000 DURATION=2m CONCERT_ID=1 SEAT_START_ID=1
 | L0 Smoke | 배포/readiness 확인 | `phase1-smoke.js` | `BASE_URL=<url> VUS=5 DURATION=30s k6 run scripts/load/phase1-smoke.js` | `http_req_failed<5%`, p95 `<2s` |
 | L1 Single-seat correctness | 같은 좌석 중복 예매 회귀 확인 | `phase1-single-seat-smoke.js`, `phase1-single-seat.js` | `CONCERT_ID=1 SEAT_ID=1 k6 run ...` | 성공 예매 `<=1`, unexpected `0` 또는 분류된 pressure 응답만 허용 |
 | L2 Concert-wide pressure | 좌석 분산 예매에서 DB pool/latency 병목 확인 | `phase1-concert-booking.js` | `SEAT_START_ID=1 SEAT_COUNT=12 k6 run ...` | p95/5xx/409/DB pool 지표가 결과표에 기록됨 |
-| L3 Queue admission | 대기실이 5xx 대신 429/WAITING으로 압력을 흡수하는지 확인 | `phase4-queue-enter.js` | 아래 Phase 4 실행 절차 | backend 5xx 억제, queue wait/admit 지표 기록 |
+| L3a Queue HTTP admission | 로그인 보호와 snapshot fallback 압력 제어 확인 | `phase4-queue-enter.js`, `phase4-queue-admission-only.js` | 아래 Phase 4 실행 절차 | backend 5xx 억제, queue wait/admit 지표 기록 |
+| L3b Queue SSE lifecycle | 사전 인증된 사용자가 SSE 연결을 유지하고 READY 이벤트를 받는지 확인 | `load/gatling/QueueSseAdmissionSimulation` | `load/gatling/README.md` | enter/SSE READY/exit 각각 실패 0건, waiting·active 잔존 0 |
 | L4 Spike | micro-burst 흡수와 회복 시간 확인 | 예정: `spike-queue.js` | L3 결과 기록 후 작성·실행 | backlog 증가 후 admit rate에 따라 감소, pod restart 없음 |
 
-> Phase 4 L3 100 VU end-to-end smoke는 통과했다. 내부망 500 VU 전체 admission 경로는 초기 HikariCP/Redis timeout을 재현했지만, login bulkhead 적용 후 의도된 429로 제어되어 `http_req_failed=0%`, HTTP p99 1.8s, backend Redis/Hikari 오류 0을 확인했다. 이 시나리오는 인증 overload 보호를 검증한 것이며, L4 spike 스크립트 작성·실행과 사전 발급 JWT 기반의 순수 queue admission 재검증이 남아 있다. 상세 이력은 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`를 참조한다.
+> Phase 4 L3a 100 VU end-to-end smoke는 통과했다. 내부망 500 VU 전체 admission 경로는 초기 HikariCP/Redis timeout을 재현했지만, login bulkhead 적용 후 의도된 429로 제어되어 `http_req_failed=0%`, HTTP p99 1.8s, backend Redis/Hikari 오류 0을 확인했다. 이 시나리오는 인증 overload 보호를 검증한 것이다. snapshot fallback은 k6로 유지하고, 실제 EventSource 경로의 지속 연결·READY 전달은 Gatling L3b로 별도 검증한다. 상세 이력은 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`와 `load/gatling/README.md`를 참조한다.
 
 ### Phase 4 L3 실행 절차 — Dev VM 배포 후 수동 실행
 

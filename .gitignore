@@ -49,3 +49,7 @@ CLAUDE.md
 scripts/dev.sh
 .omx/
 .codex/
+# Temporary bearer-token feeders generated on the load VM for Gatling.
+load/gatling/tokens-*.csv
+load/gatling/.gradle/
+load/gatling/build/

@@ -1,0 +1,21 @@
+plugins {
+    id 'java'
+    id 'io.gatling.gradle' version '3.15.1.2'
+}
+
+repositories {
+    mavenCentral()
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+gatling {
+    // 이 프로젝트는 부하 테스트만 담당한다. Spring 애플리케이션 클래스패스는 포함하지 않는다.
+    includeMainOutput = false
+    includeTestOutput = false
+    jvmArgs = ['-server', '-Xms256M', '-Xmx768M']
+}
