@@ -45,7 +45,7 @@
 
 ### 상태
 
-`해결 시도 중` — 상태 스냅샷 경쟁은 해소되어 Gatling 500/500 이벤트가 통과했지만, SseEmitter 완료 뒤의 ASYNC dispatch가 삭제된 세션을 다시 조회하며 backend 로그에 `EntityNotFoundException` 34건을 남겼다. async 후처리 경로를 보완한 뒤 동일 조건으로 다시 검증한다.
+`해결 시도 중` — 상태 스냅샷 경쟁은 해소되어 Gatling 500/500 이벤트와 Redis 정리는 통과했지만, 서버가 terminal event 뒤 SSE를 즉시 닫아 EventSource 재연결과 exit 삭제가 경합했다. terminal event 뒤 연결을 클라이언트가 닫도록 변경한 뒤 동일 조건으로 다시 검증한다.
 
 ### 사용자 영향과 재현 조건
 
@@ -220,7 +220,9 @@ Request processing failed: jakarta.persistence.EntityNotFoundException: 대기�
     at QueueController.status(QueueController.java:67)
 ```
 
-이는 READY 이벤트 뒤 `queue exit`이 session HASH를 삭제한 다음, 완료된 `SseEmitter`의 Servlet `ASYNC` dispatch가 같은 controller handler를 다시 호출한 경우다. 사용자 요청의 최초 SSE 연결에서 세션이 없으면 여전히 404여야 하므로, 모든 `EntityNotFoundException`을 성공으로 숨기지 않는다. **ASYNC dispatcher에서만** 이미 종료한 emitter를 완료하고 정상 반환하도록 제한한다.
+이 현상은 서버가 READY event를 보낸 직후 `SseEmitter.complete()`로 TCP stream을 닫는 데서 시작됐다. EventSource 프로토콜은 stream 종료를 재연결 신호로 취급할 수 있다. 클라이언트가 READY를 처리해 `close()`와 `queue exit`을 수행하는 순간, 재연결 GET은 이미 삭제된 session을 조회한다. 이 endpoint는 `text/event-stream`만 생산하므로 일반 JSON `EntityNotFoundException` 응답도 `HttpMediaTypeNotAcceptableException`을 연쇄시켰다.
+
+해결은 존재하지 않는 session을 성공으로 숨기는 것이 아니라, server-side `complete()`를 READY/EXPIRED event 직후 호출하지 않는 것이다. 프론트의 `useQueueSSE`와 Gatling은 terminal event를 받으면 이미 명시적으로 `close()`한다. 따라서 서버는 event만 전송하고, 정상 클라이언트가 연결을 종료하게 한다. 연결을 닫지 못한 클라이언트는 기존 SseEmitter timeout으로 최종 정리된다.
 
 ### 재검증 계획과 완료 기준
 
