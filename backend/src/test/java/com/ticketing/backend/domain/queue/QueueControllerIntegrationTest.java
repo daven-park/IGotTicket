@@ -420,6 +420,11 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
                         .minusSeconds(queueProperties.waitingTtlSeconds() + 1)
                         .toString()
                 );
+        redisTemplate.opsForZSet().add(
+                QueueRedisKeys.waitingExpiration(concert.getId()),
+                sessionUuid,
+                Instant.now().minusSeconds(1).toEpochMilli()
+        );
 
         queueAdmissionScheduler.processQueues();
 

@@ -32,7 +32,6 @@ public class QueueAdmissionScheduler {
     @Value("${queue.scheduler.enabled:true}")
     private boolean schedulerEnabled;
     // TODO(Phase 5): Lua script 또는 분산 락으로 WAITING → READY 전환을 원자화한다.
-    // TODO(Phase 5): 만료 시각 전용 ZSET을 도입해 전체 대기열 순회 없이 만료 세션을 정리한다.
 
     @Scheduled(fixedDelayString = "${queue.scheduler-delay-ms}")
     public void scheduledProcessQueues(){
@@ -57,8 +56,9 @@ public class QueueAdmissionScheduler {
     }
 
     private void expireReadySessions(Long concertId, Instant now) {
-        Set<String> activeUuids = redisTemplate.opsForSet()
-                .members(QueueRedisKeys.active(concertId));
+        Set<String> activeUuids = redisTemplate.opsForZSet().rangeByScore(
+                QueueRedisKeys.readyExpiration(concertId), 0, now.toEpochMilli()
+        );
 
         expireSessions(
                 concertId,
@@ -71,8 +71,9 @@ public class QueueAdmissionScheduler {
     }
 
     private void expireWaitingSessions(Long concertId, Instant now) {
-        Set<String> waitingUuids = redisTemplate.opsForZSet()
-                .range(QueueRedisKeys.waiting(concertId), 0, -1);
+        Set<String> waitingUuids = redisTemplate.opsForZSet().rangeByScore(
+                QueueRedisKeys.waitingExpiration(concertId), 0, now.toEpochMilli()
+        );
 
         expireSessions(
                 concertId,
@@ -150,6 +151,14 @@ public class QueueAdmissionScheduler {
                 QueueRedisKeys.active(concertId),
                 sessionUuid.toString()
         );
+        redisTemplate.opsForZSet().remove(
+                QueueRedisKeys.waitingExpiration(concertId),
+                sessionUuid.toString()
+        );
+        redisTemplate.opsForZSet().remove(
+                QueueRedisKeys.readyExpiration(concertId),
+                sessionUuid.toString()
+        );
 
         // 3. 발급된 토큰이 있다면 무효화한다.
         Object token = fields.get("admissionToken");
@@ -211,6 +220,8 @@ public class QueueAdmissionScheduler {
     private void removeQueueMembership(Long concertId, String uuidValue) {
         redisTemplate.opsForZSet().remove(QueueRedisKeys.waiting(concertId), uuidValue);
         redisTemplate.opsForSet().remove(QueueRedisKeys.active(concertId), uuidValue);
+        redisTemplate.opsForZSet().remove(QueueRedisKeys.waitingExpiration(concertId), uuidValue);
+        redisTemplate.opsForZSet().remove(QueueRedisKeys.readyExpiration(concertId), uuidValue);
     }
 
     private void removeUnexpectedMembership(
@@ -220,10 +231,12 @@ public class QueueAdmissionScheduler {
     ) {
         if (expectedStatus == QueueSessionStatus.WAITING) {
             redisTemplate.opsForZSet().remove(QueueRedisKeys.waiting(concertId), uuidValue);
+            redisTemplate.opsForZSet().remove(QueueRedisKeys.waitingExpiration(concertId), uuidValue);
             return;
         }
 
         redisTemplate.opsForSet().remove(QueueRedisKeys.active(concertId), uuidValue);
+        redisTemplate.opsForZSet().remove(QueueRedisKeys.readyExpiration(concertId), uuidValue);
     }
 
     private Long findUserId(Map<Object, Object> fields) {
@@ -285,6 +298,8 @@ public class QueueAdmissionScheduler {
             return;
         }
 
+        redisTemplate.opsForZSet().remove(QueueRedisKeys.waitingExpiration(concertId), uuidValue);
+
         String sessionKey = QueueRedisKeys.session(sessionUuid);
         if (!Boolean.TRUE.equals(redisTemplate.hasKey(sessionKey))) {
             // 수정: 세션 HASH가 이미 exit으로 삭제됐다면 active SET에 넣지 않는다.
@@ -298,6 +313,11 @@ public class QueueAdmissionScheduler {
                         "status", QueueSessionStatus.READY.name(),
                         "readyAt", now.toString()
                 )
+        );
+        redisTemplate.opsForZSet().add(
+                QueueRedisKeys.readyExpiration(concertId),
+                uuidValue,
+                now.plusSeconds(queueProperties.readyTtlSeconds()).toEpochMilli()
         );
         queueSseEmitterRegistry.send(
                 sessionUuid,

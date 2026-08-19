@@ -5,7 +5,7 @@
 ---
 
 ## 현재 진행 Phase
-> Phase 4 가상 대기실 기능과 자동화 테스트를 완료했고, k6 admission/spike 부하 검증 및 결과 기록을 준비 중
+> Phase 4 가상 대기실 기능·자동화 테스트와 L3 전체 admission overload 보호 검증을 완료했고, 순수 queue admission 및 L4 spike 부하 검증을 진행 중
 > GCP/GKE 기반 DevOps, GitOps, 관측성, 런북 문서화 진행 중
 
 ---
@@ -70,7 +70,7 @@
 | Redis 구조 | `queue:{concertId}:waiting`, `queue:{concertId}:active`, `queue:session:{uuid}`, `queue:token:{token}` 등 |
 | 핵심 API | `POST /api/queue/enter`, `GET /api/queue/status/{uuid}` (SSE), `GET /api/queue/token/{uuid}`, `POST /api/queue/exit` |
 | 의도적 문제 | 단일 서버 한계, 분산 환경 동기화 문제 |
-| 상태 | 🟡 backend Testcontainers/MockMvc와 frontend Playwright E2E 및 다중 탭 owner 정책 완료. L3 100 VU smoke 통과, 내부망 500 VU 전체 admission 경로에서 Hikari pool 포화 재현; 순수 queue 재검증과 L4 spike가 남음 (`docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`) |
+| 상태 | 🟡 backend Testcontainers/MockMvc와 frontend Playwright E2E 및 다중 탭 owner 정책 완료. L3 100 VU smoke와 내부망 500 VU 전체 admission overload 보호 통과(의도된 login 429, HTTP p99 1.8s, timeout 0); 순수 queue 500 VU 재검증과 L4 spike가 남음 (`docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`) |
 
 ---
 
@@ -185,3 +185,4 @@
 | Phase 1 Smoke | 5 VU / 30s | 없음 | - | 공개 API smoke: 369 req, 실패율 0%, p95 199.62ms |
 | Phase 1 Single Seat Smoke | 10 VU / 10s | 같은 좌석 동시 예매 시 409 충돌 89건 | DB unique constraint + BookingConflictException | 201 1건, 409 89건, 예상 밖 오류 0건, p95 935.99ms |
 | Phase 2 Local Gate | unit/k6 inspect | 외부 PostgreSQL 의존 contextLoads 실패 | 도메인 단위 테스트 + k6 inspect 게이트로 분리 | `./gradlew test` 11개 통과, k6 5개 스크립트 inspect 통과 |
+| Phase 4 L3 Internal 500 VU | 500 VU burst | login burst에서 Hikari/Redis timeout 및 HTTP p99 60s | login transaction 범위 축소 후 JVM-local Semaphore bulkhead(`max-concurrent=8`)로 즉시 429 | 최종: `http_req_failed=0%`, p99 1.8s, Redis/Hikari 오류 0, login 429 492건. 순수 queue 처리량은 별도 검증 필요 |

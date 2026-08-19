@@ -23,6 +23,21 @@ public final class QueueRedisKeys {
     }
 
     /**
+     * ZSET: WAITING 세션 UUID의 만료 시각(epoch millis)을 score로 보관한다.
+     * Scheduler는 전체 waiting ZSET을 순회하지 않고 만료 후보만 조회한다.
+     */
+    public static String waitingExpiration(Long concertId) {
+        return PREFIX + ":{" + concertId + "}:waiting:expires";
+    }
+
+    /**
+     * ZSET: READY 세션 UUID의 만료 시각(epoch millis)을 score로 보관한다.
+     */
+    public static String readyExpiration(Long concertId) {
+        return PREFIX + ":{" + concertId + "}:ready:expires";
+    }
+
+    /**
      * HASH: 대기열 세션의 사용자·콘서트·상태·생성 시각과 현재 유효 admissionToken을 보관한다.
      */
     public static String session(UUID uuid) {

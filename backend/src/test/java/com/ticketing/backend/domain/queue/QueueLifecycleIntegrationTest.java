@@ -167,6 +167,11 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
                         )
                         .toString()
         );
+        redisTemplate.opsForZSet().add(
+                QueueRedisKeys.readyExpiration(concert.getId()),
+                entered.uuid().toString(),
+                Instant.now().minusSeconds(1).toEpochMilli()
+        );
 
         queueAdmissionScheduler.processQueues();
 
@@ -181,6 +186,10 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
                 QueueRedisKeys.active(concert.getId()),
                 entered.uuid().toString()
         )).isFalse();
+        assertThat(redisTemplate.opsForZSet().rank(
+                QueueRedisKeys.readyExpiration(concert.getId()),
+                entered.uuid().toString()
+        )).isNull();
 
         assertThat(redisTemplate.hasKey(
                 QueueRedisKeys.token(issuedToken.token())
@@ -213,6 +222,11 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
                         .minusSeconds(queueProperties.waitingTtlSeconds() + 1)
                         .toString()
         );
+        redisTemplate.opsForZSet().add(
+                QueueRedisKeys.waitingExpiration(concert.getId()),
+                entered.uuid().toString(),
+                Instant.now().minusSeconds(1).toEpochMilli()
+        );
 
         queueAdmissionScheduler.processQueues();
 
@@ -225,6 +239,10 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
 
         assertThat(redisTemplate.opsForZSet().rank(
                 QueueRedisKeys.waiting(concert.getId()),
+                entered.uuid().toString()
+        )).isNull();
+        assertThat(redisTemplate.opsForZSet().rank(
+                QueueRedisKeys.waitingExpiration(concert.getId()),
                 entered.uuid().toString()
         )).isNull();
 
