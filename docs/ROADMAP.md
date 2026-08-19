@@ -66,7 +66,7 @@
 | 항목 | 내용 |
 |------|------|
 | 목표 | 콘서트별 Redis Queue + READY Token + Scheduler 구조로 예매 진입 트래픽 제어 |
-| 구현 범위 | QueueFilter, Scheduler, SSE, 대기열 API, availability 429, frontend BookingRoom E2E |
+| 구현 범위 | QueueFilter, Scheduler, SSE, 대기열 API, availability 429, frontend BookingRoom E2E, Lua 기반 queue enter/READY/exit 원자 lifecycle |
 | Redis 구조 | `queue:{concertId}:waiting`, `queue:{concertId}:active`, `queue:session:{uuid}`, `queue:token:{token}` 등 |
 | 핵심 API | `POST /api/queue/enter`, `GET /api/queue/status/{uuid}` (SSE), `GET /api/queue/token/{uuid}`, `POST /api/queue/exit` |
 | 의도적 문제 | 단일 서버 한계, 분산 환경 동기화 문제 |
@@ -79,7 +79,7 @@
 | 항목 | 내용 |
 |------|------|
 | 목표 | 분산 환경 대응 + 각 Phase 지표 비교 시각화 |
-| 구현 범위 | Redis Pub/Sub or Lua Script, Prometheus + Grafana + OpenTelemetry Collector, Flyway 환경별 migration·운영 DB 변경 절차 고도화 |
+| 구현 범위 | Redis Pub/Sub·분산 락·Redis Cluster key-slot 설계, Prometheus + Grafana + OpenTelemetry Collector, Flyway 환경별 migration·운영 DB 변경 절차 고도화 |
 | GCP 구성 | GKE 워크로드 메트릭, Cloud Logging, Cloud Monitoring 연동 검토 |
 | 참조 문서 | `docs/OBSERVABILITY_SPEC.md` |
 | 상태 | 대기 중 |

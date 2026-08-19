@@ -13,6 +13,7 @@ import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
@@ -22,11 +23,34 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Map;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
 @Service
 public class QueueService {
+    private static final DefaultRedisScript<String> CREATE_WAITING_SESSION_SCRIPT = new DefaultRedisScript<>("""
+            local existing = redis.call('GET', KEYS[4])
+            if existing then return 'E:' .. existing end
+            local sequence = redis.call('INCR', KEYS[1])
+            redis.call('HSET', KEYS[2], 'userId', ARGV[1], 'concertId', ARGV[2], 'status', 'WAITING', 'createdAt', ARGV[3], 'ownerClientId', ARGV[4])
+            redis.call('ZADD', KEYS[3], sequence, ARGV[5])
+            redis.call('SET', KEYS[4], ARGV[5])
+            redis.call('ZADD', KEYS[5], ARGV[6], ARGV[5])
+            return 'C:' .. redis.call('ZRANK', KEYS[3], ARGV[5]) .. ':' .. redis.call('ZCARD', KEYS[3])
+            """, String.class);
+
+    private static final DefaultRedisScript<Long> DELETE_SESSION_SCRIPT = new DefaultRedisScript<>("""
+            local token = redis.call('HGET', KEYS[5], 'admissionToken')
+            redis.call('ZREM', KEYS[1], ARGV[1])
+            redis.call('SREM', KEYS[2], ARGV[1])
+            redis.call('ZREM', KEYS[3], ARGV[1])
+            redis.call('ZREM', KEYS[4], ARGV[1])
+            if token then redis.call('DEL', ARGV[2] .. token) end
+            redis.call('DEL', KEYS[5])
+            redis.call('DEL', KEYS[6])
+            return 1
+            """, Long.class);
 
     private static final String ADMISSION_TOKEN_FIELD = "admissionToken";
     private static final String OWNER_CLIENT_ID_FIELD = "ownerClientId";
@@ -69,7 +93,6 @@ public class QueueService {
             }
         }
 
-        redisTemplate.delete(indexKey);
         return createWaitingSession(userId, concertId, request.clientId());
     }
 
@@ -105,42 +128,21 @@ public class QueueService {
         String waitingKey = QueueRedisKeys.waiting(concertId);
         String indexKey = QueueRedisKeys.userConcertSession(userId, concertId);
         Instant createdAt = Instant.now();
-        Long sequence = Objects.requireNonNull(
-                redisTemplate.opsForValue().increment(QueueRedisKeys.sequence(concertId)),
-                "대기열 순번을 생성할 수 없습니다."
+        String result = redisTemplate.execute(
+                CREATE_WAITING_SESSION_SCRIPT,
+                List.of(QueueRedisKeys.sequence(concertId), QueueRedisKeys.session(uuid), waitingKey, indexKey,
+                        QueueRedisKeys.waitingExpiration(concertId)),
+                userId.toString(), concertId.toString(), createdAt.toString(), clientId, uuid.toString(),
+                String.valueOf(createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli())
         );
-        redisTemplate.opsForHash().putAll(
-                QueueRedisKeys.session(uuid),
-                Map.of(
-                        "userId", userId.toString(),
-                        "concertId", concertId.toString(),
-                        "status", QueueSessionStatus.WAITING.name(),
-                        "createdAt", createdAt.toString(),
-                        OWNER_CLIENT_ID_FIELD, clientId
-                )
-        );
-        Boolean added = redisTemplate.opsForZSet().add(
-                waitingKey,
-                uuid.toString(),
-                sequence.doubleValue()
-        );
-        if (!Boolean.TRUE.equals(added)) {
-            redisTemplate.delete(QueueRedisKeys.session(uuid));
-            throw new IllegalStateException("대기열에 세션을 추가할 수 없습니다.");
+        if (result == null || !result.startsWith("C:")) {
+            throw new IllegalStateException("대기열 세션을 원자적으로 생성할 수 없습니다.");
         }
-
-        redisTemplate.opsForValue().set(indexKey, uuid.toString());
-        redisTemplate.opsForZSet().add(
-                QueueRedisKeys.waitingExpiration(concertId),
-                uuid.toString(),
-                createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()
-        );
-
-        return toEnterResponse(
-                new QueueSession(uuid, userId, concertId, QueueSessionStatus.WAITING, clientId),
-                false,
-                true
-        );
+        String[] values = result.split(":");
+        long position = Long.parseLong(values[1]) + 1;
+        long totalWaiting = Long.parseLong(values[2]);
+        return new QueueEnterResponse(uuid, position, totalWaiting, estimatedWaitSeconds(position),
+                QueueSessionStatus.WAITING, false, true, clientId);
     }
 
     public void exit(Authentication authentication, QueueExitRequest request) {
@@ -151,31 +153,11 @@ public class QueueService {
     private void deleteSession(QueueSession currentSession) {
         String uuidValue = currentSession.uuid().toString();
 
-        redisTemplate.opsForZSet().remove(
-                QueueRedisKeys.waiting(currentSession.concertId()),
-                uuidValue
-        );
-        redisTemplate.opsForSet().remove(
-                QueueRedisKeys.active(currentSession.concertId()),
-                uuidValue
-        );
-        redisTemplate.opsForZSet().remove(
-                QueueRedisKeys.waitingExpiration(currentSession.concertId()),
-                uuidValue
-        );
-        redisTemplate.opsForZSet().remove(
-                QueueRedisKeys.readyExpiration(currentSession.concertId()),
-                uuidValue
-        );
-        Object admissionToken = redisTemplate.opsForHash()
-                .get(QueueRedisKeys.session(currentSession.uuid()), ADMISSION_TOKEN_FIELD);
-        if (admissionToken != null) {
-            redisTemplate.delete(QueueRedisKeys.token(admissionToken.toString()));
-        }
-        redisTemplate.delete(QueueRedisKeys.session(currentSession.uuid()));
-        redisTemplate.delete(
-                QueueRedisKeys.userConcertSession(currentSession.userId(), currentSession.concertId())
-        );
+        redisTemplate.execute(DELETE_SESSION_SCRIPT,
+                List.of(QueueRedisKeys.waiting(currentSession.concertId()), QueueRedisKeys.active(currentSession.concertId()),
+                        QueueRedisKeys.waitingExpiration(currentSession.concertId()), QueueRedisKeys.readyExpiration(currentSession.concertId()),
+                        QueueRedisKeys.session(currentSession.uuid()), QueueRedisKeys.userConcertSession(currentSession.userId(), currentSession.concertId())),
+                uuidValue, "queue:token:");
     }
 
     public QueueStatusResponse getStatus(Authentication authentication, UUID uuid) {
