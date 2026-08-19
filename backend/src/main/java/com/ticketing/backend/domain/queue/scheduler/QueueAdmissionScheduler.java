@@ -195,7 +195,9 @@ public class QueueAdmissionScheduler {
                         QueueSessionStatus.EXPIRED
                 )
         );
-        queueSseEmitterRegistry.complete(sessionUuid);
+
+        // EventSource는 서버가 stream을 닫으면 자동 재연결한다.
+        // terminal event를 수신한 클라이언트가 close()하도록 두어, exit 직후의 재연결을 막는다.
 
         // 6. 즉시 HASH를 지우지 않고 잠시 보관한다.
         redisTemplate.expire(
@@ -319,6 +321,8 @@ public class QueueAdmissionScheduler {
                         QueueSessionStatus.READY
                 )
         );
-        queueSseEmitterRegistry.complete(sessionUuid);
+
+        // READY 수신 후 프론트/Gatling이 SSE를 닫고 다음 단계로 진행한다.
+        // 여기서 서버가 먼저 complete하면 EventSource 재연결과 exit 삭제가 경합할 수 있다.
     }
 }
