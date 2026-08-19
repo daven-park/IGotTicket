@@ -349,6 +349,33 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("admission batch는 손상된 waiting member를 정리하고 뒤의 정상 세션을 READY로 전환한다")
+    void schedulerBatchSkipsStaleWaitingMember() {
+        Concert concert = createConcert();
+        String staleUuid = "not-a-queue-session";
+        redisTemplate.opsForZSet().add(QueueRedisKeys.waiting(concert.getId()), staleUuid, 0);
+        redisTemplate.opsForZSet().add(
+                QueueRedisKeys.waitingExpiration(concert.getId()),
+                staleUuid,
+                Instant.now().plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()
+        );
+
+        Authentication authentication = authentication(1L);
+        QueueEnterResponse entered = queueService.enter(
+                authentication, new QueueEnterRequest(concert.getId())
+        );
+
+        queueAdmissionScheduler.processQueues();
+
+        assertThat(redisTemplate.opsForZSet().score(QueueRedisKeys.waiting(concert.getId()), staleUuid))
+                .isNull();
+        assertThat(redisTemplate.opsForZSet().score(QueueRedisKeys.waitingExpiration(concert.getId()), staleUuid))
+                .isNull();
+        assertThat(queueService.getStatus(authentication, entered.uuid()).status())
+                .isEqualTo(QueueSessionStatus.READY);
+    }
+
+    @Test
     @DisplayName("활성 세션이 최대 인원에 도달하면 스케줄러는 추가 세션을 READY로 전환하지 않는다")
     void schedulerDoesNotAdmitWhenActiveSessionsAreFull() {
         Concert concert = createConcert();

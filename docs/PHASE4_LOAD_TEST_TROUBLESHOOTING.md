@@ -258,6 +258,24 @@ Gatling 100 VU에서 반복적으로 관찰된 문제는 Redis가 느려서라�
 
 자동화 검증은 lifecycle, availability, controller SSE, booking filter 테스트와 claim–READY 만료 경쟁 테스트를 포함해 통과했다. 이 문서에는 Dev VM에서 같은 500 VU 사전 인증 queue lifecycle을 다시 실행한 수치(성공 enter/READY/exit, p95/p99, Redis timeout, 잔여 Redis 키)를 후속으로 추가한다. 아직 이 변경의 실측 성공 결과는 기록하지 않는다.
 
+### 4차 수정 준비: Redis 왕복 축소
+
+`Open — Dev VM 재검증 대기`
+
+3차 Lua 적용 뒤의 500 VU 사전 인증 lifecycle은 `RedisCommandTimeoutException` 149건으로 실패했다. Hikari timeout은 0건이었지만, Redis slowlog에서 단순 `HGET` 약 220ms와 queue Lua 실행 약 221~475ms가 확인됐다. 원자성은 확보됐지만 e2-micro에서 Redis 명령이 누적되는 상황을 줄여야 한다.
+
+#### 수정 전 / 수정 후
+
+| 경로 | 수정 전 | 수정 후 |
+|---|---|---|
+| 신규 `enter` | Java `GET user-concert-index` 후 create Lua가 같은 index를 다시 확인 | create Lua를 먼저 실행하고, `E:<uuid>` 결과일 때만 기존 session을 조회 |
+| scheduler 한 tick | `SCARD → ZRANGE → session별 EVAL` (최대 5회) | 콘서트별 bounded batch Lua 1회. 최대 admission rate만큼만 후보를 읽고 정원·rate window·WAITING→READY 전환을 함께 수행 |
+| stale waiting member | 후보별 Java 분기 또는 다음 tick까지 대기 | batch Lua가 현재 후보 안의 손상 member와 waiting-expiration member를 함께 제거 |
+
+batch Lua는 최대 `admit-rate-per-second=5`개의 candidate만 순회한다. 대기열 전체를 Lua에서 순회하지 않으므로, 원자성을 위해 Redis 단일 스레드를 장시간 점유하는 방식은 아니다. Java는 script가 반환한 READY UUID에 대해서만 SSE event를 발행한다.
+
+자동화 검증은 기존 queue lifecycle·controller·booking admission 테스트 및 “손상된 waiting member 뒤의 정상 session을 READY로 전환” 회귀 테스트를 포함해 통과했다. 다음 Dev VM 측정에서는 500 VU 전후로 Redis timeout 수, slowlog EVAL/HGET 시간, enter/READY/exit 성공 수, p95/p99, 잔여 active/index 수를 동일하게 기록한다.
+
 ---
 
 ## 1. 500 VU 내부망 실행에서 HikariCP connection pool 포화

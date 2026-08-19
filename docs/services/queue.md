@@ -83,4 +83,6 @@ export interface QueueToken {
 
 Lua는 Redis 내부 연산의 중간 상태 노출을 막는다. 반면 DB 예매 commit과 Redis admission 소비를 하나의 ACID transaction으로 만들 수는 없다. 예매 DB commit 뒤 Redis 장애에 대비한 idempotency/outbox 설계와, 여러 애플리케이션 인스턴스의 SSE 전달은 Phase 5 확장성 작업으로 관리한다.
 
+Scheduler는 콘서트별로 bounded admission batch를 한 번 실행한다. 기본 `admit-rate-per-second=5`에서는 최대 다섯 UUID만 Redis Lua에서 전환하므로, `SCARD → ZRANGE → UUID별 script` 왕복을 줄이면서도 대기열 전체를 순회하지 않는다.
+
 예매 claim(60초)이 존재하는 동안에는 같은 세션의 `exit`·`replace`·`takeover`를 `409`로 막는다. 예매 DB 실패 시에는 claim만 반환해 사용자가 같은 READY 권한으로 재시도할 수 있고, DB 성공 뒤 Redis 소비 실패 시에는 즉시 claim을 반환하지 않아 token의 다른 좌석 재사용을 우선 차단한다.
