@@ -2,7 +2,9 @@ package com.ticketing.backend.global.exception;
 
 import com.ticketing.backend.global.response.ApiResponse;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.QueryTimeoutException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -19,6 +21,17 @@ class GlobalExceptionHandlerTest {
         );
 
         assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+        assertEquals(false, response.getBody().success());
+    }
+
+    @Test
+    void mapsTransientDataStoreTimeoutToRetryableServiceUnavailable() {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleQueryTimeout(
+                new QueryTimeoutException("Redis command timed out")
+        );
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+        assertEquals("1", response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER));
         assertEquals(false, response.getBody().success());
     }
 }
