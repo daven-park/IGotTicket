@@ -8,6 +8,9 @@
 
 Gatling은 Gradle의 별도 프로젝트다. 백엔드의 `test` 태스크나 Spring 의존성에는 포함되지 않는다.
 
+> Java 21에서는 Gatling 실행 JVM에 `--add-opens` 옵션이 필요하다. 이 프로젝트의
+> `build.gradle`이 옵션을 포함하므로, 설정이 반영된 버전을 복사한 뒤에는 별도 JVM 옵션을 줄 필요가 없다.
+
 ## 실행 순서
 
 아래 모든 명령은 **부하 생성 VM (`ticketing-k6-load`)** 에서 실행한다. 대상은 Dev App VM의 내부 IP다.
