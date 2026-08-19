@@ -125,6 +125,17 @@ scripts/load/
 SSE 부하 테스트 소스와 실행 절차는 `load/gatling/`에 둔다. 이 모듈은 backend Gradle
 프로젝트와 분리되어 있으므로 Spring 단위/통합 테스트에 포함되지 않는다.
 
+### SSE 부하 도구 선택
+
+| 선택지 | 판단 | 결정 근거 |
+|---|---|---|
+| k6 | HTTP/snapshot fallback과 로그인 보호 부하에 유지 | 현재 스크립트·지표·VM 실행 절차가 갖춰져 있고, 단발 HTTP 요청의 p95/p99와 오류율 비교에 적합하다. 다만 이 Phase의 핵심인 장시간 SSE 연결과 특정 이벤트 수신 검증은 주 목적이 아니다. |
+| Gatling Java DSL | **SSE lifecycle 부하 도구로 채택** | `Sse` 연결, 이벤트 check, `await(READY)`, close를 시나리오 단계로 모델링할 수 있다. 따라서 연결 직후 상태 이벤트와 이후 READY 전환을 구분해 검증하고, 이벤트 대기 시간·실패를 HTML report에서 확인할 수 있다. Java 21/Gradle 기반 백엔드와도 같은 생태계다. |
+| 브라우저 E2E | 기능 회귀 검증에 유지 | 실제 EventSource·화면 전환 검증에는 필요하지만, 수백 개 지속 연결을 만드는 부하 생성기 역할에는 비용과 제어 측면에서 적합하지 않다. |
+| Locust 등 별도 HTTP 도구 | 이번 범위에서는 미도입 | 새 런타임과 운영 절차를 추가하면서 얻는 이점이 Gatling의 SSE DSL 대비 작다. 필요 시 Python 기반 사용자 행동 모델링이 중요해지는 시점에 재검토한다. |
+
+결론적으로 Phase 4는 **k6(L3a: HTTP/snapshot) + Gatling(L3b: SSE lifecycle) + 기존 E2E(브라우저 동작)**로 역할을 나눈다. 같은 부하 생성 VM에서 순차 실행하며, 두 도구를 동시에 실행해 결과를 섞지 않는다.
+
 ### Phase 2 착수용 실행 예시
 
 Phase 2는 백엔드 락 구현 전/후에 동일 스크립트를 재사용해 정합성과 지연시간 trade-off를 비교한다.
