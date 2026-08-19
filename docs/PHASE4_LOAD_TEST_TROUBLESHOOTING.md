@@ -45,7 +45,7 @@
 
 ### 상태
 
-`해결 시도 중` — controller의 세션 삭제 경쟁은 보완했지만, 재검증에서 상태 스냅샷 경쟁이 별도로 확인됐다. 두 경쟁 조건과 실패 경로 cleanup을 보완한 뒤 동일 조건으로 다시 검증한다.
+`해결 시도 중` — 상태 스냅샷 경쟁은 해소되어 Gatling 500/500 이벤트가 통과했지만, SseEmitter 완료 뒤의 ASYNC dispatch가 삭제된 세션을 다시 조회하며 backend 로그에 `EntityNotFoundException` 34건을 남겼다. async 후처리 경로를 보완한 뒤 동일 조건으로 다시 검증한다.
 
 ### 사용자 영향과 재현 조건
 
@@ -200,6 +200,27 @@ if status ~= 'WAITING' then return 'S:' .. status end
 local rank = redis.call('ZRANK', KEYS[2], ARGV[1])
 return 'W:' .. rank .. ':' .. redis.call('ZCARD', KEYS[2])
 ```
+
+### 2차 재검증: Gatling 성공 후 남은 ASYNC dispatch 예외
+
+상태 스냅샷 수정 배포 뒤 100 VU를 같은 조건으로 재실행했다. Gatling과 Redis 정리 결과는 성공했다.
+
+```text
+Global / queue enter / queue status SSE / READY event / queue exit: 500 / 100 / 100 / 100 / 100 OK
+global error rate: 0%
+Redis waiting / active / waiting-expiration / ready-expiration: 0 / 0 / 0 / 0
+```
+
+그러나 backend 로그에는 아래 예외가 34건 남았다.
+
+```text
+Request processing failed: jakarta.persistence.EntityNotFoundException: 대기열 세션을 찾을 수 없습니다.
+    at QueueService.readStatusSnapshot(QueueService.java:193)
+    at QueueService.getStatus(QueueService.java:179)
+    at QueueController.status(QueueController.java:67)
+```
+
+이는 READY 이벤트 뒤 `queue exit`이 session HASH를 삭제한 다음, 완료된 `SseEmitter`의 Servlet `ASYNC` dispatch가 같은 controller handler를 다시 호출한 경우다. 사용자 요청의 최초 SSE 연결에서 세션이 없으면 여전히 404여야 하므로, 모든 `EntityNotFoundException`을 성공으로 숨기지 않는다. **ASYNC dispatcher에서만** 이미 종료한 emitter를 완료하고 정상 반환하도록 제한한다.
 
 ### 재검증 계획과 완료 기준
 
