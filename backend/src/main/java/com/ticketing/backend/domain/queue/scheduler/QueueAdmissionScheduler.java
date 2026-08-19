@@ -10,6 +10,7 @@ import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -24,6 +25,15 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class QueueAdmissionScheduler {
+    private static final DefaultRedisScript<Long> ADMIT_SESSION_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('ZREM', KEYS[1], ARGV[1]) == 0 then return 0 end
+            redis.call('ZREM', KEYS[3], ARGV[1])
+            if redis.call('EXISTS', KEYS[5]) == 0 then return 0 end
+            redis.call('SADD', KEYS[2], ARGV[1])
+            redis.call('HSET', KEYS[5], 'status', 'READY', 'readyAt', ARGV[2])
+            redis.call('ZADD', KEYS[4], ARGV[3], ARGV[1])
+            return 1
+            """, Long.class);
     private final QueueProperties queueProperties;
     private final ConcertRepository concertRepository;
     private final StringRedisTemplate redisTemplate;
@@ -291,34 +301,14 @@ public class QueueAdmissionScheduler {
             return;
         }
 
-        Long removed = redisTemplate.opsForZSet()
-                .remove(QueueRedisKeys.waiting(concertId), uuidValue);
-
-        if (!Long.valueOf(1L).equals(removed)) {
-            return;
-        }
-
-        redisTemplate.opsForZSet().remove(QueueRedisKeys.waitingExpiration(concertId), uuidValue);
-
         String sessionKey = QueueRedisKeys.session(sessionUuid);
-        if (!Boolean.TRUE.equals(redisTemplate.hasKey(sessionKey))) {
-            // 수정: 세션 HASH가 이미 exit으로 삭제됐다면 active SET에 넣지 않는다.
+        Long admitted = redisTemplate.execute(ADMIT_SESSION_SCRIPT,
+                List.of(QueueRedisKeys.waiting(concertId), QueueRedisKeys.active(concertId),
+                        QueueRedisKeys.waitingExpiration(concertId), QueueRedisKeys.readyExpiration(concertId), sessionKey),
+                uuidValue, now.toString(), String.valueOf(now.plusSeconds(queueProperties.readyTtlSeconds()).toEpochMilli()));
+        if (!Long.valueOf(1L).equals(admitted)) {
             return;
         }
-
-        redisTemplate.opsForSet().add(QueueRedisKeys.active(concertId), uuidValue);
-        redisTemplate.opsForHash().putAll(
-                sessionKey,
-                Map.of(
-                        "status", QueueSessionStatus.READY.name(),
-                        "readyAt", now.toString()
-                )
-        );
-        redisTemplate.opsForZSet().add(
-                QueueRedisKeys.readyExpiration(concertId),
-                uuidValue,
-                now.plusSeconds(queueProperties.readyTtlSeconds()).toEpochMilli()
-        );
         queueSseEmitterRegistry.send(
                 sessionUuid,
                 new QueueStatusResponse(
