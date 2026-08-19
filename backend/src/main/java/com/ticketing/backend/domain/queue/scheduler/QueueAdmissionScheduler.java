@@ -23,20 +23,46 @@ import java.util.UUID;
 @Component
 @RequiredArgsConstructor
 public class QueueAdmissionScheduler {
-    private static final DefaultRedisScript<Long> ADMIT_SESSION_SCRIPT = new DefaultRedisScript<>("""
-            if redis.call('HGET', KEYS[5], 'status') ~= 'WAITING' then return 0 end
-            if not redis.call('ZSCORE', KEYS[1], ARGV[1]) then return 0 end
-            if redis.call('SCARD', KEYS[2]) >= tonumber(ARGV[4]) then return 0 end
-            local admittedInWindow = redis.call('INCR', KEYS[6])
-            if admittedInWindow == 1 then redis.call('PEXPIRE', KEYS[6], 1000) end
-            if admittedInWindow > tonumber(ARGV[5]) then return 0 end
-            if redis.call('ZREM', KEYS[1], ARGV[1]) == 0 then return 0 end
-            redis.call('ZREM', KEYS[3], ARGV[1])
-            redis.call('SADD', KEYS[2], ARGV[1])
-            redis.call('HSET', KEYS[5], 'status', 'READY', 'readyAt', ARGV[2])
-            redis.call('ZADD', KEYS[4], ARGV[3], ARGV[1])
-            return 1
-            """, Long.class);
+    /**
+     * 콘서트 하나의 admission tick을 최대 admit-rate 명으로 제한해 한 번의 Redis 실행으로 처리한다.
+     * 기존의 SCARD → ZRANGE → 세션별 EVAL(최대 5회) 왕복을 없애면서도 정원과 rate window를 함께 보장한다.
+     */
+    private static final DefaultRedisScript<List> ADMIT_WAITING_BATCH_SCRIPT = new DefaultRedisScript<>("""
+            local maxConcurrent = tonumber(ARGV[1])
+            local admitRate = tonumber(ARGV[2])
+            local admittedInWindow = tonumber(redis.call('GET', KEYS[5]) or '0')
+            local availableSlots = maxConcurrent - redis.call('SCARD', KEYS[2])
+            local remainingRate = admitRate - admittedInWindow
+            local admitLimit = math.min(availableSlots, remainingRate)
+            if admitLimit <= 0 then return {} end
+
+            local candidates = redis.call('ZRANGE', KEYS[1], 0, admitLimit - 1)
+            local admitted = {}
+            for _, uuid in ipairs(candidates) do
+                local sessionKey = ARGV[5] .. uuid
+                if redis.call('HGET', sessionKey, 'status') == 'WAITING'
+                        and redis.call('ZREM', KEYS[1], uuid) == 1 then
+                    redis.call('ZREM', KEYS[3], uuid)
+                    redis.call('SADD', KEYS[2], uuid)
+                    redis.call('HSET', sessionKey, 'status', 'READY', 'readyAt', ARGV[3])
+                    redis.call('ZADD', KEYS[4], ARGV[4], uuid)
+                    table.insert(admitted, uuid)
+                else
+                    -- 손상되었거나 이미 전환된 waiting member가 정상 후보를 계속 막지 않도록 정리한다.
+                    redis.call('ZREM', KEYS[1], uuid)
+                    redis.call('ZREM', KEYS[3], uuid)
+                end
+            end
+
+            if #admitted > 0 then
+                if admittedInWindow == 0 then
+                    redis.call('SET', KEYS[5], #admitted, 'PX', 1000)
+                else
+                    redis.call('INCRBY', KEYS[5], #admitted)
+                end
+            end
+            return admitted
+            """, List.class);
     private static final DefaultRedisScript<Long> EXPIRE_SESSION_SCRIPT = new DefaultRedisScript<>("""
             local status = redis.call('HGET', KEYS[5], 'status')
             if status ~= ARGV[2] then return 0 end
@@ -226,65 +252,41 @@ public class QueueAdmissionScheduler {
     }
 
     private void admitWaitingSessions(Long concertId, Instant now) {
-        String waitingKey = QueueRedisKeys.waiting(concertId);
-        String activeKey = QueueRedisKeys.active(concertId);
-
-        Long activeCount = redisTemplate.opsForSet().size(activeKey);
-        long currentActive = activeCount != null ? activeCount : 0;
-
-        long availableSlots = queueProperties.maxConcurrent() - currentActive;
-        if (availableSlots <= 0) {
-            return;
-        }
-
-        long admitCount = Math.min(
-                queueProperties.admitRatePerSecond(),
-                availableSlots
+        List<?> admittedValues = redisTemplate.execute(
+                ADMIT_WAITING_BATCH_SCRIPT,
+                List.of(
+                        QueueRedisKeys.waiting(concertId),
+                        QueueRedisKeys.active(concertId),
+                        QueueRedisKeys.waitingExpiration(concertId),
+                        QueueRedisKeys.readyExpiration(concertId),
+                        QueueRedisKeys.admissionRateWindow(concertId)
+                ),
+                String.valueOf(queueProperties.maxConcurrent()),
+                String.valueOf(queueProperties.admitRatePerSecond()),
+                now.toString(),
+                String.valueOf(now.plusSeconds(queueProperties.readyTtlSeconds()).toEpochMilli()),
+                "queue:session:"
         );
-
-        Set<String> waitingUuids = redisTemplate.opsForZSet()
-                .range(waitingKey, 0, admitCount - 1);
-
-        if (waitingUuids == null || waitingUuids.isEmpty()) {
+        if (admittedValues == null || admittedValues.isEmpty()) {
             return;
         }
 
-        for (String uuidValue : waitingUuids) {
-            admitOneSession(concertId, uuidValue, now);
-        }
-    }
-
-    private void admitOneSession(Long concertId, String uuidValue, Instant now) {
-        UUID sessionUuid;
-        try {
-            sessionUuid = UUID.fromString(uuidValue);
-        } catch (IllegalArgumentException e) {
-            // 수정: 잘못된 member는 대기열에서 제거해 다음 Scheduler 실행을 막지 않게 한다.
-            redisTemplate.opsForZSet().remove(QueueRedisKeys.waiting(concertId), uuidValue);
-            return;
-        }
-
-        String sessionKey = QueueRedisKeys.session(sessionUuid);
-        Long admitted = redisTemplate.execute(ADMIT_SESSION_SCRIPT,
-                List.of(QueueRedisKeys.waiting(concertId), QueueRedisKeys.active(concertId),
-                        QueueRedisKeys.waitingExpiration(concertId), QueueRedisKeys.readyExpiration(concertId), sessionKey,
-                        QueueRedisKeys.admissionRateWindow(concertId)),
-                uuidValue, now.toString(), String.valueOf(now.plusSeconds(queueProperties.readyTtlSeconds()).toEpochMilli()),
-                String.valueOf(queueProperties.maxConcurrent()), String.valueOf(queueProperties.admitRatePerSecond()));
-        if (!Long.valueOf(1L).equals(admitted)) {
-            return;
-        }
-        queueSseEmitterRegistry.send(
-                sessionUuid,
-                new QueueStatusResponse(
+        for (Object admittedValue : admittedValues) {
+            try {
+                UUID sessionUuid = UUID.fromString(admittedValue.toString());
+                queueSseEmitterRegistry.send(
                         sessionUuid,
-                        null,
-                        null,
-                        null,
-                        QueueSessionStatus.READY
-                )
-        );
-        // READY 수신 후 프론트/Gatling이 SSE를 닫고 다음 단계로 진행한다.
-        // 여기서 서버가 먼저 complete하면 EventSource 재연결과 exit 삭제가 경합할 수 있다.
+                        new QueueStatusResponse(
+                                sessionUuid,
+                                null,
+                                null,
+                                null,
+                                QueueSessionStatus.READY
+                        )
+                );
+            } catch (IllegalArgumentException ignored) {
+                // script가 UUID가 아닌 값을 반환하면 해당 이벤트만 생략한다. Redis 상태는 이미 일관되게 전환됐다.
+            }
+        }
     }
 }

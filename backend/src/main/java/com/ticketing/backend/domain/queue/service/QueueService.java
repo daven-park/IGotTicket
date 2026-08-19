@@ -149,25 +149,8 @@ public class QueueService {
         Concert concert = concertRepository.findById(request.concertId())
                 .orElseThrow(() -> new EntityNotFoundException("콘서트를 찾을 수 없습니다."));
         Long concertId = concert.getId();
-        String indexKey = QueueRedisKeys.userConcertSession(userId, concertId);
-        String existingUuidValue = redisTemplate.opsForValue().get(indexKey);
-
-        if (existingUuidValue != null) {
-            try {
-                UUID existingUuid = UUID.fromString(existingUuidValue);
-
-                QueueEnterResponse existingResponse = findExistingSession(
-                        userId, concertId, request.clientId(), existingUuid
-                );
-                if (existingResponse != null) {
-                    // 동일 사용자·콘서트는 상태와 무관하게 하나의 Queue session만 유지한다.
-                    return existingResponse;
-                }
-            } catch (IllegalArgumentException e) {
-                // 잘못된 UUID 문자열은 stale index로 보고 아래에서 정리한다.
-            }
-        }
-
+        // CREATE_WAITING_SESSION_SCRIPT가 user-concert index를 먼저 확인한다.
+        // 신규 입장에서는 Java GET 왕복을 생략하고, 기존 session을 가리킬 때만 후속 조회한다.
         return createWaitingSession(userId, concertId, request.clientId());
     }
 
