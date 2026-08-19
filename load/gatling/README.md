@@ -13,21 +13,45 @@ Gatling은 Gradle의 별도 프로젝트다. 백엔드의 `test` 태스크나 Sp
 
 ## 실행 순서
 
-아래 모든 명령은 **부하 생성 VM (`ticketing-k6-load`)** 에서 실행한다. 대상은 Dev App VM의 내부 IP다.
+대상은 Dev App VM의 내부 IP다. 각 명령이 실행되는 위치를 별도로 표시한다.
 
 ```bash
-# 1. load VM: 저장소를 준비한다. backend Gradle wrapper를 그대로 재사용한다.
-git clone https://github.com/daven-park/virtual_room_test.git ~/virtual-room
-cd ~/virtual-room
-git checkout develop
-git pull --ff-only origin develop
+# 1. 로컬 Mac: private repository를 load VM에서 clone하지 않는다.
+#    Gatling 실행에 필요한 소스와 backend Gradle wrapper만 복사한다.
+gcloud compute ssh ticketing-k6-load \
+  --project virtual-room-504602 --zone asia-northeast3-a --tunnel-through-iap \
+  --command 'mkdir -p ~/virtual-room/backend ~/virtual-room/load ~/virtual-room/scripts/load'
 
-# JDK 21이 없는 경우에만 설치한다. Gradle은 별도 설치하지 않는다.
-java -version || { sudo apt-get update && sudo apt-get install -y openjdk-21-jdk; }
+gcloud compute scp --recurse backend/gradle \
+  ticketing-k6-load:~/virtual-room/backend/ \
+  --project virtual-room-504602 --zone asia-northeast3-a --tunnel-through-iap
+gcloud compute scp backend/gradlew \
+  ticketing-k6-load:~/virtual-room/backend/ \
+  --project virtual-room-504602 --zone asia-northeast3-a --tunnel-through-iap
+gcloud compute scp --recurse load/gatling \
+  ticketing-k6-load:~/virtual-room/load/ \
+  --project virtual-room-504602 --zone asia-northeast3-a --tunnel-through-iap
+gcloud compute scp scripts/load/seed-phase4-queue-users.sh scripts/load/prepare-phase4-queue-tokens.sh \
+  ticketing-k6-load:~/virtual-room/scripts/load/ \
+  --project virtual-room-504602 --zone asia-northeast3-a --tunnel-through-iap
 ```
 
 ```bash
-# 2. load VM: 테스트 계정을 준비한다. 한 번만 실행하면 된다.
+# 2. load VM: JDK 21을 설치한다. Debian 기본 저장소에는 없으므로 Temurin 저장소를 사용한다.
+sudo apt-get update
+sudo apt-get install -y wget apt-transport-https gpg
+wget -qO - https://packages.adoptium.net/artifactory/api/gpg/key/public \
+  | gpg --dearmor \
+  | sudo tee /etc/apt/trusted.gpg.d/adoptium.gpg > /dev/null
+echo "deb https://packages.adoptium.net/artifactory/deb $(awk -F= '/^VERSION_CODENAME/{print$2}' /etc/os-release) main" \
+  | sudo tee /etc/apt/sources.list.d/adoptium.list
+sudo apt-get update
+sudo apt-get install -y temurin-21-jdk
+java -version
+```
+
+```bash
+# 3. load VM: 테스트 계정을 준비한다. 한 번만 실행하면 된다.
 #    이미 같은 RUN_ID 계정을 seed 했다면 생략한다.
 RUN_ID=phase4-sse-500
 BASE_URL=http://10.10.0.2:8080
@@ -40,7 +64,7 @@ unset LOAD_TEST_CREDENTIAL
 ```
 
 ```bash
-# 3. load VM: JWT CSV를 순차 준비한다. 토큰 파일은 Git에 올리지 말고 테스트 후 삭제한다.
+# 4. load VM: JWT CSV를 순차 준비한다. 토큰 파일은 Git에 올리지 말고 테스트 후 삭제한다.
 read -r -s -p 'Load-test credential: ' LOAD_TEST_CREDENTIAL; printf '\n'
 export LOAD_TEST_CREDENTIAL
 
@@ -54,7 +78,7 @@ unset LOAD_TEST_CREDENTIAL
 ```
 
 ```bash
-# 4. load VM: 100명 smoke 후 500명 본 실행.
+# 5. load VM: 100명 smoke 후 500명 본 실행.
 #    backend Gradle wrapper를 재사용하므로 load VM에 Gradle을 별도로 설치할 필요가 없다.
 backend/gradlew -p load/gatling gatlingRun \
   --simulation com.ticketing.load.QueueSseAdmissionSimulation \
