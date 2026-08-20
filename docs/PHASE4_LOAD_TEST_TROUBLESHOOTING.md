@@ -42,6 +42,7 @@
 | 2026-08-19 | L3b 100 VU, 사전 인증 Queue SSE lifecycle | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | **기능 통과, 서버 오류 재현**. Gatling 500/500 OK, READY 100/100, exit 100/100. 단 backend에 SSE–exit 경쟁 조건 500 로그 발생 | Gatling check만으로는 이미 commit된 SSE 응답 뒤의 서버 예외를 잡지 못했다. 500 VU 확대 전 controller race를 수정하고 같은 조건으로 재검증한다. |
 | 2026-08-19 | L3b 100 VU, controller exit-race 보완 후 재실행 | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. SSE 99/100 OK, READY·exit 99/100, Gatling error rate 0.20% | exit 삭제 경쟁은 보완했지만, `WAITING` HASH를 읽은 직후 scheduler가 ZSET에서 제거해 순번이 `null`이 되는 별도 상태 스냅샷 경쟁을 재현했다. 실패 VU가 `exit`을 건너뛰어 active 1건도 남았다. |
 | 2026-08-20 | L3b SSE lifecycle 100 / 500 VU | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | 클라이언트·Redis 기준 PASS, **서버 로그 기준 Open** | Gatling은 100 VU 500/500, 500 VU 2,500/2,500 OK이고 Redis 잔여 키는 0이다. 그러나 stale SSE status 요청에서 `EntityNotFoundException`이 각각 39/250건 기록돼 controller 보완이 필요하다. |
+| 2026-08-20 | L3b SSE lifecycle 100 / 500 VU — stale status 처리 배포 후 | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | **PASS.** 100 VU 500/500, 500 VU 2,500/2,500 OK | `EntityNotFoundException`, `response is already committed`, Redis/Hikari timeout, unhandled exception 모두 0건. 종료 뒤 waiting·active·만료 인덱스·user index·session도 모두 0이다. |
 
 ---
 
@@ -407,7 +408,7 @@ endpoint와 `exit`의 시간 경합이다. `QueueController.status()`가 emitter
 SSE를 닫고 exit으로 HASH를 삭제한 뒤 늦게 도착한 stale status 요청이 이 분기를 통과하면,
 `text/event-stream` 응답에서 일반 JSON 404로 전환하려다 추가 경고도 기록한다.
 
-#### 판단과 다음 해결 방향
+#### 판단과 해결 방향
 
 이 결과는 사용자 흐름과 Redis 정리는 통과했지만 서버 예외 0건이라는 완료 기준에는 미달한다. 따라서
 SSE 항목은 **Open**으로 유지한다. 다음 변경은 stale SSE 재연결/지연 요청을 다른 API의 임의 404와
@@ -421,6 +422,55 @@ emitter를 정상 완료하도록 좁게 처리하는 것이다. 동시에 다�
 
 이 방식은 전역 예외 handler에서 모든 `EntityNotFoundException`을 성공으로 바꾸는 것보다 범위가 작다.
 후자는 실제 잘못된 UUID와 권한 오류를 숨길 위험이 있어 채택하지 않는다.
+
+#### 최종 수정과 재검증 — 2026-08-20
+
+`QueueController.status()`에서 emitter 등록 뒤 수행하는 두 번째 초기 status 조회만 좁게 보완했다.
+해당 조회가 `EntityNotFoundException`으로 실패하면, 이는 READY event 뒤 클라이언트의 `close → exit`이 먼저
+완료된 stale SSE 요청으로 처리한다. emitter를 정리하고 빈 `404`를 반환한다. 반면 첫 조회의 소유권·존재
+검증과 다른 endpoint의 `EntityNotFoundException` 정책은 바꾸지 않았다.
+
+```java
+// 수정 전: exit이 먼저 세션을 삭제하면 예외가 SSE 응답 처리까지 전파될 수 있었다.
+queueSseEmitterRegistry.register(uuid, emitter);
+QueueStatusResponse statusResponse = queueService.getStatus(authentication, uuid);
+queueSseEmitterRegistry.send(uuid, statusResponse);
+
+// 수정 후: emitter 등록 뒤의 stale 재조회만 정리하고 404로 종료한다.
+queueSseEmitterRegistry.register(uuid, emitter);
+try {
+    QueueStatusResponse statusResponse = queueService.getStatus(authentication, uuid);
+    queueSseEmitterRegistry.send(uuid, statusResponse);
+} catch (EntityNotFoundException exception) {
+    queueSseEmitterRegistry.complete(uuid);
+    return ResponseEntity.notFound().build();
+}
+```
+
+이 선택은 존재하지 않는 세션을 정상 SSE 연결로 위장하지 않으면서, 이미 삭제된 세션에 대한 늦은 재연결이
+`text/event-stream` 응답과 JSON 예외 응답의 content negotiation 충돌로 500이 되는 것을 막는다. 전역 예외
+handler를 완화하는 대안은 일반 잘못된 UUID의 오류 의미까지 흐릴 수 있어 채택하지 않았다.
+
+동일한 Dev VM 내부망 경로에서 사전 발급한 서로 다른 JWT를 사용해 재측정했다. 테스트 전에는 concert 1의
+queue 키를 비웠고, 각 시나리오가 끝난 뒤 Redis 잔여 키와 backend 로그를 함께 확인했다.
+
+| 항목 | 기존 stale-SSE 실행 | 수정 후 100 VU | 수정 후 500 VU |
+|---|---:|---:|---:|
+| Gatling 요청 성공 / 실패 | 100 VU에서 SSE 99/100, 500 VU는 client 성공이어도 서버 오류 존재 | **500 / 0** | **2,500 / 0** |
+| enter / SSE / READY / close / exit | 일부 SSE 실패 또는 server-side 오류 | **각 100 / 100** | **각 500 / 500** |
+| `EntityNotFoundException` | 100 VU 39건, 500 VU 250건 | **0** | **0** |
+| `response is already committed` | 발생 | **0** | **0** |
+| Redis / Hikari timeout / unhandled exception | 용량 문제는 아니었으나 로그 교차 확인 필요 | **0 / 0 / 0** | **0 / 0 / 0** |
+| 종료 뒤 waiting / active / 만료 인덱스 / user index / session | client 실행별 0, 서버 오류는 남음 | **0 / 0 / 0 / 0 / 0** | **0 / 0 / 0 / 0 / 0** |
+
+500 VU 최종 실행은 103초 동안 완료됐다. 전체 p50/p95/p99는 `726ms / 73.85s / 93.94s`이고,
+이는 5명/초 admission 설정에서 마지막 사용자가 READY를 기다리는 SSE 연결 시간이 포함된 값이다.
+따라서 일반 REST 처리 지연으로 해석하지 않는다. 이 실행에서 `queue enter`, `queue status SSE`,
+`READY event`, `close queue SSE`, `queue exit`은 모두 500건 성공했고 Gatling assertion도 모두 통과했다.
+
+결론적으로 SSE stale request 및 exit 경쟁 조건은 현재 단일 VM 배포본에서 100 VU와 500 VU로 해결을
+재검증했다. 다중 애플리케이션 인스턴스에서 emitter registry를 공유하는 문제는 이 수정 범위가 아니라
+Phase 5 분산 환경 항목으로 유지한다.
 
 ### 4차 수정 준비: Redis 왕복 축소
 
