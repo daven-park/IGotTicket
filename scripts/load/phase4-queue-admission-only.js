@@ -15,6 +15,7 @@ const VUS = Number(__ENV.VUS || 100);
 const MAX_WAIT_SECONDS = Number(__ENV.MAX_WAIT_SECONDS || 180);
 const POLL_INTERVAL_SECONDS = Number(__ENV.POLL_INTERVAL_SECONDS || 5);
 const ADMISSION_GRACE_SECONDS = Number(__ENV.ADMISSION_GRACE_SECONDS || 1);
+const ENTER_RETRY_DELAYS_SECONDS = [0.2, 0.5];
 
 // At a larger VU count, sequential BCrypt logins in setup() can dominate the
 // run or stall before any queue request is sent. A token CSV prepared by
@@ -27,6 +28,7 @@ const queueReady = new Counter('queue_ready');
 const queueExited = new Counter('queue_exited');
 const queueTimedOut = new Counter('queue_timed_out');
 const queueUnexpected = new Counter('queue_unexpected');
+const queueEnterRetries = new Counter('queue_enter_retries');
 const queueTimeToReady = new Trend('queue_time_to_ready', true);
 const queueApiDuration = new Trend('queue_api_duration', true);
 
@@ -104,15 +106,9 @@ export default function (data) {
   let uuid;
   try {
     const enteredAt = Date.now();
-    const enter = http.post(
-      `${BASE_URL}/api/queue/enter`,
-      JSON.stringify({ concertId: CONCERT_ID, clientId: `queue-only-${__VU}` }),
-      { headers, tags: { name: 'queue-enter' } },
-    );
-    queueApiDuration.add(enter.timings.duration);
-    const session = responseData(enter);
-    if (!check(enter, {
-      'queue enter creates a session': (response) => response.status === 201 && Boolean(responseData(response)?.uuid),
+    const session = enterQueueWithRetry(headers);
+    if (!check(session, {
+      'queue enter creates a session': () => Boolean(session?.uuid),
     })) {
       queueUnexpected.add(1);
       return;
@@ -171,6 +167,35 @@ export default function (data) {
       exitQueue(uuid, headers);
     }
   }
+}
+
+function enterQueueWithRetry(headers) {
+  const payload = JSON.stringify({ concertId: CONCERT_ID, clientId: `queue-only-${__VU}` });
+  for (let attempt = 0; attempt <= ENTER_RETRY_DELAYS_SECONDS.length; attempt += 1) {
+    const response = http.post(
+      `${BASE_URL}/api/queue/enter`,
+      payload,
+      {
+        headers,
+        tags: { name: 'queue-enter' },
+        // A deployed backend returns 503 for a transient Redis timeout. It is
+        // measured separately by queue_enter_retries and retried with the same
+        // clientId, so it must not make the terminal lifecycle look failed.
+        responseCallback: http.expectedStatuses(201, 503),
+      },
+    );
+    queueApiDuration.add(response.timings.duration);
+    const session = responseData(response);
+    if (response.status === 201 && session?.uuid) {
+      return session;
+    }
+    if (response.status !== 503 || attempt === ENTER_RETRY_DELAYS_SECONDS.length) {
+      return null;
+    }
+    queueEnterRetries.add(1);
+    sleep(ENTER_RETRY_DELAYS_SECONDS[attempt]);
+  }
+  return null;
 }
 
 function loginForSetup(email) {
