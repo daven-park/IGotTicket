@@ -36,8 +36,12 @@
 | 2026-08-18 | L3 500 VU, login transaction 범위 축소 후 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. 로그인 131/500, queue enter 0, `http_req_failed=79.11%`, Redis timeout 54건 | Hikari timeout은 0건으로 사라졌지만, Redis command timeout과 60초 request timeout이 지배했다. 부분 개선이며 전체 admission 성공 기준은 미달이다. |
 | 2026-08-19 | L3 500 VU, 로그인 동시성 제한 후 같은 전체 흐름 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | PASS (overload 보호). `http_req_failed=0%`, `queue_unexpected=0`, 로그인 429 492건, READY 8명 | 초과 login burst를 빠른 429로 제어했다. HTTP p99 1.8s, Hikari/Redis timeout/Unhandled exception 모두 0건. 순수 queue 500명 처리량 검증은 별도 시나리오로 남는다. |
 | 2026-08-19 | L3 500 VU, 사전 인증된 순수 queue lifecycle | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. enter 436/500, READY 140/500, timeout 291, `queue_unexpected=69` | login은 분리됐지만 scheduler의 전체 waiting scan과 queue status polling 중 Redis command timeout 70건이 재현됐다. 실패 도중 orphan session HASH 44개도 확인됐다. |
+| 2026-08-20 | L3a 100 / 200 / 300 VU, 사전 인증된 순수 queue lifecycle | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | PASS. 각 VU 전원 READY·exit, `http_req_failed=0%` | scheduler batch와 신규 enter Redis 왕복 축소 후 점진 구간은 안정적이다. API p99는 3.49s / 8.42s / 9.50s였다. |
+| 2026-08-20 | L3a 500 VU, 사전 JWT 기반 순수 queue lifecycle | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | 부분 개선, 재검증 대기. enter/READY/exit 488/500, `http_req_failed=0.60%`, p99 9.76s | 이전 500 VU의 6.61%, p99 47.52s보다 개선됐지만 Redis 3초 timeout 12건으로 기준에는 미달했다. 10개는 Lua 생성이 완료됐지만 응답이 유실돼, idempotent 재시도 경로를 추가했다. |
+| 2026-08-20 | L3a 500 VU, 사전 JWT 기반 순수 queue lifecycle — timeout 503 재시도 배포 후 | 임시 k6 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | **PASS.** enter/READY/exit 500/500, unexpected 0, Redis·Hikari timeout 0 | queue API p95/p99 3.88s/4.18s, READY p95/p99 100.93s/104.83s. 최종 Redis waiting/active/expiration/index/session은 모두 0이다. |
 | 2026-08-19 | L3b 100 VU, 사전 인증 Queue SSE lifecycle | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | **기능 통과, 서버 오류 재현**. Gatling 500/500 OK, READY 100/100, exit 100/100. 단 backend에 SSE–exit 경쟁 조건 500 로그 발생 | Gatling check만으로는 이미 commit된 SSE 응답 뒤의 서버 예외를 잡지 못했다. 500 VU 확대 전 controller race를 수정하고 같은 조건으로 재검증한다. |
 | 2026-08-19 | L3b 100 VU, controller exit-race 보완 후 재실행 | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | FAIL. SSE 99/100 OK, READY·exit 99/100, Gatling error rate 0.20% | exit 삭제 경쟁은 보완했지만, `WAITING` HASH를 읽은 직후 scheduler가 ZSET에서 제거해 순번이 `null`이 되는 별도 상태 스냅샷 경쟁을 재현했다. 실패 VU가 `exit`을 건너뛰어 active 1건도 남았다. |
+| 2026-08-20 | L3b SSE lifecycle 100 / 500 VU | 임시 부하 VM → 같은 VPC·같은 zone 내부 IP → Dev VM | 클라이언트·Redis 기준 PASS, **서버 로그 기준 Open** | Gatling은 100 VU 500/500, 500 VU 2,500/2,500 OK이고 Redis 잔여 키는 0이다. 그러나 stale SSE status 요청에서 `EntityNotFoundException`이 각각 39/250건 기록돼 controller 보완이 필요하다. |
 
 ---
 
@@ -257,6 +261,166 @@ Gatling 100 VU에서 반복적으로 관찰된 문제는 Redis가 느려서라�
 선택의 trade-off는 Lua가 Redis 단일 스레드를 더 오래 점유한다는 점이다. 다만 여기서 사용하는 명령은 단일 UUID와 소수의 키에 대한 `HGET`, `ZREM`, `SADD` 수준이며, 전체 대기열을 순회하지 않는다. 네트워크 왕복과 부분 상태 노출을 줄이는 이득이 현재 `e2-micro` 단일 Redis 환경에서 더 크다고 판단했다.
 
 자동화 검증은 lifecycle, availability, controller SSE, booking filter 테스트와 claim–READY 만료 경쟁 테스트를 포함해 통과했다. 이 문서에는 Dev VM에서 같은 500 VU 사전 인증 queue lifecycle을 다시 실행한 수치(성공 enter/READY/exit, p95/p99, Redis timeout, 잔여 Redis 키)를 후속으로 추가한다. 아직 이 변경의 실측 성공 결과는 기록하지 않는다.
+
+---
+
+## 1. L3a 점진 VU 및 500 VU 재측정 — Redis 왕복 축소 후 transient timeout
+
+### 상태
+
+`개선 확인, 500 VU 재검증 진행 중` — scheduler batch와 enter 최적화로 100~300 VU는 완전 통과했고 500 VU 실패율도 크게 낮아졌다. 다만 500 VU micro-burst에서 일부 Redis command timeout이 남아, 응답 유실 뒤 같은 대기열 세션을 안전하게 회복하는 재시도 경로를 배포했다. 해당 배포 버전의 500 VU와 SSE 재측정이 남아 있다.
+
+### 재현 조건과 결과
+
+동일한 내부망 경로에서 테스트 전 queue 콘서트 1의 waiting/active/expiration/index/session 테스트 상태를 비웠다. 계정 생성·로그인은 queue API latency에 섞지 않았고, 500 VU 실행에서는 `prepare-phase4-queue-tokens.sh`가 만든 일회성 JWT CSV를 사용했다.
+
+| VU | enter / READY / exit | `http_req_failed` | queue API p95 / p99 | 결과 |
+|---:|---:|---:|---:|---|
+| 100 | 100 / 100 / 100 | 0% | 3.02s / 3.49s | PASS |
+| 200 | 200 / 200 / 200 | 0% | 5.74s / 8.42s | PASS |
+| 300 | 300 / 300 / 300 | 0% | 7.27s / 9.50s | PASS |
+| 500, 이전 batch 전 | 421 / 352 / 421 | 6.61% | 45.00s / 47.77s | FAIL |
+| 500, batch 후·재시도 배포 전 | 488 / 488 / 488 | 0.60% | 9.47s / 9.76s | FAIL — 후속 재시도 필요 |
+
+500 VU 실행의 원문 요약은 다음과 같다.
+
+```text
+queue_entered..................: 488
+queue_ready....................: 488
+queue_exited...................: 488
+queue_unexpected...............: 12
+http_req_failed................: 0.60%  12 out of 1973
+queue_api_duration p95 / p99...: 9.47s / 9.76s
+```
+
+같은 시간대 App VM에는 Hikari pool 고갈은 없었고 Redis timeout 12건만 남았다.
+
+```text
+org.springframework.dao.QueryTimeoutException: Redis command timed out
+    at JwtAuthenticationFilter.doFilterInternal(JwtAuthenticationFilter.java:50)
+
+org.springframework.dao.QueryTimeoutException: Redis command timed out
+    at QueueService.createWaitingSession(QueueService.java:218)
+Caused by: io.lettuce.core.RedisCommandTimeoutException:
+    Command timed out after 3 second(s)
+```
+
+실행 뒤 active/ready-expiration/user index가 각각 10개 남아 있었다. 이는 10개 Lua create script가 Redis에서 완료됐지만 클라이언트가 3초 안에 응답을 받지 못해 UUID를 알지 못하고 exit을 호출하지 못한 결과다. 따라서 Redis 자료구조의 부분 갱신이나 대기 순서 유실로 해석하면 안 된다.
+
+### 원인 판단
+
+이번 burst의 각 `POST /api/queue/enter`는 JWT blacklist 확인을 위한 Redis `EXISTS`와 대기열 생성 Lua `EVALSHA`를 연속 수행한다. Redis는 단일 스레드이므로 동시에 500개 요청이 들어오면 command queue가 순간적으로 길어진다. Lua는 create의 HASH/ZSET/index 갱신을 원자화하므로 같은 사용자의 중복 세션을 만들지 않았지만, Lettuce의 3초 client timeout보다 늦게 응답한 요청은 HTTP 결과를 잃을 수 있다.
+
+### 변경 및 선택 이유
+
+| 변경 | 이유 | trade-off |
+|---|---|---|
+| scheduler를 콘서트별 batch Lua 1회로 변경, 신규 enter의 사전 GET 제거 (#70) | scheduler tick의 Redis 왕복과 신규 입장의 불필요한 GET을 줄인다 | Lua가 최대 admit rate(기본 5명)만 처리하게 제한해 Redis 단일 스레드 점유 시간을 통제한다. |
+| k6 queue-only가 사전 JWT CSV를 읽도록 변경 (#71) | BCrypt 로그인/로그인 connection hang을 대기열 지표에서 분리한다 | JWT 파일은 민감 정보라 mode 600으로 만들고 실행 뒤 삭제한다. |
+| data-store timeout을 `503` + `Retry-After: 1`로 반환하고, 프런트 `enterQueue`를 동일 `clientId`로 최대 두 번 재시도 (#72) | 첫 Lua가 성공하고 HTTP 응답만 유실된 경우, user–concert index가 기존 세션을 반환해 대기 순서를 보존한다 | 일시 장애에서 최대 700ms의 client-side backoff가 추가된다. 대신 500을 영구 실패로 처리하거나 새 세션을 중복 생성하지 않는다. |
+
+재시도는 모든 POST에 일반 적용하지 않는다. `queue/enter`만 user–concert index와 Lua로 idempotency가 보장되고, 동일 `clientId`를 재사용하기 때문에 제한적으로 적용한다. booking 같은 비멱등 요청에는 이 방식을 적용하면 안 된다.
+
+### 검증 계획
+
+1. #72 배포 후 같은 내부망·500 VU·사전 JWT CSV 조건으로 재실행한다.
+2. `enter`, `READY`, `exit`이 모두 500인지와 최종 실패율을 확인한다.
+3. backend의 `RedisCommandTimeoutException`, Hikari timeout, Redis waiting/active/expiration/index 잔존을 함께 기록한다.
+4. REST lifecycle가 통과한 뒤 Gatling으로 SSE 100 VU, 500 VU를 순서대로 실행한다.
+
+### 2026-08-20 재검증 결과 — timeout 응답을 안전하게 회복
+
+#### 실제 변경
+
+Redis 명령이 Lettuce의 3초 timeout을 넘는 경우 전에는 클라이언트가 5xx/네트워크 오류만 받고,
+Redis 안에는 이미 생성된 세션의 UUID를 알 수 없었다. 다음 두 변경을 함께 적용했다.
+
+```java
+// GlobalExceptionHandler
+@ExceptionHandler(QueryTimeoutException.class)
+public ResponseEntity<ApiResponse<Void>> handleDataStoreTimeout(...) {
+    return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+            .header(HttpHeaders.RETRY_AFTER, "1")
+            .body(...);
+}
+```
+
+```javascript
+// queue enter harness / frontend의 동일 정책
+// 같은 clientId로 503만 제한적으로 재시도한다.
+for (const delay of [200, 500]) {
+  const response = postQueueEnterWithSameClientId();
+  if (response.status !== 503) return response;
+  sleep(delay);
+}
+```
+
+`queue/enter`는 user–concert index와 create Lua가 같은 기존 세션을 반환하므로 위 재시도는
+대기 순번을 새로 만들지 않는다. 반면 일반 POST/booking에는 멱등성이 보장되지 않으므로 적용하지 않았다.
+응답 timeout을 무작정 늘리는 대안은 사용자 대기와 Tomcat/Redis backlog를 키우므로 채택하지 않았다.
+
+#### 동일 조건 측정
+
+| 항목 | 재시도 배포 전 | 재시도 배포 후 | 변화 |
+|---|---:|---:|---|
+| enter / READY / exit | 488 / 488 / 488 | **500 / 500 / 500** | 실패 12건 제거 |
+| unexpected 상태 | 12 | **0** | 100% 제거 |
+| `http_req_failed` | 0.60% | **0%** | 기준 충족 |
+| queue API p95 / p99 | 9.47s / 9.76s | **3.88s / 4.18s** | p99 약 57% 감소 |
+| READY까지 p95 / p99 | 측정값 없음 | 100.93s / 104.83s | 5명/초 admission 설정과 일치하는 관측 |
+| backend Redis / Hikari timeout | Redis 12 / Hikari 0 | **Redis 0 / Hikari 0** | timeout 관측 제거 |
+| 종료 뒤 waiting / active / expiration / user index / session | active·index 일부 잔존 | **0 / 0 / 0 / 0 / 0** | 데이터 정리 확인 |
+
+실행은 2026-08-20, 내부 IP `http://10.10.0.2:8080`, 사전 발급 JWT 500개,
+`VUS=500`, `MAX_WAIT_SECONDS=180`으로 수행했다. k6 custom metric에서 재시도 counter가
+생성되지 않았다는 것은 이 최종 실행에는 실제 503 재시도가 한 번도 없었다는 뜻이다. 즉, 재시도는
+안전망으로 배포됐고 이 실행의 성공은 Redis command timeout 자체가 관측되지 않은 상태에서 확인됐다.
+
+### 2026-08-20 SSE 100 / 500 VU 재검증 — 클라이언트 성공과 서버 로그의 불일치
+
+#### 관찰 결과
+
+Gatling은 사전 JWT로 `enter → SSE READY → close → exit`을 동시에 수행했다.
+
+| VU | Gatling 요청 결과 | SSE 흐름 지표 | global p50 / p95 / p99 | Redis 종료 상태 |
+|---:|---|---|---|---|
+| 100 | 500 / 500 OK, KO 0 | enter/SSE/READY/close/exit 각 100 OK | 292ms / 14.60s / 18.58s | waiting·active·expiration·index·session 모두 0 |
+| 500 | 2,500 / 2,500 OK, KO 0 | enter/SSE/READY/close/exit 각 500 OK | 549ms / 73.24s / 93.30s | waiting·active·expiration·index·session 모두 0 |
+
+500 VU의 p95/p99는 SSE stream이 READY까지 열린 시간을 포함한다. 따라서 일반 REST API latency가 아니라,
+5명/초 admission 정책 아래 마지막 대기자가 READY가 되는 시간 분포로 해석한다.
+
+하지만 서버 로그에는 아래 예외가 100 VU에서 39건, 500 VU에서 250건 남았다.
+
+```text
+Request processing failed: jakarta.persistence.EntityNotFoundException: 대기열 세션을 찾을 수 없습니다.
+    at QueueService.loadOwnedSession(...)
+    at QueueService.getStatus(...)
+    at QueueController.status(...)
+
+Failure in @ExceptionHandler GlobalExceptionHandler#handleNotFound(EntityNotFoundException)
+```
+
+Redis/Hikari timeout은 같은 검증 구간에 0건이었다. 그러므로 이 오류는 용량 부족이 아니라 SSE status
+endpoint와 `exit`의 시간 경합이다. `QueueController.status()`가 emitter 등록 전 소유권/존재 여부를
+검증하기 위해 수행하는 **첫 번째** `getStatus()`는 예외를 처리하지 않는다. READY를 수신한 클라이언트가
+SSE를 닫고 exit으로 HASH를 삭제한 뒤 늦게 도착한 stale status 요청이 이 분기를 통과하면,
+`text/event-stream` 응답에서 일반 JSON 404로 전환하려다 추가 경고도 기록한다.
+
+#### 판단과 다음 해결 방향
+
+이 결과는 사용자 흐름과 Redis 정리는 통과했지만 서버 예외 0건이라는 완료 기준에는 미달한다. 따라서
+SSE 항목은 **Open**으로 유지한다. 다음 변경은 stale SSE 재연결/지연 요청을 다른 API의 임의 404와
+동일시해 숨기지 않고, SSE endpoint의 초기 `getStatus()`도 terminal exit 경쟁으로 판명된 경우에는
+emitter를 정상 완료하도록 좁게 처리하는 것이다. 동시에 다음 회귀 테스트를 추가한다.
+
+1. READY event 뒤 `exit`이 먼저 완료된 뒤 stale SSE GET이 도착하면 500/stack trace 없이 종료된다.
+2. 타인의 UUID, 임의 UUID, 유효하지 않은 JWT의 SSE GET은 기존 403/404 인증 정책을 유지한다.
+3. 100 VU와 500 VU Gatling 재실행에서 client 결과뿐 아니라 backend `EntityNotFoundException`,
+   `response is already committed`, Redis/Hikari timeout이 모두 0인지 확인한다.
+
+이 방식은 전역 예외 handler에서 모든 `EntityNotFoundException`을 성공으로 바꾸는 것보다 범위가 작다.
+후자는 실제 잘못된 UUID와 권한 오류를 숨길 위험이 있어 채택하지 않는다.
 
 ### 4차 수정 준비: Redis 왕복 축소
 
