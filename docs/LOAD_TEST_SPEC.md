@@ -119,7 +119,7 @@ scripts/load/
 ├── phase4-queue-enter.js          # Phase 4 L3: queue admission lifecycle
 ├── phase4-queue-admission-only.js # Phase 4 L3: pre-authenticated queue-only lifecycle
 ├── seed-phase4-queue-users.sh     # L3 전용 계정 사전 생성
-└── prepare-phase4-queue-tokens.sh # Gatling feeder용 임시 JWT CSV 생성
+└── prepare-phase4-queue-tokens.sh # Gatling/k6 feeder용 임시 JWT CSV 생성
 ```
 
 SSE 부하 테스트 소스와 실행 절차는 `load/gatling/`에 둔다. 이 모듈은 backend Gradle
@@ -189,7 +189,17 @@ USER_COUNT=100 \
 bash scripts/load/seed-phase4-queue-users.sh
 ```
 
-4. 100 VU smoke를 먼저 실행한다. `READY`가 된 사용자는 스크립트가 `POST /api/queue/exit`으로 slot을 즉시 반납하므로, 이후 대기자도 admission rate 검증에 참여한다.
+4. `phase4-queue-admission-only.js`를 사용할 경우 JWT CSV를 별도 준비한다. 이는 대기열 지표에서 BCrypt 로그인 준비 시간과 연결 hang을 제외하기 위한 절차다. CSV에는 bearer token이 있으므로 테스트가 끝나면 삭제한다.
+
+```bash
+BASE_URL=http://localhost:8080 \
+RUN_ID=20260817-l3 \
+USER_COUNT=100 \
+OUTPUT_FILE=$HOME/tokens-20260817-l3.csv \
+bash scripts/load/prepare-phase4-queue-tokens.sh
+```
+
+5. 100 VU smoke를 먼저 실행한다. `READY`가 된 사용자는 스크립트가 `POST /api/queue/exit`으로 slot을 즉시 반납하므로, 이후 대기자도 admission rate 검증에 참여한다.
 
 ```bash
 BASE_URL=http://localhost:8080 \
@@ -200,7 +210,19 @@ MAX_WAIT_SECONDS=180 \
 k6 run scripts/load/phase4-queue-enter.js
 ```
 
-5. smoke가 통과한 뒤 500 VU, 마지막으로 목표 3,000 VU로 올린다. 3,000 VU는 기본 admission rate 5명/초에서 마지막 사용자의 READY까지 약 10분이 걸리므로 `MAX_WAIT_SECONDS=720` 이상으로 설정한다.
+로그인 보호까지 포함한 시나리오는 위의 `phase4-queue-enter.js`를 사용한다. 반대로 대기열 자체의 REST lifecycle만 측정할 때는 준비한 CSV를 아래처럼 입력한다.
+
+```bash
+BASE_URL=http://localhost:8080 \
+CONCERT_ID=1 \
+RUN_ID=20260817-l3 \
+VUS=100 \
+TOKEN_FILE=$HOME/tokens-20260817-l3.csv \
+MAX_WAIT_SECONDS=180 \
+k6 run scripts/load/phase4-queue-admission-only.js
+```
+
+6. smoke가 통과한 뒤 500 VU, 마지막으로 목표 3,000 VU로 올린다. 3,000 VU는 기본 admission rate 5명/초에서 마지막 사용자의 READY까지 약 10분이 걸리므로 `MAX_WAIT_SECONDS=720` 이상으로 설정한다.
 
 ```bash
 BASE_URL=http://localhost:8080 \
@@ -213,7 +235,7 @@ k6 run scripts/load/phase4-queue-enter.js
 unset LOAD_TEST_CREDENTIAL
 ```
 
-6. 기본 App VM 경량 환경에서는 k6 summary와 아래 VM 스냅샷을 함께 기록한다. 별도 관측성 환경이 연결된 경우에는 `scripts/load/run-with-observability.sh`로 같은 명령을 감싸고, 같은 시간대의 429/5xx, queue wait/admit rate, DB·Redis 지표를 추가한다.
+7. 기본 App VM 경량 환경에서는 k6 summary와 아래 VM 스냅샷을 함께 기록한다. 별도 관측성 환경이 연결된 경우에는 `scripts/load/run-with-observability.sh`로 같은 명령을 감싸고, 같은 시간대의 429/5xx, queue wait/admit rate, DB·Redis 지표를 추가한다.
 
 ```bash
 free -h

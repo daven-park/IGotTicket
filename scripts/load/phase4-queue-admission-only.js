@@ -9,11 +9,17 @@ const BASE_URL = __ENV.BASE_URL || 'http://localhost:8080';
 const CONCERT_ID = Number(__ENV.CONCERT_ID || 1);
 const RUN_ID = __ENV.RUN_ID || 'local';
 const LOAD_TEST_CREDENTIAL = __ENV.LOAD_TEST_CREDENTIAL;
+const TOKEN_FILE = __ENV.TOKEN_FILE;
 const EMAIL_DOMAIN = __ENV.EMAIL_DOMAIN || 'load.test';
 const VUS = Number(__ENV.VUS || 100);
 const MAX_WAIT_SECONDS = Number(__ENV.MAX_WAIT_SECONDS || 180);
 const POLL_INTERVAL_SECONDS = Number(__ENV.POLL_INTERVAL_SECONDS || 5);
 const ADMISSION_GRACE_SECONDS = Number(__ENV.ADMISSION_GRACE_SECONDS || 1);
+
+// At a larger VU count, sequential BCrypt logins in setup() can dominate the
+// run or stall before any queue request is sent. A token CSV prepared by
+// prepare-phase4-queue-tokens.sh keeps authentication outside this scenario.
+const preparedTokens = TOKEN_FILE ? readPreparedTokens(TOKEN_FILE) : null;
 
 const queueEntered = new Counter('queue_entered');
 const queueWaiting = new Counter('queue_waiting');
@@ -49,7 +55,7 @@ export const options = {
 };
 
 export function setup() {
-  if (!LOAD_TEST_CREDENTIAL) {
+  if (!preparedTokens && !LOAD_TEST_CREDENTIAL) {
     throw new Error('Set LOAD_TEST_CREDENTIAL in the execution environment before running the queue load test.');
   }
 
@@ -60,13 +66,28 @@ export function setup() {
     throw new Error('Target is not ready. Check /actuator/health before the queue run.');
   }
 
+  if (preparedTokens) {
+    if (preparedTokens.length < VUS) {
+      throw new Error(`TOKEN_FILE contains ${preparedTokens.length} tokens, but VUS=${VUS}.`);
+    }
+    return { tokens: preparedTokens.slice(0, VUS) };
+  }
+
   const tokens = [];
   for (let index = 1; index <= VUS; index += 1) {
     const email = `queue-load-${RUN_ID}-${index}@${EMAIL_DOMAIN}`;
     tokens.push(loginForSetup(email));
   }
-
   return { tokens };
+}
+
+function readPreparedTokens(tokenFile) {
+  const rows = open(tokenFile).trim().split(/\r?\n/);
+  const header = rows.shift();
+  if (header !== 'accessToken') {
+    throw new Error('TOKEN_FILE must start with the accessToken CSV header.');
+  }
+  return rows.filter((token) => token.length > 0);
 }
 
 export default function (data) {
