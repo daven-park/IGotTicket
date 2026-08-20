@@ -292,6 +292,22 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("종료된 큐 세션으로 늦게 도착한 SSE 요청은 JSON 예외 대신 404로 종료한다")
+    void queueStatusReturnsNotFoundWithoutErrorBodyForDeletedSession() throws Exception {
+        String accessToken = jwtUtil.createAccessToken(
+                1L,
+                "user1@test.com",
+                UserRole.USER.name()
+        );
+
+        mockMvc.perform(get("/api/queue/status/{uuid}", UUID.randomUUID())
+                        .queryParam("token", accessToken)
+                        .accept(MediaType.TEXT_EVENT_STREAM))
+                .andExpect(status().isNotFound())
+                .andExpect(content().string(""));
+    }
+
+    @Test
     @DisplayName("SSE 상태 조회 외 end point는 query JWT로 인증할 수 없다")
     void queueTokenEndpointRejectsQueryJwt() throws Exception {
         Concert concert = createConcert();

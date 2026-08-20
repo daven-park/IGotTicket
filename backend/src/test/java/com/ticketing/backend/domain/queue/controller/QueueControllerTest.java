@@ -12,6 +12,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -52,10 +54,28 @@ class QueueControllerTest {
                 .thenThrow(new EntityNotFoundException("대기열 세션을 찾을 수 없습니다."));
         doNothing().when(queueSseEmitterRegistry).register(eq(sessionUuid), emitterCaptor.capture());
 
-        SseEmitter emitter = controller.status(authentication, sessionUuid);
+        ResponseEntity<SseEmitter> response = controller.status(authentication, sessionUuid);
 
-        assertThat(emitter).isSameAs(emitterCaptor.getValue());
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(response.getBody()).isSameAs(emitterCaptor.getValue());
         verify(queueSseEmitterRegistry).complete(sessionUuid);
+    }
+
+    @Test
+    @DisplayName("종료된 세션으로 늦게 도착한 SSE 재연결은 예외 body 없이 404로 끝낸다")
+    void statusReturnsNotFoundWithoutRegisteringEmitterForDeletedSession() {
+        UUID sessionUuid = UUID.randomUUID();
+        QueueController controller = new QueueController(queueService, queueSseEmitterRegistry);
+
+        when(queueService.getStatus(authentication, sessionUuid))
+                .thenThrow(new EntityNotFoundException("대기열 세션을 찾을 수 없습니다."));
+
+        ResponseEntity<SseEmitter> response = controller.status(authentication, sessionUuid);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).isNull();
+        verify(queueSseEmitterRegistry, org.mockito.Mockito.never())
+                .register(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
     }
 
 }
