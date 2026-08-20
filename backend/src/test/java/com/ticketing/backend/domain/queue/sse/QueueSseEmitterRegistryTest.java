@@ -140,4 +140,25 @@ public class QueueSseEmitterRegistryTest {
         verify(healthyEmitter, times(2))
                 .send(any(SseEmitter.SseEventBuilder.class));
     }
+
+    @Test
+    @DisplayName("SSE timeout은 emitter를 다시 완료하지 않고 registry에서만 제거한다")
+    void timeoutRemovesEmitterWithoutCompletingItAgain() throws Exception {
+        UUID sessionUuid = UUID.randomUUID();
+        SseEmitter emitter = mock(SseEmitter.class);
+        queueSseEmitterRegistry.register(sessionUuid, emitter);
+
+        var timeoutCallback = org.mockito.ArgumentCaptor.forClass(Runnable.class);
+        verify(emitter).onTimeout(timeoutCallback.capture());
+
+        timeoutCallback.getValue().run();
+
+        verify(emitter, never()).complete();
+
+        queueSseEmitterRegistry.send(sessionUuid, new QueueStatusResponse(
+                sessionUuid, 1L, 1L, 0L, QueueSessionStatus.WAITING
+        ));
+
+        verify(emitter, never()).send(any(SseEmitter.SseEventBuilder.class));
+    }
 }

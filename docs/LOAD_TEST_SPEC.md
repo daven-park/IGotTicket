@@ -166,7 +166,7 @@ BASE_URL=http://localhost:8080 VUS=1000 DURATION=2m CONCERT_ID=1 SEAT_START_ID=1
 | L2 Concert-wide pressure | 좌석 분산 예매에서 DB pool/latency 병목 확인 | `phase1-concert-booking.js` | `SEAT_START_ID=1 SEAT_COUNT=12 k6 run ...` | p95/5xx/409/DB pool 지표가 결과표에 기록됨 |
 | L3a Queue HTTP admission | 로그인 보호와 snapshot fallback 압력 제어 확인 | `phase4-queue-enter.js`, `phase4-queue-admission-only.js` | 아래 Phase 4 실행 절차 | backend 5xx 억제, queue wait/admit 지표 기록 |
 | L3b Queue SSE lifecycle | 사전 인증된 사용자가 SSE 연결을 유지하고 READY 이벤트를 받는지 확인 | `load/gatling/QueueSseAdmissionSimulation` | `load/gatling/README.md` | enter/SSE READY/exit 각각 실패 0건, waiting·active 잔존 0 |
-| L4 Spike | micro-burst 흡수와 회복 시간 확인 | 예정: `spike-queue.js` | L3 결과 기록 후 작성·실행 | backlog 증가 후 admit rate에 따라 감소, pod restart 없음 |
+| L4 Spike | micro-burst 흡수와 회복 시간 확인 | `phase4-queue-spike.js` | L3 결과 기록 후 작성·실행 | backlog 증가 후 admit rate에 따라 감소, pod restart 없음 |
 
 > Phase 4 L3a 100 VU end-to-end smoke는 통과했다. 내부망 500 VU 전체 admission 경로는 초기 HikariCP/Redis timeout을 재현했지만, login bulkhead 적용 후 의도된 429로 제어되어 `http_req_failed=0%`, HTTP p99 1.8s, backend Redis/Hikari 오류 0을 확인했다. 이 시나리오는 인증 overload 보호를 검증한 것이다. snapshot fallback은 k6로 유지하고, 실제 EventSource 경로의 지속 연결·READY 전달은 Gatling L3b로 별도 검증한다. 상세 이력은 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`와 `load/gatling/README.md`를 참조한다.
 

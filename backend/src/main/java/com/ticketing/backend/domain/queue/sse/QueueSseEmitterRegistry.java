@@ -29,9 +29,11 @@ public class QueueSseEmitterRegistry {
 
         emitter.onTimeout(() -> {
             log.info("SSE timeout: {}", uuid);
-            // 수정: timeout 난 연결만 제거한다. 같은 세션의 다른 브라우저 연결은 유지한다.
+            // Servlet container가 timeout 완료를 이미 처리한다. 여기서 complete()를
+            // 다시 호출하면 committed SSE response의 ASYNC dispatch가 한 번 더 발생해
+            // Security filter가 AccessDeniedException을 기록할 수 있다.
+            // timeout 난 연결만 registry에서 제거한다.
             remove(uuid, emitter);
-            emitter.complete();
         });
 
         emitter.onError((e) -> {
