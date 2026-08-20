@@ -7,6 +7,14 @@ on:
         description: "Image tag to deploy, for example develop-a1b2c3d. Empty uses develop-latest."
         required: false
         type: string
+      backend_image:
+        description: "Full backend image reference. Empty derives from image_tag."
+        required: false
+        type: string
+      frontend_image:
+        description: "Full frontend image reference. Empty derives from image_tag."
+        required: false
+        type: string
       reset_postgres_data:
         description: "Remove the dev VM PostgreSQL volume before deploy."
         required: false
@@ -21,6 +29,14 @@ on:
     inputs:
       image_tag:
         description: "Image tag to deploy, for example develop-a1b2c3d. Empty uses develop-latest."
+        required: false
+        type: string
+      backend_image:
+        description: "Advanced override: full backend image reference. Empty derives from image_tag."
+        required: false
+        type: string
+      frontend_image:
+        description: "Advanced override: full frontend image reference. Empty derives from image_tag."
         required: false
         type: string
       reset_postgres_data:
@@ -67,13 +83,21 @@ jobs:
           if [ -z "$TAG" ]; then
             TAG="develop-latest"
           fi
+          BACKEND_IMAGE="${{ inputs.backend_image }}"
+          FRONTEND_IMAGE="${{ inputs.frontend_image }}"
           RESET_POSTGRES_DATA="${{ inputs.reset_postgres_data || false }}"
           DEPLOY_OBSERVABILITY="${{ inputs.deploy_observability || false }}"
           PREFIX="${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}"
+          if [ -z "$BACKEND_IMAGE" ]; then
+            BACKEND_IMAGE="${PREFIX}/backend:${TAG}"
+          fi
+          if [ -z "$FRONTEND_IMAGE" ]; then
+            FRONTEND_IMAGE="${PREFIX}/frontend:${TAG}"
+          fi
           echo "reset_postgres_data=${RESET_POSTGRES_DATA}" >> "$GITHUB_OUTPUT"
           echo "deploy_observability=${DEPLOY_OBSERVABILITY}" >> "$GITHUB_OUTPUT"
-          echo "backend_image=${PREFIX}/backend:${TAG}" >> "$GITHUB_OUTPUT"
-          echo "frontend_image=${PREFIX}/frontend:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "backend_image=${BACKEND_IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "frontend_image=${FRONTEND_IMAGE}" >> "$GITHUB_OUTPUT"
 
       - name: Stage deployment files on VM
         run: |
