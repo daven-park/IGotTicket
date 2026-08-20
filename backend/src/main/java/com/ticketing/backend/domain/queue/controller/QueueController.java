@@ -61,9 +61,14 @@ public class QueueController {
     }
 
     @GetMapping(value = "/status/{uuid}", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter status(Authentication authentication, @PathVariable UUID uuid) {
-        // 수정: emitter를 등록하기 전에 세션 존재 여부와 소유권을 먼저 검증한다.
-        queueService.getStatus(authentication, uuid);
+    public ResponseEntity<SseEmitter> status(Authentication authentication, @PathVariable UUID uuid) {
+        // SSE 연결이 READY 직후 닫히고 exit이 세션을 삭제한 뒤 stale 재연결이 도착할 수 있다.
+        // 이 경우에는 text/event-stream 응답에 JSON 예외 body를 쓰려 하지 않고 404만 반환한다.
+        try {
+            queueService.getStatus(authentication, uuid);
+        } catch (EntityNotFoundException ignored) {
+            return ResponseEntity.notFound().build();
+        }
 
         SseEmitter emitter = new SseEmitter(60 * 1000L * 30);
         queueSseEmitterRegistry.register(uuid, emitter);
@@ -77,11 +82,11 @@ public class QueueController {
             // 이미 전송된 READY를 받은 뒤의 정상적인 exit 경쟁 조건이다.
             // SSE 응답을 500으로 바꾸지 않고 등록한 emitter만 종료한다.
             queueSseEmitterRegistry.complete(uuid);
-            return emitter;
+            return ResponseEntity.ok(emitter);
         }
         queueSseEmitterRegistry.send(uuid, statusResponse);
 
-        return emitter;
+        return ResponseEntity.ok(emitter);
     }
 
     @GetMapping("/status/{uuid}/snapshot")
