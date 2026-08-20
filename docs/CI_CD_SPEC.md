@@ -9,8 +9,8 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | 파일 | 역할 |
 |------|------|
 | `.github/workflows/pr-ci.yml` | PR → `develop`/`main` 검증 |
-| `.github/workflows/build-images.yml` | `develop`/`main` push 시 backend/frontend image build + Artifact Registry push |
-| `.github/workflows/deploy-dev-vm.yml` | `develop` 이미지 빌드 workflow가 호출하는 재사용 가능한 dev VM 배포 workflow. Secret Manager 기반 `.env` 생성 + GCE dev VM 배포 |
+| `.github/workflows/build-images.yml` | `develop` 변경 경로에 따른 선택 image build/deploy, `main`의 matched backend/frontend image build + Artifact Registry push |
+| `.github/workflows/deploy-dev-vm.yml` | backend/frontend image를 각각 받을 수 있는 재사용 가능한 dev VM 배포 workflow. Secret Manager 기반 `.env` 생성 + GCE dev VM 배포 |
 | `scripts/ci/setup-gcp-mvp-ci.sh` | GCP Artifact Registry, IAM, Workload Identity Federation 준비 |
 | `scripts/ci/set-github-actions-vars.sh` | GitHub Actions repository variables 자동 설정 |
 | `scripts/ci/check-mvp-ci-config.sh` | 로컬 CI/CD 구성 정적 검증 |
@@ -24,7 +24,8 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | 이벤트 | Workflow | 목적 |
 |--------|----------|------|
 | PR → `develop`/`main` | `pr-ci.yml` | backend test, frontend build, Docker image build 검증 |
-| push → `develop`/`main` | `build-images.yml` | Docker image build + Artifact Registry push |
+| push → `develop` | `build-images.yml` | 변경 경로에 필요한 image만 build/push하고, runtime/deploy 변경일 때만 dev VM 배포 |
+| push → `main` | `build-images.yml` | production matched pair를 위해 backend/frontend image 모두 build + Artifact Registry push |
 | `develop` image build 성공 | `build-images.yml`의 `deploy-dev-vm` job | GCE dev VM에 MVP 자동 배포 |
 
 ## 이미지 태그
@@ -50,6 +51,23 @@ MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 �
 | frontend Dockerfile | BuildKit cache mount로 `/root/.npm` 재사용 |
 
 변경 전 baseline은 develop `Build and Push Images` run `29399435059` 기준 전체 3m07s이며, 최적화 후 cold/warm cache 결과는 Actions 실행 후 `docs/DOCKER_BUILD_TROUBLESHOOTING.md`에 기록한다.
+
+### develop 변경 경로 선택 빌드·배포
+
+`develop` push는 모든 변경을 두 image build와 VM 재배포로 처리하지 않는다. `changes` job이 경로를
+분류하고, 변경되지 않은 서비스는 가장 최근의 `develop-latest` image를 재사용한다.
+
+| 변경 경로 | backend build | frontend build | dev VM deploy | 배포 image 조합 |
+|---|---:|---:|---:|---|
+| `backend/**` | 실행 | 생략 | 실행 | 새 backend + 기존 `frontend:develop-latest` |
+| `frontend/**` | 생략 | 실행 | 실행 | 기존 `backend:develop-latest` + 새 frontend |
+| backend + frontend | 실행 | 실행 | 실행 | 두 새 image |
+| compose, observability, `scripts/ci/**`, dev deploy workflow | 생략 | 생략 | 실행 | 두 `develop-latest` image + 새 배포 파일 |
+| 문서, 부하 스크립트, 테스트 결과만 | 생략 | 생략 | 생략 | 없음 |
+
+이 최적화는 `develop`에만 적용한다. `main`의 production workflow는 같은 SHA tag의 backend/frontend
+pair를 소비하므로, production 이미지 계약을 별도로 일반화하기 전에는 두 이미지를 항상 build한다.
+따라서 dev 피드백 루프와 VM 비용은 줄이되 production 배포의 이미지 조합 규칙은 바꾸지 않는다.
 
 ## GitHub repository variables
 
@@ -131,14 +149,14 @@ PR 생성
   → backend/frontend Docker image build 검증
 
 merge to develop
-  → backend/frontend image build
-  → Artifact Registry push
-  → Secret Manager에서 DB/Redis/JWT secret 조회
+  → changed-path 분석
+  → runtime 변경이면 필요한 backend/frontend image만 build + Artifact Registry push
+  → runtime/deploy 변경이면 Secret Manager에서 DB/Redis/JWT secret 조회
   → dev VM에 docker-compose.deploy.yml + generated .env 설치
   → dev VM에서 Artifact Registry login
-  → docker compose pull
-  → docker compose up -d
+  → docker compose pull/up
   → backend /actuator/health + frontend /health smoke check
+  → 문서·테스트·부하 스크립트만 변경한 경우 image build와 VM 배포 생략
 ```
 
 ## 수동 배포
@@ -180,9 +198,10 @@ Docker image는 브랜치 기준으로 구분한다.
 
 ```text
 push to develop
-  → Build and Push Images
-  → develop-latest / develop-${short_sha} push
-  → same workflow's Deploy Dev VM reusable job
+  → changed-path 분석
+  → 필요한 image만 develop-latest / develop-${short_sha} push
+  → runtime/deploy 변경일 때만 same workflow's Deploy Dev VM reusable job
+  → 변경되지 않은 서비스는 develop-latest image 재사용
   → optional PostgreSQL dev volume reset
   → docker compose deploy (기본: App VM core services만)
   → health + API smoke gate
