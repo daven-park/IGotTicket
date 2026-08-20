@@ -83,12 +83,14 @@ jobs:
             FRONTEND_IMAGE="${IMAGE_PREFIX}/frontend:${BRANCH}-latest"
           fi
 
-          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
-          echo "image_tag=${BRANCH}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "backend_image=${BACKEND_IMAGE}" >> "$GITHUB_OUTPUT"
-          echo "frontend_image=${FRONTEND_IMAGE}" >> "$GITHUB_OUTPUT"
-          echo "backend_latest_image=${IMAGE_PREFIX}/backend:${BRANCH}-latest" >> "$GITHUB_OUTPUT"
-          echo "frontend_latest_image=${IMAGE_PREFIX}/frontend:${BRANCH}-latest" >> "$GITHUB_OUTPUT"
+          {
+            echo "branch=${BRANCH}"
+            echo "image_tag=${BRANCH}-${SHORT_SHA}"
+            echo "backend_image=${BACKEND_IMAGE}"
+            echo "frontend_image=${FRONTEND_IMAGE}"
+            echo "backend_latest_image=${IMAGE_PREFIX}/backend:${BRANCH}-latest"
+            echo "frontend_latest_image=${IMAGE_PREFIX}/frontend:${BRANCH}-latest"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Resolve frontend API base URL
         id: frontend_env

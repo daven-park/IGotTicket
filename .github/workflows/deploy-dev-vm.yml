@@ -94,10 +94,12 @@ jobs:
           if [ -z "$FRONTEND_IMAGE" ]; then
             FRONTEND_IMAGE="${PREFIX}/frontend:${TAG}"
           fi
-          echo "reset_postgres_data=${RESET_POSTGRES_DATA}" >> "$GITHUB_OUTPUT"
-          echo "deploy_observability=${DEPLOY_OBSERVABILITY}" >> "$GITHUB_OUTPUT"
-          echo "backend_image=${BACKEND_IMAGE}" >> "$GITHUB_OUTPUT"
-          echo "frontend_image=${FRONTEND_IMAGE}" >> "$GITHUB_OUTPUT"
+          {
+            echo "reset_postgres_data=${RESET_POSTGRES_DATA}"
+            echo "deploy_observability=${DEPLOY_OBSERVABILITY}"
+            echo "backend_image=${BACKEND_IMAGE}"
+            echo "frontend_image=${FRONTEND_IMAGE}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Stage deployment files on VM
         run: |
