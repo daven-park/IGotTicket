@@ -897,6 +897,93 @@ Redis timeout을 단순히 늘리는 대신, 만료 전용 ZSET을 적용했다.
 
 ---
 
+## SSE timeout 이후 ASYNC dispatch가 committed-response 오류를 남긴 문제
+
+### 상태
+
+`해결 코드 배포·Dev VM 재검증 대기`
+
+### 관찰 근거
+
+SSE 500 VU lifecycle 자체는 `enter → SSE READY → close → exit` 각 500건 성공과 Redis 잔여 키 0으로
+통과했다. 그러나 연결을 정상적으로 닫은 뒤에도 서버의 30분 emitter timeout 시점에 다음 오류가 후행했다.
+
+```text
+SSE timeout: 6207259a-2198-443d-8618-3ed638b84757
+org.springframework.security.authorization.AuthorizationDeniedException: Access Denied
+Unable to handle the Spring Security Exception because the response is already committed.
+```
+
+2026-08-20 UTC `05:12`~`05:13`에 같은 형태의 `response is already committed` 로그가 427건 기록됐다.
+이는 snapshot-only L4 실행 중의 요청 실패가 아니라, 먼저 종료된 SSE emitter의 timeout callback과 일치했다.
+L4 k6 결과는 `http_req_failed=0%`, enter/READY/exit 500/500이었지만, 서버 로그 기준 완료 게이트는
+통과하지 못한 상태로 분리했다.
+
+### 원인과 선택
+
+`QueueSseEmitterRegistry`의 timeout callback은 Servlet container가 이미 timeout completion을 처리한 뒤에도
+`emitter.complete()`를 한 번 더 호출했다. 이 중복 complete가 committed response의 ASYNC dispatch를 만들고,
+stateless Security chain이 그 dispatch를 다시 인가하려다 `AuthorizationDeniedException`을 기록했다.
+
+| 대안 | 판단 |
+|---|---|
+| 모든 ASYNC dispatcher를 Security에서 `permitAll` | 범위가 넓어 일반 비동기 요청의 인가 경계를 흐릴 수 있어 보류 |
+| timeout callback에서 `complete()`를 유지하고 예외만 억제 | 중복 completion 자체와 서버 오류 로그를 남기므로 미채택 |
+| **timeout callback은 registry에서만 제거** | container의 timeout lifecycle을 존중하면서 같은 세션의 다른 emitter도 보존하므로 채택 |
+
+```java
+// 수정 전: container timeout 뒤 completion을 다시 요청했다.
+emitter.onTimeout(() -> {
+    remove(uuid, emitter);
+    emitter.complete();
+});
+
+// 수정 후: timeout 처리는 container에 맡기고 registry만 정리한다.
+emitter.onTimeout(() -> {
+    remove(uuid, emitter);
+});
+```
+
+`QueueSseEmitterRegistryTest`에는 timeout callback을 직접 실행해 `complete()`가 다시 호출되지 않고,
+registry에서 제거된 emitter로 이후 이벤트를 전송하지 않는 회귀 테스트를 추가했다. backend 전체 테스트는
+통과했다. 다음 배포 뒤 100/500 VU Gatling과 emitter timeout window의 backend 로그를 다시 확인해
+`response is already committed=0`, `AuthorizationDeniedException=0`을 만족해야 이 항목을 해결 완료로 바꾼다.
+
+## L4 micro-burst harness 경계 iteration
+
+### 상태
+
+`재실행 통과`
+
+L4는 사전 JWT 500개로 5초 동안 초당 100명씩 진입시키고, 그 뒤 READY와 exit까지 drain을 확인한다.
+첫 실행에서 `constant-arrival-rate` executor가 종료 경계에 501번째 제어 iteration을 만들었고,
+500개 token만 가정한 harness가 다음 오류와 `queue_unexpected=1`을 기록했다.
+
+```text
+Error: No token prepared for spike iteration 500.
+```
+
+이는 API 실패가 아니다. 500명의 enter/READY/exit은 이미 전부 성공했고 `http_req_failed=0%`였지만,
+부하 도구가 거짓 실패를 만들지 않도록 `iterationInTest >= expectedUsers`인 종료 경계 iteration은 no-op으로
+처리하게 보완했다.
+
+동일한 내부망 조건에서 재실행한 결과는 다음과 같다.
+
+| 항목 | 결과 |
+|---|---:|
+| burst | 100명/초 × 5초 = 500명 |
+| enter / READY / exit | **500 / 500 / 500** |
+| `http_req_failed` / `dropped_iterations` / `queue_unexpected` | **0% / 0 / 0** |
+| queue API p95 / p99 | **8.22ms / 22.02ms** |
+| READY 대기 p95 / p99 | **92s / 96s** |
+| health before / after | **200 / 200** |
+| Redis waiting / active / expiration / index / session | **0 / 0 / 0 / 0 / 0** |
+
+READY 대기 p99는 500명과 초당 5명 admission 정책에서 약 100초가 걸리는 설계와 일치한다. 이 수치는
+REST 처리 지연이 아니라 대기열 순서 보존과 drain 속도의 관측값이다.
+
+---
+
 ## 후속 실행 기록 템플릿
 
 ```md

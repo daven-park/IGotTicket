@@ -76,6 +76,12 @@ export function setup() {
 
 export default function (data) {
   const tokenIndex = exec.scenario.iterationInTest;
+  // constant-arrival-rate can schedule one control-boundary iteration at the
+  // exact end of duration (index EXPECTED_USERS). It is not a load user, so do
+  // not turn the harness boundary into a false queue failure.
+  if (tokenIndex >= EXPECTED_USERS) {
+    return;
+  }
   const accessToken = data.tokens[tokenIndex];
   if (!accessToken) {
     queueUnexpected.add(1);
