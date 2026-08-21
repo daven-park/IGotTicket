@@ -87,6 +87,29 @@ test('입장 여유가 있으면 대기열을 거치지 않고 좌석 선택 화
   expect(queueEnterRequests).toBe(0);
 });
 
+test('로그인 과부하 429는 Retry-After 동안 재요청하지 않고 재시도를 안내한다', async ({ page }) => {
+  let loginRequests = 0;
+
+  await page.route(`${API_BASE_URL}/api/auth/login`, async (route) => {
+    loginRequests += 1;
+    await route.fulfill({
+      status: 429,
+      contentType: 'application/json',
+      headers: { 'Retry-After': '5' },
+      body: JSON.stringify({ success: false, message: '로그인 요청이 많습니다.' }),
+    });
+  });
+
+  await page.goto('/login');
+  await page.getByLabel('이메일').fill('overloaded@example.com');
+  await page.getByLabel('비밀번호').fill('password123');
+  await page.getByRole('button', { name: '로그인' }).click();
+
+  await expect(page.getByText(/[1-5]초 후 다시 로그인할 수 있습니다\./)).toBeVisible();
+  await expect(page.getByRole('button', { name: /초 후 다시 시도/ })).toBeDisabled();
+  expect(loginRequests).toBe(1);
+});
+
 test('429 응답이면 대기열 입장 후 READY 토큰으로 예매 요청을 보낸다', async ({ page }) => {
   let releaseReadyEvent: (() => void) | undefined;
   let statusStreamRequested = false;
