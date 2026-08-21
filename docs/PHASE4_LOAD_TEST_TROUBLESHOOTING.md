@@ -1006,8 +1006,51 @@ PR #78 배포 후에는 login 부하나 Redis queue 처리량을 섞지 않고, 
 
 2026-08-21 UTC `03:18`부터 timeout 61건이 발생했으며, 같은 실행의 UTC `03:20` 수집 결과에서
 committed-response 및 Security 오류가 모두 0건이었다. timeout 자체는 정상적인 연결 수명 종료 신호이므로
-오류로 보지 않는다. 이 결과로 **SSE timeout 뒤 ASYNC Security dispatch가 서버 오류를 남기던 문제는 해결 완료**로
-판정한다.
+오류로 보지 않는다.
+
+### 3차 수정: timeout을 범용 JSON 예외 처리에서 분리
+
+이후 최신 Dev VM 배포본에서 500 VU SSE lifecycle을 다시 실행했다. Gatling은
+`enter / SSE / READY / close / exit = 500 / 500 / 500 / 500 / 500`, 실패 0으로 통과했고,
+Redis waiting/active/expiration key도 모두 0이었다. 그러나 lifecycle 시작 시각부터 30분을 지나
+로그를 수집하자 다음이 확인됐다.
+
+```text
+org.springframework.web.context.request.async.AsyncRequestTimeoutException
+org.springframework.http.converter.HttpMessageNotWritableException:
+No converter for [class ...ApiResponse] with preset Content-Type 'text/event-stream'
+```
+
+| 항목 | 결과 |
+|---|---:|
+| SSE timeout log | 975 |
+| `Unhandled exception` | 325 |
+| `HttpMessageNotWritableException` | 325 |
+| `response is already committed` | 0 |
+| `AuthorizationDeniedException` | 0 |
+| Redis/Hikari timeout | 0 / 0 |
+| timeout 후 waiting/active/expire key | 0 / 0 / 0 |
+
+원인은 timeout callback이나 Security가 아니라, Spring MVC가 timeout 뒤 발생시키는
+`AsyncRequestTimeoutException`이었다. 전용 handler가 없어서 범용 `Exception.class` handler가
+이미 시작된 `text/event-stream` 응답에 JSON `ApiResponse`를 쓰려 했고, 그 결과 변환 예외와 ERROR 로그가
+생겼다.
+
+```java
+// 수정 전: 정상 SSE timeout도 범용 JSON 500 handler로 전파된다.
+@ExceptionHandler(Exception.class)
+ResponseEntity<ApiResponse<Void>> handleUnhandled(Exception exception) { ... }
+
+// 수정 후: 이미 시작된 SSE 응답에 새 body를 쓰지 않고 timeout dispatch를 종료한다.
+@ExceptionHandler(AsyncRequestTimeoutException.class)
+void handleAsyncRequestTimeout(AsyncRequestTimeoutException exception) { ... }
+```
+
+30분을 기다리지 않는 회귀 테스트도 추가했다. registry 테스트는 동일 queue session에 등록된 100개 emitter의
+timeout callback을 즉시 실행해 모든 emitter가 제거되고 `complete()` 재호출이나 이후 이벤트 전송이 없음을 검증한다.
+예외 handler 테스트는 `AsyncRequestTimeoutException`이 JSON body를 쓰지 않는 전용 경로에서 종료되는지 검증한다.
+이 수정 뒤에는 Dev VM의 500 VU lifecycle 및 30분 timeout-window 로그를 다시 수집해
+`Unhandled exception`과 `HttpMessageNotWritableException`이 0인지 최종 판정한다.
 
 ## L4 micro-burst harness 경계 iteration
 
