@@ -11,6 +11,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 
 import java.util.stream.Collectors;
 
@@ -101,6 +102,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(QueueAdmissionDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleQueueAdmissionDenied(QueueAdmissionDeniedException e) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(ApiResponse.failure(e.getMessage()));
+    }
+
+    @ExceptionHandler(AsyncRequestTimeoutException.class)
+    public void handleAsyncRequestTimeout(AsyncRequestTimeoutException e) {
+        // SSE는 이미 text/event-stream 응답을 시작한 뒤 Servlet async timeout으로 끝날 수 있다.
+        // 이 시점에 JSON ApiResponse를 쓰면 HttpMessageNotWritableException이 연쇄 발생한다.
+        // emitter registry는 onTimeout에서 연결만 정리하고, 여기서는 응답 본문 없이 종료한다.
+        log.debug("Async request timed out after the response started");
     }
 
     @ExceptionHandler(Exception.class)
