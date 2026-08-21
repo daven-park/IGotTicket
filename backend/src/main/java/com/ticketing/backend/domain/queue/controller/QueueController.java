@@ -1,6 +1,7 @@
 package com.ticketing.backend.domain.queue.controller;
 
 import com.ticketing.backend.domain.queue.dto.*;
+import com.ticketing.backend.domain.queue.config.QueueProperties;
 import com.ticketing.backend.domain.queue.service.QueueService;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
 import com.ticketing.backend.global.response.ApiResponse;
@@ -28,6 +29,7 @@ import java.util.UUID;
 public class QueueController {
     private final QueueService queueService;
     private final QueueSseEmitterRegistry queueSseEmitterRegistry;
+    private final QueueProperties queueProperties;
 
     @PostMapping("/enter")
     public ResponseEntity<ApiResponse<QueueEnterResponse>> enter(Authentication authentication, @RequestBody @Valid QueueEnterRequest request) {
@@ -70,7 +72,7 @@ public class QueueController {
             return ResponseEntity.notFound().build();
         }
 
-        SseEmitter emitter = new SseEmitter(60 * 1000L * 30);
+        SseEmitter emitter = new SseEmitter(queueProperties.sseTimeoutMs());
         queueSseEmitterRegistry.register(uuid, emitter);
 
         // 등록 직후 상태를 다시 읽어 연결-상태변경 사이의 누락 가능성을 줄인다.

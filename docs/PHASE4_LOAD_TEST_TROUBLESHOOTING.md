@@ -1052,6 +1052,21 @@ timeout callback을 즉시 실행해 모든 emitter가 제거되고 `complete()`
 이 수정 뒤에는 Dev VM의 500 VU lifecycle 및 30분 timeout-window 로그를 다시 수집해
 `Unhandled exception`과 `HttpMessageNotWritableException`이 0인지 최종 판정한다.
 
+추가로 운영 timeout을 기다리지 않는 실제 Servlet 통합 테스트를 만들었다. `QueueProperties`의
+`sseTimeoutMs` 기본값은 운영과 동일하게 30분으로 유지하고, `QueueSseAsyncTimeoutIntegrationTest`에서만
+100ms로 재정의한다. 이 테스트는 embedded Tomcat에 실제 SSE HTTP 연결을 열어 timeout ASYNC dispatch를
+발생시키고, 다음을 확인한다.
+
+```text
+SSE timeout
+Async request timed out after the response started
+SSE completed
+```
+
+`GlobalExceptionHandler`에는 ERROR event가 없고, `HttpMessageNotWritableException`도 발생하지 않는다.
+따라서 30분 장기 관찰은 배포 환경의 보조 확인으로 두되, timeout ASYNC dispatch 자체는 CI의 짧은 통합
+테스트에서 매번 회귀 검증한다.
+
 ## L4 micro-burst harness 경계 iteration
 
 ### 상태
