@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 export default function Login() {
-  const { login, loading, error } = useAuth();
+  const { login, loading, error, retryAfterSeconds } = useAuth();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
 
@@ -43,10 +43,11 @@ export default function Login() {
         <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-8 shadow-sm dark:shadow-2xl">
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">
+              <label htmlFor="login-email" className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">
                 이메일
               </label>
               <input
+                id="login-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -57,10 +58,11 @@ export default function Login() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">
+              <label htmlFor="login-password" className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">
                 비밀번호
               </label>
               <input
+                id="login-password"
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -78,10 +80,14 @@ export default function Login() {
 
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || retryAfterSeconds > 0}
               className="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 mt-2 shadow-sm"
             >
-              {loading ? '로그인 중...' : '로그인'}
+              {loading
+                ? '로그인 중...'
+                : retryAfterSeconds > 0
+                  ? `${retryAfterSeconds}초 후 다시 시도`
+                  : '로그인'}
             </button>
           </form>
 
