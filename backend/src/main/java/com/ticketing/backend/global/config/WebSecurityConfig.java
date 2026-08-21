@@ -5,6 +5,7 @@ import com.ticketing.backend.global.filter.JwtAuthenticationFilter;
 import com.ticketing.backend.global.filter.QueueAdmissionFilter;
 import com.ticketing.backend.global.security.RestAccessDeniedHandler;
 import com.ticketing.backend.global.security.RestAuthenticationEntryPoint;
+import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -54,6 +55,11 @@ public class WebSecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(authorize -> authorize
+                        // SSE timeout/complete는 이미 인증된 원 요청을 마무리하기 위한
+                        // Servlet 컨테이너 내부 ASYNC dispatch다. 이 dispatch에서 JWT를
+                        // 다시 해석하면 SecurityContext가 비어 403을 다시 쓰려 하므로,
+                        // 원 요청의 인가 결과를 신뢰하고 후속 dispatch만 허용한다.
+                        .dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/concerts/*/availability").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/concerts/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/concerts/**").hasRole("ADMIN")
