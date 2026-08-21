@@ -901,7 +901,7 @@ Redis timeout을 단순히 늘리는 대신, 만료 전용 ZSET을 적용했다.
 
 ### 상태
 
-`해결 코드 배포·Dev VM 재검증 대기`
+`재수정 구현·로컬 회귀 검증 완료 / Dev VM timeout-window 재검증 대기`
 
 ### 관찰 근거
 
@@ -919,7 +919,7 @@ Unable to handle the Spring Security Exception because the response is already c
 L4 k6 결과는 `http_req_failed=0%`, enter/READY/exit 500/500이었지만, 서버 로그 기준 완료 게이트는
 통과하지 못한 상태로 분리했다.
 
-### 원인과 선택
+### 1차 수정 결과와 추가 원인
 
 `QueueSseEmitterRegistry`의 timeout callback은 Servlet container가 이미 timeout completion을 처리한 뒤에도
 `emitter.complete()`를 한 번 더 호출했다. 이 중복 complete가 committed response의 ASYNC dispatch를 만들고,
@@ -927,7 +927,7 @@ stateless Security chain이 그 dispatch를 다시 인가하려다 `Authorizatio
 
 | 대안 | 판단 |
 |---|---|
-| 모든 ASYNC dispatcher를 Security에서 `permitAll` | 범위가 넓어 일반 비동기 요청의 인가 경계를 흐릴 수 있어 보류 |
+| 모든 ASYNC dispatcher를 Security에서 `permitAll` | 1차 조사에서는 범위가 넓다고 판단해 보류 |
 | timeout callback에서 `complete()`를 유지하고 예외만 억제 | 중복 completion 자체와 서버 오류 로그를 남기므로 미채택 |
 | **timeout callback은 registry에서만 제거** | container의 timeout lifecycle을 존중하면서 같은 세션의 다른 emitter도 보존하므로 채택 |
 
@@ -945,9 +945,51 @@ emitter.onTimeout(() -> {
 ```
 
 `QueueSseEmitterRegistryTest`에는 timeout callback을 직접 실행해 `complete()`가 다시 호출되지 않고,
-registry에서 제거된 emitter로 이후 이벤트를 전송하지 않는 회귀 테스트를 추가했다. backend 전체 테스트는
-통과했다. 다음 배포 뒤 100/500 VU Gatling과 emitter timeout window의 backend 로그를 다시 확인해
-`response is already committed=0`, `AuthorizationDeniedException=0`을 만족해야 이 항목을 해결 완료로 바꾼다.
+registry에서 제거된 emitter로 이후 이벤트를 전송하지 않는 회귀 테스트를 추가했다.
+
+그러나 이 1차 수정(PR #77) 뒤 Dev VM에서 500 VU SSE lifecycle을 재실행하고 30분 timeout window를 관찰한 결과,
+다음과 같이 오류가 재발했다.
+
+| 관측 항목 | 결과 |
+|---|---:|
+| Gatling lifecycle 요청 | 2,500 / 2,500 성공 |
+| SSE timeout | 292건 |
+| `response is already committed` | 292건 |
+| `AuthorizationDeniedException` | 584건 |
+| Redis/Hikari timeout | 0건 |
+| queue waiting/active/expire 잔여 키 | 0 / 0 / 0 |
+
+따라서 중복 `complete()`는 제거됐지만, **container가 자체적으로 수행하는 timeout ASYNC dispatch**도 여전히
+Security chain을 다시 통과한다는 점이 확인됐다. 해당 내부 dispatch에는 원 요청의 query JWT가 보존되지 않아
+`JwtAuthenticationFilter`가 인증을 재구성하지 못하고, `AuthorizationFilter`가 이미 닫힌 SSE response에 403을
+기록하려 한다.
+
+### 2차 수정: ASYNC 후속 dispatch를 원 요청과 분리하지 않는다
+
+`DispatcherType.ASYNC`는 HTTP 클라이언트가 헤더나 URL로 위조해 만드는 요청이 아니라 Servlet container가
+이미 시작된 비동기 요청을 마무리하며 생성하는 내부 dispatch다. 따라서 **원래 REQUEST dispatcher의 인증·인가를
+통과한 뒤에만** 도달한다. 이 범위에 한해 Security에서 허용하고, JWT filter는 토큰 파싱·Redis revocation 조회를
+다시 수행하지 않도록 변경했다.
+
+```java
+// WebSecurityConfig: 원 요청의 내부 후속 dispatch만 허용
+.dispatcherTypeMatchers(DispatcherType.ASYNC).permitAll()
+
+// JwtAuthenticationFilter: timeout/complete 후에는 재인증하지 않는다.
+@Override
+protected boolean shouldNotFilterAsyncDispatch() {
+    return true;
+}
+```
+
+이 선택은 일반 URL을 `permitAll`로 넓히지 않으며, 최초 `REQUEST` dispatcher의 `/api/queue/status/{uuid}` 인증과
+세션 소유권 검증은 그대로 유지한다. 1차에 보류했던 대안과 달리, 이번에는 실제 timeout 로그가 원인이
+`DispatcherType.ASYNC`에 한정됨을 보여 주므로 해당 dispatcher만 명시적으로 허용한다.
+
+`JwtAuthenticationFilterTest`는 ASYNC dispatch가 filter를 건너뛰는지 검증하도록 갱신했고, emitter registry
+timeout 회귀 테스트와 함께 backend 전체 테스트가 통과했다. 배포 후에는 같은 500 VU Gatling 실행과 30분 timeout
+window를 재관찰해 `response is already committed=0`, `AuthorizationDeniedException=0`일 때에만 이 항목을
+해결 완료로 바꾼다.
 
 ## L4 micro-burst harness 경계 iteration
 

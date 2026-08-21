@@ -33,9 +33,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilterAsyncDispatch() {
-        // SseEmitter 완료 시 Servlet ASYNC dispatch가 다시 보안 체인을 통과한다.
-        // EventSource의 query token으로 이 dispatch에서도 SecurityContext를 다시 만든다.
-        return false;
+        // SSE timeout/complete의 ASYNC dispatch는 이미 인증된 원 요청의 내부 후속 처리다.
+        // Security 설정에서 이 dispatcher만 permitAll 처리하므로 JWT/Redis revoke 조회를
+        // 다시 수행하지 않는다. query token이 보존되지 않아 403을 쓰려는 문제도 막는다.
+        return true;
     }
 
     @Override
