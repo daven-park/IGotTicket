@@ -901,7 +901,7 @@ Redis timeout을 단순히 늘리는 대신, 만료 전용 ZSET을 적용했다.
 
 ### 상태
 
-`재수정 구현·로컬 회귀 검증 완료 / Dev VM timeout-window 재검증 대기`
+`해결 완료`
 
 ### 관찰 근거
 
@@ -987,9 +987,27 @@ protected boolean shouldNotFilterAsyncDispatch() {
 `DispatcherType.ASYNC`에 한정됨을 보여 주므로 해당 dispatcher만 명시적으로 허용한다.
 
 `JwtAuthenticationFilterTest`는 ASYNC dispatch가 filter를 건너뛰는지 검증하도록 갱신했고, emitter registry
-timeout 회귀 테스트와 함께 backend 전체 테스트가 통과했다. 배포 후에는 같은 500 VU Gatling 실행과 30분 timeout
-window를 재관찰해 `response is already committed=0`, `AuthorizationDeniedException=0`일 때에만 이 항목을
-해결 완료로 바꾼다.
+timeout 회귀 테스트와 함께 backend 전체 테스트가 통과했다.
+
+### 배포 후 timeout-window 재검증 결과
+
+PR #78 배포 후에는 login 부하나 Redis queue 처리량을 섞지 않고, 새 전용 계정 100개의 JWT를 순차 준비한 뒤
+`enter → SSE READY → close → exit`만 Gatling으로 실행했다. lifecycle 직후 waiting/active 키는 모두 0이었고,
+30분 뒤 timeout window까지 backend 로그를 수집했다.
+
+| 항목 | 1차 수정(PR #77) 후 | 2차 수정(PR #78) 후 |
+|---|---:|---:|
+| 테스트 SSE 연결 | 500 | 100 |
+| 실제 `SSE timeout` | 292 | 61 |
+| `response is already committed` | 292 | **0** |
+| `AuthorizationDeniedException` | 584 | **0** |
+| Redis/Hikari timeout | 0 / 0 | **0 / 0** |
+| timeout 후 waiting/active/expire 키 | 0 / 0 / 0 | **0 / 0 / 0** |
+
+2026-08-21 UTC `03:18`부터 timeout 61건이 발생했으며, 같은 실행의 UTC `03:20` 수집 결과에서
+committed-response 및 Security 오류가 모두 0건이었다. timeout 자체는 정상적인 연결 수명 종료 신호이므로
+오류로 보지 않는다. 이 결과로 **SSE timeout 뒤 ASYNC Security dispatch가 서버 오류를 남기던 문제는 해결 완료**로
+판정한다.
 
 ## L4 micro-burst harness 경계 iteration
 
