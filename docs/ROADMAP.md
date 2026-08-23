@@ -5,7 +5,7 @@
 ---
 
 ## 현재 진행 Phase
-> Phase 4 가상 대기실 기능·자동화 테스트와 L3 전체 admission overload 보호 검증을 완료했고, 순수 queue admission 및 L4 spike 부하 검증을 진행 중
+> Phase 4 가상 대기실 기능·자동화·부하 검증을 완료했고, Phase 5 확장성·관측성 구현을 준비 중
 > GCP/GKE 기반 DevOps, GitOps, 관측성, 런북 문서화 진행 중
 
 ---
@@ -70,7 +70,7 @@
 | Redis 구조 | `queue:{concertId}:waiting`, `queue:{concertId}:active`, `queue:session:{uuid}`, `queue:token:{token}` 등 |
 | 핵심 API | `POST /api/queue/enter`, `GET /api/queue/status/{uuid}` (SSE), `GET /api/queue/token/{uuid}`, `POST /api/queue/exit` |
 | 의도적 문제 | 단일 서버 한계, 분산 환경 동기화 문제 |
-| 상태 | 🟡 backend Testcontainers/MockMvc와 frontend Playwright E2E 및 다중 탭 owner 정책 완료. L3 100 VU smoke와 내부망 500 VU 전체 admission overload 보호 통과(의도된 login 429, HTTP p99 1.8s, timeout 0); 순수 queue 500 VU 재검증과 L4 spike가 남음 (`docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`) |
+| 상태 | ✅ 완료 — backend Testcontainers/MockMvc·실제 Tomcat SSE timeout ASYNC 통합 테스트와 frontend Playwright E2E를 통과했다. 내부망 500 VU REST lifecycle·100 req/s×5초 L4 spike·SSE 500 연결 모두 enter/READY/exit 500/500/500 및 HTTP 실패 0으로 검증했다. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md` |
 
 ---
 

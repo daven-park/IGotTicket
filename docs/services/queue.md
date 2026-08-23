@@ -55,7 +55,7 @@ export interface QueueToken {
 
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
-| Queue 설정 | `@ConfigurationProperties` + 검증 | `backend/.../domain/queue/config/QueueProperties.java` | 최대 동시 입장, 초당 입장 수, 토큰·세션 TTL, Scheduler 주기 |
+| Queue 설정 | `@ConfigurationProperties` + 검증 | `backend/.../domain/queue/config/QueueProperties.java` | 최대 동시 입장, 초당 입장 수, 토큰·세션 TTL, Scheduler 주기, SSE timeout(운영 30분) |
 | Redis 키 | 콘서트별 ZSET/SET, 세션 HASH, 토큰·중복 입장 인덱스 | `backend/.../domain/queue/infrastructure/redis/QueueRedisKeys.java` | 실제 키 패턴은 `docs/API_SPEC.md`의 Redis 구조 참조 |
 | 대기열 API | enter/status(SSE)/token/exit | `backend/.../domain/queue/{controller,service}/**` | 상태: `WAITING`, `READY`, `EXPIRED` |
 | 입장 전환·만료 | Scheduler가 WAITING→READY 전환 및 WAITING/READY 만료 정리 | `backend/.../domain/queue/scheduler/QueueAdmissionScheduler.java` | Lua로 정원·초당 허용량·상태·만료 자료구조를 함께 갱신 |
@@ -66,7 +66,7 @@ export interface QueueToken {
 | 예매 대기열 E2E | Playwright Chromium + API 계약 모킹 | `frontend/e2e/booking-room-queue.spec.ts` | 일반 입장과 `429 → enter → SSE READY → token → booking` 브라우저 흐름 검증 |
 | 다중 탭 owner 제어 | `clientId`, `localStorage`, `BroadcastChannel`, replace/takeover | `backend/.../QueueService.java`, `frontend/src/{pages/BookingRoom.tsx,utils/queueTab.ts}` | 기존 세션 재사용, READY 단일 token 발급, 이전 token 무효화 검증 |
 
-> 상태: 🟡 구현·자동화 테스트 완료. L3 100 VU end-to-end smoke와 login overload 보호는 통과했다. Redis 내부의 상태 변경은 Lua로 원자화했으며, 이 변경의 Dev VM 500 VU 재검증과 L4 spike가 남아 있다. 실행 근거와 후속 조치는 `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`를 참조한다. 관리자 큐 API와 다중 인스턴스 SSE event fan-out은 별도 후속 범위다.
+> 상태: ✅ Phase 4 완료. Redis 내부 상태 변경은 Lua로 원자화했고, Dev VM에서 REST lifecycle 500 VU·L4 spike 500명·SSE 500 연결을 모두 검증했다. 실제 Tomcat SSE timeout ASYNC dispatch도 테스트 전용 100ms timeout으로 회귀 검증한다. 관리자 큐 API와 다중 인스턴스 SSE event fan-out은 Phase 5 이후 별도 범위다.
 
 ## Redis 원자성 경계
 
