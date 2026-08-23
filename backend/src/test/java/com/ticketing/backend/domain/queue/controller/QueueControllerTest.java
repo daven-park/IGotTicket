@@ -4,6 +4,7 @@ import com.ticketing.backend.domain.queue.dto.QueueStatusResponse;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.service.QueueService;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
+import com.ticketing.backend.domain.queue.config.QueueProperties;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -47,7 +48,7 @@ class QueueControllerTest {
         QueueStatusResponse waiting = new QueueStatusResponse(
                 sessionUuid, 1L, 1L, 1L, QueueSessionStatus.WAITING
         );
-        QueueController controller = new QueueController(queueService, queueSseEmitterRegistry);
+        QueueController controller = new QueueController(queueService, queueSseEmitterRegistry, queueProperties());
 
         when(queueService.getStatus(authentication, sessionUuid))
                 .thenReturn(waiting)
@@ -65,7 +66,7 @@ class QueueControllerTest {
     @DisplayName("종료된 세션으로 늦게 도착한 SSE 재연결은 예외 body 없이 404로 끝낸다")
     void statusReturnsNotFoundWithoutRegisteringEmitterForDeletedSession() {
         UUID sessionUuid = UUID.randomUUID();
-        QueueController controller = new QueueController(queueService, queueSseEmitterRegistry);
+        QueueController controller = new QueueController(queueService, queueSseEmitterRegistry, queueProperties());
 
         when(queueService.getStatus(authentication, sessionUuid))
                 .thenThrow(new EntityNotFoundException("대기열 세션을 찾을 수 없습니다."));
@@ -76,6 +77,10 @@ class QueueControllerTest {
         assertThat(response.getBody()).isNull();
         verify(queueSseEmitterRegistry, org.mockito.Mockito.never())
                 .register(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+    }
+
+    private QueueProperties queueProperties() {
+        return new QueueProperties(50, 5, 300, 1000, 1_800_000, 900, 300, 60);
     }
 
 }

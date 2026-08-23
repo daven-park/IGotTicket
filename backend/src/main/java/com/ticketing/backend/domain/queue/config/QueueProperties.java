@@ -12,6 +12,7 @@ public record QueueProperties(
         @Positive int admitRatePerSecond,
         @Positive long tokenTtlSeconds,
         @Positive long schedulerDelayMs,
+        @Positive long sseTimeoutMs,
         @Min(1) long waitingTtlSeconds,
         @Min(1) long readyTtlSeconds,
         @Min(1) long expiredSessionRetentionSeconds
