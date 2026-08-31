@@ -11,7 +11,7 @@
 | 영역 | 현재 상태 | 근거 문서 |
 |------|-----------|-----------|
 | 제품 방향 | 콘서트 예매, NetFUNNEL 방식 Virtual Room, AX 기반 장애 대응을 결합한 운영형 플랫폼 | `docs/PLANNING.md` |
-| 실행 단계 | Phase 2 착수, 단일 VM baseline에서 Phase 1/2 비교 부하 테스트 준비 | `docs/ROADMAP.md`, `docs/PROGRESS.md` |
+| 실행 단계 | Phase 5 착수, Phase 4 queue 검증을 기준선으로 관측성 metric contract와 GKE 전환 경계 정리 | `docs/ROADMAP.md`, `docs/PROGRESS.md` |
 | GKE 목표 구조 | Phase 6 이후 GKE + Cloud SQL + Memorystore + Artifact Registry + Secret Manager + GitOps | `docs/DEVOPS_SPEC.md`, `docs/GITOPS_SPEC.md` |
 | 관측성 | Prometheus/Grafana/OpenTelemetry, booking/queue/infra SLI, 알림 기준 초안 | `docs/OBSERVABILITY_SPEC.md` |
 | 런북/AX | 알림 → incident event → diagnosis → runbook 추천 → notification → 상태 추적 | `docs/RUNBOOK_SPEC.md` |
@@ -87,7 +87,7 @@
 
 | 항목 | 결정 | 이유 |
 |------|------|------|
-| 현재 stop/go 기준 | Phase 2 재테스트 준비와 VM baseline 안정화가 먼저다 | Phase 3~8은 이전 Phase 수치와 위험 완화 증거가 있어야 비교 가능하다 |
+| 현재 stop/go 기준 | Phase 5 metric contract와 Dev VM 관측성 검증을 먼저 고정한다 | Phase 6 GKE 전환 전 애플리케이션 신호와 비교 기준을 분리해 검증한다 |
 | 아키텍처 기준 | 단일 `backend` 유지, GKE 전환 시 `queue-service`와 `incident/ops` 도메인부터 분리 | 현 구현 속도를 유지하면서 MSA/GitOps 전환 경계를 잃지 않기 위함 |
 | GitOps 기준 | 아직 `deploy/` 산출물은 없으므로 문서 기준은 `docs/GITOPS_SPEC.md`와 `docs/DEVOPS_SPEC.md`가 source of truth다 | 실제 Helm/Kustomize 생성 전까지 추상 구조와 구현 상태를 분리한다 |
 | AX 기준 | 자동 복구가 아니라 읽기 전용 증거 수집, Runbook 추천, 상태 추적이 기본 범위다 | 운영자 승인 없는 상태 변경 위험을 줄인다 |
@@ -111,6 +111,7 @@
 
 | 우선순위 | 다음 행동 | 산출물 |
 |----------|-----------|--------|
+| P0 | Metric contract와 환경별 관측성 운영 정책 고정 | `docs/OBSERVABILITY_SPEC.md`, `docs/OBSERVABILITY_OPERATIONS.md` |
 | P0 | Phase 1/2 k6 재실행을 위한 데이터 reset 절차 고정 | `docs/LOAD_TEST_SPEC.md` 결과/절차 보강 |
 | P0 | backend queue contract scaffold 범위 결정 | `docs/API_SPEC.md`, `docs/BACKEND_SPEC.md`, `docs/services/queue.md` 정합성 점검 |
 | P1 | GitHub Actions image pre-build와 VM baseline 재배포 경로 확정 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` 후속 항목 또는 workflow 초안 |

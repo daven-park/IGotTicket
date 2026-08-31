@@ -11,6 +11,7 @@ import com.ticketing.backend.domain.user.entity.UserRole;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
 import com.ticketing.backend.global.exception.ReservationUnavailableException;
+import com.ticketing.backend.global.observability.TicketingMetrics;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,6 +37,7 @@ class BookingServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private BookingPersistenceService bookingPersistenceService;
     @Mock private SeatReservationService seatReservationService;
+    @Mock private TicketingMetrics metrics;
     @InjectMocks private BookingService bookingService;
 
     @Test

@@ -3,6 +3,8 @@ services:
     image: grafana/loki:3.5.2
     container_name: ticketing-loki
     restart: unless-stopped
+    cpus: 0.20
+    mem_limit: 192m
     command: ["-config.file=/etc/loki/config.yml"]
     ports:
       - "127.0.0.1:3100:3100"
@@ -19,6 +21,8 @@ services:
     image: grafana/promtail:3.5.2
     container_name: ticketing-promtail
     restart: unless-stopped
+    cpus: 0.10
+    mem_limit: 64m
     command: ["-config.file=/etc/promtail/config.yml"]
     volumes:
       - ./observability/promtail/config.yml:/etc/promtail/config.yml:ro
@@ -32,6 +36,8 @@ services:
     image: gcr.io/cadvisor/cadvisor:v0.49.1
     container_name: ticketing-cadvisor
     restart: unless-stopped
+    cpus: 0.15
+    mem_limit: 96m
     privileged: true
     command: ["--docker_only=true", "--housekeeping_interval=10s"]
     volumes:
@@ -52,6 +58,8 @@ services:
     image: quay.io/prometheuscommunity/postgres-exporter:v0.19.1
     container_name: ticketing-postgres-exporter
     restart: unless-stopped
+    cpus: 0.10
+    mem_limit: 64m
     environment:
       DATA_SOURCE_URI: postgres:5432/${POSTGRES_DB:-ticketing}?sslmode=disable
       DATA_SOURCE_USER: ${POSTGRES_USER:-ticketing}
@@ -68,11 +76,16 @@ services:
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=${PROMETHEUS_RETENTION_TIME:-6h}"
+      - "--storage.tsdb.retention.size=${PROMETHEUS_RETENTION_SIZE:-256MB}"
       - "--web.enable-remote-write-receiver"
+    cpus: 0.30
+    mem_limit: 256m
     ports:
       - "127.0.0.1:9090:9090"
     volumes:
       - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     depends_on:
       cadvisor:
@@ -89,6 +102,8 @@ services:
     image: grafana/grafana:12.0.2
     container_name: ticketing-grafana
     restart: unless-stopped
+    cpus: 0.20
+    mem_limit: 192m
     ports:
       - "127.0.0.1:3000:3000"
     environment:

@@ -19,6 +19,8 @@
 docker compose -f docker-compose.deploy.yml -f docker-compose.observability.yml up -d
 ```
 
+관측성 스택은 기본적으로 부하 테스트 window에만 실행한다. VM 용량을 보호하기 위해 Prometheus는 6시간/256MB, Loki는 24시간 retention과 컨테이너별 resource limit을 사용한다. 설정을 확인하려면 `docker compose ... config`를 먼저 실행한다.
+
 `docker-compose.deploy.yml` 조합은 Nginx frontend image(`FRONTEND_IMAGE`)를 사용한다.
 
 Grafana 로그인:
@@ -49,6 +51,16 @@ Dashboards > Virtual Room > Dev VM Load & Container Health
 ```
 
 이 대시보드는 컨테이너별 CPU/메모리/네트워크, k6 요청률·실패율·p95 응답시간, 애플리케이션·의존성 오류 로그를 함께 보여준다. 대시보드는 Grafana provisioning으로 관리하므로, Grafana 컨테이너를 재시작해도 Git에 저장된 쿼리가 다시 적용된다. 수동 UI 편집은 저장하지 않는다.
+
+애플리케이션 metric 계약과 booking/queue SLI는 다음 대시보드에서 확인한다.
+
+```text
+Dashboards > Virtual Room > Virtual Room Application SLI
+```
+
+이 대시보드는 Spring HTTP p95/5xx, booking 성공·충돌·Redis reservation, queue waiting/active/admit/wait를 보여준다. Phase 비교 시에는 k6 결과와 같은 시간 범위와 image revision을 선택한다.
+
+Prometheus rule은 `observability/prometheus/alerts.yml`에 관리한다. 현재는 backend scrape down, API 5xx, HikariCP 사용량, queue backlog/wait 조건만 정의하며, alert 발송 채널은 GKE/Cloud Monitoring 전환 때 연결한다.
 
 ## 로컬 k6 결과를 Grafana에 보내기
 

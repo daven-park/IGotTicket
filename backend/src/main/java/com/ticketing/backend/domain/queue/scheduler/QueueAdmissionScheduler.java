@@ -7,6 +7,7 @@ import com.ticketing.backend.domain.queue.dto.QueueStatusResponse;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
+import com.ticketing.backend.global.observability.TicketingMetrics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -85,6 +86,7 @@ public class QueueAdmissionScheduler {
     private final ConcertRepository concertRepository;
     private final StringRedisTemplate redisTemplate;
     private final QueueSseEmitterRegistry queueSseEmitterRegistry;
+    private final TicketingMetrics metrics;
 
     @Value("${queue.scheduler.enabled:true}")
     private boolean schedulerEnabled;
@@ -108,6 +110,7 @@ public class QueueAdmissionScheduler {
             expireWaitingSessions(concertId, now);
             expireReadySessions(concertId, now);
             admitWaitingSessions(concertId, now);
+            refreshQueueSnapshot(concertId);
         }
     }
 
@@ -195,6 +198,7 @@ public class QueueAdmissionScheduler {
                     String.valueOf(queueProperties.expiredSessionRetentionSeconds())
             );
             if (Long.valueOf(1L).equals(expired)) {
+                metrics.queueSessionExpired(expectedStatus.name().toLowerCase());
                 notifyExpired(sessionUuid);
             }
         }
@@ -272,6 +276,7 @@ public class QueueAdmissionScheduler {
         }
 
         for (Object admittedValue : admittedValues) {
+            metrics.queueAdmit();
             try {
                 UUID sessionUuid = UUID.fromString(admittedValue.toString());
                 queueSseEmitterRegistry.send(
@@ -288,5 +293,20 @@ public class QueueAdmissionScheduler {
                 // script가 UUID가 아닌 값을 반환하면 해당 이벤트만 생략한다. Redis 상태는 이미 일관되게 전환됐다.
             }
         }
+    }
+
+    private void refreshQueueSnapshot(Long concertId) {
+        long active = valueOrZero(redisTemplate.opsForSet().size(QueueRedisKeys.active(concertId)));
+        Long waitingCount = redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concertId));
+        long waiting = valueOrZero(waitingCount);
+        long estimatedWait = waiting == 0
+                ? 0
+                : (waiting + queueProperties.admitRatePerSecond() - 1)
+                / queueProperties.admitRatePerSecond();
+        metrics.updateQueueSnapshot(concertId, active, waiting, estimatedWait);
+    }
+
+    private long valueOrZero(Long value) {
+        return value == null ? 0 : value;
     }
 }

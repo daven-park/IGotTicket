@@ -9,6 +9,7 @@ import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
 import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
+import com.ticketing.backend.global.observability.TicketingMetrics;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.Authentication;
@@ -27,13 +28,16 @@ public class BookingService {
     private final UserRepository userRepository;
     private final BookingPersistenceService bookingPersistenceService;
     private final SeatReservationService seatReservationService;
+    private final TicketingMetrics metrics;
 
     public BookingResponse createBooking(Authentication authentication, BookingCreateRequest request) {
+        metrics.bookingAttempt();
         AuthenticatedUser authenticatedUser = authenticatedUser(authentication);
         SeatReservationService.Reservation reservation = seatReservationService.tryReserve(
                 request.seatId(), authenticatedUser.getId()
         );
         if (reservation == null) {
+            metrics.bookingConflict("reservation_unavailable");
             throw new BookingConflictException("이미 예약 진행 중이거나 판매된 좌석입니다.");
         }
 
@@ -41,12 +45,15 @@ public class BookingService {
             BookingResponse response = bookingPersistenceService.createBooking(authenticatedUser.getId(), request);
             // The separate transactional bean has returned only after DB commit succeeds.
             seatReservationService.confirm(reservation);
+            metrics.bookingSuccess();
             return response;
         } catch (BookingConflictException e) {
+            metrics.bookingConflict("database_conflict");
             // DB is still the source of truth. Cache the known-unavailable seat to avoid repeated lock attempts.
             seatReservationService.confirm(reservation);
             throw e;
         } catch (RuntimeException e) {
+            metrics.bookingError(e.getClass().getSimpleName());
             seatReservationService.releasePending(reservation);
             throw e;
         }
@@ -74,6 +81,7 @@ public class BookingService {
         booking.getSeat().release();
         booking.getConcert().increaseAvailableSeats();
         releaseConfirmedAfterCommit(booking.getSeat().getId());
+        metrics.bookingCancel();
     }
 
     private AuthenticatedUser authenticatedUser(Authentication authentication) {

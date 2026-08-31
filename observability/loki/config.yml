@@ -16,6 +16,13 @@ common:
     kvstore:
       store: inmemory
 
+compactor:
+  retention_enabled: true
+  delete_request_store: filesystem
+
+limits_config:
+  retention_period: 24h
+
 query_range:
   results_cache:
     cache:

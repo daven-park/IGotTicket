@@ -3,6 +3,7 @@ package com.ticketing.backend.domain.queue.service;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.queue.config.QueueProperties;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
+import com.ticketing.backend.global.observability.TicketingMetrics;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -22,6 +23,7 @@ public class QueueAvailabilityService {
     private final StringRedisTemplate redisTemplate;
     private final QueueProperties queueProperties;
     private final ConcertRepository concertRepository;
+    private final TicketingMetrics metrics;
 
     public boolean isQueueRequired(Long concertId) {
         concertRepository.findById(concertId)
@@ -37,6 +39,11 @@ public class QueueAvailabilityService {
         String[] counts = snapshot.split(":");
         long currentActive = Long.parseLong(counts[0]);
         long currentWaiting = Long.parseLong(counts[1]);
+        long estimatedWait = currentWaiting == 0
+                ? 0
+                : (currentWaiting + queueProperties.admitRatePerSecond() - 1)
+                / queueProperties.admitRatePerSecond();
+        metrics.updateQueueSnapshot(concertId, currentActive, currentWaiting, estimatedWait);
 
         return currentActive >= queueProperties.maxConcurrent() || currentWaiting > 0;
     }

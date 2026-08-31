@@ -1,0 +1,10 @@
+spring:
+  config:
+    activate:
+      on-profile: production
+
+logging:
+  level:
+    com.ticketing: INFO
+    org.hibernate.SQL: OFF
+    org.springframework.security: WARN

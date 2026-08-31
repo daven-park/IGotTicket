@@ -2,7 +2,7 @@
 
 > 목적: Phase별 병목과 개선 효과를 수치로 설명하기 위한 관측성 설계.
 > 기준 환경: GCP + GKE, Cloud SQL PostgreSQL, Memorystore Redis, OpenTelemetry Collector.
-> 현재 Compose observability 구성은 GKE 이전 dev/pre-GKE 로그 대시보드이며, 운영형 Phase 5 관측성의 선구축 범위다.
+> 현재 Compose observability 구성은 GKE 이전 dev/pre-GKE 검증 환경이다. GKE 운영 전환 시에는 Cloud Logging과 Managed Service for Prometheus를 우선 사용하고, self-hosted 수집기는 필요할 때만 `virtual-room-observe` namespace에 배치한다.
 
 ---
 
@@ -78,9 +78,9 @@
 |------|------|------|
 | `queue_waiting_users` | 대기 중 사용자 수 | 대기열 규모 확인 |
 | `queue_active_sessions` | 활성 세션 수 | 진입 허용량 확인 |
-| `queue_admit_rate` | 초당 입장 허용 수 | admission control 확인 |
+| `queue_admit_total` | 입장 허용 누적 수 | admission control 확인. rate는 `rate(queue_admit_total[window])`로 계산 |
 | `queue_token_issued_total` | 발급된 입장 토큰 수 | 토큰 발급량 확인 |
-| `queue_token_expired_total` | 만료된 토큰 수 | 이탈/재시도 분석 |
+| `queue_session_expired_total` | 만료된 WAITING/READY 세션 수 | 이탈/재시도 분석 |
 | `queue_estimated_wait_seconds` | 예상 대기 시간 | 사용자 경험 지표 |
 
 ### Infra SLI
@@ -105,6 +105,62 @@
 | Backend Runtime | JVM memory, GC pause, thread count, HikariCP, API status code |
 | Redis / Memorystore | command latency, ops/sec, memory usage, rejected connections |
 | GKE Workload | pod CPU/memory, replica count, restart count, pending pods |
+
+---
+
+## Metric contract
+
+Metric contract는 애플리케이션 계측 코드, Prometheus 쿼리, Grafana 패널, 알림 규칙이 같은 의미의 시계열을 사용하기 위한 기준이다. 이름뿐 아니라 타입, 증가·갱신 시점, 단위, 허용 label을 함께 고정한다.
+
+### 공통 규칙
+
+- Micrometer 코드는 dot notation을 사용하고, Prometheus에서는 underscore 이름으로 노출한다. 예: `booking.success` → `booking_success_total`.
+- Counter는 이벤트가 실제로 완료되거나 판정된 시점에 증가시킨다. Gauge는 현재 상태를 나타내며 scheduler 또는 availability snapshot에서 갱신한다.
+- 시간 값은 초 단위로 기록한다. HTTP latency는 Spring Boot 기본 `http_server_requests_seconds` 시계열을 사용한다.
+- `user_id`, session UUID, queue token, request ID처럼 값이 무한히 늘어나는 값은 label로 사용하지 않는다. 상세 식별자는 구조화 로그 또는 trace에 남긴다.
+- 동적 `concert_id` label은 queue gauge에만 사용하며, 콘서트 수가 통제되는 현재 단계의 bounded dimension으로 취급한다. 대규모 멀티테넌트 환경에서는 별도 집계 방식으로 재검토한다.
+
+### Application metric catalogue
+
+| Prometheus metric | 타입 | label | 증가·갱신 시점 | 용도 |
+|---|---|---|---|---|
+| `booking_attempt_total` | Counter | 없음 | `POST /api/bookings` 처리 시작 | 예매 압력 |
+| `booking_success_total` | Counter | 없음 | DB 예매 확정 성공 후 | 실제 처리량 |
+| `booking_conflict_total` | Counter | `reason` | Redis 선점 거절 또는 DB 충돌 판정 | 정합성 경쟁 |
+| `booking_error_total` | Counter | `reason` | 예매 경로의 예상 밖 예외 | 장애 분류 |
+| `booking_cancel_total` | Counter | 없음 | 예매 취소 처리 완료 | 취소 흐름 |
+| `booking_reservation_total` | Counter | `outcome` | Redis 좌석 선점/확정/보상 처리 | Redis 선점 상태 |
+| `queue_enter_total` | Counter | `outcome=created\|reused` | queue enter 결과 확정 후 | 대기열 유입 |
+| `queue_replace_total` | Counter | 없음 | 세션 교체 성공 후 | 다중 탭 교체 |
+| `queue_takeover_total` | Counter | 없음 | owner takeover 성공 후 | 소유권 전환 |
+| `queue_exit_total` | Counter | 없음 | 세션 삭제 성공 후 | 대기열 이탈 |
+| `queue_admit_total` | Counter | 없음 | scheduler가 WAITING을 READY로 전환 | 초당 입장 허용량 |
+| `queue_token_issued_total` | Counter | 없음 | READY token 발급 성공 후 | 입장권 발급량 |
+| `queue_session_expired_total` | Counter | `status=waiting\|ready` | 세션 만료 정리 성공 후 | 대기/READY 이탈 |
+| `queue_admission_total` | Counter | `outcome` | booking admission claim/소비/반환 판정 후 | token 사용 정합성 |
+| `queue_active_sessions` | Gauge | `concert_id` | queue snapshot 갱신 시 | 현재 READY 세션 |
+| `queue_waiting_users` | Gauge | `concert_id` | queue snapshot 갱신 시 | 현재 대기자 |
+| `queue_estimated_wait_seconds` | Gauge | `concert_id` | queue snapshot 갱신 시 | 예상 대기시간 |
+
+예시 PromQL:
+
+```promql
+sum(rate(booking_success_total[$__rate_interval]))
+```
+
+```promql
+sum by (reason) (rate(booking_conflict_total[$__rate_interval]))
+```
+
+```promql
+sum by (concert_id) (queue_waiting_users)
+```
+
+```promql
+sum(rate(queue_admit_total[$__rate_interval]))
+```
+
+Spring Boot가 자동 제공하는 `http_server_requests_seconds_*`, `hikaricp_*`, JVM metric은 애플리케이션 custom metric과 별도 namespace로 유지하고, dashboard에서 함께 조합한다.
 
 ---
 
@@ -156,7 +212,7 @@
 | 사용자 체감 지연이 어디서 증가했는가? | k6 p95/p99, API p95, slow trace | k6와 서버 p95가 함께 증가하면 서버 병목, k6만 증가하면 네트워크/클라이언트 병목 의심 |
 | 예매 정합성 문제가 재발했는가? | `booking_success_total`, `booking_conflict_total`, DB booked count | single-seat 성공 수가 1건 초과하면 회귀 |
 | DB pool이 병목인가? | `hikaricp_connections_active`, `hikaricp_connections_pending`, DB CPU | pending 증가와 latency 증가가 같은 타임윈도우에 나타나는지 확인 |
-| Redis/queue가 병목인가? | Redis latency, `queue_waiting_users`, `queue_admit_rate`, `queue_estimated_wait_seconds` | backlog 증가 시 admit rate와 wait time이 함께 설명되어야 함 |
+| Redis/queue가 병목인가? | Redis latency, `queue_waiting_users`, `queue_admit_total`, `queue_estimated_wait_seconds` | backlog 증가 시 admit rate와 wait time이 함께 설명되어야 함 |
 | admission control이 5xx를 대체했는가? | 5xx rate, 429 rate, queue active/waiting | Phase 4 이후 5xx 감소 없이 429만 증가하면 실패 |
 
 ### Evidence Bundle
@@ -246,7 +302,7 @@ sum by (container_name) (rate({container_name=~"ticketing-.+"}[1m]))
 
 ### 현재 범위와 후속 작업
 
-- 현재 범위는 **로그 중앙화**이며 Prometheus metric scrape/alerting은 아직 포함하지 않는다.
-- Promtail의 Docker socket read-only mount는 로컬/dev VM 로그 수집 편의를 위한 dev-only 위험 수용 사항이며, 외부 공개/운영 GKE 방식으로 사용하지 않는다.
-- Phase 5에서 Prometheus, Actuator metric dashboard, alert rule을 추가한다.
-- GKE 전환 시 Promtail Docker socket 방식은 Fluent Bit 또는 Cloud Logging/GKE 로그 수집 방식으로 대체한다.
+- Compose stack은 Dev VM 부하 테스트와 대시보드 쿼리 검증에만 사용하며 상시 운영하지 않는다.
+- Promtail의 Docker socket read-only mount와 cAdvisor privileged host mount는 로컬/dev VM 전용이다. GKE에서는 동일 로그의 이중 수집을 피하고 GKE 관리형 logging agent/Cloud Logging을 우선 사용한다.
+- Phase 5에서는 metric contract, Prometheus scrape, custom dashboard, alert 초안을 검증한다.
+- GKE 전환 시 custom collector가 필요하면 `virtual-room-observe` namespace에 GitOps로 배치하고, 기본 운영 경로는 Cloud Logging/Managed Service for Prometheus로 둔다.
