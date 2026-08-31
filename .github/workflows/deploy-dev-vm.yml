@@ -142,6 +142,7 @@ jobs:
         env:
           BACKEND_IMAGE: ${{ steps.deploy_inputs.outputs.backend_image }}
           FRONTEND_IMAGE: ${{ steps.deploy_inputs.outputs.frontend_image }}
+          SPRING_PROFILES_ACTIVE: vm-load
           POSTGRES_DB: ticketing
           POSTGRES_USER: ticketing
           POSTGRES_PASSWORD_SECRET_ID: ${{ vars.DEV_POSTGRES_PASSWORD_SECRET_ID }}
@@ -171,6 +172,7 @@ jobs:
           {
             printf 'BACKEND_IMAGE=%s\n' "$BACKEND_IMAGE"
             printf 'FRONTEND_IMAGE=%s\n' "$FRONTEND_IMAGE"
+            printf 'SPRING_PROFILES_ACTIVE=%s\n' "$SPRING_PROFILES_ACTIVE"
             printf 'POSTGRES_DB=%s\n' "$POSTGRES_DB"
             printf 'POSTGRES_USER=%s\n' "$POSTGRES_USER"
             printf 'POSTGRES_PASSWORD=%s\n' "$POSTGRES_PASSWORD"

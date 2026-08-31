@@ -5,7 +5,7 @@
 ---
 
 ## 현재 진행 Phase
-> Phase 4 가상 대기실 기능·자동화·부하 검증을 완료했고, Phase 5 확장성·관측성 구현을 준비 중
+> Phase 4 가상 대기실 기능·자동화·부하 검증을 완료했고, Phase 5 확장성·관측성 구현을 진행 중
 > GCP/GKE 기반 DevOps, GitOps, 관측성, 런북 문서화 진행 중
 
 ---
@@ -82,7 +82,7 @@
 | 구현 범위 | Redis Pub/Sub·분산 락·Redis Cluster key-slot 설계, Prometheus + Grafana + OpenTelemetry Collector, Flyway 환경별 migration·운영 DB 변경 절차 고도화 |
 | GCP 구성 | GKE 워크로드 메트릭, Cloud Logging, Cloud Monitoring 연동 검토 |
 | 참조 문서 | `docs/OBSERVABILITY_SPEC.md` |
-| 상태 | 대기 중 |
+| 상태 | 진행 중 — metric contract와 환경별 관측성 운영 경계 정리 |
 
 ---
 

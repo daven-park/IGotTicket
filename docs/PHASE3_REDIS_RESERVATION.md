@@ -145,10 +145,10 @@ public BookingResponse createBooking(Long userId, BookingCreateRequest request) 
 
 ## 관측 지표
 
-Micrometer counter `booking.reservation.requests`는 Prometheus에서 `booking_reservation_requests_total`로 노출된다.
+Micrometer counter `booking.reservation`는 Prometheus에서 `booking_reservation_total`로 노출된다.
 
 ```promql
-sum by (outcome) (rate(booking_reservation_requests_total[$__rate_interval]))
+sum by (outcome) (rate(booking_reservation_total[$__rate_interval]))
 ```
 
 | outcome | 의미 |
@@ -197,7 +197,7 @@ iterations.....................: 11937  387.108185/s
 
 | PromQL | 관측값 | 해석 |
 |---|---:|---|
-| `sum by (outcome) (increase(booking_reservation_requests_total[5m]))` | acquired 약 1, rejected 약 12,347, confirmed 약 1, unavailable 0 | 한 요청만 DB 확정 경로로 들어가고 경쟁 요청은 Redis에서 차단 |
+| `sum by (outcome) (increase(booking_reservation_total[5m]))` | acquired 약 1, rejected 약 12,347, confirmed 약 1, unavailable 0 | 한 요청만 DB 확정 경로로 들어가고 경쟁 요청은 Redis에서 차단 |
 | `max_over_time(hikaricp_connections_pending[5m])` | 0 | DB connection 대기 없음 |
 | `max_over_time(hikaricp_connections_active[5m])` | 1 | 선점 성공 요청만 DB 사용 |
 | `max_over_time(pg_stat_activity_count{wait_event_type="Lock"}[5m])` | 시계열 없음 | 관측된 PostgreSQL lock wait 0 |

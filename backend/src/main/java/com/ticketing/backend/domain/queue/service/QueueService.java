@@ -10,6 +10,7 @@ import com.ticketing.backend.global.exception.ForbiddenException;
 import com.ticketing.backend.global.exception.QueueAdmissionNotReadyException;
 import com.ticketing.backend.global.exception.QueueSessionExpiredException;
 import com.ticketing.backend.global.exception.UnauthorizedException;
+import com.ticketing.backend.global.observability.TicketingMetrics;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -133,15 +134,18 @@ public class QueueService {
     private final StringRedisTemplate redisTemplate;
     private final ConcertRepository concertRepository;
     private final QueueProperties queueProperties;
+    private final TicketingMetrics metrics;
     private final SecureRandom secureRandom = new SecureRandom();
 
 
     public QueueService(
-            StringRedisTemplate redisTemplate, ConcertRepository concertRepository, QueueProperties queueProperties
+            StringRedisTemplate redisTemplate, ConcertRepository concertRepository, QueueProperties queueProperties,
+            TicketingMetrics metrics
     ) {
         this.redisTemplate = redisTemplate;
         this.concertRepository = concertRepository;
         this.queueProperties = queueProperties;
+        this.metrics = metrics;
     }
 
     public QueueEnterResponse enter(Authentication authentication, QueueEnterRequest request) {
@@ -151,7 +155,9 @@ public class QueueService {
         Long concertId = concert.getId();
         // CREATE_WAITING_SESSION_SCRIPT가 user-concert index를 먼저 확인한다.
         // 신규 입장에서는 Java GET 왕복을 생략하고, 기존 session을 가리킬 때만 후속 조회한다.
-        return createWaitingSession(userId, concertId, request.clientId());
+        QueueEnterResponse response = createWaitingSession(userId, concertId, request.clientId());
+        metrics.queueEnter(response.reused() ? "reused" : "created");
+        return response;
     }
 
     public QueueEnterResponse replace(Authentication authentication, QueueReplaceRequest request) {
@@ -187,7 +193,9 @@ public class QueueService {
         if ("C".equals(result)) {
             throw new QueueAdmissionNotReadyException("예매 처리 중인 대기열 세션은 교체할 수 없습니다.");
         }
-        return toCreatedWaitingResponse(result, replacementUuid, request.clientId());
+        QueueEnterResponse response = toCreatedWaitingResponse(result, replacementUuid, request.clientId());
+        metrics.queueReplace();
+        return response;
     }
 
     public QueueEnterResponse takeOver(Authentication authentication, QueueTakeoverRequest request) {
@@ -207,7 +215,9 @@ public class QueueService {
             throw new EntityNotFoundException("대기열 세션을 찾을 수 없습니다.");
         }
 
-        return toEnterResponse(session.withOwnerClientId(request.clientId()), true, true);
+        QueueEnterResponse response = toEnterResponse(session.withOwnerClientId(request.clientId()), true, true);
+        metrics.queueTakeover();
+        return response;
     }
 
     private QueueEnterResponse createWaitingSession(Long userId, Long concertId, String clientId) {
@@ -258,6 +268,7 @@ public class QueueService {
         if (!"O".equals(result)) {
             throw new EntityNotFoundException("대기열 세션을 찾을 수 없습니다.");
         }
+        metrics.queueExit();
     }
 
     private String deleteSession(QueueSession currentSession) {
@@ -348,6 +359,7 @@ public class QueueService {
             throw new QueueAdmissionNotReadyException("현재 입장 가능한 대기열 상태가 아닙니다.");
         }
 
+        metrics.queueTokenIssued();
         return new QueueTokenResponse(token,
                 session.concertId(),
                 LocalDateTime.now().plusSeconds(queueProperties.tokenTtlSeconds()));

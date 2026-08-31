@@ -1,7 +1,7 @@
 package com.ticketing.backend.domain.booking.service;
 
 import com.ticketing.backend.global.exception.ReservationUnavailableException;
-import io.micrometer.core.instrument.MeterRegistry;
+import com.ticketing.backend.global.observability.TicketingMetrics;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataAccessException;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -56,16 +56,16 @@ public class SeatReservationService {
             """, Long.class);
 
     private final StringRedisTemplate redisTemplate;
-    private final MeterRegistry meterRegistry;
+    private final TicketingMetrics metrics;
     private final Duration reservationTtl;
 
     public SeatReservationService(
             StringRedisTemplate redisTemplate,
-            MeterRegistry meterRegistry,
+            TicketingMetrics metrics,
             @org.springframework.beans.factory.annotation.Value("${booking.reservation.ttl:90s}") Duration reservationTtl
     ) {
         this.redisTemplate = redisTemplate;
-        this.meterRegistry = meterRegistry;
+        this.metrics = metrics;
         this.reservationTtl = reservationTtl;
     }
 
@@ -140,7 +140,7 @@ public class SeatReservationService {
     }
 
     private void count(String outcome) {
-        meterRegistry.counter("booking.reservation.requests", "outcome", outcome).increment();
+        metrics.bookingReservation(outcome);
     }
 
     public record Reservation(Long seatId, String pendingValue, String confirmedValue) {

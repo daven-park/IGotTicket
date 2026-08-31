@@ -80,6 +80,6 @@ management:
 # Logging
 logging:
   level:
-    com.ticketing: DEBUG
-    org.hibernate.SQL: DEBUG
+    com.ticketing: INFO
+    org.hibernate.SQL: OFF
     org.springframework.security: INFO

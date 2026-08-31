@@ -1,0 +1,9 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+
+logging:
+  level:
+    com.ticketing: DEBUG
+    org.hibernate.SQL: DEBUG

@@ -3,6 +3,7 @@ package com.ticketing.backend.domain.queue.service;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueAdmission;
 import com.ticketing.backend.global.exception.QueueAdmissionDeniedException;
+import com.ticketing.backend.global.observability.TicketingMetrics;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -40,6 +41,7 @@ public class QueueAdmissionService {
             return 1
             """, Long.class);
     private final StringRedisTemplate redisTemplate;
+    private final TicketingMetrics metrics;
 
     public QueueAdmission validate(String token, Long currentUserId) {
         if (!StringUtils.hasText(token)) {
@@ -64,12 +66,15 @@ public class QueueAdmissionService {
                 token, currentUserId.toString(), String.valueOf(CLAIM_TTL_SECONDS)
         );
         if (result == null || "N".equals(result)) {
+            metrics.queueAdmission("denied");
             throw new QueueAdmissionDeniedException("유효하지 않거나 만료된 대기열 입장 토큰입니다.");
         }
         if ("F".equals(result)) {
+            metrics.queueAdmission("wrong_user");
             throw new QueueAdmissionDeniedException("다른 사용자의 대기열 입장 토큰입니다.");
         }
         if ("C".equals(result)) {
+            metrics.queueAdmission("already_claimed");
             throw new QueueAdmissionDeniedException("이미 예매 처리 중인 대기열 입장 토큰입니다.");
         }
         String[] values = result.split(":");
@@ -77,6 +82,7 @@ public class QueueAdmissionService {
             throw new QueueAdmissionDeniedException("유효하지 않은 대기열 입장 토큰입니다.");
         }
 
+        metrics.queueAdmission("claimed");
         return new QueueAdmission(
                 UUID.fromString(values[1]),
                 Long.valueOf(values[2]),
@@ -99,12 +105,15 @@ public class QueueAdmissionService {
                 admission.sessionUuid().toString(), admission.token()
         );
         if (!Long.valueOf(1L).equals(completed)) {
+            metrics.queueAdmission("complete_failed");
             throw new IllegalStateException("대기열 입장 권한 소비 상태가 변경되었습니다.");
         }
+        metrics.queueAdmission("completed");
     }
 
     public void releaseAdmissionClaim(QueueAdmission admission) {
         redisTemplate.delete(QueueRedisKeys.admissionClaim(admission.token()));
+        metrics.queueAdmission("released");
     }
 
 }
