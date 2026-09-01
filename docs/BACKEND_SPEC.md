@@ -69,9 +69,11 @@ src/main/java/com/ticketing/
   - `SeatRepository`에 `@Lock(PESSIMISTIC_WRITE)` 기반 `findByIdForUpdate(Long id)` 추가
   - `BookingService.createBooking()`에서 일반 `findById` 대신 잠금 조회 사용
   - 같은 좌석 중복 예매는 1건만 성공하고 나머지는 `409 Conflict`로 수렴하는지 확인
-- 보조 후보: 콘서트 잔여 좌석 정합성 보호
-  - 전체 잔여 좌석(`Concert.availableSeats`) 갱신 경쟁이 관찰되면 `ConcertRepository`에도 잠금 조회 추가 검토
-  - 단, 좌석 잠금과 콘서트 잠금을 함께 쓰면 락 범위가 커져 p95/p99 지연 증가 가능성이 높음
+- 콘서트 잔여 좌석 정합성 보호
+  - 1,000 VU 좌석 분산 테스트에서 서로 다른 seat row의 예매 6건은 성공했지만 `Concert.availableSeats` 감소가 일부 유실되는 것을 확인
+  - concert 전체 비관적 락으로 예매를 직렬화하지 않고 `UPDATE ... SET available_seats = available_seats ± 1` 원자 연산으로 예매/취소 집계를 갱신
+  - 예매 취소는 booking row를 비관적 잠금해 같은 예매의 중복 취소를 직렬화하고, 서로 다른 예매의 동시 취소는 concert 원자 증가로 합산
+  - Flyway V3에서 실제 seat row/status를 기준으로 기존 `total_seats`, `available_seats`, `SOLD_OUT` 상태를 보정하고 범위 CHECK constraint를 추가
 - 비교 실험
   - 구현 전/후 `scripts/load/phase1-single-seat.js`와 `scripts/load/phase1-concert-booking.js`를 같은 파라미터로 실행
   - 결과는 `docs/LOAD_TEST_SPEC.md` 실행 결과 기록과 `docs/ROADMAP.md` 요약 테이블에 남김
@@ -127,9 +129,9 @@ src/main/java/com/ticketing/
 | Phase | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |-------|------|----------|----------|------|
 | 1 | JWT 인증 API | Spring Security Stateless + `JwtAuthenticationFilter` + `jjwt` | `backend/src/main/java/com/ticketing/backend/domain/auth/**`, `backend/src/main/java/com/ticketing/backend/global/{config,filter,util,security,response,exception}/**` | `signup/login/refresh/logout`, `/api/users/me` 포함 |
-| 1 | 콘서트 CRUD + 좌석 조회 API | Spring Data JPA + `Pageable` 검색 + Service 트랜잭션 + DTO 검증(`@FutureOrPresent`) + 엔티티 감사 필드(`@CreatedDate/@LastModifiedDate`) + `seatPlans` 기반 좌석 자동 생성 | `backend/src/main/java/com/ticketing/backend/domain/concert/**` | `GET /api/concerts`, `GET /api/concerts/{id}`, `GET /api/concerts/{id}/seats`, `POST/PUT/DELETE /api/concerts`, 삭제 응답 `204`, `totalSeats/availableSeats`는 백엔드 계산, row는 숫자 문자열 자동 생성 |
-| 1 | 예매 API (`POST/GET/DELETE`) | 인증 사용자 기반 Service 트랜잭션 + 좌석/콘서트 상태 검증 + 충돌 예외(`409`) + 취소 시 좌석/잔여좌석 복구 | `backend/src/main/java/com/ticketing/backend/domain/booking/**`, `backend/src/main/java/com/ticketing/backend/global/exception/{BookingConflictException,GlobalExceptionHandler}.java` | `POST /api/bookings`, `GET /api/bookings/me`, `DELETE /api/bookings/{id}` |
-| 1 | DB schema·초기 시드 migration | Flyway `V1` 초기 스키마 + `V2` 개발 seed, Hibernate `ddl-auto=validate` | `backend/src/main/resources/db/migration/` | 빈 DB에서 테스트 계정(USER/ADMIN), 샘플 콘서트/좌석을 한 번만 생성하고 이후 엔티티/스키마 불일치를 차단 |
+| 1 | 콘서트 CRUD + 좌석 조회 API | Spring Data JPA + `Pageable` 검색 + Service 트랜잭션 + DTO 검증(`@FutureOrPresent`) + 엔티티 감사 필드(`@CreatedDate/@LastModifiedDate`) + `seatPlans` 기반 좌석 자동 생성 | `backend/src/main/java/com/ticketing/backend/domain/concert/**` | `GET /api/concerts`, `GET /api/concerts/{id}`, `GET /api/concerts/{id}/seats`, `POST/PUT/DELETE /api/concerts`, 삭제 응답 `204`, `totalSeats/availableSeats`는 백엔드 계산, `SOLD_OUT`은 서버 자동 관리 |
+| 1 | 예매 API (`POST/GET/DELETE`) | 인증 사용자 기반 Service 트랜잭션 + 좌석 잠금 + concert 잔여 좌석 SQL 원자 증감 + 충돌 예외(`409`) + 취소 booking 잠금 | `backend/src/main/java/com/ticketing/backend/domain/booking/**`, `backend/src/main/java/com/ticketing/backend/domain/concert/repository/ConcertRepository.java` | `POST /api/bookings`, `GET /api/bookings/me`, `DELETE /api/bookings/{id}`, 서로 다른 좌석의 동시 예매/취소에도 집계 유실 방지 |
+| 1 | DB schema·초기 시드 migration | Flyway `V1` 초기 스키마 + `V2` 개발 seed + `V3` seat 기반 집계 보정/constraint, Hibernate `ddl-auto=validate` | `backend/src/main/resources/db/migration/` | V2 수동 seed 및 과거 동시 갱신의 concert 집계를 실제 seat 상태로 복구 |
 | 2 | 예매 좌석 비관적 락 | `SeatRepository.findByIdForUpdate()` + `SeatService.lockAvailableSeat()` + `BookingService.createBooking()`에서 잠금 조회 사용 | `backend/src/main/java/com/ticketing/backend/domain/concert/{repository/SeatRepository.java,service/SeatService.java}`, `backend/src/main/java/com/ticketing/backend/domain/booking/service/BookingService.java` | 같은 좌석 동시 예매는 DB row lock으로 직렬화, `AVAILABLE -> SOLD` 직접 확정, HOLD는 Phase 4 선점 플로우에서 사용 예정 |
 | 2 | Phase 1/2 검증 게이트 | JUnit service tests + k6 inspect script | `backend/src/test/java/com/ticketing/backend/domain/{concert,booking}/**`, `scripts/test/phase1-phase2-gate.sh`, `scripts/load/phase2-seat-lock-smoke.js` | 외부 DB 없이 11개 테스트 통과, k6 5개 스크립트 inspect 통과 |
 | 4 | Virtual Room backend | 콘서트별 Redis Queue, Scheduler/SSE, single READY token, Booking QueueAdmissionFilter, availability 429 | `backend/src/main/java/com/ticketing/backend/domain/queue/**`, `backend/src/main/java/com/ticketing/backend/global/filter/QueueAdmissionFilter.java` | 단일 인스턴스 기준 구현 완료; Lua 원자화·분산 락은 Phase 5 |

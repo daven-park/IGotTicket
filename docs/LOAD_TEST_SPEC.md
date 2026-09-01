@@ -342,6 +342,7 @@ Phase별 변경은 아래 조건을 만족해야 완료로 본다.
 | queue cleanup | waiting/active/session/token/user Redis key 모두 0, queue gauge도 waiting/active 0으로 복귀 |
 | 정합성 차단 이슈 | booking과 distinct sold seat는 콘서트 1에서 1/1, 콘서트 2에서 6/6으로 일치. 그러나 seed는 실제 seat row가 6개인데 `total_seats/available_seats=12`이고, 동시 예매 후 concert 2 `available_seats=10`으로 6건 중 2건만 감소해 concurrent lost update가 확인됨 |
 | Phase 5 판정 | metric/queue contract는 동작하지만 L2 p95 기준 실패와 `available_seats` 집계 유실이 있어 완료 gate 보류. Grafana dashboard 캡처도 별도 관측 환경 또는 GKE에서 보강 필요 |
+| 후속 보완 | concert SQL 원자 증감, 취소 booking 잠금, Flyway V3 seat 기반 집계 보정, 예매/취소 6-thread 통합 테스트를 구현. 새 image revision 배포 후 L2 재실행 대기 |
 
 L1/L2 스크립트는 전역 expected-status 목록에서 setup 단계의 정상 `200`을 제외해 `http_req_failed`를 잘못 올리고 있었다. 이후 `200`을 포함하도록 수정했으며, 위 L1 정합성 판정은 booking custom counter를 기준으로 기록한다. L2는 보정된 스크립트로 실행했다.
 

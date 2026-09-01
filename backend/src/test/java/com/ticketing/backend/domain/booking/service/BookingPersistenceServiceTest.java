@@ -8,10 +8,12 @@ import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.concert.entity.SeatGrade;
 import com.ticketing.backend.domain.concert.entity.SeatStatus;
+import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.service.SeatService;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.entity.UserRole;
 import com.ticketing.backend.domain.user.repository.UserRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -19,7 +21,6 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
-
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -34,6 +35,8 @@ class BookingPersistenceServiceTest {
     @Mock private BookingRepository bookingRepository;
     @Mock private UserRepository userRepository;
     @Mock private SeatService seatService;
+    @Mock private ConcertRepository concertRepository;
+    @Mock private EntityManager entityManager;
     @InjectMocks private BookingPersistenceService bookingPersistenceService;
 
     @Test
@@ -43,12 +46,14 @@ class BookingPersistenceServiceTest {
         Seat seat = seat(1L, concert);
         when(userRepository.findById(1L)).thenReturn(Optional.of(user));
         when(seatService.lockAvailableSeat(1L, 1L)).thenReturn(seat);
+        when(concertRepository.decreaseAvailableSeats(1L)).thenReturn(1);
         when(bookingRepository.save(any(Booking.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         bookingPersistenceService.createBooking(1L, new BookingCreateRequest(1L, 1L));
 
         assertEquals(SeatStatus.SOLD, seat.getStatus());
-        assertEquals(11, concert.getAvailableSeats());
+        verify(concertRepository).decreaseAvailableSeats(1L);
+        verify(entityManager).refresh(concert);
         ArgumentCaptor<Booking> captor = ArgumentCaptor.forClass(Booking.class);
         verify(bookingRepository).save(captor.capture());
         assertEquals(user, captor.getValue().getUser());

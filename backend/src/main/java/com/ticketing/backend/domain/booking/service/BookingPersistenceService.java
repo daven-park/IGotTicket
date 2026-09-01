@@ -8,10 +8,12 @@ import com.ticketing.backend.domain.concert.entity.Concert;
 import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.concert.entity.SeatStatus;
+import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.service.SeatService;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
+import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,6 +27,8 @@ public class BookingPersistenceService {
     private final BookingRepository bookingRepository;
     private final UserRepository userRepository;
     private final SeatService seatService;
+    private final ConcertRepository concertRepository;
+    private final EntityManager entityManager;
 
     /**
      * Invoked only after Redis has granted the caller the seat reservation.
@@ -39,7 +43,13 @@ public class BookingPersistenceService {
 
         validateBookable(concert, seat);
         seat.confirm();
-        concert.decreaseAvailableSeats();
+        int updatedConcerts = concertRepository.decreaseAvailableSeats(concert.getId());
+        if (updatedConcerts != 1) {
+            throw new BookingConflictException("잔여 좌석 집계를 갱신할 수 없습니다.");
+        }
+        // Native atomic update bypasses the persistence context. Refresh so the
+        // response exposes the committed inventory value rather than a stale snapshot.
+        entityManager.refresh(concert);
 
         Booking booking = Booking.builder()
                 .user(user)
