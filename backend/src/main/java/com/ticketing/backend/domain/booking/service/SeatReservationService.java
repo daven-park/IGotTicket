@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -70,7 +71,7 @@ public class SeatReservationService {
     }
 
     public Reservation tryReserve(Long seatId, Long userId) {
-        String pendingValue = pendingValue(userId);
+        String pendingValue = pendingValue(userId, UUID.randomUUID());
         try {
             Long result = redisTemplate.execute(
                     ACQUIRE_SCRIPT,
@@ -88,6 +89,7 @@ public class SeatReservationService {
             return null;
         } catch (DataAccessException e) {
             count("unavailable");
+            releaseUncertainPending(seatId, pendingValue, e);
             throw new ReservationUnavailableException("좌석 선점 시스템에 연결할 수 없습니다.", e);
         }
     }
@@ -131,8 +133,26 @@ public class SeatReservationService {
         return KEY_PREFIX + seatId;
     }
 
-    private String pendingValue(Long userId) {
-        return PENDING_PREFIX + userId;
+    private void releaseUncertainPending(Long seatId, String pendingValue, DataAccessException acquireException) {
+        try {
+            Long released = redisTemplate.execute(
+                    RELEASE_PENDING_SCRIPT,
+                    List.of(key(seatId)),
+                    pendingValue
+            );
+            count(Long.valueOf(1L).equals(released) ? "uncertain_released" : "uncertain_absent");
+        } catch (DataAccessException cleanupException) {
+            // The pending value is request-unique and expires by TTL. Keep the original
+            // acquire failure as the client-facing cause and record cleanup degradation.
+            count("uncertain_cleanup_failed");
+            acquireException.addSuppressed(cleanupException);
+            log.warn("Redis uncertain reservation cleanup failed for seatId={}; pending key will expire",
+                    seatId);
+        }
+    }
+
+    private String pendingValue(Long userId, UUID reservationId) {
+        return PENDING_PREFIX + userId + ":" + reservationId;
     }
 
     private String confirmedValue(Long userId) {

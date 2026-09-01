@@ -80,8 +80,8 @@ src/main/java/com/ticketing/
 
 ### Phase 3 — Redis 좌석 선점 + DB 최종 확정
 - 목표: Redis `SET NX EX`와 Lua script로 좌석별 선점을 원자 처리해, 경쟁에서 진 요청을 DB lock까지 보내지 않는다.
-- 구현: `booking:seat-reservation:{seatId}`의 `PENDING:{userId}` TTL 90초 → DB commit 뒤 `CONFIRMED:{userId}` 전환 → DB rollback 시 owner 조건 pending key 해제
-- 장애 정책: Redis 선점 연결 실패는 DB fallback 대신 503으로 fail-closed 처리한다.
+- 구현: `booking:seat-reservation:{seatId}`의 요청별 `PENDING:{userId}:{reservationId}` TTL 90초 → DB commit 뒤 `CONFIRMED:{userId}` 전환 → DB rollback 시 owner 조건 pending key 해제
+- 장애 정책: Redis 선점 연결 실패는 DB fallback 대신 503으로 fail-closed 처리한다. acquire timeout은 서버 반영 여부가 불확실하므로 같은 request owner일 때만 compare-delete하고, cleanup도 실패하면 TTL이 최종 제거한다.
 - 상세 계약/검증: `docs/PHASE3_REDIS_RESERVATION.md`
 
 ### Phase 4 — 가상 대기실 (핵심)
@@ -95,6 +95,7 @@ src/main/java/com/ticketing/
 ### Phase 5 — 확장성 + 모니터링
 - Redis Pub/Sub or Lua Script 분산 환경 대응
 - Prometheus + Grafana 지표 비교
+- JWT revocation Redis 조회는 controller advice 이전 filter에서 실행되므로 DataAccessException을 filter가 직접 503 + Retry-After로 fail-closed 처리
 
 ---
 

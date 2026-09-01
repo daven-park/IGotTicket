@@ -202,7 +202,7 @@ push to develop
   → 필요한 image만 develop-latest / develop-${short_sha} push
   → runtime/deploy 변경일 때만 same workflow's Deploy Dev VM reusable job
   → 변경되지 않은 서비스는 develop-latest image 재사용
-  → optional PostgreSQL dev volume reset
+  → optional PostgreSQL-only reset 또는 PostgreSQL+Redis clean dev reset
   → docker compose deploy (기본: App VM core services만)
   → health + API smoke gate
   → 실패 시 compose ps + backend/postgres/redis/frontend logs 출력 후 중단
@@ -213,6 +213,7 @@ push to develop
 | 옵션 | 기본값 | 설명 |
 |------|--------|------|
 | `image_tag` | `develop-latest` | 특정 develop image tag 재배포 |
+| `reset_dev_data` | `false` | 부하 테스트처럼 완전히 깨끗한 상태가 필요할 때 PostgreSQL·Redis volume을 함께 재생성 |
 | `reset_postgres_data` | `false` | dev DB 데이터를 버릴 수 있을 때만 PostgreSQL volume 재생성 |
 | `deploy_observability` | `false` | 기본 App VM 경량 배포에서는 관측성 컨테이너를 제외한다. 별도 관측성 검증이 필요할 때만 `true` |
 
@@ -258,6 +259,7 @@ production VM 배포를 사용하려면 아래 GitHub variables/secrets가 추�
 
 | 파일 | 용도 |
 |------|------|
+| `scripts/ci/vm-reset-dev-data.sh` | 명시적 clean dev reset. `reset_dev_data=true`일 때 PostgreSQL reset 후 Redis 컨테이너·volume도 제거 |
 | `scripts/ci/vm-reset-postgres-volume.sh` | 명시적 dev PostgreSQL volume reset. `reset_postgres_data=true`일 때만 backend/postgres 컨테이너를 stop/remove 후 volume 삭제 |
 | `scripts/ci/vm-deploy-compose.sh` | Artifact Registry login, compose pull/up/ps. `DEPLOY_OBSERVABILITY=false`이면 기존 관측성 컨테이너도 정리 |
 | `scripts/ci/vm-smoke-check.sh` | backend health, frontend health, concerts/seats API smoke 검증. 실행 전용 임시 디렉터리를 사용해 이전 `/tmp` 파일 소유권 충돌 방지 |

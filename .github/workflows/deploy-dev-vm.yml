@@ -15,6 +15,11 @@ on:
         description: "Full frontend image reference. Empty derives from image_tag."
         required: false
         type: string
+      reset_dev_data:
+        description: "Remove both PostgreSQL and Redis dev volumes before deploy."
+        required: false
+        default: false
+        type: boolean
       reset_postgres_data:
         description: "Remove the dev VM PostgreSQL volume before deploy."
         required: false
@@ -39,8 +44,13 @@ on:
         description: "Advanced override: full frontend image reference. Empty derives from image_tag."
         required: false
         type: string
+      reset_dev_data:
+        description: "DANGER: remove both PostgreSQL and Redis dev volumes. Use for a clean load-test environment."
+        required: false
+        default: false
+        type: boolean
       reset_postgres_data:
-        description: "DANGER: remove the dev VM PostgreSQL volume before deploy. Use only when dev DB data can be discarded."
+        description: "DANGER: remove only the dev VM PostgreSQL volume. Prefer reset_dev_data for load tests."
         required: false
         default: false
         type: boolean
@@ -85,6 +95,7 @@ jobs:
           fi
           BACKEND_IMAGE="${{ inputs.backend_image }}"
           FRONTEND_IMAGE="${{ inputs.frontend_image }}"
+          RESET_DEV_DATA="${{ inputs.reset_dev_data || false }}"
           RESET_POSTGRES_DATA="${{ inputs.reset_postgres_data || false }}"
           DEPLOY_OBSERVABILITY="${{ inputs.deploy_observability || false }}"
           PREFIX="${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}"
@@ -95,6 +106,7 @@ jobs:
             FRONTEND_IMAGE="${PREFIX}/frontend:${TAG}"
           fi
           {
+            echo "reset_dev_data=${RESET_DEV_DATA}"
             echo "reset_postgres_data=${RESET_POSTGRES_DATA}"
             echo "deploy_observability=${DEPLOY_OBSERVABILITY}"
             echo "backend_image=${BACKEND_IMAGE}"
@@ -193,8 +205,18 @@ jobs:
             --command "sudo install -o root -g root -m 600 /dev/stdin /opt/virtual_room/.env" \
             < "${RUNNER_TEMP}/virtual-room-dev.env"
 
-      - name: Reset PostgreSQL dev volume when explicitly requested
-        if: ${{ steps.deploy_inputs.outputs.reset_postgres_data == 'true' }}
+      - name: Reset PostgreSQL and Redis dev volumes when explicitly requested
+        if: ${{ steps.deploy_inputs.outputs.reset_dev_data == 'true' }}
+        run: |
+          set -euo pipefail
+          gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \
+            --zone "${{ vars.DEV_VM_ZONE }}" \
+            --project "${{ vars.GCP_PROJECT_ID }}" \
+            --tunnel-through-iap \
+            --command "bash /opt/virtual_room/ci/vm-reset-dev-data.sh"
+
+      - name: Reset only PostgreSQL dev volume when explicitly requested
+        if: ${{ steps.deploy_inputs.outputs.reset_dev_data != 'true' && steps.deploy_inputs.outputs.reset_postgres_data == 'true' }}
         run: |
           set -euo pipefail
           gcloud compute ssh "${{ vars.DEV_VM_NAME }}" \

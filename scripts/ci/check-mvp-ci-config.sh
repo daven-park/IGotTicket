@@ -22,6 +22,7 @@ check_file frontend/nginx.conf
 check_file backend/Dockerfile
 check_file docs/CI_CD_SPEC.md
 check_file docs/DEV_VM_DEPLOYMENT_TROUBLESHOOTING.md
+check_file scripts/ci/vm-reset-dev-data.sh
 check_file scripts/ci/vm-reset-postgres-volume.sh
 check_file scripts/ci/vm-deploy-compose.sh
 check_file scripts/ci/vm-smoke-check.sh

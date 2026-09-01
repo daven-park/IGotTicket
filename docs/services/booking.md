@@ -32,3 +32,4 @@ export interface Booking {
 | 내 예매 내역 조회 | 사용자별 예매 목록 조회(`bookedAt DESC`) + `EntityGraph` 로 연관 엔티티 로드 | `backend/src/main/java/com/ticketing/backend/domain/booking/{controller,service,repository,dto}/**` | `GET /api/bookings/me` |
 | 예매 취소 | 본인 소유 예매 취소 + 좌석 상태 복원 + 콘서트 잔여좌석 복구 | `backend/src/main/java/com/ticketing/backend/domain/booking/{controller,service,entity}/**` | `DELETE /api/bookings/{id}` → `204 No Content` |
 | 예매 충돌 응답 표준화 | `BookingConflictException` + 글로벌 핸들러에서 `409 CONFLICT` 매핑 | `backend/src/main/java/com/ticketing/backend/global/exception/{BookingConflictException,GlobalExceptionHandler}.java` | 중복 예매/품절 충돌 처리 |
+| Redis 선점 timeout 보상 | 요청별 `PENDING:{userId}:{reservationId}` owner로 Lua compare-delete, cleanup 실패 시 90초 TTL fallback | `backend/.../domain/booking/service/SeatReservationService.java` | timeout 응답은 DB fallback 없이 `503`; 다른 요청의 선점은 삭제하지 않음 |

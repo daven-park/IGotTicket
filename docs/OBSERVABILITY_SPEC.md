@@ -129,7 +129,7 @@ Metric contract는 애플리케이션 계측 코드, Prometheus 쿼리, Grafana 
 | `booking_conflict_total` | Counter | `reason` | Redis 선점 거절 또는 DB 충돌 판정 | 정합성 경쟁 |
 | `booking_error_total` | Counter | `reason` | 예매 경로의 예상 밖 예외 | 장애 분류 |
 | `booking_cancel_total` | Counter | 없음 | 예매 취소 처리 완료 | 취소 흐름 |
-| `booking_reservation_total` | Counter | `outcome` | Redis 좌석 선점/확정/보상 처리 | Redis 선점 상태 |
+| `booking_reservation_total` | Counter | `outcome` | Redis 좌석 선점/확정/보상 처리. 불확실한 acquire timeout은 `unavailable`, `uncertain_released|uncertain_absent|uncertain_cleanup_failed`로 분류 | Redis 선점 상태 |
 | `queue_enter_total` | Counter | `outcome=created\|reused` | queue enter 결과 확정 후 | 대기열 유입 |
 | `queue_replace_total` | Counter | 없음 | 세션 교체 성공 후 | 다중 탭 교체 |
 | `queue_takeover_total` | Counter | 없음 | owner takeover 성공 후 | 소유권 전환 |

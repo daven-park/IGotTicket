@@ -10,7 +10,7 @@ Phase 2 단일 좌석 경쟁에서 50 VU / 30초는 약 100.42 req/s, p95 606.54
 
 ```text
 POST /api/bookings
-  → Redis SET NX EX (seat key, PENDING:userId, 90s)
+  → Redis SET NX EX (seat key, PENDING:userId:reservationId, 90s)
   → 실패: 409, DB 조회·PESSIMISTIC_WRITE 미진입
   → 성공: 사용자/좌석 DB 조회 및 DB row lock으로 최종 확정
   → DB commit 성공: Redis 값을 CONFIRMED:userId로 전환
@@ -135,7 +135,7 @@ public BookingResponse createBooking(Long userId, BookingCreateRequest request) 
 
 | Key | 값 | TTL | 의미 |
 |---|---|---:|---|
-| `booking:seat-reservation:{seatId}` | `PENDING:{userId}` | 90초 | DB 확정 중인 단일 선점자 |
+| `booking:seat-reservation:{seatId}` | `PENDING:{userId}:{reservationId}` | 90초 | DB 확정 중인 요청별 단일 선점자. timeout 보상 삭제가 다른 요청을 지우지 않도록 UUID owner 사용 |
 | 같은 key | `CONFIRMED:{userId}` | 없음 | DB에 확정된 판매 좌석 cache |
 
 - Lua script로 owner 조건 확인과 key 변경/삭제를 원자 처리한다.

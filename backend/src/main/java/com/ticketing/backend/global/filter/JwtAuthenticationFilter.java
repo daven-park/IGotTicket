@@ -1,6 +1,8 @@
 package com.ticketing.backend.global.filter;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.backend.global.security.AuthenticatedUser;
+import com.ticketing.backend.global.response.ApiResponse;
 import com.ticketing.backend.global.util.JwtUtil;
 import com.ticketing.backend.domain.auth.service.TokenRevocationService;
 import io.jsonwebtoken.Claims;
@@ -9,6 +11,11 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
@@ -17,10 +24,12 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
@@ -30,6 +39,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final TokenRevocationService tokenRevocationService;
+    private final ObjectMapper objectMapper;
 
     @Override
     protected boolean shouldNotFilterAsyncDispatch() {
@@ -48,25 +58,47 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (claims.isPresent()
                 && jwtUtil.isAccessToken(claims.get())
-                && !tokenRevocationService.isRevoked(token)
                 && SecurityContextHolder.getContext().getAuthentication() == null) {
-            AuthenticatedUser principal = AuthenticatedUser.fromClaims(
-                    jwtUtil.getUserId(claims.get()),
-                    jwtUtil.getEmail(claims.get()),
-                    jwtUtil.getRole(claims.get())
-            );
-
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(
-                            principal,
-                            null,
-                            principal.getAuthorities()
+            try {
+                if (!tokenRevocationService.isRevoked(token)) {
+                    AuthenticatedUser principal = AuthenticatedUser.fromClaims(
+                            jwtUtil.getUserId(claims.get()),
+                            jwtUtil.getEmail(claims.get()),
+                            jwtUtil.getRole(claims.get())
                     );
-            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-        }
 
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(
+                                    principal,
+                                    null,
+                                    principal.getAuthorities()
+                            );
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+                }
+            } catch (DataAccessException e) {
+                writeRevocationUnavailable(request, response, e);
+                return;
+            }
+        }
         filterChain.doFilter(request, response);
+    }
+
+    private void writeRevocationUnavailable(HttpServletRequest request,
+                                            HttpServletResponse response,
+                                            DataAccessException e) throws IOException {
+        // Security filters execute before controller exception handling. Fail closed here
+        // instead of allowing a Redis timeout to escape as an unclassified HTTP 500.
+        log.warn("JWT revocation lookup is unavailable: method={}, uri={}, cause={}",
+                request.getMethod(), request.getRequestURI(), e.getMessage());
+        response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
+        response.setHeader(HttpHeaders.RETRY_AFTER, "1");
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        objectMapper.writeValue(
+                response.getWriter(),
+                ApiResponse.failure("인증 확인 시스템이 일시적으로 지연되고 있습니다. 잠시 후 다시 시도해주세요.")
+        );
     }
 
     private String resolveToken(HttpServletRequest request) {
