@@ -107,6 +107,27 @@ class ConcertServiceTest {
     }
 
     @Test
+    void createConcertRejectsManuallySelectedSoldOutStatus() {
+        ConcertCreateRequest request = new ConcertCreateRequest(
+                "IU Encore",
+                "IU",
+                "KSPO",
+                LocalDateTime.of(2026, 8, 1, 19, 0),
+                150000,
+                null,
+                ConcertStatus.SOLD_OUT,
+                List.of(new SeatPlanRequest("A", SeatGrade.VIP, 150000, 10, 5))
+        );
+
+        IllegalArgumentException exception = assertThrows(
+                IllegalArgumentException.class,
+                () -> concertService.createConcert(request)
+        );
+
+        assertEquals("SOLD_OUT 상태는 잔여 좌석이 0이 될 때 서버에서 자동 설정됩니다.", exception.getMessage());
+    }
+
+    @Test
     void updateConcertThrowsConflictWhenBookingsExist() {
         Concert concert = Concert.builder()
                 .title("IU Encore")

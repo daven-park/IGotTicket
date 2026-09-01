@@ -12,7 +12,7 @@ const bookingCreated = new Counter('booking_created');
 const bookingConflict = new Counter('booking_conflict');
 const bookingUnexpected = new Counter('booking_unexpected');
 
-http.setResponseCallback(http.expectedStatuses(201, 409));
+http.setResponseCallback(http.expectedStatuses(200, 201, 409));
 
 export const options = {
   scenarios: {

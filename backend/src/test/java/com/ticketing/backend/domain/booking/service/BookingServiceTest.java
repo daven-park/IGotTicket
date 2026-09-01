@@ -6,6 +6,7 @@ import com.ticketing.backend.domain.booking.entity.Booking;
 import com.ticketing.backend.domain.booking.repository.BookingRepository;
 import com.ticketing.backend.domain.concert.entity.Concert;
 import com.ticketing.backend.domain.concert.entity.Seat;
+import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.entity.UserRole;
 import com.ticketing.backend.domain.user.repository.UserRepository;
@@ -37,6 +38,7 @@ class BookingServiceTest {
     @Mock private UserRepository userRepository;
     @Mock private BookingPersistenceService bookingPersistenceService;
     @Mock private SeatReservationService seatReservationService;
+    @Mock private ConcertRepository concertRepository;
     @Mock private TicketingMetrics metrics;
     @InjectMocks private BookingService bookingService;
 
@@ -127,6 +129,8 @@ class BookingServiceTest {
         when(booking.getSeat()).thenReturn(seat);
         when(booking.getConcert()).thenReturn(concert);
         when(seat.getId()).thenReturn(7L);
+        when(concert.getId()).thenReturn(9L);
+        when(concertRepository.increaseAvailableSeats(9L)).thenReturn(1);
         when(userRepository.findById(1L)).thenReturn(java.util.Optional.of(user));
         when(bookingRepository.findWithDetailsById(3L)).thenReturn(java.util.Optional.of(booking));
 
@@ -134,7 +138,7 @@ class BookingServiceTest {
 
         verify(booking).cancel();
         verify(seat).release();
-        verify(concert).increaseAvailableSeats();
+        verify(concertRepository).increaseAvailableSeats(9L);
         verify(seatReservationService).releaseConfirmed(7L);
     }
 

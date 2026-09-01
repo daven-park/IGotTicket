@@ -60,7 +60,7 @@ export interface ConcertFormData {
 | 콘서트 상세 조회 | `getConcertById()` API 호출, 예매 완료 시 `postMessage`로 잔여석 즉시 반영 | `src/pages/ConcertDetail.tsx`, `src/api/concert.ts` | `GET /api/concerts/{id}` |
 | 좌석 조회 | `getSeats()` API 호출 | `src/api/concert.ts` | `GET /api/concerts/{id}/seats`, BookingRoom에서 사용 |
 | 가용성 확인 | 백엔드 `GET /api/concerts/{id}/availability` 구현 완료 | `backend/.../concert/controller/ConcertController.java`, `backend/.../queue/service/QueueAvailabilityService.java` | 대기열이 필요하면 `429`, 프론트엔드 실연동/E2E는 진행 예정 |
-| 콘서트 등록 | `createConcert()` POST, seatPlans 동적 입력 UI 포함, AdminRoute 보호 | `src/pages/ConcertForm.tsx`, `src/api/concert.ts` | `totalSeats`/`availableSeats`는 백엔드에서 seatPlans 기반 계산 |
+| 콘서트 등록 | `createConcert()` POST, seatPlans 동적 입력 UI 포함, AdminRoute 보호 | `src/pages/ConcertForm.tsx`, `src/api/concert.ts` | `totalSeats`/`availableSeats`는 백엔드에서 seatPlans 기반 계산. `SOLD_OUT`은 관리자 입력이 아니라 서버가 잔여 좌석 0에서 자동 관리 |
 | 콘서트 수정 | `updateConcert()` PUT, `getSeats()` 로 기존 좌석 로드 후 seatPlans pre-fill | `src/pages/ConcertForm.tsx` (`/admin/concerts/:id/edit`) | section+grade 기준 그룹핑 복원 |
 | 콘서트 삭제 | `deleteConcert()` DELETE, confirm 다이얼로그 후 삭제 | `src/pages/ConcertList.tsx`, `src/pages/ConcertDetail.tsx` | ADMIN 로그인 시에만 버튼 노출 |
 | 콘서트 목록 조회 (검색 + 페이징) | Spring Data JPA `Pageable` + 제목/아티스트 `ContainingIgnoreCase` 검색 | `backend/.../concert/{controller,service,repository}/**` | `GET /api/concerts` |

@@ -77,23 +77,6 @@ public class Concert {
         this.status = status != null ? status : ConcertStatus.AVAILABLE;
     }
 
-    public void decreaseAvailableSeats() {
-        if (this.availableSeats <= 0) {
-            throw new IllegalStateException("잔여 좌석이 없습니다.");
-        }
-        this.availableSeats--;
-        if (this.availableSeats == 0) {
-            this.status = ConcertStatus.SOLD_OUT;
-        }
-    }
-
-    public void increaseAvailableSeats() {
-        this.availableSeats++;
-        if (this.status == ConcertStatus.SOLD_OUT) {
-            this.status = ConcertStatus.AVAILABLE;
-        }
-    }
-
     public void update(ConcertUpdateRequest request, int totalSeats, int availableSeats) {
         this.title = request.title().trim();
         this.artist = request.artist().trim();

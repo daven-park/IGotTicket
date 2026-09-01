@@ -323,6 +323,29 @@ Phase별 변경은 아래 조건을 만족해야 완료로 본다.
 | 주요 조치 | 외부 PostgreSQL 의존 `@SpringBootTest`를 순수 loadability 테스트로 축소하고 도메인 단위 테스트로 분리 |
 | 남은 작업 | GCP dev VM 배포 후 500/1000 VU Scenario A/B 실측 |
 
+### Phase 5 Metric Contract — Dev VM Load Validation
+
+| 항목 | 결과 |
+|------|------|
+| 날짜 | 2026-09-01 |
+| application revision | merge `ba9596a`, backend image `develop-ba9596a` |
+| 환경 | App VM `ticketing-vm-baseline-app` (`e2-micro`) + load VM `ticketing-k6-load` (`e2-standard-2`), 같은 VPC 내부 IP |
+| 관측 방식 | App VM 경량 구성을 유지하고 Actuator Prometheus metric, `free -h`, `docker stats`, backend log, DB/Redis 사후 상태를 수집 |
+| 배포 관찰 | image build/push와 container 배포는 성공했으나 backend cold start가 smoke 제한 150초를 초과해 workflow는 실패로 종료. 이후 동일 container의 health/readiness는 UP |
+| L0 smoke | 5 VU, 30초, 420 requests, `http_req_failed=0%`, p95 22.24ms, 840/840 checks 성공 |
+| L1 single seat | 10 VU, 10초, booking 1건/409 충돌 99건/예상외 0건, p95 342.67ms. 한 좌석 중복 예매 없음 |
+| L2 concert wide | 1,000 VU, 2분, 20,330 requests, 150.51 req/s, booking 6건/409 충돌 20,322건/예상외·5xx 0건. p95 19.38초로 15초 기준 실패 |
+| L2 resource/recovery | 부하 중 backend/DB CPU 포화 및 health 10초 timeout 재현. OOM/restart/error log는 0이고 부하 종료 후 첫 확인에서 health UP |
+| L3 login 포함 | 100 VU 중 login bulkhead가 92건을 의도된 429로 제한. 통과한 8명은 enter/READY/exit 완료, HTTP 실패 0%, p95 780.07ms |
+| L3 admission-only | 사전 JWT 100 VU 모두 enter/READY/exit, timeout·unexpected 0, queue API p95 1.44초, READY p95 21.03초 |
+| metric contract | 최종 `booking_attempt_total=20428`, `booking_success_total=7`, `booking_conflict_total{reason="reservation_unavailable"}=20421`, `queue_enter_total=108`, `queue_admit_total=108`, `queue_exit_total=108` 확인 |
+| queue cleanup | waiting/active/session/token/user Redis key 모두 0, queue gauge도 waiting/active 0으로 복귀 |
+| 정합성 차단 이슈 | booking과 distinct sold seat는 콘서트 1에서 1/1, 콘서트 2에서 6/6으로 일치. 그러나 seed는 실제 seat row가 6개인데 `total_seats/available_seats=12`이고, 동시 예매 후 concert 2 `available_seats=10`으로 6건 중 2건만 감소해 concurrent lost update가 확인됨 |
+| Phase 5 판정 | metric/queue contract는 동작하지만 L2 p95 기준 실패와 `available_seats` 집계 유실이 있어 완료 gate 보류. Grafana dashboard 캡처도 별도 관측 환경 또는 GKE에서 보강 필요 |
+| 후속 보완 | concert SQL 원자 증감, 취소 booking 잠금, Flyway V3 seat 기반 집계 보정, 예매/취소 6-thread 통합 테스트를 구현. 새 image revision 배포 후 L2 재실행 대기 |
+
+L1/L2 스크립트는 전역 expected-status 목록에서 setup 단계의 정상 `200`을 제외해 `http_req_failed`를 잘못 올리고 있었다. 이후 `200`을 포함하도록 수정했으며, 위 L1 정합성 판정은 booking custom counter를 기준으로 기록한다. L2는 보정된 스크립트로 실행했다.
+
 ---
 
 ## 합격 기준 초안

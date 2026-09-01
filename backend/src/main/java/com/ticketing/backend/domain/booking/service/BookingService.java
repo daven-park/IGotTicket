@@ -4,6 +4,7 @@ import com.ticketing.backend.domain.booking.dto.BookingCreateRequest;
 import com.ticketing.backend.domain.booking.dto.BookingResponse;
 import com.ticketing.backend.domain.booking.entity.Booking;
 import com.ticketing.backend.domain.booking.repository.BookingRepository;
+import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
@@ -28,6 +29,7 @@ public class BookingService {
     private final UserRepository userRepository;
     private final BookingPersistenceService bookingPersistenceService;
     private final SeatReservationService seatReservationService;
+    private final ConcertRepository concertRepository;
     private final TicketingMetrics metrics;
 
     public BookingResponse createBooking(Authentication authentication, BookingCreateRequest request) {
@@ -79,7 +81,11 @@ public class BookingService {
 
         booking.cancel();
         booking.getSeat().release();
-        booking.getConcert().increaseAvailableSeats();
+        int updatedConcerts = concertRepository.increaseAvailableSeats(booking.getConcert().getId());
+        if (updatedConcerts != 1) {
+            throw new IllegalStateException("잔여 좌석 집계를 복구할 수 없습니다. concertId="
+                    + booking.getConcert().getId());
+        }
         releaseConfirmedAfterCommit(booking.getSeat().getId());
         metrics.bookingCancel();
     }
