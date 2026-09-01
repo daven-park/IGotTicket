@@ -14,7 +14,7 @@ const bookingConflict = new Counter('booking_conflict');
 const bookingUnexpected = new Counter('booking_unexpected');
 const seatPick = new Trend('seat_pick');
 
-http.setResponseCallback(http.expectedStatuses(201, 409, 500, 503));
+http.setResponseCallback(http.expectedStatuses(200, 201, 409, 500, 503));
 
 export const options = {
   scenarios: {

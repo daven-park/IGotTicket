@@ -82,7 +82,7 @@
 | 구현 범위 | Redis Pub/Sub·분산 락·Redis Cluster key-slot 설계, Prometheus + Grafana + OpenTelemetry Collector, Flyway 환경별 migration·운영 DB 변경 절차 고도화 |
 | GCP 구성 | GKE 워크로드 메트릭, Cloud Logging, Cloud Monitoring 연동 검토 |
 | 참조 문서 | `docs/OBSERVABILITY_SPEC.md` |
-| 상태 | 진행 중 — metric contract와 환경별 관측성 운영 경계 정리 |
+| 상태 | 진행 중 — metric/queue runtime 검증 완료, 1,000 VU p95 기준 실패와 `available_seats` 동시 갱신 유실 보완 필요 |
 
 ---
 
@@ -167,6 +167,7 @@
 | R4a | 관리자 큐 API 범위가 아직 결정되지 않음 | 4 | Open (후속 범위) | 관리자 기능 착수 전 | `docs/API_SPEC.md`, `docs/PENDING_FEATURES.md` | Phase 4 core 완료 게이트와 분리해 구현 여부·우선순위 결정 |
 | R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4 | Mitigated (single instance) | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 단일 세션, owner clientId, replace/takeover 및 다중 페이지 E2E 구현 완료; 다중 인스턴스 원자화는 Phase 5에서 재점검 |
 | R5 | Phase 5 이후 metric 이름/label이 Phase별로 달라 비교 대시보드가 깨질 수 있음 | 5~7 | Watch | custom metric 추가 전 | `docs/OBSERVABILITY_SPEC.md` | metric naming convention 표 확정 |
+| R5a | 동시 예매에서 seat/booking은 일치하지만 `concerts.available_seats` 감소가 유실됨 | 5 | Open (Phase 5 blocker) | 1,000 VU concert-wide 예매 | `BookingService`, `Concert`, `docs/LOAD_TEST_SPEC.md` | 집계 갱신 원자화 또는 source-of-truth 재정의 후 동일 revision L2 재실행 |
 | R6 | GKE/MSA 전환 시 장애 대응 서비스와 예매 서비스의 배포/장애 경계가 섞일 수 있음 | 6~8 | Watch | Helm chart 분리 전 | `docs/PLANNING.md`, `docs/GITOPS_SPEC.md` | namespace/chart/values ownership 점검 |
 
 ### Phase transition checklist
@@ -186,3 +187,6 @@
 | Phase 1 Single Seat Smoke | 10 VU / 10s | 같은 좌석 동시 예매 시 409 충돌 89건 | DB unique constraint + BookingConflictException | 201 1건, 409 89건, 예상 밖 오류 0건, p95 935.99ms |
 | Phase 2 Local Gate | unit/k6 inspect | 외부 PostgreSQL 의존 contextLoads 실패 | 도메인 단위 테스트 + k6 inspect 게이트로 분리 | `./gradlew test` 11개 통과, k6 5개 스크립트 inspect 통과 |
 | Phase 4 L3 Internal 500 VU | 500 VU burst | login burst에서 Hikari/Redis timeout 및 HTTP p99 60s | login transaction 범위 축소 후 JVM-local Semaphore bulkhead(`max-concurrent=8`)로 즉시 429 | 최종: `http_req_failed=0%`, p99 1.8s, Redis/Hikari 오류 0, login 429 492건. 순수 queue 처리량은 별도 검증 필요 |
+| Phase 5 L0/L1 | 5 VU smoke + 10 VU single seat | 없음 | metric contract와 VM 경량 snapshot으로 확인 | L0 p95 22.24ms/실패 0%, L1 booking 1·conflict 99·unexpected 0, p95 342.67ms |
+| Phase 5 L2 | 1,000 VU / 2m concert-wide | p95 19.38초로 15초 기준 실패, `available_seats` concurrent lost update | 원인과 metric/DB 사후 상태 기록, 보완 전 Phase 5 gate 유지 | 20,330 req, 150.51 req/s, booking 6·conflict 20,322·5xx 0, OOM/restart 0 |
+| Phase 5 L3 | login 포함 100 VU + admission-only 100 VU | login burst 92건이 bulkhead 429로 제한됨 | 인증 부하와 queue lifecycle을 분리해 각각 검증 | admission-only enter/READY/exit 100/100, API p95 1.44s, READY p95 21.03s, Redis 잔여 key 0 |
