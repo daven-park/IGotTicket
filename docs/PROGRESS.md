@@ -69,12 +69,12 @@
 | VM Baseline 배포 | ✅ 완료 | GCE `ticketing-vm-baseline-app`, frontend/backend/PostgreSQL/Redis health 확인 |
 | VM Baseline 배포 회고 | ✅ 완료 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
 | GitOps 상세 설계 | ✅ 완료 | `docs/GITOPS_SPEC.md` |
-| GitHub Actions CI/image build + dev/production VM 배포 MVP | ✅ 완료 | develop→dev VM, main→production VM workflow 분리; Buildx cache + 병렬 image build 최적화; Secret Manager `.env`, health/API smoke gate, dev Postgres reset 옵션, observability 배포 옵션 |
+| GitHub Actions CI/image build + dev/production VM 배포 MVP | ✅ 완료 | develop→dev VM, main→production VM workflow 분리; Buildx cache + 병렬 image build 최적화; Secret Manager `.env`, health/API smoke gate, dev Postgres-only 및 Postgres+Redis clean reset 옵션, observability 배포 옵션 |
 | Phase 1/2 트러블슈팅 리포트 | ✅ 완료 | `docs/PHASE1_PHASE2_TROUBLESHOOTING.md`, `scripts/test/phase1-phase2-gate.sh` |
 | Docker image build 트러블슈팅 | ✅ 완료 | `docs/DOCKER_BUILD_TROUBLESHOOTING.md`; 변경 전 baseline 3m07s, 최적화 후 cold/warm cache 측정 슬롯 준비 |
 | 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md`, `docs/OBSERVABILITY_OPERATIONS.md`; Dev VM 검증과 GKE 관리형 관측성 전환 경계 정의 |
 | Metric contract 및 애플리케이션 계측 | ✅ 완료 | `TicketingMetrics`; booking/queue Counter·Gauge 계약과 구현, Prometheus scrape, Grafana dashboard provisioning, alert rule 5개 로컬 runtime 검증 완료. Dev VM 부하 결과는 Phase 5 완료 gate로 별도 기록 |
-| Phase 5 Dev VM 부하 검증 | 🚧 재검증 대기 | `develop-ba9596a`: L0/L1 및 Queue 100 VU 통과, L2 p95 19.38초. concert 원자 증감·Flyway V3·관리자 등록 계약 보완 후 새 image 재실행 필요 |
+| Phase 5 Dev VM 부하 검증 | 🚧 timeout 보완 후 재검증 | `develop-5e3c616`: L0/L1 통과, L2 booking/SOLD/available 6/6/0 일치로 inventory blocker 해소. p95 19.9초, Redis timeout 503 5건과 JWT filter 500 1건을 추적해 filter 503·pending 보상 삭제·clean reset 구현 |
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |
 | 로컬 로그 대시보드 | ✅ 완료 | `docker-compose.observability.yml`, `observability/`; Grafana + Loki + Promtail로 `ticketing-*` 컨테이너 로그 수집. Phase 5부터는 부하 검증 시에만 실행 |
 | 런북/AIOps 설계 | ✅ 완료 | `docs/RUNBOOK_SPEC.md` |

@@ -177,6 +177,8 @@ dev DB에 보존할 데이터가 없다면 `Deploy Dev VM` workflow를 수동 �
 
 workflow는 `/opt/virtual_room/.env`를 먼저 Secret Manager 최신 값으로 설치한 뒤, `virtual_room_postgres_data` volume을 삭제하고 compose를 다시 올린다. 이 reset은 수동 dispatch에서 명시적으로 선택한 경우에만 실행한다.
 
+부하 테스트 전에는 PostgreSQL만 초기화하면 이전 `booking:seat-reservation:*` 또는 queue key가 Redis volume에 남아 새 seed와 충돌할 수 있다. 이 경우 `reset_postgres_data=false`, `reset_dev_data=true`로 실행한다. workflow가 PostgreSQL과 Redis volume을 함께 재생성하므로 DB와 cache가 같은 초기 상태에서 시작한다.
+
 ## Dev VM Grafana 접근
 
 Dev VM에서는 Grafana port `3000`을 외부 공개하지 않고 IAP 터널 또는 VM localhost에서만 접근한다.

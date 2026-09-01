@@ -346,6 +346,23 @@ Phase별 변경은 아래 조건을 만족해야 완료로 본다.
 
 L1/L2 스크립트는 전역 expected-status 목록에서 setup 단계의 정상 `200`을 제외해 `http_req_failed`를 잘못 올리고 있었다. 이후 `200`을 포함하도록 수정했으며, 위 L1 정합성 판정은 booking custom counter를 기준으로 기록한다. L2는 보정된 스크립트로 실행했다.
 
+### Phase 5 inventory fix 재검증
+
+| 항목 | 결과 |
+|------|------|
+| 날짜/revision | 2026-09-01, merge `5e3c616`, image `develop-5e3c616` |
+| 초기화 | PostgreSQL volume reset 후 Flyway V1~V3 적용. Redis volume은 기존 상태가 남아 첫 L1이 803건 모두 409였고, `DBSIZE=8` 확인 후 `FLUSHDB`하여 유효 측정을 다시 시작 |
+| V3 seed 검증 | 두 콘서트 모두 실제 seat row 6, `total_seats=6`, `available_seats=6`, `AVAILABLE`로 일치 |
+| L0 | 5 VU, 30초, 435 requests, 실패 0%, p95 34.89ms, checks 870/870 |
+| L1 clean rerun | 10 VU, 10초, booking 1, 409 conflict 873, unexpected 0, p95 30.3ms |
+| L2 | 1,000 VU, 2분, 19,759 HTTP requests, 144.98 req/s, booking 6, 409 conflict 19,745, 503 5, filter 500 1, p95 19.9초 |
+| 좌석 정합성 | concert 2 booking 6 = SOLD seat 6, `available_seats=0`, `SOLD_OUT`. 원자 증감 수정 효과 확인 |
+| timeout 추적 | Redis seat acquire timeout 5건은 의도된 503. JWT revoke `HASKEY` timeout 1건은 controller advice 이전 filter에서 빠져 500·`uri=UNKNOWN`으로 기록 |
+| 안정성/회복 | backend restart 0, OOM false. 종료 후 5 VU recovery smoke 150 requests, 실패 0%, p95 97.29ms |
+| 판정 | inventory blocker는 해소. e2-micro L2 p95 15초 기준은 계속 실패하며 JWT filter 500과 clean reset의 Redis 누락 보완 후 재실행 필요 |
+
+후속 구현은 JWT revocation Redis 장애를 filter에서 fail-closed 503으로 직접 반환하고, 불확실한 seat acquire timeout을 요청별 owner 값으로 비교 삭제하며, `reset_dev_data`가 PostgreSQL·Redis volume을 함께 재생성하도록 구성한다. cleanup 명령도 실패하면 pending key의 90초 TTL이 최종 안전장치다.
+
 ---
 
 ## 합격 기준 초안

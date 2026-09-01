@@ -199,6 +199,7 @@ jobs:
       image_tag: ${{ needs.metadata.outputs.image_tag }}
       backend_image: ${{ needs.metadata.outputs.backend_image }}
       frontend_image: ${{ needs.metadata.outputs.frontend_image }}
+      reset_dev_data: false
       reset_postgres_data: false
       deploy_observability: false
     secrets: inherit
