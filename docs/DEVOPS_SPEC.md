@@ -267,6 +267,9 @@ env:
 ```
 
 ### HPA (부하 테스트 대응)
+
+아래 값은 다중 Pod 안전 게이트를 통과한 뒤의 목표값이다. 초기 GKE baseline은 `minReplicas: 1`, `maxReplicas: 1`로 고정한다. 현재 로그인 bulkhead는 JVM-local이고 queue SSE emitter/scheduler는 Pod-local이므로, Redis 또는 gateway 전역 limiter, Redis Pub/Sub fan-out, scheduler leadership을 구현·2 Pod 검증하기 전에는 HPA를 확장하지 않는다.
+
 ```yaml
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler

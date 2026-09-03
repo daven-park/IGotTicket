@@ -11,7 +11,7 @@
 | 영역 | 현재 상태 | 근거 문서 |
 |------|-----------|-----------|
 | 제품 방향 | 콘서트 예매, NetFUNNEL 방식 Virtual Room, AX 기반 장애 대응을 결합한 운영형 플랫폼 | `docs/PLANNING.md` |
-| 실행 단계 | Phase 5 착수, Phase 4 queue 검증을 기준선으로 관측성 metric contract와 GKE 전환 경계 정리 | `docs/ROADMAP.md`, `docs/PROGRESS.md` |
+| 실행 단계 | Phase 5 VM 기능 gate 완료. Phase 6에서 GKE/GitOps baseline을 구성하고 capacity를 재검증 | `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/LOAD_TEST_SPEC.md` |
 | GKE 목표 구조 | Phase 6 이후 GKE + Cloud SQL + Memorystore + Artifact Registry + Secret Manager + GitOps | `docs/DEVOPS_SPEC.md`, `docs/GITOPS_SPEC.md` |
 | 관측성 | Prometheus/Grafana/OpenTelemetry, booking/queue/infra SLI, 알림 기준 초안 | `docs/OBSERVABILITY_SPEC.md` |
 | 런북/AX | 알림 → incident event → diagnosis → runbook 추천 → notification → 상태 추적 | `docs/RUNBOOK_SPEC.md` |
@@ -57,6 +57,18 @@
 | P1 | AX incident event schema 정의 | `docs/services/incident.md` 또는 `docs/API_SPEC.md` 보강 | alert-ingestor/incident-service 구현 전 |
 | P1 | Runbook metadata schema 정의 | `docs/RUNBOOK_SPEC.md` 보강, `runbooks/` 템플릿 | Phase 8 착수 전 |
 | P2 | 서비스별 SLO/SLI owner 지정 | `docs/OBSERVABILITY_SPEC.md` 보강 | metrics naming 확정 후 |
+
+### 3.1 GKE replica 안전 게이트
+
+초기 GKE 배포에서는 `backend` replica를 **1**로 고정한다. 현재 로그인 보호는 JVM-local `Semaphore`이고 SSE emitter registry도 Pod 메모리에 있으며 scheduler도 각 인스턴스에서 실행된다. replica를 둘 이상으로 늘리거나 HPA를 켜기 전에 아래 세 항목을 같은 revision에서 구현·검증해야 한다.
+
+| 선행 작업 | 필요한 이유 | 완료 증거 |
+|-----------|------------|-----------|
+| Redis 또는 gateway 기반 전역 login rate limit/bulkhead | Pod 수만큼 로그인 permit이 늘어나는 것을 방지 | 2 Pod 동시 login burst에서 전역 429·`Retry-After`·공유 한도 확인 |
+| Redis Pub/Sub 기반 queue SSE fan-out | scheduler와 SSE 연결 Pod가 달라도 READY/EXPIRED 이벤트를 전달 | 서로 다른 Pod의 scheduler/SSE 연결로 READY event 수신 및 종료 정리 확인 |
+| scheduler leadership 또는 분산 단일 실행 보장 | 여러 scheduler가 같은 주기로 실행될 때 운영 책임을 명확히 제한 | leader 교체 후 admission rate·중복 전환·잔여 Redis key 검증 |
+
+이 안전 게이트를 통과하기 전에는 HPA의 `minReplicas`와 `maxReplicas`를 모두 1로 둔다. 이는 GKE 도입을 막는 조건이 아니라, 단일 Pod GitOps baseline과 다중 Pod 확장 실험을 분리하는 운영 경계다.
 
 ---
 
