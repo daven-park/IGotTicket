@@ -41,7 +41,7 @@
 | PostgreSQL 연동 | ✅ 완료 | Spring Data JPA 운영 구성 및 Testcontainers PostgreSQL 16 통합 테스트 사용 |
 | 인증 API (JWT) | ✅ 완료 | `signup/login/refresh/logout`, JwtFilter, `/api/users/me` |
 | 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), Flyway `V2` 개발 시드 데이터, 리뷰 이슈(#8/#9) 개선 반영 |
-| DB schema migration | ✅ 완료 | Flyway `V1` 초기 스키마 + `V2` 개발 시드, Hibernate `ddl-auto=validate`로 엔티티/스키마 불일치 검증 |
+| DB schema migration | ✅ 완료 | Flyway `V1` 초기 스키마 + `V2` 개발 시드 + `V3` concert inventory 보정/constraint, Hibernate `ddl-auto=validate`로 엔티티/스키마 불일치 검증 |
 | 예매 API (Phase 2 — 좌석 비관적 락) | ✅ 완료 | `POST /api/bookings`에서 `SeatService.lockAvailableSeat()` + `PESSIMISTIC_WRITE` 적용, 로컬 Phase 1/2 게이트 통과 |
 | Redis 좌석 선점 (Phase 3) | ✅ 완료 | `SET NX EX`/Lua 선점, DB 최종 확정, 취소 보상, 100 VU p95 308.89ms |
 | 대기열 API (Phase 4) | ✅ 완료 | 콘서트별 Redis 대기열, Scheduler, SSE, READY 토큰, 예매 QueueFilter, availability 429 구현. Lua lifecycle 원자화, Testcontainers/MockMvc·실제 Tomcat SSE timeout ASYNC 통합 테스트, Playwright E2E 통과. 내부망 500 VU REST lifecycle·100 req/s×5초 spike·SSE 500 연결에서 enter/READY/exit 500/500/500, HTTP 실패 0 확인 |

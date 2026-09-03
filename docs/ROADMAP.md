@@ -5,8 +5,8 @@
 ---
 
 ## 현재 진행 Phase
-> Phase 4 가상 대기실 기능·자동화·부하 검증을 완료했고, Phase 5 확장성·관측성 구현을 진행 중
-> GCP/GKE 기반 DevOps, GitOps, 관측성, 런북 문서화 진행 중
+> Phase 5 VM 관측성·정합성 검증을 완료했고, Phase 6 GKE + GitOps baseline을 시작
+> GCP/GKE 기반 DevOps, GitOps, 관리형 관측성, 런북 문서화를 단계적으로 구현
 
 ---
 
@@ -165,7 +165,7 @@
 | R3 | Redis 재고 선점과 DB 최종 반영 사이 불일치 보상 경로가 미정 | 3 | Watch | Redis 도입 설계 전 | `docs/BACKEND_SPEC.md` | 실패 보상/재시도/정산 규칙 설계 |
 | R4 | Virtual Room 토큰 검증이 예매 API에 일관되게 적용되지 않을 수 있음 | 4 | Mitigated (backend) | Queue Token 검증 변경 시 | `backend/.../QueueAdmissionFilter.java`, `docs/API_SPEC.md` | Testcontainers/MockMvc로 무토큰·무효·타인·다른 콘서트·성공 후 재사용을 검증; API 범위 확장 시 재점검 |
 | R4a | 관리자 큐 API 범위가 아직 결정되지 않음 | 4 | Open (후속 범위) | 관리자 기능 착수 전 | `docs/API_SPEC.md`, `docs/PENDING_FEATURES.md` | Phase 4 core 완료 게이트와 분리해 구현 여부·우선순위 결정 |
-| R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4 | Mitigated (single instance) | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 단일 세션, owner clientId, replace/takeover 및 다중 페이지 E2E 구현 완료; 다중 인스턴스 원자화는 Phase 5에서 재점검 |
+| R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4~6 | Mitigated (single instance) | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 단일 세션, owner clientId, replace/takeover 및 다중 페이지 E2E 구현 완료; 다중 Pod fan-out/leadership은 Phase 6 HPA gate에서 검증 |
 | R5 | Phase 5 이후 metric 이름/label이 Phase별로 달라 비교 대시보드가 깨질 수 있음 | 5~7 | Watch | custom metric 추가 전 | `docs/OBSERVABILITY_SPEC.md` | metric naming convention 표 확정 |
 | R5a | 동시 예매에서 seat/booking은 일치하지만 `concerts.available_seats` 감소가 유실됨 | 5 | Resolved | 1,000 VU concert-wide 예매 | `ConcertRepository`, Flyway V3, `ConcertInventoryConcurrencyIntegrationTest` | `develop-5e3c616` L2에서 booking 6, SOLD 6, available 0 확인 |
 | R5b | Redis timeout이 JWT filter에서 controller advice를 우회해 500이 되고, DB-only reset 뒤 Redis 예약 key가 남음 | 5 | Resolved (VM revalidation) | e2-micro 1,000 VU 및 clean load reset | `JwtAuthenticationFilter`, `SeatReservationService`, `vm-reset-dev-data.sh` | `develop-0046bd3`에서 500 0건, JWT/queue/seat timeout은 503으로 수렴, `PENDING` key 0 및 reset 뒤 Redis `DBSIZE=0` 확인 |

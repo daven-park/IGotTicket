@@ -114,10 +114,10 @@ Terraform startup script는 `app_repo_url`이 설정되어 있으면 VM에서 re
 | P0 | GitHub Actions에서 backend/frontend Docker image build | VM CPU 병목 제거, 배포 시간 단축 | 다음 작업 |
 | P0 | VM은 `docker pull` + `docker compose up -d`만 수행 | 반복 배포 안정화 | 다음 작업 |
 | P1 | backend profile 분리 (`local`, `vm-baseline`, `prod`) | DDL/logging/actuator 설정을 환경별로 통제 | Phase 1 부하 테스트 전후 |
-| P1 | Flyway `V1`/`V2` migration 도입 및 Hibernate `ddl-auto=validate` 전환 | versioned schema 변경, 개발 seed 1회 적용, 배포 재현성 확보 | 완료 — 2026-08-17 |
+| P1 | Flyway `V1`~`V3` migration 및 Hibernate `ddl-auto=validate` 전환 | versioned schema 변경, 개발 seed·inventory 보정, 배포 재현성 확보 | 완료 — 2026-09-01 |
 | P1 | Dev VM 기본 배포에서 Grafana/Prometheus/Loki 등 관측성 컨테이너 제외 | e2-micro 자원 경합을 제거하고 backend startup/smoke 안정화 | 완료 — 2026-08-17 |
 | P1 | 관측성 전용 VM 또는 GKE Managed Observability로 이관 | 앱 workload와 telemetry 저장·조회 workload 분리 | k6 분석 필요 시 |
-| P1 | Dev/Production 환경별 migration·DB 변경 절차 고도화 | 운영 데이터 변경 및 rollback 정책 명확화 | Phase 5 |
+| P1 | Cloud SQL 환경별 migration·DB 변경 절차 고도화 | 운영 데이터 변경 및 rollback 정책 명확화 | Phase 6 |
 | P1 | SQL debug logging 비활성화 profile 추가 | startup/log overhead 감소 | Phase 1 결과 기록 후 |
 | P1 | k6 전 warm-up/check 스크립트 추가 | 테스트 시작 조건 표준화 | Phase 1 부하 테스트 전 |
 | P2 | Cloud SQL / Memorystore 분리 실험 | VM 내부 리소스 경쟁 제거 효과 비교 | Phase 1 결과 이후 |

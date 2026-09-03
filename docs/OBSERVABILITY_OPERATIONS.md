@@ -134,12 +134,12 @@ Alert는 사람에게 바로 상태 변경 명령을 실행하지 않는다. Pha
 
 ## 6. 전환 체크리스트
 
-### Phase 5 완료 전
+### Phase 5 완료 결과
 
 - [x] Dev VM 관측성 컨테이너를 상시 운영하지 않는 정책을 적용했다.
 - [x] metric contract와 backend metric 이름이 일치한다.
 - [x] Grafana query가 custom metric과 기본 Spring metric을 모두 조회한다.
-- [ ] 같은 revision의 부하 테스트 결과와 dashboard 캡처를 보관했다.
+- [x] 같은 revision의 부하 테스트 결과를 보관했다. e2-micro에는 Grafana를 상시 기동하지 않았으므로 dashboard 캡처는 Phase 6 GKE Managed Monitoring 재검증 산출물로 이관했다.
 - [x] GKE에서 제거할 Docker socket/privileged 수집 방식을 명시했다.
 
 ### Phase 6 착수 시
