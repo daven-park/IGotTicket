@@ -870,7 +870,7 @@ Redis timeout을 단순히 늘리는 대신, 만료 전용 ZSET을 적용했다.
 1. WAITING/READY 만료 시각을 per-concert expiration ZSET score로 저장하고, scheduler는 `ZRANGEBYSCORE <= now`로 **만료 후보만** 조회하게 변경했다. 기존의 1초 전체 queue scan을 제거했다.
 2. create/admit/exit/expire 경로에서 해당 expiration ZSET membership도 함께 추가·삭제한다.
 3. 만료 및 SSE lifecycle 통합 테스트 fixture를 새 index까지 포함하도록 보완했고, backend 전체 테스트 57개와 `k6 inspect`가 통과했다.
-4. enter/READY transition/exit의 다중 Redis 변경을 Lua script로 묶었다. 이는 중간 Redis 실패에서 orphan HASH·index를 줄이고, 500 VU enter burst의 Redis round-trip을 줄이기 위한 **Phase 4 대기열 정합성 범위**다. 다중 인스턴스의 분산 락·Redis Cluster key-slot 재설계는 Phase 5에 남긴다.
+4. enter/READY transition/exit의 다중 Redis 변경을 Lua script로 묶었다. 이는 중간 Redis 실패에서 orphan HASH·index를 줄이고, 500 VU enter burst의 Redis round-trip을 줄이기 위한 **Phase 4 대기열 정합성 범위**다. 다중 인스턴스의 전역 limiter·SSE fan-out·scheduler leadership은 Phase 6 HPA gate에서 구현·검증한다.
 5. Dev VM의 기존 테스트 데이터는 재시험 전에 queue key를 명시적으로 정리하거나 전용 새 concert/run으로 격리한다. 정상 운영 데이터에는 광범위한 삭제를 적용하지 않는다.
 
 상태는 **로컬 수정·회귀 검증 완료, Dev VM 재시험 대기**다. 로그인 overload 보호와 달리 순수 Queue 500 VU lifecycle은 아직 통과하지 못했으므로, 같은 조건의 배포 후 재실행 전에는 해결 완료로 판단하지 않는다.

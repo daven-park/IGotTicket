@@ -66,7 +66,7 @@ export interface QueueToken {
 | 예매 대기열 E2E | Playwright Chromium + API 계약 모킹 | `frontend/e2e/booking-room-queue.spec.ts` | 일반 입장과 `429 → enter → SSE READY → token → booking` 브라우저 흐름 검증 |
 | 다중 탭 owner 제어 | `clientId`, `localStorage`, `BroadcastChannel`, replace/takeover | `backend/.../QueueService.java`, `frontend/src/{pages/BookingRoom.tsx,utils/queueTab.ts}` | 기존 세션 재사용, READY 단일 token 발급, 이전 token 무효화 검증 |
 
-> 상태: ✅ Phase 4 완료. Redis 내부 상태 변경은 Lua로 원자화했고, Dev VM에서 REST lifecycle 500 VU·L4 spike 500명·SSE 500 연결을 모두 검증했다. 실제 Tomcat SSE timeout ASYNC dispatch도 테스트 전용 100ms timeout으로 회귀 검증한다. 관리자 큐 API와 다중 인스턴스 SSE event fan-out은 Phase 5 이후 별도 범위다.
+> 상태: ✅ Phase 4 완료. Redis 내부 상태 변경은 Lua로 원자화했고, Dev VM에서 REST lifecycle 500 VU·L4 spike 500명·SSE 500 연결을 모두 검증했다. 실제 Tomcat SSE timeout ASYNC dispatch도 테스트 전용 100ms timeout으로 회귀 검증한다. 관리자 큐 API는 별도 후속 범위이며, 다중 인스턴스 SSE event fan-out은 Phase 6에서 HPA를 열기 전 구현·검증한다.
 
 ## Redis 원자성 경계
 
@@ -81,7 +81,7 @@ export interface QueueToken {
 | booking admission | token→session, 사용자·콘서트·READY 상태 검증과 단일 `SET NX EX` claim, 성공 뒤 token/active/session/index 정리 |
 | status / availability 조회 | HASH·ZSET 또는 SET·ZSET을 한 Redis 실행 단위의 스냅샷으로 읽음 |
 
-Lua는 Redis 내부 연산의 중간 상태 노출을 막는다. 반면 DB 예매 commit과 Redis admission 소비를 하나의 ACID transaction으로 만들 수는 없다. 예매 DB commit 뒤 Redis 장애에 대비한 idempotency/outbox 설계와, 여러 애플리케이션 인스턴스의 SSE 전달은 Phase 5 확장성 작업으로 관리한다.
+Lua는 Redis 내부 연산의 중간 상태 노출을 막는다. 반면 DB 예매 commit과 Redis admission 소비를 하나의 ACID transaction으로 만들 수는 없다. 예매 DB commit 뒤 Redis 장애에 대비한 idempotency/outbox 설계와, 여러 애플리케이션 인스턴스의 SSE 전달은 Phase 6 확장성 작업으로 관리한다.
 
 Scheduler는 콘서트별로 bounded admission batch를 한 번 실행한다. 기본 `admit-rate-per-second=5`에서는 최대 다섯 UUID만 Redis Lua에서 전환하므로, `SCARD → ZRANGE → UUID별 script` 왕복을 줄이면서도 대기열 전체를 순회하지 않는다.
 

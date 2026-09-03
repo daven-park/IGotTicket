@@ -342,7 +342,7 @@ Phase별 변경은 아래 조건을 만족해야 완료로 본다.
 | queue cleanup | waiting/active/session/token/user Redis key 모두 0, queue gauge도 waiting/active 0으로 복귀 |
 | 정합성 차단 이슈 | booking과 distinct sold seat는 콘서트 1에서 1/1, 콘서트 2에서 6/6으로 일치. 그러나 seed는 실제 seat row가 6개인데 `total_seats/available_seats=12`이고, 동시 예매 후 concert 2 `available_seats=10`으로 6건 중 2건만 감소해 concurrent lost update가 확인됨 |
 | Phase 5 판정 | metric/queue contract는 동작하지만 L2 p95 기준 실패와 `available_seats` 집계 유실이 있어 완료 gate 보류. Grafana dashboard 캡처도 별도 관측 환경 또는 GKE에서 보강 필요 |
-| 후속 보완 | concert SQL 원자 증감, 취소 booking 잠금, Flyway V3 seat 기반 집계 보정, 예매/취소 6-thread 통합 테스트를 구현. 새 image revision 배포 후 L2 재실행 대기 |
+| 후속 보완 | concert SQL 원자 증감, 취소 booking 잠금, Flyway V3 seat 기반 집계 보정, 예매/취소 6-thread 통합 테스트를 구현했다. 이후 `develop-5e3c616`, `develop-0046bd3` 재검증 결과는 아래 표에 기록했다. |
 
 L1/L2 스크립트는 전역 expected-status 목록에서 setup 단계의 정상 `200`을 제외해 `http_req_failed`를 잘못 올리고 있었다. 이후 `200`을 포함하도록 수정했으며, 위 L1 정합성 판정은 booking custom counter를 기준으로 기록한다. L2는 보정된 스크립트로 실행했다.
 
@@ -359,7 +359,7 @@ L1/L2 스크립트는 전역 expected-status 목록에서 setup 단계의 정상
 | 좌석 정합성 | concert 2 booking 6 = SOLD seat 6, `available_seats=0`, `SOLD_OUT`. 원자 증감 수정 효과 확인 |
 | timeout 추적 | Redis seat acquire timeout 5건은 의도된 503. JWT revoke `HASKEY` timeout 1건은 controller advice 이전 filter에서 빠져 500·`uri=UNKNOWN`으로 기록 |
 | 안정성/회복 | backend restart 0, OOM false. 종료 후 5 VU recovery smoke 150 requests, 실패 0%, p95 97.29ms |
-| 판정 | inventory blocker는 해소. e2-micro L2 p95 15초 기준은 계속 실패하며 JWT filter 500과 clean reset의 Redis 누락 보완 후 재실행 필요 |
+| 판정 | 이 revision에서 inventory blocker는 해소했으나 e2-micro L2 p95 15초 기준은 실패했다. JWT filter 500과 clean reset Redis 누락은 후속 `develop-0046bd3` 재검증에서 보완 완료했다. |
 
 후속 구현은 JWT revocation Redis 장애를 filter에서 fail-closed 503으로 직접 반환하고, 불확실한 seat acquire timeout을 요청별 owner 값으로 비교 삭제하며, `reset_dev_data`가 PostgreSQL·Redis volume을 함께 재생성하도록 구성한다. cleanup 명령도 실패하면 pending key의 90초 TTL이 최종 안전장치다.
 

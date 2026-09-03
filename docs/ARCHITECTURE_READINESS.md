@@ -51,9 +51,9 @@
 
 | 우선순위 | 작업 | 산출물 | 선행 조건 |
 |----------|------|--------|-----------|
-| P0 | Phase 1/2 부하 테스트 결과를 아키텍처 결정 근거로 기록 | `docs/LOAD_TEST_SPEC.md` 결과 표 업데이트 | VM baseline health 확인, k6 실행 |
-| P0 | Queue service API와 Redis key contract 고정 | `docs/services/queue.md`, `docs/API_SPEC.md` 보강 | Phase 4 구현 착수 전 |
-| P1 | GKE Helm/Kustomize 서비스 목록을 현재 MSA 경계와 맞춤 | `deploy/` 또는 별도 GitOps repo 구조 초안 | Phase 6 착수 시 |
+| P0 | GKE Terraform bootstrap과 GitOps repository/Helm 구조 생성 | `infra/envs/`, `deploy/` 또는 별도 GitOps repo | Phase 6 시작 |
+| P0 | Cloud SQL·Memorystore·Secret Manager 연결 정책 확정 | Terraform variables, Secret Manager/Workload Identity 설계 | GKE baseline 배포 전 |
+| P1 | GKE Helm/Kustomize 서비스 목록을 현재 MSA 경계와 맞춤 | 서비스별 chart/values, Argo CD Application | bootstrap 완료 후 |
 | P1 | AX incident event schema 정의 | `docs/services/incident.md` 또는 `docs/API_SPEC.md` 보강 | alert-ingestor/incident-service 구현 전 |
 | P1 | Runbook metadata schema 정의 | `docs/RUNBOOK_SPEC.md` 보강, `runbooks/` 템플릿 | Phase 8 착수 전 |
 | P2 | 서비스별 SLO/SLI owner 지정 | `docs/OBSERVABILITY_SPEC.md` 보강 | metrics naming 확정 후 |

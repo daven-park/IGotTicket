@@ -90,12 +90,13 @@ src/main/java/com/ticketing/
 - QueueAdmissionFilter: JWT 인증 뒤 `POST /api/bookings`의 `X-Queue-Token`을 검증하고, 검증된 admission만 Controller에 전달한다.
 - Scheduler: WAITING 세션을 READY로 전환하고 WAITING/READY 만료 세션을 정리한다.
 - SSE: 상태·순번 변경을 전달하며 READY/EXPIRED는 terminal event 뒤 연결을 종료한다.
-- 검증 상태: Testcontainers PostgreSQL 16/Redis 7 통합 테스트로 lifecycle·token·booking admission 경로를 검증했다. 프론트엔드 E2E는 완료했고, L3 100 VU smoke는 통과했다. 내부망 500 VU 전체 admission 경로에서는 HikariCP pool 포화를 재현했으며, 순수 queue 재검증과 L4 spike가 남아 있다. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`.
+- 검증 상태: Testcontainers PostgreSQL 16/Redis 7 통합 테스트와 frontend E2E를 완료했다. 내부망 500 VU REST lifecycle·L4 spike·SSE 500 연결은 모두 enter/READY/exit 500/500/500, HTTP 실패 0으로 검증했다. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md`.
 
-### Phase 5 — 확장성 + 모니터링
-- Redis Pub/Sub or Lua Script 분산 환경 대응
-- Prometheus + Grafana 지표 비교
-- JWT revocation Redis 조회는 controller advice 이전 filter에서 실행되므로 DataAccessException을 filter가 직접 503 + Retry-After로 fail-closed 처리
+### Phase 5 — 관측성·정합성 검증 완료
+- Prometheus endpoint, booking/queue metric contract, Grafana dashboard·alert 초안과 Dev VM 부하 결과를 고정했다.
+- JWT revocation·queue availability·seat acquire Redis timeout은 503으로 수렴시키고, 불확실한 pending owner는 compare-delete + TTL로 정리했다.
+- `develop-0046bd3` L2에서 booking/SOLD/available=6/6/0, HTTP 500=0, Redis `PENDING`=0을 검증했다. e2-micro 1,000 VU capacity p95는 Phase 6 GKE에서 재측정한다.
+- 다중 Pod의 Redis Pub/Sub SSE fan-out, 전역 login limiter, scheduler leadership은 Phase 6의 HPA 활성화 선행 조건이다.
 
 ---
 
