@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-08-19
+> 마지막 업데이트: 2026-09-03
 
 ---
 
@@ -56,6 +56,7 @@
 | Phase 2 | 좌석 락 로컬 게이트 | ✅ 로컬 게이트 통과 / GCP 대규모 재테스트 대기 | `./gradlew test` 11개 통과, k6 script inspect 통과, 500/1000 VU는 dev VM 배포 후 실행 |
 | Phase 3 | Redis 단일 좌석 선점 100 VU / 30초 | ✅ 통과 | 성공 1건·409 11,936건, 387.14 req/s, p95 308.89ms, Hikari pending/PG lock wait 0 |
 | Phase 4 | 가상 대기실 L3/L4 admission | ✅ 완료 | login overload 보호: 의도된 429로 HTTP 실패 0%, p99 1.8s. 순수 queue 500 VU REST lifecycle·100 req/s×5초 spike·SSE 500 연결은 모두 enter/READY/exit 500/500/500, Redis/Hikari 오류·잔여 queue key 0. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md` |
+| Phase 5 | VM 관측성·정합성·timeout 보상 재검증 | ✅ VM 기능 gate 완료 / ⛔ 다중 Pod capacity gate 보류 | `develop-0046bd3`: L0/L1 통과, L2에서 booking 6·SOLD 6·available 0 일치, 500 0건, Redis `PENDING` 0. e2-micro 1,000 VU p95 24.4초이므로 GKE에서 재측정. |
 
 ---
 
@@ -74,7 +75,7 @@
 | Docker image build 트러블슈팅 | ✅ 완료 | `docs/DOCKER_BUILD_TROUBLESHOOTING.md`; 변경 전 baseline 3m07s, 최적화 후 cold/warm cache 측정 슬롯 준비 |
 | 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md`, `docs/OBSERVABILITY_OPERATIONS.md`; Dev VM 검증과 GKE 관리형 관측성 전환 경계 정의 |
 | Metric contract 및 애플리케이션 계측 | ✅ 완료 | `TicketingMetrics`; booking/queue Counter·Gauge 계약과 구현, Prometheus scrape, Grafana dashboard provisioning, alert rule 5개 로컬 runtime 검증 완료. Dev VM 부하 결과는 Phase 5 완료 gate로 별도 기록 |
-| Phase 5 Dev VM 부하 검증 | 🚧 timeout 보완 후 재검증 | `develop-5e3c616`: L0/L1 통과, L2 booking/SOLD/available 6/6/0 일치로 inventory blocker 해소. p95 19.9초, Redis timeout 503 5건과 JWT filter 500 1건을 추적해 filter 503·pending 보상 삭제·clean reset 구현 |
+| Phase 5 Dev VM 부하 검증 | ✅ VM 기능 gate 완료 | `develop-0046bd3`: clean reset, L0/L1, L2, recovery를 완료했다. JWT/queue/seat Redis timeout은 503으로 수렴하고 500은 0건이며 Redis pending key도 0. 1,000 VU p95 24.4초 capacity gate는 GKE에서 재검증한다. |
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |
 | 로컬 로그 대시보드 | ✅ 완료 | `docker-compose.observability.yml`, `observability/`; Grafana + Loki + Promtail로 `ticketing-*` 컨테이너 로그 수집. Phase 5부터는 부하 검증 시에만 실행 |
 | 런북/AIOps 설계 | ✅ 완료 | `docs/RUNBOOK_SPEC.md` |

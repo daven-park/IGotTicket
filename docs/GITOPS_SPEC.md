@@ -73,7 +73,7 @@ GKE 전환 후에는 예매/대기열/장애 대응 기능을 서비스별 워�
 
 | 그룹 | 서비스 | 배포 전략 |
 |------|--------|----------|
-| 사용자 서비스 | frontend, auth-service, concert-service, booking-service, queue-service | 서비스별 image tag, HPA, readiness/liveness probe 관리 |
+| 사용자 서비스 | frontend, auth-service, concert-service, booking-service, queue-service | 서비스별 image tag, readiness/liveness probe 관리. 초기 backend HPA는 1/1로 고정하고 다중 Pod 안전 게이트 뒤 활성화 |
 | 운영 자동화 서비스 | incident-service, alert-ingestor, diagnosis-service, runbook-service, notification-service | `virtual-room-ops` namespace에 독립 배포, 알림/런북 설정 Git 관리 |
 | 관측성 | prometheus/grafana/otel-collector | dashboard, alert rule, service monitor를 GitOps로 관리 |
 
@@ -83,6 +83,7 @@ GKE 전환 후에는 예매/대기열/장애 대응 기능을 서비스별 워�
 - Argo CD Application은 app 서비스 그룹과 ops 서비스 그룹을 분리한다.
 - 장애 대응 서비스 배포 변경은 예매 서비스 배포와 독립적으로 rollback 가능해야 한다.
 - `diagnosis-service`는 Argo CD API 또는 Application 상태를 읽어 장애 이벤트에 최근 sync revision을 첨부한다.
+- `backend`의 최초 dev values는 replica 1, HPA min/max 1을 명시한다. Redis/gateway 전역 login limiter, queue SSE Pub/Sub fan-out, scheduler leadership의 2 Pod 검증 전에는 이 값을 높이지 않는다.
 
 ---
 
@@ -159,4 +160,3 @@ backend:
 - CI는 이미지를 만들고 CD는 Git 상태를 GKE에 수렴시킨다.
 - Secret과 cloud 권한은 Workload Identity로 분리해 장기 키 노출을 피한다.
 - 배포 안정성은 Argo CD diff, probe, HPA, PDB, rollback 가능한 image tag로 확보한다.
-

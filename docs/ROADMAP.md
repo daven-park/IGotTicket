@@ -82,7 +82,7 @@
 | 구현 범위 | Redis Pub/Sub·분산 락·Redis Cluster key-slot 설계, Prometheus + Grafana + OpenTelemetry Collector, Flyway 환경별 migration·운영 DB 변경 절차 고도화 |
 | GCP 구성 | GKE 워크로드 메트릭, Cloud Logging, Cloud Monitoring 연동 검토 |
 | 참조 문서 | `docs/OBSERVABILITY_SPEC.md` |
-| 상태 | 진행 중 — 1,000 VU에서 booking/SOLD/available 정합성 해소 확인. JWT filter Redis timeout 503 처리와 clean reset 보완 후 p95·5xx 재검증 필요 |
+| 상태 | VM 기준 기능 검증 완료 — `develop-0046bd3`에서 재고 정합성, Redis pending 정리, timeout의 503 전환과 clean reset을 재검증했다. e2-micro의 1,000 VU p95 기준은 계속 실패하므로 용량 판정은 Phase 6 GKE 환경에서 다시 측정한다. 다중 replica 활성화는 전역 login limiter·SSE fan-out·scheduler leadership을 분산화한 뒤에만 허용한다. |
 
 ---
 
@@ -168,7 +168,8 @@
 | R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4 | Mitigated (single instance) | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 단일 세션, owner clientId, replace/takeover 및 다중 페이지 E2E 구현 완료; 다중 인스턴스 원자화는 Phase 5에서 재점검 |
 | R5 | Phase 5 이후 metric 이름/label이 Phase별로 달라 비교 대시보드가 깨질 수 있음 | 5~7 | Watch | custom metric 추가 전 | `docs/OBSERVABILITY_SPEC.md` | metric naming convention 표 확정 |
 | R5a | 동시 예매에서 seat/booking은 일치하지만 `concerts.available_seats` 감소가 유실됨 | 5 | Resolved | 1,000 VU concert-wide 예매 | `ConcertRepository`, Flyway V3, `ConcertInventoryConcurrencyIntegrationTest` | `develop-5e3c616` L2에서 booking 6, SOLD 6, available 0 확인 |
-| R5b | Redis timeout이 JWT filter에서 controller advice를 우회해 500이 되고, DB-only reset 뒤 Redis 예약 key가 남음 | 5 | Mitigated in code / load rerun pending | e2-micro 1,000 VU 및 clean load reset | `JwtAuthenticationFilter`, `SeatReservationService`, `vm-reset-dev-data.sh` | 새 image에서 timeout은 503으로만 수렴하고 reset 후 Redis `DBSIZE=0`인지 확인 |
+| R5b | Redis timeout이 JWT filter에서 controller advice를 우회해 500이 되고, DB-only reset 뒤 Redis 예약 key가 남음 | 5 | Resolved (VM revalidation) | e2-micro 1,000 VU 및 clean load reset | `JwtAuthenticationFilter`, `SeatReservationService`, `vm-reset-dev-data.sh` | `develop-0046bd3`에서 500 0건, JWT/queue/seat timeout은 503으로 수렴, `PENDING` key 0 및 reset 뒤 Redis `DBSIZE=0` 확인 |
+| R5c | JVM-local login limiter·SSE emitter·scheduler가 여러 backend Pod에서 전역으로 동작하지 않음 | 5~6 | Open | backend replica를 2 이상으로 늘리거나 HPA를 활성화할 때 | `LoginConcurrencyLimiter`, `QueueSseEmitterRegistry`, `QueueAdmissionScheduler` | 초기 GKE는 backend 1 replica로 제한. Redis/gateway 기반 전역 limiter, Pub/Sub fan-out, scheduler leadership과 multi-pod 검증 뒤 해제 |
 | R6 | GKE/MSA 전환 시 장애 대응 서비스와 예매 서비스의 배포/장애 경계가 섞일 수 있음 | 6~8 | Watch | Helm chart 분리 전 | `docs/PLANNING.md`, `docs/GITOPS_SPEC.md` | namespace/chart/values ownership 점검 |
 
 ### Phase transition checklist

@@ -363,6 +363,20 @@ L1/L2 스크립트는 전역 expected-status 목록에서 setup 단계의 정상
 
 후속 구현은 JWT revocation Redis 장애를 filter에서 fail-closed 503으로 직접 반환하고, 불확실한 seat acquire timeout을 요청별 owner 값으로 비교 삭제하며, `reset_dev_data`가 PostgreSQL·Redis volume을 함께 재생성하도록 구성한다. cleanup 명령도 실패하면 pending key의 90초 TTL이 최종 안전장치다.
 
+### Phase 5 Redis timeout cleanup 재검증
+
+| 항목 | 결과 |
+|------|------|
+| 날짜/revision | 2026-09-03, merge `0046bd3`, image `develop-0046bd3` |
+| 초기화/배포 | `reset_dev_data=true` 배포 성공. PostgreSQL·Redis volume을 함께 재생성했고 Flyway V1~V3 적용 뒤 Redis `DBSIZE=0` 확인 |
+| L0 | 5 VU, 30초, 435 requests, 실패 0%, p95 43.8ms, checks 870/870 |
+| L1 clean rerun | 10 VU, 10초, booking 1, 409 conflict 780, unexpected 0, p95 51.3ms |
+| L2 | 1,000 VU, 2분, 11,381 iterations / 11,383 HTTP requests, 80.25 req/s, booking 6, 409 conflict 11,353, 503 22, 500 0, p95 24.4초 |
+| timeout 분류 | JWT revoke lookup 18건, queue availability 조회 2건, seat acquire 2건. 모두 오류 본문·원시 stack trace 없이 503으로 반환됐다. JWT filter 경로는 `Retry-After`를 포함한 fail-closed 응답이다. |
+| Redis 보상 | seat acquire 불확실 상태 2건은 owner 비교 삭제를 시도해 `uncertain_absent=2`, `cleanup_failed=0`으로 종료. 종료 시 확정 reservation key 7개만 존재하고 `PENDING` key는 0개였다. |
+| 정합성/회복 | concert 2는 booking 6 = SOLD seat 6 = available 0 = `SOLD_OUT`; backend restart 0, OOM false. 부하 뒤 L0 recovery 5 VU/10초 150 requests, 실패 0%, p95 145.83ms. |
+| 판정 | 예외 처리·Redis cleanup·재고 정합성 gate 통과. e2-micro에서 Redis round-trip이 누적되는 1,000 VU 용량 기준은 p95 15초를 넘었으므로 GKE의 관리형 Redis·다중 Pod·HPA 환경에서 capacity gate를 재측정한다. |
+
 ---
 
 ## 합격 기준 초안
