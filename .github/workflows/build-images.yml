@@ -100,6 +100,10 @@ jobs:
         run: |
           set -euo pipefail
           API_BASE_URL="$DEV_VITE_API_BASE_URL"
+          # The Phase 6 GKE Ingress exposes frontend and /api from one origin.
+          if [ "$GITHUB_REF_NAME" = "phase6-gke" ]; then
+            API_BASE_URL=""
+          fi
           if [ "$GITHUB_REF_NAME" = "main" ] && [ -n "${PROD_VITE_API_BASE_URL:-}" ]; then
             API_BASE_URL="$PROD_VITE_API_BASE_URL"
           fi

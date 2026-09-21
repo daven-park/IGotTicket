@@ -1,0 +1,17 @@
+substitutions:
+  _TAG: phase6-gke-local
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --tag=asia-northeast3-docker.pkg.dev/$PROJECT_ID/virtual-room/backend:${_TAG}
+      - backend
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - --build-arg=VITE_API_BASE_URL=
+      - --tag=asia-northeast3-docker.pkg.dev/$PROJECT_ID/virtual-room/frontend:${_TAG}
+      - frontend
+images:
+  - asia-northeast3-docker.pkg.dev/$PROJECT_ID/virtual-room/backend:${_TAG}
+  - asia-northeast3-docker.pkg.dev/$PROJECT_ID/virtual-room/frontend:${_TAG}
