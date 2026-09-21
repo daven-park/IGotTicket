@@ -20,7 +20,7 @@ kubectl의 일반적인 deprecated 경고와 달리, GKE용으로 이 annotation
 [공식 GKE Ingress 문서](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/ingress),
 [BackendConfig 문서](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/ingress-configuration).
 
-## 실행 순서 (저장소 루트)
+## 초기 Helm 설치 순서 (저장소 루트, Argo CD 인계 전만)
 
 ```bash
 helm lint deploy/helm/gke-echo -f deploy/envs/dev/echo-values.yaml
@@ -53,11 +53,14 @@ LB 생성 초기에 BackendConfig/NEG 동기화 경고가 발생하면 후속 �
 - 이미지 digest 고정. 새 이미지 검증 후 digest를 갱신한다.
 - 노드/NAT 외에 외부 LB 비용이 발생한다. 고정 IP 예약이나 DNS 등록은 하지 않는다.
 - 기존 VM의 DB/Redis 및 방화벽은 변경하지 않는다.
-- 아직 Argo CD/GitOps가 관리하지 않는다. 이후 비공개 Git 저장소의 읽기 전용 인증,
-  배포 브랜치 선정, Argo CD 설치 및 동일 release 리소스 인계를 검증한다.
-- Argo CD 인계 이후에는 같은 리소스를 Helm CLI로 동시에 수정하지 않는다.
+- 2026-09-21 Argo CD에 인계했다. `phase6-gke`의 Chart/values 변경을 자동 동기화한다.
+  인증·접속·복구 절차는 `argocd/README.md`를 따른다.
+- 인계 이후에는 같은 리소스를 Helm CLI로 동시에 수정하지 않는다.
 
 ## 정리 (테스트 서비스를 중단하려는 경우만)
+
+현재는 Argo CD가 관리하므로 먼저 Application 자동 동기화를 중지하고 삭제 계획을 확인한다.
+아래 명령은 **인계 전 Helm 단독 관리 시의 절차**다. 지금 그대로 실행하면 selfHeal과 충돌한다.
 
 ```bash
 helm uninstall echo-dev -n virtual-room-demo \
