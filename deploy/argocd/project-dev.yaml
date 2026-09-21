@@ -10,6 +10,8 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: virtual-room-demo
+    - server: https://kubernetes.default.svc
+      namespace: virtual-room-dev
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - group: ""

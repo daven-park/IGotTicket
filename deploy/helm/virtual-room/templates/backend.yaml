@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-backend
+  annotations:
+    cloud.google.com/neg: '{"ingress":true}'
+    cloud.google.com/backend-config: '{"default":"{{ .Release.Name }}-backend"}'
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: {{ .Release.Name }}-backend
+spec:
+  healthCheck:
+    type: HTTP
+    port: 8080
+    requestPath: /actuator/health
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-backend
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: backend
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: backend
+          image: {{ required "backend.image is required" .Values.backend.image | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: production
+            - name: DB_HOST
+              value: {{ required "backend.cloudSqlHost is required" .Values.backend.cloudSqlHost | quote }}
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USERNAME
+              value: ticketing
+            - name: REDIS_HOST
+              value: {{ required "backend.redisHost is required" .Values.backend.redisHost | quote }}
+            - name: REDIS_PORT
+              value: {{ .Values.backend.redisPort | quote }}
+            - name: CORS_ALLOWED_ORIGINS
+              value: ""
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: DB_PASSWORD } }
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: REDIS_PASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: JWT_SECRET } }
+          startupProbe:
+            httpGet: { path: /actuator/health, port: http }
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: /actuator/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /actuator/health, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.backend | nindent 12 }}

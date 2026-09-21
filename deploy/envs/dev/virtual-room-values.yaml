@@ -1,0 +1,9 @@
+# Images are updated only after their digest/tag is built and pushed to Artifact Registry.
+frontend:
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-pending
+backend:
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase6-gke-pending
+  cloudSqlHost: 10.92.176.3
+  redisHost: 10.92.182.11
+ingress:
+  enabled: true
