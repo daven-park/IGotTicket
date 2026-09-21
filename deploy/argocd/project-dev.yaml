@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: virtual-room-dev
+  namespace: argocd
+spec:
+  description: Echo-only GKE GitOps validation
+  sourceRepos:
+    - git@github.com:daven-park/virtual_room_test.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: virtual-room-demo
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: cloud.google.com
+      kind: BackendConfig
