@@ -9,6 +9,14 @@ spec:
   rules:
     - http:
         paths:
+          # Keep the only public Actuator endpoint narrow. It is used by the
+          # external smoke test; metrics remain cluster-internal.
+          - path: /actuator/health
+            pathType: Exact
+            backend:
+              service:
+                name: {{ .Release.Name }}-backend
+                port: { number: 8080 }
           - path: /api
             pathType: Prefix
             backend:
