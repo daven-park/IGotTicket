@@ -69,6 +69,7 @@ Artifact Registry pull에는 GKE node service account의 `roles/artifactregistry
 - GKE 런타임 Secret `virtual-room-runtime`에는 backend가 필요한 값만 있다.
 - 비밀번호/Redis AUTH를 Git, Helm values, Terraform 변수나 문서에 기록하지 않았다.
 - 현재 Kubernetes Secret 동기화는 bootstrap 명령으로 수행했다. 다음 보안 개선은 Workload Identity와 External Secrets 또는 Secret Manager CSI Driver로의 선언적 동기화다.
+- `deploy/verify-virtual-room.sh`의 smoke 로그인 비밀번호는 실행마다 무작위 생성한다. 테스트 비밀번호를 Git에 저장하지 않는다.
 
 ## 남은 작업
 
