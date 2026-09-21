@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Public smoke test. Creates one test account and a short queue session, then exits it.
+# Public smoke test. Creates a uniquely named test account (it remains in Cloud SQL)
+# and a short queue session, then exits that session without creating a booking.
 app_url=${1:?usage: bash deploy/verify-virtual-room.sh http://<INGRESS-IP>}
 smoke_email="gke-smoke-$(date +%s)@example.test"
 # Generate a one-time credential at runtime. Never put a smoke credential in Git.
