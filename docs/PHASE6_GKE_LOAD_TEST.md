@@ -93,6 +93,8 @@ VUS=5 MAX_WAIT_SECONDS=60 POLL_INTERVAL_SECONDS=2 \
 2. 공개 Ingress는 원래 `/api`와 `/`만 백엔드/프런트엔드로 나누고 있어, `/actuator/health`가 프런트엔드 SPA
    fallback HTML(HTTP 200)을 반환했다. GitOps 커밋 `d4b1b5c`에서 `/actuator/health`만 Exact 경로로
    백엔드에 추가했다. `/actuator/prometheus` 등은 외부에 노출하지 않는다.
+   또한 Helm 배포 환경변수 `MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS=never`를 적용해 공개 health 응답은
+   상세 DB·Redis·디스크 정보 없이 `{"status":"UP"}`만 반환하도록 했다.
 3. Argo CD가 `Synced/Healthy`가 된 후에도 GKE Load Balancer URL map 전파에 시간이 필요했다. URL map update
    이벤트와 실제 `curl /actuator/health`의 JSON `status: UP`을 모두 확인한 다음 L0를 재실행했다.
 
