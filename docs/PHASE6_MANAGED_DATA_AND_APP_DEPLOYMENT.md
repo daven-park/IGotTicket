@@ -49,6 +49,8 @@ Artifact Registry pull에는 GKE node service account의 `roles/artifactregistry
 - GCP BackendService: backend Pod `HEALTHY`.
 - frontend: `http://136.69.111.25/` HTTP 200.
 - API: `http://136.69.111.25/api/concerts` HTTP 200, Cloud SQL의 Flyway seed data 반환.
+- 실제 public API lifecycle: 새 테스트 사용자 signup/login, concert availability, Redis queue enter/exit 모두 통과.
+  테스트는 좌석 선택·예매 확정을 호출하지 않았고 queue exit으로 일시 세션을 정리했다.
 
 ## 트러블슈팅 기록
 
