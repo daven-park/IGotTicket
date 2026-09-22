@@ -160,6 +160,27 @@ VUS=20 LOGIN_STAGGER_SECONDS=0.25 MAX_WAIT_SECONDS=60 POLL_INTERVAL_SECONDS=2 \
 Cloud SQL과 Memorystore의 Monitoring metric은 각각 최대 약 165초·240초 늦게 표시될 수 있다. 따라서
 `docs/PHASE6_GKE_MONITORING.md`의 대시보드에서 테스트 시작·종료 시각을 기록한 뒤 같은 시간 창을 사후 비교한다.
 
+### L5 — CPU 제한 rollout 장애와 GitOps 복구
+
+실행일: 2026-09-22 (KST). backend request는 250m으로 유지한 채 CPU limit만 750m에서 250m으로 낮춰,
+낮은 CPU 제한이 단일 backend replica의 rollout 가용성에 주는 영향을 확인했다. 이 실험에서는 새 Pod가 Ready가
+되기 전에 부하를 추가하지 않았다. 실제 예약·좌석·DB 설정은 변경하지 않았다.
+
+| 단계 | 관측 결과 | 판정 |
+| --- | --- | --- |
+| GitOps fault commit `72abcf8` | backend limit 250m, request 250m으로 새 Pod rollout | 의도한 조건 적용 |
+| 새 Pod startup | Spring Boot 시작 후 3분 8초에도 Ready가 아님. 기존 750m Pod는 계속 Ready여서 외부 health는 UP | 250m은 이 앱의 단일 replica rollout에 부적합 |
+| 안전 중단 | startup probe 예산 30회 × 10초 = 300초를 넘기기 전 부하 실행을 중단 | 장애 확대 방지 |
+| GitOps recovery commit `57c1ebb` | 750m 원래 템플릿으로 복귀, Argo CD `Synced/Healthy`, backend limit 750m | 복구 통과 |
+| recovery smoke | 5 VU·15초, 195 요청, 실패 0%, HTTP p95 352.26ms, check 390/390 성공 | 기능 회복 |
+| recovery 상태 | backend restart 0, health UP, ERROR/Exception/OOM 로그 없음 | 안정 |
+
+이 결과는 요청 부하만으로 CPU를 관찰하는 것보다 먼저 **배포 중 startup budget과 CPU limit의 관계**를 검증해야
+한다는 근거다. single replica에서는 기존 Pod가 새 Pod가 Ready가 될 때까지 남아 있어 무중단 전환을 도왔지만,
+새 Pod가 250m에서 startup probe 한계를 넘겼다면 rollout이 장시간 `Progressing` 상태에 머문다. 따라서 현재
+baseline 750m을 유지하고, 더 낮은 limit으로의 변경은 startup 시간·readiness·rollback 기준을 함께 검증하는
+격리 실험에서만 수행한다.
+
 ## 4. 발견 및 조치
 
 1. 첫 대기열 실행은 시드 스크립트를 직접 실행하면서 `permission denied`가 발생했다. 계정이 준비되지 않아
