@@ -5,5 +5,11 @@ backend:
   image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase6-gke-bce177e
   cloudSqlHost: 10.92.176.3
   redisHost: 10.92.182.11
+# Temporary Phase 6 fault injection: keep the request unchanged but cap the
+# backend at one quarter-core to observe CPU throttling and bulkhead recovery.
+resources:
+  backend:
+    limits:
+      cpu: 250m
 ingress:
   enabled: true
