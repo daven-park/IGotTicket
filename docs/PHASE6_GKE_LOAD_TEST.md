@@ -170,6 +170,7 @@ Cloud SQL과 Memorystore의 Monitoring metric은 각각 최대 약 165초·240�
 | --- | --- | --- |
 | GitOps fault commit `72abcf8` | backend limit 250m, request 250m으로 새 Pod rollout | 의도한 조건 적용 |
 | 새 Pod startup | Spring Boot 시작 후 3분 8초에도 Ready가 아님. 기존 750m Pod는 계속 Ready여서 외부 health는 UP | 250m은 이 앱의 단일 replica rollout에 부적합 |
+| Cloud Monitoring CPU | fault Pod는 약 214.9초 동안 52.97 CPU-seconds를 사용해 평균 약 0.246 core를 소비 | 250m cap에 거의 계속 도달 |
 | 안전 중단 | startup probe 예산 30회 × 10초 = 300초를 넘기기 전 부하 실행을 중단 | 장애 확대 방지 |
 | GitOps recovery commit `57c1ebb` | 750m 원래 템플릿으로 복귀, Argo CD `Synced/Healthy`, backend limit 750m | 복구 통과 |
 | recovery smoke | 5 VU·15초, 195 요청, 실패 0%, HTTP p95 352.26ms, check 390/390 성공 | 기능 회복 |
