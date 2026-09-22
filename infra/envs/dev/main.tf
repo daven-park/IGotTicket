@@ -62,3 +62,6 @@ output "cloud_sql_instance" { value = module.managed_data.cloud_sql_instance }
 output "cloud_sql_private_ip" { value = module.managed_data.cloud_sql_private_ip }
 output "redis_host" { value = module.managed_data.redis_host }
 output "redis_port" { value = module.managed_data.redis_port }
+output "monitoring_dashboard_url" {
+  value = "https://console.cloud.google.com/monitoring/dashboards/custom/${element(split("/", google_monitoring_dashboard.gke_load_test.id), 3)}?project=${var.project_id}"
+}

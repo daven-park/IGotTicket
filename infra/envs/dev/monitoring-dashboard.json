@@ -1,0 +1,138 @@
+{
+  "displayName": "Virtual Room Dev - GKE Load Test",
+  "gridLayout": {
+    "columns": "2",
+    "widgets": [
+      {
+        "title": "Backend CPU cores",
+        "xyChart": {
+          "dataSets": [
+            {
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"kubernetes.io/container/cpu/core_usage_time\" resource.type=\"k8s_container\" resource.labels.cluster_name=\"virtual-room-dev\" resource.labels.namespace_name=\"virtual-room-dev\" resource.labels.container_name=\"backend\"",
+                  "aggregation": {
+                    "alignmentPeriod": "60s",
+                    "perSeriesAligner": "ALIGN_RATE",
+                    "crossSeriesReducer": "REDUCE_SUM"
+                  }
+                },
+                "unitOverride": "{CPU}"
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1",
+              "minAlignmentPeriod": "60s"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Backend memory used",
+        "xyChart": {
+          "dataSets": [
+            {
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"kubernetes.io/container/memory/used_bytes\" resource.type=\"k8s_container\" resource.labels.cluster_name=\"virtual-room-dev\" resource.labels.namespace_name=\"virtual-room-dev\" resource.labels.container_name=\"backend\"",
+                  "aggregation": {
+                    "alignmentPeriod": "60s",
+                    "perSeriesAligner": "ALIGN_MEAN",
+                    "crossSeriesReducer": "REDUCE_SUM"
+                  }
+                }
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1",
+              "minAlignmentPeriod": "60s"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Backend container restarts",
+        "xyChart": {
+          "dataSets": [
+            {
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"kubernetes.io/container/restart_count\" resource.type=\"k8s_container\" resource.labels.cluster_name=\"virtual-room-dev\" resource.labels.namespace_name=\"virtual-room-dev\" resource.labels.container_name=\"backend\"",
+                  "aggregation": {
+                    "alignmentPeriod": "60s",
+                    "perSeriesAligner": "ALIGN_MAX",
+                    "crossSeriesReducer": "REDUCE_SUM"
+                  }
+                }
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1",
+              "minAlignmentPeriod": "60s"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Cloud SQL CPU utilization",
+        "xyChart": {
+          "dataSets": [
+            {
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/cpu/utilization\" resource.type=\"cloudsql_database\" resource.labels.database_id=\"virtual-room-504602:virtual-room-dev-postgres\"",
+                  "aggregation": {
+                    "alignmentPeriod": "60s",
+                    "perSeriesAligner": "ALIGN_MEAN"
+                  }
+                }
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1",
+              "minAlignmentPeriod": "60s"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Cloud SQL PostgreSQL connections",
+        "xyChart": {
+          "dataSets": [
+            {
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"cloudsql.googleapis.com/database/postgresql/num_backends\" resource.type=\"cloudsql_database\" resource.labels.database_id=\"virtual-room-504602:virtual-room-dev-postgres\"",
+                  "aggregation": {
+                    "alignmentPeriod": "60s",
+                    "perSeriesAligner": "ALIGN_MAX"
+                  }
+                }
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1",
+              "minAlignmentPeriod": "60s"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Memorystore Redis memory usage ratio",
+        "xyChart": {
+          "dataSets": [
+            {
+              "timeSeriesQuery": {
+                "timeSeriesFilter": {
+                  "filter": "metric.type=\"redis.googleapis.com/stats/memory/usage_ratio\" resource.type=\"redis_instance\" resource.labels.instance_id=\"projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis\" metric.labels.role=\"primary\"",
+                  "aggregation": {
+                    "alignmentPeriod": "60s",
+                    "perSeriesAligner": "ALIGN_MEAN"
+                  }
+                }
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1",
+              "minAlignmentPeriod": "60s"
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
