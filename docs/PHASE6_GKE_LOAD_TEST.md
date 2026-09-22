@@ -85,6 +85,43 @@ VUS=5 MAX_WAIT_SECONDS=60 POLL_INTERVAL_SECONDS=2 \
 시드 계정 `queue-load-gke-20260921-02-*@load.test` 5개는 개발 DB에 남아 있으므로, 다음 실행 전에
 같은 `RUN_ID`를 재사용하지 않거나 테스트 데이터 정리 절차를 수행한다.
 
+### L3b — 20 VU 로그인 ramp 및 대기열
+
+실행일: 2026-09-22 (KST). 한 번에 로그인하면 인증 제한만 측정하게 되므로, 각 VU의 로그인 시작을 0.25초씩
+간격으로 벌렸다. 이것은 20명 동시 로그인 spike가 아니라, **인증 보호를 유지한 20명 대기열 유입 ramp**다.
+
+```bash
+run_id=gke-20260922-02
+load_credential=$(openssl rand -base64 36 | tr -d '\n' | tr '+/' 'AZ')
+export BASE_URL=http://136.69.111.25 RUN_ID="$run_id" USER_COUNT=20
+export LOAD_TEST_CREDENTIAL="$load_credential"
+
+bash scripts/load/seed-phase4-queue-users.sh
+VUS=20 LOGIN_STAGGER_SECONDS=0.25 MAX_WAIT_SECONDS=60 POLL_INTERVAL_SECONDS=2 \
+  k6 run scripts/load/phase4-queue-enter.js
+```
+
+| 지표 | 결과 | 검증 기준 |
+| --- | ---: | --- |
+| HTTP 요청 | 121 (17.76 req/s) | 참고값 |
+| HTTP 실패율 | 0.00% | < 1% |
+| HTTP 응답 p95 | 770.35ms | < 2초 |
+| 모든 check | 121 / 121 성공 | 모두 성공 |
+| 로그인 429 | 0 | 0건 |
+| 대기열 입장 / READY / 퇴장 | 20 / 20 / 20 | 입장 20건, 예기치 않은 결과 0건 |
+| READY까지 p95 | 1.34초 | 참고값 |
+| availability 429 | 12회 | 의도된 보호 제한, 별도 관측 |
+| backend (직후 표본) | CPU 262m, 메모리 406Mi, restart 0 | 오류 로그 없음 |
+| node (직후 표본) | CPU 21%, 메모리 41% | 참고값 |
+
+판정: **통과.** `LOGIN_STAGGER_SECONDS`를 추가했고, 이제 테스트는 HTTP 실패율뿐 아니라 p95 2초,
+20명 전원 입장, 로그인 429 0건을 임계치로 강제한다. 테스트 계정
+`queue-load-gke-20260922-01-*@load.test` 및 `queue-load-gke-20260922-02-*@load.test` 각 20개는 개발 DB에
+남아 있다. 반복 전에는 새 `RUN_ID`를 사용하고, 계정 정리 정책을 마련한 뒤 삭제한다.
+
+직후 `kubectl top`은 짧은 구간의 표본이므로 peak CPU/메모리나 Cloud SQL·Redis 병목을 증명하지 않는다.
+그 값은 다음 단계에서 Cloud Monitoring 시계열과 함께 기록한다.
+
 ## 4. 발견 및 조치
 
 1. 첫 대기열 실행은 시드 스크립트를 직접 실행하면서 `permission denied`가 발생했다. 계정이 준비되지 않아
@@ -97,6 +134,10 @@ VUS=5 MAX_WAIT_SECONDS=60 POLL_INTERVAL_SECONDS=2 \
    상세 DB·Redis·디스크 정보 없이 `{"status":"UP"}`만 반환하도록 했다.
 3. Argo CD가 `Synced/Healthy`가 된 후에도 GKE Load Balancer URL map 전파에 시간이 필요했다. URL map update
    이벤트와 실제 `curl /actuator/health`의 JSON `status: UP`을 모두 확인한 다음 L0를 재실행했다.
+4. 로컬 공인 IP가 변경되면 private GKE control plane의 `master_authorized_networks_config`에서 `kubectl`이
+   timeout 된다. 이때 현재 IP와 등록 CIDR을 비교하고, `infra/envs/dev/terraform.tfvars`의 `admin_cidrs`만
+   수정한 뒤 `terraform plan`에서 **cluster in-place update 1건**인지 확인하고 apply 한다. 다른 GKE·DB·Redis
+   리소스의 재생성 계획이 보이면 apply하지 않는다.
 
 ## 5. Argo CD로 배포 상태 확인하기
 
@@ -134,11 +175,9 @@ kubectl -n virtual-room-dev get ingress,pods
 
 ## 6. 다음 실습 순서
 
-1. **재현 가능한 20 VU 대기열**: 로그인 요청을 한 번에 터뜨리지 않도록 ramping 시나리오를 추가하고, 계정 20개를
-   먼저 시드한다. login/availability 429는 별도 지표로 분리한다.
-2. **관측 강화**: Cloud Monitoring 대시보드에 GKE Pod CPU·메모리·재시작, Cloud SQL 연결/CPU, Redis 메모리와
+1. **관측 강화**: Cloud Monitoring 대시보드에 GKE Pod CPU·메모리·재시작, Cloud SQL 연결/CPU, Redis 메모리와
    애플리케이션 p95·429를 같은 시간축으로 기록한다.
-3. **과부하와 복구**: 격리된 테스트 콘서트에서 Pod CPU limit, DB connection pool, Redis 지연을 한 가지씩
+2. **과부하와 복구**: 격리된 테스트 콘서트에서 Pod CPU limit, DB connection pool, Redis 지연을 한 가지씩
    의도적으로 제한하고, 증상 → 지표 → 원인 → 복구 → 재측정 순서로 기록한다.
-4. **확장 정책**: 현재는 대기열 스케줄러·SSE·로그인 제한이 Pod 로컬 상태여서 backend replica를 1로 고정한다.
+3. **확장 정책**: 현재는 대기열 스케줄러·SSE·로그인 제한이 Pod 로컬 상태여서 backend replica를 1로 고정한다.
    상태를 Redis/공유 저장소로 분리한 뒤 HPA와 다중 replica 검증을 진행한다.

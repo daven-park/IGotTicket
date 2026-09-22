@@ -13,6 +13,9 @@ const VUS = Number(__ENV.VUS || 100);
 const MAX_WAIT_SECONDS = Number(__ENV.MAX_WAIT_SECONDS || 180);
 const POLL_INTERVAL_SECONDS = Number(__ENV.POLL_INTERVAL_SECONDS || 5);
 const ADMISSION_GRACE_SECONDS = Number(__ENV.ADMISSION_GRACE_SECONDS || 0);
+// A small per-VU delay prevents an auth burst from dominating a queue test.
+// Set to 0 only when deliberately testing the login limiter.
+const LOGIN_STAGGER_SECONDS = Number(__ENV.LOGIN_STAGGER_SECONDS || 0);
 
 const availabilityRateLimited = new Counter('queue_availability_rate_limited');
 const queueEntered = new Counter('queue_entered');
@@ -31,18 +34,24 @@ export const options = {
       executor: 'per-vu-iterations',
       vus: VUS,
       iterations: 1,
-      maxDuration: `${MAX_WAIT_SECONDS + 60}s`,
+      maxDuration: `${MAX_WAIT_SECONDS + 60 + Math.ceil((VUS - 1) * LOGIN_STAGGER_SECONDS)}s`,
     },
   },
   thresholds: {
     http_req_failed: ['rate<0.01'],
+    http_req_duration: ['p(95)<2000'],
     queue_unexpected: ['count==0'],
+    queue_entered: [`count==${VUS}`],
+    login_rate_limited: ['count==0'],
   },
 };
 
 export function setup() {
   if (!LOAD_TEST_CREDENTIAL) {
     throw new Error('Set LOAD_TEST_CREDENTIAL in the execution environment before running the queue load test.');
+  }
+  if (!Number.isFinite(LOGIN_STAGGER_SECONDS) || LOGIN_STAGGER_SECONDS < 0) {
+    throw new Error('LOGIN_STAGGER_SECONDS must be a non-negative number.');
   }
 
   const health = http.get(`${BASE_URL}/actuator/health`, {
@@ -55,6 +64,8 @@ export function setup() {
 }
 
 export default function () {
+  sleep((__VU - 1) * LOGIN_STAGGER_SECONDS);
+
   const email = `queue-load-${RUN_ID}-${__VU}@${EMAIL_DOMAIN}`;
   const accessToken = login(email);
   if (!accessToken) {
