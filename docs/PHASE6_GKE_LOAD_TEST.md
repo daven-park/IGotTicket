@@ -122,6 +122,44 @@ VUS=20 LOGIN_STAGGER_SECONDS=0.25 MAX_WAIT_SECONDS=60 POLL_INTERVAL_SECONDS=2 \
 직후 `kubectl top`은 짧은 구간의 표본이므로 peak CPU/메모리나 Cloud SQL·Redis 병목을 증명하지 않는다.
 그 값은 다음 단계에서 Cloud Monitoring 시계열과 함께 기록한다.
 
+### L4 — 인증 overload 보호와 회복
+
+실행일: 2026-09-22 (KST). 대기열이나 예약을 만들지 않는 로그인 전용 spike로, backend의 인증 동시성
+bulkhead가 과부하를 5xx가 아닌 429로 흡수하는지 확인했다. 이어서 같은 전용 계정으로 0.25초 login ramp를
+실행해 정상 대기열 흐름으로 회복하는지 검증했다.
+
+```bash
+run_id=gke-20260922-auth-spike-01
+load_credential=$(openssl rand -base64 36 | tr -d '\n' | tr '+/' 'AZ')
+export BASE_URL=http://136.69.111.25 RUN_ID="$run_id" USER_COUNT=20
+export LOAD_TEST_CREDENTIAL="$load_credential"
+
+bash scripts/load/seed-phase4-queue-users.sh
+
+# 장애 재현: 20개 login을 동시에 시작한다. 429는 성공적인 보호 동작이다.
+VUS=20 k6 run scripts/load/phase6-login-spike.js
+
+# 복구 검증: 같은 계정으로 정상적인 유입 속도로 대기열을 다시 실행한다.
+VUS=20 LOGIN_STAGGER_SECONDS=0.25 MAX_WAIT_SECONDS=60 POLL_INTERVAL_SECONDS=2 \
+  k6 run scripts/load/phase4-queue-enter.js
+```
+
+| 단계 | 결과 | 판정 |
+| --- | --- | --- |
+| 동시 로그인 spike | 성공 8건, 보호 429 12건, 예상외 0건, HTTP 실패 0%, p95 1.49초 | 통과 — 과부하가 5xx로 전파되지 않음 |
+| ramp 대기열 recovery | 로그인 429 0건, 입장/READY/퇴장 20/20/20, HTTP 실패 0%, p95 415.87ms | 통과 — 기능 회복 |
+| recovery queue READY p95 | 1.30초 | 참고값 |
+| recovery availability 429 | 13건 | 의도된 별도 보호 제한 |
+| Kubernetes 직후 표본 | backend CPU 230m, 메모리 392Mi, restart 0; node CPU 21%, 메모리 41% | Pod 생존·회복 확인 |
+| health/log | `/actuator/health` UP, backend ERROR/Exception/OOM 로그 없음 | 통과 |
+
+`phase6-login-spike.js`는 login 200 또는 429만 정상 응답으로 취급하고, 429가 1건 이상·200이 1건 이상,
+예상외 응답 0건을 임계치로 강제한다. 이 시나리오는 **인증 보호 정책의 검증**이지 20명 이상의 예약 처리 용량
+측정이 아니다. 테스트 계정 `queue-load-gke-20260922-auth-spike-01-*@load.test` 20개는 개발 DB에 남아 있다.
+
+Cloud SQL과 Memorystore의 Monitoring metric은 각각 최대 약 165초·240초 늦게 표시될 수 있다. 따라서
+`docs/PHASE6_GKE_MONITORING.md`의 대시보드에서 테스트 시작·종료 시각을 기록한 뒤 같은 시간 창을 사후 비교한다.
+
 ## 4. 발견 및 조치
 
 1. 첫 대기열 실행은 시드 스크립트를 직접 실행하면서 `permission denied`가 발생했다. 계정이 준비되지 않아
@@ -175,9 +213,7 @@ kubectl -n virtual-room-dev get ingress,pods
 
 ## 6. 다음 실습 순서
 
-1. **관측 강화**: Cloud Monitoring 대시보드에 GKE Pod CPU·메모리·재시작, Cloud SQL 연결/CPU, Redis 메모리와
-   애플리케이션 p95·429를 같은 시간축으로 기록한다.
-2. **과부하와 복구**: 격리된 테스트 콘서트에서 Pod CPU limit, DB connection pool, Redis 지연을 한 가지씩
-   의도적으로 제한하고, 증상 → 지표 → 원인 → 복구 → 재측정 순서로 기록한다.
-3. **확장 정책**: 현재는 대기열 스케줄러·SSE·로그인 제한이 Pod 로컬 상태여서 backend replica를 1로 고정한다.
+1. **과부하와 복구**: 격리된 테스트 콘서트에서 Pod CPU limit, DB connection pool, Redis 지연을 한 가지씩
+   의도적으로 제한하고, Cloud Monitoring 시계열·증상 → 원인 → 복구 → 재측정 순서로 기록한다.
+2. **확장 정책**: 현재는 대기열 스케줄러·SSE·로그인 제한이 Pod 로컬 상태여서 backend replica를 1로 고정한다.
    상태를 Redis/공유 저장소로 분리한 뒤 HPA와 다중 replica 검증을 진행한다.
