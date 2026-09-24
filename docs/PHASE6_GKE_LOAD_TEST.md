@@ -224,6 +224,10 @@ pool 1에서 시작 자체가 실패한 경우다. 따라서 다음 pool-pressur
    timeout 된다. 이때 현재 IP와 등록 CIDR을 비교하고, `infra/envs/dev/terraform.tfvars`의 `admin_cidrs`만
    수정한 뒤 `terraform plan`에서 **cluster in-place update 1건**인지 확인하고 apply 한다. 다른 GKE·DB·Redis
    리소스의 재생성 계획이 보이면 apply하지 않는다.
+5. Spring Boot의 사용하지 않는 기본 `UserDetailsService` 자동 설정이 startup 때 생성 비밀번호를 workload log에
+   출력하는 것을 발견했다. `d73917c`에서 해당 자동 설정만 제외하고, image rollout `e5fd59b` 후 로그에 생성
+   비밀번호 문구가 없으며 공개 API·signup/login/queue smoke가 통과함을 확인했다. JWT filter와 login limiter
+   단위 테스트도 통과했다.
 
 ## 5. Argo CD로 배포 상태 확인하기
 
