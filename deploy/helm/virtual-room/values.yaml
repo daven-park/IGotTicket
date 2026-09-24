@@ -12,6 +12,9 @@ backend:
   hikariConnectionTimeoutMs: 30000
 ingress:
   enabled: true
+monitoring:
+  enabled: false
+  interval: 30s
 resources:
   frontend:
     requests: { cpu: 25m, memory: 32Mi }

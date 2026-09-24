@@ -7,3 +7,6 @@ backend:
   redisHost: 10.92.182.11
 ingress:
   enabled: true
+monitoring:
+  enabled: true
+  interval: 30s

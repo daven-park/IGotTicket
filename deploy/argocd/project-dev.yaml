@@ -4,7 +4,7 @@ metadata:
   name: virtual-room-dev
   namespace: argocd
 spec:
-  description: Echo-only GKE GitOps validation
+  description: Virtual Room and echo GKE dev GitOps
   sourceRepos:
     - git@github.com:daven-park/virtual_room_test.git
   destinations:
@@ -24,3 +24,5 @@ spec:
       kind: Ingress
     - group: cloud.google.com
       kind: BackendConfig
+    - group: monitoring.googleapis.com
+      kind: PodMonitoring

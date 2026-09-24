@@ -43,6 +43,16 @@ resource "google_container_cluster" "this" {
   deletion_protection      = var.deletion_protection
   enable_shielded_nodes    = true
 
+  # Both the control-plane addon and node enforcement are required.
+  # Enabling enforcement on an existing cluster recreates its nodes.
+  addons_config {
+    network_policy_config { disabled = false }
+  }
+  network_policy {
+    enabled  = true
+    provider = "CALICO"
+  }
+
   # Also restrict the temporary default node pool created by GKE.
   node_config {
     service_account = google_service_account.nodes.email
