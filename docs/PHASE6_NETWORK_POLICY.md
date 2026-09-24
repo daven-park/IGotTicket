@@ -50,3 +50,17 @@ gcloud container clusters upgrade virtual-room-dev \
 들어가므로 frontend Pod만 허용하는 규칙으로는 충분하지 않다.
 
 참고: https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy
+
+## 2026-09-25 KST 검증 결과
+
+- Terraform: GKE 설정 1개 in-place 변경, `networkPolicy.enabled=true`, provider=CALICO.
+- 새 노드 `gke-virtual-room-dev-dev-pool-021e785c-k193`: Ready, `projectcalico.org/ds-ready=true`.
+- Calico DaemonSet rollout 성공.
+- 활성화 전 앱 namespace 임시 Pod → Argo Redis: `NOAUTH Authentication required`, TCP 도달 확인.
+- 활성화 후 같은 namespace → Argo Redis ClusterIP: 5초 timeout으로 차단 확인.
+  Alpine `timeout`은 143을 반환한다(초기 검증의 124 예상값을 수정해 재검증).
+- 허용 대상인 실제 `argocd-repo-server` → Argo Redis: TCP 연결 성공.
+- Argo CD 두 Application 모두 Synced/Healthy, backend/frontend rollout 성공.
+- 노드 이동 중 공개 health에서 일시 502 관측. 이후 signup/login/availability/queue enter-exit smoke PASS.
+- 연결 시험용 임시 Pod 3개는 검증 후 삭제했다. 앱·예약 데이터는 이 연결 시험에서 수정하지 않았다.
+  별도 앱 smoke는 기존 절차대로 테스트 계정 1개를 생성하고 queue session을 종료했다.

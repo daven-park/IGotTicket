@@ -23,6 +23,7 @@ Pod 로컬 상태이므로 그 확장은 Phase 7의 별도 설계·검증 항목
 | GitOps | private repo, read-only deploy key, Helm dev values, Argo auto sync/revert | 완료 | `virtual-room-dev` `Synced/Healthy`, Git commit 기반 rollout/revert |
 | 실제 앱 전환 | frontend/backend가 GKE Ingress와 managed DB/Redis에 연결 | 완료 | `/`, `/api`, `/actuator/health`, signup/login/queue smoke |
 | 배포 보안 | health 상세 정보 비공개, image tag 고정, runtime secret 비노출, startup log 비밀값 미출력 | 완료 | health `UP`만 공개, `d73917c` 이미지 rollout 후 generated-password 경고 제거 |
+| NetworkPolicy 적용 | Argo CD 정책을 GKE에서 실제 적용 | 완료 | Calico 활성화, 비허용 client 차단·repo-server 허용 확인; `docs/PHASE6_NETWORK_POLICY.md` |
 | 관리형 관측 | GKE/Cloud SQL/Redis dashboard와 로그 조사 경로 | 완료 | `google_monitoring_dashboard.gke_load_test`; 앱 PromQL 위젯 4개 추가 |
 | GKE baseline | 공개 API·대기열 5/20 VU와 인증 overload/recovery 기록 | 완료 | `docs/PHASE6_GKE_LOAD_TEST.md` |
 | 장애 복구 | CPU limit·Hikari startup fault를 GitOps revert로 복구하고 smoke 확인 | 완료 | L5/L6 기록, recovery `Synced/Healthy` |

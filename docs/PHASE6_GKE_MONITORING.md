@@ -81,6 +81,8 @@ queue_waiting_users{cluster="virtual-room-dev",namespace="virtual-room-dev"}
   분모가 0이므로 NaN/빈 그래프로 표시될 수 있다.
 - Managed Prometheus에서는 metric name 정규식 조회가 거절되어 각 metric을 명시한
   별도 dataSet으로 구성했다.
+- NetworkPolicy 노드 교체 뒤 새 backend Pod `virtual-room-dev-backend-6dccd59c98-tj562`에서도
+  `up=1`과 공연별 queue 지표를 재확인했다. Terraform 최종 plan은 No changes.
 
 ## Terraform 검증 명령
 
