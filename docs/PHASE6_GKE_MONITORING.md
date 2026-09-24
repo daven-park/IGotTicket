@@ -40,7 +40,49 @@ terraform output -raw monitoring_dashboard_url
    테스트 직후 빈 그래프만 보고 정상이라고 결론 내리지 않는다.
 5. Pod 재시작·5xx·p95 악화가 보이면 Cloud Logging에서 같은 시간 창을 조회하고, 원인 가설·복구·재측정 결과를 부하테스트 문서에 추가한다.
 
-## Terraform 검증 및 변경 규칙
+## 애플리케이션 지표 수집
+
+`deploy/helm/virtual-room/templates/podmonitoring.yaml`은 backend Pod의 named port `http`에서
+`/actuator/prometheus`를 30초마다 내부 수집한다. dev values의 `monitoring.enabled=true`로
+활성화하며, Argo CD AppProject에 `monitoring.googleapis.com/PodMonitoring`을 허용한다.
+AppProject는 bootstrap 리소스이므로 `kubectl apply -f deploy/argocd/project-dev.yaml`로 반영한다.
+PodMonitoring은 Git push 이후 Argo CD가 반영한다.
+
+수집량을 제한하기 위해 HTTP 요청 시간, Hikari, queue 지표만 keep한다. endpoint는 공개
+Ingress에 추가하지 않는다. managed collection이 활성화된 것만으로는 앱 지표가 수집되지 않으며,
+PodMonitoring과 실제 Cloud Monitoring query 결과를 함께 확인해야 한다.
+
+대시보드에는 API 초당 요청 수(상태별), API 평균 응답 시간, Hikari active/idle/pending,
+concert별 queue waiting/active를 추가한다. 평균 응답 시간은 p95가 아니며, 현재 histogram bucket이
+없으므로 서버 지표에서 p95를 계산하지 않는다. p95는 별도 k6 결과로 기록한다.
+
+```bash
+kubectl -n virtual-room-dev get podmonitoring virtual-room-dev-backend -o yaml
+kubectl -n argocd get applications
+```
+
+Cloud Monitoring PromQL 검증 예시:
+
+```promql
+up{cluster="virtual-room-dev",namespace="virtual-room-dev"}
+hikaricp_connections_active{cluster="virtual-room-dev",namespace="virtual-room-dev"}
+queue_waiting_users{cluster="virtual-room-dev",namespace="virtual-room-dev"}
+```
+
+참고: https://cloud.google.com/stackdriver/docs/managed-prometheus/setup-managed
+
+### 2026-09-25 KST 검증
+
+- GitOps commit `2ab3082`: PodMonitoring `ConfigurationCreateSuccess=True` 및 Argo CD Synced/Healthy.
+- Cloud Monitoring Prometheus API에서 `up=1`, Hikari active=1, pending=0,
+  concert 1/2의 queue waiting=0 및 active=0을 조회했다(유휴 시점 값, 성능 수치 아님).
+- HTTP/Hikari/queue 대시보드의 7개 쿼리가 실제 API에서 success와 시계열을 반환했다.
+- Terraform으로 대시보드 1개 in-place 수정 완료. 요청 없는 구간의 평균 latency는
+  분모가 0이므로 NaN/빈 그래프로 표시될 수 있다.
+- Managed Prometheus에서는 metric name 정규식 조회가 거절되어 각 metric을 명시한
+  별도 dataSet으로 구성했다.
+
+## Terraform 검증 명령
 
 ```bash
 cd infra/envs/dev

@@ -4,6 +4,88 @@
     "columns": "2",
     "widgets": [
       {
+        "title": "Backend API requests / second",
+        "xyChart": {
+          "dataSets": [
+            {
+              "timeSeriesQuery": {
+                "prometheusQuery": "sum by (status) (rate(http_server_requests_seconds_count{cluster=\"virtual-room-dev\",namespace=\"virtual-room-dev\",uri=~\"/api/.*\"}[5m]))"
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Backend API mean latency (seconds)",
+        "xyChart": {
+          "dataSets": [
+            {
+              "timeSeriesQuery": {
+                "prometheusQuery": "sum(rate(http_server_requests_seconds_sum{cluster=\"virtual-room-dev\",namespace=\"virtual-room-dev\",uri=~\"/api/.*\"}[5m])) / sum(rate(http_server_requests_seconds_count{cluster=\"virtual-room-dev\",namespace=\"virtual-room-dev\",uri=~\"/api/.*\"}[5m]))"
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Hikari active / idle / pending connections",
+        "xyChart": {
+          "dataSets": [
+            {
+              "legendTemplate": "hikaricp_connections_active",
+              "timeSeriesQuery": {
+                "prometheusQuery": "hikaricp_connections_active{cluster=\"virtual-room-dev\",namespace=\"virtual-room-dev\"}"
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1"
+            },
+            {
+              "legendTemplate": "hikaricp_connections_idle",
+              "timeSeriesQuery": {
+                "prometheusQuery": "hikaricp_connections_idle{cluster=\"virtual-room-dev\",namespace=\"virtual-room-dev\"}"
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1"
+            },
+            {
+              "legendTemplate": "hikaricp_connections_pending",
+              "timeSeriesQuery": {
+                "prometheusQuery": "hikaricp_connections_pending{cluster=\"virtual-room-dev\",namespace=\"virtual-room-dev\"}"
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1"
+            }
+          ]
+        }
+      },
+      {
+        "title": "Queue waiting users / active sessions",
+        "xyChart": {
+          "dataSets": [
+            {
+              "legendTemplate": "queue_waiting_users",
+              "timeSeriesQuery": {
+                "prometheusQuery": "queue_waiting_users{cluster=\"virtual-room-dev\",namespace=\"virtual-room-dev\"}"
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1"
+            },
+            {
+              "legendTemplate": "queue_active_sessions",
+              "timeSeriesQuery": {
+                "prometheusQuery": "queue_active_sessions{cluster=\"virtual-room-dev\",namespace=\"virtual-room-dev\"}"
+              },
+              "plotType": "LINE",
+              "targetAxis": "Y1"
+            }
+          ]
+        }
+      },
+      {
         "title": "Backend CPU cores",
         "xyChart": {
           "dataSets": [

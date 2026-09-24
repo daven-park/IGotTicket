@@ -1,0 +1,52 @@
+# Phase 6 — NetworkPolicy 적용
+
+## 원인과 개념
+
+Argo CD Helm chart가 `argocd` namespace에 NetworkPolicy 4개를 생성했지만 GKE의
+`addonsConfig.networkPolicyConfig.disabled=true`, node enforcement=false 상태였다.
+NetworkPolicy는 통신 허용 규칙이며 Calico 같은 구현체가 실제 패킷을 제어한다.
+정책 리소스만 존재하면 차단 효과가 없다.
+
+## 수정 위치와 순서
+
+`infra/modules/gke/main.tf`에서 control-plane addon과 node enforcement를 함께 켠다.
+
+```hcl
+addons_config {
+  network_policy_config { disabled = false }
+}
+network_policy {
+  enabled  = true
+  provider = "CALICO"
+}
+```
+
+1. `terraform -chdir=infra/envs/dev validate` 및 `plan`으로 변경 범위를 검증한다.
+2. 적용 시 기존 노드가 재생성된다. 단일 backend replica는 이동 중 일시 중단될 수 있다.
+3. Calico와 교체 노드 Ready, Argo CD Synced/Healthy를 확인한다.
+4. 허용된 client와 허용되지 않은 client의 Argo Redis TCP 연결을 비교한다.
+5. 공개 health 및 signup/login/availability/queue enter-exit smoke를 검증한다.
+
+Terraform 적용 직후에도 기존 노드가 남아 Calico DaemonSet의 desired=0이면 완료가 아니다.
+2026-09-25 KST에는 아래처럼 동일 버전으로 dev-pool 노드 교체를 요청했다.
+이는 Terraform의 선언 버전을 바꾸지 않고 설정을 노드에 반영하는 운영 작업이다.
+
+```bash
+gcloud container clusters upgrade virtual-room-dev \
+  --node-pool=dev-pool --cluster-version=1.35.8-gke.1036000 \
+  --zone=asia-northeast3-a --project=virtual-room-504602
+```
+
+재실행 시 버전은 반드시 현재 node pool 버전으로 확인한다.
+
+## 적용 범위
+
+기존 정책은 Argo CD component의 ingress만 선택한다. 앱 namespace `virtual-room-dev`에
+새로운 default-deny 정책을 추가하는 변경은 아니다. 앱의 Cloud SQL/Memorystore egress도
+이 정책의 대상이 아니다. VPC 방화벽과 NetworkPolicy는 별도 계층이다.
+
+앱 정책은 GCE Ingress/health check, DNS, Managed Prometheus, DB/Redis의 실제 경로를
+고려해서 별도로 설계해야 한다. 브라우저의 `/api` 요청은 GCE Ingress에서 backend로 직접
+들어가므로 frontend Pod만 허용하는 규칙으로는 충분하지 않다.
+
+참고: https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy
