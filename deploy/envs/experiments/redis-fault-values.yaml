@@ -11,3 +11,7 @@ ingress:
 monitoring:
   enabled: true
   interval: 15s
+resources:
+  backend:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {cpu: 750m, memory: 768Mi}
