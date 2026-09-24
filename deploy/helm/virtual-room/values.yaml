@@ -7,6 +7,9 @@ backend:
   cloudSqlHost: ""
   redisHost: ""
   redisPort: 6379
+  hikariMaximumPoolSize: 10
+  hikariMinimumIdle: 5
+  hikariConnectionTimeoutMs: 30000
 ingress:
   enabled: true
 resources:

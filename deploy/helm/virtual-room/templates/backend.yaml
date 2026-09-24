@@ -56,6 +56,12 @@ spec:
               value: "5432"
             - name: DB_USERNAME
               value: ticketing
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+              value: {{ .Values.backend.hikariMaximumPoolSize | quote }}
+            - name: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+              value: {{ .Values.backend.hikariMinimumIdle | quote }}
+            - name: SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT
+              value: {{ .Values.backend.hikariConnectionTimeoutMs | quote }}
             - name: REDIS_HOST
               value: {{ required "backend.redisHost is required" .Values.backend.redisHost | quote }}
             - name: REDIS_PORT
