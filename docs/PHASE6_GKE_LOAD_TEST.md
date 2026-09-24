@@ -182,6 +182,32 @@ Cloud SQL과 Memorystore의 Monitoring metric은 각각 최대 약 165초·240�
 baseline 750m을 유지하고, 더 낮은 limit으로의 변경은 startup 시간·readiness·rollback 기준을 함께 검증하는
 격리 실험에서만 수행한다.
 
+### L6 — Hikari pool 고갈 startup 장애와 GitOps 복구
+
+실행일: 2026-09-24 (KST). Helm chart에 Hikari 환경변수를 선언해 기본값(최대 10, minimum idle 5,
+connection timeout 30초)을 GitOps로 관리하게 한 뒤, fault 조건으로 최대 pool 1·minimum idle 1·timeout 250ms를
+적용했다. 이 실험도 예약·좌석·DB 인스턴스 설정을 변경하지 않았다.
+
+| 단계 | 관측 결과 | 판정 |
+| --- | --- | --- |
+| baseline commit `3f5af12` | Hikari 10/5/30000ms 환경변수로 backend Pod Ready, Argo CD Healthy | GitOps 제어 기반 통과 |
+| fault commit `64b0aa2` | pool 1/minimum idle 1/250ms 환경변수 적용 | 의도한 조건 적용 |
+| startup 실패 | Flyway가 DB connection을 얻지 못해 `HikariPool-1 - Connection is not available`로 context 초기화 취소, 새 Pod exit 1·restart 1 | pool 1은 현재 startup 경로에 부적합 |
+| timeout 불일치 | 환경변수는 250ms였지만 오류 메시지는 30001ms를 표시 | 설정 바인딩을 실제 runtime으로 검증해야 함 |
+| 안전 중단 | Ready가 되지 않아 읽기 부하를 실행하지 않음. 기존 default pool Pod는 Ready라 외부 health 유지 | 장애 확대 방지 |
+| recovery commit `31174e8` | 기본 Hikari 10/5/30000ms 복귀, Argo CD `Synced/Healthy` | 복구 통과 |
+| recovery smoke | 5 VU·15초, 153 요청, 실패 0%, HTTP p95 889.94ms, check 306/306 성공 | 기능 회복 |
+| recovery 상태 | backend CPU 40m, 메모리 321Mi, restart 0; node CPU 11%, 메모리 42% | 안정 |
+
+이 실험은 DB가 느려서 pool이 고갈된 경우가 아니라, startup 중 Flyway·JPA 초기화가 동시에 connection을 요구해
+pool 1에서 시작 자체가 실패한 경우다. 따라서 다음 pool-pressure 실험 전에는 다음을 선행한다.
+
+1. 실제 runtime에서 `maximumPoolSize`, `minimumIdle`, `connectionTimeout`이 기대값으로 바인딩되는지
+   Actuator metric 또는 통합 테스트로 확인한다.
+2. startup migration용 connection과 런타임 요청 pool을 분리하거나, startup이 끝난 뒤에만 pool을 축소하는
+   격리 절차를 설계한다.
+3. 실패 Pod가 Ready가 되기 전에 Git revert하고, `Synced/Healthy`·health·smoke로 복구를 확인한다.
+
 ## 4. 발견 및 조치
 
 1. 첫 대기열 실행은 시드 스크립트를 직접 실행하면서 `permission denied`가 발생했다. 계정이 준비되지 않아
@@ -235,7 +261,7 @@ kubectl -n virtual-room-dev get ingress,pods
 
 ## 6. 다음 실습 순서
 
-1. **과부하와 복구**: 격리된 테스트 콘서트에서 Pod CPU limit, DB connection pool, Redis 지연을 한 가지씩
-   의도적으로 제한하고, Cloud Monitoring 시계열·증상 → 원인 → 복구 → 재측정 순서로 기록한다.
+1. **Redis 지연 실험**: 격리된 대기열에서 Redis 의존성 지연 또는 연결 실패를 한 가지씩 재현하고,
+   Cloud Monitoring 시계열·증상 → 원인 → GitOps 복구 → 재측정 순서로 기록한다.
 2. **확장 정책**: 현재는 대기열 스케줄러·SSE·로그인 제한이 Pod 로컬 상태여서 backend replica를 1로 고정한다.
    상태를 Redis/공유 저장소로 분리한 뒤 HPA와 다중 replica 검증을 진행한다.
