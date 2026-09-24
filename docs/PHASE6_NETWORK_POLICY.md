@@ -56,6 +56,8 @@ gcloud container clusters upgrade virtual-room-dev \
 - Terraform: GKE 설정 1개 in-place 변경, `networkPolicy.enabled=true`, provider=CALICO.
 - 새 노드 `gke-virtual-room-dev-dev-pool-021e785c-k193`: Ready, `projectcalico.org/ds-ready=true`.
 - Calico DaemonSet rollout 성공.
+- 노드 교체 operation은 2026-09-25 00:31:50 KST에 DONE. 이전 노드는 제거됐으며
+  새 노드 1개만 Ready 상태로 유지된다. 최종 Terraform plan은 No changes.
 - 활성화 전 앱 namespace 임시 Pod → Argo Redis: `NOAUTH Authentication required`, TCP 도달 확인.
 - 활성화 후 같은 namespace → Argo Redis ClusterIP: 5초 timeout으로 차단 확인.
   Alpine `timeout`은 143을 반환한다(초기 검증의 124 예상값을 수정해 재검증).
