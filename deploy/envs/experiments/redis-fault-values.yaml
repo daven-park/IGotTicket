@@ -3,6 +3,7 @@ frontend:
   image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e
   replicas: 0
 backend:
+  strategy: {type: Recreate}
   image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase6-gke-d73917c
   cloudSqlHost: fault-postgres
   redisHost: fault-redis

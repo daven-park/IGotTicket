@@ -30,6 +30,10 @@ metadata:
   name: {{ .Release.Name }}-backend
 spec:
   replicas: {{ .Values.backend.replicas }}
+  {{- with .Values.backend.strategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   selector:
     matchLabels:
       app.kubernetes.io/instance: {{ .Release.Name }}
