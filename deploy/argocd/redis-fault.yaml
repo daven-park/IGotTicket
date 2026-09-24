@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: virtual-room-redis-fault
+  namespace: argocd
+spec:
+  project: virtual-room-dev
+  sources:
+    - repoURL: git@github.com:daven-park/virtual_room_test.git
+      targetRevision: phase6-gke
+      path: deploy/helm/virtual-room
+      helm:
+        releaseName: redis-fault
+        valueFiles:
+          - ../../envs/experiments/redis-fault-values.yaml
+    - repoURL: git@github.com:daven-park/virtual_room_test.git
+      targetRevision: phase6-gke
+      path: deploy/experiments/redis-fault
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: virtual-room-redis-fault
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+      allowEmpty: false
