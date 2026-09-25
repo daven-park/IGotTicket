@@ -210,6 +210,16 @@ pool 1에서 시작 자체가 실패한 경우다. 따라서 다음 pool-pressur
 
 ## 4. 발견 및 조치
 
+### L7 — 격리 Redis 연결 장애와 GitOps 복구
+
+2026-09-25 KST, 동일 GKE의 별도 namespace와 disposable PostgreSQL/Redis로 검증했다.
+Redis ingress 차단 시 health/snapshot은 약 3.2초 뒤 503과 Retry-After=1을 반환했고,
+Git revert 후 health/snapshot 200, exit 204, 종료된 session 404를 확인했다.
+기존 dev 앱은 UP을 유지했다. 단일 요청 fault/recovery 검증이며 부하 성능 수치가 아니다.
+설정 경로·재현 절차·수치·probe 개선 항목은 [상세 기록](PHASE6_REDIS_FAULT.md)을 참조한다.
+
+### 기존 발견 사항
+
 1. 첫 대기열 실행은 시드 스크립트를 직접 실행하면서 `permission denied`가 발생했다. 계정이 준비되지 않아
    로그인 401/429가 뒤따랐으므로 **무효 결과**로 분류했다. 이후 `bash scripts/load/seed-phase4-queue-users.sh`로
    명시 실행한 유효 run만 위 표에 기록했다.
