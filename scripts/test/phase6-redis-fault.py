@@ -5,6 +5,7 @@ Forward ONLY redis-fault-backend in virtual-room-redis-fault to localhost:18081.
 At each prompt, apply the documented fault/revert through GitOps first.
 """
 import json
+import argparse
 import secrets
 import time
 import urllib.error
@@ -42,7 +43,14 @@ def request(label, path, data=None, expected=None):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--verify-probes", action="store_true",
+                        help="Verify anonymous liveness stays UP during an 80-second Redis fault")
+    args = parser.parse_args()
     request("baseline-health", "/actuator/health", expected=200)
+    if args.verify_probes:
+        request("baseline-liveness", "/actuator/health/liveness", expected=200)
+        request("baseline-readiness", "/actuator/health/readiness", expected=200)
     credential = secrets.token_urlsafe(32)
     email = "redis-fault-" + secrets.token_hex(8) + "@example.test"
     request("signup", "/api/auth/signup",
@@ -59,8 +67,16 @@ if __name__ == "__main__":
     # Capture both outcomes before asserting so the operator can always revert.
     health, _ = request("fault-health", "/actuator/health")
     snapshot, _ = request("fault-snapshot", path)
+    if args.verify_probes:
+        request("fault-readiness", "/actuator/health/readiness", expected=503)
+        for sample in range(8):
+            request(f"fault-liveness-{sample + 1}", "/actuator/health/liveness", expected=200)
+            time.sleep(10)
     input("FAULT_OBSERVED: revert GitOps policy and wait for sync, then press Enter.\n")
     request("recovery-health", "/actuator/health", expected=200)
+    if args.verify_probes:
+        request("recovery-liveness", "/actuator/health/liveness", expected=200)
+        request("recovery-readiness", "/actuator/health/readiness", expected=200)
     request("recovery-snapshot", path, expected=200)
     request("queue-exit", "/api/queue/exit", {"concertId": 1, "uuid": session}, 204)
     request("deleted-session", path, expected=404)
