@@ -6,10 +6,4 @@ spec:
   podSelector:
     matchLabels: {app: fault-redis}
   policyTypes: [Ingress]
-  ingress:
-    - from:
-        - podSelector:
-            matchLabels:
-              app.kubernetes.io/instance: redis-fault
-              app.kubernetes.io/component: backend
-      ports: [{protocol: TCP, port: 6379}]
+  ingress: []
