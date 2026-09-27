@@ -4,7 +4,8 @@ frontend:
   replicas: 0
 backend:
   strategy: {type: Recreate}
-  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase6-gke-d73917c
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase6-gke-efae53c
+  separatedProbes: true
   cloudSqlHost: fault-postgres
   redisHost: fault-redis
 ingress:
