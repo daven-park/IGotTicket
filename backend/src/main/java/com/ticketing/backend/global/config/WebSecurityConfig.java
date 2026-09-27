@@ -70,6 +70,8 @@ public class WebSecurityConfig {
                                 "/api/auth/login",
                                 "/api/auth/refresh",
                                 "/actuator/health",
+                                "/actuator/health/liveness",
+                                "/actuator/health/readiness",
                                 "/actuator/info",
                                 "/actuator/prometheus",
                                 "/error"

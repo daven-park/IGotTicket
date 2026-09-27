@@ -17,7 +17,9 @@ TOKEN = None
 
 def request(label, path, data=None, expected=None):
     headers = {"Content-Type": "application/json"}
-    if TOKEN:
+    # Kubelet and load-balancer probes are anonymous: do not measure JWT Redis
+    # revocation lookup when testing the Actuator dependency health itself.
+    if TOKEN and path.startswith("/api/"):
         headers["Authorization"] = "Bearer " + TOKEN
     req = urllib.request.Request(BASE + path, headers=headers,
                                  data=None if data is None else json.dumps(data).encode())

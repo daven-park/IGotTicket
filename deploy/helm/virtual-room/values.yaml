@@ -2,6 +2,8 @@ frontend:
   image: ""
   replicas: 1
 backend:
+  # Enable only after deploying an image that permits the exact probe endpoints.
+  separatedProbes: false
   image: ""
   replicas: 1
   cloudSqlHost: ""
