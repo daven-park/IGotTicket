@@ -97,4 +97,6 @@ Cloud Build `894c0aef-e3b9-44b0-843e-2b09c00f77dd` 성공, 보안/JWT/예외 처
 - 공개 signup/login/availability/queue enter-exit smoke PASS. smoke 계정 1개는 기존 정책대로 dev DB에 남는다.
 - 새 Pod의 Managed Prometheus `up=1`을 Cloud Monitoring API에서 확인했다.
 
-다음 Phase 6 항목은 인증을 분리한 100+ VU 대기열 baseline과 dev 테스트 계정의 보존·정리 정책이다.
+후속 100 VU baseline과 dev 테스트 계정 보존·정리 정책도 2026-10-03 완료했다.
+수치는 [부하 테스트 L8](PHASE6_GKE_LOAD_TEST.md), 보존 중인 계정과 정리 절차는
+[데이터 정책](PHASE6_TEST_DATA_POLICY.md)을 참조한다.

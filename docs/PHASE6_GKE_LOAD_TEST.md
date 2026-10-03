@@ -1,6 +1,6 @@
 # Phase 6 — GKE 기준 부하 테스트 기록
 
-> 실행일: 2026-09-21 (KST)  
+> 최초 실행: 2026-09-21 / 최근 갱신: 2026-10-03 (KST)
 > 대상: 개발 GKE `virtual-room-dev` / 외부 Ingress `http://136.69.111.25`  
 > 도구: k6 v2.0.0, 로컬 Mac에서 공개 Load Balancer를 경유해 실행
 
@@ -209,6 +209,68 @@ pool 1에서 시작 자체가 실패한 경우다. 따라서 다음 pool-pressur
 3. 실패 Pod가 Ready가 되기 전에 Git revert하고, `Synced/Healthy`·health·smoke로 복구를 확인한다.
 
 ## 4. 발견 및 조치
+
+### L8 — 사전 인증 100 VU GKE 대기열 baseline
+
+실행: **2026-10-03 12:41:32.896~12:41:54.645 KST**. run ID `gke-20261003-preauth-01`.
+로컬 Mac ARM64의 k6 v2.0.0 → 공개 GCE Ingress `http://136.69.111.25` → backend 1 Pod →
+Cloud SQL PostgreSQL 16 `db-f1-micro` ZONAL / Memorystore Redis 7.2 BASIC 1GiB.
+GKE는 `asia-northeast3-a`, `e2-standard-2` 노드 1개. backend image `phase6-gke-efae53c`,
+CPU request/limit=250m/750m, memory=512Mi/768Mi. Hikari=10/5, queue 기본 설정은
+max-concurrent=50, admit-rate=5/초. 설정값을 이번 부하에 맞춰 완화하지 않았다.
+
+전용 계정 100개를 생성하고 **k6 실행 전에** 순차 로그인해 JWT CSV를 준비했다. 5 VU 예비 gate 통과 후
+10초 간격을 두고 100 VU가 각 1회 lifecycle을 실행했다. login/signup 요청은 본 측정에 포함되지 않는다.
+임시 JWT 파일은 repo 밖 mode 600으로 저장하고 실행 종료 시 제거했다.
+사용한 부하 스크립트 revision은 `04acad6`, probe dev 승격 commit은 `8117061`이다.
+
+```bash
+python3 scripts/load/run-phase6-gke-queue.py \
+  --base-url http://136.69.111.25 \
+  --run-id gke-YYYYMMDD-preauth-NN \
+  --output-dir docs/evidence/phase6-gke-queue/gke-YYYYMMDD-preauth-NN
+```
+
+run ID와 출력 디렉터리는 실행마다 새 값으로 지정한다. runner는 기존 출력 디렉터리를 덮어쓰지 않는다.
+
+| 지표 | 5 VU 예비 | 100 VU 본 실행 |
+| --- | ---: | ---: |
+| enter / READY / exit / 삭제 확인 | 5 / 5 / 5 / 5 | 100 / 100 / 100 / 100 |
+| HTTP 요청 수 | 26 | 501 |
+| HTTP 실패율 | 0% | 0% |
+| queue HTTP 429 / 5xx | 0 / 0 | 0 / 0 |
+| 전체 HTTP p95 | 68.97ms | 918.79ms |
+| queue API p95 | 69.37ms | **1021.06ms** |
+| READY 관측까지 p95 | 2.13초 | **20.40초** |
+| 예상외 응답 / timeout | 0 / 0 | 0 / 0 |
+| check | 26/26 | 501/501 |
+
+판정: **통과**. queue API p95 < 2초, HTTP 실패율 < 1%, 전원 READY·exit·삭제 확인,
+unexpected/timeout=0의 모든 threshold를 통과했다. 100 VU 본 실행은 약 21.75초의 짧은 burst다.
+
+해석과 한계:
+
+- 501 요청에는 setup health 1건과 퇴장 후 404 확인 100건이 포함된다. queue API trend는
+  enter/snapshot/exit의 400건만 포함하므로 전체 HTTP p95와 값이 다르다.
+- entry의 재시도 가능한 503도 `queue_http_5xx`로 별도 집계한다. 이번 실행은 503을 포함한 5xx와 429가 모두 0이다.
+- snapshot polling은 초기 예상 대기+1초를 기다리고 필요 시 2초 간격으로 확인한다. READY 시간에는
+  polling 관측 지연이 포함되며 서버가 실제 READY로 전환한 정확한 시각이나 순수 Redis 지연이 아니다.
+- max-concurrent=50, admit-rate=5/초의 admission 정책 아래 100명이 순차 READY가 됐다.
+  **100명 동시 예매 처리량, 최대 capacity, 장시간 100명 동시 체류, SSE 검증을 의미하지 않는다.**
+- 로컬 외부 부하 생성기의 인터넷 지연도 포함한다. 기존 내부망/VM 수치와 동일 조건 비교가 아니다.
+- 실행 중 표본에서 backend CPU=346m, memory=379Mi, Hikari pending=0, waiting=15/active=7을 관측했다.
+  직후 waiting/active는 공연 1/2 모두 0, pending=0, restart=0. 짧은 표본이므로 peak 자원·병목 증거는 아니다.
+- 직후 최근 6분 로그에서 ERROR/Redis timeout/OOM/Hikari connection unavailable 패턴은 0줄.
+  이 검사는 해당 패턴의 최근 로그 범위에 한정한다.
+
+인증 데이터를 제거한 수치 요약: [5 VU](evidence/phase6-gke-queue/gke-20261003-preauth-01/5-vu.json),
+[100 VU](evidence/phase6-gke-queue/gke-20261003-preauth-01/100-vu.json),
+[실행 시각·조건](evidence/phase6-gke-queue/gke-20261003-preauth-01/run.json).
+데이터 정리: [계정·세션 보존 정책](PHASE6_TEST_DATA_POLICY.md). 100개 계정은 보존 중이며 세션은 정리됐다.
+
+커밋 전 검사에서 k6 summary의 `setup_data.tokens`를 발견해 Git 반영 전에 제거했다.
+수치 자체는 변경하지 않았다. 실행기 보강 `afd29fe`는 원시 summary를 임시 경로에만 저장하고
+`metrics`, `root_group`만 추출한다. 후속 결과에도 [최상위 보안 체크리스트](../SECURITY.md)를 적용한다.
 
 ### L7 — 격리 Redis 연결 장애와 GitOps 복구
 

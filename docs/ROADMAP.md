@@ -5,8 +5,8 @@
 ---
 
 ## 현재 진행 Phase
-> Phase 5 VM 관측성·정합성 검증을 완료했고, Phase 6 GKE + GitOps baseline을 시작
-> GCP/GKE 기반 DevOps, GitOps, 관리형 관측성, 런북 문서화를 단계적으로 구현
+> 2026-10-03: Phase 6 GKE + GitOps **dev baseline 검증 완료**. 다음은 Phase 7의 다중 Pod 전제 설계.
+> scheduler·SSE·login limiter 분산화 전에는 replica 증가/HPA를 활성화하지 않는다.
 
 ---
 
@@ -90,13 +90,13 @@
 
 | 항목 | 내용 |
 |------|------|
-| 목표 | GCP 관리형 서비스를 사용해 Kubernetes 기반 MSA 운영 환경 구성 |
-| 구현 범위 | GKE, Cloud SQL PostgreSQL, Memorystore Redis, Artifact Registry, Cloud Load Balancing, Secret Manager, 예매/대기열/장애 대응 서비스 워크로드 |
+| 목표 | GCP 관리형 서비스와 GitOps를 사용한 재현 가능한 단일 backend dev 운영 경로 검증 |
+| 구현 범위 | GKE, Cloud SQL PostgreSQL, Memorystore Redis, Artifact Registry, Cloud Load Balancing, Secret Manager, 예매/대기열 앱 배포·관측·장애 복구 |
 | IaC | Terraform + GCS backend |
 | GitOps | GitHub Actions + Helm + Argo CD |
-| 핵심 검증 | 서비스별 이미지 태그 기반 배포, Argo CD diff/sync, dev/prod values 분리, 장애 대응 서비스 독립 배포 |
+| 핵심 검증 | 이미지 태그 기반 dev 배포, Argo CD sync/revert, 지표 수집, 격리 장애 복구, 사전 인증 100 VU baseline. production 승격·MSA/장애 대응 서비스 독립 배포는 후속 범위 |
 | 참조 문서 | `docs/DEVOPS_SPEC.md`, `docs/GITOPS_SPEC.md` |
-| 상태 | 대기 중 |
+| 상태 | dev baseline 완료 — 실제 예매 앱·관리형 DB/Redis·GitOps·NetworkPolicy·앱 지표·장애 복구·probe 분리 완료. 100 VU enter/READY/exit/삭제 확인 100/100/100/100, API p95 1021.06ms, 429/5xx=0. 완료 경계: `docs/PHASE6_EXIT_CRITERIA.md`; 결과/정리: `docs/PHASE6_GKE_LOAD_TEST.md`, `docs/PHASE6_TEST_DATA_POLICY.md` |
 
 ## Phase 6 이전 — VM Baseline 배포 실험
 
@@ -152,7 +152,7 @@
 | 4 | Phase 4 Virtual Room | Redis 재고 구조와 token TTL 기준 확정 | backend lifecycle/filter 통합 테스트 및 L3/L4 k6에서 5xx·queue wait time·admit rate 기록 | 토큰 우회, SSE 재연결 폭주, admit rate 과소/과대 설정 | QueueFilter·token validation·SSE·availability HTTP 계약 및 frontend E2E 완료; 부하 검증 진행 |
 | 4a | Booking-room integration gate | backend queue package/API/filter 구현 및 availability 429 contract 완료 | `availability -> queue enter -> queue status -> queue token -> booking` 프론트엔드 E2E 통과 | UI가 stub fallback으로 seat-select에 진입해 backend queue 미구현을 숨김 | ✅ Playwright로 일반 입장과 429→SSE READY→예매 흐름, `X-Queue-Token` 전달 검증 완료 |
 | 5 | Phase 5 Observability | Phase 1~4 공통 지표 이름 확정 | Grafana Phase Comparison dashboard와 alert 초안 생성 | Phase별 metric label 불일치로 비교 불가 | metric naming convention과 dashboard JSON을 Git으로 관리 |
-| 6 | Phase 6 GitOps/GKE | container image build/push와 values 변경 경로 확정 | dev/prod values 분리, Argo CD diff/sync, rollback rehearsal | 단일 backend에서 MSA 분리 시 경계/데이터 소유권 혼선 | `docs/PLANNING.md`의 서비스 분리 초안을 기준으로 API/DB ownership 재검토 |
+| 6 | Phase 6 GitOps/GKE | container image build/push와 values 변경 경로 확정 | dev 배포·관측·복구·100 VU baseline 완료, production 승격은 별도 | dev baseline을 다중 Pod/production capacity로 오해 | `docs/PHASE6_EXIT_CRITERIA.md`의 완료 경계와 실험 조건을 기준으로 판정 |
 | 7 | Phase 7 Autoscaling 실험 | GKE 관측성 + queue metrics 수집 가능 | HPA only vs Queue+HPA vs Queue+HPA+CA 비교 결과 기록 | autoscaling과 admission control 역할 혼동 | scale-out 시간, pending pod, queue wait time을 같은 실험표에 병렬 기록 |
 | 8 | Phase 8 AIOps/Runbook | alert rule, runbook metadata, incident 상태 모델 확정 | Alert 수신→Incident 생성→Runbook 추천→알림→상태 추적 e2e 성공 | 운영 서비스가 예매 장애와 함께 영향받는 구조 | `virtual-room-ops` namespace 분리와 읽기 전용 진단 원칙 유지 |
 
@@ -165,7 +165,7 @@
 | R3 | Redis 재고 선점과 DB 최종 반영 사이 불일치 보상 경로가 미정 | 3 | Watch | Redis 도입 설계 전 | `docs/BACKEND_SPEC.md` | 실패 보상/재시도/정산 규칙 설계 |
 | R4 | Virtual Room 토큰 검증이 예매 API에 일관되게 적용되지 않을 수 있음 | 4 | Mitigated (backend) | Queue Token 검증 변경 시 | `backend/.../QueueAdmissionFilter.java`, `docs/API_SPEC.md` | Testcontainers/MockMvc로 무토큰·무효·타인·다른 콘서트·성공 후 재사용을 검증; API 범위 확장 시 재점검 |
 | R4a | 관리자 큐 API 범위가 아직 결정되지 않음 | 4 | Open (후속 범위) | 관리자 기능 착수 전 | `docs/API_SPEC.md`, `docs/PENDING_FEATURES.md` | Phase 4 core 완료 게이트와 분리해 구현 여부·우선순위 결정 |
-| R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4~6 | Mitigated (single instance) | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 단일 세션, owner clientId, replace/takeover 및 다중 페이지 E2E 구현 완료; 다중 Pod fan-out/leadership은 Phase 6 HPA gate에서 검증 |
+| R4b | 동일 계정의 다중 탭이 READY token을 재발급하거나 동시에 예매할 수 있음 | 4~7 | Mitigated (single instance) | 다중 탭으로 같은 콘서트 진입 | `docs/services/queue.md`, `frontend/src/pages/BookingRoom.tsx` | 단일 세션, owner clientId, replace/takeover 및 다중 페이지 E2E 구현 완료; 다중 Pod fan-out/leadership은 Phase 7 HPA 선행 gate에서 검증 |
 | R5 | Phase 5 이후 metric 이름/label이 Phase별로 달라 비교 대시보드가 깨질 수 있음 | 5~7 | Watch | custom metric 추가 전 | `docs/OBSERVABILITY_SPEC.md` | metric naming convention 표 확정 |
 | R5a | 동시 예매에서 seat/booking은 일치하지만 `concerts.available_seats` 감소가 유실됨 | 5 | Resolved | 1,000 VU concert-wide 예매 | `ConcertRepository`, Flyway V3, `ConcertInventoryConcurrencyIntegrationTest` | `develop-5e3c616` L2에서 booking 6, SOLD 6, available 0 확인 |
 | R5b | Redis timeout이 JWT filter에서 controller advice를 우회해 500이 되고, DB-only reset 뒤 Redis 예약 key가 남음 | 5 | Resolved (VM revalidation) | e2-micro 1,000 VU 및 clean load reset | `JwtAuthenticationFilter`, `SeatReservationService`, `vm-reset-dev-data.sh` | `develop-0046bd3`에서 500 0건, JWT/queue/seat timeout은 503으로 수렴, `PENDING` key 0 및 reset 뒤 Redis `DBSIZE=0` 확인 |
@@ -192,3 +192,4 @@
 | Phase 5 L0/L1 | 5 VU smoke + 10 VU single seat | 없음 | metric contract와 VM 경량 snapshot으로 확인 | L0 p95 22.24ms/실패 0%, L1 booking 1·conflict 99·unexpected 0, p95 342.67ms |
 | Phase 5 L2 | 1,000 VU / 2m concert-wide | p95 19.38초로 15초 기준 실패, `available_seats` concurrent lost update | 원인과 metric/DB 사후 상태 기록, 보완 전 Phase 5 gate 유지 | 20,330 req, 150.51 req/s, booking 6·conflict 20,322·5xx 0, OOM/restart 0 |
 | Phase 5 L3 | login 포함 100 VU + admission-only 100 VU | login burst 92건이 bulkhead 429로 제한됨 | 인증 부하와 queue lifecycle을 분리해 각각 검증 | admission-only enter/READY/exit 100/100, API p95 1.44s, READY p95 21.03s, Redis 잔여 key 0 |
+| Phase 6 L8 | 사전 인증 GKE 100 VU burst | queue 429/5xx·timeout 0 | 로그인 준비 분리, exit 후 404까지 검증 | enter/READY/exit/삭제 확인 100/100/100/100, API p95 1021.06ms, READY 관측 p95 20.40초. 최대 capacity 주장은 아님 |

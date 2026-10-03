@@ -1,7 +1,7 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-09-03
+> 마지막 업데이트: 2026-10-03
 
 ---
 
@@ -57,10 +57,25 @@
 | Phase 3 | Redis 단일 좌석 선점 100 VU / 30초 | ✅ 통과 | 성공 1건·409 11,936건, 387.14 req/s, p95 308.89ms, Hikari pending/PG lock wait 0 |
 | Phase 4 | 가상 대기실 L3/L4 admission | ✅ 완료 | login overload 보호: 의도된 429로 HTTP 실패 0%, p99 1.8s. 순수 queue 500 VU REST lifecycle·100 req/s×5초 spike·SSE 500 연결은 모두 enter/READY/exit 500/500/500, Redis/Hikari 오류·잔여 queue key 0. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md` |
 | Phase 5 | VM 관측성·정합성·timeout 보상 재검증 | ✅ VM 기능 gate 완료 / ⛔ 다중 Pod capacity gate 보류 | `develop-0046bd3`: L0/L1 통과, L2에서 booking 6·SOLD 6·available 0 일치, 500 0건, Redis `PENDING` 0. e2-micro 1,000 VU p95 24.4초이므로 GKE에서 재측정. |
+| Phase 6 | GKE 사전 인증 100 VU queue baseline | ✅ dev baseline 완료 | enter/READY/exit/삭제 확인 100/100/100/100, API p95 1021.06ms, READY 관측 p95 20.40초, 429/5xx=0. 단일 replica·단기 burst로 최대 capacity나 동시 예매 수치가 아님. |
 
 ---
 
 ## DevOps / SRE 문서
+
+### Phase 6 GKE·GitOps dev baseline — 2026-10-03 완료
+
+- `infra/bootstrap/`: 2026-09-20 apply 완료(13 added), bucket 보안 설정 및 후속 plan 변경 없음 확인.
+- `infra/modules/network/`, `infra/modules/gke/`, `infra/envs/dev/`: 실제 apply 완료. `virtual-room-dev` / `asia-northeast3-a`, private `e2-standard-2` 노드 1개 Ready, Cloud NAT, Workload Identity, 관리자 /32 API 접근 제한.
+- Terraform validate 및 mock plan 테스트 4개 통과. 실제 dev 후속 plan도 변경 없음(exit 0). 생성 중 zone 중복 설정 오류를 보정했으며 결과는 `docs/PHASE6_GKE_DEPLOYMENT.md`에 기록.
+- 2026-09-21 Helm echo 배포 및 GCE Ingress 외부 HTTP 검증 완료: Pod 1/1, backend HEALTHY, `http://34.49.101.79/`에서 고정 응답 확인. Chart/dev values 및 재검증 스크립트는 `deploy/`, 상세는 `docs/PHASE6_GKE_DEPLOYMENT.md`.
+- 2026-09-21 Argo CD 설치·개인 비공개 repo 읽기 전용 Deploy Key 연결·echo 자동 sync 및 Git revert 복구 검증 완료. 상세: `docs/PHASE6_GITOPS_DEPLOYMENT.md`.
+- 예매 앱의 GKE 배포와 Cloud SQL/Memorystore 연결 완료. Argo CD `Synced/Healthy`, 이미지 태그와 Helm values로 rollout/revert 검증.
+- Calico NetworkPolicy 실제 적용·차단 검증, Managed Prometheus 앱 지표와 Terraform 대시보드 완료.
+- CPU/Hikari/격리 Redis 장애·복구 기록 완료. 생존/의존성 probe를 분리해 Redis 장애 80초 이상에서도 restart=0 확인 후 dev 배포.
+- 2026-10-03 사전 인증 100 VU lifecycle 및 삭제 확인 통과. 계정 100개는 7일 보존 정책에 따라 DB에 남기고 JWT 임시 파일·queue session은 정리.
+- 완료 범위와 다음 단계: `docs/PHASE6_EXIT_CRITERIA.md`, 수치: `docs/PHASE6_GKE_LOAD_TEST.md`, 정책: `docs/PHASE6_TEST_DATA_POLICY.md`.
+- 다음은 Phase 7 다중 Pod 전제 설계. JVM-local scheduler·SSE·login limiter를 분산화하기 전에는 replica 증가/HPA를 활성화하지 않는다. production 승격·MSA 분리·최대 capacity는 이번 완료 범위가 아니다.
 
 | 항목 | 상태 | 비고 |
 |------|------|------|

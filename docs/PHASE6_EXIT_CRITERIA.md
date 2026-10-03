@@ -1,5 +1,8 @@
 # Phase 6 종료 기준 — GKE·GitOps 운영 전환
 
+> 2026-10-03: 아래 정의한 **단일 backend 개발 환경의 운영 검증 기준 완료**.
+> production 승격·MSA 분리·다중 Pod capacity 완료를 뜻하지 않는다.
+
 ## 목표
 
 Phase 6의 목표는 단순히 Kubernetes에 컨테이너를 올리는 것이 아니다. Virtual Room을 다음의 **재현 가능한
@@ -30,11 +33,12 @@ Pod 로컬 상태이므로 그 확장은 Phase 7의 별도 설계·검증 항목
 | 애플리케이션 metric | `/actuator/prometheus`를 Managed Prometheus가 scrape하고 Hikari/queue/http 대시보드화 | 완료 | 2026-09-25 KST: GitOps PodMonitoring, `up=1`, HTTP/Hikari/queue Cloud Monitoring 조회 성공 |
 | Redis 의존성 장애 | 안전한 격리 조건에서 Redis 지연/연결 실패 → 복구를 기록 | 완료 | `docs/PHASE6_REDIS_FAULT.md`: Redis 차단 503 → Git revert → 세션 복구·정리 PASS |
 | 생존/의존성 검사 분리 | Redis 장애 시 readiness만 실패하고 liveness·프로세스 생존 유지 | 완료 | `docs/PHASE6_HEALTH_PROBES.md`: 격리 장애 80초 이상 restart=0; 10/03 dev 배포·smoke PASS |
-| 대규모 capacity gate | 인증과 queue를 분리한 100+ VU GKE 실험, 수치의 조건·한계 기록 | 미완료 | single replica/외부 load generator 한계 고려 필요 |
+| 100+ VU baseline gate | 인증과 queue를 분리한 100+ VU GKE 실험, 수치의 조건·한계 기록 | 완료 | L8: 100명 lifecycle/삭제 확인, API p95 1021.06ms, READY p95 20.40초, 429/5xx=0 |
+| 테스트 데이터 정책 | 계정·JWT·queue session의 보존 및 정리 기준 | 완료 | `docs/PHASE6_TEST_DATA_POLICY.md`; 세션 즉시 정리, 계정 7일 보존 후 명단별 검토 |
 
 ## Phase 6 완료 판단
 
-아래 네 항목까지 끝나면 Phase 6을 **완료**로 표시한다.
+아래 네 항목을 충족해 2026-10-03에 Phase 6 dev baseline을 **완료**로 표시한다.
 
 1. Managed Prometheus `PodMonitoring`으로 backend `/actuator/prometheus`를 내부에서 scrape하고, HTTP·Hikari·queue
    custom metric이 Cloud Monitoring에서 보인다.
