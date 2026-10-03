@@ -1,7 +1,7 @@
 # Backend Specification — 콘서트 티켓팅 시스템
 
 > 백엔드 개발 시 이 문서를 우선 참조할 것.
-> 코드는 사용자가 직접 작성하고, Claude는 리뷰 + 문서 업데이트를 보조한다.
+> 학습 작업의 직접 작성·구현·리뷰 범위는 사용자의 현재 요청에 따른다. [작업 규칙](../AGENTS.md).
 
 ---
 
@@ -24,7 +24,7 @@
 ## 패키지 구조
 
 ```
-src/main/java/com/ticketing/
+src/main/java/com/ticketing/backend/
 ├── domain/
 │   ├── auth/
 │   │   ├── controller/
@@ -95,8 +95,8 @@ src/main/java/com/ticketing/
 ### Phase 5 — 관측성·정합성 검증 완료
 - Prometheus endpoint, booking/queue metric contract, Grafana dashboard·alert 초안과 Dev VM 부하 결과를 고정했다.
 - JWT revocation·queue availability·seat acquire Redis timeout은 503으로 수렴시키고, 불확실한 pending owner는 compare-delete + TTL로 정리했다.
-- `develop-0046bd3` L2에서 booking/SOLD/available=6/6/0, HTTP 500=0, Redis `PENDING`=0을 검증했다. e2-micro 1,000 VU capacity p95는 Phase 6 GKE에서 재측정한다.
-- 다중 Pod의 Redis Pub/Sub SSE fan-out, 전역 login limiter, scheduler leadership은 Phase 6의 HPA 활성화 선행 조건이다.
+- `develop-0046bd3` L2에서 booking/SOLD/available=6/6/0, HTTP 500=0, Redis `PENDING`=0을 검증했다. GKE Phase 6은 100 VU queue baseline까지 검증했으며 최대 capacity는 Phase 7 측정 대상이다.
+- 다중 Pod의 Redis Pub/Sub SSE fan-out, 전역 login limiter, scheduler leadership은 Phase 7 확장의 선행 조건이다.
 
 ---
 

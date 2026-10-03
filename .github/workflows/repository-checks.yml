@@ -1,0 +1,38 @@
+name: Repository safety checks
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  documents:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/ci/check-doc-links.py
+      - run: python3 -m unittest discover -s scripts/ci/tests
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+          cache: false
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: bash scripts/ci/check-secrets.sh history
+  infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.3'
+          terraform_wrapper: false
+      - uses: azure/setup-helm@v4.3.0
+        with:
+          version: 'v3.18.3'
+      - run: bash scripts/ci/check-infra.sh

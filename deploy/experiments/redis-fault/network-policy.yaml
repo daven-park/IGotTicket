@@ -1,0 +1,15 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fault-redis-ingress
+spec:
+  podSelector:
+    matchLabels: {app: fault-redis}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: redis-fault
+              app.kubernetes.io/component: backend
+      ports: [{protocol: TCP, port: 6379}]

@@ -1,6 +1,14 @@
 # CI/CD Specification — GitHub Actions Image Build and MVP GCP Deploy
 
+> 현재 상태 (2026-10-03): [Phase 6 단일 backend GKE dev baseline](PHASE6_EXIT_CRITERIA.md) 완료.
+> 실제 앱은 Cloud SQL/Memorystore와 연결되고 Argo CD는 `phase6-gke`의 Helm 선언을 추적한다.
+> 아래 VM 흐름은 기존 배포 경로, MSA/prod 구조는 목표 설계다. PR 병합만으로 Argo 추적 브랜치가 전환되지는 않는다.
+> 다음은 [Phase 7 단일 Pod 한계 측정 → 안전한 확장 비교](PHASE7_SINGLE_POD_CAPACITY.md).
+
 ## 목표
+
+2026-10-03 전환: [배포 브랜치 기준](DEPLOYMENT_BRANCHES.md)에 따라 develop→VM 자동 배포 연결을 제거했다.
+아래 VM 자동 배포 설명은 이전 동작이다. dev는 이미지 빌드 후 고정 태그를 Helm values PR로 승격한다.
 
 MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 개선한다. VM 내부에서 Gradle/npm/Docker build를 수행하지 않고, GitHub Actions에서 Docker image를 생성해 Artifact Registry에 push한다. GCE dev VM은 image pull과 container restart만 수행한다.
 

@@ -4,6 +4,9 @@
 
 ## 브랜치 전략
 
+현재 환경별 실행 경로는 [배포 브랜치 기준](DEPLOYMENT_BRANCHES.md)을 따른다.
+develop은 GKE dev GitOps, main은 기존 production 경로다. 과거 VM 자동 배포 안내와 구분한다.
+
 - `main`은 GCP 배포 가능한 안정 브랜치로 유지한다.
 - `develop`은 로컬/테스트 환경 통합 브랜치로 사용한다.
 - 기능 단위로 `feature/*`, `fix/*`, `chore/*` 브랜치를 생성하고, 먼저 `develop`에 병합한다.
@@ -177,8 +180,9 @@ docker compose config
 terraform -chdir=infra/vm-baseline validate
 ```
 
-> 현재 `./gradlew test`는 PostgreSQL 의존 테스트가 있어 DB가 떠 있지 않으면 실패할 수 있다.
-> Testcontainers 또는 테스트 DB 구성이 추가되면 `test`를 main merge gate로 승격한다.
+> 현재 Testcontainers PostgreSQL/Redis 통합 테스트가 있으며 Docker 실행 환경이 필요하다.
+> 실제 PR 테스트·환경 설정은 [PR CI](../.github/workflows/pr-ci.yml)를 기준으로 확인한다.
+> 위 bootJar 예시는 테스트를 대체하지 않는다.
 
 ### 백엔드 기본 원칙
 - 백엔드 기능 구현은 기본적으로 `worktree` 기반으로 진행한다.

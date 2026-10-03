@@ -235,7 +235,10 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ---
 
-## 문의 API
+## 문의 API (계획 — backend 미구현)
+
+프런트 타입·API 호출 코드는 있으나 backend Controller/Service는 없다. 현재 호출 가능한 API로 간주하지 않는다.
+문의 화면은 feature flag로 제어한다. [미구현 목록](PENDING_FEATURES.md) 참조.
 
 | Method | URL | Request Body | Response | 인증 |
 |--------|-----|-------------|----------|------|

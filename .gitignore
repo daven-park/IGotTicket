@@ -8,6 +8,8 @@ frontend/.env.local
 frontend/.env.*.local
 
 # ===== Backend =====
+__pycache__/
+*.pyc
 backend/build/
 backend/.gradle/
 backend/bin/
@@ -40,9 +42,13 @@ terraform.tfvars
 *.tfstate
 *.tfstate.*
 .terraform/
+*.tfplan
+backend.hcl
 
 # ===== AI Agent Auto-generated =====
-AGENTS.md
+# Root AGENTS.md is a shared, tracked project instruction file.
+**/AGENTS.md
+!/AGENTS.md
 CLAUDE.md
 
 # ===== Develop-only local helpers =====

@@ -1,7 +1,17 @@
 # 코드 리뷰 수정 사항
 
-> 리뷰 완료 시 해당 항목에 ✅ 표시 및 비고 추가.
-> 에이전트는 이 파일을 먼저 읽고 미수정 항목을 파악할 것.
+> 2026-05-21 과거 리뷰 기록. 아래 체크박스는 당시 상태이며 현재 할 일 목록이 아니다.
+> 2026-10-03 코드 대조 결과를 먼저 읽는다. 현재 기능 backlog는 [PENDING_FEATURES](PENDING_FEATURES.md).
+
+## 2026-10-03 코드 재대조
+
+- JwtAuthenticationFilter는 claims에서 AuthenticatedUser를 생성한다. 해당 매 요청 DB 조회 개선은 반영됐다.
+- WebSecurityConfig에 CorsConfigurationSource가 있으며 허용 origin은 설정값에서 읽는다.
+- RestAuthenticationEntryPoint/RestAccessDeniedHandler는 ObjectMapper를 사용한다.
+- User.role 길이는 20으로 반영됐다. 실제 DB도 Flyway V1에서 VARCHAR(20)이다.
+- 로그아웃은 access/refresh 토큰을 revoke하는 경로가 있다. 초기 제안인 refresh allowlist 저장과
+  현재 revocation 방식을 동일시하지 않는다. 인증 정책 변경 시 별도 설계·테스트가 필요하다.
+- 이 대조는 코드 확인이며 전체 인증 보안 감사나 이번 턴의 테스트 실행 결과가 아니다.
 
 ---
 

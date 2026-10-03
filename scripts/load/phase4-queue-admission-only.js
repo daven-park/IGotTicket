@@ -16,6 +16,8 @@ const MAX_WAIT_SECONDS = Number(__ENV.MAX_WAIT_SECONDS || 180);
 const POLL_INTERVAL_SECONDS = Number(__ENV.POLL_INTERVAL_SECONDS || 5);
 const ADMISSION_GRACE_SECONDS = Number(__ENV.ADMISSION_GRACE_SECONDS || 1);
 const ENTER_RETRY_DELAYS_SECONDS = [0.2, 0.5];
+const VERIFY_EXIT = __ENV.VERIFY_EXIT === 'true';
+const API_P95_MS = Number(__ENV.QUEUE_API_P95_MS || 0);
 
 // At a larger VU count, sequential BCrypt logins in setup() can dominate the
 // run or stall before any queue request is sent. A token CSV prepared by
@@ -31,6 +33,9 @@ const queueUnexpected = new Counter('queue_unexpected');
 const queueEnterRetries = new Counter('queue_enter_retries');
 const queueTimeToReady = new Trend('queue_time_to_ready', true);
 const queueApiDuration = new Trend('queue_api_duration', true);
+const queueHttp429 = new Counter('queue_http_429');
+const queueHttp5xx = new Counter('queue_http_5xx');
+const queueExitVerified = new Counter('queue_exit_verified');
 
 http.setResponseCallback(http.expectedStatuses(200, 201, 204));
 
@@ -53,6 +58,8 @@ export const options = {
     queue_timed_out: ['count==0'],
     queue_ready: [`count==${VUS}`],
     queue_exited: [`count==${VUS}`],
+    ...(VERIFY_EXIT ? { queue_exit_verified: [`count==${VUS}`] } : {}),
+    ...(API_P95_MS > 0 ? { queue_api_duration: [`p(95)<${API_P95_MS}`] } : {}),
   },
 };
 
@@ -181,12 +188,12 @@ function enterQueueWithRetry(headers) {
         // A deployed backend returns 503 for a transient Redis timeout. It is
         // measured separately by queue_enter_retries and retried with the same
         // clientId, so it must not make the terminal lifecycle look failed.
-        responseCallback: http.expectedStatuses(201, 503),
+        responseCallback: http.expectedStatuses(200, 201, 503),
       },
     );
-    queueApiDuration.add(response.timings.duration);
+    recordQueueResponse(response);
     const session = responseData(response);
-    if (response.status === 201 && session?.uuid) {
+    if ([200, 201].includes(response.status) && session?.uuid) {
       return session;
     }
     if (response.status !== 503 || attempt === ENTER_RETRY_DELAYS_SECONDS.length) {
@@ -221,7 +228,7 @@ function readStatus(uuid, headers) {
     `${BASE_URL}/api/queue/status/${uuid}/snapshot`,
     { headers, tags: { name: 'queue-status-snapshot' } },
   );
-  queueApiDuration.add(response.timings.duration);
+  recordQueueResponse(response);
   if (!check(response, {
     'queue status snapshot is 200': (result) => result.status === 200,
   })) {
@@ -237,7 +244,7 @@ function exitQueue(uuid, headers) {
     JSON.stringify({ uuid }),
     { headers, tags: { name: 'queue-exit' } },
   );
-  queueApiDuration.add(response.timings.duration);
+  recordQueueResponse(response);
   if (!check(response, {
     'queue session exits with 204': (result) => result.status === 204,
   })) {
@@ -245,6 +252,27 @@ function exitQueue(uuid, headers) {
     return;
   }
   queueExited.add(1);
+  if (VERIFY_EXIT) {
+    const verification = http.get(`${BASE_URL}/api/queue/status/${uuid}/snapshot`, {
+      headers,
+      tags: { name: 'queue-exit-verification' },
+      responseCallback: http.expectedStatuses(404),
+    });
+    // Keep post-exit verification latency out of the lifecycle API trend.
+    queueHttp429.add(verification.status === 429 ? 1 : 0);
+    queueHttp5xx.add(verification.status >= 500 ? 1 : 0);
+    if (check(verification, { 'exited session is absent': (result) => result.status === 404 })) {
+      queueExitVerified.add(1);
+    } else {
+      queueUnexpected.add(1);
+    }
+  }
+}
+
+function recordQueueResponse(response) {
+  queueApiDuration.add(response.timings.duration);
+  queueHttp429.add(response.status === 429 ? 1 : 0);
+  queueHttp5xx.add(response.status >= 500 ? 1 : 0);
 }
 
 function responseData(response) {

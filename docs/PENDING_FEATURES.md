@@ -26,7 +26,7 @@
 | 문의 답변 API | 미구현 | 하 |
 | 관리자 큐 API (`/api/admin/queue/stats`, `config`, `flush`) | 준비 중 화면 표시. backend 통계 집계, 설정 변경 검증·감사 로그, flush 권한/안전장치와 프론트 실제 연동 미구현 | 하 |
 | 다중 Pod 분산 제어 | 초기 GKE는 backend 1 replica/HPA 1~1로 제한. 전역 login limiter, queue SSE Pub/Sub fan-out, scheduler leadership과 2 Pod 검증 후 확장 | 상 |
-| 운영 DB migration 절차 | Flyway V1~V3 및 dev clean reset은 완료. Cloud SQL backup·rollback·환경별 변경 승인은 Phase 6 cutover 범위 | 중 |
+| 운영 DB migration 절차 | Cloud SQL dev 연결·Flyway 적용 완료. production backup/복구 훈련·migration 승인 gate는 별도 후속 검증 | 중 |
 
 ## 운영·CI
 
@@ -41,4 +41,4 @@
 | 기능 | 완료일 | 비고 |
 |------|-------|------|
 | 콘서트 CRUD + 좌석 조회 API | 2026-05-24 | ADMIN CRUD, 공개 조회 API, 시드 데이터, 리뷰 이슈 개선(#8/#9) 반영 완료 |
-| Prometheus metric contract 및 수집 endpoint | 2026-09-03 | `/actuator/prometheus`, booking/queue metric, Grafana dashboard·alert 초안과 Dev VM 부하 검증 완료. GKE Managed Prometheus 연결은 Phase 6 범위 |
+| Prometheus metric contract 및 수집 endpoint | 2026-10-03 | VM 관측에 이어 GKE Managed Prometheus scrape와 HTTP/Hikari/queue 대시보드 검증 완료. Phase 6 완료 기준 참조 |
