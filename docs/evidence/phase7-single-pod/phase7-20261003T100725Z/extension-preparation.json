@@ -1,0 +1,16 @@
+{
+  "checked_at_epoch_seconds": 1791022357.987245,
+  "vm": "ticketing-k6-load",
+  "vm_started": true,
+  "cpu_count": 2,
+  "process_limit_soft": 31493,
+  "process_limit_hard": 31493,
+  "open_file_limit_original_soft": 1024,
+  "open_file_limit_hard": 1048576,
+  "process_open_file_policy": "max(existing_soft,2*VU+64)",
+  "system_limit_or_machine_changed": false,
+  "max_vus": 1500,
+  "stop_at_first_failed_gate": true,
+  "regression_tests_passed": 50,
+  "predecessor": "phase7-20261003T090502Z/1000-summary.json"
+}

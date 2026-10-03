@@ -1,0 +1,65 @@
+{
+  "run_id": "phase7-20261003T090502Z-1000vu",
+  "environment": "gke-dev",
+  "base_url": "http://136.69.111.25",
+  "concert_id": 1,
+  "vus": 1000,
+  "revision": "6505959da70e71334543019021bc44adeb545db2",
+  "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "pod_resources": {
+    "limits": {
+      "cpu": "750m",
+      "memory": "768Mi"
+    },
+    "requests": {
+      "cpu": "250m",
+      "memory": "512Mi"
+    }
+  },
+  "db_spec": {
+    "databaseVersion": "POSTGRES_16",
+    "name": "virtual-room-dev-postgres",
+    "settings": {
+      "availabilityType": "ZONAL",
+      "dataDiskSizeGb": "10",
+      "tier": "db-f1-micro"
+    },
+    "state": "RUNNABLE"
+  },
+  "redis_spec": {
+    "memorySizeGb": 1,
+    "name": "projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis",
+    "redisVersion": "REDIS_7_2",
+    "state": "READY",
+    "tier": "BASIC"
+  },
+  "admission_policy": {
+    "max-concurrent": 50,
+    "admit-rate-per-second": 5,
+    "token-ttl-seconds": 300,
+    "waiting-ttl-seconds": 900,
+    "ready-ttl-seconds": 300
+  },
+  "generator_location": {
+    "kind": "existing-GCE-VM",
+    "instance": "ticketing-k6-load",
+    "zone": "asia-northeast3-a",
+    "machine_type": "e2-standard-2",
+    "cpu_count": 2,
+    "network": "ticketing-vm-baseline-vpc",
+    "route": "same-public-ingress",
+    "observation_location": "Mac-through-SSH-stdio",
+    "service_account_scope_sufficient_for_GKE": false
+  },
+  "account_run_id": "phase7-20261003T090502Z",
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "cost_ceiling": null,
+  "cost_currency": null,
+  "max_runtime_seconds": 660,
+  "approval_reference": "2026-10-03 user approved existing ticketing-k6-load generator; stop VM after experiment; target 1000 VU",
+  "previous_recovery_evidence": "/Users/buschanny/.cache/virtual-room/phase7-single-pod-capacity/phase7-20261003T090502Z/750-summary.json",
+  "cost_policy": "user-managed-no-agent-ceiling",
+  "investigation": "existing-VM-generator-public-ingress-comparison",
+  "recovery_policy_version": "pool-aware-v2"
+}

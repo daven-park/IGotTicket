@@ -1,0 +1,58 @@
+{
+  "run_id": "phase7-20261003T064939Z-300vu",
+  "environment": "gke-dev",
+  "base_url": "http://136.69.111.25",
+  "concert_id": 1,
+  "vus": 300,
+  "revision": "6505959da70e71334543019021bc44adeb545db2",
+  "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "pod_resources": {
+    "limits": {
+      "cpu": "750m",
+      "memory": "768Mi"
+    },
+    "requests": {
+      "cpu": "250m",
+      "memory": "512Mi"
+    }
+  },
+  "db_spec": {
+    "databaseVersion": "POSTGRES_16",
+    "name": "virtual-room-dev-postgres",
+    "settings": {
+      "availabilityType": "ZONAL",
+      "dataDiskSizeGb": "10",
+      "tier": "db-f1-micro"
+    },
+    "state": "RUNNABLE"
+  },
+  "redis_spec": {
+    "memorySizeGb": 1,
+    "name": "projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis",
+    "redisVersion": "REDIS_7_2",
+    "state": "READY",
+    "tier": "BASIC"
+  },
+  "admission_policy": {
+    "max-concurrent": 50,
+    "admit-rate-per-second": 5,
+    "token-ttl-seconds": 300,
+    "waiting-ttl-seconds": 900,
+    "ready-ttl-seconds": 300
+  },
+  "generator_location": {
+    "kind": "current-local-machine",
+    "system": "Darwin",
+    "architecture": "arm64",
+    "cpu_count": 8
+  },
+  "account_run_id": "phase7-20261003T064939Z",
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "cost_ceiling": null,
+  "cost_currency": null,
+  "max_runtime_seconds": 660,
+  "approval_reference": "2026-10-03 user: ignore payment and proceed toward 1000 VU",
+  "previous_recovery_evidence": "/private/tmp/virtual-room-phase7-session-cgroup-20261003/200-summary.json",
+  "cost_policy": "user-managed-no-agent-ceiling"
+}

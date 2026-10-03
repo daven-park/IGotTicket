@@ -1,0 +1,9 @@
+{
+  "checked_at": 1791016523.422101,
+  "hikari_version": "7.0.2",
+  "jar_idle_timeout_override_present": false,
+  "environment_idle_timeout_override_present": false,
+  "default_idle_timeout_seconds": 600,
+  "default_source": "https://raw.githubusercontent.com/brettwooldridge/HikariCP/HikariCP-7.0.2/src/main/java/com/zaxxer/hikari/HikariConfig.java",
+  "raw_config_saved": false
+}

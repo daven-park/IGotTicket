@@ -1,0 +1,12 @@
+{
+  "scope": "read-only-control-plane-probe",
+  "purpose": "classifier check with deliberately tiny request deadline; not capacity evidence",
+  "diagnostic": {
+    "category": "command_failed",
+    "returncode": 1,
+    "stderr_indicators": [
+      "timeout"
+    ],
+    "stderr_bytes": 108
+  }
+}

@@ -78,3 +78,12 @@ repo 밖 임시 디렉터리에 저장하고 `metrics`, `root_group`만 추출�
 
 새로운 실행 결과에도 이 체크리스트를 적용한다. 자동 검사 도입 여부와 보안 조치 기록은
 실제 구성·검증 결과에 맞춰 계속 갱신한다.
+
+Phase 7 실패 진단은 [로그 계약](scripts/load/PHASE7_RUNNER.md)을 따른다.
+명령 stderr는 메모리에서 고정 분류만 추출하고 원문·명령 인자·인증 헤더·응답 본문은 보관하지 않는다.
+안전한 JSONL도 검토·비밀정보 검사를 통과한 파일만 Git 근거에 포함한다.
+
+Phase 7 서버 trace는 [정제·관측 계약](docs/PHASE7_SERVER_TRACING.md)을 따른다.
+원시 OTLP·agent/Collector 디버그 로그·SQL·HTTP 속성은 Git에 저장하지 않는다.
+Collector 정제 후 파일도 reader의 allowlist 검사를 통과한 nonce/시간/역할/수치형 상태만 근거로 사용한다.
+원시 JFR recording은 이번 준비에서 수집하지 않으며 별도 민감값 검토 없이 업로드하지 않는다.

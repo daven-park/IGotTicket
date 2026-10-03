@@ -1,0 +1,347 @@
+# Phase 7 지속 queue REST runner
+
+## 개념과 예시
+
+기존 k6 burst는 VU당 한 번 실행한다. 새 [runner](run-phase7-queue.py)는 한 VU에 사전 인증
+계정 하나를 연결하고 `enter → snapshot WAITING/READY → exit → snapshot 404`를 반복한다.
+반복하는 closed-loop 모델이므로 VU는 고정 RPS가 아니다. 대기가 늘면 완료 lifecycle/RPS가
+줄어들 수 있다. SSE·token 발급·예매·signup/login은 호출하지 않는다.
+
+Python 표준 라이브러리 HTTP와 thread를 사용해 lifecycle·관측·정리를 같은 프로세스에서 제어한다.
+k6 setup/원시 summary를 만들지 않는다. 500 thread의 생성기 포화는 실제 실행 전 검증해야 하며,
+`generator_saturated`가 참이면 측정은 실패다. mock 처리량은 GKE capacity 근거가 아니다.
+
+```python
+# 실제 코드는 상태 확인·중단·오류 처리와 finally cleanup을 포함한다.
+while not stopped:
+    enter_queue()
+    wait_until_ready()
+    exit_and_verify_absent()
+```
+
+## 순서·파일과 로컬 검증
+
+1. [Phase 7 실행 gate](../../docs/PHASE7_SINGLE_POD_CAPACITY.md)를 확인한다.
+2. 아래 회귀 테스트로 5 VU mock 반복, finally cleanup, window와 관측/회복 gate를 검증한다.
+3. [manifest 예제](phase7-run-manifest.example.json)의 미확정 필드를 채운다. 예제는 실제 실행 승인이 아니다.
+4. 아래 GKE 환경 준비기로 고정 조건·내부 관측 경로를 확인하고 metric 신선도/비용 gate를 확정한다.
+5. 사용자와 예산·계정 수·실행 조건을 확정한 뒤 5 VU 예비 검사를 한 번 실행한다.
+6. 성공 summary의 회복 결과를 확인하고 승인된 비용·범위 내 다음 단계는 별도 실행으로 진행한다.
+
+```sh
+python3 -m unittest discover -s scripts/load/tests -v
+python3 scripts/load/run-phase7-queue.py --help
+```
+
+[테스트](tests/test_phase7_runner.py)는 localhost mock 서버만 사용한다. 긴 시간의 gate는 합성
+시간축으로 검증하고 HTTP 반복 테스트의 시간만 단축한다. 실제 GKE 5 VU 검사는 미실행이다.
+`--local-mock`는 리터럴 loopback origin만 허용한다. CLI의 시간 조건은 mock 모드에서도 고정이며,
+자동으로 localhost 앱을 테스트 대상으로 삼지 않는다.
+
+승인 이후 단일 단계 실행 인터페이스는 아래와 같다. 현재 실행하지 않는다.
+
+```sh
+python3 scripts/load/run-phase7-queue.py \
+  --manifest /outside-repo/run-manifest.json \
+  --tokens /outside-repo/private/tokens.csv \
+  --observer /outside-repo/read-only-observer \
+  --output /outside-repo/phase7-probe-summary.json \
+  --execute-approved-stage
+```
+
+manifest에는 비밀값을 넣지 않는다. 승인 참조와 고정 조건이 미확정이면 cloud 모드는 거부한다.
+비용은 금액/통화 상한 또는 사용자의 명시적인 비용 위임 정책으로 검증한다. 이번 사용자는 비용 확인을
+해제했으므로 `cost_policy=user-managed-no-agent-ceiling`을 기록한다. 이 값은 기본 승인이 아니다. 이 검사는 사용자의 승인 여부나 비용 지출을 외부에서 인증/제한하는 기능이 아니다.
+예산은 실행자가 확인해야 한다. 더 큰 VU에는 이전 단계의 통과·회복 summary가 필요하며
+runner는 다음 단계를 자동 실행하지 않는다.
+
+토큰은 CSV header `accessToken`, VU별 서로 다른 JWT `sub`, 남은 TTL 720초 이상이어야 한다.
+repo 밖 권한 600 파일만 허용한다. JWT expiry decode는 서명 검증이 아니며 서버가 인증한다.
+입력 CSV는 호출자가 소유하므로 runner가 삭제하지 않는다. 호출자가 repo 밖 TemporaryDirectory와
+finally/trap으로 준비·삭제해야 한다. 신규 계정/토큰 준비는 현재 승인되지 않았으므로 수행하지 않았다.
+토큰 만료의 401은 즉시 중단하며 자동 로그인·refresh하지 않는다.
+
+## 관측 adapter 계약 — 읽기 전용 수집 경로 검증, 실행 gate 미충족
+
+`--observer` 방식은 shell 없이 실행되는 읽기 전용 executable이다. 인증 데이터·응답·환경 전체를
+전달하지 않으며 PATH/HOME만 전달한다. stdout JSON 64KiB 이하, exit 0, 호출 5초 이내가 필요하다.
+HOME을 이용하는 로컬 gcloud/kubectl 자격 증명은 adapter가 자체적으로 사용하되 출력하지 않는다.
+관측은 부하 전/부하 중/회복 중 수집한다. 부하 중 관측은 별도 thread에서 수집해 HTTP window 판정을 막지 않는다. 최신 sample이 없거나 필수 지표 하나라도 없으면 즉시 실패한다.
+최신 시각을 붙여 과거 지표를 새 관측으로 위장하면 안 된다. 실제 지표별 수집 시각·누락을 adapter가
+검증해 `observed_at`에 가장 오래된 관측 시각을 사용한다. 수집 오차/갱신 주기는 실행 전 확인한다.
+
+필수 JSON 필드:
+
+| 필드 | 계약 |
+| --- | --- |
+| `observed_at` | epoch seconds, 가장 오래된 필수 관측이 15초 이내, 미래 오차 최대 5초 |
+| `pod_uid` | 실제 단일 backend Pod 식별자. runner 내부 비교에만 사용, 보고서 비노출 |
+| `restarts`, `oom_events` | 음이 아닌 정수. 최초 관측 대비 증가·변화 감지 |
+| `ready`, `health_up`, `integrity_ok`, `metrics_recovered` | boolean. 누락·추측 기본값 금지 |
+| `residual_sessions` | 이 run의 정확한 계정 명단 기준 잔여 세션 수. UUID/계정/JWT 출력 금지 |
+| `error_rate` | 최근 관측 구간의 예기치 않은 오류율, 0..1 |
+| `cpu_cores`, `cpu_throttled_ratio`, `memory_bytes` | backend CPU·throttling·메모리 |
+| `hikari_active`, `hikari_pending`, `hikari_timeouts` | 앱 pool 상태·timeout 누적 수 |
+| `db_cpu_ratio`, `db_connections`, `redis_latency_ms` | DB/Redis 관측값 |
+| `waiting`, `active` | 대상 공연 queue gauge |
+| `generator_cpu_ratio`, `generator_memory_bytes`, `generator_saturated` | 발생기 자원 및 포화 flag(0 또는 1) |
+
+모든 수치는 유한한 음이 아닌 number이며 ratio는 0..1이다. 정수 counter를 소수로 보내지 않는다.
+`integrity_ok`는 run 계정의 소유권/세션 정합성 검사 결과, `metrics_recovered`는 실행 전 baseline과
+비교한 CPU/pool/DB/Redis/queue 회복 결과다. 두 값을 항상 true로 반환하는 adapter는 실제 gate가 아니다.
+Cloud Monitoring의 갱신 지연이 이 계약보다 크면 이를 숨기거나 임의로 완화하지 않고, 신선한 수집
+경로를 준비하거나 관측 기준 변경을 먼저 합의한다. [GKE 관측](../../docs/PHASE6_GKE_MONITORING.md)을 따른다.
+
+관측 중 UID 변경·restart·OOM·정합성·발생기 포화와 관측 실패는 즉시 중단한다. health/readiness는
+baseline과 회복 gate에서 반드시 통과해야 한다. 부하 중 health 수치는 실패 판정의 추가 근거다.
+
+## 중단·정리·회복과 검증 기준
+
+시간·threshold의 기준은 [Phase 7 계획](../../docs/PHASE7_SINGLE_POD_CAPACITY.md)이다.
+최근 완전한 60초 window를 매초 판정한다. 해당 window의 오류율/p95가 기준을 넘으면 중단하며,
+추가 60초를 더 기다리지 않는다. warm-up도 보호 감시에 포함한다. 정상 lifecycle exit/삭제 검증의
+지연도 queue API에 포함하되 중단 후 정리/회복 요청은 window에서 제외한다. 429는 별도 집계한다.
+
+enter 응답 유실·5xx는 서버에 세션이 생성됐을 수 있으므로 보수적으로 즉시 중단한다.
+같은 run 계정/concert/clientId의 idempotent enter로 세션을 확인하고 exit한다. 이는 새 세션을
+만들 수도 있으므로 recovery에서만 수행하고 반드시 404까지 검증한다. 전체 Redis/DB reset은 없다.
+WAITING deadline 초과, EXPIRED·비정상 상태/인증·HTTP 계약 위반, 삭제 확인 실패는 즉시 실패다.
+
+SIGINT/SIGTERM은 신규 lifecycle을 멈추고 진행 중 HTTP 종료를 기다린 뒤 finally에서 정리한다.
+정상·중단 모두 계정별 잔여 session을 병렬 정리하고 회복 gate를 확인한다. 회복에는 backend
+Ready/health, run 잔여 세션 0, 오류·지표 회복, UID/restart/OOM 유지가 모두 필요하다.
+부하 전 baseline 실패는 queue 요청을 시작하지 않는다. 5분 회복 실패 시 자동 증량/재실행하지 않는다.
+프로세스 종료·SIGKILL·네트워크의 비정상 지속 응답에서는 finally 실행이나 엄밀한 wall-clock 종료를
+보장할 수 없다. 정확한 run 계정·세션을 별도 조사하며 timeout/TTL은 정리 성공을 대신하지 않는다.
+
+summary는 수치·allowlist 중단 사유·회복 여부·run ID·manifest SHA256만 저장한다. 단계 전체 측정
+p95와 window p95, READY 관측 지연·측정 요청률·완료 lifecycle·429/5xx/transport 오류·자원 지표를
+구분한다. JWT 문자열이 검출되면 저장을 거부한다. stdout에는 단계 통과/실패만 출력한다.
+기존 파일을 덮어쓰지 않는다. 단계 통과는 측정 구간 READY 관측 1회 이상과 모든 회복 gate 통과가
+필요하다. 아직 500 VU 생성기·실제 관측·capacity·클라우드 비용은 검증하지 않았다.
+
+## GKE 환경 준비와 내장 관측
+
+[환경 준비기](prepare-phase7-environment.py)는 dev context를 고정하고 replica/HPA, Pod 이미지 digest·자원,
+Argo 상태, Ingress, DB/Redis 사양, 실제 이미지의 base/production 설정과 환경 override를 확인한다.
+내부 Prometheus·cAdvisor와 Cloud SQL CPU/연결을 읽고, 원본 YAML·Secret·OAuth token을 출력하지 않는다.
+DB 연결은 database별 시계열을 합산하며 가장 오래된 실제 sample 시각을 보존한다. cAdvisor rate는
+실제 sample timestamp의 차이로 계산하고, sample이 갱신되지 않으면 rate=0으로 위장하지 않는다.
+
+```sh
+python3 scripts/load/prepare-phase7-environment.py \
+  --internal-origin http://127.0.0.1:18082 --manage-port-forward \
+  --output /outside-repo/environment.json \
+  --manifest-output /outside-repo/run-manifest.json
+```
+
+port-forward는 관측된 Pod에 고정하고 loopback에만 bind하며 finally에서 종료한다. 이 명령은
+계정 생성·로그인·queue enter·VM 시작·apply를 수행하지 않는다. manifest 예산/승인/run 계정은 미확정으로
+남는다. `execution_ready=false`는 실패를 숨긴 성공 값이 아니라 실제 실행 준비가 아직 미완료라는 뜻이다.
+
+[내장 GKE observer](phase7-gke-observer.py)는 runner의 `--gke-observer-config`로 선택한다.
+설정 JSON은 `{ "internal_origin": "http://127.0.0.1:18082", "baseline": <환경 준비기 보고서> }`다.
+기존 `--observer`와 함께 지정할 수 없다. runner가 port-forward 생명주기를 관리한다.
+JWT subject 목록은 메모리에서만 넘기며 backend 환경의 Redis 비밀번호는 Pod 내부 builtin printf에서
+읽어 nc stdin AUTH로 보낸다. 비밀번호·토큰을 command arg·로컬 파일·로그로 보내지 않는다.
+Redis `EVAL_RO`는 run user/concert index와 세션 HASH·waiting/active membership·owner만 확인하고
+숫자 residual/invalid만 반환한다. 정합성 검사는 한 Redis read-only 연산으로 수행하며 SCAN/reset/write는 없다.
+빈 계정 목록으로 실제 integrity gate를 통과할 수 없다. 환경 점검의 0명 Redis transport 검증은
+실제 run 계정 정합성 검증 결과가 아니다.
+
+HTTP 회복 오류율은 runner의 최근 queue 응답 window에서 전달한다. Redis 지연은 Lettuce command
+sum/count의 interval delta 평균이며 p95가 아니다. 생성기 CPU/RSS는 현재 runner 프로세스를 측정한다.
+회복 비교는 baseline 대비 CPU `max(0.375 core, baseline×2)`, 메모리 baseline+Pod limit의 10%,
+Hikari pending=0·active≤baseline+1·timeout 증가 0, DB CPU≤max(0.5, baseline×2)·연결≤baseline+2,
+waiting/active baseline 유지로 준비했다. 실제 승인 전 검토할 판정 기준이며 변경·증설을 수행하는 로직이 아니다.
+Cloud SQL 회복에는 부하 종료 이후 timestamp가 필요하다. 캐시된 과거 정상 값으로 회복을 통과시키지 않는다.
+
+2026-10-03 실제 경로 점검에서 Cloud SQL sample age가 15초를 넘었다. 현재 엄격 gate를 유지했으므로
+실제 실행은 거부된다. 제안은 Pod/API/내부 지표를 15초 이내로 계속 감시하고 Cloud SQL에는 수집 주기와
+공개 지연을 고려한 240초 한도를 따로 적용하며 회복은 반드시 부하 종료 이후 sample로 판정하는 것이다.
+후속 진행 요청에 따라 빠른 지표 15초/Cloud SQL 240초의 기준을 적용했다. 실제 sample timestamp를 각각 저장하며 누락·초과는 중단한다. [공식 metric 주기/지연](https://docs.cloud.google.com/monitoring/api/metrics_gcp_c),
+[조회 API](https://docs.cloud.google.com/monitoring/api/ref_v3/rest/v3/projects.timeSeries/list)를 참고한다.
+
+실제 계정 없이 센서 경로·RESP framing/누락/합산/포트 정리·mock gate를 검증했다. 실제 run-level observer
+주기·계정 소유권·회복/생성기 포화의 GKE 검증은 첫 5 VU 단계에서 남으며, 지금 capacity 결과는 없다.
+
+## 실제 단계 실행과 기록
+
+[세션 실행기](run-phase7-session.py)는 5→100→200→300→500→750→1,000 VU를 지원한다.
+자동으로 모든 단계를 실행하지 않는다. 통과·회복 summary를 확인한 운영자가 다음 VU 숫자를
+stdin에 입력해야 해당 단계를 시작하며, 실패 단계에서는 프로세스가 종료한다.
+같은 전용 run 계정을 필요한 수만큼 늘려 최대 1,000명만 생성하고 각 단계 직전 JWT를 재발급한다.
+가입·로그인은 측정 밖에서 순차 처리한다. session.json에 계정 수·시각·stage 결과·실행기 source hash를
+저장하고, 숫자 heartbeat를 출력한다. environment/manifest/summary는 비밀값 없는 allowlist 자료만 보관한다.
+
+```sh
+python3 scripts/load/run-phase7-session.py \
+  --manifest /outside-repo/approved-session-manifest.json \
+  --output-dir /outside-repo/new-session-evidence \
+  --internal-origin http://127.0.0.1:18082
+```
+
+계정 credential은 세션 프로세스 메모리에만 유지한다. 종료하면 같은 계정으로 자동 재시작하지 않고
+해당 run의 정리/기록을 확인한다. 계정 삭제나 전체 데이터 reset을 하지 않는다. stage마다 단일 Pod·
+이미지 digest·자원·정책·Argo revision을 확인하며, 다음 stage 전 회복 검증을 생략하지 않는다.
+
+### 첫 실제 gate에서 확인한 sampler 수정
+
+cAdvisor sample 캐시가 15초 신선도 gate를 넘을 수 있어 실제 예비 검사에서 중단했다.
+현재 빠른 CPU·memory·throttling은 backend cgroup을 read-only exec로 직접 읽는다.
+v1/v2 단위를 검증하고 실제 조회 시각의 차이로 rate를 계산한다. cAdvisor 경로는 과거 근거/보조
+점검용으로 남겼다. 메모리는 cgroup 사용량 기준이며 기존 working-set과 수치 정의를 혼동하지 않는다.
+새 summary는 원문 exception 없이 allowlist `observation_failure_counts`를 기록한다.
+
+### 검토 후 같은 단계 재검증
+
+관측 실패 등으로 중단·회복한 실행은 덮어쓰지 않는다. 원인을 조사하고 실패 기록을 보존한 뒤,
+새 account_run_id·새 output 경로와 직전 정상 단계의 summary를 연결한 manifest에만
+`run-phase7-session.py --resume-reviewed`를 사용한다. `validate_manifest`의 선행 단계 부하/회복 통과 검증은 유지된다.
+비밀번호를 보관하지 않으므로 새 pool을 만들고 기존 계정은 7일 보존한다.
+이 옵션은 단계 건너뛰기나 실패한 summary를 선행 정상 근거로 사용하는 것을 허용하지 않는다.
+관측 예외는 component/category allowlist 코드만 기록하며 응답·명령·자격 증명은 기록하지 않는다.
+
+## 실패·중단 진단 로그 계약
+
+실패는 단순 `fail` 출력으로 끝내지 않는다. 정상 부하 판정과 진단 증거 수집을 분리하고,
+중단 → finally 세션 정리 → 회복 관측 → 실패 원인/미확정 사항 기록 순서를 지킨다.
+실제 세션 runner는 단계별 `<VU>-diagnostics.jsonl`을 생성하고 이벤트마다 flush한다.
+파일은 repo 밖 output 디렉터리·mode600에 저장한다. 검토한 안전 필드만 Git 근거로 옮긴다.
+진단은 [구현](phase7-diagnostics.py)이 정의하는 allowlist로 추출한다.
+
+| 로그/이벤트 | 남기는 근거 | 문제를 판단하는 방법 |
+| --- | --- | --- |
+| 공통 | run ID·VU·UTC epoch 시각·상대 경과 시간·warmup/measurement/recovery 구간 | summary/source hash 장부와 같은 실행을 연결한다 |
+| `stage_preparation_started` / `session_exception` | 인증·환경 준비 시작, 안전한 예외 유형·errno·종료 코드 | 측정 밖 준비 실패를 capacity 실패와 구분한다 |
+| `http_failure` | enter/snapshot/exit 구분·HTTP status·지연·cleanup 여부, transport 오류 category/errno | 5xx·timeout·DNS·TLS·로컬 자원 한계와 cleanup 요청 실패를 구분한다. 429 및 cleanup의 404는 예상 상태일 수 있다 |
+| `observation_failure` | Pod/cgroup/app/Redis/Cloud SQL/generator component·실패 코드, 명령 returncode/timeout | 어떤 관측 경로가 실패했는지 확인한다 |
+| command stderr indicators | 권한·DNS·TLS·연결·timeout·rate limit·로컬 자원 한계 고정 코드 | stderr는 메모리에서 분류만 한다. indicator는 단서이며 확정 원인이 아니다. 미일치는 원인 미확정으로 기록한다 |
+| `stop_requested` | 최초 중단 사유·직전 60초 window·마지막 안전 관측 | 중단 trigger와 직전 CPU/메모리/Redis/DB/오류율을 시간순으로 비교한다 |
+| `worker_exception` / `cleanup_exception` | 안전 예외 category/errno | worker 구현 실패와 run-scoped 세션 정리 실패를 구분한다 |
+| `recovery_sample` | Ready/health·잔여 세션·지표 회복, 항목별 actual/limit/passed | SQL connections 12 > limit11 같은 실패 조건을 직접 설명한다. 종료 이후 SQL sample 조건도 별도 기록한다 |
+| `recovery_passed` / `recovery_failed` | 최종 판정, 미정리/불확실 enter 개수 | 제한 시간 내 회복과 더 늦은 추가 관측을 구분한다 |
+| `diagnostic_logging_failed` | 로그 쓰기 실패와 메모리 근거 | 부하를 중단한다. 증거 파일이 완전하다고 기록하지 않는다 |
+
+전체 안전 이벤트는 JSONL에 기록하고 summary는 최근1,000개와 제외된 과거 이벤트 수를 보관한다.
+높은 오류율에서도 첫 실패 증거는 JSONL에서 찾고 마지막 중단·회복은 summary에서 찾는다.
+SIGINT/SIGTERM은 중단·정리 흐름을 따른다. SIGKILL·프로세스/장비 장애는 finally 완료를 보장하지
+못하므로 JSONL의 마지막 이벤트와 별도 읽기 전용 점검으로 판정한다. flush는 전원 장애 시 내구성 보장이 아니다.
+Standalone queue CLI는 summary에 진단을 포함하며, 실행 중 JSONL이 필요한 실제 실험은 session runner를 사용한다.
+
+### 기록·설명 순서와 검증 기준
+
+1. run ID·revision·source hash·고정 조건과 실제 중단 시각을 확인한다.
+2. JSONL에서 최초 HTTP/관측 오류 → stop_requested → cleanup/회복 순서로 타임라인을 만든다.
+3. 최초 실패 component·category·returncode/errno·stderr indicator를 기록하고 수치와 비교한다.
+4. Pod UID/restart/OOM·Ready·health·세션 잔여, SQL/Redis/생성기 상태와 회복 actual/limit을 설명한다.
+5. 사실·원인 가설·미확정·추가로 필요한 로그를 구분한다. 앱 오류 원문/trace가 없어 확정하지 못했다면 그대로 적는다.
+6. 실패 실행은 덮어쓰지 않고 수정 내용·mock/회귀 검증·다음 동일 단계 재검증을 별도 run으로 연결한다.
+
+JWT·비밀번호·Authorization/Cookie·이메일·user/session ID·전체 명령 인자·원본 stderr/stdout·
+환경변수·kube Secret·원시 API 본문·무정제 stack trace/앱 로그를 저장하거나 출력하지 않는다.
+서버 로그·Kubernetes 이벤트 추가 수집이 필요하면 이 보안 기준에 맞는 추출기를 먼저 준비한다.
+원인 파악을 위해 안전하게 추출하지 못한 원문을 Git/보고서에 붙이지 않는다.
+과거500 VU 실패의 원본 stderr는 없으므로 새 구조로 사후 복원했다고 주장하지 않는다.
+
+완료 기준은 오류 주입 테스트로 component/exitcode/errno·타임라인·회복 actual/limit 기록,
+민감한 sentinel 비노출, 로그 저장 실패 시 중단, summary 용량 제한과 JSONL 전량 보존을 확인하는 것이다.
+
+### SQL 연결 조사 계측
+
+Cloud SQL num_backends는 기존 total과 별도로 허용 DB label(ticketing/cloudsqladmin/postgres/template1)을 추출한다.
+앱/관리 연결과 Hikari active/idle/total/max/min을 baseline·관측에 보존한다.
+이 계측 추가 자체는 기존 회복 limit을 변경하지 않는다. 시각이 다른 SQL과 Hikari 수치의 단순 합계 일치를 주장하지 않는다.
+문제/대안/기술 선택·전후 결과는 [트러블슈팅](../../docs/PHASE7_TROUBLESHOOTING.md)에 기록한다.
+
+### 회복 정책 pool-aware-v2
+
+기존 total-baseline+2는 정상 유휴pool 유지도 회복실패로 세었다.
+후속 GKE observer는 앱DB 연결과 frozen Hikari max·total/idle, 관리DB 연결을 분리해 검증한다.
+앱DB limit은 baseline의`hikari_max + max(0, ticketing_connections - hikari_total)`,
+관리DB limit은 baseline cloudsqladmin+2다. Hikari total/idle은 frozen max 이하를 요구한다.
+기존 active/pending/timeout·CPU/메모리·queue/health·종료후SQL sample 조건은 유지한다.
+manifest/session/summary에 회복정책 버전을 남기며 과거 summary는 변경하지 않는다.
+component별 pod/cgroup/app/redis/cloudsql/generator 경과시간과 실패sample의 실제 fast age도 기록한다.
+근거와 대안은 [트러블슈팅](../../docs/PHASE7_TROUBLESHOOTING.md)에 기록한다.
+
+후속 진단은 cleanup 확인용404·의도된429를`http_expected`, 실제 예외를`http_failure`로 구분한다.
+POST exit는 enter와 별도 operation으로 기록한다. kubectl Client.Timeout/EOF/exec streaming 고정패턴과 stderr byte 개수도 기록하며 원문은 보관하지 않는다.
+
+인증/환경 준비 중 SIGINT·SIGTERM도`session_interrupted` 이벤트로 남기고 임시JWT 정리를 수행한다.
+
+
+### 기존 VM 부하 발생과 로컬 관측 분리
+
+`run-phase7-session.py --remote-generator`는 승인된 `ticketing-k6-load`에만 연결한다.
+[SSH bridge](phase7-remote-generator.py)는 IAP SSH stdin/stdout으로 관측 요청과 안전한 이벤트를 전달한다.
+JWT는 암호화된 SSH stdin과 두 프로세스 메모리에서만 전달하며 VM 파일·argv·env에 저장하지 않는다.
+VM에서 반복 lifecycle·중단·finally cleanup을 실행하며 CPU/RSS도 해당 VM 프로세스에서 측정한다.
+GKE/SQL/Redis 읽기 관측과 인증 준비는 기존 로컬 권한으로 유지한다.
+VM 서비스 계정 scope 부족 때문에 새 IAM 권한이나 scope를 추가하지 않았다.
+관측 연결이 닫히면 부하를 중단하고 정리를 시도하며 검증 summary 없이 종료하면 성공으로 처리하지 않는다.
+원시 SSH stderr/프로토콜 입력은 기록하지 않는다. 단계별 동일 중단/회복 gate와 사용자 검토를 유지한다.
+VM은 다른 VPC이므로 공개 ingress 경로를 유지하고 위치 비교로 기록한다. 실험 종료 후 다시 중지한다.
+
+후속 bridge는 JWT 전달 전에 원격 소스의 SHA-256 일치를 확인한다(당시 5개, burst observer 추가 후 6개). 불일치 시
+`remote_source_gate_failed`로 중단하며 승인된 VM에 최신 실행기 파일을 먼저 동기화해야 한다.
+검증된 hash는`remote_source_verified` 이벤트에 기록한다.
+SSH stderr는 메모리에서 최대64KiB만 유지하며 `remote_transport_failed`에 returncode·고정 분류·
+총 byte수/잘림 여부만 기록한다. 원문은 저장하지 않는다. 잘못된 JSON/envelope는
+`remote_protocol_failed`로 남긴다. 세션 요약 없이 종료한 원격 실행은 통과로 인정하지 않는다.
+이 보완은20261003T090502Z 부하 종료 후 적용했으므로 실제 run source hash와 구분한다.
+
+
+### 승인된1,500 VU 후속
+
+지원 단계에1,250/1,500을 추가했다. 세션 기본 상한은1,000으로 유지하며
+이번 후속은 `--resume-reviewed --remote-generator --target-vus 1500`으로 실행한다.
+1,250은1,000 성공/회복 근거가 필요하고1,500은1,250 성공/회복 근거가 필요하다.
+스레드 생성 실패는 `generator_worker_start_failed`와 안전한 EAGAIN 분류로 중단·정리·summary를 남긴다.
+VM 발생기 프로세스의FDsoft 한도는 `max(existing_soft, 2*VU+64)`이며
+`generator_fd_budget`에 전후/하드 한도를 기록한다. 시스템/VM 설정 변경은 없고
+hard 한도 부족은 `generator_fd_gate_failed`로 부하 시작 전 중단한다.
+
+후속1,250 VU 실행은enter5초timeout2건에서중단·회복했고1,500은미실행이다.
+마지막1,000이벤트만유지하는summary에서최초이벤트가제외될수있으므로
+원인조사는항상전체JSONL과summary를함께읽는다. 전체로그는토큰/응답본문없이유지한다.
+LB latency와클라이언트전체경과시간은같은측정구간이아니며원인판정에개별요청correlation이필요하다.
+
+
+### 원인 조사용 요청 구간 로그
+
+`transport_trace`는 숫자 시간과 고정 phase, 임의 request_id만 보관한다.
+connect는 DNS/TCP(HTTPS이면 TLS 포함), send는 마지막 송신 호출, response_headers는 헤더 대기,
+response_body는 제한된 본문 읽기 시간이다. 실패 phase와 이미 완료된 구간을 함께 기록한다.
+enter에만 사용자와 무관한 `phase7Request` query 번호를 추가하고 성공도 `http_trace`로 기록한다.
+진단 번호는 metric label로 사용하지 않는다. 실제 LB 대조는 예비 검사 후 확인한다.
+타임아웃·fresh TCP·중단·finally 정리는 유지한다. 진단 부하/URL 조건 변경은 새 run에 기록한다.
+도구 준비와 재시험 gate는 [트러블슈팅 후속 준비](../../docs/PHASE7_TROUBLESHOOTING.md)를 따른다.
+
+### 수초 burst 관측
+
+`phase7-burst-observer.py`는 부하 시작 전 초기 수집을 검증하고 JVM/GC/Hikari/Lettuce와
+Linux 발생기 CPU interval·RSS·thread·FD·TCP retransmission을 목표 1초 간격으로 수집한다.
+실제 간격은 collection 시간 + 1초이며 timestamp와 collection_seconds를 함께 보관한다.
+서버 metric label은 모두 제거하고 명시된 숫자 metric만 합산한다(max는 최대값).
+Tomcat thread metric은 현재 배포에 없어서 수집 완료로 주장하지 않는다.
+VM TCP 수치는 호스트 전체 누적값이고 context switch는 main thread 기준이라 요청별 원인이 아니다.
+첫 CPU interval은 비교점이 없어 null이다. 기존 발생기 포화 gate는 유지하고 interval 값은 진단 증거다.
+Sampler 실패는 observation_failed 중단이며 cleanup/recovery는 기존 finally로 수행한다.
+JSONL 동시 쓰기는 session lock으로 직렬화한다. 추가 수집은 부하 조건 변경으로 manifest에 기록한다.
+
+`collect-phase7-ingress.py --diagnostics <safe-jsonl> --output <safe-json>`은
+임의 진단 번호를 LB 로그와 대조한다. 원시 로그는 메모리에서만 읽고 상태/latency/번호만 저장한다.
+조회 한도 도달은 불완전 결과로 실패한다. 조회 직후 unmatched는 로그 지연 가능성이 있어
+원인 증거로 단정하지 않고 수집 지연 후 다시 조회한다. 실시간 누락을 요청 미도달로 표현하지 않는다.
+
+
+## 서버 내부 tracing 진단 옵션
+
+[서버 추적 준비·gate](../../docs/PHASE7_SERVER_TRACING.md)를 따른다.
+`--gke-observer-config`에 `tracing_enabled: true`를 명시하면 sidecar 상태·수치형 Collector 지표·
+저장 용량을 관측하고 실패 시 `observation_failed`로 종료한다. 기본은 비활성이다.
+알려진 enter nonce와 traceparent ID는 같고 다른 API에는 sampled header를 붙이지 않는다.
+실험 후 `collect-phase7-traces.py --pod ... --context ... --request-ids ...`로 dev 정제 파일을
+메모리로 검사한 결과만 출력한다. 예상 server trace·parent 누락은 성공으로 간주하지 않는다.
+export drain 후 accepted/sent/filter 수치와 대조하고 DB/Redis 계측 검증은 별도 gate다.
