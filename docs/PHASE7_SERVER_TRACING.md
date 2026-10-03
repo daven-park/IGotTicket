@@ -44,7 +44,7 @@ GC·CPU throttling·Tomcat busy·VM transport·LB 근거를 같은 시간축으�
 ## 현재 구현과 적용 범위
 
 GKE 배포·부하 재실행은 미실행이다. 사용자 승인 후 진단 이미지를 Artifact Registry에 push하고
-원격 digest를 확인했다. develop 대상 draft PR을 준비하며 merge·배포는 진행하지 않는다.
+원격 digest를 확인했다. develop 대상 [draft PR #88](https://github.com/daven-park/virtual_room_test/pull/88)을 생성했다. merge·배포는 미실행이다.
 기본 tracing 값은 OFF다. dev values 이미지도 기존 태그를 유지한다.
 
 ```text
@@ -97,7 +97,8 @@ Recreate는 rollout 중 일시적인 backend 2 Pod를 방지한다. tracing OFF 
 
 ## 다음 실행 순서와 중단 기준
 
-1. 이미지 push와 dev GitOps PR 범위를 확인한다. merge/apply를 PR 생성 승인과 혼동하지 않는다.
+1. **완료**: 사용자 승인 범위로 진단 이미지 push·digest 검증과 develop 대상 draft PR #88 생성을 진행했다.
+   merge/apply를 PR 생성 승인과 혼동하지 않는다. 실제 rollout은 미실행이다.
 2. 이미지 digest를 검증해 dev values에 실제 태그/digest와 tracing ON을 넣는다.
    Argo Sync/Healthy, 새 UID/restart 0, DB/Redis 회복을 기록한다.
 3. **부하 전 도구 gate**: localhost receiver/health, 필수 HTTP·Hikari·JDBC·Redis span,

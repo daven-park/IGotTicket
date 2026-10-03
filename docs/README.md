@@ -42,7 +42,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 ## Phase 7 실행 기록과 남은 계획
 
 - [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 관측 보완 후 1,250 VU 부하·회복 통과. 과거 초기 timeout 원인은 미확정이며 1,500 VU 보류. 단일 Pod 한계 → 분산 제어 → 2 Pod → 자동 확장 비교
-- [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md): agent/Collector 로컬 준비·민감값 제거·적용 및 관측 gate
+- [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md): 진단 이미지 용도·agent/Collector 설정·민감값 제거·적용 및 관측 gate
 - [Phase 7 runner](../scripts/load/PHASE7_RUNNER.md): 실행 인터페이스·환경 준비·관측 계약·로컬 검증
 - [Phase 7 실패 진단 계약](../scripts/load/PHASE7_RUNNER.md#실패중단-진단-로그-계약): JSONL 이벤트·안전한 오류 분류·회복 조건·트러블슈팅 기록 절차
 - [Phase 7 트러블슈팅](PHASE7_TROUBLESHOOTING.md): 문제·원인 근거·기술 선택 이유·수정 전후 검증과 확장 판단

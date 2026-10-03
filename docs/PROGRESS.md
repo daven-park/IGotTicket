@@ -143,3 +143,8 @@ agent/Collector·안전한 trace reader·Helm guard는 로컬 구현이며 실�
 Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를 구현했다.
 필수 span의 로컬 지연 주입·요청 coverage는 PASS다. 실제 적용과 5 VU 도구 gate는 미실행이며
 그 검증 전 부하 증량하지 않는다.
+
+
+사용자 승인 후 진단 이미지 push·digest 검증과 develop 대상 [draft PR #88](https://github.com/daven-park/virtual_room_test/pull/88) 생성을 완료했다.
+이미지 목적·정보 보호·성능 영향·적용/rollback 순서는 [서버 추적 문서](PHASE7_SERVER_TRACING.md)에 정리했다.
+활성 dev values는 기존 backend 태그/tracing OFF를 유지하며 실제 rollout·부하 재실행은 미실행이다.
