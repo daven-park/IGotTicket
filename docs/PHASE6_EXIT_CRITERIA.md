@@ -29,6 +29,7 @@ Pod 로컬 상태이므로 그 확장은 Phase 7의 별도 설계·검증 항목
 | 장애 복구 | CPU limit·Hikari startup fault를 GitOps revert로 복구하고 smoke 확인 | 완료 | L5/L6 기록, recovery `Synced/Healthy` |
 | 애플리케이션 metric | `/actuator/prometheus`를 Managed Prometheus가 scrape하고 Hikari/queue/http 대시보드화 | 완료 | 2026-09-25 KST: GitOps PodMonitoring, `up=1`, HTTP/Hikari/queue Cloud Monitoring 조회 성공 |
 | Redis 의존성 장애 | 안전한 격리 조건에서 Redis 지연/연결 실패 → 복구를 기록 | 완료 | `docs/PHASE6_REDIS_FAULT.md`: Redis 차단 503 → Git revert → 세션 복구·정리 PASS |
+| 생존/의존성 검사 분리 | Redis 장애 시 readiness만 실패하고 liveness·프로세스 생존 유지 | 완료 | `docs/PHASE6_HEALTH_PROBES.md`: 격리 장애 80초 이상 restart=0; 10/03 dev 배포·smoke PASS |
 | 대규모 capacity gate | 인증과 queue를 분리한 100+ VU GKE 실험, 수치의 조건·한계 기록 | 미완료 | single replica/외부 load generator 한계 고려 필요 |
 
 ## Phase 6 완료 판단

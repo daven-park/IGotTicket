@@ -110,3 +110,7 @@ kubectl delete namespace virtual-room-redis-fault
 
 Spring Boot도 liveness에 외부 데이터 저장소 상태를 포함하지 않도록 안내한다.
 [공식 probe 설명](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html#actuator.endpoints.kubernetes-probes).
+
+후속 개선은 [생존/의존성 검사 분리 기록](PHASE6_HEALTH_PROBES.md)에서 완료했다.
+2026-09-27 격리 장애 재검증 후 2026-10-03 dev에 반영했다. 이전 스크립트의 health 요청에
+JWT가 포함됐던 측정 조건도 해당 문서에 보정했다.

@@ -58,3 +58,43 @@ health 503/Retry-After=1은 Actuator뿐 아니라 JWT revocation의 Redis 조회
 이전 liveness/readiness timeout Kubernetes 이벤트는 독립적으로 확인된 증거로 유효하다.
 
 근거: [Spring Boot probe 정책](https://docs.spring.io/spring-boot/reference/actuator/endpoints.html#actuator.endpoints.kubernetes-probes).
+
+## 격리 실험 결과 — 2026-09-27 KST
+
+backend 이미지 `phase6-gke-efae53c`, digest
+`sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd`.
+Cloud Build `894c0aef-e3b9-44b0-843e-2b09c00f77dd` 성공, 보안/JWT/예외 처리 테스트 7개 통과.
+
+| 측정 | 결과 |
+| --- | --- |
+| 정상 익명 liveness / readiness | 200 / 200 |
+| Redis 차단 aggregate health | 503, 3105.77ms, Retry-After 없음 |
+| Redis 차단 인증 snapshot | 503, 3041.85ms, Retry-After=1 |
+| Redis 차단 익명 readiness | 503, 3138.18ms |
+| Redis 차단 중 익명 liveness | 80초 이상 유지, 8회 모두 200, 31.94~41.29ms |
+| Kubernetes 상태 | backend Ready=False, Running, restart=0; readiness 503 이벤트 |
+| Redis 복구 liveness / readiness | 200 / 200, 35.02ms / 34.44ms |
+| 기존 session 복구 → exit → 삭제 확인 | 200 → 204 → 404 |
+
+각 지연은 단일 요청 표본이며 p95가 아니다. fault commit `fff9d04`, recovery revert `b20d9aa`.
+11:10:46 KST에 Redis 기존 연결 2개 종료 후 측정했다. 복구 전까지 재시작 0회였으며,
+실제 dev 앱은 실험 중 UP을 유지했다. 초기 기동 중 connection refused 이벤트는 별도다.
+
+후속 Redis key count 확인은 일시적인 kubelet `No agent available` 오류로 완료하지 못했다.
+이번 세션 정리 근거는 API exit=204 및 동일 session 조회=404다. 이전 실험의 key count=0 값을
+이번 실험 결과로 재사용하지 않는다. 실험 Application/namespace와 임시 데이터는 삭제 완료했다.
+
+## dev 적용 결과 — 2026-10-03 KST
+
+- 중단 후 재개 시 기존 dev는 이전 이미지로 Synced/Healthy였으며 실험 namespace는 없었다.
+- `8117061`에서 검증된 이미지 `phase6-gke-efae53c`와 `backend.separatedProbes=true`를 함께 승격했다.
+- Helm lint, API server dry-run 통과. Argo CD Synced/Healthy, backend rollout 완료.
+- 새 Pod `virtual-room-dev-backend-6b95bc6677-dgckt`: Ready 1/1, restart=0.
+- 익명 `/actuator/health/liveness` 및 `/actuator/health/readiness`는 200과 `{"status":"UP"}`만 반환.
+- 익명 `/actuator/health/db`, `/actuator/env`는 401. Ingress는 기존 Exact `/actuator/health`만 backend에
+  라우팅하며 새 probe 경로를 외부에 추가하지 않았다.
+- BackendConfig health check 경로 `/actuator/health/readiness`, 외부 aggregate health UP.
+- 공개 signup/login/availability/queue enter-exit smoke PASS. smoke 계정 1개는 기존 정책대로 dev DB에 남는다.
+- 새 Pod의 Managed Prometheus `up=1`을 Cloud Monitoring API에서 확인했다.
+
+다음 Phase 6 항목은 인증을 분리한 100+ VU 대기열 baseline과 dev 테스트 계정의 보존·정리 정책이다.
