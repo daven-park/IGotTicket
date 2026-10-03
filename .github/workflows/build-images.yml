@@ -101,8 +101,9 @@ jobs:
           set -euo pipefail
           API_BASE_URL="$DEV_VITE_API_BASE_URL"
           # The Phase 6 GKE Ingress exposes frontend and /api from one origin.
-          if [ "$GITHUB_REF_NAME" = "phase6-gke" ]; then
-            API_BASE_URL=""
+          if [ "$GITHUB_REF_NAME" = "develop" ] || [ "$GITHUB_REF_NAME" = "phase6-gke" ]; then
+            echo "api_base_url=" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           if [ "$GITHUB_REF_NAME" = "main" ] && [ -n "${PROD_VITE_API_BASE_URL:-}" ]; then
             API_BASE_URL="$PROD_VITE_API_BASE_URL"
@@ -190,20 +191,5 @@ jobs:
           cache-from: type=gha,scope=frontend-${{ needs.metadata.outputs.branch }}
           cache-to: type=gha,mode=max,scope=frontend-${{ needs.metadata.outputs.branch }}
 
-  deploy-dev-vm:
-    name: Deploy successful develop build to Dev VM
-    needs:
-      - changes
-      - metadata
-      - backend
-      - frontend
-    if: ${{ github.ref == 'refs/heads/develop' && (needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.deploy == 'true') }}
-    uses: ./.github/workflows/deploy-dev-vm.yml
-    with:
-      image_tag: ${{ needs.metadata.outputs.image_tag }}
-      backend_image: ${{ needs.metadata.outputs.backend_image }}
-      frontend_image: ${{ needs.metadata.outputs.frontend_image }}
-      reset_dev_data: false
-      reset_postgres_data: false
-      deploy_observability: false
-    secrets: inherit
+  # develop deploys through Argo CD and deploy/envs/dev values.
+  # deploy-dev-vm.yml remains for explicit manual baseline experiments.

@@ -7,6 +7,9 @@
 
 ## 목표
 
+2026-10-03 전환: [배포 브랜치 기준](DEPLOYMENT_BRANCHES.md)에 따라 develop→VM 자동 배포 연결을 제거했다.
+아래 VM 자동 배포 설명은 이전 동작이다. dev는 이미지 빌드 후 고정 태그를 Helm values PR로 승격한다.
+
 MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 개선한다. VM 내부에서 Gradle/npm/Docker build를 수행하지 않고, GitHub Actions에서 Docker image를 생성해 Artifact Registry에 push한다. GCE dev VM은 image pull과 container restart만 수행한다.
 
 ## 현재 구현 파일

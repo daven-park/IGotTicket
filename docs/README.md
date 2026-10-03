@@ -19,6 +19,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## 환경별 운영·실행
 
+- [배포 브랜치 기준](DEPLOYMENT_BRANCHES.md): develop=dev, main=production 및 이미지 승격 경계
+
 - [DevOps](DEVOPS_SPEC.md), [GitOps](GITOPS_SPEC.md): MSA/prod 예시는 목표 설계
 - [CI/CD](CI_CD_SPEC.md): VM workflow와 GKE 전환 경계
 - [배포](../deploy/README.md), [Argo CD](../deploy/argocd/README.md), [VM IaC](../infra/vm-baseline/README.md)

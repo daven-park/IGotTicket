@@ -37,8 +37,9 @@ kubectl --context=gke_virtual-room-504602_asia-northeast3-a_virtual-room-dev \
 bash deploy/verify-echo.sh
 ```
 
-초기 검증 브랜치는 `phase6-gke`. 기존 VM 자동 배포를 트리거하는 develop/main은 변경하지 않는다.
-정식 dev 승격 시 PR 검증 후 `targetRevision`을 develop으로 바꾼다.
+정식 환경 매핑은 `develop=dev`, `main=production`이다. dev Application은 develop을 추적한다.
+초기 검증은 phase6-gke에서 수행했다. 변경 선언의 develop 병합 확인 후 실제 Application에 적용한다.
+develop의 VM 자동 배포 연결은 제거했고 수동 VM workflow는 보존했다. main의 production 경로는 유지한다.
 이번에는 root Application을 사용하지 않으므로 `deploy/argocd/` 변경은 자동 반영되지 않는다.
 Argo CD 자체 values 변경은 Helm upgrade, Project/Application 변경은 kubectl apply가 필요하다.
 

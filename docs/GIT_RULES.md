@@ -4,6 +4,9 @@
 
 ## 브랜치 전략
 
+현재 환경별 실행 경로는 [배포 브랜치 기준](DEPLOYMENT_BRANCHES.md)을 따른다.
+develop은 GKE dev GitOps, main은 기존 production 경로다. 과거 VM 자동 배포 안내와 구분한다.
+
 - `main`은 GCP 배포 가능한 안정 브랜치로 유지한다.
 - `develop`은 로컬/테스트 환경 통합 브랜치로 사용한다.
 - 기능 단위로 `feature/*`, `fix/*`, `chore/*` 브랜치를 생성하고, 먼저 `develop`에 병합한다.

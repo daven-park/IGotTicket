@@ -7,7 +7,7 @@ spec:
   project: virtual-room-dev
   source:
     repoURL: git@github.com:daven-park/virtual_room_test.git
-    targetRevision: phase6-gke
+    targetRevision: develop
     path: deploy/helm/virtual-room
     helm:
       releaseName: virtual-room-dev
