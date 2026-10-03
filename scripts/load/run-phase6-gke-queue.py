@@ -53,9 +53,21 @@ def main():
                 env["VUS"] = str(vus)
                 run = {"vus": vus, "started_utc": now()}
                 print(f"START queue-only {vus} VU: {run['started_utc']}", flush=True)
+                # k6's legacy summary export includes setup_data, including JWTs.
+                # Keep raw summaries in the private directory, never in the repo.
+                raw_summary = Path(private) / f"{vus}-vu-raw.json"
                 result = subprocess.run(
-                    ["k6", "run", "--quiet", "--summary-export", str(output / f"{vus}-vu.json"),
+                    ["k6", "run", "--quiet", "--summary-export", str(raw_summary),
                      "scripts/load/phase4-queue-admission-only.js"], cwd=root, env=env)
+                if raw_summary.exists():
+                    with raw_summary.open() as raw:
+                        summary = json.load(raw)
+                    safe = {key: summary[key] for key in ("metrics", "root_group")}
+                    serialized = json.dumps(safe, indent=2)
+                    if re.search(r"eyJ[A-Za-z0-9_-]+\.", serialized):
+                        raise RuntimeError("JWT detected in metric summary; refusing to publish evidence")
+                    with (output / f"{vus}-vu.json").open("w") as report:
+                        report.write(serialized)
                 run.update(finished_utc=now(), exit_code=result.returncode)
                 metadata["runs"].append(run)
                 if result.returncode:
