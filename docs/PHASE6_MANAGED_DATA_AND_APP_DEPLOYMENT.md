@@ -73,7 +73,7 @@ Artifact Registry pull에는 GKE node service account의 `roles/artifactregistry
 
 ## 남은 작업
 
-- frontend 로그인·대기열·예매의 브라우저 E2E 및 부하 테스트.
+- GKE queue 부하 baseline은 [실행 기록](PHASE6_GKE_LOAD_TEST.md)에서 완료했다. 실제 GKE 브라우저 E2E·예매 capacity는 이 완료 범위와 구분한다.
 - Pod 2개 환경을 위한 Redis 기반 scheduler leadership, SSE fan-out, 전역 login limiter 검증.
 - Cloud SQL HA/PITR 및 Memorystore Standard tier 장애 실험.
 - Cloud Build 실행 권한 또는 GitHub Actions 기반 image 태그 업데이트 PR 자동화.

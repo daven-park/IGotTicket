@@ -142,7 +142,11 @@ Alert는 사람에게 바로 상태 변경 명령을 실행하지 않는다. Pha
 - [x] 같은 revision의 부하 테스트 결과를 보관했다. e2-micro에는 Grafana를 상시 기동하지 않았으므로 dashboard 캡처는 Phase 6 GKE Managed Monitoring 재검증 산출물로 이관했다.
 - [x] GKE에서 제거할 Docker socket/privileged 수집 방식을 명시했다.
 
-### Phase 6 착수 시
+### Phase 6 착수 당시 체크리스트 (과거 계획)
+
+아래는 당시 계획이며 현재 미완료 목록이 아니다. Managed Prometheus·앱 지표·대시보드 검증은
+[GKE 관측 기록](PHASE6_GKE_MONITORING.md)과 [완료 기준](PHASE6_EXIT_CRITERIA.md)을 따른다.
+전용 observe namespace·전체 alert/Secret 자동 동기화까지 완료했다는 의미는 아니다.
 
 - [ ] GKE project, billing, required APIs, IAM/Workload Identity를 준비했다.
 - [ ] Managed Prometheus와 Cloud Logging 사용 여부를 확정했다.

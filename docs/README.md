@@ -1,0 +1,56 @@
+# 문서 지도
+
+> 2026-10-03 정리. [프로젝트](../README.md) · [에이전트 규칙](../AGENTS.md) · [보안](../SECURITY.md)
+
+## 사용 원칙
+
+PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
+실제 코드·migration·배포 선언과 문서가 다르면 근거를 확인해 문서를 수정한다.
+목표와 과거 기록을 구현 완료로 해석하지 않는다. 전체 문서의 런타임 재검증을 뜻하는 정리는 아니다.
+
+## 현재 기준·규칙
+
+- [진행 현황](PROGRESS.md), [로드맵](ROADMAP.md), [미구현 기능](PENDING_FEATURES.md)
+- [Git 규칙](GIT_RULES.md), [코딩 규칙](CODING_CONVENTIONS.md), [아키텍처 안내](ARCHITECTURE_READINESS.md)
+- [API](API_SPEC.md), [DB](DB_SPEC.md), [Backend](BACKEND_SPEC.md), [Frontend](FRONTEND_SPEC.md), [Flyway](FLYWAY_MIGRATION_GUIDE.md)
+- 서비스 계약: [공통](services/common.md), [인증](services/auth.md), [사용자](services/user.md),
+  [공연](services/concert.md), [예매](services/booking.md), [대기열](services/queue.md),
+  [문의](services/inquiry.md), [관리자](services/admin.md). 계획 API의 구현 여부는 별도 확인한다.
+
+## 환경별 운영·실행
+
+- [DevOps](DEVOPS_SPEC.md), [GitOps](GITOPS_SPEC.md): MSA/prod 예시는 목표 설계
+- [CI/CD](CI_CD_SPEC.md): VM workflow와 GKE 전환 경계
+- [배포](../deploy/README.md), [Argo CD](../deploy/argocd/README.md), [VM IaC](../infra/vm-baseline/README.md)
+- GKE IaC: [bootstrap](../infra/bootstrap/README.md), [dev](../infra/envs/dev/README.md).
+- [저장소 검사·스킬 역할](REPOSITORY_CHECKS.md): 로컬과 CI의 보안·문서·IaC gate.
+- [관측 설계](OBSERVABILITY_SPEC.md), [환경별 운영 정책](OBSERVABILITY_OPERATIONS.md), [로컬 관측](../observability/README.md)
+- [부하 명세](LOAD_TEST_SPEC.md), [Gatling 실행](../load/gatling/README.md)
+
+## Phase 6 — 완료 기준·실험 근거
+
+먼저 [완료 기준](PHASE6_EXIT_CRITERIA.md)을 읽는다. 날짜별 기록의 IP·버전·다음 작업은 당시 기준이다.
+
+- 생성: [bootstrap](PHASE6_TERRAFORM_BOOTSTRAP.md), [GKE·echo](PHASE6_GKE_DEPLOYMENT.md)
+- 전환: [초기 GitOps](PHASE6_GITOPS_DEPLOYMENT.md), [관리형 데이터·앱](PHASE6_MANAGED_DATA_AND_APP_DEPLOYMENT.md)
+- 운영: [NetworkPolicy](PHASE6_NETWORK_POLICY.md), [GKE 관측](PHASE6_GKE_MONITORING.md)
+- 검증: [부하](PHASE6_GKE_LOAD_TEST.md), [Redis 장애](PHASE6_REDIS_FAULT.md), [probe 분리](PHASE6_HEALTH_PROBES.md)
+- [테스트 데이터 보존 정책](PHASE6_TEST_DATA_POLICY.md): 기한 경과는 자동 삭제가 아님
+
+## 미래 계획 — 완료 사실 아님
+
+- [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 단일 Pod 한계 → 분산 제어 → 2 Pod → 자동 확장 비교
+- [제품·MSA 목표](PLANNING.md), [Runbook/AX](RUNBOOK_SPEC.md), [포트폴리오 후보](PORTFOLIO_READINESS.md)
+
+## 과거 실험·회고 — 삭제하지 않는 근거
+
+- [Phase 1/2](PHASE1_PHASE2_TROUBLESHOOTING.md), [Phase 3](PHASE3_REDIS_RESERVATION.md)
+- [Phase 4 부하](PHASE4_LOAD_TEST_TROUBLESHOOTING.md), [Testcontainers](PHASE4_TESTCONTAINERS_TROUBLESHOOTING.md)
+- [VM 회고](VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md), [VM 장애](DEV_VM_DEPLOYMENT_TROUBLESHOOTING.md), [이미지 빌드](DOCKER_BUILD_TROUBLESHOOTING.md)
+- [리뷰 기록·재대조](REVIEW_ACTIONS.md), [이전 아키텍처](archive/ARCHITECTURE_READINESS_LEGACY.md), [초기 DB 설계](archive/DB_SPEC_LEGACY.md)
+
+## 함께 갱신할 문서
+
+API·DB 변경은 관련 SPEC과 services 문서, 운영 변경은 환경 README와 실행 기록을 갱신한다.
+완료·단계 변경은 PROGRESS/ROADMAP과 Phase gate를 갱신한다.
+새 문서·이동은 이 지도와 링크 검사를 갱신한다. 상태·수치·규칙을 진입점에 중복 복제하지 않는다.

@@ -36,10 +36,11 @@ selfHeal은 설정했지만 수동 drift 주입 실험은 별도로 수행하지
 2. 초기 비밀번호를 본인 터미널에서 조회하고 로그인 후 변경. 변경 확인 후 initial-admin-secret 삭제.
 3. 정식 dev 브랜치 승격은 PR 검증 후 진행. 현재 main/develop 및 기존 VM 자동 배포는 변경하지 않았다.
 
-## 다음 구현
+## 당시 다음 구현과 후속 결과
 
-실제 Virtual Room backend/frontend Helm 구성, 이미지 pull 권한, 시크릿 연결,
-GKE와 기존 VM DB/Redis의 private 네트워크 연결 검증이 남아 있다.
+실제 앱 Helm·시크릿 연결은 이후 완료했다. 데이터 계층은 VM DB/Redis 대신
+Cloud SQL/Memorystore로 구성했다. [최종 앱 배포 기록](PHASE6_MANAGED_DATA_AND_APP_DEPLOYMENT.md)과
+[완료 기준](PHASE6_EXIT_CRITERIA.md)을 현재 상태 판단에 사용한다.
 backend는 다중 Pod 안전 게이트 통과 전 1 replica로 제한한다.
 Terraform 인프라 변경과 앱 GitOps는 별도 관리하며 Argo CD가 Terraform을 실행하지 않는다.
 

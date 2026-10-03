@@ -132,7 +132,10 @@ backend:
 
 ---
 
-## GCP Secret 연결
+## GCP Secret 연결 (목표 방식)
+
+현재 dev는 bootstrap으로 Secret Manager 값을 Kubernetes runtime Secret에 주입했다.
+아래 External Secrets/CSI 연동은 미구현 목표다. [실행 기록](PHASE6_MANAGED_DATA_AND_APP_DEPLOYMENT.md).
 
 | 항목 | 방식 |
 |------|------|

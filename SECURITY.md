@@ -30,6 +30,9 @@ state에서 값을 제거하는 기능이 아니다. 공개 프런트엔드 번�
 
 ## 커밋 전 필수 점검
 
+자동 검사 명령과 범위는 [저장소 검사](docs/REPOSITORY_CHECKS.md)를 따른다.
+Gitleaks 검사가 GitGuardian 검토·수동 점검·자격 증명 교체를 대체하지 않는다.
+
 1. `git status --short`와 `git diff --cached --name-only`로 대상 파일을 확인한다.
    `git add .` 대신 검토한 경로를 명시한다. 생성 파일·스크린샷·압축 파일도 확인한다.
 2. `git check-ignore -v -- <검사할-실제-파일>`로 ignore 여부를 확인한다.

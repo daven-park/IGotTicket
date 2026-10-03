@@ -1,0 +1,34 @@
+# 프로젝트 작업 규칙
+
+## 시작 순서
+
+1. [SECURITY.md](SECURITY.md)를 읽고 비밀값·로그·실험 결과 반영 규칙을 적용한다.
+2. [문서 지도](docs/README.md), [PROGRESS](docs/PROGRESS.md), [ROADMAP](docs/ROADMAP.md)로 현재 범위를 확인한다.
+3. 변경 작업은 [Git 규칙](docs/GIT_RULES.md)과 해당 분야 문서·실제 코드를 읽고 진행한다.
+   문서만 읽고 구현·배포 상태를 단정하지 않는다.
+
+## 작업별 참조
+
+- backend/API/DB: [Backend](docs/BACKEND_SPEC.md), [API](docs/API_SPEC.md), [DB](docs/DB_SPEC.md), [코딩 규칙](docs/CODING_CONVENTIONS.md), 해당 services 문서
+- frontend: [Frontend](docs/FRONTEND_SPEC.md), API와 해당 services 문서
+- 인프라/GitOps: [DevOps](docs/DEVOPS_SPEC.md), [GitOps](docs/GITOPS_SPEC.md), 환경별 README 및 실제 선언
+- 부하·장애: [부하 명세](docs/LOAD_TEST_SPEC.md), 해당 Phase 계획, [테스트 데이터 정책](docs/PHASE6_TEST_DATA_POLICY.md)
+
+## 상태와 권한
+
+현재 사실·미래 계획·과거 기록을 구분한다. 문서의 예정 작업만으로 배포·삭제·비용 증가가 승인된 것은 아니다.
+사용자가 점검을 요청하면 점검하고, 구현 요청 시 요청 범위에서 변경한다.
+기존 사용자 변경을 보존한다. 문서·코드가 충돌하면 근거를 조사하고 변경 영향이 불명확하면 확인한다.
+다중 Pod 안전성 gate 전에는 backend replica 증가/HPA 확장을 하지 않는다.
+
+## 학습·검증·기록
+
+학습 안내는 개념 → 예시 코드 → 순서 → 폴더·파일 → 검증 기준으로 작성한다.
+사용자가 완료했다고 하면 실제 파일의 문법·구조·오타·관련 테스트를 확인한다.
+테스트 미실행·실패·외부 환경 제약은 명시하며 성공으로 기록하지 않는다.
+현재 단계의 구체 계획은 ROADMAP이 연결하는 Phase 문서를 따른다.
+
+변경에 맞춰 관련 계약 문서와 PROGRESS/ROADMAP을 함께 갱신한다.
+진입점에는 수치·규칙을 중복 복제하지 않고 기준 문서를 연결한다.
+문서 추가·이동 후 docs/README.md와 상대 링크를 검사하고, 커밋 전 SECURITY.md 검사를 적용한다.
+과거 실험 근거는 삭제하지 않고 보관하며 과거 지시를 현재 명령으로 실행하지 않는다.

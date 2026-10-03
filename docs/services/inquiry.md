@@ -1,5 +1,8 @@
 # Inquiry 서비스
 
+> 프런트 구현 기록이며 backend API 완료를 뜻하지 않는다. backend에는 Entity만 존재하며
+> 화면은 `VITE_ENABLE_INQUIRY`가 true일 때만 노출된다. [미구현 상태](../PENDING_FEATURES.md).
+
 ## TypeScript 타입
 
 ```typescript
