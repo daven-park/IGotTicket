@@ -11,8 +11,8 @@
 | 영역 | 현재 상태 | 근거 문서 |
 |------|-----------|-----------|
 | 제품 방향 | 콘서트 예매, NetFUNNEL 방식 Virtual Room, AX 기반 장애 대응을 결합한 운영형 플랫폼 | `docs/PLANNING.md` |
-| 실행 단계 | Phase 5 VM 기능 gate 완료. Phase 6에서 GKE/GitOps baseline을 구성하고 capacity를 재검증 | `docs/ROADMAP.md`, `docs/PROGRESS.md`, `docs/LOAD_TEST_SPEC.md` |
-| GKE 목표 구조 | Phase 6 이후 GKE + Cloud SQL + Memorystore + Artifact Registry + Secret Manager + GitOps | `docs/DEVOPS_SPEC.md`, `docs/GITOPS_SPEC.md` |
+| 실행 단계 | Phase 6 단일 backend dev baseline 완료. Phase 7에서 단일 Pod 한계 측정 후 안전한 scale-out 비교 | `docs/PHASE6_EXIT_CRITERIA.md`, `docs/PHASE7_SINGLE_POD_CAPACITY.md` |
+| GKE 현재 구조 | GKE + Cloud SQL + Memorystore + Artifact Registry + Secret Manager + GitOps dev 검증 완료. MSA 분리는 목표 구조 | `docs/DEVOPS_SPEC.md`, `docs/PHASE6_EXIT_CRITERIA.md` |
 | 관측성 | Prometheus/Grafana/OpenTelemetry, booking/queue/infra SLI, 알림 기준 초안 | `docs/OBSERVABILITY_SPEC.md` |
 | 런북/AX | 알림 → incident event → diagnosis → runbook 추천 → notification → 상태 추적 | `docs/RUNBOOK_SPEC.md` |
 

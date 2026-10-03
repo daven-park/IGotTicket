@@ -35,8 +35,8 @@
 
 ## 3. 문서화 제약과 주의점
 
-- Phase 5 VM 기능 gate는 완료됐다. Phase 6 GKE/GitOps baseline과 다중 Pod 확장 전제는 아직 구현 전이므로, 실제 검증 범위와 **목표 아키텍처**를 구분해 표현한다.
-- `deploy/`와 `runbooks/` 디렉토리는 아직 실제 산출물로 존재하지 않으므로, 구현 완료처럼 쓰지 않는다.
+- Phase 6 GKE/GitOps 단일 backend dev baseline까지 완료됐다. 100 VU queue lifecycle 성공, API p95 1.02초, 429/5xx=0이며 최대 처리량·동시 예매 수치는 아니다. [조건과 근거](PHASE6_GKE_LOAD_TEST.md). 다중 Pod와 production은 후속 범위다.
+- `deploy/`에는 실제 Helm/Argo CD 산출물이 있다. Runbook/AX 자동화는 목표 설계와 실제 구현을 구분해 표현한다.
 - Backend는 현재 단일 Spring Boot 모듈이 기준이며, 서비스 분리는 GKE/GitOps 단계의 후속 작업으로 설명한다.
 - 장애 대응 자동화는 자동 복구가 아니라 읽기 전용 증거 수집, Runbook 추천, 상태 추적 중심으로 설명한다.
 - Secret, Terraform state, `.env`, `terraform.tfvars` 같은 민감/로컬 파일은 포트폴리오 예시에도 포함하지 않는다.
@@ -50,7 +50,7 @@
 | P0 | README에 5문장 프로젝트 요약 추가 | 방문자가 프로젝트 의도를 즉시 이해하도록 함 |
 | P0 | Phase 1~5 부하 테스트 결과를 표와 그래프로 정리 | 병목 재현 → 개선 근거를 포트폴리오 핵심 서사로 사용 |
 | P1 | GKE target architecture 다이어그램 설명 보강 | `docs/architecture/` 이미지를 문서 흐름과 연결 |
-| P1 | Virtual Room API/Redis contract 문서 보강 | Phase 4 구현 전에 서비스 경계를 명확히 함 |
+| P1 | 단일 Pod 한계와 확장 전후 비교 문서화 | Phase 7에서 측정한 결과만 capacity 근거로 사용 |
 | P1 | Runbook 샘플 1개 작성 | AX 장애 대응 방향을 실제 예시로 증명 |
 | P2 | 포트폴리오용 Trouble Shooting 섹션 작성 | DB lock, Redis, queue, HPA 실험 결과를 사례화 |
 
@@ -58,4 +58,4 @@
 
 ## 5. 대기 상태
 
-Task 5의 문서/포트폴리오 초기 준비 범위는 완료되었다. 다음 문서 작업은 리더가 README, 부하 테스트 결과 정리, Runbook 샘플, 또는 GKE/GitOps 산출물 중 우선순위를 지정한 뒤 진행한다.
+2026-10-03 기준 Phase 6 GKE/GitOps dev baseline 기록을 반영했다. 다음은 Phase 7 단일 Pod 한계 측정과 확장 비교 결과를 추가하는 작업이다. 측정 전에는 최대 처리량을 주장하지 않는다.

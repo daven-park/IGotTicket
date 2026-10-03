@@ -75,7 +75,7 @@
 - CPU/Hikari/격리 Redis 장애·복구 기록 완료. 생존/의존성 probe를 분리해 Redis 장애 80초 이상에서도 restart=0 확인 후 dev 배포.
 - 2026-10-03 사전 인증 100 VU lifecycle 및 삭제 확인 통과. 계정 100개는 7일 보존 정책에 따라 DB에 남기고 JWT 임시 파일·queue session은 정리.
 - 완료 범위와 다음 단계: `docs/PHASE6_EXIT_CRITERIA.md`, 수치: `docs/PHASE6_GKE_LOAD_TEST.md`, 정책: `docs/PHASE6_TEST_DATA_POLICY.md`.
-- 다음은 Phase 7 다중 Pod 전제 설계. JVM-local scheduler·SSE·login limiter를 분산화하기 전에는 replica 증가/HPA를 활성화하지 않는다. production 승격·MSA 분리·최대 capacity는 이번 완료 범위가 아니다.
+- 다음은 [Phase 7 단일 Pod 한계 측정](PHASE7_SINGLE_POD_CAPACITY.md). 단계별 지속 부하·병목·복구를 먼저 기록한 뒤 scheduler·SSE·login limiter 분산화, 2 Pod 검증, HPA 비교 순서로 진행한다. production 승격·MSA 분리·최대 capacity는 Phase 6 완료 범위가 아니다.
 
 | 항목 | 상태 | 비고 |
 |------|------|------|

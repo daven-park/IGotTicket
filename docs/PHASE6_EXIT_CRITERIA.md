@@ -50,6 +50,9 @@ Pod 로컬 상태이므로 그 확장은 Phase 7의 별도 설계·검증 항목
 
 ## Phase 7로 넘기는 것
 
+첫 작업은 [단일 Pod 한계 측정](PHASE7_SINGLE_POD_CAPACITY.md)이다. Phase 6의 100 VU 단기 burst를
+최대 capacity로 간주하지 않는다. 단계적 지속 부하·중단·복구 결과를 확보한 뒤 아래 확장 작업으로 이동한다.
+
 - HPA, node autoscaling, scale-out time 및 pending Pod 비교
 - backend 다중 replica를 가능하게 하는 scheduler leadership, login limiter, SSE fan-out의 Redis/공유 상태화
 - Queue + HPA + Cluster Autoscaler의 역할 분리 실험

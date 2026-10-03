@@ -5,7 +5,7 @@
 ---
 
 ## 현재 진행 Phase
-> 2026-10-03: Phase 6 GKE + GitOps **dev baseline 검증 완료**. 다음은 Phase 7의 다중 Pod 전제 설계.
+> 2026-10-03: Phase 6 GKE + GitOps **dev baseline 검증 완료**. 다음은 Phase 7 단일 Pod 한계 측정 → 다중 Pod 안전성 확보 → 확장 비교. [실행 계획](PHASE7_SINGLE_POD_CAPACITY.md).
 > scheduler·SSE·login limiter 분산화 전에는 replica 증가/HPA를 활성화하지 않는다.
 
 ---
@@ -106,9 +106,9 @@
 | 구현 범위 | GCE VM, VPC, 고정 IP, firewall, Docker Compose startup script |
 | IaC 위치 | `infra/vm-baseline` |
 | 실행 서비스 | frontend, backend, PostgreSQL, Redis |
-| 핵심 검증 | `/actuator/health`, 프론트 접속 완료, k6 Scenario A/B 예정 |
+| 핵심 검증 | 과거 VM baseline 완료. 후속 Phase 1~5 측정 결과는 하단 결과표 참조 |
 | 배포 회고 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
-| 다음 조치 | GitHub Actions image build/push + dev VM 자동 배포를 실제 develop 브랜치에서 검증한 뒤 k6 부하 테스트 |
+| 후속 진행 | Phase 6 GKE dev baseline 완료. VM 기록은 과거 비교 기준으로 유지 |
 
 ---
 
@@ -117,7 +117,7 @@
 | 항목 | 내용 |
 |------|------|
 | 목표 | 대기열 기반 트래픽 제어와 GKE 오토스케일링의 역할 분리 검증 |
-| 구현 범위 | HPA, Cluster Autoscaler 또는 Node Auto Provisioning, queue admitRate 조정 |
+| 구현 범위 | 단일 Pod 단계적·지속 부하 한계 측정 → scheduler/SSE/login limiter 분산 제어 → 2 Pod 검증 → HPA·노드 확장 및 queue admitRate 비교 |
 | 비교 실험 | HPA only vs Queue + HPA vs Queue + HPA + Cluster Autoscaler |
 | 핵심 지표 | p95 latency, 5xx rate, pending pod, scale-out 시간, queue wait time |
 | 참조 문서 | `docs/LOAD_TEST_SPEC.md`, `docs/OBSERVABILITY_SPEC.md` |

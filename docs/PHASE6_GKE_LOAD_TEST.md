@@ -337,7 +337,6 @@ kubectl -n virtual-room-dev get ingress,pods
 
 ## 6. 다음 실습 순서
 
-1. **Redis 지연 실험**: 격리된 대기열에서 Redis 의존성 지연 또는 연결 실패를 한 가지씩 재현하고,
-   Cloud Monitoring 시계열·증상 → 원인 → GitOps 복구 → 재측정 순서로 기록한다.
-2. **확장 정책**: 현재는 대기열 스케줄러·SSE·로그인 제한이 Pod 로컬 상태여서 backend replica를 1로 고정한다.
-   상태를 Redis/공유 저장소로 분리한 뒤 HPA와 다중 replica 검증을 진행한다.
+1. Redis 연결 장애·복구 및 probe 분리는 완료했다. 상세는 Redis fault·health probe 기록 참조.
+2. [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md)에서 단일 Pod를 유지한 채 단계적 지속 부하로 한계와 복구를 먼저 측정한다.
+3. scheduler·SSE·로그인 제한의 분산 제어와 2 Pod 기능 검증 후 HPA·노드 확장을 동일 조건으로 비교한다.

@@ -43,7 +43,7 @@
 
 ## 4. MSA 아키텍처 관점
 
-최종 아키텍처는 GKE 위에서 예매 도메인, 대기열 도메인, 장애 대응 도메인을 독립 서비스로 분리하는 MSA 구조를 목표로 한다. 초기 개발 단계에서는 단일 Spring Boot backend로 시작하되, Phase 6 이후 GKE 전환 시 서비스 경계를 분리한다.
+최종 아키텍처는 GKE 위에서 예매 도메인, 대기열 도메인, 장애 대응 도메인을 독립 서비스로 분리하는 MSA 구조를 목표로 한다. Phase 6은 단일 Spring Boot backend의 GKE dev 운영 검증까지 완료했다. Phase 7에서 단일 Pod 한계 측정과 분산 제어·확장을 검증하며, MSA 분리는 별도 후속 범위다.
 
 ### 4.1 서비스 분리 초안
 
@@ -259,7 +259,7 @@ GitOps는 단순 배포 자동화가 아니라 장애 분석의 중요한 근거
 | Phase 4 | Virtual Room 대기열 도입 | Queue API, SSE, 입장 토큰, 대기창 UI |
 | Phase 5 | 관측성 도입 | Metrics/Logs/Traces, Grafana Dashboard, Alert 초안 |
 | Phase 6 | GitOps 배포 | GKE, Helm, Argo CD, GitHub Actions |
-| Phase 7 | 오토스케일링 비교 | HPA only vs Queue + HPA 비교 결과 |
+| Phase 7 | 단일 Pod 한계 → 안전한 확장 비교 | 단계적 지속 부하와 복구 측정 → 분산 제어·2 Pod 검증 → HPA only vs Queue + HPA 비교 |
 | Phase 8 | AX 장애 대응 자동화 | Alert event, 장애 유형 분석, Runbook 추천, 알림, 상태 추적 |
 
 ---
