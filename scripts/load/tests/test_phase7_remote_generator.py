@@ -1,0 +1,103 @@
+import importlib.util
+import json
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+from unittest.mock import patch
+
+from test_phase7_runner import MockQueue, observation
+
+SOURCE = Path(__file__).parents[1] / 'phase7-remote-generator.py'
+SPEC = importlib.util.spec_from_file_location('remote', SOURCE)
+p = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(p)
+
+
+class RemoteTests(unittest.TestCase):
+    def test_real_process_bridge_lifecycle_cleanup_and_remote_metrics(self):
+        launch = subprocess.Popen
+        code = (f"import importlib.util; s=importlib.util.spec_from_file_location('w',{str(SOURCE)!r}); "
+                "w=importlib.util.module_from_spec(s); s.loader.exec_module(w); import json; "
+                "print(json.dumps(dict(kind='hello',sha256=w.source_hashes())),flush=True); "
+                "R=w.r.Runner; w.r.Runner=lambda *a,**k:R(*a,**k,warmup=.08,duration=.25,recovery=.3,poll=.01,monitor_interval=.01,observation_interval=.02); "
+                "w.g.generator=lambda:dict(generator_cpu_ratio=.123,generator_memory_bytes=456,generator_saturated=0); "
+                "M=w.module; w.module=lambda name,file:M(name,file); "
+                "B=M('b','phase7-burst-observer.py'); B.LinuxProcess=lambda:lambda:dict(threads=5,open_fds=8); "
+                "w.module=lambda name,file:B if file=='phase7-burst-observer.py' else M(name,file); w.worker()")
+        class Observer:
+            recovery_started = None
+            timings = {}
+            def __call__(self):
+                return observation()
+        events = []
+        with MockQueue() as mock, patch.object(p.subprocess, 'Popen',
+                side_effect=lambda args, **kwargs: launch([sys.executable, '-c', code], **kwargs)):
+            runner = p.RemoteRunner([f'private-token-{i}' for i in range(5)],
+                p.r.Transport(f'http://127.0.0.1:{mock.server.server_port}'), Observer(), 1, 120, events.append)
+            summary = runner.run()
+            self.assertTrue(summary['stage_passed'], summary['stop_reason'])
+            self.assertFalse(mock.sessions)
+            self.assertGreater(summary['counts']['measurement_completed'], 5)
+            self.assertEqual(summary['observations'][0]['generator_cpu_ratio'], .123)
+            budget = next(e for e in events if e['event'] == 'generator_fd_budget')
+            self.assertGreaterEqual(budget['effective_soft'], 1024)
+            self.assertNotIn('private-token', json.dumps([summary, events]))
+
+    def test_observation_error_is_allowlisted(self):
+        value = p.safe_error(ValueError('sensitive raw error'))
+        self.assertEqual(value['code'], 'observer_generator_contract_failed')
+        self.assertNotIn('sensitive', json.dumps(value))
+
+    def test_ssh_failure_records_exit_and_fixed_category_without_raw_stderr(self):
+        launch = subprocess.Popen
+        code = "import sys; sys.stderr.write('Permission denied; sensitive-context'); sys.exit(254)"
+        events = []
+        with patch.object(p.subprocess, 'Popen',
+                side_effect=lambda args, **kwargs: launch([sys.executable, '-c', code], **kwargs)):
+            runner = p.RemoteRunner(['private-token'], p.r.Transport('http://127.0.0.1'),
+                None, 1, 120, events.append)
+            with self.assertRaises(subprocess.CalledProcessError):
+                runner.run()
+        self.assertEqual(events[0]['diagnostic']['returncode'], 254)
+        self.assertIn('permission_denied', events[0]['diagnostic']['stderr_indicators'])
+        self.assertNotIn('sensitive-context', json.dumps(events))
+        self.assertNotIn('private-token', json.dumps(events))
+
+    def test_source_mismatch_rejects_before_transmitting_credentials(self):
+        launch = subprocess.Popen
+        code = "import sys,json; print(json.dumps(dict(kind='hello',sha256={})),flush=True); data=sys.stdin.read(); sys.exit(1 if data else 0)"
+        events = []
+        processes = []
+        def child(args, **kwargs):
+            value = launch([sys.executable, '-c', code], **kwargs)
+            processes.append(value)
+            return value
+        with patch.object(p.subprocess, 'Popen',
+                side_effect=child):
+            runner = p.RemoteRunner(['private-token'], p.r.Transport('http://127.0.0.1'),
+                None, 1, 120, events.append)
+            with self.assertRaises(ValueError):
+                runner.run()
+        self.assertEqual(events[0]['event'], 'remote_source_gate_failed')
+        self.assertEqual(processes[0].returncode, 0)
+        self.assertNotIn('private-token', json.dumps(events))
+
+    def test_insufficient_fd_hard_limit_stops_before_queue_load(self):
+        launch = subprocess.Popen
+        code = (f"import importlib.util,json,resource; s=importlib.util.spec_from_file_location('w',{str(SOURCE)!r}); "
+                "w=importlib.util.module_from_spec(s); s.loader.exec_module(w); "
+                "print(json.dumps(dict(kind='hello',sha256=w.source_hashes())),flush=True); "
+                "resource.getrlimit=lambda _: (512,512); "
+                "\ntry: w.worker()\nexcept Exception: raise SystemExit(2)")
+        events = []
+        with patch.object(p.subprocess, 'Popen',
+                side_effect=lambda args, **kwargs: launch([sys.executable, '-c', code], **kwargs)):
+            runner = p.RemoteRunner(['private-token'], p.r.Transport('http://127.0.0.1'),
+                None, 1, 120, events.append)
+            with self.assertRaises(subprocess.CalledProcessError):
+                runner.run()
+        failure = next(e for e in events if e['event'] == 'generator_fd_gate_failed')
+        self.assertEqual(failure['hard'], 512)
+        self.assertGreater(failure['required'], failure['hard'])
+        self.assertNotIn('private-token', json.dumps(events))
