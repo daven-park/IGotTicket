@@ -1,0 +1,11 @@
+# syntax=docker/dockerfile:1.7
+# App binary is inherited from the reviewed baseline digest; no app rebuild.
+ARG BACKEND_BASE_IMAGE
+FROM ${BACKEND_BASE_IMAGE} AS agent
+ARG OTEL_AGENT_URL
+ARG OTEL_AGENT_SHA256
+RUN test -n "$OTEL_AGENT_URL" && test "${#OTEL_AGENT_SHA256}" = 64 \
+    && wget -q -O /opentelemetry-javaagent.jar "$OTEL_AGENT_URL" \
+    && printf '%s  /opentelemetry-javaagent.jar\n' "$OTEL_AGENT_SHA256" | sha256sum -c -
+FROM ${BACKEND_BASE_IMAGE}
+COPY --from=agent /opentelemetry-javaagent.jar /opt/phase7/opentelemetry-javaagent.jar

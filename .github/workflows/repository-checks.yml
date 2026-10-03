@@ -12,6 +12,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 scripts/ci/check-doc-links.py
       - run: python3 -m unittest discover -s scripts/ci/tests
+  phase7-runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scripts/load/tests -v
   secrets:
     runs-on: ubuntu-latest
     steps:
@@ -35,4 +40,5 @@ jobs:
       - uses: azure/setup-helm@v4.3.0
         with:
           version: 'v3.18.3'
+      - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_tracing_helm.py -v
       - run: bash scripts/ci/check-infra.sh
