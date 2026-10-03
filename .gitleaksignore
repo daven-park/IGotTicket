@@ -1,0 +1,2 @@
+# Historical isolated PR CI fixture only; rationale in docs/REPOSITORY_CHECKS.md.
+796dbabe60cc29e6e2ab48a058907ecdf30e5082:.github/workflows/pr-ci.yml:generic-api-key:52

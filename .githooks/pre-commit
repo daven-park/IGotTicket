@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+python3 scripts/ci/check-doc-links.py
+bash scripts/ci/check-secrets.sh staged
