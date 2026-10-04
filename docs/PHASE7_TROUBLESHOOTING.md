@@ -434,8 +434,8 @@ run `phase7-20261004T051147Z-trace-1250` / develop `3805a2c4b139fa12dbad11862fe0
 ### 관측 실패를 서비스 장애와 분리
 
 알려진 enter nonce 3,663건을 LB에서 모두 대조했다. 서버 trace 2,890건이며
-trace가 없는 773건은 모두 LB backend 선택 실패다. backend 응답이 있는 2,889건에서
-서버 trace 누락/부모 연결 누락은 0이다. 추가 500 요청도 서버 trace가 있다.
+trace가 없는 773건은 모두 LB backend 선택 실패다. backend 응답이 있는 2,890건에서
+서버 trace 누락/부모 연결 누락은 0이다. 이 수에는 부분 응답 후 연결 종료와 500 요청도 포함한다.
 따라서 전체 nonce coverage FAIL만으로 agent/Collector 유실이라고 주장하지 않는다.
 Collector 수신/저장 span 40,430/40,430, 실패/거부/필터 폐기 0, 저장량 9,876 KiB를 확인했다.
 [coverage 해석](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-coverage-assessment.json)을 따른다.
