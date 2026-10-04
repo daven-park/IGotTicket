@@ -124,6 +124,24 @@ def connection_series(response):
     return result
 
 
+def approved_tracing_configuration(container):
+    lock = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
+    expected = {
+        'JAVA_TOOL_OPTIONS': '-javaagent:/opt/phase7/opentelemetry-javaagent.jar',
+        'OTEL_JAVAAGENT_CONFIGURATION_FILE': '/opt/phase7/config/agent.properties',
+    }
+    entries = container.get('env', [])
+    selected = [item for item in entries if item['name'] in expected]
+    if container.get('image') != lock['diagnostic_image'] or len(selected) != len(expected):
+        return False
+    if any(item.get('value') != expected[item['name']] or 'valueFrom' in item for item in selected):
+        return False
+    if {item['name'] for item in selected} != set(expected):
+        return False
+    # SDK env overrides take precedence over the reviewed agent properties.
+    return not any(item['name'].startswith('OTEL_') and item['name'] not in expected for item in entries)
+
+
 def pod_state(pods):
     if len(pods['items']) != 1:
         raise ValueError('Exactly one backend Pod required')
@@ -136,6 +154,7 @@ def pod_state(pods):
         raise ValueError('Backend container ambiguous')
     status, container = statuses[0], containers[0]
     env = {item['name']: item['value'] for item in container.get('env', []) if 'value' in item}
+    tracing_approved = approved_tracing_configuration(container)
     # Never serialize env/valueFrom or raw pod/deployment specs.
     return {'pod_uid': pod['metadata']['uid'], 'pod_name': pod['metadata']['name'],
             'node_name': pod['spec']['nodeName'], 'ready': status['ready'],
@@ -146,8 +165,9 @@ def pod_state(pods):
             'hikari_config': {key: env.get(key) for key in (
                 'SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE', 'SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE',
                 'SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT')},
+            'approved_tracing_configuration': tracing_approved,
             'external_configuration_present': bool(
-                any(item['name'] in ('SPRING_APPLICATION_JSON', 'SPRING_CONFIG_LOCATION', 'SPRING_CONFIG_ADDITIONAL_LOCATION', 'SPRING_CONFIG_IMPORT', 'JAVA_TOOL_OPTIONS', 'JDK_JAVA_OPTIONS') for item in container.get('env', []))
+                any((item['name'] == 'JAVA_TOOL_OPTIONS' and not tracing_approved) or item['name'] in ('SPRING_APPLICATION_JSON', 'SPRING_CONFIG_LOCATION', 'SPRING_CONFIG_ADDITIONAL_LOCATION', 'SPRING_CONFIG_IMPORT', 'JDK_JAVA_OPTIONS') for item in container.get('env', []))
                 or container.get('args') or container.get('command')),
             'queue_env_overrides': {key: value for key, value in env.items()
                                     if key in ('QUEUE_MAX_CONCURRENT', 'QUEUE_ADMIT_RATE_PER_SECOND',

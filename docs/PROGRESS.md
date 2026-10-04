@@ -148,3 +148,6 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 사용자 승인 후 진단 이미지 push·digest 검증과 develop 대상 [draft PR #88](https://github.com/daven-park/virtual_room_test/pull/88) 생성을 완료했다.
 이미지 목적·정보 보호·성능 영향·적용/rollback 순서는 [서버 추적 문서](PHASE7_SERVER_TRACING.md)에 정리했다.
 활성 dev values는 기존 backend 태그/tracing OFF를 유지하며 실제 rollout·부하 재실행은 미실행이다.
+
+2026-10-04 PR #88 검토에서 발견한 승인 agent의 preflight 거부 문제를 수정했다.
+[트러블슈팅 근거](PHASE7_TROUBLESHOOTING.md)를 따르며 실제 rollout·부하 재실행은 미실행이다.

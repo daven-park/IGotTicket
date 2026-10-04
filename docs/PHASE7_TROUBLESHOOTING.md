@@ -316,3 +316,16 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 도구가 지원 라이브러리 목록에 있다고 실제 계측을 보장하지 않으므로 지연 주입·coverage gate가 필요하다.
 이 검증은 도구 준비 근거이며 과거 1,250 VU timeout의 원인이나 단일 Pod 한계를 확정하지 않는다.
 실제 dev 적용·5 VU 검증·1,250 VU 원인 조사 순서는 [서버 추적 계획](PHASE7_SERVER_TRACING.md)을 따른다.
+
+
+## 2026-10-04 PR 검토: 승인한 agent도 preflight가 거부한 문제
+
+관련 [이슈 #89](https://github.com/daven-park/virtual_room_test/issues/89), [PR #88](https://github.com/daven-park/virtual_room_test/pull/88).
+진단 Helm env를 기존 `pod_state` → `image_admission`에 전달하면 `JAVA_TOOL_OPTIONS` 때문에
+미확인 외부 설정 오류로 중단됐다. 배포 후 5 VU 준비에 진입할 수 없는 코드 경로 문제이며 실제 GKE 부하 실패는 아니다.
+
+검증한 immutable 진단 이미지 reference와 정확한 agent 옵션/config 경로를 모두 만족할 때만
+승인된 tracing 설정으로 분류하도록 수정했다. 임의 JVM 옵션, 다른 이미지·설정 파일,
+추가 OTel override, Spring 외부 설정, 중복 agent env는 계속 거부한다.
+회귀 테스트는 승인 설정의 이미지 입장 정책 확인 성공과 각 변조 설정의 거부 및 민감값 비노출을 검증한다.
+GKE rollout·새 계정 생성·부하 재실행 없이 로컬/mock 검증으로 확인했다.

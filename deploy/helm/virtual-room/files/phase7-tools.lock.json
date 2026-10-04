@@ -11,5 +11,6 @@
     "darwin_arm64_archive_sha256": "7e317b75b1b087ba2150bf95d79e39a394d0d091f1231af6bbebee895d200375"
   },
   "backend_base_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
-  "backend_app_jar_sha256": "b1435764be9ab7faa508c2dcab292ef14e0f8542cdd5738488c5f9501b4a65be"
+  "backend_app_jar_sha256": "b1435764be9ab7faa508c2dcab292ef14e0f8542cdd5738488c5f9501b4a65be",
+  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6505959-otel2311@sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f"
 }

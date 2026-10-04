@@ -164,3 +164,7 @@ Collector drain 수치로 유실을 판정하므로 이 관측 한계를 실제 
 
 최종 로컬 검증: Phase7 회귀 74개·문서 테스트 4개 PASS, index 문서 링크 326개 실패 0,
 Helm lint·Collector container validate·staged Gitleaks·whitespace PASS. 원격 CI/GitGuardian은 미실행이다.
+
+2026-10-04 검토에서 agent의 `JAVA_TOOL_OPTIONS`를 preflight가 거부하는 문제를 수정했다.
+검증한 immutable 진단 이미지와 정확한 agent/config 설정만 허용하며 임의 외부 설정 차단은 유지한다.
+재현·수정·회귀 근거는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다. 실제 dev 도구 gate는 아직 미실행이다.

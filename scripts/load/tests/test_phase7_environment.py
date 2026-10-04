@@ -1,3 +1,4 @@
+import copy
 import importlib.util
 import json
 from pathlib import Path
@@ -11,6 +12,41 @@ SPEC.loader.exec_module(p)
 
 
 class EnvironmentTests(unittest.TestCase):
+    def test_approved_agent_passes_admission_gate_without_relaxing_other_overrides(self):
+        lock = json.loads((p.ROOT / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
+        container = {'name': 'backend', 'image': lock['diagnostic_image'], 'resources': {}, 'env': [
+            {'name': 'JAVA_TOOL_OPTIONS', 'value': '-javaagent:/opt/phase7/opentelemetry-javaagent.jar'},
+            {'name': 'OTEL_JAVAAGENT_CONFIGURATION_FILE', 'value': '/opt/phase7/config/agent.properties'}]}
+        def state(value):
+            return p.pod_state({'items': [{'metadata': {'uid': 'pod', 'name': 'backend'},
+                'spec': {'nodeName': 'node', 'containers': [value]},
+                'status': {'containerStatuses': [{'name': 'backend', 'ready': True, 'restartCount': 0}]}}]})
+        allowed = state(container)
+        self.assertTrue(allowed['approved_tracing_configuration'])
+        self.assertFalse(allowed['external_configuration_present'])
+        base = 'queue:\n  max-concurrent: 50\n  admit-rate-per-second: 5\n  token-ttl-seconds: 300\n  waiting-ttl-seconds: 900\n  ready-ttl-seconds: 300\n'
+        with patch.object(p, 'kube', side_effect=[base, 'logging: {}\n']):
+            self.assertEqual(p.image_admission(allowed)['max-concurrent'], 50)
+        changes = [
+            ('image', 'unreviewed/backend:phase7-observe-x'),
+            ('agent', '-javaagent:/opt/phase7/opentelemetry-javaagent.jar -Dqueue.max-concurrent=999'),
+            ('config', '/private/other.properties'),
+            ('extra', {'name': 'OTEL_TRACES_SAMPLER', 'value': 'always_on'}),
+            ('extra', {'name': 'JDK_JAVA_OPTIONS', 'value': '-Dqueue.max-concurrent=999'}),
+            ('extra', {'name': 'SPRING_APPLICATION_JSON', 'value': 'PRIVATE-SENTINEL'}),
+            ('extra', container['env'][0]),
+        ]
+        for kind, value in changes:
+            changed = copy.deepcopy(container)
+            if kind == 'image': changed['image'] = value
+            elif kind == 'agent': changed['env'][0]['value'] = value
+            elif kind == 'config': changed['env'][1]['value'] = value
+            else: changed['env'].append(value)
+            result = state(changed)
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                p.image_admission(result)
+            self.assertNotIn('PRIVATE-SENTINEL', json.dumps(result))
+
     def test_connection_series_separates_application_and_management_without_raw_labels(self):
         import datetime
         stamp = datetime.datetime.now(datetime.timezone.utc).isoformat()
