@@ -1,0 +1,30 @@
+{
+  "account_run_id": "phase7-20261003T111855Z-diag",
+  "accounts_created": 5,
+  "runs": [
+    {
+      "vus": 5,
+      "stage_passed": true,
+      "recovery_passed": true,
+      "stop_reason": null
+    }
+  ],
+  "account_pattern": "queue-load-phase7-20261003T111855Z-diag-{1..N}@load.test",
+  "started_at": 1791026363.535317,
+  "accounts_deleted": 0,
+  "cost_policy": "user-managed-no-agent-ceiling",
+  "target_vus": 5,
+  "recovery_policy_version": "pool-aware-v2",
+  "runner_sources_sha256": {
+    "run-phase7-session.py": "f0fa8f80ad706ee0d4ee100679d94933d89e3ec4a95935e40237ef6dc899a8dc",
+    "run-phase7-queue.py": "619de51141ce24d4d0f0429c1bb64cd9b5278bd933e5ab813dfa3e5760fe1784",
+    "phase7-gke-observer.py": "6fa7db8012af1044f5cbdea76da3520c5bfd3a13cf4b4cc788a1da03bdf11ffc",
+    "prepare-phase7-environment.py": "af30056de3920ef1495b44cae3d81f264f9106ddfebd40b238dae4cf90cd062a",
+    "phase7-diagnostics.py": "711b8774ba9a1e3d0d16b4aeab7424d1f511fda12c1bb5b8f6d0c5349b2ad0e8",
+    "phase7-remote-generator.py": "3ac01df2321587f7fa78e22a19a7989af6a69f71a38a3ff8fde8062433335393",
+    "phase7-burst-observer.py": "8b831dada06dfab6f6c0c5fcbfb30086f1cecb70eb11a94d8a0d64c04f449a4d"
+  },
+  "last_stage_finished_at": 1791026859.8791602,
+  "finished_at": 1791026859.883892,
+  "temporary_jwt_files_removed": true
+}

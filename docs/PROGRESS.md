@@ -5,7 +5,13 @@
 
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 DB/API/리뷰 상태 안내를 코드와 재대조했다.
-문서 정리는 완료했으나 Phase 7 추가 부하 실행은 아직 하지 않았다.
+Phase 7 지속 queue runner와 5 VU mock/중단·회복 회귀 검증을 준비했다.
+실제 dev 고정 조건과 읽기 전용 관측 경로를 점검하고 GKE adapter/환경 설정을 준비했다.
+사용자 후속 지시로 비용 확인 gate를 해제하고 실제 5 VU 예비 검사를 시작했다.
+첫 관측 중단은 회복했고 sampler를 수정했다. 이후 300 VU까지 부하·회복을 통과했다.
+과거 Mac500 VU 관측 실패와 SQL 회복 오탐을 조사하고, 기존 VM 발생기로500→750→1,000 VU 부하·회복을 통과했다. 기존 load VM은 다시 중지했다.
+완료 결과·실패·계정 보존은 [Phase 7 실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)을 따른다.
+[착수 기록과 남은 gate](PHASE7_SINGLE_POD_CAPACITY.md)를 따른다.
 
 저장소 보안·문서·IaC 검사와 안내 전용 학습 스킬을 준비했다.
 검증 범위와 결과는 [저장소 검사 기록](REPOSITORY_CHECKS.md)을 따른다. GitHub CI 실행은 아직 미검증이다.
@@ -72,6 +78,10 @@ Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 D
 
 ### Phase 6 GKE·GitOps dev baseline — 2026-10-03 완료
 
+- PR #87 develop 병합 후 실제 앱·echo Argo CD 추적을 develop으로 전환했다.
+  revision `6505959`, 두 Application Synced/Healthy, 앱 Pod UID 유지·restart=0, 공개 응답 정상.
+  [브랜치 전환 기록](DEPLOYMENT_BRANCHES.md). 전환 시점에는 Phase 7 부하를 실행하지 않았으며 후속 결과는 Phase 7 실행 기록을 따른다.
+
 - `infra/bootstrap/`: 2026-09-20 apply 완료(13 added), bucket 보안 설정 및 후속 plan 변경 없음 확인.
 - `infra/modules/network/`, `infra/modules/gke/`, `infra/envs/dev/`: 실제 apply 완료. `virtual-room-dev` / `asia-northeast3-a`, private `e2-standard-2` 노드 1개 Ready, Cloud NAT, Workload Identity, 관리자 /32 API 접근 제한.
 - Terraform validate 및 mock plan 테스트 4개 통과. 실제 dev 후속 plan도 변경 없음(exit 0). 생성 중 zone 중복 설정 오류를 보정했으며 결과는 `docs/PHASE6_GKE_DEPLOYMENT.md`에 기록.
@@ -101,3 +111,43 @@ Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 D
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |
 | 로컬 로그 대시보드 | ✅ 완료 | `docker-compose.observability.yml`, `observability/`; Grafana + Loki + Promtail로 `ticketing-*` 컨테이너 로그 수집. Phase 5부터는 부하 검증 시에만 실행 |
 | 런북/AIOps 설계 | ✅ 완료 | `docs/RUNBOOK_SPEC.md` |
+
+Phase 7 후속 실행에 안전한 JSONL 실패 진단·회복 actual/limit 기록을 구현했다.
+[진단 계약](../scripts/load/PHASE7_RUNNER.md)을 따른다. 진단 로깅 구현 시점에는 실제 추가 클라우드 부하를 실행하지 않았다.
+
+Phase 7 후속 조사: 기존 기준의 500 VU 조사와 pool-aware-v2 수정 후 500 VU 재검증을 완료했다.
+SQL 회복 오탐은 해소됐으나 관측 API/exec 경로 실패로 단계는 통과하지 못했다.
+문제와 기술 선택 근거는 [Phase 7 트러블슈팅](PHASE7_TROUBLESHOOTING.md)에 누적한다.
+
+같은 backend 1 Pod에서 VM 발생기로500→750→1,000 VU를 통과했다. 다운 임계치는 미측정이며 replica/HPA 증설 필요는 입증되지 않았다.
+사용자가 기존 `ticketing-k6-load` VM 재사용을 승인해 시작했다. VM 부하·Mac 관측 분리로 비교했고 실험 후 VM을 다시 중지했다. 결과는 Phase 7 결과/트러블슈팅 문서에 기록한다.
+
+후속 승인 실행은 1,250 VU 초기 enter의 5초 timeout 2건에서 중단했고 회복을 통과했다. 1,500 VU는 미실행이며 VM은 다시 중지했다. 지연 경로와 증설 효과는 미확정이다. 선행 성공·회복 검토와 첫 문제 구간 중단·기록 기준은 [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md)을 따른다.
+
+
+1250 VU 원인 확정 전 증량을 보류한다. 요청 구간 진단은 로컬 검증했고 실제 재시험은 미실행이다.
+사용자의 관측 도구 준비 요청에 따라 [원인 조사용 도구·재시험 gate](PHASE7_TROUBLESHOOTING.md)를 먼저 준비한다.
+
+후속 관측 준비: backend 변경 없이 요청 구간·server JVM/GC/Lettuce·VM interval/TCP 진단을 구현했고
+실제 5 VU 부하·회복 및 입장 871건 LB 대조를 통과했다. OpenTelemetry/JFR recording은 미적용이다.
+[후속 검증 근거](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)를 따라 1250 VU 원인 조사 후 판정한다.
+
+
+후속 진단1250 VU 측정·회복은 PASS다. 과거 초기 timeout은 미재현·원인 미확정으로 보존하고
+1500 VU는 보류했다. VM 재중지·세션/JWT 정리까지 완료했다.
+현재 수치·관측 한계·다음 내부 trace gate는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)을 따른다.
+
+
+서버 내부 추적 후속 준비는 [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md)을 따른다.
+agent/Collector·안전한 trace reader·Helm guard는 로컬 구현이며 실제 배포는 미실행이다.
+Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를 구현했다.
+필수 span의 로컬 지연 주입·요청 coverage는 PASS다. 실제 적용과 5 VU 도구 gate는 미실행이며
+그 검증 전 부하 증량하지 않는다.
+
+
+사용자 승인 후 진단 이미지 push·digest 검증과 develop 대상 [draft PR #88](https://github.com/daven-park/virtual_room_test/pull/88) 생성을 완료했다.
+이미지 목적·정보 보호·성능 영향·적용/rollback 순서는 [서버 추적 문서](PHASE7_SERVER_TRACING.md)에 정리했다.
+활성 dev values는 기존 backend 태그/tracing OFF를 유지하며 실제 rollout·부하 재실행은 미실행이다.
+
+2026-10-04 PR #88 검토에서 발견한 승인 agent의 preflight 거부 문제를 수정했다.
+[트러블슈팅 근거](PHASE7_TROUBLESHOOTING.md)를 따르며 실제 rollout·부하 재실행은 미실행이다.

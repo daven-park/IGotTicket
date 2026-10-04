@@ -1,0 +1,24 @@
+{
+  "checked_at_epoch": 1791018457.182534,
+  "vm": "ticketing-k6-load",
+  "start_completed": true,
+  "iap_ssh_succeeded": true,
+  "python_version": "3.11.2",
+  "cpu_count": 2,
+  "gke_credentials_preparation": {
+    "passed": false,
+    "http_status": 403,
+    "code": "insufficient_authentication_scopes",
+    "raw_error_saved": false
+  },
+  "fallback": "VM generator with local GKE observer through SSH stdio",
+  "iam_or_scope_changed": false,
+  "remote_source_hashes": {
+    "phase7-remote-generator.py": "7b8007e1dfce7f826117177e8732075692c8d7423fb0dcd60b6b31ea7a93f731",
+    "run-phase7-queue.py": "cefc09f84e26a1e4076fa53e531c7430237fad439fd9f7d5f013e6f870f8e67b",
+    "phase7-gke-observer.py": "6fa7db8012af1044f5cbdea76da3520c5bfd3a13cf4b4cc788a1da03bdf11ffc",
+    "prepare-phase7-environment.py": "af30056de3920ef1495b44cae3d81f264f9106ddfebd40b238dae4cf90cd062a",
+    "phase7-diagnostics.py": "23a52cf5e5da88df8e8eff11e13f11ebc32030cb034742759228d7d09c5cb008"
+  },
+  "ssh_direct": "no completion observed; operator cancelled and used IAP"
+}

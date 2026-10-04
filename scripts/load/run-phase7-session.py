@@ -1,0 +1,266 @@
+#!/usr/bin/env python3
+"""Approved interactive Phase 7 stages with one private, reusable account pool.
+
+No automatic progression: after each stage the operator reviews its evidence and
+selects the next stage on stdin. Credentials stay in memory; CSV is in a repo-outside
+TemporaryDirectory removed in finally. Accounts follow the seven-day retention policy.
+"""
+import argparse
+import base64
+import importlib.util
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import secrets
+import signal
+import tempfile
+import threading
+import time
+import urllib.request
+
+
+def module(name, file):
+    spec = importlib.util.spec_from_file_location(name, Path(__file__).with_name(file))
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+r = module('phase7', 'run-phase7-queue.py')
+g = module('phase7_gke', 'phase7-gke-observer.py')
+
+
+def auth(base, path, payload):
+    request = urllib.request.Request(base + path, data=json.dumps(payload).encode(),
+        headers={'Content-Type': 'application/json'}, method='POST')
+    with urllib.request.build_opener(urllib.request.ProxyHandler({}), r.NoRedirect()).open(request, timeout=10) as response:
+        return response.status, json.loads(response.read(65536))
+
+
+def write_safe(path, value):
+    text = json.dumps(value, indent=2, allow_nan=False)
+    if re.search(r'eyJ[A-Za-z0-9_-]+\.', text):
+        raise ValueError('Refusing credential-bearing evidence')
+    temporary = path.with_suffix('.writing')
+    with temporary.open('w') as file:
+        file.write(text + '\n')
+    temporary.replace(path)
+
+
+def heartbeat(stage, finished):
+    while not finished.wait(30):
+        with stage.lock:
+            value = {'stage_vus': len(stage.tokens), 'elapsed_seconds': round(time.monotonic() - stage.started),
+                     'counts': dict(stage.counts), 'stop_reason': stage.reason}
+        if stage.window_samples:
+            value['last_window'] = stage.window_samples[-1]
+        print(json.dumps(value), flush=True)
+
+
+def write_event(file, value):
+    text = json.dumps(value, allow_nan=False)
+    if re.search(r'eyJ[A-Za-z0-9_-]+\.', text):
+        raise ValueError('Refusing credential-bearing diagnostic')
+    file.write(text + '\n')
+    file.flush()
+
+
+def next_stage(current, target):
+    if current not in r.STAGES or target not in r.STAGES or current > target:
+        raise ValueError('Invalid approved stage target')
+    return None if current == target else r.STAGES[r.STAGES.index(current) + 1]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--manifest', required=True)
+    parser.add_argument('--output-dir', required=True)
+    parser.add_argument('--internal-origin', default='http://127.0.0.1:18082')
+    parser.add_argument('--resume-reviewed', action='store_true', help='Resume one reviewed stage with passing predecessor evidence and a new account pool')
+    parser.add_argument('--remote-generator', action='store_true', help='Use the approved existing load VM; GKE observation remains local')
+    parser.add_argument('--target-vus', type=int, choices=r.STAGES, default=1000,
+                        help='Explicit session ceiling; default remains 1000')
+    args = parser.parse_args()
+    manifest = json.loads(Path(args.manifest).read_text())
+    r.validate_manifest(manifest, False)  # Before any signup/login request.
+    next_stage(manifest['vus'], args.target_vus)
+    runner_class = r.Runner
+    if args.remote_generator:
+        if manifest['generator_location'].get('instance') != 'ticketing-k6-load':
+            raise ValueError('Remote generator approval/manifest mismatch')
+        runner_class = module('phase7_remote', 'phase7-remote-generator.py').RemoteRunner
+    if manifest['vus'] != 5 and not args.resume_reviewed:
+        raise ValueError('New account session starts with the 5-VU probe')
+    origin = g.env.validate_origin(args.internal_origin)
+    output = Path(args.output_dir).resolve()
+    output.mkdir(parents=True, exist_ok=False)
+    group = manifest['account_run_id']
+    if not re.fullmatch(r'[A-Za-z0-9-]{1,60}', group):
+        raise ValueError('Invalid dedicated account run ID')
+    credential = secrets.token_urlsafe(36)
+    created = 0
+    expected = manifest['vus']
+    previous = Path(manifest['previous_recovery_evidence']) if expected != 5 else None
+    active_stage = None
+    diagnostic_file = None
+    interrupted = threading.Event()
+    ledger = {'account_run_id': group, 'accounts_created': 0, 'runs': [],
+              'account_pattern': 'queue-load-' + group + '-{1..N}@load.test',
+              'started_at': time.time(), 'accounts_deleted': 0,
+              'cost_policy': manifest.get('cost_policy'), 'target_vus': args.target_vus,
+              'recovery_policy_version': g.GkeObserver.recovery_policy_version,
+              'runner_sources_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
+                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py')}}
+    diagnostic_lock = threading.Lock()
+    def event_sink(record):
+        value = dict(run_id=f'{group}-{expected}vu', vus=expected, **record)
+        with diagnostic_lock:
+            write_event(diagnostic_file, value)
+        if record['event'] in ('stop_requested', 'observation_failure', 'recovery_failed', 'session_exception', 'session_interrupted'):
+            print(json.dumps(value), flush=True)
+    def interrupt(*_):
+        interrupted.set()
+        if active_stage:
+            active_stage.abort('interrupted')
+        else:
+            raise KeyboardInterrupt()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, interrupt)
+    try:
+        with tempfile.TemporaryDirectory(prefix='virtual-room-phase7-private-') as private:
+            while expected is not None and not interrupted.is_set():
+                diagnostic_file = (output / f'{expected}-diagnostics.jsonl').open('x')
+                os.chmod(diagnostic_file.name, 0o600)
+                event_sink(dict(epoch_seconds=time.time(), phase='preparation', event='stage_preparation_started'))
+                # Fresh fixed conditions before preparation and again after it.
+                with g.env.port_forward(origin, True):
+                    preflight = g.env.collect(origin, manifest['concert_id'])
+                if (not preflight['fast_observation_ready'] or preflight['app']['waiting']
+                        or preflight['app']['active'] or preflight['pod']['image_id'] != manifest['image']
+                        or preflight['pod']['pod_resources'] != manifest['pod_resources']
+                        or preflight['admission_policy'] != manifest['admission_policy']
+                        or any(a['target'] != 'develop' or a['revision'] != manifest['revision']
+                               or a['sync'] != 'Synced' or a['health'] != 'Healthy' for a in preflight['argo'])):
+                    raise ValueError('Pre-stage baseline/image gate failed')
+                while created < expected:
+                    if interrupted.is_set():
+                        return 1
+                    index = created + 1
+                    status, _ = auth(manifest['base_url'], '/api/auth/signup', {
+                        'email': f'queue-load-{group}-{index}@load.test', 'password': credential,
+                        'name': f'Phase7 Load {index}'})
+                    if status != 201:
+                        raise ValueError('Dedicated account preparation failed')
+                    created += 1
+                    ledger['accounts_created'] = created
+                    write_safe(output / 'session.json', ledger)
+                    if created % 25 == 0 or created == expected:
+                        print(json.dumps({'stage_vus': expected, 'accounts_created': created}), flush=True)
+                    time.sleep(.1)
+                tokens = []
+                for index in range(1, expected + 1):
+                    if interrupted.is_set():
+                        return 1
+                    status, body = auth(manifest['base_url'], '/api/auth/login', {
+                        'email': f'queue-load-{group}-{index}@load.test', 'password': credential})
+                    if status != 200:
+                        raise ValueError('Pre-authentication failed')
+                    tokens.append(body['data']['accessToken'])
+                    time.sleep(.1)
+                token_file = Path(private) / 'tokens.csv'
+                token_file.write_text('accessToken\n' + '\n'.join(tokens) + '\n')
+                token_file.chmod(0o600)
+                tokens = r.load_tokens(token_file, expected, 720)
+                with g.env.port_forward(origin, True):
+                    baseline = g.env.collect(origin, manifest['concert_id'])
+                    stage_manifest = dict(manifest, vus=expected, run_id=f'{group}-{expected}vu',
+                        recovery_policy_version=g.GkeObserver.recovery_policy_version,
+                        previous_recovery_evidence=str(previous) if previous else None)
+                    r.validate_manifest(stage_manifest, False)
+                    observer = g.GkeObserver(dict(internal_origin=origin, baseline=baseline),
+                        [json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=' * (-len(token.split('.')[1]) % 4)))['sub'] for token in tokens],
+                        manifest['concert_id'])
+                    active_stage = runner_class(tokens, r.Transport(manifest['base_url']), observer,
+                        concert_id=manifest['concert_id'], max_wait=max(120, math.ceil(expected / manifest['admission_policy']['admit-rate-per-second']) + 60), event_sink=event_sink)
+                    finished = threading.Event()
+                    progress = threading.Thread(target=heartbeat, args=(active_stage, finished), daemon=True)
+                    active_stage.started = time.monotonic()
+                    progress.start()
+                    print(json.dumps({'stage_started': expected, 'warmup_seconds': 60, 'measurement_seconds': 300,
+                                      'max_wait_seconds': active_stage.max_wait}), flush=True)
+                    burst = module('phase7_burst', 'phase7-burst-observer.py')
+                    sampler = burst.Sampler(lambda: burst.server_values(g.env.prometheus(
+                        g.env.http(origin + '/actuator/prometheus'))),
+                        lambda kind, **fields: event_sink(dict(epoch_seconds=time.time(), event=kind, **fields)),
+                        active_stage.abort, 'server_burst_sample')
+                    try:
+                        sampler.start()
+                        summary = active_stage.run()
+                    finally:
+                        sampler.close()
+                        finished.set()
+                        progress.join(timeout=1)
+                    summary['run_id'] = stage_manifest['run_id']
+                    summary['account_run_id'] = group
+                    summary['cost_policy'] = stage_manifest.get('cost_policy')
+                    summary['max_wait_seconds'] = active_stage.max_wait
+                    write_safe(output / f'{expected}-manifest.json', stage_manifest)
+                    write_safe(output / f'{expected}-baseline.json', baseline)
+                    report = output / f'{expected}-summary.json'
+                    write_safe(report, summary)
+                    ledger['runs'].append({'vus': expected, 'stage_passed': summary['stage_passed'],
+                                          'recovery_passed': summary['recovery_passed'], 'stop_reason': summary['stop_reason']})
+                    ledger['last_stage_finished_at'] = time.time()
+                    write_safe(output / 'session.json', ledger)
+                    print(json.dumps({'stage_finished': expected, 'stage_passed': summary['stage_passed'],
+                                      'recovery_passed': summary['recovery_passed'], 'stop_reason': summary['stop_reason'],
+                                      'counts': summary['counts'], 'measurement_p95_ms': summary['measurement_p95_ms'],
+                                      'measurement_rps': summary['measurement_rps']}), flush=True)
+                token_file.unlink(missing_ok=True)
+                tokens.clear()
+                active_stage = None
+                diagnostic_file.close()
+                diagnostic_file = None
+                if not summary['stage_passed']:
+                    print('STOPPED_AT_FAILED_GATE; no increase or automatic retry', flush=True)
+                    return 1
+                previous = report
+                expected = next_stage(expected, args.target_vus)
+                if expected is None:
+                    print(f'TARGET_{args.target_vus}_VU_PASSED', flush=True)
+                    return 0
+                print(f'REVIEW_REQUIRED: type {expected} to run that single stage, or stop', flush=True)
+                selected = input().strip()
+                if selected != str(expected):
+                    return 0
+    except KeyboardInterrupt:
+        if diagnostic_file:
+            event_sink(dict(epoch_seconds=time.time(), phase='execution' if active_stage else 'preparation',
+                            event='session_interrupted'))
+        raise
+    except Exception as error:
+        if diagnostic_file:
+            event_sink(dict(epoch_seconds=time.time(), phase='execution' if active_stage else 'preparation',
+                            event='session_exception', diagnostic=r.diagnostics.exception_diagnostic(error)))
+        raise
+    finally:
+        if diagnostic_file:
+            diagnostic_file.close()
+        ledger.update(finished_at=time.time(), temporary_jwt_files_removed=True)
+        write_safe(output / 'session.json', ledger)
+        print('SESSION_CLOSED: temporary JWT files removed; run accounts retained', flush=True)
+    return 1
+
+
+if __name__ == '__main__':
+    try:
+        raise SystemExit(main())
+    except KeyboardInterrupt:
+        print('Session interrupted; temporary JWT cleanup completed', flush=True)
+        raise SystemExit(130)
+    except Exception:
+        print('Session preparation/execution failed; credentials and response bodies suppressed', flush=True)
+        raise SystemExit(2)

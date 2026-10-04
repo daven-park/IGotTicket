@@ -25,3 +25,17 @@ latest 태그는 GitOps 배포에 사용하지 않는다. production 승격은 �
 4. 결과를 PROGRESS에 기록한다. 변경 선언과 실제 클러스터 반영 완료를 구분한다.
 
 이 문서는 현재 배포 매핑의 기준이다. 기존 VM/Phase 6 초기 브랜치 설명은 당시 기록으로 해석한다.
+
+## 2026-10-03 실제 전환 결과
+
+phase6-gke의 문서 전용 commit `a2c6f277`과 사용자 인계에서 옮긴 당시 검증 기록이다.
+Phase 7 워크트리에서 클러스터를 재조회한 결과는 아니다.
+
+- PR #87의 develop 병합 commit `6505959da70e71334543019021bc44adeb545db2` 확인.
+- 기존 phase6-gke HEAD와 develop의 Helm/dev values/Application 선언에 차이가 없음을 확인했다.
+- 실제 `virtual-room-dev`, `echo-dev` Application의 targetRevision만 develop으로 patch하고 refresh했다.
+- 두 Application 모두 위 develop revision에서 Synced/Healthy 확인.
+- 앱 health UP, frontend 및 공연 API HTTP 200, echo baseline 응답 정상.
+- backend/frontend Pod UID 유지, restart=0. 추적 전환으로 앱 rollout은 발생하지 않았다.
+- redis-fault Application 재생성, 신규 테스트 계정 생성, 부하·예약 실행은 하지 않았다.
+- main production, 기존 VM 리소스 및 이미지 태그는 변경하지 않았다.

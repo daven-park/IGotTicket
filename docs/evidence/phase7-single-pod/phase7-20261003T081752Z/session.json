@@ -1,0 +1,27 @@
+{
+  "account_run_id": "phase7-20261003T081752Z",
+  "accounts_created": 500,
+  "runs": [
+    {
+      "vus": 500,
+      "stage_passed": false,
+      "recovery_passed": false,
+      "stop_reason": "observation_failed"
+    }
+  ],
+  "account_pattern": "queue-load-phase7-20261003T081752Z-{1..N}@load.test",
+  "started_at": 1791015472.929277,
+  "accounts_deleted": 0,
+  "cost_policy": "user-managed-no-agent-ceiling",
+  "target_vus": 1000,
+  "runner_sources_sha256": {
+    "run-phase7-session.py": "6191b098a12adbe31e49f2fd10bd50d9b84d0d03739bcad7d064e30a536ae158",
+    "run-phase7-queue.py": "b919286ed74b1644e1337c5c904391b09539f8e836d46c83d6bf8c674d9dd89f",
+    "phase7-gke-observer.py": "25c7aff40e285a069722951c1613436d1b45a21f88ff485ebea1107011e5203d",
+    "prepare-phase7-environment.py": "af30056de3920ef1495b44cae3d81f264f9106ddfebd40b238dae4cf90cd062a",
+    "phase7-diagnostics.py": "5478df333ff4152ea7d9857ba717db8e4686cd4ef2a6ba045c8a4cabbe5bfad0"
+  },
+  "last_stage_finished_at": 1791016103.155715,
+  "finished_at": 1791016103.163754,
+  "temporary_jwt_files_removed": true
+}

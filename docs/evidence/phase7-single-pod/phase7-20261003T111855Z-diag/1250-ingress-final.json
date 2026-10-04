@@ -1,0 +1,13 @@
+{
+  "request_count": 2988,
+  "matched_request_count": 2988,
+  "unmatched_request_count": 0,
+  "matched_status_counts": {
+    "201": 2988
+  },
+  "failure_correlations": [],
+  "latency_max_seconds": 2.70269,
+  "entry_count": 2988,
+  "possibly_truncated": false,
+  "raw_entries_saved": false
+}

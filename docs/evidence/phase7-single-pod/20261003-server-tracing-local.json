@@ -1,0 +1,93 @@
+{
+  "local_only": true,
+  "required_roles": [
+    "db.acquire",
+    "db.query",
+    "http.request",
+    "internal",
+    "redis.command"
+  ],
+  "role_max_ms": {
+    "db.query": 1350.886,
+    "db.acquire": 1372.275,
+    "redis.command": 432.21,
+    "http.request": 1432.781,
+    "internal": 1382.481
+  },
+  "known_request_ids": 4,
+  "schemas": [
+    "https://opentelemetry.io/schemas/1.24.0",
+    "https://opentelemetry.io/schemas/1.41.0"
+  ],
+  "agent_logs_mention_error": false,
+  "recorded_at": "2026-10-03T12:49:28.036880+00:00",
+  "status": "PASS",
+  "coverage_complete": true,
+  "cloud_execution": false,
+  "backend_app_jar_sha256": "b1435764be9ab7faa508c2dcab292ef14e0f8542cdd5738488c5f9501b4a65be",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "java_runtime": "GraalVM Java 21.0.7 local macOS arm64",
+  "collector": "0.159.0 native macOS arm64; pinned container config validate PASS",
+  "local_conditions": {
+    "hikari_maximum_pool_size": 2,
+    "concurrent_sql_lock_enter_requests": 3,
+    "redis_pause_ms": 400
+  },
+  "cleanup": {
+    "owned_test_containers_remaining": 0,
+    "old_fixture_volumes_removed_by_proven_docker_mount_events": 14,
+    "unowned_kind_preserved": true
+  },
+  "limitations": [
+    "Local diagnostic fixture is not a capacity test",
+    "Different JVM platform from GKE",
+    "Preview advice instrumentation requires dev 5 VU verification",
+    "Historical 1250 timeout cause remains unknown"
+  ],
+  "final_local_validation": {
+    "local_only": true,
+    "required_roles": [
+      "db.acquire",
+      "db.query",
+      "http.request",
+      "internal",
+      "redis.command"
+    ],
+    "role_max_ms": {
+      "redis.command": 445.553,
+      "db.acquire": 1457.49,
+      "db.query": 1443.209,
+      "internal": 1471.945,
+      "http.request": 1523.715
+    },
+    "known_request_ids": 4,
+    "schemas": [
+      "https://opentelemetry.io/schemas/1.24.0",
+      "https://opentelemetry.io/schemas/1.41.0"
+    ],
+    "agent_logs_mention_error": false,
+    "coverage_complete": true,
+    "cleanup_complete": true
+  },
+  "checks": {
+    "phase7_regression_tests": {
+      "passed": 74,
+      "failed": 0,
+      "skipped": 0
+    },
+    "document_tests": {
+      "passed": 4,
+      "failed": 0
+    },
+    "indexed_document_links": {
+      "checked": 326,
+      "failed": 0
+    },
+    "helm_lint": "PASS",
+    "collector_container_config_validate": "PASS",
+    "staged_gitleaks": "PASS",
+    "whitespace": "PASS",
+    "remote_ci": "NOT_RUN",
+    "gitguardian": "NOT_RUN"
+  }
+}

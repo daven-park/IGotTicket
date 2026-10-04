@@ -1,0 +1,22 @@
+{
+  "verified_at_epoch_seconds": 1791023161.771331,
+  "vm": "ticketing-k6-load",
+  "vm_status": "TERMINATED",
+  "session_exit_code": 1,
+  "temporary_jwt_files_removed": true,
+  "matching_private_temp_directories_remaining": 0,
+  "accounts_created": 1250,
+  "accounts_deleted": 0,
+  "target_vus": 1500,
+  "stages_executed": [
+    1250
+  ],
+  "stage1500_executed": false,
+  "backend_ready": true,
+  "backend_restarts": 0,
+  "backend_pod_uid": "c4e85a25-688c-4127-9692-09381b6d965f",
+  "health_up": true,
+  "waiting": 0.0,
+  "active": 0.0,
+  "hpa_or_replica_or_resources_changed": false
+}

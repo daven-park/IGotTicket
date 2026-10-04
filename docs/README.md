@@ -39,9 +39,15 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - 검증: [부하](PHASE6_GKE_LOAD_TEST.md), [Redis 장애](PHASE6_REDIS_FAULT.md), [probe 분리](PHASE6_HEALTH_PROBES.md)
 - [테스트 데이터 보존 정책](PHASE6_TEST_DATA_POLICY.md): 기한 경과는 자동 삭제가 아님
 
-## 미래 계획 — 완료 사실 아님
+## Phase 7 실행 기록과 남은 계획
 
-- [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 단일 Pod 한계 → 분산 제어 → 2 Pod → 자동 확장 비교
+- [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 관측 보완 후 1,250 VU 부하·회복 통과. 과거 초기 timeout 원인은 미확정이며 1,500 VU 보류. 단일 Pod 한계 → 분산 제어 → 2 Pod → 자동 확장 비교
+- [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md): 진단 이미지 용도·agent/Collector 설정·민감값 제거·적용 및 관측 gate
+- [Phase 7 runner](../scripts/load/PHASE7_RUNNER.md): 실행 인터페이스·환경 준비·관측 계약·로컬 검증
+- [Phase 7 실패 진단 계약](../scripts/load/PHASE7_RUNNER.md#실패중단-진단-로그-계약): JSONL 이벤트·안전한 오류 분류·회복 조건·트러블슈팅 기록 절차
+- [Phase 7 트러블슈팅](PHASE7_TROUBLESHOOTING.md): 문제·원인 근거·기술 선택 이유·수정 전후 검증과 확장 판단
+- [Phase 7 실제 실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md): 정상/실패·관측 수정·회복·정리 근거
+- [Phase 7 환경 사전 점검](evidence/phase7-single-pod/20261003-environment-preflight.json): 읽기 전용 유휴 관측, 부하 결과 아님
 - [제품·MSA 목표](PLANNING.md), [Runbook/AX](RUNBOOK_SPEC.md), [포트폴리오 후보](PORTFOLIO_READINESS.md)
 
 ## 과거 실험·회고 — 삭제하지 않는 근거
@@ -56,3 +62,5 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 API·DB 변경은 관련 SPEC과 services 문서, 운영 변경은 환경 README와 실행 기록을 갱신한다.
 완료·단계 변경은 PROGRESS/ROADMAP과 Phase gate를 갱신한다.
 새 문서·이동은 이 지도와 링크 검사를 갱신한다. 상태·수치·규칙을 진입점에 중복 복제하지 않는다.
+
+후속 승인 실행은 1,250 VU 초기 enter의 5초 timeout 2건에서 중단했고 회복을 통과했다. 1,500 VU는 미실행이며 VM은 다시 중지했다. 지연 경로와 증설 효과는 미확정이다. 선행 성공·회복 검토와 첫 문제 구간 중단·기록 기준은 [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md)을 따른다.

@@ -1,0 +1,22 @@
+{
+  "run_id": "phase7-probe-REPLACE",
+  "environment": "gke-dev",
+  "base_url": "http://127.0.0.1:8080",
+  "concert_id": 1,
+  "vus": 5,
+  "revision": null,
+  "image": null,
+  "pod_resources": null,
+  "db_spec": null,
+  "redis_spec": null,
+  "admission_policy": null,
+  "generator_location": null,
+  "account_run_id": null,
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "cost_ceiling": null,
+  "cost_currency": null,
+  "max_runtime_seconds": 660,
+  "approval_reference": null,
+  "previous_recovery_evidence": null
+}

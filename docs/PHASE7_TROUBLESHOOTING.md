@@ -1,0 +1,331 @@
+# Phase 7 — 문제로 설명하는 단일 Pod 용량과 확장
+
+목표는 1,000 VU를 감당하는 구조를 만들고, 필요한 기술을 실제 문제와 비교 근거로 설명하는 것이다.
+시나리오·자원·수집 경로가 다른 결과를 섞거나 장애를 만들어 기술 선택을 정당화하지 않는다.
+실행 수치는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 순서·중단·확장 gate는
+[Phase 7](PHASE7_SINGLE_POD_CAPACITY.md), 증거 수집은 [진단 계약](../scripts/load/PHASE7_RUNNER.md)을 따른다.
+
+## 사례 작성 기준
+
+각 문제는 아래 순서로 누적한다. 실패한 시도도 보존하며 검증 전에는 Open으로 남긴다.
+
+1. 문제·사용자 영향·재현 조건: run ID·revision/source hash·환경·시나리오·VU·시간·직전 정상 단계.
+2. 관측 사실: 안전한 로그 코드·타임라인·지표·실패한 gate와 실제값/기준값을 연결한다.
+3. 원인: 확인된 원인과 가설·반증·증거 부족을 구분한다. 빈 로그를 추측으로 채우지 않는다.
+4. 대안과 선택 이유: 기술/설정이 해결하는 문제, 적용 비용·복잡도·부작용, 보류한 대안을 설명한다.
+5. 변경: 실제 코드/설정·source hash/commit/PR·고정 조건 중 달라진 항목.
+6. 검증: mock/회귀와 실제 동일 조건 재검증을 구분하고 전후 결과·정리·회복을 연결한다.
+7. 결론·남은 한계·다음 단계: 아직 증명하지 못한 처리량과 확장 효과를 명시한다.
+
+## P7-01 — cAdvisor 캐시 때문에 빠른 관측 gate 실패
+
+상태: 수집 경로 수정 후 5 VU 실제 지속 부하·회복 통과. 과거 정확한 exception 원문은 미보관.
+
+문제: 5 VU 준비 구간에서 `observation_failed`로 중단했지만 API 오류·OOM·재시작은 없었다.
+cAdvisor sample 시각이 반복되고 다음 sample까지 약17.66초가 걸려 빠른 지표15초 조건과 충돌했다.
+
+선택: 신선도 기준을 느슨하게 만드는 대신 Pod cgroup CPU/stat·memory를 read-only로 직접 읽었다.
+Cloud SQL은 수집 주기가 달라 실제 sample 시각을 따로 보존한다. 수집 시각을 현재로 덮어쓰지 않는다.
+대안인 관측 실패 무시는 성능 실험의 신뢰성을 잃으므로 채택하지 않았다.
+
+검증: 수정 후 5 VU 5분 측정 p95 31.90ms·11.58 RPS·오류0·잔여0·회복 통과.
+개선은 Pod capacity가 아니라 측정 도구의 타당성이다.
+근거: [초기 실패와 수정](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md).
+
+## P7-02 — 500 VU에서 Pod 조회 실패와 transport 오류
+
+상태: Open. 원본 stderr/errno가 없어 최초 실행의 정확한 연결/API 원인은 미확정.
+
+재현 조건: 단일 backend 제한750m/768Mi, queue 동시50·초당5, Mac → dev public ingress,
+사전 인증 REST enter/snapshot/exit 반복. 정상300 VU 이후500 VU를 실행했다.
+약 76초에 `observer_pod_command_failed`로 중단했고 transport 오류19건이 발생했다.
+HTTP5xx/429는0,831 entered 세션 모두 정리, Pod UID 유지·Ready·restart/OOM0.
+완전한5분 측정이 아니므로 약54.65ms p95를500 VU 정상 용량으로 주장하지 않는다.
+
+가설: 관측 API/네트워크 또는 생성기 경로 문제, 혹은 제한CPU의 포화.
+CPU 표본 최고0.811코어·throttled period 비율55.6%는 병목 후보이나,
+직전 요청p95가약55ms이고 관측 명령 자체가 실패했으므로 Pod 한계로 확정할 수 없다.
+생성기 평균CPU만으로 socket/연결 문제가 없었다고 단정하지 않는다.
+
+선택: replica를 즉시 늘리는 대신 구조화된 즉시flush JSONL 진단을 추가하고 같은500 VU를 재검증한다.
+HTTP errno·명령 returncode·stderr 고정indicator·직전window/관측을 기록한다.
+원문을 무조건 저장하는 대안은 JWT/접속정보 노출 위험 때문에 채택하지 않았다.
+기존 단계별 오류·지연·회복 기준은 유지한다.
+
+진단 재검증 `phase7-20261003T081752Z`: 약 81초에 `fast_metric_stale`로 중단했다.
+transport 오류47건은 모두5초 timeout(약5000.7–5064.9ms)이었고 snapshot44·enter3이었다.
+오류가 발생한 상대시각66.262–86.415초와 stop 이벤트를 JSONL로 보존했다.
+5xx/429·OOM·재시작0,884 entered 모두 정리. 관측된 준비/측정은 약86초, 측정만약26.46초였다.
+서버 Cloud Logging·Pod stdout의08:22:30–08:23:50 UTC 조회는0건이라 서버 측 원인 증명에 사용할 로그가 없다.
+"로그0건"을 서버에 문제가 없었다는 증거로 해석하지 않는다.
+실패 sample 자체의 경로별 시간은 이 버전에 없어 지연 원인은 여전히 Open이다.
+후속은 component별 elapsed와 실패 sample age를 보존하는 추가 계측 검증이다.
+근거: [진단 JSONL](evidence/phase7-single-pod/phase7-20261003T081752Z/500-diagnostics.jsonl),
+[summary](evidence/phase7-single-pod/phase7-20261003T081752Z/500-summary.json).
+근거: [최초500 VU summary](evidence/phase7-single-pod/phase7-20261003T072847Z/500-summary.json).
+
+### P7-02 추가 결과와 다음 비교 실험
+
+pool-aware-v2 실행 직전 window p9555.79ms·오류율0, 마지막CPU0.349코어·throttled ratio0.08이었다.
+관측실패 이후완료된 HTTP5초 timeout15건(약5001.3–5030.4ms, 상대96.888–100.885초)도 기록했다.
+measurement는40.93초뿐이라 전체p9561.21ms·231.46 RPS를500 VU 정상capacity로 쓰지 않는다.
+enter 응답953개·cleanup verified954개(불확실enter의 회복정리 포함), 최종잔여0이다.
+이전JSONL의404는정리확인용 예상상태였으며 실패카운트로 해석하지 않는다. 후속로그는`http_expected`로 분리한다.
+
+부하중MacTCP5초snapshot에서 dev ingress SYN_SENT최대15·TIME_WAIT최대631을 관측했다.
+이는연결설정 대기 단서이나 Mac/router/GCP 중 어느구간인지 증명하지 않는다.
+관측sample상16,384 ephemeral 포트범위에 근접하지 않아 로컬포트고갈 증거는없다. NAT 한계/패킷손실은 미확정이다.
+부하종료후0 VU읽기전용20회씩 점검에서 PodAPI/cgroup/publichealth 전부성공,
+최대 0.233/0.3668/0.0391초였다. 부하중4/10초 관측명령실패와 다르지만 API/server포화와
+발생기/접속경로 영향을 확정하려면 부하경로 한가지만 바꾼 비교가 필요하다.
+
+근거: [수정후summary](evidence/phase7-single-pod/phase7-20261003T083032Z/500-summary.json),
+[JSONL](evidence/phase7-single-pod/phase7-20261003T083032Z/500-diagnostics.jsonl),
+[MacTCP상태](evidence/phase7-single-pod/phase7-20261003T083032Z/generator-network.jsonl),
+[0 VU경로probe](evidence/phase7-single-pod/phase7-20261003T083032Z/postload-path-probes.jsonl),
+[timeout분류제어probe](evidence/phase7-single-pod/phase7-20261003T083032Z/timeout-classifier-probe.json),
+[Hikari설정근거](evidence/phase7-single-pod/phase7-20261003T081752Z/hikari-runtime-facts.json).
+
+다음제안은기존중지VM`ticketing-k6-load`(e2-standard-2/서울zone)을 부하발생기로만 재사용하는500 VU 비교다.
+같은 backend 1 Pod·이미지·resource·DB/Redis·admission·5분 측정은유지한다. 기존 VM의VPC는
+`ticketing-vm-baseline-vpc`여서GKEdev전용VPC와 같은망이라고 주장하지 않는다. 공개ingress조건을 유지해
+Mac접속경로영향을 먼저분리한다. VMstartup script가없음을 확인했고 이후 사용자 승인으로 VM을 시작했다.
+생성기이동에대한사용자범위확인후 원격실행조건/권한과관측연결을 검증하고 실행한다.
+500정상/회복 →750 →1000순서이며관측gate를우회하거나backendPod를먼저늘리지 않는다.
+
+## P7-03 — 총 DB 연결 수만으로 회복을 판단하는 한계
+
+상태: recovery 오탐 원인 확인·pool-aware-v2 실제 회복 통과. 관측 경로 문제는 Open이며 연결 누수는 입증되지 않았다.
+
+문제: 최초500 VU 종료 후 health/Ready·queue 잔여0·Hikari pending/timeouts0인데
+Cloud SQL 총 연결12 > baseline9+2=11 때문에300초 회복 gate가 실패했다.
+더 늦은 표본에서 총연결10(ticketing8·cloudsqladmin2), Hikari active1·idle6·pending0을 확인했다.
+
+원인 범위: 총연결은 관리DB와 유휴pool까지 포함한다. "연결이 남음"과 "요청이 연결을 기다림"은 다르다.
+Hikari max10/minidle5 설정에서 정상 유휴 연결을 즉시 baseline으로 되돌리는 것이
+연결 풀의 동작과 맞는지 확인해야 한다. 그렇다고 원래 실패를 소급해서 통과 처리하지 않는다.
+
+선택: 기존 recovery 기준을 유지한 조사 실행에서 DB별 연결과 Hikari active/idle/total/max/min을
+함께 수집한다. DB 전체 reset·pool 설정 변경으로 지표를 낮추지 않는다.
+DB 분리는 신규Cloud SQL 생성이 아니라 기존 인스턴스의 metric label을 분리하는 것이다.
+근거: [종료 후 DB별 연결](evidence/phase7-single-pod/phase7-20261003T072847Z/post-500-connections.json).
+
+### P7-03 조사·수정 근거
+
+계측 재검증 종료 sample에서 SQL total12 = ticketing10 + cloudsqladmin2,
+Hikari active1 + idle9 = total10, pending/timeouts0·health/Ready·잔여0을 확인했다.
+기존 baseline8+2=10 조건 하나가 실패했다. 배포 jar의HikariCP 버전7.0.2와 idle timeout 환경 override 없음을 확인했다.
+[HikariCP 7.0.2 소스](https://raw.githubusercontent.com/brettwooldridge/HikariCP/HikariCP-7.0.2/src/main/java/com/zaxxer/hikari/HikariConfig.java)는
+기본idleTimeout10분이며 [공식 설정](https://github.com/brettwooldridge/HikariCP#frequently-used)은
+minimumIdle 아래로 유휴 연결을 줄이지 않는다. 따라서 정상 유휴pool을5분 내 초기 연결수로
+되돌리라는 기존조건은 오류 원인/포화를 측정하지 못하는 오탐 기준이었다.
+
+선택: pool 설정·DB tier를 바꾸지 않고 후속판정만`pool-aware-v2`로 버전관리한다.
+앱DB 연결은 frozen Hikari max + baseline에서 관측된 비pool 앱연결 한도,
+Hikari total/idle은 frozen max 이하, 관리DB는 별도 baseline+2로 확인한다.
+기존 active/pending/timeout·CPU/메모리·Ready/health·잔여0·종료후SQL sample·신선도 gate는 유지한다.
+전체SQL 연결값도 계속 보관한다. 유휴 연결을 허용하되 앱/관리 연결 이상증가를 숨기지 않는다.
+과거 실패를 이 기준으로 재판정하지 않으며 조건 변경 전후의 회복값을 같은 기준인 것처럼 비교하지 않는다.
+
+로컬/mock 회귀 41개 통과 후 새 run`phase7-20261003T083032Z`를500 VU로 실행했다.
+약 95.812초에 cgroup exec 명령 종료1·4.0662초로 중단했고 회복 중 Pod GET 명령도 종료1·10.0675초로 실패했다.
+각각 실제 request-timeout4초/10초 부근이라 관측API deadline/연결 문제와 부합하지만 당시stderr indicator가
+미일치였으므로 원문을 특정했다고 주장하지 않는다. 이후Client.Timeout/EOF/exec streaming 고정패턴을 보완했다.
+1ms로 의도적으로 제한한 읽기 전용CLI 제어probe에서는 종료1·timeout indicator를 확인했으나,
+이 제어probe를 실험 당시 원문이나capacity 실패 증거로 대체하지 않는다.
+
+이 실행은 5분 측정을 완료하지 못해 stage fail이다. 그러나 최종관측에서 SQL12=app10+관리2,
+Hikari active1/idle9/total10/pending0/timeouts0·Ready/health·잔여0과 종료후SQLsample을 확인해
+pool-aware-v2 회복은 통과했다. 회복 오탐 수정의 실제검증이며500 VU 용량 통과가 아니다.
+
+
+## 1,000 VU와 다중 Pod 기술 선택의 증거 순서
+
+1. 관측/생성기 문제를 확인하고 동일조건500 →750 →1,000 VU를 단계별 부하·회복 검증한다.
+2. 단일 Pod가 기준을 못 맞추면 최초 실패·마지막 정상과CPU/메모리/DB/Redis 병목 증거를 남긴다.
+   관측 문제나DB/Redis 병목은 backend Pod 증가만으로 해결된다고 가정하지 않는다.
+3. backend 확장이 필요하면 scheduler leadership·SSE fan-out·전역 login limiter를 구현/검증한다.
+   중복 admission·Pod간 이벤트 누락·제한 우회를 막는 문제가 각 분산 기술의 선택 근거다.
+4. 문서의2 Pod 기능/장애 gate 이후 동일시나리오로 비교해 실제 처리량·지연·회복 개선을 확인한다.
+5. 그 다음 HPA/노드 확장 비교를 진행한다. 수동2 Pod 효과와 자동확장의 반응 시간은 별도 결과다.
+
+현재 replica/HPA·DB tier·Pod resource·이미지·admission 정책은 바꾸지 않았다.
+
+
+## VM 비교 이전 조사 검증 범위
+
+runner·환경·관측·진단·세션 로컬/mock 회귀 43개, 문서 검사 회귀 4개 통과.
+index 문서 상대 링크 252개 실패0·Gitleaks staged 탐지0·whitespace 검사 통과.
+GitHub CI·push·PR은 미실행이며 이는 비밀정보 무유출 인증이 아니다.
+
+
+## P7-04 — 기존 VM의 GKE 관측 권한 부족과 발생기 분리 비교
+
+준비 문제: IAP SSH·Python은 사용 가능했지만 VM의 기존 서비스 계정으로 GKE credentials 조회는
+403 `insufficient_authentication_scopes`로 실패했다. 원시 오류·OAuth 토큰은 저장하지 않았다.
+VM 권한/scope를 늘리거나 로컬 credentials를 복사하는 대안은 선택하지 않았다.
+VM에서 부하 lifecycle·finally cleanup을 실행하고 Mac에서 기존 읽기 관측을 유지하는 SSH bridge를 구현했다.
+JWT는 SSH stdin/메모리로만 전달하며 VM 파일·argv·env에 기록하지 않는다.
+실제 프로세스 mock·회귀45개 통과 후 동일500 VU·300초 측정을 완료했다.
+p95 36.326ms·266.877 req/s, HTTP 오류/관측실패/OOM/restart0, 모든 세션 정리와 회복 통과.
+과거 Mac500 VU는 전체 측정을 완료하지 못했으므로 두 실행의 평균 RPS를 동등 성능비로 제시하지 않는다.
+VM 위치와 로컬 부하/관측 분리는 문제가 재현되지 않게 했지만 Mac 네트워크의 어느 hop이
+원인인지까지 확정하지 못했다. Pod 증가 없이500 VU를 통과한 것은 기존 관측 실패를
+backend capacity 한계로 분류할 수 없다는 실제 반증이다.
+세부 지표·고정 조건·오류 근거는 [VM 비교 결과](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)를 따른다.
+750·1,000 VU도 각각300초 부하/회복을 통과했고 실험 후 VM은 TERMINATED로 확인했다.
+1,000 VU p95 41.479ms·515.587 req/s·오류0·세션2,755건 정리 완료다.
+따라서 이번 REST 대기열 목표를 위해 Pod 증가가 필요하다는 근거는 없다.
+CPU throttled period 비율 최고0.8824와 CPU0.672core를 기록했으며 더 큰 부하의 여유/다운 임계치는 미측정이다.
+SSE/로그인 burst/예매 처리량과 다중 Pod 안전성은 별도 검증 대상이다.
+종료 후 SSH 실패의 returncode·고정 stderr 분류와 프로토콜 오류를 안전하게 기록하도록 보완했다.
+원격 source hash 일치를 JWT 전달 전에 검증해 오래된 VM 실행기를 재사용하는 실수도 차단한다.
+위 부하 실행에는 수동 source hash 확인 버전을 사용했고 후속 보완은 로컬/mock 검증만 했다.
+
+
+## P7-05 — 1,250 VU 초기 enter에서 클라이언트 5초 timeout
+
+상태: 첫 실패에서 중단·회복·VM 중지 완료. 지연의 정확한 구간과 Pod·Redis 증설 효과는 Open이다.
+
+문제: 정상 1,000 VU 다음에 같은 Pod·750m/768Mi·입장 5명/초로 1,250 VU를 시작했다.
+약 5.876초에 `cleanup_failed` gate로 멈췄다. enter 응답이 유실되면 서버의 세션 생성 여부가
+불명확하므로, 오류율 1%/60초 window를 기다리지 않고 즉시 중단하는 기존 동작이다.
+확인된 오류는 POST enter 클라이언트 timeout 2건(5,007.374/5,004.836ms)이다. HTTP 5xx/429는 0건이다.
+Pod Ready/UID 유지·restart/OOM 0·관측 실패 0이며, 본 측정은 0초라 1,250 VU 지속 capacity는 미측정이다.
+
+원인 후보: 관측 최고 CPU 0.679core·throttled period 비율 0.8846, Redis 명령 interval 평균
+최고 51.362ms·app 관측 2.9497초가 초기 압력을 보여준다. 이것만으로 CPU/Redis 원인을 확정할 수 없다.
+발생기 soft FD 1,024는 프로세스에서 2,564로 준비했고 hard 한도와 VM 사양은 유지했다.
+EMFILE/EAGAIN이나 포화 flag는 없었다. 그러나 CPU 생존기간 평균과 5초 snapshot으로
+순간 발생기·네트워크 포화를 완전히 배제할 수 없다. SQL sample도 6초 burst와 동시가 아니다.
+Pod stdout·이벤트·Cloud backend 오류 로그가 없어 내부 처리 경로의 상세 근거는 부족하다.
+
+추가 반증: LB enter 전용 로그 1,262건 모두 200/201·`response_sent_by_backend`이며,
+최대 latency는 2.712517초다. 클라이언트 5초 timeout과 로그 시간 구간이 다르고
+개별 요청을 연결할 correlation이 없어 backend가 5초 이상 처리하다 실패했다고 확정할 수 없다.
+다음 진단에 connect/read 단계와 비밀값 없는 요청 correlation, LB/app/Redis 처리시간 분리가
+필요한 이유가 이 관측 차이다. 원인 확인 전에 연결 재사용·램프업·Pod/Redis 증설을 동시에
+바꿔서 개선 효과를 주장하지 않는다.
+
+검증·정리: 불확실한 2개 세션도 idempotent enter로 해소해 삭제 확인 1,260건·잔여 0·
+종료 후 SQL sample 회복을 통과했다. 임시 JWT 삭제·새 계정 1,250개 7일 보존·VM TERMINATED를 확인했다.
+1,500 VU는 선행 실패로 실행하지 않았다. source hash·FD 전후·전체 JSONL·summary와 LB/Pod 근거는
+[실행 결과](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md#1250-vu-실제-중단--초기-enter-timeout)를 따른다.
+
+summary의 최근 1,000개 버퍼에서 최초 이벤트 287개가 제외됐지만 전체 JSONL은 보존했다.
+최초 오류와 중단 맥락은 반드시 전체 JSONL로 조사하며 원시 stderr·헤더·JWT를 추가하지 않는다.
+마지막 정상 1,000 VU·첫 실패 1,250 VU 초기 burst라는 결론을 단일 Pod 다운·지속 최대 용량과 구분한다.
+
+
+## P7-05 후속 — 원인 확정을 위한 관측 준비
+
+사용자는 원인 확정 전 증량을 금지하고, 다음 부하 전에 구체 원인을 구분하는 도구 준비를 요청했다.
+과거 1250 VU의 정확한 지연 위치는 아직 미확정이다. 기존 기록으로 없는 연결/응답 구간을 복원하지 않는다.
+진단 재시험 준비 중 기존 VM을 시작했으나 관측 도구 준비 요청에 따라 부하는 실행하지 않고 다시 중지한다.
+신규 계정 생성·Pod 변경·1500 VU 실행은 하지 않았다.
+
+| 우선순위 | 도구·준비 | 확인하려는 원인 | 적용 상태 |
+| --- | --- | --- | --- |
+| 1 | 발생기 요청 구간 타이밍 + Cloud Logging LB 요청 대조 | 연결 실패인지, 응답 헤더/본문 대기인지 | 로컬 구현·검증, 클라우드 재시험 미실행 |
+| 1 | 기존 Managed Prometheus + Cloud Monitoring | CPU quota/throttling, JVM GC, Tomcat threads, Hikari 대기, Redis 오류·지연 | 기존 수집 재사용; JVM/Tomcat 항목·histogram·초기 burst 해상도 보완 필요 |
+| 2 | OpenTelemetry Java agent → Collector → Cloud Trace | HTTP 요청 내부의 Redis/Lettuce·JDBC 호출 지연 | 제안, 미설치·미배포; 라이브러리 버전·속성 제거·sampling 확인 필요 |
+| 2 | JFR + JDK Mission Control, 필요 시 jcmd thread dump | CPU hotspot, GC pause, lock/thread blocking | 제안; 실제 이미지 도구·attach 권한·기록 부하 확인 필요 |
+| 2 | Redis INFO/commandstats + SLOWLOG/LATENCY | Redis 서버 실행 지연과 클라이언트 대기를 구분 | 지원 명령·Memorystore 설정 확인 후 안전 allowlist 수집; 원시 명령 인자 저장 금지 |
+| 2 | VM pidstat/vmstat/ss, 필요 시 TCP 재전송 카운터 | 순간 CPU·thread/FD·socket·네트워크 병목 | 제안; 현재 lifetime CPU 평균을 보완해야 함 |
+| 3 | k6 동일 lifecycle 비교 | Python 발생기 구현 영향 | 별도 조건 비교; 기존 burst script 재사용 금지, 동일 결과로 합치지 않음 |
+
+현재 발생기에 connect(DNS/TCP, HTTPS이면 TLS 포함), send, response_headers, response_body 구간의
+수치 타이밍과 실패 당시 phase를 추가했다. send는 여러 호출 중 마지막 호출의 시간이며 전체 송신 합계가 아니다.
+HTTP timeout은 기존 소켓 timeout 의미를 유지하며 전체 요청의 엄격한 5초 deadline으로 바꾸지 않았다.
+enter URL에 `phase7Request` 임의 진단 번호를 붙여 LB 로그와 대조할 준비를 했다.
+이 번호는 사용자·JWT·queue session ID와 무관하고 metric label로 사용하지 않는다.
+성공 enter도 안전한 `http_trace` 이벤트를 남긴다. 로그 저장량/관측 오버헤드를 변경 조건으로 기록한다.
+쿼리 번호의 실제 LB 로깅·backend 무영향은 예비 검사에서 확인하기 전 검증 완료로 표현하지 않는다.
+
+재시험 전 gate: 5 VU에서 요청 대조·trace 전달·안전 로그·계측 오버헤드·자동 증거 수집·회복을 검증한다.
+실패가 수초 burst에서 발생했으므로 30초 scrape/관리형 지연 metric만으로 원인을 확정하지 않는다.
+원인 후보에 맞는 짧은 구간 관측과 profiler/trace를 준비하고, 기록 시작을 부하 시작 전에 완료한다.
+에러 발생 후 수동으로 도구를 켜는 방식에 의존하지 않는다. 실패 요청이 sampling에서 누락될 수 있으므로
+sampling 정책과 Collector 손실도 확인한다. JWT/header/body, SQL 인자, Redis key/명령 인자는 수집·보관하지 않는다.
+JFR/원시 trace/packet 자료도 repo 밖 제한 권한에서 검토하고 Git에는 허용한 요약만 남긴다.
+
+원인 확정 기준은 실패 요청의 동일 진단 번호·시각에서 지연 구간과 해당 자원/호출의 증거가 일치하고,
+다른 후보를 구분한 뒤 한 변수 변경으로 재현/해소를 비교하는 것이다. 단순 CPU 상승·빈 로그·재시험 성공만으로
+원인을 확정하지 않는다. 원인 확정 또는 증거 부족 판정을 먼저 기록하고 이후 단계 진입 여부를 결정한다.
+
+공식 근거: [GKE metric 수집](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/configure-metrics),
+[OpenTelemetry Java 지원 목록](https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/main/docs/supported-libraries.md),
+[Redis SLOWLOG](https://redis.io/docs/latest/commands/slowlog/),
+[Redis latency monitor](https://redis.io/docs/latest/operate/oss_and_stack/management/optimization/latency-monitor/),
+[k6 구간 타이밍](https://grafana.com/docs/k6/latest/using-k6/metrics/reference/).
+
+### 실제 관측 준비 확인
+
+후속 진행에서 같은 Pod의 JVM/GC/Lettuce 노출과 Managed Prometheus 제외 조건을 실제 확인했다.
+외부 직접 sampler + Linux /proc sampler + 임의 요청 번호 LB 대조를 구현했다.
+[5 VU 검증 결과](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md#원인-조사용-관측-준비5-vu-검증--2026-10-03-후속)는
+부하·회복 PASS, 871개 요청 LB 대조 PASS다. 1250 VU 원인 조사 전 도구 경로 검증 근거다.
+현재 server JVM thread/GC/Redis client 집계는 수집하지만 request 내부 span·Tomcat queue 대기는 없다.
+OpenTelemetry와 JFR 기록을 설치/실행했다고 표현하지 않는다. 연결/응답 구간 대조로 범위를 좁힌 후
+내부 호출이나 JVM hotspot이 남는 경우 해당 계측을 추가한다. 여러 도구를 넣고 원인이 확정됐다고 단정하지 않는다.
+
+
+### 진단 재시험 판정과 남은 원인 gate
+
+5 VU 관측 검증 후1,250 VU 측정300초·회복을 통과했다. 과거 enter timeout2건은 재현되지 않았다.
+[재시험·정리 근거](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md#1250-vu-진단-재시험--pass-과거-timeout-원인-미확정)를 따른다.
+1초 수집으로 pending20/GC318ms/Lettuce max408.5ms를 발견했지만 실패가 없어 과거 원인으로 확정하지 않는다.
+Redis server 실행시간과 Lettuce client 시간, host TCP 누적값과 개별 요청 문제를 구분한다.
+원인 미확정인 상태로1,500 VU 또는 replica 증가를 진행하지 않았다.
+
+다음 준비는 요청별 서버 내부 trace다. DB pool acquire/query와 Redis revoke/session 명령,
+JVM thread/GC 대기를 같은 요청 ID·시각에서 연결하고, 필요 시 발생기 profiler나 제한된 TCP 헤더 진단을
+준비한다. OpenTelemetry agent/Collector 적용은 새 계측 배포와 sampling·속성 allowlist·버전/오버헤드 검증이
+필요하다. 현재 배포 완료로 기록하지 않으며 PR/push 범위 확인과 기존 GitOps 경로를 따른다.
+과거 실패에 없던 trace를 재구성하지 않는다. 실패가 재현되지 않으면 원인 미확정 기록을 유지한다.
+
+
+서버 내부 추적 후속 준비는 [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md)을 따른다.
+agent/Collector·안전한 trace reader·Helm guard는 로컬 구현이며 실제 배포는 미실행이다.
+Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를 구현했다.
+필수 span의 로컬 연동 검증과 실제 5 VU 도구 gate를 통과하기 전 부하 증량하지 않는다.
+
+
+## 내부 tracing 준비 중 발견한 관측 공백
+
+증상: 실제 agent/Collector 로컬 연동에서 HTTP/SQL은 보였지만 필수 acquire/Redis 구간이 없었다.
+필수 역할 검증을 실패로 처리해 GKE 적용이나 고부하 실행으로 넘어가지 않았다.
+
+확인한 내용과 수정:
+
+- JDBC 연결 획득은 datasource 전용 scope가 아니라 `io.opentelemetry.jdbc`로 나타났다.
+  scope만으로 구간을 분류하면 실제 획득 지연을 SQL로 오분류한다. 고정 getConnection 메서드 형태와
+  DB system을 정제 전에 확인해 acquire로 분류하고 원래 이름은 버린다.
+- 기본 Lettuce SPI 계측에서 Redis span은 없었다. agent 공식 소스가 제공하는 v3-preview
+  직접 advice 경로로 변경한 뒤 Redis pause 지연이 나타났다. SPI 누락의 세부 원인은 미확정이다.
+  preview이므로 성능·호환성 검증을 진단 적용 gate에 포함한다.
+- 로컬 DB fixture의 준비 신호가 실제 DB 생성보다 먼저 통과했다. SELECT 준비 검사로 수정했다.
+  Hikari 1의 기동 연결 대기는 fixture 풀 2와 동시 enter 3으로 교정했다. GKE 풀 설정은 변경하지 않았다.
+
+검증: [로컬 근거](evidence/phase7-single-pod/20261003-server-tracing-local.json)에서
+연결 획득/SQL/Redis의 주입 지연을 구분하고 요청 4개 coverage를 통과했다.
+애플리케이션 JAR은 기존 이미지와 동일하고 synthetic 민감값 제거·linked span 폐기를 검증했다.
+로컬 프로세스·소유한 컨테이너·증명 가능한 잔여 volume을 정리했고 기존 kind는 유지했다.
+
+기술 선택 근거: CPU 평균이나 총 HTTP 지연만으로는 대기 구간을 구별할 수 없어 요청별 span 관계를 추가했다.
+도구가 지원 라이브러리 목록에 있다고 실제 계측을 보장하지 않으므로 지연 주입·coverage gate가 필요하다.
+이 검증은 도구 준비 근거이며 과거 1,250 VU timeout의 원인이나 단일 Pod 한계를 확정하지 않는다.
+실제 dev 적용·5 VU 검증·1,250 VU 원인 조사 순서는 [서버 추적 계획](PHASE7_SERVER_TRACING.md)을 따른다.
+
+
+## 2026-10-04 PR 검토: 승인한 agent도 preflight가 거부한 문제
+
+관련 [이슈 #89](https://github.com/daven-park/virtual_room_test/issues/89), [PR #88](https://github.com/daven-park/virtual_room_test/pull/88).
+진단 Helm env를 기존 `pod_state` → `image_admission`에 전달하면 `JAVA_TOOL_OPTIONS` 때문에
+미확인 외부 설정 오류로 중단됐다. 배포 후 5 VU 준비에 진입할 수 없는 코드 경로 문제이며 실제 GKE 부하 실패는 아니다.
+
+검증한 immutable 진단 이미지 reference와 정확한 agent 옵션/config 경로를 모두 만족할 때만
+승인된 tracing 설정으로 분류하도록 수정했다. 임의 JVM 옵션, 다른 이미지·설정 파일,
+추가 OTel override, Spring 외부 설정, 중복 agent env는 계속 거부한다.
+회귀 테스트는 승인 설정의 이미지 입장 정책 확인 성공과 각 변조 설정의 거부 및 민감값 비노출을 검증한다.
+GKE rollout·새 계정 생성·부하 재실행 없이 로컬/mock 검증으로 확인했다.

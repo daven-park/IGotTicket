@@ -30,9 +30,14 @@ metadata:
   name: {{ .Release.Name }}-backend
 spec:
   replicas: {{ .Values.backend.replicas }}
+  {{- if .Values.phase7Tracing.enabled }}
+  strategy:
+    type: Recreate
+  {{- else }}
   {{- with .Values.backend.strategy }}
   strategy:
     {{- toYaml . | nindent 4 }}
+  {{- end }}
   {{- end }}
   selector:
     matchLabels:
@@ -40,11 +45,27 @@ spec:
       app.kubernetes.io/component: backend
   template:
     metadata:
+      {{- if .Values.phase7Tracing.enabled }}
+      annotations:
+        checksum/phase7-collector: {{ .Files.Get "files/phase7-collector.yaml" | sha256sum }}
+        checksum/phase7-agent: {{ .Files.Get "files/phase7-agent.properties" | sha256sum }}
+      {{- end }}
       labels:
         app.kubernetes.io/instance: {{ .Release.Name }}
         app.kubernetes.io/component: backend
     spec:
       automountServiceAccountToken: false
+      {{- if .Values.phase7Tracing.enabled }}
+      securityContext:
+        fsGroup: 10001
+      volumes:
+        - name: phase7-config
+          configMap:
+            name: {{ .Release.Name }}-phase7-tracing
+        - name: phase7-traces
+          emptyDir:
+            sizeLimit: 64Mi
+      {{- end }}
       containers:
         - name: backend
           image: {{ required "backend.image is required" .Values.backend.image | quote }}
@@ -90,6 +111,21 @@ spec:
               valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: REDIS_PASSWORD } }
             - name: JWT_SECRET
               valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: JWT_SECRET } }
+          {{- if .Values.phase7Tracing.enabled }}
+            - name: JAVA_TOOL_OPTIONS
+              value: "-javaagent:/opt/phase7/opentelemetry-javaagent.jar"
+            - name: OTEL_JAVAAGENT_CONFIGURATION_FILE
+              value: /opt/phase7/config/agent.properties
+            - name: SERVER_TOMCAT_MBEANREGISTRY_ENABLED
+              value: "true"
+          volumeMounts:
+            - name: phase7-config
+              mountPath: /opt/phase7/config
+              readOnly: true
+            - name: phase7-traces
+              mountPath: /var/lib/phase7-traces
+              readOnly: true
+          {{- end }}
           startupProbe:
             httpGet: { path: {{ ternary "/actuator/health/liveness" "/actuator/health" .Values.backend.separatedProbes }}, port: http }
             failureThreshold: 30
@@ -106,3 +142,33 @@ spec:
             periodSeconds: 20
           resources:
             {{- toYaml .Values.resources.backend | nindent 12 }}
+
+        {{- if .Values.phase7Tracing.enabled }}
+        - name: phase7-collector
+          image: {{ .Values.phase7Tracing.collectorImage | quote }}
+          args: ["--config=/etc/phase7/collector.yaml"]
+          env:
+            - name: PHASE7_TRACE_OUTPUT
+              value: /var/lib/phase7-traces/trace.jsonl
+            - name: PHASE7_HEALTH_ENDPOINT
+              value: 0.0.0.0:13133
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: phase7-config
+              mountPath: /etc/phase7
+              readOnly: true
+            - name: phase7-traces
+              mountPath: /var/lib/phase7-traces
+          readinessProbe:
+            httpGet: { path: /, port: 13133 }
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.phase7Tracing.collectorResources | nindent 12 }}
+        {{- end }}

@@ -1,0 +1,20 @@
+{{- if .Values.phase7Tracing.enabled }}
+{{- if ne .Release.Namespace "virtual-room-dev" }}
+{{- fail "Phase7 tracing is permitted only in virtual-room-dev" }}
+{{- end }}
+{{- if ne (int .Values.backend.replicas) 1 }}
+{{- fail "Phase7 tracing requires exactly one backend replica" }}
+{{- end }}
+{{- if not (contains "/backend:phase7-observe-" .Values.backend.image) }}
+{{- fail "Phase7 tracing requires the reviewed phase7-observe backend image" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-phase7-tracing
+data:
+  collector.yaml: |
+{{ .Files.Get "files/phase7-collector.yaml" | indent 4 }}
+  agent.properties: |
+{{ .Files.Get "files/phase7-agent.properties" | indent 4 }}
+{{- end }}

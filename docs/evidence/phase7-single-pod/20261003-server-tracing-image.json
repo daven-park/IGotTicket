@@ -1,0 +1,13 @@
+{
+  "observed_at": "2026-10-03T13:07:04.354850+00:00",
+  "status": "PUSHED_AND_VERIFIED",
+  "image_tag": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6505959-otel2311",
+  "remote_digest": "sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f",
+  "architecture": "linux/amd64",
+  "verification": "docker push digest equals gcloud artifacts docker images describe digest",
+  "backend_app_jar_sha256": "b1435764be9ab7faa508c2dcab292ef14e0f8542cdd5738488c5f9501b4a65be",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "active_dev_values_changed": false,
+  "gke_rollout_executed": false,
+  "load_executed": false
+}

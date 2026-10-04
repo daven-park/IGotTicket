@@ -1,0 +1,9 @@
+{
+  "source": "kubectl-backend-log",
+  "window_start": "2026-10-03T08:22:30Z",
+  "window_end": "2026-10-03T08:23:50Z",
+  "line_count": 0,
+  "severity_counts": {},
+  "safe_signal_counts": {},
+  "raw_payload_saved": false
+}

@@ -1,0 +1,6 @@
+# Review only: Argo does not reference this overlay; the image is verified in Artifact Registry.
+# Apply to active dev values only after rollout approval.
+backend:
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6505959-otel2311@sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f
+phase7Tracing:
+  enabled: true

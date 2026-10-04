@@ -1,0 +1,23 @@
+{
+  "checked_at_epoch_seconds": 1791023101.0209239,
+  "window_utc": [
+    "2026-10-03T10:19:30Z",
+    "2026-10-03T10:20:30Z"
+  ],
+  "raw_entries_saved": false,
+  "entry_limit": 500,
+  "backend": {
+    "entry_count": 0,
+    "possibly_truncated": false,
+    "http_status_counts": {}
+  },
+  "load_balancer": {
+    "entry_count": 500,
+    "possibly_truncated": true,
+    "http_status_counts": {
+      "404": 496,
+      "204": 2,
+      "200": 2
+    }
+  }
+}
