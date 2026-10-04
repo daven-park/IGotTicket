@@ -17,6 +17,16 @@ class SessionTests(unittest.TestCase):
             p.observer_configuration('loopback', {'pod': {}}, True)
         self.assertFalse(p.observer_configuration('loopback', {'pod': {}}, False)['tracing_enabled'])
 
+    def test_preparation_failure_keeps_fixed_reason_location_and_suppresses_message(self):
+        try:
+            p.observer_configuration('loopback', {'pod': {}}, True)
+        except ValueError as error:
+            result = p.failure_context(error, 'tracing_profile')
+        self.assertEqual(result['failure_code'], 'tracing_profile_unapproved')
+        self.assertEqual(result['failure_location']['function'], 'observer_configuration')
+        self.assertEqual(p.failure_context(ValueError('Port-forward failed'), 'preflight_port_forward')['failure_code'], 'port_forward_failed')
+        self.assertNotIn('private-sentinel', json.dumps(p.failure_context(ValueError('private-sentinel'), 'preflight_collect')))
+
     def test_ceiling_remains_explicit_and_cannot_skip_predecessor(self):
         self.assertIsNone(p.next_stage(1000, 1000))
         self.assertEqual(p.next_stage(1250, 1500), 1500)

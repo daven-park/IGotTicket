@@ -349,3 +349,7 @@ export drain 후 accepted/sent/filter 수치와 대조하고 DB/Redis 계측 검
 세션 실행에서는 `--tracing-enabled`를 함께 지정한다. 계정 생성 전에 승인된 진단 이미지/agent
 설정을 확인하고 모든 단계의 GKE observer에 감시 옵션을 전달한다. 원격 발생기도 고정 tracing
 실패 코드와 허용된 숫자 지표를 보존한다. 활성 profile을 선언만 하고 감시를 생략하지 않는다.
+
+준비 중단에도 `preparation_step`, `failure_code`, 허용된 exception 종류와 검토한 runner/env 소스의
+`failure_location`을 남긴다. 알 수 없는 오류 문장은 `unclassified_failure`로 처리한다.
+일반 contract_error만 남은 과거 실행의 원인을 이후 재검사 성공으로 확정하지 않는다.

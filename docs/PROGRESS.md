@@ -160,3 +160,7 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 
 2026-10-04 사용자가 현재 Mac /32 추가를 승인했고 기존 허용 항목을 유지하여 변경했다.
 관리 API 복구 확인 후 dev 진단 profile을 적용하고 5 VU gate부터 검증한다.
+
+2026-10-04 dev tracing 적용을 완료했다. 첫 5 VU 준비는 계정 0개/부하 시작 전 중단됐고
+원인은 미재현·미확정이다. VM 재중지와 임시 JWT 정리를 완료했다.
+[중단 기록과 강화한 준비 로그](PHASE7_TROUBLESHOOTING.md)를 따라 5 VU 도구 gate부터 재검증한다.

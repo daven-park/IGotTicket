@@ -1,0 +1,21 @@
+{
+  "preflight_passed": true,
+  "exception_class": "PreflightPassed",
+  "frames": [
+    {
+      "file": "<stdin>",
+      "function": "<module>",
+      "line": 9
+    },
+    {
+      "file": "run-phase7-session.py",
+      "function": "main",
+      "line": 160
+    },
+    {
+      "file": "<stdin>",
+      "function": "dry_auth",
+      "line": 6
+    }
+  ]
+}

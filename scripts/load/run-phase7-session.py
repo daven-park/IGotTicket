@@ -19,6 +19,7 @@ import signal
 import tempfile
 import threading
 import time
+import traceback
 import urllib.request
 
 
@@ -80,6 +81,37 @@ def observer_configuration(origin, baseline, tracing_enabled=False):
     return dict(internal_origin=origin, baseline=baseline, tracing_enabled=tracing_enabled)
 
 
+PREPARATION_REASONS = {
+    'Port-forward failed': 'port_forward_failed',
+    'Port-forward not ready': 'port_forward_not_ready',
+    'Pre-stage baseline/image gate failed': 'baseline_mismatch',
+    'Backend changed during preflight': 'backend_changed',
+    'Exactly one backend Pod required': 'backend_count_invalid',
+    'Backend Pod is terminating': 'backend_terminating',
+    'Missing or ambiguous Cloud SQL metric': 'cloudsql_metric_ambiguous',
+    'Metric missing or invalid': 'app_metric_missing',
+    'Container cgroup counters missing': 'cgroup_counters_missing',
+    'Dedicated account preparation failed': 'account_preparation_failed',
+    'Pre-authentication failed': 'authentication_failed',
+    'Tracing requires the approved diagnostic image and agent configuration': 'tracing_profile_unapproved',
+}
+
+
+def failure_context(error, step):
+    # Source location, fixed reason and numeric diagnostics only; no exception text.
+    result = {'preparation_step': step,
+              'failure_code': PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
+              'exception_class': type(error).__name__ if type(error).__name__ in
+                  {'ValueError', 'KeyError', 'TypeError', 'AttributeError', 'TimeoutExpired',
+                   'CalledProcessError', 'HTTPError', 'URLError', 'TimeoutError', 'OSError'} else 'Other'}
+    allowed = {Path(__file__).resolve(), Path(g.env.__file__).resolve(), Path(r.__file__).resolve()}
+    for frame in traceback.extract_tb(error.__traceback__):
+        if Path(frame.filename).resolve() in allowed and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', frame.name):
+            result['failure_location'] = {'file': Path(frame.filename).name,
+                                          'function': frame.name, 'line': frame.lineno}
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', required=True)
@@ -136,6 +168,7 @@ def main():
             raise KeyboardInterrupt()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, interrupt)
+    preparation_step = 'stage_setup'
     try:
         with tempfile.TemporaryDirectory(prefix='virtual-room-phase7-private-') as private:
             while expected is not None and not interrupted.is_set():
@@ -143,8 +176,11 @@ def main():
                 os.chmod(diagnostic_file.name, 0o600)
                 event_sink(dict(epoch_seconds=time.time(), phase='preparation', event='stage_preparation_started'))
                 # Fresh fixed conditions before preparation and again after it.
+                preparation_step = 'preflight_port_forward'
                 with g.env.port_forward(origin, True):
+                    preparation_step = 'preflight_collect'
                     preflight = g.env.collect(origin, manifest['concert_id'])
+                preparation_step = 'preflight_fixed_conditions'
                 if (not preflight['fast_observation_ready'] or preflight['app']['waiting']
                         or preflight['app']['active'] or preflight['pod']['image_id'] != manifest['image']
                         or preflight['pod']['pod_resources'] != manifest['pod_resources']
@@ -152,7 +188,9 @@ def main():
                         or any(a['target'] != 'develop' or a['revision'] != manifest['revision']
                                or a['sync'] != 'Synced' or a['health'] != 'Healthy' for a in preflight['argo'])):
                     raise ValueError('Pre-stage baseline/image gate failed')
+                preparation_step = 'tracing_profile'
                 observer_configuration(origin, preflight, args.tracing_enabled)
+                preparation_step = 'signup'
                 while created < expected:
                     if interrupted.is_set():
                         return 1
@@ -168,6 +206,7 @@ def main():
                     if created % 25 == 0 or created == expected:
                         print(json.dumps({'stage_vus': expected, 'accounts_created': created}), flush=True)
                     time.sleep(.1)
+                preparation_step = 'login'
                 tokens = []
                 for index in range(1, expected + 1):
                     if interrupted.is_set():
@@ -178,16 +217,20 @@ def main():
                         raise ValueError('Pre-authentication failed')
                     tokens.append(body['data']['accessToken'])
                     time.sleep(.1)
+                preparation_step = 'token_validation'
                 token_file = Path(private) / 'tokens.csv'
                 token_file.write_text('accessToken\n' + '\n'.join(tokens) + '\n')
                 token_file.chmod(0o600)
                 tokens = r.load_tokens(token_file, expected, 720)
+                preparation_step = 'baseline_port_forward'
                 with g.env.port_forward(origin, True):
+                    preparation_step = 'baseline_collect'
                     baseline = g.env.collect(origin, manifest['concert_id'])
                     stage_manifest = dict(manifest, vus=expected, run_id=f'{group}-{expected}vu',
                         recovery_policy_version=g.GkeObserver.recovery_policy_version, tracing_enabled=args.tracing_enabled,
                         previous_recovery_evidence=str(previous) if previous else None)
                     r.validate_manifest(stage_manifest, False)
+                    preparation_step = 'observer_setup'
                     observer = g.GkeObserver(observer_configuration(origin, baseline, args.tracing_enabled),
                         [json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=' * (-len(token.split('.')[1]) % 4)))['sub'] for token in tokens],
                         manifest['concert_id'])
@@ -206,6 +249,7 @@ def main():
                         active_stage.abort, 'server_burst_sample')
                     try:
                         sampler.start()
+                        preparation_step = 'stage_execution'
                         summary = active_stage.run()
                     finally:
                         sampler.close()
@@ -252,7 +296,8 @@ def main():
     except Exception as error:
         if diagnostic_file:
             event_sink(dict(epoch_seconds=time.time(), phase='execution' if active_stage else 'preparation',
-                            event='session_exception', diagnostic=r.diagnostics.exception_diagnostic(error)))
+                            event='session_exception', diagnostic=r.diagnostics.exception_diagnostic(error),
+                            **failure_context(error, preparation_step)))
         raise
     finally:
         if diagnostic_file:

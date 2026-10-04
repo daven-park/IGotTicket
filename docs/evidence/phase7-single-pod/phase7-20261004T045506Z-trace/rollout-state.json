@@ -1,0 +1,59 @@
+{
+  "pods": [
+    {
+      "name": "virtual-room-dev-backend-6b858f7b57-gfn65",
+      "uid": "c2aeddd4-0fde-4e4a-8cef-503b1f6db500",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "backend",
+          "ready": true,
+          "restarts": 0,
+          "image": "sha256:e09832912ec25fa86aad3dc255337b8dfca35502e5274bab5450bbd3d5f12331",
+          "image_id": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f",
+          "state": "running",
+          "reason": null
+        },
+        {
+          "name": "phase7-collector",
+          "ready": true,
+          "restarts": 0,
+          "image": "sha256:e11c83206a71a0ac3125aa162205dcd8f6b0c27f4ad20799e20c9f4ad2da4d24",
+          "image_id": "docker.io/otel/opentelemetry-collector-contrib@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+          "state": "running",
+          "reason": null
+        }
+      ]
+    },
+    {
+      "name": "virtual-room-dev-frontend-55b874745-mn66n",
+      "uid": "a1bbc5fb-2151-43fc-a70f-b462a3ebf63c",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "frontend",
+          "ready": true,
+          "restarts": 0,
+          "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e",
+          "image_id": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend@sha256:3ea7bef9366475c5f40504752053bccbeadeaa6d58c037d31ce0117fe821510b",
+          "state": "running",
+          "reason": null
+        }
+      ]
+    }
+  ],
+  "applications": [
+    {
+      "name": "echo-dev",
+      "revision": "3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "revision": "3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ]
+}
