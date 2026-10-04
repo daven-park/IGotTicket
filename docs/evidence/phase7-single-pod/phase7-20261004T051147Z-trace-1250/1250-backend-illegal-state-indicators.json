@@ -1,0 +1,24 @@
+{
+  "exception_class": "java.lang.IllegalStateException",
+  "fixed_message_indicators": {
+    "Cannot call sendError() after the response has been committed": false,
+    "getWriter() has already been called for this response": false,
+    "getOutputStream() has already been called for this response": false,
+    "Cannot create a session after the response has been committed": false
+  },
+  "framework_stack_methods": [
+    "org.springframework.web.method.support.InvocableHandlerMethod.doInvoke",
+    "org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest",
+    "org.springframework.web.servlet.mvc.method.annotation.ServletInvocableHandlerMethod.invokeAndHandle",
+    "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.invokeHandlerMethod",
+    "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerAdapter.handleInternal",
+    "org.springframework.web.servlet.mvc.method.AbstractHandlerMethodAdapter.handle",
+    "org.springframework.web.servlet.DispatcherServlet.doDispatch",
+    "org.springframework.web.servlet.DispatcherServlet.doService",
+    "org.springframework.web.servlet.FrameworkServlet.processRequest",
+    "org.springframework.web.servlet.FrameworkServlet.doPost",
+    "org.springframework.web.servlet.FrameworkServlet.service",
+    "org.apache.catalina.core.ApplicationFilterChain.doFilter"
+  ],
+  "raw_message_saved": false
+}

@@ -14,6 +14,14 @@ SPEC = importlib.util.spec_from_file_location(
 diagnostics = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(diagnostics)
 PREFIXES = diagnostics.SAFE_TRACING_METRICS
+# Memory RSS is a gauge and can decrease after GC. Only cumulative counters and
+# uptime are monotonic; treating gauges as counters creates a false reset gate.
+MONOTONIC_METRICS = frozenset({
+    'otelcol_receiver_accepted_spans', 'otelcol_receiver_refused_spans',
+    'otelcol_receiver_failed_spans', 'otelcol_exporter_sent_spans',
+    'otelcol_exporter_send_failed_spans', 'otelcol_processor_filter_spans_filtered',
+    'otelcol_process_uptime',
+})
 
 
 class TracingFailure(ValueError):
@@ -143,7 +151,7 @@ class TracingObserver:
                 raise TracingFailure(reason, current)
         if self.previous:
             for name, value in self.previous.items():
-                if name in current and current[name] < value:
+                if name in MONOTONIC_METRICS and name in current and current[name] < value:
                     raise TracingFailure("collector_counter_reset", current)
         self.previous = current
         size = self.command("du -sk /var/lib/phase7-traces").split()[0]

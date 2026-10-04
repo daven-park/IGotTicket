@@ -1,0 +1,22 @@
+{
+  "backend_service": "k8s1-3ec345a2-virtual-room-d-virtual-room-dev-back-808-6e956931",
+  "selection_source": "virtual-room-dev-backend Service NEG port8080",
+  "health_states_now": [
+    "HEALTHY"
+  ],
+  "health_check": {
+    "type": "HTTP",
+    "checkIntervalSec": 10,
+    "timeoutSec": 1,
+    "healthyThreshold": 1,
+    "unhealthyThreshold": 2
+  },
+  "http_health_check": {
+    "port": 8080,
+    "portSpecification": "USE_FIXED_PORT",
+    "requestPath": "/actuator/health/readiness"
+  },
+  "health_check_logging_enabled": false,
+  "historical_probe_failure_reason_available": false,
+  "limitation": "Current healthy snapshot cannot prove historical probe failures or their exact reason."
+}

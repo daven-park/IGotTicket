@@ -11,6 +11,14 @@ import subprocess
 import urllib.parse
 
 
+SAFE_STATUS_DETAILS = frozenset({
+    'failed_to_pick_backend', 'backend_connection_closed_before_data_sent_to_client',
+    'backend_timeout', 'failed_to_connect_to_backend', 'response_sent_by_backend',
+    'client_disconnected_before_any_response', 'client_disconnected_after_partial_response', 'client_timed_out',
+    'backend_connection_closed_after_partial_response_sent', 'failed_to_negotiate_ssl_with_backend',
+})
+
+
 def correlate(events, entries, limit):
     if len(entries) >= limit:
         raise ValueError('Ingress result possibly truncated')
@@ -22,6 +30,7 @@ def correlate(events, entries, limit):
             requests[key] = event
     matches = {}
     statuses = Counter()
+    details = Counter()
     for entry in entries:
         http = entry.get('httpRequest', {})
         query = urllib.parse.parse_qs(urllib.parse.urlsplit(http.get('requestUrl', '')).query)
@@ -34,7 +43,10 @@ def correlate(events, entries, limit):
         latency = http.get('latency', '')
         if not re.fullmatch(r'[0-9]+(?:\.[0-9]+)?s', latency):
             raise ValueError('Ingress latency missing')
-        value = {'http_status': status, 'latency_seconds': float(latency[:-1])}
+        detail = entry.get('jsonPayload', {}).get('statusDetails')
+        detail = detail if isinstance(detail, str) and detail in SAFE_STATUS_DETAILS else 'unclassified_lb_detail'
+        value = {'http_status': status, 'latency_seconds': float(latency[:-1]), 'status_detail': detail}
+        details[detail] += 1
         matches.setdefault(keys[0], []).append(value)
         statuses[status] += 1
     failures = []
@@ -49,7 +61,9 @@ def correlate(events, entries, limit):
                              'ingress_matches': matches.get(key, [])})
     return {'request_count': len(requests), 'matched_request_count': len(matches),
             'unmatched_request_count': len(requests.keys() - matches.keys()),
-            'matched_status_counts': dict(statuses), 'failure_correlations': failures,
+            'matched_status_counts': dict(statuses), 'matched_status_detail_counts': dict(details),
+            'request_matches': [{'request_id': key, 'ingress_matches': values} for key, values in sorted(matches.items())],
+            'failure_correlations': failures,
             'latency_max_seconds': max((v['latency_seconds'] for values in matches.values() for v in values), default=None),
             'entry_count': len(entries), 'possibly_truncated': False, 'raw_entries_saved': False}
 

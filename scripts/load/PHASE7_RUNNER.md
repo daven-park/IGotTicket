@@ -349,3 +349,15 @@ export drain 후 accepted/sent/filter 수치와 대조하고 DB/Redis 계측 검
 세션 실행에서는 `--tracing-enabled`를 함께 지정한다. 계정 생성 전에 승인된 진단 이미지/agent
 설정을 확인하고 모든 단계의 GKE observer에 감시 옵션을 전달한다. 원격 발생기도 고정 tracing
 실패 코드와 허용된 숫자 지표를 보존한다. 활성 profile을 선언만 하고 감시를 생략하지 않는다.
+
+준비 중단에도 `preparation_step`, `failure_code`, 허용된 exception 종류와 검토한 runner/env 소스의
+`failure_location`을 남긴다. 알 수 없는 오류 문장은 `unclassified_failure`로 처리한다.
+일반 contract_error만 남은 과거 실행의 원인을 이후 재검사 성공으로 확정하지 않는다.
+
+Collector reset 검사는 누적 span counter와 uptime에만 적용한다. RSS와 저장량 gauge 감소는
+reset 근거가 아니다. LB reader는 고정 statusDetails 및 nonce별 match를 남긴다.
+LB에서 backend를 선택하지 못한 요청의 서버 trace 부재를 계측 유실로 해석하지 않는다.
+원래 회복 FAIL과 수정 후 별도 읽기 전용 정상 점검은 별도 기록한다.
+
+실제 승인 tracing profile이 활성화된 Pod에서는 `--tracing-enabled` 누락을 계정 생성 전에
+`tracing_observation_required`로 차단한다. 일반 무계측 baseline에서는 관측 OFF를 허용한다.

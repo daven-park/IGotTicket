@@ -1,0 +1,2 @@
+{"run_id": "phase7-20261004T045506Z-trace-5vu", "vus": 5, "epoch_seconds": 1791089706.338513, "phase": "preparation", "event": "stage_preparation_started"}
+{"run_id": "phase7-20261004T045506Z-trace-5vu", "vus": 5, "epoch_seconds": 1791089707.355146, "phase": "preparation", "event": "session_exception", "diagnostic": {"category": "contract_error"}}

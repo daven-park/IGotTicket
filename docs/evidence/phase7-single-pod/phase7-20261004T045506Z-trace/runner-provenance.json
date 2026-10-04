@@ -1,0 +1,13 @@
+{
+  "sha256": {
+    "run-phase7-session.py": "add5c122d3f319ac13c7f7fa6d55eaffba99b1de61efb4a43905db92672c6bff",
+    "run-phase7-queue.py": "7d0c87fbeee9801fba7d5dd099e1384354c36948adf02e72561ed75ceb0ffd8c",
+    "phase7-gke-observer.py": "bd2ee4a4ceeb52fc60bb703adafe7fa438cc4e0ae4f14fb27e5748174b6c295c",
+    "prepare-phase7-environment.py": "92ab95997c818e61b81a24aaa31cbdd11c4346bab9dce62e008460c3cda0f725",
+    "phase7-diagnostics.py": "218ec41cb65c3b02e7426326f0ba813d9af848714d6324ef78a91b32821fdaa9",
+    "phase7-remote-generator.py": "7b1e9d21607fe49e5ea886822c10dc775daa8713f2e71c6f3e9437c15ad4c99b",
+    "phase7-burst-observer.py": "f5c8b529e8d098bbab9a35676c34cb950fef735ee445105a5442136030f7a3d5",
+    "phase7-tracing-observer.py": "660a85ba79e47fe923e9e7d99f615257fbbbbe462470c9fc6064ad9691f12c72",
+    "collect-phase7-traces.py": "2e162314d1a6b703dd22844b42eebf2e98b98cfe478e4ff5509091c42403e55e"
+  }
+}

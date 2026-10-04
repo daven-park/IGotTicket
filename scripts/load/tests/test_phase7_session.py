@@ -13,9 +13,22 @@ class SessionTests(unittest.TestCase):
     def test_tracing_opt_in_requires_approved_profile_and_enables_observer(self):
         baseline = {'pod': {'approved_tracing_configuration': True}}
         self.assertTrue(p.observer_configuration('loopback', baseline, True)['tracing_enabled'])
+        with self.assertRaises(ValueError) as error:
+            p.observer_configuration('loopback', baseline, False)
+        self.assertEqual(p.failure_context(error.exception, 'tracing_profile')['failure_code'], 'tracing_observation_required')
         with self.assertRaises(ValueError):
             p.observer_configuration('loopback', {'pod': {}}, True)
         self.assertFalse(p.observer_configuration('loopback', {'pod': {}}, False)['tracing_enabled'])
+
+    def test_preparation_failure_keeps_fixed_reason_location_and_suppresses_message(self):
+        try:
+            p.observer_configuration('loopback', {'pod': {}}, True)
+        except ValueError as error:
+            result = p.failure_context(error, 'tracing_profile')
+        self.assertEqual(result['failure_code'], 'tracing_profile_unapproved')
+        self.assertEqual(result['failure_location']['function'], 'observer_configuration')
+        self.assertEqual(p.failure_context(ValueError('Port-forward failed'), 'preflight_port_forward')['failure_code'], 'port_forward_failed')
+        self.assertNotIn('private-sentinel', json.dumps(p.failure_context(ValueError('private-sentinel'), 'preflight_collect')))
 
     def test_ceiling_remains_explicit_and_cannot_skip_predecessor(self):
         self.assertIsNone(p.next_stage(1000, 1000))

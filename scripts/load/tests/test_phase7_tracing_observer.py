@@ -41,6 +41,22 @@ class TracingObserverTests(unittest.TestCase):
             ):
                 observer()
 
+    def test_memory_gauge_decrease_is_not_a_counter_reset(self):
+        observer = p.TracingObserver("context", "dev", "pod")
+        with (
+            patch.object(observer, "container_state"),
+            patch.object(observer, "command", side_effect=[
+                "otelcol_process_uptime 4\notelcol_process_memory_rss 300\notelcol_receiver_accepted_spans_total 100", "0",
+                "otelcol_process_uptime 5\notelcol_process_memory_rss 200\notelcol_receiver_accepted_spans_total 120", "0",
+                "otelcol_process_uptime 6\notelcol_process_memory_rss 100\notelcol_receiver_accepted_spans_total 110",
+            ]),
+        ):
+            observer()
+            self.assertEqual(observer()["otelcol_process_memory_rss"], 200)
+            with self.assertRaises(p.TracingFailure) as caught:
+                observer()
+            self.assertEqual(caught.exception.safe_reason, "collector_counter_reset")
+
     def test_counter_reset_detected(self):
         observer = p.TracingObserver("context", "dev", "pod")
         with (

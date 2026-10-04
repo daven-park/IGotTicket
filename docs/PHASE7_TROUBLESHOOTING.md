@@ -355,3 +355,120 @@ tracing OFF를 유지했고 VM 시작·새 부하·replica/HPA·DB/Redis 변경�
 [변경 근거](evidence/phase7-single-pod/20261004-control-plane-access/access-restored.json)를 보존한다.
 이후 Pod/Argo 상태 확인과 tracing rollout/5 VU gate를 별도로 검증한다.
 runner 관측 전달 수정은 [이슈 #90](https://github.com/daven-park/virtual_room_test/issues/90)으로 추적한다.
+
+
+## 2026-10-04 dev tracing 적용과 첫 5 VU 준비 중단
+
+[PR #91](https://github.com/daven-park/virtual_room_test/pull/91)은 CI/보안 검사 통과 후
+`3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c`에 병합됐다. dev backend 한 Pod를 Recreate로
+교체해 새 UID `c2aeddd4-0fde-4e4a-8cef-503b1f6db500`, backend/Collector Ready·restart 0,
+두 dev Argo 앱 Synced/Healthy를 확인했다. frontend UID와 DB/Redis 사양·입장 정책은 유지했다.
+Collector localhost 자체 지표/정제 저장소 관측은 통과했다. probe 전 span counter는 lazy 생성으로 미관측이다.
+
+첫 5 VU 세션은 계정 생성 전 `session_exception/contract_error`로 중단했다.
+계정 0개·부하 미실행·JWT 임시 파일 정리·VM 재중지를 확인했다.
+읽기 전용 고정 조건 재검사와 signup을 차단한 dry preflight는 통과했다.
+**최초 준비 실패의 세부 원인은 UNKNOWN**이다. 기존 로그에 단계/위치가 없어 port-forward 실패 등으로 단정하지 않는다.
+이는 과거 1250 VU timeout이나 Pod capacity 실패와 별개다.
+
+[실행·복구 근거](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/recovery-and-scope.json),
+[첫 중단 로그](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/5-diagnostics.jsonl),
+[rollout 근거](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/rollout-state.json)을 보존한다.
+[이슈 #92](https://github.com/daven-park/virtual_room_test/issues/92)로 준비 단계·고정 오류 코드·
+검토한 스크립트의 소스 위치를 추가했다. 원시 exception 메시지/명령/응답은 기록하지 않는다.
+회귀 테스트 78개 PASS다. 도구 검증은 새 run ID의 5 VU부터 진행하고 실패 시 다시 중단한다.
+
+
+## 2026-10-04 dev 서버 tracing 5 VU 도구 gate PASS
+
+새 run `phase7-20261004T050007Z-trace-reprobe`은 부하·cleanup·회복과 tracing 검증을 모두 통과했다.
+300초 측정 p95 16.54ms, 12.01 RPS, 429/5xx/transport 오류 0이다.
+입장 862건 cleanup 확인, 잔여 세션/대기/활성 0, Pod UID 유지·restart/OOM 0,
+부하 종료 이후 Cloud SQL 표본과 DB/Redis 회복을 확인했다.
+Collector 수신/저장 span 7,501/7,501, 실패/거부/필터 폐기 0, 저장량 1,916 KiB다.
+입장 nonce 862/862의 server trace·parent 연결과 HTTP/acquire/SQL/Redis 역할을 확인했다.
+JWT 임시 파일 정리·기존 부하 VM 재중지도 완료했다. 계정 5개는 7일 보존 정책을 따른다.
+
+[도구 gate](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/trace-gate.json),
+[측정·회복](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/5-summary.json),
+[정제 trace coverage](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/all5-trace-coverage.json),
+[VM 종료 근거](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/5-reprobe-completion.json)를 보존한다.
+첫 준비 실패와 과거 1250 VU timeout은 미재현·원인 미확정이다. PASS로 원인 해결을 주장하지 않는다.
+이 결과는 관측 도구 gate이며 1000/1250 capacity 판정이 아니다. agent/Collector 오버헤드를 조건에 명시하여
+1250 VU 진단 재시험만 다음에 진행한다. 1500 VU와 replica/HPA 증가는 보류한다.
+
+
+## 2026-10-04 서버 tracing 1,250 VU: warmup 중단·원인 구간 대조
+
+run `phase7-20261004T051147Z-trace-1250` / develop `3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c`.
+5 VU와 같은 backend UID·진단 이미지·750m/768Mi·입장 정책을 유지했다.
+계정 1,250개 생성/사전 인증은 측정에서 제외했다. agent/Collector 오버헤드가 추가된 조건이므로
+과거 무계측 1,250 VU PASS와 직접 같은 capacity 결과로 합치지 않는다.
+
+### 실제 중단과 확인한 근거
+
+- warmup 7.274초에 첫 입장 응답 헤더 5초 timeout과 `cleanup_failed`로 중단했다.
+  불확실한 입장의 세션 정리 보장을 충족하지 못해 중단한 것이며 300초 측정에는 진입하지 않았다.
+- 전체 warmup/복구 요청 7,034건 중 502 903건, transport 오류 2,611건이다.
+  이 수치를 300초 측정 오류율/RPS나 1,250 VU 지속 capacity로 표현하지 않는다.
+- LB 502 903건은 모두 `failed_to_pick_backend`다. 이는
+  [공식 LB 상태 정의](https://docs.cloud.google.com/load-balancing/docs/https/https-logging-monitoring)에 따른
+  정상 backend 선택 실패이며 애플리케이션의 502 반환으로 설명하지 않는다.
+- Tomcat busy/current 200/200을 확인했다. 첫 timeout nonce는 connect 0.870ms·send 0.051ms·
+  헤더 대기 5,005.246ms다. 같은 요청의 LB 기록은 201/8,372.336ms, HTTP root는 1,206.730ms다.
+  첫 요청의 LB 상세는 `client_disconnected_after_partial_response`다. LB의 201 기록은
+  클라이언트가 정상 응답을 받았다는 뜻이 아니다. 공식 상태 allowlist로 이 상세도 보존한다.
+  acquire 0.02178ms·SQL 8.98998ms, Redis 두 왕복은 618.558/506.509ms다.
+  이 요청에서 DB 풀 획득이 5초 지연을 만들었다고 볼 수 없다. Servlet 처리 바깥의 지연과
+  Tomcat 포화가 확인됐지만 LB/연결/Servlet 진입 대기 각각의 비중은 추가 관측이 필요하다.
+  Redis span은 클라이언트 큐·네트워크·서버·콜백 처리를 포함해 Redis 서버 단독 병목으로 확정하지 않는다.
+- backend/Collector UID 유지·Ready·restart/OOM 0이다. Pod 사망/재시작과 서비스 응답 실패를 구별한다.
+  현재 backend LB 상태는 HEALTHY다. 실제 health check는 readiness 경로·10초 interval·1초 timeout·
+  unhealthy threshold 2이며 probe logging은 OFF다. 과거 실패 probe의 구체 이유는 확보하지 못했다.
+
+[사건 요약](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-incident-summary.json),
+[최초 요청 대조](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-first-timeout-correlations.json),
+[전체 중단·복구 로그](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-diagnostics.jsonl),
+[LB 대조](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-ingress-correlation.json)를 보존한다.
+
+### 관측 실패를 서비스 장애와 분리
+
+알려진 enter nonce 3,663건을 LB에서 모두 대조했다. 서버 trace 2,890건이며
+trace가 없는 773건은 모두 LB backend 선택 실패다. backend 응답이 있는 2,890건에서
+서버 trace 누락/부모 연결 누락은 0이다. 이 수에는 부분 응답 후 연결 종료와 500 요청도 포함한다.
+따라서 전체 nonce coverage FAIL만으로 agent/Collector 유실이라고 주장하지 않는다.
+Collector 수신/저장 span 40,430/40,430, 실패/거부/필터 폐기 0, 저장량 9,876 KiB를 확인했다.
+[coverage 해석](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-coverage-assessment.json)을 따른다.
+
+회복 195.612초부터 `observer_tracing_collector_counter_reset`이 발생했다.
+이때 감소한 것은 RSS gauge 213,565,440 → 201,175,040 bytes 하나뿐이며
+누적 span counter와 uptime은 감소하지 않았다. 관측기 버그를 [이슈 #94](https://github.com/daven-park/virtual_room_test/issues/94)로
+등록하고 누적 counter/uptime만 검사하도록 수정했다. RSS 감소 정상·실제 counter 감소/uptime reset 실패를 검증했다.
+LB 상세 코드/nonce 전달 근거 누락은 [이슈 #95](https://github.com/daven-park/virtual_room_test/issues/95)로 보완했다.
+로컬 회귀 테스트 80개 PASS다. 원래 stage/recovery FAIL을 PASS로 덮어쓰지 않는다.
+
+소유한 1,250개 cleanup, pending/uncertain 0, 마지막 유효 관측의 잔여 0,
+JWT 파일 정리·VM 재중지를 확인했다. 수정 관측기로 부하 없이 다시 검사하여
+동일 Pod·health UP·대기/활성 0·CPU/메모리/DB 종료 후 표본·Collector 정상을 확인했다.
+[별도 사후 점검](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-post-run-checks.json)은
+원래 회복 gate 성공과 구별한다. 원시 로그/SQL/인증값은 보존하지 않았다.
+
+### 추가 애플리케이션 오류와 다음 gate
+
+backend ERROR 1개에서 `IllegalStateException/queue_atomic_create_failed`를 확인했고
+stack은 `QueueService.toCreatedWaitingResponse → createWaitingSession → enter`다.
+LB에 애플리케이션 500 1건도 있다. 이 메서드는 Redis 결과가 null 또는 `C:`가 아니면 예외를 낸다.
+`E:` 후 기존 세션 조회가 사라지는 경합 등을 조사할 필요가 있지만 실제 반환값·경합 순서는 미확정이다.
+[고정 코드 근거](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-safe-application-error.json)와
+[조사 이슈 #96](https://github.com/daven-park/virtual_room_test/issues/96)을 남겼다. 이 이슈는 미해결이다.
+
+과거 무계측 timeout과 첫 준비 실패 원인은 여전히 미확정이다. 이번 관측으로 확인한 것은
+현재 진단 profile의 초기 응답 timeout·Tomcat 포화·LB backend 선택 실패·별도 입장 500과 관측기 버그다.
+추가 부하·1,500 VU·replica/HPA 변경은 하지 않는다. 다음은 #96 로컬 경합 재현과
+요청의 Servlet 진입 전 대기/LB health 상태/Redis 서버와 클라이언트 지연 분리 관측 준비다.
+새 고부하 실행 전 관측 보완과 회복 gate를 다시 검증한다. 다중 Pod 안전 gate 없이 확장하지 않는다.
+
+최종 검토에서 승인 tracing profile의 관측 CLI 옵션 누락 경로도
+[이슈 #97](https://github.com/daven-park/virtual_room_test/issues/97)로 기록했다.
+계정 생성 전 고정 오류 코드로 차단하고 회귀 검증했다. 실제 5/1250 실행은 옵션을 명시하여
+이 공백의 영향을 받지 않았다. 새 부하는 실행하지 않았다.

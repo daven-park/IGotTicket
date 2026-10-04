@@ -447,3 +447,54 @@ Phase7 누적5,310개를 유지한다. 계정 삭제·전체 reset·IaC apply·r
 후속 로컬 검증: Phase7 회귀60개·문서 검사 회귀4개 PASS, index 상대 링크305개 실패0,
 staged Gitleaks 탐지0 및 whitespace PASS. GitGuardian/GitHub CI는 미실행이다.
 문서·증거·코드는 이 워크트리에 보관했으며 커밋/push/PR은 하지 않았다.
+
+
+## 2026-10-04 dev tracing 적용과 첫 5 VU 준비 중단
+
+[PR #91](https://github.com/daven-park/virtual_room_test/pull/91)은 CI/보안 검사 통과 후
+`3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c`에 병합됐다. dev backend 한 Pod를 Recreate로
+교체해 새 UID `c2aeddd4-0fde-4e4a-8cef-503b1f6db500`, backend/Collector Ready·restart 0,
+두 dev Argo 앱 Synced/Healthy를 확인했다. frontend UID와 DB/Redis 사양·입장 정책은 유지했다.
+Collector localhost 자체 지표/정제 저장소 관측은 통과했다. probe 전 span counter는 lazy 생성으로 미관측이다.
+
+첫 5 VU 세션은 계정 생성 전 `session_exception/contract_error`로 중단했다.
+계정 0개·부하 미실행·JWT 임시 파일 정리·VM 재중지를 확인했다.
+읽기 전용 고정 조건 재검사와 signup을 차단한 dry preflight는 통과했다.
+**최초 준비 실패의 세부 원인은 UNKNOWN**이다. 기존 로그에 단계/위치가 없어 port-forward 실패 등으로 단정하지 않는다.
+이는 과거 1250 VU timeout이나 Pod capacity 실패와 별개다.
+
+[실행·복구 근거](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/recovery-and-scope.json),
+[첫 중단 로그](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/5-diagnostics.jsonl),
+[rollout 근거](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/rollout-state.json)을 보존한다.
+[이슈 #92](https://github.com/daven-park/virtual_room_test/issues/92)로 준비 단계·고정 오류 코드·
+검토한 스크립트의 소스 위치를 추가했다. 원시 exception 메시지/명령/응답은 기록하지 않는다.
+회귀 테스트 78개 PASS다. 도구 검증은 새 run ID의 5 VU부터 진행하고 실패 시 다시 중단한다.
+
+
+## 2026-10-04 dev 서버 tracing 5 VU 도구 gate PASS
+
+새 run `phase7-20261004T050007Z-trace-reprobe`은 부하·cleanup·회복과 tracing 검증을 모두 통과했다.
+300초 측정 p95 16.54ms, 12.01 RPS, 429/5xx/transport 오류 0이다.
+입장 862건 cleanup 확인, 잔여 세션/대기/활성 0, Pod UID 유지·restart/OOM 0,
+부하 종료 이후 Cloud SQL 표본과 DB/Redis 회복을 확인했다.
+Collector 수신/저장 span 7,501/7,501, 실패/거부/필터 폐기 0, 저장량 1,916 KiB다.
+입장 nonce 862/862의 server trace·parent 연결과 HTTP/acquire/SQL/Redis 역할을 확인했다.
+JWT 임시 파일 정리·기존 부하 VM 재중지도 완료했다. 계정 5개는 7일 보존 정책을 따른다.
+
+[도구 gate](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/trace-gate.json),
+[측정·회복](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/5-summary.json),
+[정제 trace coverage](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/all5-trace-coverage.json),
+[VM 종료 근거](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/5-reprobe-completion.json)를 보존한다.
+첫 준비 실패와 과거 1250 VU timeout은 미재현·원인 미확정이다. PASS로 원인 해결을 주장하지 않는다.
+이 결과는 관측 도구 gate이며 1000/1250 capacity 판정이 아니다. agent/Collector 오버헤드를 조건에 명시하여
+1250 VU 진단 재시험만 다음에 진행한다. 1500 VU와 replica/HPA 증가는 보류한다.
+
+
+## 2026-10-04 서버 tracing 1250 진단 중단
+
+5 VU 도구 gate 통과 후 동일 Pod/진단 profile의 1250 재시험은 warmup timeout/cleanup gate에서 중단됐다.
+300초 측정에는 진입하지 않았으며 원래 부하·회복 FAIL을 보존한다. LB backend 선택 실패,
+Tomcat 포화, 입장 atomic-create 500, 관측기 RSS gauge 오판을 구별했다. 관측기/안전한 LB 로그는 수정했고
+VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했다.
+[사건 수치·요청별 근거·미확정 원인·다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
+입장 500의 #96 원인 조사와 관측 보완 전 추가 부하/1500/replica/HPA 증가는 하지 않는다.
