@@ -14,7 +14,7 @@
       {
         "http_status": 201,
         "latency_seconds": 8.372336,
-        "status_detail": "unclassified_lb_detail"
+        "status_detail": "client_disconnected_after_partial_response"
       }
     ],
     "server_roles": {

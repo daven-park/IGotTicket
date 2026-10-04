@@ -28,6 +28,8 @@ class IngressTests(unittest.TestCase):
                      jsonPayload={'statusDetails': 'failed_to_pick_backend'})]
         result = p.correlate(events, logs, 10)
         self.assertEqual(result['request_matches'][0]['ingress_matches'][0]['status_detail'], 'failed_to_pick_backend')
+        logs[0]['jsonPayload']['statusDetails'] = 'client_disconnected_after_partial_response'
+        self.assertEqual(p.correlate(events, logs, 10)['request_matches'][0]['ingress_matches'][0]['status_detail'], 'client_disconnected_after_partial_response')
         logs[0]['jsonPayload']['statusDetails'] = 'private-sentinel'
         self.assertNotIn('private-sentinel', json.dumps(p.correlate(events, logs, 10)))
 

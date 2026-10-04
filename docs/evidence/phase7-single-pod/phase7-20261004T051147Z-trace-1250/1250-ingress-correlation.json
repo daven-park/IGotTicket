@@ -10,7 +10,7 @@
   },
   "matched_status_detail_counts": {
     "response_sent_by_backend": 2724,
-    "unclassified_lb_detail": 166,
+    "client_disconnected_after_partial_response": 166,
     "failed_to_pick_backend": 773
   },
   "request_matches": [
@@ -200,7 +200,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.908779,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -550,7 +550,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.656679,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -690,7 +690,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.194958,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1200,7 +1200,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.834304,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1260,7 +1260,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.511353,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1310,7 +1310,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.496767,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1320,7 +1320,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.283801,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1370,7 +1370,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.632311,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1390,7 +1390,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.221937,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1470,7 +1470,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.274183,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1570,7 +1570,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.352649,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1640,7 +1640,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.639575,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1790,7 +1790,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.085628,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -1920,7 +1920,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.085665,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -2010,7 +2010,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.768203,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -2100,7 +2100,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.831992,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -2410,7 +2410,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.380922,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -2570,7 +2570,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.130373,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -2710,7 +2710,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.267446,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -2760,7 +2760,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.439109,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -2810,7 +2810,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.488144,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -2920,7 +2920,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.323202,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -3040,7 +3040,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.101831,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -3380,7 +3380,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.718059,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -3430,7 +3430,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.920704,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -3540,7 +3540,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.424564,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -3840,7 +3840,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.870095,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -3960,7 +3960,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.180492,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -4620,7 +4620,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.372336,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -4630,7 +4630,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.768499,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -4770,7 +4770,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.321199,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -4860,7 +4860,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.119463,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -5200,7 +5200,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.141248,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -5410,7 +5410,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.508214,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -5470,7 +5470,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.533688,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -5570,7 +5570,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.939616,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -5610,7 +5610,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.866503,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -5810,7 +5810,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.105855,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -6170,7 +6170,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.429356,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -6200,7 +6200,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.919922,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -6890,7 +6890,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.804504,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -6930,7 +6930,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.280804,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -7110,7 +7110,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.659481,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -7130,7 +7130,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.656395,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -7650,7 +7650,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.473433,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -7820,7 +7820,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.846158,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -7940,7 +7940,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.460145,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -8130,7 +8130,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.986859,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -8500,7 +8500,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.35826,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -8530,7 +8530,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.455255,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -8570,7 +8570,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.213346,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -8620,7 +8620,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.123957,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -8730,7 +8730,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.433743,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -8770,7 +8770,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.645765,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -8990,7 +8990,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.196285,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -9670,7 +9670,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.187312,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -9750,7 +9750,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.263848,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -9800,7 +9800,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.279567,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -10170,7 +10170,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.816129,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -10410,7 +10410,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.688533,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -11040,7 +11040,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.606482,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -11130,7 +11130,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.55321,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -11320,7 +11320,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.62366,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -11810,7 +11810,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.804655,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -11830,7 +11830,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.107887,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -12570,7 +12570,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.457309,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -12660,7 +12660,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.342933,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -12680,7 +12680,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.018167,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -12700,7 +12700,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.851521,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -13610,7 +13610,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.351925,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -13690,7 +13690,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.634556,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -13820,7 +13820,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.877277,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -13880,7 +13880,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.860532,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -14010,7 +14010,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.270225,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -14020,7 +14020,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.645281,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -14130,7 +14130,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.126711,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -14270,7 +14270,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.478677,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -14380,7 +14380,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.475236,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -14420,7 +14420,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.299953,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -15050,7 +15050,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.374206,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -15060,7 +15060,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.364463,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -15420,7 +15420,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.411065,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -15790,7 +15790,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.005464,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -15980,7 +15980,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.884824,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -16170,7 +16170,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.475301,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -16300,7 +16300,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.628628,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -16530,7 +16530,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.38591,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -16680,7 +16680,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.438619,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -16900,7 +16900,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.557228,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -16980,7 +16980,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.152831,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -17130,7 +17130,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.076887,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -17220,7 +17220,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.122628,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -17940,7 +17940,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.866681,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -18300,7 +18300,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.897288,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -18620,7 +18620,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.003457,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -19100,7 +19100,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.002184,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -19150,7 +19150,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.507953,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -19390,7 +19390,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.019107,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -19430,7 +19430,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.631016,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -19550,7 +19550,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.689783,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -19720,7 +19720,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.266152,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -20120,7 +20120,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.544815,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -20380,7 +20380,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.61755,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -20590,7 +20590,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.183755,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -20620,7 +20620,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.506386,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -20780,7 +20780,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.521755,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -20920,7 +20920,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.090254,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -21000,7 +21000,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.10674,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -21080,7 +21080,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.692237,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -21850,7 +21850,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.013471,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -21910,7 +21910,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.098002,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -22050,7 +22050,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.963973,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -22560,7 +22560,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.805259,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -22610,7 +22610,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.141853,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -22770,7 +22770,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.072128,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -22870,7 +22870,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.010785,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -23230,7 +23230,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.352684,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -23920,7 +23920,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.594191,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -24230,7 +24230,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.588092,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -24380,7 +24380,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.349765,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -24820,7 +24820,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.063799,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25000,7 +25000,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.279086,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25030,7 +25030,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.483582,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25150,7 +25150,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.41187,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25280,7 +25280,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.392924,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25430,7 +25430,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.280045,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25580,7 +25580,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.650697,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25600,7 +25600,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.394097,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25760,7 +25760,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.343255,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25790,7 +25790,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.010226,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25920,7 +25920,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.546655,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -25960,7 +25960,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.660172,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -26320,7 +26320,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.804459,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -27120,7 +27120,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.586308,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -27200,7 +27200,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.137596,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -27400,7 +27400,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.72426,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -27420,7 +27420,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.718404,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -28490,7 +28490,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.822985,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -28550,7 +28550,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.629166,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -28580,7 +28580,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.934863,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -28970,7 +28970,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.473141,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -29270,7 +29270,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.443131,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -29570,7 +29570,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.176241,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -30090,7 +30090,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.835504,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -30390,7 +30390,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.545782,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -30730,7 +30730,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.056451,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -31250,7 +31250,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.309239,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -31400,7 +31400,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.237903,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -31460,7 +31460,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.154666,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -31830,7 +31830,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.391985,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -31990,7 +31990,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.022903,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -32090,7 +32090,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.188277,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -32450,7 +32450,7 @@
         {
           "http_status": 500,
           "latency_seconds": 7.515867,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -33080,7 +33080,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.602238,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -33840,7 +33840,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.237164,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -33920,7 +33920,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.838847,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -33950,7 +33950,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.430505,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -33960,7 +33960,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.619244,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -34490,7 +34490,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.140889,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -35130,7 +35130,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.147405,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -35780,7 +35780,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.375992,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -35990,7 +35990,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.543959,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -36280,7 +36280,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.91904,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -36380,7 +36380,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.333655,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -36540,7 +36540,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.823795,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -36590,7 +36590,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.644279,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -36660,7 +36660,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.372336,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -37092,7 +37092,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.352649,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -37272,7 +37272,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.546655,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -37290,7 +37290,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.963973,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -37308,7 +37308,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.141853,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -37326,7 +37326,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.834304,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -37686,7 +37686,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.323202,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -38190,7 +38190,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.085628,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -38244,7 +38244,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.619244,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -38370,7 +38370,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.91904,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -38406,7 +38406,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.010785,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -39666,7 +39666,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.545782,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -39972,7 +39972,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.508214,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -40098,7 +40098,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.119463,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -40152,7 +40152,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.299953,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -40872,7 +40872,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.140889,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -41088,7 +41088,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.266152,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -41178,7 +41178,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.533688,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -41196,7 +41196,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.72426,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -41232,7 +41232,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.443131,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -41484,7 +41484,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.823795,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -42024,7 +42024,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.496767,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -42276,7 +42276,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.689783,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -42420,7 +42420,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.656679,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -42636,7 +42636,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.152831,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -42690,7 +42690,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.768203,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -42708,7 +42708,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.154666,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -42744,7 +42744,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.934863,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -42762,7 +42762,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.35826,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -43266,7 +43266,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.439109,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -43320,7 +43320,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.920704,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -43356,7 +43356,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.634556,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -43446,7 +43446,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.196285,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -43644,7 +43644,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.122628,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -43734,7 +43734,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.897288,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -43770,7 +43770,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.588092,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -44130,7 +44130,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.364463,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -44364,7 +44364,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.429356,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -44670,7 +44670,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.342933,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -44760,7 +44760,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.602238,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -45444,7 +45444,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.274183,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -45480,7 +45480,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.61755,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -45606,7 +45606,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.187312,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -46002,7 +46002,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.586308,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -46938,7 +46938,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.692237,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -46956,7 +46956,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.506386,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -46992,7 +46992,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.511353,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -47082,7 +47082,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.639575,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -47370,7 +47370,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.660172,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -47406,7 +47406,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.374206,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -47442,7 +47442,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.056451,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -47568,7 +47568,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.860532,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -47640,7 +47640,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.455255,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -47712,7 +47712,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.475236,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -47892,7 +47892,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.645281,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -48036,7 +48036,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.333655,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -48072,7 +48072,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.473141,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -48090,7 +48090,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.851521,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -48252,7 +48252,7 @@
         {
           "http_status": 201,
           "latency_seconds": 5.10674,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -48540,7 +48540,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.411065,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -48558,7 +48558,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.606482,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -49134,7 +49134,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.279567,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -49152,7 +49152,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.473433,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -49224,7 +49224,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.280804,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -49314,7 +49314,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.351925,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -49350,7 +49350,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.072128,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -49602,7 +49602,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.768499,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -49890,7 +49890,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.147405,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -50340,7 +50340,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.41187,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -50430,7 +50430,7 @@
         {
           "http_status": 201,
           "latency_seconds": 6.380922,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -50592,7 +50592,7 @@
         {
           "http_status": 201,
           "latency_seconds": 8.375992,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -50988,7 +50988,7 @@
         {
           "http_status": 201,
           "latency_seconds": 9.283801,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -51168,7 +51168,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.866681,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -51330,7 +51330,7 @@
         {
           "http_status": 201,
           "latency_seconds": 7.130373,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -65766,7 +65766,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.105855,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -65838,7 +65838,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.010226,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -65910,7 +65910,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.107887,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -65982,7 +65982,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.180492,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -66072,7 +66072,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.176241,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -66180,7 +66180,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.270225,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -66666,7 +66666,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.343255,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -66738,7 +66738,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.352684,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -66828,7 +66828,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.457309,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67080,7 +67080,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.629166,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67098,7 +67098,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.424564,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67170,7 +67170,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.718404,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67314,7 +67314,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.022903,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67350,7 +67350,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.126711,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67368,7 +67368,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.018167,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67440,7 +67440,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.137596,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67476,7 +67476,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.213346,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67512,7 +67512,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.221937,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67548,7 +67548,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.237903,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67638,7 +67638,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.309239,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67656,7 +67656,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.237164,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67800,7 +67800,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.919922,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67890,7 +67890,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.085665,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -67908,7 +67908,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.62366,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -68016,7 +68016,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.349765,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -68034,7 +68034,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.908779,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -68268,7 +68268,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.460145,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -68322,7 +68322,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.394097,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -68340,7 +68340,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.38591,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -68772,7 +68772,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.870095,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -68790,7 +68790,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.846158,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -69006,7 +69006,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.650697,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -69024,7 +69024,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.628628,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -69096,7 +69096,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.831992,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -69546,7 +69546,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.013471,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -69852,7 +69852,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.101831,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -70302,7 +70302,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.183755,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -70572,7 +70572,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.279086,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -70590,7 +70590,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.866503,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -70644,7 +70644,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.280045,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71076,7 +71076,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.939616,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71148,7 +71148,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.430505,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71256,7 +71256,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.838847,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71418,7 +71418,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.544815,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71472,7 +71472,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.884824,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71670,7 +71670,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.822985,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71742,7 +71742,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.835504,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71868,7 +71868,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.543959,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71886,7 +71886,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.659481,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -71922,7 +71922,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.718059,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72066,7 +72066,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.507953,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72084,7 +72084,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.804655,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72102,7 +72102,7 @@
         {
           "http_status": 200,
           "latency_seconds": 8.433743,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72516,7 +72516,7 @@
         {
           "http_status": 200,
           "latency_seconds": 9.986859,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72570,7 +72570,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.003457,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72588,7 +72588,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.005464,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72642,7 +72642,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.063799,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72660,7 +72660,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.002184,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72714,7 +72714,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.090254,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72786,7 +72786,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.076887,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -72876,7 +72876,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.488144,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -73506,7 +73506,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.263848,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -73704,7 +73704,7 @@
         {
           "http_status": 200,
           "latency_seconds": 10.321199,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -75306,7 +75306,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.392924,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -75468,7 +75468,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.098002,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -75486,7 +75486,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.478677,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -75702,7 +75702,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.475301,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -75828,7 +75828,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.55321,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -75846,7 +75846,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.557228,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -75864,7 +75864,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.521755,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -76098,7 +76098,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.594191,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -76602,7 +76602,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.438619,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -76728,7 +76728,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.816129,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -76872,7 +76872,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.141248,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -77160,7 +77160,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.019107,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -77268,7 +77268,7 @@
         {
           "http_status": 200,
           "latency_seconds": 5.632311,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -77358,7 +77358,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.123957,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -77430,7 +77430,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.188277,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -77466,7 +77466,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.194958,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -77970,7 +77970,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.688533,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -78078,7 +78078,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.656395,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -78204,7 +78204,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.645765,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -78474,7 +78474,7 @@
         {
           "http_status": 200,
           "latency_seconds": 6.267446,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -78834,7 +78834,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.631016,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -78888,7 +78888,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.644279,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -79212,7 +79212,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.805259,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -79248,7 +79248,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.804459,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -79266,7 +79266,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.804504,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -79392,7 +79392,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.391985,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -79518,7 +79518,7 @@
         {
           "http_status": 500,
           "latency_seconds": 7.515867,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -79608,7 +79608,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.877277,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },
@@ -79734,7 +79734,7 @@
         {
           "http_status": 200,
           "latency_seconds": 7.483582,
-          "status_detail": "unclassified_lb_detail"
+          "status_detail": "client_disconnected_after_partial_response"
         }
       ]
     },

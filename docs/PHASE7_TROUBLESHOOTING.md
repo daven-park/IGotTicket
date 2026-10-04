@@ -416,6 +416,8 @@ run `phase7-20261004T051147Z-trace-1250` / develop `3805a2c4b139fa12dbad11862fe0
   정상 backend 선택 실패이며 애플리케이션의 502 반환으로 설명하지 않는다.
 - Tomcat busy/current 200/200을 확인했다. 첫 timeout nonce는 connect 0.870ms·send 0.051ms·
   헤더 대기 5,005.246ms다. 같은 요청의 LB 기록은 201/8,372.336ms, HTTP root는 1,206.730ms다.
+  첫 요청의 LB 상세는 `client_disconnected_after_partial_response`다. LB의 201 기록은
+  클라이언트가 정상 응답을 받았다는 뜻이 아니다. 공식 상태 allowlist로 이 상세도 보존한다.
   acquire 0.02178ms·SQL 8.98998ms, Redis 두 왕복은 618.558/506.509ms다.
   이 요청에서 DB 풀 획득이 5초 지연을 만들었다고 볼 수 없다. Servlet 처리 바깥의 지연과
   Tomcat 포화가 확인됐지만 LB/연결/Servlet 진입 대기 각각의 비중은 추가 관측이 필요하다.

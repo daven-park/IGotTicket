@@ -14,7 +14,7 @@ import urllib.parse
 SAFE_STATUS_DETAILS = frozenset({
     'failed_to_pick_backend', 'backend_connection_closed_before_data_sent_to_client',
     'backend_timeout', 'failed_to_connect_to_backend', 'response_sent_by_backend',
-    'client_disconnected_before_any_response', 'client_timed_out',
+    'client_disconnected_before_any_response', 'client_disconnected_after_partial_response', 'client_timed_out',
     'backend_connection_closed_after_partial_response_sent', 'failed_to_negotiate_ssl_with_backend',
 })
 
