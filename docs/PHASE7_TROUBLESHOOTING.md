@@ -533,3 +533,47 @@ READY 권한·퇴장 정합성을 회귀 검증한다. 해결 PR에서는 현재
 클라우드 원인을 구분해야 한다. 추가 부하 전 Servlet 진입 전 대기, LB probe 실패 이유,
 Redis 서버 처리 시간과 클라이언트 큐/왕복 시간을 분리할 관측을 준비한다.
 이 조사가 1,000/1,250 VU capacity 실패 확정이나 Pod 증설 승인 근거가 되지는 않는다.
+
+
+## 2026-10-04 입장 재사용 경합 수정 — 로컬 구현, 미배포
+
+### 변경과 기술 선택 근거
+
+#96의 재현 경로를 bounded 재시도로 수정했다. Redis Lua 이후의 Java 재조회는 별도 원자성
+경계이므로, snapshot이 사라지면 기존 UUID를 신규 생성 parser에 전달하지 않고 Lua부터
+다시 확인한다. 최초 실행 포함 최대 3회이며, `findExistingSession`의 null과 마지막 status
+snapshot의 404만 경합으로 취급한다. 새 UUID/시각은 시도마다 생성한다. Java에서 index를
+삭제하거나 owner를 강탈하지 않는다. Redis 전체 초기화와 Pod 증설로 해결할 종류의 오류가 아니다.
+손상된 UUID와 알 수 없는 생성 결과는 기존 일관성 오류로 남긴다.
+
+계속 퇴장이 교차하면 `QueueEntryContendedException`을 통해 `503/Retry-After: 1`로 수렴한다.
+고정 WARN `queue_entry_retry_exhausted reason=snapshot_unavailable`과
+`queue_entry_contention_total{outcome=snapshot_unavailable|retry_exhausted}`를 기록한다.
+첫 outcome은 재시도가 필요한 snapshot 부재 횟수이며, 두 번째는 요청별 제한 소진 횟수다.
+사용자 ID·session UUID·clientId·원시 Lua 결과·JWT·stack 전체를 이 로그/metric에 넣지 않는다.
+원인 분류는 아직 snapshot 부재 집계이며 missing/expired 개별 원인을 구분한다고 주장하지 않는다.
+HTTP nonce와 이 WARN의 직접 연결은 이번 구현에 포함하지 않았다.
+
+### 회귀 검증
+
+실제 로컬 Redis를 사용하여 최초 기존 HASH 조회 전 삭제, status snapshot 직전 삭제,
+3회 연속 경합의 제한 소진, 다른 탭이 새 READY 세션을 만든 경우 owner/token 보존,
+손상된 UUID를 경합으로 숨기지 않는 동작을 검증한다. 원인 조사 커밋 `17eeaad`의 예외 재현
+테스트는 이번 수정에서 정상 재입장·단일 index/WAITING member를 검증하도록 전환했다.
+이전 커밋과 위 조사 기록을 보존하므로 수정 전 예외 재현 근거는 남아 있다.
+503 handler와 고정 metric label도 검증했다. `./backend/gradlew -p backend test` 전체 **87개 PASS**, 실패/오류/skip 0이다. 실제 클라우드 500의 경합 순서는 여전히 미확정이다.
+
+### 추가 부하 전 관측 준비 항목
+
+| 관측 공백 | 필요한 근거 | 현재 상태 / gate |
+| --- | --- | --- |
+| LB health 판정 | readiness probe의 실패 시각·상태·latency | 기존 logging OFF. 설정 변경 전 대상 health check와 GitOps ownership 검토 필요 |
+| Servlet 진입 전 대기 | ingress 시각과 가장 이른 서버 진입 시각을 nonce로 연결 | 현재 Servlet root와 LB만 있음. 계측 경계·clock skew 검증 후 추가 |
+| Redis RTT의 구성 | 서버 command 처리 시간, 클라이언트 pending/event-loop 지연, 왕복 | 현재 client span만 있음. 원시 key/command args 기록 금지 |
+| 경합 WARN 상관관계 | 허용된 request nonce와 고정 결과 분류 | 이번 counter/WARN은 집계만 제공. 검증된 nonce 전달 계측은 후속 구현 필요 |
+
+이 항목을 확보하지 못한 채 새 고부하를 실행하면 다시 원인 미확정으로 남을 수 있다.
+현재는 로컬 수정까지만 완료하며 push/PR/dev 배포와 추가 부하는 실행하지 않는다.
+다음 실제 해결 PR은 #96과 연결하고 CI·보안 검사 후 별도 이미지/values 반영 및 관측 gate를
+검증해야 한다. 이후 5 VU 예비 검사부터 기존 중단·회복 조건을 적용한다. 1,500 VU와
+다중 Pod는 계속 보류한다. 이번 수정은 최초 timeout/Tomcat 포화의 성능 해결을 보증하지 않는다.

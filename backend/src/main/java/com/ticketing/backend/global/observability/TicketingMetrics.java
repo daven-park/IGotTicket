@@ -68,6 +68,10 @@ public class TicketingMetrics {
         increment(QUEUE_ENTER, "outcome", outcome);
     }
 
+    public void queueEntryContention(String outcome) {
+        increment("queue.entry.contention", "outcome", outcome);
+    }
+
     public void queueReplace() {
         increment(QUEUE_REPLACE);
     }

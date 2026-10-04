@@ -201,6 +201,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 - 동일 사용자·동일 콘서트에 대해 Queue session은 하나만 허용한다.
 - 중복 `enter`는 새 UUID를 만들지 않고 기존 세션 식별자·상태·owner 여부를 반환한다. `WAITING`은 여러 탭에서 조회할 수 있지만, `READY` 상태의 token 발급과 예매는 owner 탭 하나만 수행한다.
+- `POST /api/queue/enter`: 기존 세션 재조회와 퇴장이 계속 경합하면 제한된 재시도 후 `503`과 `Retry-After: 1`을 반환한다. 동일 계정·콘서트·clientId로 재시도한다. 상세 정책은 [대기열 계약](services/queue.md)을 따른다.
 - `clientId`는 탭 구분용 식별자이며, 서버 session HASH의 `ownerClientId`와 대조한다. JWT 사용자 검증을 대체하는 보안 credential은 아니다.
 - 기존 admission을 포기하고 새 대기열을 시작할 때는 `replace`를 사용한다. 기존 token·active slot·세션·중복 index 정리와 새 WAITING 생성이 하나의 서비스 연산으로 처리된다.
 

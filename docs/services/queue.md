@@ -86,3 +86,14 @@ Lua는 Redis 내부 연산의 중간 상태 노출을 막는다. 반면 DB 예�
 Scheduler는 콘서트별로 bounded admission batch를 한 번 실행한다. 기본 `admit-rate-per-second=5`에서는 최대 다섯 UUID만 Redis Lua에서 전환하므로, `SCARD → ZRANGE → UUID별 script` 왕복을 줄이면서도 대기열 전체를 순회하지 않는다.
 
 예매 claim(60초)이 존재하는 동안에는 같은 세션의 `exit`·`replace`·`takeover`를 `409`로 막는다. 예매 DB 실패 시에는 claim만 반환해 사용자가 같은 READY 권한으로 재시도할 수 있고, DB 성공 뒤 Redis 소비 실패 시에는 즉시 claim을 반환하지 않아 token의 다른 좌석 재사용을 우선 차단한다.
+
+
+## 입장 재사용과 퇴장 경합 (Phase 7, #96)
+
+`enter` Lua의 기존 세션 반환 이후 Java 조회 사이에 정상 `exit`/만료가 발생할 수 있다.
+재사용 snapshot을 확보하지 못하면 index 확인 Lua부터 최대 3회 시도한다. Java에서 index나
+세션을 임의 삭제하지 않으며, 다음 시도에서 다른 탭의 새 WAITING/READY 세션을 발견하면
+owner와 token을 보존하여 재사용한다. 제한 소진은 `503` + `Retry-After: 1`이다.
+손상 UUID·null/알 수 없는 Lua 결과·일관성 오류는 이 재시도로 숨기지 않는다.
+신규 생성 직후 퇴장하는 등 모든 경합을 제거하는 전역 transaction은 아니며, 정상 lifecycle과
+복구 절차는 계속 필요하다. 구현 근거·배포 여부는 [Phase 7 트러블슈팅](../PHASE7_TROUBLESHOOTING.md)을 따른다.

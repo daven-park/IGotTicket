@@ -131,6 +131,7 @@ Metric contract는 애플리케이션 계측 코드, Prometheus 쿼리, Grafana 
 | `booking_cancel_total` | Counter | 없음 | 예매 취소 처리 완료 | 취소 흐름 |
 | `booking_reservation_total` | Counter | `outcome` | Redis 좌석 선점/확정/보상 처리. 불확실한 acquire timeout은 `unavailable`, `uncertain_released|uncertain_absent|uncertain_cleanup_failed`로 분류 | Redis 선점 상태 |
 | `queue_enter_total` | Counter | `outcome=created\|reused` | queue enter 결과 확정 후 | 대기열 유입 |
+| `queue_entry_contention_total` | Counter | `outcome=snapshot_unavailable\|retry_exhausted` | 재사용 snapshot 부재마다 / 제한 소진 시 | 입장·퇴장 경합과 503 구분; identity label 없음 |
 | `queue_replace_total` | Counter | 없음 | 세션 교체 성공 후 | 다중 탭 교체 |
 | `queue_takeover_total` | Counter | 없음 | owner takeover 성공 후 | 소유권 전환 |
 | `queue_exit_total` | Counter | 없음 | 세션 삭제 성공 후 | 대기열 이탈 |
