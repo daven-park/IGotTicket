@@ -14,7 +14,7 @@ for module in infra/bootstrap infra/envs/dev infra/modules/gke infra/modules/net
 done
 terraform -chdir=infra/envs/dev test
 terraform -chdir=infra/modules/gke test
-helm lint deploy/helm/virtual-room -f deploy/envs/dev/virtual-room-values.yaml
-helm template virtual-room-dev deploy/helm/virtual-room -f deploy/envs/dev/virtual-room-values.yaml >/dev/null
+helm lint deploy/helm/virtual-room --namespace virtual-room-dev -f deploy/envs/dev/virtual-room-values.yaml
+helm template virtual-room-dev deploy/helm/virtual-room --namespace virtual-room-dev -f deploy/envs/dev/virtual-room-values.yaml >/dev/null
 helm lint deploy/helm/gke-echo -f deploy/envs/dev/echo-values.yaml
 helm template echo-dev deploy/helm/gke-echo -f deploy/envs/dev/echo-values.yaml >/dev/null
