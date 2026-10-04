@@ -181,3 +181,22 @@ Helm lint·Collector container validate·staged Gitleaks·whitespace PASS. 원�
 2026-10-04 dev tracing 적용을 완료했다. 첫 5 VU 준비는 계정 0개/부하 시작 전 중단됐고
 원인은 미재현·미확정이다. VM 재중지와 임시 JWT 정리를 완료했다.
 [중단 기록과 강화한 준비 로그](PHASE7_TROUBLESHOOTING.md)를 따라 5 VU 도구 gate부터 재검증한다.
+
+
+## 2026-10-04 dev 서버 tracing 5 VU 도구 gate PASS
+
+새 run `phase7-20261004T050007Z-trace-reprobe`은 부하·cleanup·회복과 tracing 검증을 모두 통과했다.
+300초 측정 p95 16.54ms, 12.01 RPS, 429/5xx/transport 오류 0이다.
+입장 862건 cleanup 확인, 잔여 세션/대기/활성 0, Pod UID 유지·restart/OOM 0,
+부하 종료 이후 Cloud SQL 표본과 DB/Redis 회복을 확인했다.
+Collector 수신/저장 span 7,501/7,501, 실패/거부/필터 폐기 0, 저장량 1,916 KiB다.
+입장 nonce 862/862의 server trace·parent 연결과 HTTP/acquire/SQL/Redis 역할을 확인했다.
+JWT 임시 파일 정리·기존 부하 VM 재중지도 완료했다. 계정 5개는 7일 보존 정책을 따른다.
+
+[도구 gate](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/trace-gate.json),
+[측정·회복](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/5-summary.json),
+[정제 trace coverage](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/all5-trace-coverage.json),
+[VM 종료 근거](evidence/phase7-single-pod/phase7-20261004T050007Z-trace-reprobe/5-reprobe-completion.json)를 보존한다.
+첫 준비 실패와 과거 1250 VU timeout은 미재현·원인 미확정이다. PASS로 원인 해결을 주장하지 않는다.
+이 결과는 관측 도구 gate이며 1000/1250 capacity 판정이 아니다. agent/Collector 오버헤드를 조건에 명시하여
+1250 VU 진단 재시험만 다음에 진행한다. 1500 VU와 replica/HPA 증가는 보류한다.

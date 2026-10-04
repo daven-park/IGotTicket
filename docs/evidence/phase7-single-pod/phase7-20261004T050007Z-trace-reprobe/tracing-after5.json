@@ -1,0 +1,10 @@
+{
+  "otelcol_exporter_sent_spans": 7501.0,
+  "otelcol_process_memory_rss": 204500992.0,
+  "otelcol_process_uptime": 886.75024228,
+  "otelcol_processor_filter_spans_filtered": 0.0,
+  "otelcol_receiver_accepted_spans": 7501.0,
+  "otelcol_receiver_failed_spans": 0.0,
+  "otelcol_receiver_refused_spans": 0.0,
+  "trace_storage_kib": 1916
+}

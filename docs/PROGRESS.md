@@ -164,3 +164,7 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 2026-10-04 dev tracing 적용을 완료했다. 첫 5 VU 준비는 계정 0개/부하 시작 전 중단됐고
 원인은 미재현·미확정이다. VM 재중지와 임시 JWT 정리를 완료했다.
 [중단 기록과 강화한 준비 로그](PHASE7_TROUBLESHOOTING.md)를 따라 5 VU 도구 gate부터 재검증한다.
+
+2026-10-04 dev 서버 tracing 5 VU 도구 gate PASS, JWT 정리·VM 재중지를 완료했다.
+[관측·회복 근거](PHASE7_SERVER_TRACING.md)를 따라 1250 VU 원인 조사 재시험을 준비한다.
+과거 timeout/첫 준비 실패 원인은 미확정이며 1500 VU와 replica 증가는 보류한다.
