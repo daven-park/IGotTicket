@@ -38,9 +38,10 @@ def source_hashes():
 
 def safe_error(error):
     code = str(error)
-    if not re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator)_(timeout|command_failed|network_failed|contract_failed)', code):
+    known_tracing = code.startswith('observer_tracing_') and code.removeprefix('observer_tracing_') in r.diagnostics.SAFE_TRACING_REASONS
+    if not known_tracing and not re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing)_(timeout|command_failed|network_failed|contract_failed)', code):
         code = 'observer_generator_contract_failed'
-    return {'code': code, 'diagnostic': r.diagnostics.safe_diagnostic(
+    return {'code': code, 'tracing_metrics': r.diagnostics.safe_tracing_metrics(getattr(error, 'tracing_metrics', None)), 'diagnostic': r.diagnostics.safe_diagnostic(
         getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error)))}
 
 
@@ -191,6 +192,7 @@ def worker():
                 self.timings = value['timings']
                 error = g.ObservationFailure(value['error']['code'])
                 error.diagnostic = value['error']['diagnostic']
+                error.tracing_metrics = r.diagnostics.safe_tracing_metrics(value['error'].get('tracing_metrics'))
                 raise error
             return value['sample']
     stage = r.Runner(configuration['tokens'], r.Transport(configuration['base_url']), Observer(),

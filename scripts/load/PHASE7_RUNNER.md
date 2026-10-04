@@ -345,3 +345,7 @@ JSONL 동시 쓰기는 session lock으로 직렬화한다. 추가 수집은 부�
 실험 후 `collect-phase7-traces.py --pod ... --context ... --request-ids ...`로 dev 정제 파일을
 메모리로 검사한 결과만 출력한다. 예상 server trace·parent 누락은 성공으로 간주하지 않는다.
 export drain 후 accepted/sent/filter 수치와 대조하고 DB/Redis 계측 검증은 별도 gate다.
+
+세션 실행에서는 `--tracing-enabled`를 함께 지정한다. 계정 생성 전에 승인된 진단 이미지/agent
+설정을 확인하고 모든 단계의 GKE observer에 감시 옵션을 전달한다. 원격 발생기도 고정 tracing
+실패 코드와 허용된 숫자 지표를 보존한다. 활성 profile을 선언만 하고 감시를 생략하지 않는다.

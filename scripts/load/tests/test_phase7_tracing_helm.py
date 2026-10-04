@@ -28,7 +28,7 @@ class HelmTracingTests(unittest.TestCase):
         )
 
     def test_disabled_excludes_diagnostic_resources(self):
-        result = self.render()
+        result = self.render("--set", "phase7Tracing.enabled=false")
         self.assertEqual(result.returncode, 0, result.stderr)
         for diagnostic in (
             "phase7-collector",
@@ -69,5 +69,5 @@ class HelmTracingTests(unittest.TestCase):
             self.render(*valid, "--set", "backend.replicas=2").returncode, 0
         )
         self.assertNotEqual(
-            self.render("--set", "phase7Tracing.enabled=true").returncode, 0
+            self.render("--set", "phase7Tracing.enabled=true", "--set", "backend.image=example.invalid/backend:baseline").returncode, 0
         )

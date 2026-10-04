@@ -329,3 +329,29 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 추가 OTel override, Spring 외부 설정, 중복 agent env는 계속 거부한다.
 회귀 테스트는 승인 설정의 이미지 입장 정책 확인 성공과 각 변조 설정의 거부 및 민감값 비노출을 검증한다.
 GKE rollout·새 계정 생성·부하 재실행 없이 로컬/mock 검증으로 확인했다.
+
+
+## 2026-10-04 dev tracing 적용 전 관리 API 접속 중단
+
+PR #88은 develop `1acebcb1a68b97ff2d0e5a4fb56ce2ed655450a4`에 병합됐다.
+진단 이미지 활성화 전에 GKE 관리 API TCP 연결이 timeout으로 실패해 적용·계정 생성·부하를 중단했다.
+원인은 현재 Mac 공인 IP가 master authorized networks의 기존 허용 범위에 포함되지 않는 것으로 확인했다.
+클러스터는 RUNNING이고 public endpoint는 활성화됐으나 DNS 외부 접근과 GCP public CIDR 접근은 비활성이다.
+앱의 frontend·health·concert API는 200이고 health UP이다. 이 증거로 Pod UID/restart나 Argo 동기화 상태는 확정할 수 없다.
+
+[관리 API 진단](evidence/phase7-single-pod/20261004-control-plane-access/control-plane-access.json),
+[공개 앱 점검](evidence/phase7-single-pod/20261004-control-plane-access/public-health.json)을 보존한다.
+현재 IP와 기존 CIDR은 Git에 기록하지 않는다. 기존 항목을 유지하고 현재 Mac `/32` 한 개를 추가하는
+명령을 비공개 로컬 파일로 준비했으며 실행하지 않았다. 클러스터 네트워크 변경은 별도 실행 범위 확인 후 진행한다.
+tracing OFF를 유지했고 VM 시작·새 부하·replica/HPA·DB/Redis 변경은 하지 않았다.
+
+동시에 발견한 runner 관측 공백도 수정했다. 세션에서 승인된 tracing profile을 확인한 뒤
+`--tracing-enabled`를 GKE observer에 전달하고 원격 발생기 실패 응답의 고정 tracing 오류 코드와
+허용된 숫자 지표를 보존한다. 알 수 없는 문자열은 제외한다. 로컬 회귀 테스트 77개 PASS이며 실제 GKE 검증은 미실행이다.
+복구 gate는 관리 API 접속 → 실제 Pod/Argo 상태 확인 → dev tracing 적용 → 5 VU trace/중단/정리/회복 검증이다.
+과거 1250 VU timeout 원인과 이번 관리 접속 실패 원인은 별개이며 1500 VU는 계속 보류한다.
+
+사용자가 현재 Mac /32 추가를 승인하여 기존 항목을 유지하고 추가했다.
+[변경 근거](evidence/phase7-single-pod/20261004-control-plane-access/access-restored.json)를 보존한다.
+이후 Pod/Argo 상태 확인과 tracing rollout/5 VU gate를 별도로 검증한다.
+runner 관측 전달 수정은 [이슈 #90](https://github.com/daven-park/virtual_room_test/issues/90)으로 추적한다.

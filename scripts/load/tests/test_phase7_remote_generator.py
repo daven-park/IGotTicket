@@ -15,6 +15,14 @@ SPEC.loader.exec_module(p)
 
 
 class RemoteTests(unittest.TestCase):
+    def test_tracing_failure_keeps_exact_reason_and_numeric_evidence(self):
+        error = ValueError('observer_tracing_collector_export_failed')
+        error.tracing_metrics = {'otelcol_exporter_send_failed_spans': 2, 'unsafe': 'PRIVATE-SENTINEL'}
+        result = p.safe_error(error)
+        self.assertEqual(result['code'], 'observer_tracing_collector_export_failed')
+        self.assertEqual(result['tracing_metrics'], {'otelcol_exporter_send_failed_spans': 2})
+        self.assertNotIn('PRIVATE-SENTINEL', json.dumps(result))
+
     def test_real_process_bridge_lifecycle_cleanup_and_remote_metrics(self):
         launch = subprocess.Popen
         code = (f"import importlib.util; s=importlib.util.spec_from_file_location('w',{str(SOURCE)!r}); "
