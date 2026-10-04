@@ -1,0 +1,43 @@
+{
+  "management_api_access": "restored",
+  "pods": [
+    {
+      "name": "virtual-room-dev-backend-6b95bc6677-dgckt",
+      "uid": "c4e85a25-688c-4127-9692-09381b6d965f",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "backend",
+          "ready": true,
+          "restarts": 0
+        }
+      ]
+    },
+    {
+      "name": "virtual-room-dev-frontend-55b874745-mn66n",
+      "uid": "a1bbc5fb-2151-43fc-a70f-b462a3ebf63c",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "frontend",
+          "ready": true,
+          "restarts": 0
+        }
+      ]
+    }
+  ],
+  "applications": [
+    {
+      "name": "echo-dev",
+      "revision": "1acebcb1a68b97ff2d0e5a4fb56ce2ed655450a4",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "revision": "1acebcb1a68b97ff2d0e5a4fb56ce2ed655450a4",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ]
+}

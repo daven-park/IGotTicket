@@ -151,3 +151,12 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 
 2026-10-04 PR #88 검토에서 발견한 승인 agent의 preflight 거부 문제를 수정했다.
 [트러블슈팅 근거](PHASE7_TROUBLESHOOTING.md)를 따르며 실제 rollout·부하 재실행은 미실행이다.
+
+
+2026-10-04 PR #88을 develop에 병합했다. dev tracing 활성화 전 관리 API 접속이 차단됐고
+현재 Mac IP의 허용 목록 불일치를 확인했다. 앱 HTTP 200·health UP이며 tracing 적용·부하는 미실행이다.
+[접속 중단 원인과 복구 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
+세션/원격 runner의 tracing 감시 전달을 보완했고 로컬 회귀 테스트 77개 PASS다.
+
+2026-10-04 사용자가 현재 Mac /32 추가를 승인했고 기존 허용 항목을 유지하여 변경했다.
+관리 API 복구 확인 후 dev 진단 profile을 적용하고 5 VU gate부터 검증한다.

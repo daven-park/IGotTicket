@@ -168,3 +168,12 @@ Helm lint·Collector container validate·staged Gitleaks·whitespace PASS. 원�
 2026-10-04 검토에서 agent의 `JAVA_TOOL_OPTIONS`를 preflight가 거부하는 문제를 수정했다.
 검증한 immutable 진단 이미지와 정확한 agent/config 설정만 허용하며 임의 외부 설정 차단은 유지한다.
 재현·수정·회귀 근거는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다. 실제 dev 도구 gate는 아직 미실행이다.
+
+
+2026-10-04 PR #88을 develop에 병합했다. dev tracing 활성화 전 관리 API 접속이 차단됐고
+현재 Mac IP의 허용 목록 불일치를 확인했다. 앱 HTTP 200·health UP이며 tracing 적용·부하는 미실행이다.
+[접속 중단 원인과 복구 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
+세션/원격 runner의 tracing 감시 전달을 보완했고 로컬 회귀 테스트 77개 PASS다.
+
+2026-10-04 사용자가 현재 Mac /32 추가를 승인했고 기존 허용 항목을 유지하여 변경했다.
+관리 API 복구 확인 후 dev 진단 profile을 적용하고 5 VU gate부터 검증한다.

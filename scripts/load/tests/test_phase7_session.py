@@ -10,6 +10,13 @@ SPEC.loader.exec_module(p)
 
 
 class SessionTests(unittest.TestCase):
+    def test_tracing_opt_in_requires_approved_profile_and_enables_observer(self):
+        baseline = {'pod': {'approved_tracing_configuration': True}}
+        self.assertTrue(p.observer_configuration('loopback', baseline, True)['tracing_enabled'])
+        with self.assertRaises(ValueError):
+            p.observer_configuration('loopback', {'pod': {}}, True)
+        self.assertFalse(p.observer_configuration('loopback', {'pod': {}}, False)['tracing_enabled'])
+
     def test_ceiling_remains_explicit_and_cannot_skip_predecessor(self):
         self.assertIsNone(p.next_stage(1000, 1000))
         self.assertEqual(p.next_stage(1250, 1500), 1500)

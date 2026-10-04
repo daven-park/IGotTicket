@@ -1,0 +1,15 @@
+[
+  {
+    "path": "/",
+    "http_status": 200
+  },
+  {
+    "path": "/actuator/health",
+    "http_status": 200,
+    "status": "UP"
+  },
+  {
+    "path": "/api/concerts",
+    "http_status": 200
+  }
+]

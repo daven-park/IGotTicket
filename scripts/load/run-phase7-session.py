@@ -74,12 +74,19 @@ def next_stage(current, target):
     return None if current == target else r.STAGES[r.STAGES.index(current) + 1]
 
 
+def observer_configuration(origin, baseline, tracing_enabled=False):
+    if tracing_enabled and not baseline['pod'].get('approved_tracing_configuration'):
+        raise ValueError('Tracing requires the approved diagnostic image and agent configuration')
+    return dict(internal_origin=origin, baseline=baseline, tracing_enabled=tracing_enabled)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', required=True)
     parser.add_argument('--output-dir', required=True)
     parser.add_argument('--internal-origin', default='http://127.0.0.1:18082')
     parser.add_argument('--resume-reviewed', action='store_true', help='Resume one reviewed stage with passing predecessor evidence and a new account pool')
+    parser.add_argument('--tracing-enabled', action='store_true', help='Require approved tracing profile and monitor Collector state/loss/storage')
     parser.add_argument('--remote-generator', action='store_true', help='Use the approved existing load VM; GKE observation remains local')
     parser.add_argument('--target-vus', type=int, choices=r.STAGES, default=1000,
                         help='Explicit session ceiling; default remains 1000')
@@ -145,6 +152,7 @@ def main():
                         or any(a['target'] != 'develop' or a['revision'] != manifest['revision']
                                or a['sync'] != 'Synced' or a['health'] != 'Healthy' for a in preflight['argo'])):
                     raise ValueError('Pre-stage baseline/image gate failed')
+                observer_configuration(origin, preflight, args.tracing_enabled)
                 while created < expected:
                     if interrupted.is_set():
                         return 1
@@ -177,10 +185,10 @@ def main():
                 with g.env.port_forward(origin, True):
                     baseline = g.env.collect(origin, manifest['concert_id'])
                     stage_manifest = dict(manifest, vus=expected, run_id=f'{group}-{expected}vu',
-                        recovery_policy_version=g.GkeObserver.recovery_policy_version,
+                        recovery_policy_version=g.GkeObserver.recovery_policy_version, tracing_enabled=args.tracing_enabled,
                         previous_recovery_evidence=str(previous) if previous else None)
                     r.validate_manifest(stage_manifest, False)
-                    observer = g.GkeObserver(dict(internal_origin=origin, baseline=baseline),
+                    observer = g.GkeObserver(observer_configuration(origin, baseline, args.tracing_enabled),
                         [json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=' * (-len(token.split('.')[1]) % 4)))['sub'] for token in tokens],
                         manifest['concert_id'])
                     active_stage = runner_class(tokens, r.Transport(manifest['base_url']), observer,

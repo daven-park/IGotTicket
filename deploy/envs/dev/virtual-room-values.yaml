@@ -2,7 +2,7 @@
 frontend:
   image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e
 backend:
-  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase6-gke-efae53c
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6505959-otel2311@sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f
   separatedProbes: true
   cloudSqlHost: 10.92.176.3
   redisHost: 10.92.182.11
@@ -11,3 +11,7 @@ ingress:
 monitoring:
   enabled: true
   interval: 30s
+
+# Phase 7 diagnostic rollout: backend remains one Pod; production values are unchanged.
+phase7Tracing:
+  enabled: true
