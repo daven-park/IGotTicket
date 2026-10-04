@@ -467,3 +467,8 @@ LB에 애플리케이션 500 1건도 있다. 이 메서드는 Redis 결과가 nu
 추가 부하·1,500 VU·replica/HPA 변경은 하지 않는다. 다음은 #96 로컬 경합 재현과
 요청의 Servlet 진입 전 대기/LB health 상태/Redis 서버와 클라이언트 지연 분리 관측 준비다.
 새 고부하 실행 전 관측 보완과 회복 gate를 다시 검증한다. 다중 Pod 안전 gate 없이 확장하지 않는다.
+
+최종 검토에서 승인 tracing profile의 관측 CLI 옵션 누락 경로도
+[이슈 #97](https://github.com/daven-park/virtual_room_test/issues/97)로 기록했다.
+계정 생성 전 고정 오류 코드로 차단하고 회귀 검증했다. 실제 5/1250 실행은 옵션을 명시하여
+이 공백의 영향을 받지 않았다. 새 부하는 실행하지 않았다.

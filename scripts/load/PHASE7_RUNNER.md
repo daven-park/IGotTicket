@@ -358,3 +358,6 @@ Collector reset 검사는 누적 span counter와 uptime에만 적용한다. RSS�
 reset 근거가 아니다. LB reader는 고정 statusDetails 및 nonce별 match를 남긴다.
 LB에서 backend를 선택하지 못한 요청의 서버 trace 부재를 계측 유실로 해석하지 않는다.
 원래 회복 FAIL과 수정 후 별도 읽기 전용 정상 점검은 별도 기록한다.
+
+실제 승인 tracing profile이 활성화된 Pod에서는 `--tracing-enabled` 누락을 계정 생성 전에
+`tracing_observation_required`로 차단한다. 일반 무계측 baseline에서는 관측 OFF를 허용한다.

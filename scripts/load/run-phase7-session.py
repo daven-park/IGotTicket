@@ -76,12 +76,15 @@ def next_stage(current, target):
 
 
 def observer_configuration(origin, baseline, tracing_enabled=False):
+    if baseline['pod'].get('approved_tracing_configuration') and not tracing_enabled:
+        raise ValueError('Approved tracing profile requires tracing observation')
     if tracing_enabled and not baseline['pod'].get('approved_tracing_configuration'):
         raise ValueError('Tracing requires the approved diagnostic image and agent configuration')
     return dict(internal_origin=origin, baseline=baseline, tracing_enabled=tracing_enabled)
 
 
 PREPARATION_REASONS = {
+    'Approved tracing profile requires tracing observation': 'tracing_observation_required',
     'Port-forward failed': 'port_forward_failed',
     'Port-forward not ready': 'port_forward_not_ready',
     'Pre-stage baseline/image gate failed': 'baseline_mismatch',
