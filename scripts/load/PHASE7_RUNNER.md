@@ -353,3 +353,8 @@ export drain 후 accepted/sent/filter 수치와 대조하고 DB/Redis 계측 검
 준비 중단에도 `preparation_step`, `failure_code`, 허용된 exception 종류와 검토한 runner/env 소스의
 `failure_location`을 남긴다. 알 수 없는 오류 문장은 `unclassified_failure`로 처리한다.
 일반 contract_error만 남은 과거 실행의 원인을 이후 재검사 성공으로 확정하지 않는다.
+
+Collector reset 검사는 누적 span counter와 uptime에만 적용한다. RSS와 저장량 gauge 감소는
+reset 근거가 아니다. LB reader는 고정 statusDetails 및 nonce별 match를 남긴다.
+LB에서 backend를 선택하지 못한 요청의 서버 trace 부재를 계측 유실로 해석하지 않는다.
+원래 회복 FAIL과 수정 후 별도 읽기 전용 정상 점검은 별도 기록한다.

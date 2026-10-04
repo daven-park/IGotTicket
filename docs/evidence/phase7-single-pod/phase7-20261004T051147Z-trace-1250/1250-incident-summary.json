@@ -1,0 +1,83 @@
+{
+  "run_id": "phase7-20261004T051147Z-trace-1250-1250vu",
+  "profile": "single backend Pod with sampled-enter agent and Collector; different from previous non-agent baseline",
+  "stage_passed": false,
+  "recovery_passed_original": false,
+  "measurement_started": false,
+  "stop_reason": "cleanup_failed",
+  "stop_elapsed_seconds": 7.274,
+  "first_failure": {
+    "operation": "enter",
+    "client_http_status": 0,
+    "latency_ms": 5006.565,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "1fc34ba39b4c47d18b7509b995c037ae",
+      "connect_ms": 0.87,
+      "send_ms": 0.051,
+      "response_headers_ms": 5005.246
+    }
+  },
+  "counts_all_phases_including_recovery": {
+    "requests": 7034,
+    "http_429": 0,
+    "http_5xx": 903,
+    "transport_timeout_or_error": 2611,
+    "warmup_requests": 1637,
+    "entered": 418,
+    "cleanup_verified": 1250
+  },
+  "peaks": {
+    "observed_cpu_cores": 0.736146286049736,
+    "observed_cpu_throttled_ratio": 0.9826589595375722,
+    "observed_memory_bytes": 619651072,
+    "server_burst_maxima": {
+      "hikaricp_connections_active": 6.0,
+      "hikaricp_connections_pending": 0.0,
+      "hikaricp_connections_timeout_total": 0.0,
+      "http_server_requests_active_seconds_count": 200.0,
+      "tomcat_threads_busy_threads": 200.0,
+      "tomcat_threads_current_threads": 200.0,
+      "process_cpu_usage": 1.0,
+      "jvm_gc_pause_seconds_max": 0.609,
+      "lettuce_seconds_max": 0.987769199
+    }
+  },
+  "confirmed": [
+    "first enter response-header wait exceeded 5second client timeout",
+    "cleanup uncertainty triggered stop at7.274seconds",
+    "903 LB502 had failed_to_pick_backend",
+    "Tomcat busy/current threads reached200",
+    "first timeout acquire0.02178ms SQL8.98998ms HTTP root1206.729646ms but LB8372.336ms",
+    "773 missing server traces matched LB backend selection rejection",
+    "observer reset false positive from RSS gauge decrease; actual cumulative counters/uptime did not reset",
+    "queue_atomic_create_failed IllegalStateException and one backend500"
+  ],
+  "not_confirmed": [
+    "precise historical non-agent1250 timeout cause",
+    "exclusive Redis server vs client/event-loop cause of Redis RTT",
+    "exact LB health probe failure reason (logging disabled)",
+    "sole causal impact of agent overhead without a control comparison",
+    "Redis return value/race ordering for application atomic-create error"
+  ],
+  "no_1500_no_replica_increase": true,
+  "post_run_read_only_checks": {
+    "health_up": true,
+    "same_pod_uid": true,
+    "restarts_zero": true,
+    "queue_empty": true,
+    "hikari_no_pending": true,
+    "hikari_timeouts_unchanged": true,
+    "cpu_recovered": true,
+    "memory_recovered": true,
+    "db_post_load_sample": true,
+    "tracing_fixed_observer_passed": true,
+    "collector_received_equals_sent": true,
+    "db_cpu_recovered": true,
+    "hikari_active_recovered": true,
+    "db_and_hikari_pool_recovered": true
+  },
+  "load_vm_stopped": true,
+  "temporary_jwt_files_removed": true,
+  "accounts_created_and_retained_seven_days": 1250
+}

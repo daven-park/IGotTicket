@@ -396,3 +396,72 @@ JWT 임시 파일 정리·기존 부하 VM 재중지도 완료했다. 계정 5�
 첫 준비 실패와 과거 1250 VU timeout은 미재현·원인 미확정이다. PASS로 원인 해결을 주장하지 않는다.
 이 결과는 관측 도구 gate이며 1000/1250 capacity 판정이 아니다. agent/Collector 오버헤드를 조건에 명시하여
 1250 VU 진단 재시험만 다음에 진행한다. 1500 VU와 replica/HPA 증가는 보류한다.
+
+
+## 2026-10-04 서버 tracing 1,250 VU: warmup 중단·원인 구간 대조
+
+run `phase7-20261004T051147Z-trace-1250` / develop `3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c`.
+5 VU와 같은 backend UID·진단 이미지·750m/768Mi·입장 정책을 유지했다.
+계정 1,250개 생성/사전 인증은 측정에서 제외했다. agent/Collector 오버헤드가 추가된 조건이므로
+과거 무계측 1,250 VU PASS와 직접 같은 capacity 결과로 합치지 않는다.
+
+### 실제 중단과 확인한 근거
+
+- warmup 7.274초에 첫 입장 응답 헤더 5초 timeout과 `cleanup_failed`로 중단했다.
+  불확실한 입장의 세션 정리 보장을 충족하지 못해 중단한 것이며 300초 측정에는 진입하지 않았다.
+- 전체 warmup/복구 요청 7,034건 중 502 903건, transport 오류 2,611건이다.
+  이 수치를 300초 측정 오류율/RPS나 1,250 VU 지속 capacity로 표현하지 않는다.
+- LB 502 903건은 모두 `failed_to_pick_backend`다. 이는
+  [공식 LB 상태 정의](https://docs.cloud.google.com/load-balancing/docs/https/https-logging-monitoring)에 따른
+  정상 backend 선택 실패이며 애플리케이션의 502 반환으로 설명하지 않는다.
+- Tomcat busy/current 200/200을 확인했다. 첫 timeout nonce는 connect 0.870ms·send 0.051ms·
+  헤더 대기 5,005.246ms다. 같은 요청의 LB 기록은 201/8,372.336ms, HTTP root는 1,206.730ms다.
+  acquire 0.02178ms·SQL 8.98998ms, Redis 두 왕복은 618.558/506.509ms다.
+  이 요청에서 DB 풀 획득이 5초 지연을 만들었다고 볼 수 없다. Servlet 처리 바깥의 지연과
+  Tomcat 포화가 확인됐지만 LB/연결/Servlet 진입 대기 각각의 비중은 추가 관측이 필요하다.
+  Redis span은 클라이언트 큐·네트워크·서버·콜백 처리를 포함해 Redis 서버 단독 병목으로 확정하지 않는다.
+- backend/Collector UID 유지·Ready·restart/OOM 0이다. Pod 사망/재시작과 서비스 응답 실패를 구별한다.
+  현재 backend LB 상태는 HEALTHY다. 실제 health check는 readiness 경로·10초 interval·1초 timeout·
+  unhealthy threshold 2이며 probe logging은 OFF다. 과거 실패 probe의 구체 이유는 확보하지 못했다.
+
+[사건 요약](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-incident-summary.json),
+[최초 요청 대조](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-first-timeout-correlations.json),
+[전체 중단·복구 로그](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-diagnostics.jsonl),
+[LB 대조](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-ingress-correlation.json)를 보존한다.
+
+### 관측 실패를 서비스 장애와 분리
+
+알려진 enter nonce 3,663건을 LB에서 모두 대조했다. 서버 trace 2,890건이며
+trace가 없는 773건은 모두 LB backend 선택 실패다. backend 응답이 있는 2,889건에서
+서버 trace 누락/부모 연결 누락은 0이다. 추가 500 요청도 서버 trace가 있다.
+따라서 전체 nonce coverage FAIL만으로 agent/Collector 유실이라고 주장하지 않는다.
+Collector 수신/저장 span 40,430/40,430, 실패/거부/필터 폐기 0, 저장량 9,876 KiB를 확인했다.
+[coverage 해석](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-coverage-assessment.json)을 따른다.
+
+회복 195.612초부터 `observer_tracing_collector_counter_reset`이 발생했다.
+이때 감소한 것은 RSS gauge 213,565,440 → 201,175,040 bytes 하나뿐이며
+누적 span counter와 uptime은 감소하지 않았다. 관측기 버그를 [이슈 #94](https://github.com/daven-park/virtual_room_test/issues/94)로
+등록하고 누적 counter/uptime만 검사하도록 수정했다. RSS 감소 정상·실제 counter 감소/uptime reset 실패를 검증했다.
+LB 상세 코드/nonce 전달 근거 누락은 [이슈 #95](https://github.com/daven-park/virtual_room_test/issues/95)로 보완했다.
+로컬 회귀 테스트 80개 PASS다. 원래 stage/recovery FAIL을 PASS로 덮어쓰지 않는다.
+
+소유한 1,250개 cleanup, pending/uncertain 0, 마지막 유효 관측의 잔여 0,
+JWT 파일 정리·VM 재중지를 확인했다. 수정 관측기로 부하 없이 다시 검사하여
+동일 Pod·health UP·대기/활성 0·CPU/메모리/DB 종료 후 표본·Collector 정상을 확인했다.
+[별도 사후 점검](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-post-run-checks.json)은
+원래 회복 gate 성공과 구별한다. 원시 로그/SQL/인증값은 보존하지 않았다.
+
+### 추가 애플리케이션 오류와 다음 gate
+
+backend ERROR 1개에서 `IllegalStateException/queue_atomic_create_failed`를 확인했고
+stack은 `QueueService.toCreatedWaitingResponse → createWaitingSession → enter`다.
+LB에 애플리케이션 500 1건도 있다. 이 메서드는 Redis 결과가 null 또는 `C:`가 아니면 예외를 낸다.
+`E:` 후 기존 세션 조회가 사라지는 경합 등을 조사할 필요가 있지만 실제 반환값·경합 순서는 미확정이다.
+[고정 코드 근거](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-safe-application-error.json)와
+[조사 이슈 #96](https://github.com/daven-park/virtual_room_test/issues/96)을 남겼다. 이 이슈는 미해결이다.
+
+과거 무계측 timeout과 첫 준비 실패 원인은 여전히 미확정이다. 이번 관측으로 확인한 것은
+현재 진단 profile의 초기 응답 timeout·Tomcat 포화·LB backend 선택 실패·별도 입장 500과 관측기 버그다.
+추가 부하·1,500 VU·replica/HPA 변경은 하지 않는다. 다음은 #96 로컬 경합 재현과
+요청의 Servlet 진입 전 대기/LB health 상태/Redis 서버와 클라이언트 지연 분리 관측 준비다.
+새 고부하 실행 전 관측 보완과 회복 gate를 다시 검증한다. 다중 Pod 안전 gate 없이 확장하지 않는다.

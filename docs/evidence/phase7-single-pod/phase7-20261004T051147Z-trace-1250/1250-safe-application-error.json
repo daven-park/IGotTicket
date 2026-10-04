@@ -1,0 +1,14 @@
+{
+  "exception_class": "java.lang.IllegalStateException",
+  "fixed_application_error_codes": [
+    "queue_atomic_create_failed"
+  ],
+  "application_stack_methods": [
+    "com.ticketing.backend.domain.queue.service.QueueService.toCreatedWaitingResponse",
+    "com.ticketing.backend.domain.queue.service.QueueService.createWaitingSession",
+    "com.ticketing.backend.domain.queue.service.QueueService.enter",
+    "com.ticketing.backend.domain.queue.controller.QueueController.enter",
+    "com.ticketing.backend.global.filter.JwtAuthenticationFilter.doFilterInternal"
+  ],
+  "raw_message_saved": false
+}

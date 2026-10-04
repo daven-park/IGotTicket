@@ -1,0 +1,472 @@
+[
+  {
+    "request_id": "1fc34ba39b4c47d18b7509b995c037ae",
+    "elapsed_seconds": 7.274,
+    "client_latency_ms": 5006.565,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "1fc34ba39b4c47d18b7509b995c037ae",
+      "connect_ms": 0.87,
+      "send_ms": 0.051,
+      "response_headers_ms": 5005.246
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 8.372336,
+        "status_detail": "unclassified_lb_detail"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.02178,
+        "duration_sum_ms": 0.02178
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 618.557772,
+        "duration_sum_ms": 1125.066636
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 8.98998,
+        "duration_sum_ms": 8.98998
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 14.45943,
+        "duration_sum_ms": 24.5034
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1206.729646,
+        "duration_sum_ms": 1206.729646
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "d2f24ce90bf644e2a51b89b934872b59",
+    "elapsed_seconds": 7.275,
+    "client_latency_ms": 5023.85,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "d2f24ce90bf644e2a51b89b934872b59",
+      "connect_ms": 17.562,
+      "send_ms": 0.016,
+      "response_headers_ms": 5004.784
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 7.67535,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.01953,
+        "duration_sum_ms": 0.01953
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 61.983619,
+        "duration_sum_ms": 61.983619
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 620.909823,
+        "duration_sum_ms": 1140.428057
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 67.159899,
+        "duration_sum_ms": 131.79040799999999
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1283.781925,
+        "duration_sum_ms": 1283.781925
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "f294c9831a954841ae5a5f2e1415d229",
+    "elapsed_seconds": 7.275,
+    "client_latency_ms": 5009.13,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "f294c9831a954841ae5a5f2e1415d229",
+      "connect_ms": 3.281,
+      "send_ms": 0.023,
+      "response_headers_ms": 5002.54
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 6.588674,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.01407,
+        "duration_sum_ms": 0.01407
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 1.993801,
+        "duration_sum_ms": 1.993801
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 577.507343,
+        "duration_sum_ms": 1083.993006
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 3.73049,
+        "duration_sum_ms": 7.268958
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1023.664367,
+        "duration_sum_ms": 1023.664367
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "510a89c250b64e6c88f7fe4caaf69163",
+    "elapsed_seconds": 7.276,
+    "client_latency_ms": 5022.557,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "510a89c250b64e6c88f7fe4caaf69163",
+      "connect_ms": 15.319,
+      "send_ms": 1.459,
+      "response_headers_ms": 5001.34
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 7.075394,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.01028,
+        "duration_sum_ms": 0.01028
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 8.10994,
+        "duration_sum_ms": 8.10994
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 595.103043,
+        "duration_sum_ms": 1100.190197
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 11.08022,
+        "duration_sum_ms": 21.99181
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1111.661057,
+        "duration_sum_ms": 1111.661057
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "ceb990aaff5642d58ca115621e0262fd",
+    "elapsed_seconds": 7.277,
+    "client_latency_ms": 5026.917,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "ceb990aaff5642d58ca115621e0262fd",
+      "connect_ms": 21.851,
+      "send_ms": 0.019,
+      "response_headers_ms": 5002.35
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 6.677779,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.00892,
+        "duration_sum_ms": 0.00892
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 0.80075,
+        "duration_sum_ms": 0.80075
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 568.189714,
+        "duration_sum_ms": 1100.665197
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 59.167969,
+        "duration_sum_ms": 118.217519
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1100.318117,
+        "duration_sum_ms": 1100.318117
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "0bc2578dd8f7494fb0111b446659acd0",
+    "elapsed_seconds": 7.279,
+    "client_latency_ms": 5019.118,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "0bc2578dd8f7494fb0111b446659acd0",
+      "connect_ms": 13.134,
+      "send_ms": 0.027,
+      "response_headers_ms": 5003.188
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 5.753787,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.01796,
+        "duration_sum_ms": 0.01796
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 2.25099,
+        "duration_sum_ms": 2.25099
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 599.622973,
+        "duration_sum_ms": 1183.139706
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 5.48021,
+        "duration_sum_ms": 10.77971
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1188.990906,
+        "duration_sum_ms": 1188.990906
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "e260fbce5886452d815f72bd8326bdaf",
+    "elapsed_seconds": 7.277,
+    "client_latency_ms": 5012.181,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "e260fbce5886452d815f72bd8326bdaf",
+      "connect_ms": 5.566,
+      "send_ms": 1.84,
+      "response_headers_ms": 5002.358
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 9.048964,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.07967,
+        "duration_sum_ms": 0.07967
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 2.66587,
+        "duration_sum_ms": 2.66587
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 590.026463,
+        "duration_sum_ms": 1162.028867
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 5.48084,
+        "duration_sum_ms": 10.61247
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1170.908207,
+        "duration_sum_ms": 1170.908207
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "5266f40c24454cf784e80522d31e9cb4",
+    "elapsed_seconds": 7.278,
+    "client_latency_ms": 5012.884,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "5266f40c24454cf784e80522d31e9cb4",
+      "connect_ms": 6.175,
+      "send_ms": 0.017,
+      "response_headers_ms": 5005.109
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 7.976919,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.01795,
+        "duration_sum_ms": 0.01795
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 8.76561,
+        "duration_sum_ms": 8.76561
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 596.030593,
+        "duration_sum_ms": 1184.646446
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 17.55762,
+        "duration_sum_ms": 34.81055
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1203.153945,
+        "duration_sum_ms": 1203.153945
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "3630699f132a47ef934652780800883d",
+    "elapsed_seconds": 7.278,
+    "client_latency_ms": 5011.212,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "3630699f132a47ef934652780800883d",
+      "connect_ms": 2.157,
+      "send_ms": 1.662,
+      "response_headers_ms": 5006.217
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 6.987803,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.01137,
+        "duration_sum_ms": 0.01137
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 2.42521,
+        "duration_sum_ms": 2.42521
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 521.906344,
+        "duration_sum_ms": 1025.6507179999999
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 4.43958,
+        "duration_sum_ms": 8.63568
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1030.045338,
+        "duration_sum_ms": 1030.045338
+      }
+    },
+    "nested_durations_not_additive": true
+  },
+  {
+    "request_id": "7e238d7427824778a6cd5ee8813415fa",
+    "elapsed_seconds": 7.278,
+    "client_latency_ms": 5018.293,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "7e238d7427824778a6cd5ee8813415fa",
+      "connect_ms": 8.724,
+      "send_ms": 2.686,
+      "response_headers_ms": 5004.34
+    },
+    "ingress_matches": [
+      {
+        "http_status": 201,
+        "latency_seconds": 5.685483,
+        "status_detail": "response_sent_by_backend"
+      }
+    ],
+    "server_roles": {
+      "db.acquire": {
+        "count": 1,
+        "max_duration_ms": 0.01106,
+        "duration_sum_ms": 0.01106
+      },
+      "db.query": {
+        "count": 1,
+        "max_duration_ms": 2.16879,
+        "duration_sum_ms": 2.16879
+      },
+      "redis.command": {
+        "count": 2,
+        "max_duration_ms": 605.157223,
+        "duration_sum_ms": 1187.336886
+      },
+      "internal": {
+        "count": 3,
+        "max_duration_ms": 3.74064,
+        "duration_sum_ms": 7.3216600000000005
+      },
+      "http.request": {
+        "count": 1,
+        "max_duration_ms": 1191.597256,
+        "duration_sum_ms": 1191.597256
+      }
+    },
+    "nested_durations_not_additive": true
+  }
+]

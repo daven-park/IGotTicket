@@ -488,3 +488,13 @@ JWT 임시 파일 정리·기존 부하 VM 재중지도 완료했다. 계정 5�
 첫 준비 실패와 과거 1250 VU timeout은 미재현·원인 미확정이다. PASS로 원인 해결을 주장하지 않는다.
 이 결과는 관측 도구 gate이며 1000/1250 capacity 판정이 아니다. agent/Collector 오버헤드를 조건에 명시하여
 1250 VU 진단 재시험만 다음에 진행한다. 1500 VU와 replica/HPA 증가는 보류한다.
+
+
+## 2026-10-04 서버 tracing 1250 진단 중단
+
+5 VU 도구 gate 통과 후 동일 Pod/진단 profile의 1250 재시험은 warmup timeout/cleanup gate에서 중단됐다.
+300초 측정에는 진입하지 않았으며 원래 부하·회복 FAIL을 보존한다. LB backend 선택 실패,
+Tomcat 포화, 입장 atomic-create 500, 관측기 RSS gauge 오판을 구별했다. 관측기/안전한 LB 로그는 수정했고
+VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했다.
+[사건 수치·요청별 근거·미확정 원인·다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
+입장 500의 #96 원인 조사와 관측 보완 전 추가 부하/1500/replica/HPA 증가는 하지 않는다.

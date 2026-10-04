@@ -168,3 +168,9 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 2026-10-04 dev 서버 tracing 5 VU 도구 gate PASS, JWT 정리·VM 재중지를 완료했다.
 [관측·회복 근거](PHASE7_SERVER_TRACING.md)를 따라 1250 VU 원인 조사 재시험을 준비한다.
 과거 timeout/첫 준비 실패 원인은 미확정이며 1500 VU와 replica 증가는 보류한다.
+
+2026-10-04 서버 tracing 1250 진단은 warmup timeout/cleanup gate로 중단했다.
+LB 선택 실패·Tomcat 포화·입장 500과 관측기 gauge 오판을 구별해 기록했다.
+VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했으며 원래 FAIL은 유지한다.
+[확정 사실·미확정 원인과 다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
+#96 원인 조사와 관측 보완 전 추가 부하/1500/replica 증가는 하지 않는다.
