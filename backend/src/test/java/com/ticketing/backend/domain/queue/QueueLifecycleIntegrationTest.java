@@ -25,6 +25,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
+import com.ticketing.backend.global.observability.TicketingMetrics;
+import java.util.concurrent.atomic.AtomicBoolean;
+import static org.mockito.Mockito.mock;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -587,6 +591,50 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
         assertThat(redisTemplate.hasKey(QueueRedisKeys.token(token.token()))).isFalse();
     }
 
+
+    /** Investigation #96: real Lua followed by a competing legal exit before Java HGET. */
+    @Test
+    void existingSessionDeletedAfterAtomicLookupReproducesRecordedCreationError() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterRequest request = new QueueEnterRequest(concert.getId());
+        QueueEnterResponse original = queueService.enter(owner, request);
+        AtomicBoolean intercepted = new AtomicBoolean();
+        StringRedisTemplate interleaved = new StringRedisTemplate(redisTemplate.getConnectionFactory()) {
+            @Override
+            public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
+                T result = super.execute(script, keys, args);
+                if (result instanceof String value && value.startsWith("E:")
+                        && intercepted.compareAndSet(false, true)) {
+                    assertThat(value).isEqualTo("E:" + original.uuid());
+                    queueService.exit(owner, new QueueExitRequest(original.uuid()));
+                    assertThat(redisTemplate.hasKey(QueueRedisKeys.session(original.uuid()))).isFalse();
+                }
+                return result;
+            }
+        };
+        QueueService contender = new QueueService(interleaved, concertRepository, queueProperties,
+                mock(TicketingMetrics.class));
+        assertThatThrownBy(() -> contender.enter(owner, request))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("대기열 세션을 원자적으로 생성할 수 없습니다.")
+                .satisfies(error -> assertThat(error.getStackTrace()[0].getMethodName())
+                        .isEqualTo("toCreatedWaitingResponse"));
+        assertThat(intercepted).isTrue();
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.userConcertSession(1L, concert.getId()))).isFalse();
+        assertThat(queueService.enter(owner, request).reused()).isFalse();
+    }
+
+    @Test
+    void existingSessionWithoutConcurrentExitIsReusedSuccessfully() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterRequest request = new QueueEnterRequest(concert.getId());
+        QueueEnterResponse original = queueService.enter(owner, request);
+        QueueEnterResponse repeated = queueService.enter(owner, request);
+        assertThat(repeated.uuid()).isEqualTo(original.uuid());
+        assertThat(repeated.reused()).isTrue();
+    }
 
     private Concert createConcert(){
         return concertRepository.save(

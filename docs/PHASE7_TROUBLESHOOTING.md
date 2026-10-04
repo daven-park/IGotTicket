@@ -478,3 +478,58 @@ develop `b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86`에 병합됐다. 두 dev 앱 
 기존 진단 backend UID 유지·backend/Collector Ready·restart 0, 앱 health UP/API200,
 부하 VM TERMINATED를 [최종 점검](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/final-after-merge.json)으로 확인했다.
 병합 후 새 부하는 실행하지 않았다. 이 최종 점검은 문서 전용 로컬 커밋으로 보존하고 다음 실제 해결 PR에 포함한다.
+
+
+## 2026-10-04 원인 검사 — 입장/퇴장 경합 로컬 재현 (#96)
+
+### 개념과 확인한 문제
+
+Lua 한 번의 원자성은 이후 Java 조회까지 보호하지 않는다. 현재 `enter`는 Lua가 기존 세션을
+찾아 `E:`를 반환하면 별도의 HASH 조회로 세션을 재사용한다. 그 사이 정상 `exit`가 세션을
+삭제하면 조회 결과는 null이고, 생성 결과 `C:` 전용 parser에 `E:`가 전달되어
+`IllegalStateException/queue_atomic_create_failed`가 발생한다. 이 경로의 **코드 결함은 재현으로 확인**했다.
+실제 클라우드 500의 Redis 반환값·삭제 순서는 기록되지 않았으므로 **당시 원인 확정은 아니다**.
+이는 첫 timeout을 직접 설명하는 결함도 아니다.
+
+### 재현 순서·파일·검증
+
+[QueueLifecycleIntegrationTest](../backend/src/test/java/com/ticketing/backend/domain/queue/QueueLifecycleIntegrationTest.java)의
+`existingSessionDeletedAfterAtomicLookupReproducesRecordedCreationError`가 실제 Testcontainers Redis 7과
+현재 production Lua를 실행한다. 정상 입장 → 재입장 Lua의 `E:` 반환 확인 → 정상 서비스 `exit`
+실행 → HASH 부재 확인 → Java 조회 재개 순서를 결정적으로 만든다. 시간 기반 sleep이나
+가짜 Lua 반환값을 사용하지 않는다. Java 호출 경계에서 다른 요청의 퇴장을 끼워 넣는 재현이며
+클라우드의 실제 동시 실행 순서를 복원한 것은 아니다. 테스트 DB/Redis는 로컬 전용이다.
+
+같은 고정 예외 메시지와 최상위 `toCreatedWaitingResponse` 메서드를 확인했다.
+삭제된 index도 확인했고 다음 순차 입장은 성공했다. 대조 테스트
+`existingSessionWithoutConcurrentExitIsReusedSuccessfully`는 삭제가 없으면 같은 UUID 재사용을 확인한다.
+`cd backend && ./gradlew test --tests com.ticketing.backend.domain.queue.QueueLifecycleIntegrationTest`:
+**15개 PASS**. 재현 테스트 PASS는 현재 결함을 확인했다는 뜻이며 해결 검증이 아니다.
+앱 구현·배포·클라우드 부하·계정 생성·replica/HPA는 변경하지 않았다.
+
+### 중단 원인과 병목 해석
+
+첫 timeout 뒤 runner의 `status == 0 or status >= 500` 분기는 불확실한 입장 생성을
+회복 단계에서 동일 identity로 정리하도록 `cleanup_failed`를 즉시 설정한다.
+중단 코드 자체가 Redis 삭제 실패를 증명하지 않는다. 첫 중단 시각과 별도 서버 500을
+하나의 원인으로 합치지 않는다.
+
+기존 사건 표본에서 CPU 사용 최대 0.736 cores(제한 0.750), throttled-period ratio 최대 0.982659,
+Tomcat busy/current 200/200이었다. throttled-period ratio는 제한된 CPU 기간의 비율이며
+잃은 CPU 시간의 비율은 아니다. 요청 처리 포화의 근거지만 agent 오버헤드 또는 Redis 서버가
+유일 원인이라는 증거는 아니다. 첫 timeout의 DB acquire/SQL은 짧았고 Redis 왕복은 길었다.
+LB와 Servlet span 차이에는 서로 다른 계측 경계가 있어 이를 전부 Tomcat 대기 시간으로 계산하지 않는다.
+Pod restart/OOM 0이므로 Pod가 죽은 사건으로 표현하지 않는다.
+
+### 해결·다음 실행 gate
+
+다음 구현은 `E:` 후 사라진 세션에 대한 bounded 재시도 또는 원자적인 재사용 snapshot을
+검토해야 한다. 무한 재시도와 단순 예외 삼키기를 피하고 같은 계정/콘서트의 세션 단일성·owner·
+READY 권한·퇴장 정합성을 회귀 검증한다. 해결 PR에서는 현재 재현 테스트를 정상 결과를
+검증하는 회귀 테스트로 전환한다. #96은 미해결 상태로 유지한다.
+
+후속 실패 기록에는 raw UUID 없이 `create/reuse` 결과 분류, 후속 조회의
+`missing/expired/not_waiting_member` 고정 코드, bounded 재시도 횟수와 request nonce를 남겨
+클라우드 원인을 구분해야 한다. 추가 부하 전 Servlet 진입 전 대기, LB probe 실패 이유,
+Redis 서버 처리 시간과 클라이언트 큐/왕복 시간을 분리할 관측을 준비한다.
+이 조사가 1,000/1,250 VU capacity 실패 확정이나 Pod 증설 승인 근거가 되지는 않는다.
