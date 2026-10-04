@@ -472,3 +472,9 @@ LB에 애플리케이션 500 1건도 있다. 이 메서드는 Redis 결과가 nu
 [이슈 #97](https://github.com/daven-park/virtual_room_test/issues/97)로 기록했다.
 계정 생성 전 고정 오류 코드로 차단하고 회귀 검증했다. 실제 5/1250 실행은 옵션을 명시하여
 이 공백의 영향을 받지 않았다. 새 부하는 실행하지 않았다.
+
+최종 [PR #93](https://github.com/daven-park/virtual_room_test/pull/93)은 전체 CI/보안 검사 통과 후
+develop `b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86`에 병합됐다. 두 dev 앱 Synced/Healthy,
+기존 진단 backend UID 유지·backend/Collector Ready·restart 0, 앱 health UP/API200,
+부하 VM TERMINATED를 [최종 점검](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/final-after-merge.json)으로 확인했다.
+병합 후 새 부하는 실행하지 않았다. 이 최종 점검은 문서 전용 로컬 커밋으로 보존하고 다음 실제 해결 PR에 포함한다.

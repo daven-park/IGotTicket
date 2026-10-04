@@ -174,3 +174,6 @@ LB 선택 실패·Tomcat 포화·입장 500과 관측기 gauge 오판을 구별�
 VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했으며 원래 FAIL은 유지한다.
 [확정 사실·미확정 원인과 다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
 #96 원인 조사와 관측 보완 전 추가 부하/1500/replica 증가는 하지 않는다.
+
+2026-10-04 로그/관측 보완 PR #93을 develop에 병합했고 dev GitOps 정상·Pod 유지·VM 중지를 확인했다.
+[최종 점검과 미해결 원인 조사](PHASE7_TROUBLESHOOTING.md)를 따른다. 최종 배포 점검 기록은 로컬 문서 커밋으로 보존한다.
