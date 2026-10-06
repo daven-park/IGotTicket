@@ -313,3 +313,8 @@ Redis INFO의 고정 숫자/command 집계·counter 차이를 읽는 도구와 �
 VM 조회는 로컬 Cloud SDK credential DB permission 오류로 실패해 상태/원격 검증은 미확인이다.
 [실패 기록·다음 원격 점검 순서](PHASE7_TROUBLESHOOTING.md#2026-10-06-vm-우선-실행-전환과-관리-cli-제약)를 따르며
 Mac에서 무거운 테스트/빌드/부하로 fallback하지 않는다.
+
+사용자 승인 후 VM 회귀 재개를 시도했지만 SDK 상태 디렉터리 접근 제한과 Chrome 앱 접근 미승인으로
+VM 조회 전에 중단됐다. VM 시작/전송/원격 검증은 미실행이다.
+[재개 조건·확정 근거](PHASE7_TROUBLESHOOTING.md#승인된-vm-검증-재개-시도--2026-10-06)와
+[승인된 VM 검증 순서](../scripts/load/PHASE7_RUNNER.md#승인된-vm-회귀-검증-순서--2026-10-06)를 기록했다.

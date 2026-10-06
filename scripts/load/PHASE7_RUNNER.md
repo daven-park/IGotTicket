@@ -297,6 +297,32 @@ Terraform 상태·원시 운영 로그를 VM 저장소에 복사하지 않는다
 Mac credentials를 복사하거나 VM scope/IAM을 자동 늘리지 않는다. 해당 예외가 있어도 Mac에서
 부하를 발생시키는 것은 아니다. 현재 준비된 요청/Redis reader의 실제 원격 실행은 아직 미검증이다.
 
+### 승인된 VM 회귀 검증 순서 — 2026-10-06
+
+현재 사용자 수락 범위는 기존 VM 접근 복구와 아래 검증·정리다. GKE 실제 부하·이미지 push/PR/배포와
+인프라 확장은 포함하지 않는다. 관리 CLI/앱 접근 제한의 재개 조건은
+[실패 기록](../../docs/PHASE7_TROUBLESHOOTING.md#승인된-vm-검증-재개-시도--2026-10-06)을 따른다.
+
+1. `ticketing-k6-load`의 현재 상태와 startup script 유무를 확인하고 최초 상태를 기록한다.
+   중지 상태라면 승인 범위에서 시작한다. SSH 실패 시 원인을 분류하고 검증 단계로 넘어가지 않는다.
+2. VM에서 Java 21/Python/Docker/Helm/Collector/agent의 버전·사용 권한과 CPU/메모리/디스크 여유를 확인한다.
+   Docker 접근은 daemon 확인과 임시 컨테이너 실행 권한까지 확인한다. 누락 도구는 버전·공식 출처·
+   checksum·디스크 영향·설정 변경 여부를 제시한 뒤 수락을 받아 준비한다. 도구가 없다는 이유로 skip을 PASS로 취급하지 않는다.
+3. 보안 검토한 Git 추적 소스 snapshot의 commit ID와 전송 archive SHA-256을 기록하고 VM에서 hash를 대조한다.
+   dirty 변경·개인 설정·빌드 산출물·운영 인증 자료는 포함하지 않는다. 이미 존재하는 작업 폴더는 덮어쓰지 않는다.
+4. VM 전용 작업 폴더에서 `./backend/gradlew -p backend test bootJar`로 전체 backend 회귀와 현재 JAR을 검증한다.
+   Testcontainers의 임시 PostgreSQL/Redis를 사용한다. 테스트 수/실패/skip과 JAR SHA-256을 기록한다.
+5. 검증된 Collector binary를 `PHASE7_COLLECTOR_BIN`으로 지정하고
+   `python3 -m unittest discover -s scripts/load/tests -p 'test_phase7_*.py'`를 실행한다.
+   mock HTTP와 reader 회귀, 실제 Collector privacy gate의 실행 여부·실패·skip을 구별한다.
+6. [서버 추적 전용 검사](../../docs/PHASE7_SERVER_TRACING.md#로컬-검증)의 검증된 agent/Collector 도구 경로와
+   Java 21 경로를 지정해 `check-phase7-tracing-local.py`를 VM 내부에서 실행한다.
+   여기서 local은 VM loopback과 소유한 임시 Docker DB/Redis이며 실제 dev 시스템이 아니다.
+7. 실패하면 고정 code·단계·시간·원인 확정 범위와 안전한 수치만 기록하고, 해당 수정 범위의 회귀를 재실행한다.
+   운영 credentials나 원시 앱/OTLP 로그를 결과로 회수하지 않는다. 전체 검증 성공 전 배포 단계로 넘어가지 않는다.
+8. 소유한 프로세스/컨테이너/volume만 정리하고 잔여 여부를 확인한다. 이번 작업에서 시작한 VM은 다시 중지해 확인한다.
+   사용 중이던 VM의 임의 중지나 전체 Docker prune은 하지 않는다. 실패한 검증도 정리 결과와 함께 문서에 남긴다.
+
 ### 기존 VM 부하 발생과 로컬 관측 분리
 
 `run-phase7-session.py --remote-generator`는 승인된 `ticketing-k6-load`에만 연결한다.
