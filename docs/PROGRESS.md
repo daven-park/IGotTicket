@@ -238,3 +238,6 @@ Java/Python과 순간 자원 여유를 확인했으며, 나머지 검증 도구 
 
 VM 도구 경로/소켓 점검 후 [검증 도구 준비 계획](PHASE7_TROUBLESHOOTING.md#vm-검증-도구-준비-계획--설치-수락-전)을 정리했다.
 추가 설치는 사용자 수락 전이며 원격 전체 회귀·부하는 미실행이다.
+
+사용자 수락 후 [VM 도구 설치·소스 고정](PHASE7_TROUBLESHOOTING.md#vm-검증-도구-설치-완료--2026-10-06)을 완료했다.
+Linux Collector checksum을 tools lock에 추가했고 VM 전체 회귀를 시작했다. 완료 결과는 별도 기록하며 실제 GKE 부하는 미실행이다.

@@ -695,3 +695,25 @@ Docker/이미지/Gradle 다운로드와 빌드는 VM에서 수행한다. 디스�
 [Helm binary 설치](https://helm.sh/docs/intro/install/),
 [Collector 0.159.0 release](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.159.0).
 agent checksum은 [저장소 tools lock](../deploy/helm/virtual-room/files/phase7-tools.lock.json)의 실제 값을 사용한다.
+
+### VM 검증 도구 설치 완료 — 2026-10-06
+
+사용자가 위 설치/전체 회귀 계획을 수락한 뒤 `ticketing-k6-load`에서 준비를 완료했다.
+Docker 공식 APT 서명 검증을 사용하는 전용 source/key 파일을 추가했고, 설치 전 simulate를 통과했다.
+충돌하는 Docker/containerd/runc 패키지와 기존 `/var/lib/docker`는 사전 점검에서 없었다.
+
+| 도구 | 확인 버전·고정 근거 |
+| --- | --- |
+| Docker Engine/CLI | 둘 다 `5:29.8.2-1~debian.12~bookworm`; client/server 29.8.2, server API 1.56 |
+| containerd | `containerd.io=2.3.6-1~debian.12~bookworm` |
+| Helm | `v3.18.3+g6838ebc`; 공식 Linux archive SHA-256 `6ec85f306dd8fe9eb05c61ba4593182b2afcfefb52f21add3fe043ebbdc48e39` 일치 |
+| Collector | 0.159.0; 공식 Linux archive SHA-256을 확인해 tools lock에 추가 |
+| agent | 2.31.1; 기존 tools lock SHA-256 일치 |
+
+도구는 VM 전용 `phase7-validation-20261006T054628Z/tools`에 두었다. 설치 후 디스크 여유는
+15,834,779,648 bytes다. 기존 sudo를 사용하고 docker 그룹/IAM/scope는 변경하지 않았다.
+운영 자격 증명을 전송하지 않았다. 검증할 소스는 commit `3e5fafe11089720ec4ba7defa52528017614047f`의
+`backend`, `scripts/load`, 해당 Helm chart/dev values 추적 파일이며 Gitleaks directory 검사 통과 후 전송했다.
+archive SHA-256 `012d9f9975acb2f36a71f3e0ec0c7a7e66eccdff691a5d7d66710f4879aaf518`을 VM에서도 대조했다.
+이 설치 기록과 Linux lock 추가는 검증 source snapshot 이후의 별도 변경이다.
+backend 전체 test/bootJar를 VM에서 시작했으며 이 기록 시점에는 전체 검증/정리 완료가 아니다.
