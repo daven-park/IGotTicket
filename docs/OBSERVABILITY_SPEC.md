@@ -307,3 +307,8 @@ sum by (container_name) (rate({container_name=~"ticketing-.+"}[1m]))
 - Promtail의 Docker socket read-only mount와 cAdvisor privileged host mount는 로컬/dev VM 전용이다. GKE에서는 동일 로그의 이중 수집을 피하고 GKE 관리형 logging agent/Cloud Logging을 우선 사용한다.
 - Phase 5에서는 metric contract, Prometheus scrape, custom dashboard, alert 초안을 검증한다.
 - GKE 전환 시 custom collector가 필요하면 `virtual-room-observe` namespace에 GitOps로 배치하고, 기본 운영 경로는 Cloud Logging/Managed Service for Prometheus로 둔다.
+
+
+Phase 7의 선택적 입장 요청 event 로그·식별자 검증·기본 OFF·계측 경계는
+[서버 진단 로그 계약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-진단-로그-연결--로컬-구현-기본-off)을 따른다.
+nonce를 metric label로 추가하지 않는다.

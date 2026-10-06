@@ -210,3 +210,32 @@ Tomcat 포화, 입장 atomic-create 500, 관측기 RSS gauge 오판을 구별했
 VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했다.
 [사건 수치·요청별 근거·미확정 원인·다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
 입장 500의 #96 원인 조사와 관측 보완 전 추가 부하/1500/replica/HPA 증가는 하지 않는다.
+
+
+## 2026-10-06 요청 진단 로그 연결 — 로컬 구현, 기본 OFF
+
+[진단 filter](../backend/src/main/java/com/ticketing/backend/global/observability/Phase7RequestDiagnosticsFilter.java)는
+`phase7.request-diagnostics.enabled=true`일 때만 등록된다. 현재 dev values에 설정하지 않았으며 미배포다.
+등록 시 Spring Security보다 먼저 실행하고, `POST /api/queue/enter`의 단일 `phase7Request`
+32자리 소문자 hex와 단일 sampled v00 traceparent의 trace ID 일치를 검사한다. all-zero ID·중복·
+잘못된 형식은 기록 없이 기존 요청을 계속 처리한다. 이 값은 인증이나 세션 식별자로 사용하지 않는다.
+
+[고정 event logger](../backend/src/main/java/com/ticketing/backend/global/observability/Phase7RequestDiagnostics.java)는
+BEGIN의 서버 epoch milliseconds, END의 단조 시계 elapsed microseconds/응답 status/completion,
+입장 시도별 고정 분류/attempt만 출력한다. 본문·Authorization·사용자·UUID·clientId·SQL·원시 Lua
+결과·예외 메시지를 출력하지 않는다. 완료/예외 양쪽에서 ThreadLocal을 제거한다.
+END `completion=THREW,status=0`은 filter 밖에서 예외 처리가 이어져 실제 HTTP status를 모른다는
+뜻이며 500 응답을 증명하지 않는다. `RETURNED`는 filter가 관측한 status이며 클라이언트 수신 보장은 아니다.
+
+이 계측의 시작은 **가장 이른 등록 application filter 진입**이다. Tomcat connector/스레드 큐,
+로드밸런서·네트워크 대기와 filter 이전 처리를 개별 측정하지 않는다. LB/Servlet span과 대조 시
+서버/클라우드 시계 차이와 계측 경계를 검토한다. 진단 로그 자체의 비용도 실험 조건이다.
+
+소켓 제한 때문에 Gradle 실행은 실패했다. 캐시 경로를 임시 디렉터리로 바꾼 뒤에도
+`FileLockContentionHandler / SocketException: Operation not permitted`로 시작 단계에서 중단됐다.
+캐시된 동일 프로젝트 의존성을 사용해 Java 21 javac로 전체 main source와 신규 test를 컴파일하고,
+JUnit Platform Launcher로 신규 filter 5개 + 기존 handler 4개 + metric 3개, **12개 PASS**를 확인했다.
+기본 OFF/ON, 정상 상관관계, 식별자 거부, SSE·일반 요청 제외, 보안 거부/예외, 민감값 미출력,
+문맥 정리를 검증했다. 최초 테스트 nonce fixture가 33자리여서 거부된 2건은 32자리 fixture로
+교정 후 통과했다. 이번 전체 Gradle/Testcontainers/실제 HTTP 서버 검증은 미실행이며 이전 87개
+통과를 새 변경의 전체 회귀 성공으로 재사용하지 않는다. 배포 전 정상 환경에서 재검증해야 한다.
