@@ -217,14 +217,17 @@ def publish(work, env, report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('prepare', 'publish'))
+    parser.add_argument('mode', choices=('validate', 'prepare', 'publish'))
     parser.add_argument('--work-dir', required=True, type=Path)
     args = parser.parse_args()
     started = time.monotonic()
     report = {'schema_version': 1, 'observed_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              'passed': False, 'pushed': False, 'push_attempted': False, 'registry_digest': None, 'stage': args.mode, 'failure_code': 'publication_incomplete'}
+              'passed': False, 'pushed': False, 'push_attempted': False, 'registry_digest': None, 'stage': 'context' if args.mode == 'validate' else args.mode, 'failure_code': 'publication_incomplete'}
     try:
-        if args.mode == 'prepare':
+        if args.mode == 'validate':
+            contract(dict(os.environ))
+            report.update(context_validated=True, passed=True)
+        elif args.mode == 'prepare':
             report.update(prepare(args.work_dir, dict(os.environ)), passed=True)
         else:
             publish(args.work_dir, dict(os.environ), report)
@@ -233,7 +236,7 @@ def main():
         code = str(error) if isinstance(error, ValueError) else ''
         report['failure_code'] = code if re.fullmatch(r'publication_[a-z_]+', code) else 'publication_' + args.mode + '_failed'
         stage = getattr(error, 'publication_stage', getattr(error, 'image_build_stage', report['stage']))
-        report['stage'] = stage if stage in {'prepare', 'publish', 'revision', 'source', 'bootjar', 'authenticate', 'tag_preflight', 'login', 'build', 'verify', 'inspect', 'local_verify', 'tag', 'push', 'registry_manifest', 'pull_verify'} else args.mode
+        report['stage'] = stage if stage in {'context', 'validate', 'prepare', 'publish', 'revision', 'source', 'bootjar', 'authenticate', 'tag_preflight', 'login', 'build', 'verify', 'inspect', 'local_verify', 'tag', 'push', 'registry_manifest', 'pull_verify'} else args.mode
         report['diagnostic'] = diagnostic(error)
         hashes = getattr(error, 'publication_hashes', {})
         if isinstance(hashes, dict):
@@ -245,7 +248,7 @@ def main():
     report['finished_at'] = datetime.datetime.now(datetime.timezone.utc).isoformat()
     report['elapsed_seconds'] = round(time.monotonic() - started, 3)
     args.work_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-    name = 'preparation-summary.json' if args.mode == 'prepare' else 'publication-summary.json'
+    name = {'validate': 'context-summary.json', 'prepare': 'preparation-summary.json', 'publish': 'publication-summary.json'}[args.mode]
     (args.work_dir / name).write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report))
     return 0 if report['passed'] else 2

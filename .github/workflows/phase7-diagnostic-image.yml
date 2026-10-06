@@ -6,7 +6,6 @@ permissions:
   id-token: write
 jobs:
   publish:
-    if: ${{ github.event_name == 'workflow_dispatch' && github.repository == 'daven-park/virtual_room_test' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/daven-park/phase7-single-pod-capacity') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -16,6 +15,9 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Reject unsafe context before cloud authentication
+        id: context
+        run: python3 scripts/ci/publish-phase7-diagnostic-image.py validate --work-dir "$RUNNER_TEMP/phase7-publication"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -42,6 +44,7 @@ jobs:
       - name: Retain fixed failure stage and clean agent
         if: ${{ always() }}
         env:
+          CONTEXT_OUTCOME: ${{ steps.context.outcome }}
           PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
           AUTH_OUTCOME: ${{ steps.auth.outcome }}
           SDK_OUTCOME: ${{ steps.sdk.outcome }}
@@ -55,7 +58,7 @@ jobs:
           directory.mkdir(mode=0o700, exist_ok=True)
           path = directory / 'publication-summary.json'
           if not path.exists():
-              failed = next((name for name in ('prepare', 'auth', 'sdk', 'buildx', 'publish') if os.environ.get(name.upper() + '_OUTCOME') != 'success'), 'publish')
+              failed = next((name for name in ('context', 'prepare', 'auth', 'sdk', 'buildx', 'publish') if os.environ.get(name.upper() + '_OUTCOME') != 'success'), 'publish')
               path.write_text(json.dumps({'schema_version': 1, 'passed': False, 'pushed': False, 'registry_digest': None, 'stage': failed, 'failure_code': 'publication_workflow_stage_failed'}) + '\n')
           (directory / 'opentelemetry-javaagent.jar').unlink(missing_ok=True)
           PY

@@ -981,3 +981,22 @@ profile 반영 후 VM에서 Phase7 전체 110개와 CI 12개, 총 122개 PASS(�
 [최종 profile VM 회귀 summary](evidence/phase7-single-pod/ci-publication-37483356577/profile-validation-summary.json)에 archive SHA·검증한 code revision `db4cc9a`·profile/관련 테스트 파일 SHA·122개 회귀·정리 수치를 연결했다. 이후 문서 근거 추가는 같은 검증 코드에 대한 기록이며 backend/fixture를 불필요하게 반복하지 않았다.
 
 SDK 제어 경로의 추가 읽기 재현에서 `tag@digest` 참조는 exit 1·고정 `NOT_FOUND`로 분류됐다. Docker image 참조와 SDK 조회 참조를 구분하며 digest-only 조회의 정상 일치를 함께 보관했다. 원시 SDK stderr는 저장하지 않았다. VM 소유 임시 전송 archive/control 파일을 정리한 뒤 잔여 0, Java/Collector 0, Docker/socket/containerd inactive를 다시 확인했다. 검토용 source/cache와 사용자가 시작한 RUNNING VM은 유지했다.
+
+
+### 최종 검토: main 진단 요청의 production 연결 차단 — 2026-10-07
+
+[리뷰 이슈 #99](https://github.com/daven-park/virtual_room_test/issues/99)를 등록했다.
+기존 production은 main의 Build and Push Images success workflow_run을 구독한다.
+진단 true는 일반 job을 생략하는데 reusable job도 main을 if로 SKIP하면 금지된 요청이 성공 처리되어
+production 연결을 만들 수 있는 선언 경로다. 실제 게시 run은 feature 브랜치였고 main/production
+진단 실행이나 배포가 발생한 근거는 없다. 이 위험을 live 장애로 기록하지 않는다.
+
+reusable job의 조용한 SKIP을 제거하고 checkout 직후 `validate` 단계에서 event/repo/ref/명시적
+승인·Linux·source/run ID/profile 계약을 검사한다. main/자동 이벤트/타 저장소는 cloud 인증 전에
+exit 2와 `publication_context_rejected`로 실패하며 정상 feature는 허용한다. context summary는
+preparation/publication과 분리하므로 guard PASS를 게시 PASS로 상속하지 않는다.
+production workflow/일반 main job·권한·기본 concurrency는 변경하지 않는다.
+새 guard의 CLI 거부/허용·무인증 회귀와 workflow 문법/순서를 VM에서 확인한 뒤 PR에 반영한다.
+기존 feature CI 게시 이미지/digest/JAR 검증 결과는 유효하며 guard 변경으로 이미지를 다시 게시하지 않는다.
+
+[main guard VM 검증](evidence/phase7-single-pod/ci-publication-37483356577/main-guard-validation-summary.json)은 CI 13개 PASS(실패/오류/skip 0), actionlint PASS, 정상 pipeline 보존·context 인증 전 순서·SKIP 대신 실패를 확인했다. main production을 실제 실행해 검증한 것은 아니며 dry CLI/선언 검증이다. 기존 Phase7 110개/Collector·Helm/게시 이미지 근거와 guard의 새 코드 SHA를 구분해 연결한다.

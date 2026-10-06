@@ -18,7 +18,7 @@ writer 경로를 활용하는 진단 전용 workflow를 구현한다. VM IAM/sco
 새 workflow는 default branch에 없으면 직접 수동 dispatch할 수 없다. 기존 등록된 dispatcher의 작업 브랜치
 revision에서 호출하므로 main 병합 없이 검증한다. [GitHub 수동 실행 조건](https://docs.github.com/actions/managing-workflow-runs/manually-running-a-workflow)을 따른다.
 일반 push 또는 수동 기본값 false에서 develop/main 동작과 concurrency group은 유지한다. 진단 모드는 별도 group을 사용해 일반 빌드를 취소하지 않는다. 진단은 수동·동일 저장소·develop 또는
-현재 Phase 7 브랜치만 허용하며 main/PR/다른 저장소·Mac 실행은 거부한다. 체크아웃 SHA와 실행 SHA를 대조한다.
+현재 Phase 7 브랜치만 허용하며 main/PR/다른 저장소·Mac 실행은 인증 전에 명시적 failure로 거부한다. 금지 요청이 모든 job SKIPPED인 success가 되어 production workflow_run에 연결되지 않도록 한다. 체크아웃 SHA와 실행 SHA를 대조한다.
 
 ## 순서·검증 기준
 
@@ -57,7 +57,7 @@ JAR/agent·Gradle 보고서는 CI evidence artifact에 업로드하지 않는다
 
 Docker login은 token을 stdin으로 넘기고 private TemporaryDirectory를 finally로 제거한다.
 WIF는 기존 계정을 사용하며 action의 생성 credential 파일은 Git ignore 및 job post cleanup 대상이다.
-Docker build context에는 JAR·agent·진단 Dockerfile만 복사한다. CI artifact는 두 안전한 `*-summary.json`에
+Docker build context에는 JAR·agent·진단 Dockerfile만 복사한다. CI artifact는 context/preparation/publication의 안전한 `*-summary.json`에
 한정하고 7일 보존한다. Git 근거에는 allowlist·SECURITY.md 검사를 통과한 JSON만 추가한다.
 
 이미지 gate 성공은 1,250 VU timeout 원인 확정이나 단일 Pod capacity 측정 성공을 뜻하지 않는다.

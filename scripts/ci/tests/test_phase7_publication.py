@@ -30,6 +30,21 @@ class PublicationTests(unittest.TestCase):
                 p.contract({**ENV, key: value})
                 command.assert_not_called()
 
+    def test_cli_context_validation_fails_main_and_prevents_successful_skipped_parent(self):
+        for ref, expected in (('refs/heads/main', 2), (ENV['GITHUB_REF'], 0)):
+            with tempfile.TemporaryDirectory() as directory:
+                stream = io.StringIO()
+                with patch.dict(os.environ, {**ENV, 'GITHUB_REF': ref}), patch.object(p.platform, 'system', return_value='Linux'), patch.object(p.platform, 'machine', return_value='x86_64'), patch.object(p, 'command') as command, patch('sys.argv', ['publisher', 'validate', '--work-dir', directory]), contextlib.redirect_stdout(stream):
+                    self.assertEqual(p.main(), expected)
+                    command.assert_not_called()
+                result = json.loads(stream.getvalue())
+                self.assertEqual(result['passed'], expected == 0)
+                self.assertEqual(result['stage'], 'context')
+                if expected:
+                    self.assertEqual(result['failure_code'], 'publication_context_rejected')
+                self.assertTrue((Path(directory) / 'context-summary.json').is_file())
+                self.assertFalse((Path(directory) / 'publication-summary.json').exists())
+
     def test_mac_platform_rejected(self):
         with patch.object(p.platform, 'system', return_value='Darwin'), self.assertRaisesRegex(ValueError, 'publication_platform_rejected'):
             p.contract(ENV)

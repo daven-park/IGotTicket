@@ -51,6 +51,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [Phase 7 환경 사전 점검](evidence/phase7-single-pod/20261003-environment-preflight.json): 읽기 전용 유휴 관측, 부하 결과 아님
 - [Phase 7 CI 게시·digest 검증 근거](evidence/phase7-single-pod/ci-publication-37483356577/publication-summary.json): 동일 JAR 재현·registry/pull·인증 정리, dev 미배포
 - [Phase 7 게시 profile VM 회귀](evidence/phase7-single-pod/ci-publication-37483356577/profile-validation-summary.json): 실제 Collector·Helm 포함 전체 suite, exact image/비활성 기본값·정리
+- [Phase 7 main 진단 guard VM 근거](evidence/phase7-single-pod/ci-publication-37483356577/main-guard-validation-summary.json): 인증 전 main 실패·기본 production 선언 보존, live production 미실행
 - [Phase 7 CI 게시 준비 VM 근거](evidence/phase7-single-pod/ci-publication-preparation-20261006T145458Z/validation-summary.json): publisher 실패/비노출 회귀·workflow 문법·기본 분기 검증
 - [Phase 7 registry 게시 실패 근거](evidence/phase7-single-pod/registry-publication-20261006T141508Z/publication-summary.json): VM storage-ro 차단·단계별 실패/정리, digest 미확정
 - [Phase 7 새 이미지·관측 연결 VM 검증 근거](evidence/phase7-single-pod/vm-preparation-20261006T061502Z/preparation-summary.json): local build·source/hash·요청/Redis 관측·실패 코드·정리
