@@ -239,3 +239,29 @@ JUnit Platform Launcher로 신규 filter 5개 + 기존 handler 4개 + metric 3�
 문맥 정리를 검증했다. 최초 테스트 nonce fixture가 33자리여서 거부된 2건은 32자리 fixture로
 교정 후 통과했다. 이번 전체 Gradle/Testcontainers/실제 HTTP 서버 검증은 미실행이며 이전 87개
 통과를 새 변경의 전체 회귀 성공으로 재사용하지 않는다. 배포 전 정상 환경에서 재검증해야 한다.
+
+
+## 2026-10-06 요청 event reader — 로컬/mock 검증
+
+[request reader](../scripts/load/collect-phase7-request-diagnostics.py)는 `kubectl logs` 결과를 메모리에서
+검사하거나 stdin으로 직접 받아 known enter nonce의 안전한 event만 JSON으로 출력한다.
+정상 schema의 고정 event/attempt·시간·status/completion 이외 필드는 거부하며 원시 줄·로그 prefix·
+예외 메시지를 출력하지 않는다. unknown nonce는 결과에서 제외하지만 event schema 검사는 유지한다.
+원시 로그를 파일로 저장하지 않는다. 최대 입력 2 MiB, 요청당 event 16개, 중복 BEGIN/END·
+완료 이후 event·알 수 없는 분류·숫자·초과 입력은 exit 2다. BEGIN/END 누락은 coverage=false/exit 1이다.
+
+```sh
+python3 scripts/load/collect-phase7-request-diagnostics.py \
+  --context REVIEWED_CONTEXT --pod REVIEWED_BACKEND_POD \
+  --since-time 2026-10-06T00:00:00Z --request-ids /private/known-enter-nonces.json
+```
+
+`--stdin`은 직접 pipe용이며 원시 로그 파일 저장을 뜻하지 않는다. 입력 범위와 since-time은
+실행별로 고정한다. 알려진 모든 nonce 중 LB backend 선택 거부가 있으면 server event 부재가
+자연스러울 수 있으므로 LB 대조 후 backend 도달 eligible nonce의 coverage를 별도로 검토한다.
+누락을 “서버 진입 없음”으로 확정하지 않는다. 기능 OFF·logger level·rotation·입력 상한·
+수집 시각도 조사해야 한다. 고부하 전 bounded 수집으로 필요한 nonce 범위를 확보할 수 있는지
+5 VU부터 검증하며 상한을 조용히 무시하지 않는다.
+
+reader의 allowlist·민감값 제거·누락·중복·THREW status·CLI fail-closed 테스트 **7개 PASS**다.
+이는 synthetic input 검증이며 실제 GKE 수집·HTTP/trace event 교차 대조는 미실행이다.

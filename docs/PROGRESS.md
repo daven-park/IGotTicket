@@ -202,3 +202,10 @@ owner·READY token 보존 및 제한 소진을 포함한 backend 전체 테스�
 전체 source 컴파일과 선택된 JUnit 12개 PASS이며, 소켓 제한으로 Gradle/통합 회귀는 미실행이다.
 [진단 계약·검증 제약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-진단-로그-연결--로컬-구현-기본-off)을 따른다.
 다음은 원시 서버 로그를 저장하지 않는 reader와 누락 검증이다. 추가 부하/확장은 보류한다.
+
+
+### 2026-10-06 서버 event 정제 reader
+
+known nonce의 고정 event만 메모리에서 추출하는 reader와 fail-closed/누락 검증 7개 PASS.
+[reader 계약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-event-reader--로컬mock-검증)을 따르며
+실제 GKE 수집과 교차 대조는 미실행이다. 다음은 Redis 서버 숫자 집계 준비다.

@@ -361,3 +361,12 @@ LB에서 backend를 선택하지 못한 요청의 서버 trace 부재를 계측 
 
 실제 승인 tracing profile이 활성화된 Pod에서는 `--tracing-enabled` 누락을 계정 생성 전에
 `tracing_observation_required`로 차단한다. 일반 무계측 baseline에서는 관측 OFF를 허용한다.
+
+
+### 서버 입장 event 추가 대조
+
+선택적 서버 진단 기능을 배포·활성화한 뒤에는
+[request reader 계약](../../docs/PHASE7_SERVER_TRACING.md#2026-10-06-요청-event-reader--로컬mock-검증)에 따라
+known enter nonce를 server 진입/완료/재시도 사유와 대조한다. 기능은 아직 기본 OFF·미배포이며
+reader는 로컬 fixture만 검증했다. coverage 누락은 LB 선택 실패·로그 상한/rotation과 함께
+판단하며 원시 로그를 Git/이슈에 저장하지 않는다. 기존 runner 실행/중단 기준은 유지한다.
