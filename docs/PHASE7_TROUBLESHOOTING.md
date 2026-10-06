@@ -937,3 +937,43 @@ CI unit 12개 PASS(실패/오류/skip 0), actionlint 1.7.12 PASS, 정상 pipelin
 
 실제 수동 CI 게시 결과는 후속 기록을 따른다. 아직 새 registry digest/profile 또는 dev 적용 성공을
 선언하지 않는다. CI에서 JAR SHA가 다르면 원인을 조사하고 expected/actual hash로 기록한다.
+
+
+### CI 진단 이미지 게시·digest 확정 — 2026-10-07
+
+[수동 CI run 37483356577](https://github.com/daven-park/virtual_room_test/actions/runs/37483356577)은
+source `f3b0566c7561af9df96337ef33d63eb07d43e118`의 진단 경로만 실행해 PASS했다.
+일반 changes/metadata/backend/frontend job은 SKIPPED였고 자동 배포/values 변경은 하지 않았다.
+[준비 summary](evidence/phase7-single-pod/ci-publication-37483356577/preparation-summary.json)와
+[게시 summary](evidence/phase7-single-pod/ci-publication-37483356577/publication-summary.json)에
+exact source/artifact·단계·시간·digest·정리 근거를 저장했다.
+
+- 새 태그: `phase7-observe-f3b0566c7561-request-ci-37483356577-1`.
+- registry manifest digest: `sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442`.
+- CI local/config image ID: `sha256:c6e3c295383e52479a96b2fa1cd16eefb2f99037d180c886f959f21f8643c87e`.
+- app JAR SHA: `4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164`; agent SHA는 기존 tools lock과 같다.
+
+CI는 VM에서 검증한 JAR와 정확히 같은 hash를 재현했다. source label이 현재 CI revision이므로
+VM의 과거 local image ID와 새 config ID는 다르다. JAR/agent/base 검증과 source label을 함께 보며
+config ID를 registry manifest digest로 사용하지 않는다.
+태그 사전 HTTP 404→게시 완료→tag/digest별 manifest body SHA/config 대조→immutable pull→
+RepoDigest·내부 SHA·source label·linux/amd64 대조를 모두 통과했다. 별도 SDK registry 조회의 digest도 같았다.
+
+운영 제어기의 첫 SDK 조회는 Docker 형식 `tag@digest`를 CLI 입력으로 사용해 실패했다.
+profile은 pending을 유지했고 `repository@digest`로 재조회한 뒤 일치 결과를 확인했다.
+게시 실패나 앱 부하 실패로 분류하지 않는다. VM 검증 archive 재추출에서도 기존 비어 있지 않은
+Mac index export 폴더는 checkout-index가 덮어쓰기를 거부했다. 새 빈 임시 폴더에 다시 export하고
+그 archive SHA로 검증했다. Git 사용자 파일을 덮어쓰거나 실패한 archive를 검증 근거로 채택하지 않았다.
+
+임시 Docker auth 제거와 CI 인증 action post cleanup은 PASS이며 agent는 workflow finally에서 제거했다.
+SDK/WIF token·원시 Gradle/Docker/HTTP/inspect 출력·JAR/agent는 Git/CI evidence artifact에 넣지 않았다.
+request profile은 `registry-verified-pending-dev-rollout`과 검증한 `tag@digest`/image source로 확정했다.
+기존 tools lock rollback·현재 dev image·backend 1·입장 정책·자원·Cloud SQL/Redis는 유지했다.
+IAM/scope 확대·Mac credentials 복사·main 병합·dev rollout·계정 생성·GKE 부하·증설은 하지 않았다.
+
+새 profile의 현재 이미지 허용·tag-only 거부·dev OFF·production 거부와 기존 pending fixture를 회귀로
+확인한다. 최종 VM/PR 결과는 후속 기록을 따른다. 다음은 구현 PR 검토와 별도 dev values/rollout 수락,
+idle 실제 SHA/flag/INFO 권한·clock/freshness/오버헤드 확인→5 VU 도구 gate다.
+원래 1,250 VU timeout 원인 확정과 이후 비교/증량은 해당 관측 gate 이후이며 이번 게시 결과로 원인을 주장하지 않는다.
+
+profile 반영 후 VM에서 Phase7 전체 110개와 CI 12개, 총 122개 PASS(실패/오류/skip 0)를 확인했다. 실제 Collector privacy/Helm·새 digest preflight 허용·tag-only/production 거부·pending fixture와 dev OFF 회귀를 포함한다. 종료 후 Java/Collector 프로세스 0, Docker/socket/containerd inactive이며 dev rollout/GKE 부하를 수행하지 않았다. 테스트 코드는 profile 확정 커밋에 포함하고 안전한 최종 summary를 후속 근거로 보관한다.

@@ -12,7 +12,7 @@ VALUES = ROOT / "deploy/envs/dev/virtual-room-values.yaml"
 
 @unittest.skipUnless(shutil.which("helm"), "helm required")
 class HelmTracingTests(unittest.TestCase):
-    def test_request_diagnostics_default_off_and_pending_profile_blocked(self):
+    def test_request_diagnostics_default_off_and_unreviewed_image_blocked(self):
         result = self.render()
         self.assertEqual(result.returncode, 0)
         self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "false"', result.stdout)
@@ -32,6 +32,22 @@ class HelmTracingTests(unittest.TestCase):
             for extra in (['--set', 'backend.replicas=2'], ['--set', 'phase7Tracing.enabled=false'], ['--set', 'backend.image=unapproved']):
                 self.assertNotEqual(self.render(*flags, *extra, chart=chart).returncode, 0)
             self.assertNotEqual(self.render(*flags, chart=chart, namespace='production').returncode, 0)
+
+    def test_current_published_profile_requires_exact_image_and_preserves_dev_default_off(self):
+        profile = json.loads((CHART / 'files/phase7-request-profile.json').read_text())
+        image = profile.get('diagnostic_image')
+        result = self.render()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "false"', result.stdout)
+        if image is None:
+            self.assertNotEqual(self.render('--set', 'phase7Tracing.requestDiagnosticsEnabled=true').returncode, 0)
+            return
+        flags = ['--set', 'backend.image=' + image, '--set', 'phase7Tracing.requestDiagnosticsEnabled=true']
+        result = self.render(*flags)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "true"', result.stdout)
+        self.assertNotEqual(self.render(*flags, '--set', 'backend.image=' + image.split('@')[0]).returncode, 0)
+        self.assertNotEqual(self.render(*flags, namespace='production').returncode, 0)
 
     def render(self, *extra, namespace="virtual-room-dev", chart=CHART):
         return subprocess.run(

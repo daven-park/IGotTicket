@@ -59,6 +59,17 @@ class EnvironmentTests(unittest.TestCase):
                 p.image_admission(result)
             self.assertNotIn('PRIVATE-SENTINEL', json.dumps(result))
 
+    def test_current_reviewed_profile_matches_artifacts_and_rejects_tag_only_image(self):
+        profile = json.loads((p.ROOT / 'deploy/helm/virtual-room/files/phase7-request-profile.json').read_text())
+        image = profile.get('diagnostic_image')
+        if image is None:
+            self.assertIsNone(p.diagnostic_profile('unpublished'))
+            return
+        expected = {'app_sha256': profile['backend_app_jar_sha256'], 'agent_sha256': profile['java_agent_sha256'], 'request_enabled': True}
+        self.assertEqual(p.diagnostic_profile(image), expected)
+        self.assertIsNone(p.diagnostic_profile(image.split('@')[0]))
+        self.assertIsNone(p.diagnostic_profile(image + 'x'))
+
     def test_pending_request_profile_cannot_be_enabled_and_approved_flag_is_exact(self):
         import tempfile
         import shutil
@@ -69,6 +80,8 @@ class EnvironmentTests(unittest.TestCase):
             for name in ('phase7-tools.lock.json', 'phase7-request-profile.json'):
                 shutil.copyfile(p.ROOT / 'deploy/helm/virtual-room/files' / name, files / name)
             profile = json.loads((files / 'phase7-request-profile.json').read_text())
+            profile['diagnostic_image'] = None
+            (files / 'phase7-request-profile.json').write_text(json.dumps(profile))
             image = 'asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-test@sha256:' + 'a' * 64
             with patch.object(p, 'ROOT', root):
                 self.assertIsNone(p.diagnostic_profile(image))
