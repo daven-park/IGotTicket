@@ -601,3 +601,21 @@ preflight 계약도 새 profile 기준으로 검토해야 한다. 기존 이미�
 LB probe 역사 기록, Tomcat connector 대기, JVM event loop/Redis 서버 대기 구분은 아직 공백이다.
 추가 고부하 전에 그 공백과 수집 상한/로그 오버헤드를 검토하고 5 VU 도구 gate부터 검증한다.
 최초 timeout 원인 확정과 1,000 VU capacity·다중 Pod 근거는 아직 미완료다.
+
+
+## 2026-10-06 VM 우선 실행 전환과 관리 CLI 제약
+
+사용자가 Mac 로컬 실행을 최대한 줄이도록 요청했다. [실행 위치 정책](../scripts/load/PHASE7_RUNNER.md#현재-실행-위치-정책--2026-10-06)에
+따라 테스트·빌드·mock·부하는 기존 VM 우선으로 바꾸고 Mac은 편집·Git·제어·가벼운 정적 검사로 제한한다.
+VM의 GKE scope 부족에 따른 Mac 읽기 관측 예외는 보존하며 원격 검증 성공으로 표현하지 않는다.
+
+기존 VM의 상태/도구 점검을 위해 `gcloud compute instances describe`를 읽기 전용으로 시도했다.
+실행은 returncode 1, stderr 207 bytes였고 원문은 저장하지 않았다. 메모리에서
+`local_permission`과 `sdk_state_write` 고정 indicator를 확인했다. Cloud SDK의 credentials.db 접근에
+대한 로컬 permission 오류이며, cloud 응답/VM 상태 확인이나 SSH 단계에 도달했다는 근거는 없다.
+VM 현재 상태는 이번에 미확인이다. 마지막 중지 확인은 과거 실험 근거로만 남긴다.
+
+VM 시작·계정 생성·부하·앱/인프라 변경은 하지 않았다. Mac에서 무거운 검증으로 fallback하지 않는다.
+다음은 관리 CLI의 credential DB 접근이 가능한 제어 경로에서 VM 상태→도구(Docker/Java/Python/
+Collector 등)→검토한 source snapshot→원격 전체 회귀를 순서대로 검증하는 것이다.
+실패 시 component·고정 code·실행 조건·revision·회복/정리를 기록하고 원시 자격 증명/로그는 저장하지 않는다.

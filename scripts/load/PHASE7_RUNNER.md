@@ -271,6 +271,32 @@ POST exit는 enter와 별도 operation으로 기록한다. kubectl Client.Timeou
 인증/환경 준비 중 SIGINT·SIGTERM도`session_interrupted` 이벤트로 남기고 임시JWT 정리를 수행한다.
 
 
+### 현재 실행 위치 정책 — 2026-10-06
+
+사용자 요청으로 Mac 로컬 실행을 최소화한다. 회귀 테스트·mock HTTP·Java/컨테이너 빌드·
+실제 부하 발생은 기존 `ticketing-k6-load`에서 수행하는 것이 기본이다. Mac은 편집/Git/원격
+제어와 문서 링크·비밀정보 같은 가벼운 정적 검사에 한정한다. VM 접근 실패를 이유로 Mac
+테스트/빌드/부하로 자동 fallback하지 않는다. 아래 과거 기록의 로컬/mock 실행은 당시 근거다.
+
+| 작업 | 실행 위치·조건 |
+| --- | --- |
+| backend Gradle/Testcontainers, Phase 7 Python/mock, Collector 연동 | 기존 VM의 도구/여유 자원/권한 확인 후; 부하와 동시에 실행하지 않음 |
+| 앱/JAR·이미지 build | 기존 VM 우선; 이미지 push·배포는 별도 실행 범위에 따름 |
+| 실제 lifecycle 부하 | 기존 VM; 현재 중단/cleanup/회복 gate 유지 |
+| GKE/SQL/Redis 관측·인증 제어 | VM scope 제한을 해결하지 않은 현재 bridge의 Mac 읽기/제어 예외 유지 |
+| 편집·Git·안전한 결과 확인·가벼운 정적 검사 | Mac 허용 |
+
+원격 검증은 source revision/hash를 고정하여 실제 실행한 코드와 연결한다. 이전할 소스는
+Git 추적 파일의 검토된 snapshot이며 `.env`·JWT CSV·setup_data·ADC/kubeconfig/SSH 개인 키·
+Terraform 상태·원시 운영 로그를 VM 저장소에 복사하지 않는다. 테스트 DB/Redis는 VM 내부의
+소유한 임시 Testcontainers만 사용하고 GKE/Cloud SQL/관리형 Redis 데이터를 초기화하지 않는다.
+검증용 Docker/Java 등이 없으면 필요한 준비와 영향을 기록하며, 새 인프라/IAM을 자동 변경하지 않는다.
+검증 종료 뒤 소유한 프로세스·컨테이너만 정리하고 사용하던 중지 VM은 다시 중지한다.
+
+원격 관측으로 전체를 옮기려면 현재 VM service account scope/IAP/control 경로를 먼저 검증해야 한다.
+Mac credentials를 복사하거나 VM scope/IAM을 자동 늘리지 않는다. 해당 예외가 있어도 Mac에서
+부하를 발생시키는 것은 아니다. 현재 준비된 요청/Redis reader의 실제 원격 실행은 아직 미검증이다.
+
 ### 기존 VM 부하 발생과 로컬 관측 분리
 
 `run-phase7-session.py --remote-generator`는 승인된 `ticketing-k6-load`에만 연결한다.

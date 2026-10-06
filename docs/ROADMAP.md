@@ -304,3 +304,12 @@ Redis INFO의 고정 숫자/command 집계·counter 차이를 읽는 도구와 �
 실제 연결·runner 통합은 미실행이다. 선택 JUnit/신규 reader는 통과했으나 소켓 제한으로
 전체 회귀는 완료되지 않았다. [관측 보완과 다음 gate](PHASE7_TROUBLESHOOTING.md#2026-10-06-관측-보완-준비와-실행-환경-제약)를 따른다.
 작업별 커밋을 이어가며 정상 환경의 전체 검증·새 앱 포함 이미지 준비가 다음이다.
+
+
+### 2026-10-06 VM 우선 실행 정책
+
+사용자 요청으로 테스트·빌드·부하는 기존 VM 우선, Mac은 편집·Git·제어·가벼운 정적 검사로 제한한다.
+[실행 위치와 관측 예외](../scripts/load/PHASE7_RUNNER.md#현재-실행-위치-정책--2026-10-06)를 따른다.
+VM 조회는 로컬 Cloud SDK credential DB permission 오류로 실패해 상태/원격 검증은 미확인이다.
+[실패 기록·다음 원격 점검 순서](PHASE7_TROUBLESHOOTING.md#2026-10-06-vm-우선-실행-전환과-관리-cli-제약)를 따르며
+Mac에서 무거운 테스트/빌드/부하로 fallback하지 않는다.
