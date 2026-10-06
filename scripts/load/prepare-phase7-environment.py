@@ -124,19 +124,40 @@ def connection_series(response):
     return result
 
 
-def approved_tracing_configuration(container):
+def diagnostic_profile(image):
     lock = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
+    if image == lock['diagnostic_image']:
+        return dict(app_sha256=lock['backend_app_jar_sha256'], agent_sha256=lock['java_agent']['sha256'], request_enabled=False)
+    profile = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-request-profile.json').read_text())
+    reviewed = profile.get('diagnostic_image')
+    if (isinstance(reviewed, str) and re.fullmatch(r'asia-northeast3-docker\.pkg\.dev/virtual-room-504602/virtual-room/backend:phase7-observe-[A-Za-z0-9_.-]+@sha256:[0-9a-f]{64}', reviewed)
+            and image == reviewed and profile.get('request_diagnostics_enabled') is True
+            and profile.get('java_agent_sha256') == lock['java_agent']['sha256']
+            and re.fullmatch(r'[0-9a-f]{64}', profile.get('backend_app_jar_sha256', ''))):
+        return dict(app_sha256=profile['backend_app_jar_sha256'], agent_sha256=profile['java_agent_sha256'], request_enabled=True)
+    return None
+
+
+def approved_tracing_configuration(container):
+    profile = diagnostic_profile(container.get('image'))
+    if profile is None:
+        return False
     expected = {
         'JAVA_TOOL_OPTIONS': '-javaagent:/opt/phase7/opentelemetry-javaagent.jar',
         'OTEL_JAVAAGENT_CONFIGURATION_FILE': '/opt/phase7/config/agent.properties',
     }
     entries = container.get('env', [])
     selected = [item for item in entries if item['name'] in expected]
-    if container.get('image') != lock['diagnostic_image'] or len(selected) != len(expected):
+    if len(selected) != len(expected):
         return False
     if any(item.get('value') != expected[item['name']] or 'valueFrom' in item for item in selected):
         return False
     if {item['name'] for item in selected} != set(expected):
+        return False
+    flags = [item for item in entries if item['name'] == 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED']
+    if (len(flags) > 1 or any('valueFrom' in item for item in flags)
+            or (profile['request_enabled'] and (len(flags) != 1 or flags[0].get('value') != 'true'))
+            or (not profile['request_enabled'] and flags and flags[0].get('value') != 'false')):
         return False
     # SDK env overrides take precedence over the reviewed agent properties.
     return not any(item['name'].startswith('OTEL_') and item['name'] not in expected for item in entries)
@@ -166,18 +187,28 @@ def pod_state(pods):
                 'SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE', 'SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE',
                 'SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT')},
             'approved_tracing_configuration': tracing_approved,
+            'request_diagnostics_enabled': tracing_approved and diagnostic_profile(container['image'])['request_enabled'],
             'external_configuration_present': bool(
-                any((item['name'] == 'JAVA_TOOL_OPTIONS' and not tracing_approved) or item['name'] in ('SPRING_APPLICATION_JSON', 'SPRING_CONFIG_LOCATION', 'SPRING_CONFIG_ADDITIONAL_LOCATION', 'SPRING_CONFIG_IMPORT', 'JDK_JAVA_OPTIONS') for item in container.get('env', []))
-                or container.get('args') or container.get('command')),
-            'queue_env_overrides': {key: value for key, value in env.items()
-                                    if key in ('QUEUE_MAX_CONCURRENT', 'QUEUE_ADMIT_RATE_PER_SECOND',
+                any((item['name'] == 'JAVA_TOOL_OPTIONS' and not tracing_approved)
+                    or (item['name'] == 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED' and (item.get('value') != 'false' and not tracing_approved))
+                    or item['name'] in ('SPRING_APPLICATION_JSON', 'SPRING_CONFIG_LOCATION', 'SPRING_CONFIG_ADDITIONAL_LOCATION', 'SPRING_CONFIG_IMPORT', 'JDK_JAVA_OPTIONS') for item in container.get('env', []))
+                or container.get('args') or container.get('command') or container.get('envFrom')),
+            'queue_env_overrides': sorted({item['name'] for item in container.get('env', [])
+                                    if item['name'] in ('QUEUE_MAX_CONCURRENT', 'QUEUE_ADMIT_RATE_PER_SECOND',
                                                'QUEUE_TOKEN_TTL_SECONDS', 'QUEUE_WAITING_TTL_SECONDS',
-                                               'QUEUE_READY_TTL_SECONDS')}}
+                                               'QUEUE_READY_TTL_SECONDS')})}
 
 
 def image_admission(pod):
     if pod['external_configuration_present'] or pod['queue_env_overrides']:
         raise ValueError('Inspect runtime admission overrides before fixing conditions')
+    if pod.get('approved_tracing_configuration'):
+        profile = diagnostic_profile(pod['image'])
+        result = kube('-n', NAMESPACE, 'exec', pod['pod_name'], '-c', 'backend', '--',
+                      'sha256sum', '/app/app.jar', '/opt/phase7/opentelemetry-javaagent.jar')
+        expected = [profile['app_sha256'] + '  /app/app.jar', profile['agent_sha256'] + '  /opt/phase7/opentelemetry-javaagent.jar']
+        if result.splitlines() != expected:
+            raise ValueError('Diagnostic artifact checksum mismatch')
     args = ('-n', NAMESPACE, 'exec', pod['pod_name'], '-c', 'backend', '--', 'unzip', '-p', '/app/app.jar')
     base = kube(*args, 'BOOT-INF/classes/application.yml')
     production = kube(*args, 'BOOT-INF/classes/application-production.yml')

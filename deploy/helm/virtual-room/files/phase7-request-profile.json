@@ -1,0 +1,8 @@
+{
+  "status": "local-build-pending-registry-review",
+  "diagnostic_image": null,
+  "backend_source_revision": "d54a7dd70532fbe2c2ef93bb885bb71afd3922d0",
+  "backend_app_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "request_diagnostics_enabled": true
+}

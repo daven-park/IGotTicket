@@ -787,3 +787,7 @@ Mac에서 복사하지 않고 기존 VM 권한만 사용한다. 공개 원시 SQ
 ### 새 JAR 이미지 준비 시작 — 2026-10-06
 
 사용자가 위 1~5단계 준비 계획을 수락했다. 공식 Docker APT의 Buildx 0.37.1 설치 성공, VM metadata identity만 사용한 승인 base image manifest HEAD HTTP 200을 확인했다. Mac credentials 복사/IAM 변경은 없다. Dockerfile은 현재 bootJar와 검증된 agent를 포함하도록 변경했다. VM build helper는 Linux amd64로 제한하고 `--load`만 사용하며 이미지 내부 두 SHA를 다시 확인한다. build stdout/stderr는 메모리만 사용하고 고정 실패 분류를 출력한다. source revision/local image ID와 registry digest를 구분하며 임시 context를 finally 제거한다. 코드 회귀/실제 build 결과는 완료 후 별도 기록한다.
+
+### 진단 profile 준비 — 2026-10-06
+
+기존 tools lock의 baseline image/JAR/agent는 rollback 근거로 보존했다. 새 request profile은 이전 VM에서 검증된 JAR SHA와 backend source revision을 기록하지만 registry image는 null(pending)이다. local image ID로 배포를 허용하지 않는다. preflight는 승인 profile의 컨테이너 내부 JAR/agent `sha256sum`을 비교하고 request enablement/중복 env/agent override를 거부한다. queue valueFrom override와 envFrom도 거부하며 queue override 값은 저장하지 않고 이름만 남긴다. Helm request flag 기본 OFF, dev·단일 replica·tracing·정확한 승인 published image가 모두 필요하다. pending profile은 enablement 불가다. 신규 회귀는 VM에서 수행할 예정이며 활성 dev values/런타임은 변경하지 않았다.

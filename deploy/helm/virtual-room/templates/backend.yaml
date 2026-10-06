@@ -73,6 +73,8 @@ spec:
             - name: http
               containerPort: 8080
           env:
+            - name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED
+              value: {{ .Values.phase7Tracing.requestDiagnosticsEnabled | quote }}
             - name: SPRING_PROFILES_ACTIVE
               value: production
             - name: DB_HOST

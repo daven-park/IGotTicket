@@ -25,8 +25,12 @@ class EnvironmentTests(unittest.TestCase):
         self.assertTrue(allowed['approved_tracing_configuration'])
         self.assertFalse(allowed['external_configuration_present'])
         base = 'queue:\n  max-concurrent: 50\n  admit-rate-per-second: 5\n  token-ttl-seconds: 300\n  waiting-ttl-seconds: 900\n  ready-ttl-seconds: 300\n'
-        with patch.object(p, 'kube', side_effect=[base, 'logging: {}\n']):
+        hashes = lock['backend_app_jar_sha256'] + '  /app/app.jar\n' + lock['java_agent']['sha256'] + '  /opt/phase7/opentelemetry-javaagent.jar\n'
+        with patch.object(p, 'kube', side_effect=[hashes, base, 'logging: {}\n']):
             self.assertEqual(p.image_admission(allowed)['max-concurrent'], 50)
+        with patch.object(p, 'kube', return_value='0' * 64 + '  /app/app.jar\n'):
+            with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
+                p.image_admission(allowed)
         changes = [
             ('image', 'unreviewed/backend:phase7-observe-x'),
             ('agent', '-javaagent:/opt/phase7/opentelemetry-javaagent.jar -Dqueue.max-concurrent=999'),
@@ -35,6 +39,8 @@ class EnvironmentTests(unittest.TestCase):
             ('extra', {'name': 'JDK_JAVA_OPTIONS', 'value': '-Dqueue.max-concurrent=999'}),
             ('extra', {'name': 'SPRING_APPLICATION_JSON', 'value': 'PRIVATE-SENTINEL'}),
             ('extra', container['env'][0]),
+            ('extra', {'name': 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED', 'value': 'true'}),
+            ('extra', {'name': 'QUEUE_MAX_CONCURRENT', 'valueFrom': {'secretKeyRef': {'name': 'PRIVATE-SENTINEL'}}}),
         ]
         for kind, value in changes:
             changed = copy.deepcopy(container)
@@ -46,6 +52,34 @@ class EnvironmentTests(unittest.TestCase):
             with self.subTest(kind=kind), self.assertRaises(ValueError):
                 p.image_admission(result)
             self.assertNotIn('PRIVATE-SENTINEL', json.dumps(result))
+
+    def test_pending_request_profile_cannot_be_enabled_and_approved_flag_is_exact(self):
+        import tempfile
+        import shutil
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            files = root / 'deploy/helm/virtual-room/files'
+            files.mkdir(parents=True)
+            for name in ('phase7-tools.lock.json', 'phase7-request-profile.json'):
+                shutil.copyfile(p.ROOT / 'deploy/helm/virtual-room/files' / name, files / name)
+            profile = json.loads((files / 'phase7-request-profile.json').read_text())
+            image = 'asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-test@sha256:' + 'a' * 64
+            with patch.object(p, 'ROOT', root):
+                self.assertIsNone(p.diagnostic_profile(image))
+                profile['diagnostic_image'] = image
+                (files / 'phase7-request-profile.json').write_text(json.dumps(profile))
+                container = {'image': image, 'env': [
+                    {'name': 'JAVA_TOOL_OPTIONS', 'value': '-javaagent:/opt/phase7/opentelemetry-javaagent.jar'},
+                    {'name': 'OTEL_JAVAAGENT_CONFIGURATION_FILE', 'value': '/opt/phase7/config/agent.properties'},
+                    {'name': 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED', 'value': 'true'}]}
+                self.assertTrue(p.approved_tracing_configuration(container))
+                for flag in (None, 'false', 'TRUE'):
+                    changed = copy.deepcopy(container)
+                    if flag is None: changed['env'].pop()
+                    else: changed['env'][-1]['value'] = flag
+                    self.assertFalse(p.approved_tracing_configuration(changed))
+                container['env'].append(container['env'][-1])
+                self.assertFalse(p.approved_tracing_configuration(container))
 
     def test_connection_series_separates_application_and_management_without_raw_labels(self):
         import datetime
