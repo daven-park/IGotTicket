@@ -242,7 +242,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         numeric_reader = importlib.util.module_from_spec(numeric_spec)
         numeric_spec.loader.exec_module(numeric_reader)
         def redis_numbers():
-            body = command(['docker', 'exec', redisname, 'redis-cli', '--raw', 'INFO', 'server', 'clients', 'stats', 'cpu', 'commandstats', 'latencystats']).encode()
+            body = command(['docker', 'exec', redisname, 'redis-cli', '--raw', 'INFO', 'server', 'clients', 'stats', 'cpu', 'commandstats', 'latencystats', 'errorstats']).encode()
             return numeric_reader.parse_info(b'+OK\r\n$' + str(len(body)).encode() + b'\r\n' + body + b'\r\n+OK\r\n')
         redis_before = redis_numbers()
         for i in range(3):

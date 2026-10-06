@@ -469,3 +469,15 @@ INFO/exec 수집 자체의 오버헤드와 시각을 남기고 기존 15초/Clou
 원격 source handshake와 session ledger는 새 reader/observer 파일의 SHA도 확인한다.
 검증은 VM의 mock bridge/Helm/일회용 PostgreSQL·Redis·실제 agent/Collector·새 이미지로 진행한다.
 현재 구현·검증 진행과 남은 적용 gate는 [트러블슈팅](../../docs/PHASE7_TROUBLESHOOTING.md#요청-eventredis-runner-연결-준비--2026-10-06)을 따른다.
+
+Redis command `failed_calls`의 증가만으로 요청 실패 원인을 확정하지 않는다.
+INFO `errorstats`에서 허용된 고정 error prefix와 `total_error_replies` 숫자도 함께 수집한다.
+원시 error 메시지와 알 수 없는 prefix 이름은 저장하지 않는다. 새로운 prefix의 delta는 이전 total error가
+실제 0이었을 때만 0 baseline으로 계산한다. 그 외에는 미관측이며 `ERRORSTATS_DISABLED`는 관측 실패다.
+NOSCRIPT는 script cache fallback과 교차 확인하며 정상 fallback도 실패 counter에 포함될 수 있다.
+[Redis INFO 계약](https://redis.io/docs/latest/commands/info/),
+[Spring Data script fallback](https://docs.spring.io/spring-data/redis/reference/redis/scripting.html)을 참고한다.
+
+원격 bridge 회귀는 실제 subprocess/stdin 전송에서 신규 numeric allowlist와 reset 중단 code,
+cleanup/recovery 및 synthetic private sentinel 비노출을 함께 확인한다. 로그 command timeout에도
+pending 숫자를 보존하며 malformed trace/numeric payload는 고정 contract 실패로 처리한다.

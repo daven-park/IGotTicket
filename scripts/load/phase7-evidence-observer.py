@@ -44,7 +44,9 @@ class RequestEvents:
     def note(self, record):
         if record.get('event') not in ('http_trace', 'http_failure', 'http_expected') or record.get('operation') != 'enter':
             return
-        trace = record.get('transport_trace') or {}
+        trace = record.get('transport_trace')
+        if not isinstance(trace, dict):
+            trace = {}
         nonce, started = trace.get('request_id'), trace.get('request_started_at')
         status = record.get('http_status')
         now = time.time()
@@ -78,10 +80,14 @@ class RequestEvents:
             return self.metrics()
         since = datetime.datetime.fromtimestamp(min(row['started'] for row in pending.values()) - self.OVERLAP_SECONDS,
                                                 datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
-        result = subprocess.run(['kubectl', '--context', self.context, '--request-timeout=4s',
+        try:
+            result = subprocess.run(['kubectl', '--context', self.context, '--request-timeout=4s',
                                  '-n', 'virtual-room-dev', 'logs', self.pod, '-c', 'backend',
                                  '--since-time=' + since, '--limit-bytes=' + str(self.reader.MAX_BYTES + 1)],
                                 capture_output=True, check=True, timeout=5)
+        except (OSError, subprocess.SubprocessError) as error:
+            error.evidence_metrics = self.metrics()
+            raise
         if len(result.stdout) >= self.reader.MAX_BYTES:
             raise EvidenceFailure('request_event_truncation_risk', self.metrics())
         try:
@@ -125,7 +131,8 @@ class RedisStats:
         try:
             current = self.reader.collect(self.context, self.pod)
         except ValueError as error:
-            code = 'redis_stats_sample_missing' if 'incomplete' in str(error) else 'redis_stats_schema'
+            code = ('redis_stats_errorstats_disabled' if str(error) == 'Redis errorstats disabled' else
+                    'redis_stats_sample_missing' if 'incomplete' in str(error) else 'redis_stats_schema')
             raise EvidenceFailure(code) from None
         interval = None
         if self.previous:

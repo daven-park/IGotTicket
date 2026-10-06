@@ -72,6 +72,7 @@ class EvidenceTests(unittest.TestCase):
 
     def test_limit_bad_nonce_clock_and_duplicate_latch_without_unbounded_growth(self):
         for change, reason in ((dict(transport_trace={}), 'client_contract'),
+                               (dict(transport_trace='PRIVATE-SENTINEL'), 'client_contract'),
                                (dict(transport_trace=dict(request_id=NONCE, request_started_at=time.time()+30)), 'clock_or_delay')):
             observer = e.RequestEvents('context', 'backend')
             observer.note(dict(client(), **change))
@@ -86,6 +87,25 @@ class EvidenceTests(unittest.TestCase):
         observer.note(client())
         observer.note(client())
         with self.assertRaisesRegex(e.EvidenceFailure, 'duplicate_client'): observer()
+
+    def test_logging_timeout_keeps_pending_counts_and_numeric_contract_fails_closed(self):
+        from test_phase7_runner import observation
+        observer = e.RequestEvents('context', 'backend')
+        observer.note(client())
+        with patch.object(e.subprocess, 'run', side_effect=subprocess.TimeoutExpired('PRIVATE-SENTINEL', 5)):
+            with self.assertRaises(g.ObservationFailure) as error:
+                g.observed_call('requests', observer)
+        safe = r.safe_error(error.exception)
+        self.assertEqual(safe['code'], 'observer_requests_timeout')
+        self.assertEqual(safe['request_evidence']['pending_requests'], 1)
+        self.assertNotIn('PRIVATE', json.dumps(safe))
+        for field, value, code in (('request_evidence', {}, 'observer_requests_contract_failed'),
+                                   ('redis_stats', 'PRIVATE-SENTINEL', 'observer_redis_stats_contract_failed')):
+            sample = dict(observation(), **{field: value})
+            runner = g.env.runner.Runner(['synthetic'], None, lambda: sample)
+            self.assertIsNone(runner.observe())
+            self.assertEqual(runner.reason, 'observation_failed')
+            self.assertEqual(runner.events[0]['code'], code)
 
     def test_timeout_and_fixed_failure_survive_remote_bridge(self):
         def fail():

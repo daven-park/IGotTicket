@@ -403,6 +403,8 @@ class Runner:
             if raw_sample.get('request_evidence') is not None and not request_evidence:
                 raise ValueError('Request evidence numeric contract invalid')
             redis_stats = diagnostics.safe_redis_stats(raw_sample.get('redis_stats'))
+            if raw_sample.get('redis_stats') is not None and not redis_stats:
+                raise ValueError('Redis evidence numeric contract invalid')
         except Exception as error:
             # Fixed diagnostic codes only; never publish arbitrary exception text.
             detail = {
@@ -411,6 +413,8 @@ class Runner:
                 'Redis latency interval unavailable or counters reset': 'redis_interval_unavailable',
                 'Container counters reset': 'container_counter_reset',
                 'Read-only Redis observation failed': 'redis_read_failed',
+                'Request evidence numeric contract invalid': 'observer_requests_contract_failed',
+                'Redis evidence numeric contract invalid': 'observer_redis_stats_contract_failed',
             }.get(str(error), 'observer_call_or_contract_failed')
             if re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing|requests|redis_stats)_(timeout|command_failed|network_failed|contract_failed)', str(error)):
                 detail = str(error)

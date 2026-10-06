@@ -18,6 +18,16 @@ def reply(extra="", calls=10, usec=200, clients=4, uptime=100):
 
 
 class RedisNumericStatsTests(unittest.TestCase):
+    def test_error_prefix_allowlist_zero_baseline_missing_reset_and_disabled(self):
+        first = p.parse_info(reply('total_error_replies:0\r\n'))
+        second = p.parse_info(reply('total_error_replies:3\r\nerrorstat_NOSCRIPT:count=3\r\nerrorstat_PRIVATE:count=99\r\n'))
+        delta = p.interval_stats(first, second)
+        self.assertEqual(delta['error_prefix_counts'], {'NOSCRIPT': 3})
+        self.assertEqual(delta['total_error_replies_delta'], 3)
+        self.assertNotIn('PRIVATE', json.dumps(second))
+        self.assertEqual(p.interval_stats(p.parse_info(reply()), second)['error_prefix_counts'], {})
+        with self.assertRaises(ValueError): p.interval_stats(second, first)
+        with self.assertRaisesRegex(ValueError, 'errorstats disabled'): p.parse_info(reply('errorstat_ERRORSTATS_DISABLED:count=1\r\n'))
     def test_extracts_only_allowlisted_numeric_fields(self):
         result = p.parse_info(reply("executable:private-path\r\nrun_id:private-value\r\n"
                                     "cmdstat_custom:calls=1,usec=2\r\n"))

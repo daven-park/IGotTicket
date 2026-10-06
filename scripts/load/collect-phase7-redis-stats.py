@@ -13,7 +13,8 @@ SPEC = importlib.util.spec_from_file_location("redis_observation", Path(__file__
 observer = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(observer)
 COMMANDS = {"get", "hget", "hgetall", "hset", "zrank", "eval", "evalsha", "eval_ro", "evalsha_ro"}
-INTEGERS = {"uptime_in_seconds", "connected_clients", "blocked_clients", "total_commands_processed"}
+INTEGERS = {"uptime_in_seconds", "connected_clients", "blocked_clients", "total_commands_processed", "total_error_replies"}
+ERROR_PREFIXES = {"ERR", "NOSCRIPT", "WRONGTYPE", "NOAUTH", "WRONGPASS", "NOPERM", "OOM", "BUSY", "READONLY", "MISCONF", "LOADING"}
 CPU = {"used_cpu_sys", "used_cpu_user", "used_cpu_sys_main_thread", "used_cpu_user_main_thread"}
 REQUIRED = {"uptime_in_seconds", "connected_clients", "blocked_clients", "total_commands_processed",
             "used_cpu_sys", "used_cpu_user"}
@@ -42,9 +43,11 @@ def parse_info(raw):
     framing = re.fullmatch(rb"\+OK\r\n\$(\d+)\r\n(.*)\r\n\+OK\r\n", raw, re.S)
     if not framing or len(framing[2]) != int(framing[1]):
         raise ValueError("Redis reply rejected")
-    result = {"commands": {}, "latency_percentiles_usec": {}}
+    result = {"commands": {}, "latency_percentiles_usec": {}, "error_prefix_counts": {}}
     for line in framing[2].decode("utf-8").splitlines():
         key, _, value = line.partition(":")
+        if key == 'errorstat_ERRORSTATS_DISABLED':
+            raise ValueError('Redis errorstats disabled')
         if key in INTEGERS | CPU:
             if key in result:
                 raise ValueError("Redis duplicate field rejected")
@@ -66,6 +69,14 @@ def parse_info(raw):
             values = fields(value)
             result["latency_percentiles_usec"][command] = {
                 k: number(v) for k, v in values.items() if k in {"p50", "p99", "p999"}}
+        elif key.startswith('errorstat_') and key[10:] in ERROR_PREFIXES:
+            prefix = key[10:]
+            if prefix in result['error_prefix_counts']:
+                raise ValueError('Redis duplicate error prefix rejected')
+            values = fields(value)
+            if 'count' not in values:
+                raise ValueError('Redis error prefix count missing')
+            result['error_prefix_counts'][prefix] = number(values['count'], True)
     if not REQUIRED <= result.keys():
         raise ValueError("Redis numeric observation incomplete")
     return result
@@ -74,12 +85,23 @@ def parse_info(raw):
 def interval_stats(previous, current):
     if current["uptime_in_seconds"] < previous["uptime_in_seconds"]:
         raise ValueError("Redis uptime reset")
-    result = {"commands": {}}
-    for name in (CPU | {"total_commands_processed"}) & previous.keys() & current.keys():
+    result = {"commands": {}, "error_prefix_counts": {}}
+    for name in (CPU | {"total_commands_processed", "total_error_replies"}) & previous.keys() & current.keys():
         value = current[name] - previous[name]
         if value < 0:
             raise ValueError("Redis counter reset")
         result[name + "_delta"] = value
+    for prefix, count in current.get('error_prefix_counts', {}).items():
+        before = previous.get('error_prefix_counts', {}).get(prefix)
+        # Only a measured zero total proves a zero baseline for an unseen prefix.
+        if before is None and previous.get('total_error_replies') == 0:
+            before = 0
+        if before is not None:
+            if count < before:
+                raise ValueError('Redis error prefix counter reset')
+            result['error_prefix_counts'][prefix] = count - before
+    if previous.get('error_prefix_counts', {}).keys() - current.get('error_prefix_counts', {}).keys():
+        raise ValueError('Redis error prefix counters disappeared')
     for command, now in current["commands"].items():
         # Unseen counters are not assumed zero: mark unavailable until a baseline exists.
         before = previous["commands"].get(command)
@@ -100,7 +122,7 @@ def collect(context, pod):
     response = subprocess.run(["kubectl", "--context", context, "--request-timeout=4s",
                                "-n", "virtual-room-dev", "exec", "-i", pod, "-c", "backend",
                                "--", "/bin/sh", "-c", observer.REDIS_SHELL],
-                              input=observer.resp(["INFO", "server", "clients", "stats", "cpu", "commandstats", "latencystats"]),
+                              input=observer.resp(["INFO", "server", "clients", "stats", "cpu", "commandstats", "latencystats", "errorstats"]),
                               capture_output=True, check=True, timeout=5)
     return {"observed_at": time.time(), "collection_seconds": round(time.monotonic() - began, 4),
             "server": parse_info(response.stdout)}

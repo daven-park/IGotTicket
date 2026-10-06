@@ -813,3 +813,14 @@ VM 전체 회귀/새 이미지 기동/실제 서버 event·Redis 수치 integrat
 해당 이름은 실행 전 external configuration gate로 거부한다. 원시 env 값은 기록하지 않는다.
 실제 GKE에서 우회를 실행한 것은 아니다. 기존 JVM/envFrom/admission override gate를 유지하며
 새 regression은 VM 후속 검증에 포함한다.
+
+### Redis 오류 종류와 원격 실패 전달 보강 — 2026-10-06
+
+첫 image fixture는 HTTP/event/trace gate가 PASS였지만 Redis `evalsha.failed_calls` delta 3을 관측했다.
+이 숫자만으로 OOM/권한/요청 실패를 구분할 수 없어 INFO errorstats의 고정 prefix와
+`total_error_replies`를 reader/summary allowlist에 추가했다. raw Redis error 메시지를 수집하지 않는다.
+[Spring script executor](https://docs.spring.io/spring-data/redis/reference/redis/scripting.html)는 cache miss에서
+EVALSHA→EVAL fallback을 수행한다. fixture 숫자가 NOSCRIPT인지 확인 전에는 fallback을 원인으로 단정하지 않는다.
+[INFO errorstats](https://redis.io/docs/latest/commands/info/) disabled/counter reset/누락을 고정 failure로
+남기고 CONFIG 변경은 하지 않는다. 원격 실제 subprocess bridge의 새 metric/reset code 전달과 timeout pending
+수치 보존을 회귀에 추가했다. 후속 VM 수치·분류·정리 결과는 검증 완료 후 별도 기록한다.
