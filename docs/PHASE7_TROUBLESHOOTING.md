@@ -755,3 +755,31 @@ Collector privacy 검사에서는 합성 민감 속성·event/message 제거와 
 다운로드해 계산한 SHA-256으로, API 인증 키가 아니며 원본 파일/인증값을 artifact에 저장하지 않았다.
 공개 파일 hash임이 드러나도록 `docker_apt_signing_material_sha256`으로 필드명을 교정했다.
 탐지 예외나 rule 제외를 추가하지 않았으며 Gitleaks staged 재검사와 문서 링크 424개 검사를 통과했다.
+
+### 다음 구현 계획 — 사용자 수락 전
+
+VM 전체 회귀 완료 후 다음 준비 범위를 정리했다. 현재 Dockerfile은 기존 앱 JAR을 상속하고,
+preflight는 승인된 진단 image/env와 JAR 내부 입장 설정을 확인하지만 실제 JAR SHA 검증은 아직 없다.
+request event/Redis numeric reader는 독립 도구이며 runner/원격 bridge의 관측 계약에 연결되지 않았다.
+VM의 `docker buildx version`은 exit 1이었다. 공식 APT 후보는
+`docker-buildx-plugin=0.37.1-1~debian.12~bookworm`이며 아직 설치하지 않았다.
+
+| 순서·작은 커밋 단위 | 구현 범위 | 완료 기준 |
+| --- | --- | --- |
+| 1. 새 JAR 진단 이미지 구성 | Buildx를 기존 공식 Docker APT에서 고정 설치. Dockerfile에 검증된 현재 JAR/agent를 포함하고 source/JAR checksum을 연결 | VM에서 build와 컨테이너 내부 JAR/agent SHA 대조·기동 smoke. 기존 base digest pull 권한이 없으면 IAM 확대 없이 중단 |
+| 2. 진단 profile·preflight 계약 | 새 앱의 image/JAR/agent hash와 request 진단 enablement를 검증하는 계약 추가. 기존 profile은 rollback 근거로 보존 | 잘못된 image/JAR/flag 및 임의 admission override 거부. request 진단 기본 OFF, dev 단일 Pod 제한·Helm 렌더 회귀 |
+| 3. 요청 event 연결 | VM 발생기 nonce→안전한 요청 event→trace/LB 대조용 근거를 묶고 시작/중단/finally 회수 연결 | 입력·시간·메모리 상한, 구간 겹침/누락/회전·수집 실패 기록. 미관측을 요청 미도달로 단정하지 않음. 원시 로그/헤더/본문은 저장하지 않음 |
+| 4. Redis 숫자 관측 연결 | INFO 숫자 표본/counter delta를 observer·원격 전달·summary의 allowlist에 연결 | 정상 gauge 감소 허용, reset/필수 표본 누락/timeout을 고정 중단 사유로 기록. Redis 설정/데이터 변경 없음. 집계 CPU와 RTT를 요청별 시간으로 혼동하지 않음 |
+| 5. VM 전체 회귀·안전성·정리 | source/hash 고정 후 위 변경의 backend/Python/Helm/실제 Collector와 임시 앱 연동을 VM에서 검증 | 실패·중단·cleanup·회복·JWT 비노출 포함. 임시 프로세스/container/volume 정리, 검증 서비스 중지, 단계별 근거·한계 기록 |
+
+이 수락 대상은 Buildx 추가 설치와 준비 코드/문서·VM 내부 이미지 build/검증이다.
+Buildx는 VM CLI plugin·디스크 사용을 추가하며 기존 Docker 서비스는 검증 중 명시적으로 시작하고 다시 중지한다.
+Mac은 편집/Git/제어/정적 보안 검사, VM은 테스트/mock/build를 맡는다. 기존 VM의 cloud credentials를
+Mac에서 복사하지 않고 기존 VM 권한만 사용한다. 공개 원시 SQL/OTLP/운영 로그를 저장하지 않는다.
+활성 dev values나 현재 런타임은 이 준비 수락으로 변경하지 않는다.
+
+후속 실제 적용은 별도 계획/수락으로 이미지 push·registry digest 검증→구현 PR→develop 반영/dev rollout→
+읽기 전용 idle 관측→5 VU 도구 gate 순서다. 로컬 image ID는 registry 배포 digest와 구분한다.
+각 gate를 통과하고 회복을 확인한 뒤 과거 실패 조건의 원인 조사 범위를 다시 검토한다.
+최초 timeout 원인 확정 전 증량·1,500 VU·replica/HPA 확대는 보류하며 다중 Pod 안전성 gate를 유지한다.
+새 관측의 수집 오버헤드와 LB probe/connector 대기 공백도 남은 한계로 기록한다.

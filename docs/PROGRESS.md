@@ -245,3 +245,6 @@ Linux Collector checksum을 tools lock에 추가했고 VM 전체 회귀를 시�
 VM backend/Phase 7 전체 회귀와 실제 trace 지연 분류·privacy/coverage gate를 통과하고 임시 자원·서비스를 정리했다.
 [전체 검증 근거와 남은 gate](PHASE7_TROUBLESHOOTING.md#vm-전체-회귀지연-주입정리-완료--2026-10-06)를 따른다.
 현재 앱 수정은 미배포다. 다음은 새 JAR을 포함하는 진단 이미지 구성과 실제 reader/runner 연결 준비이며 고부하/확장은 보류한다.
+
+[다음 준비 구현의 순서·수락 범위](PHASE7_TROUBLESHOOTING.md#다음-구현-계획--사용자-수락-전)를 정리했다.
+Buildx 설치/새 JAR 이미지·profile gate·event/Redis 연결·VM 회귀 계획이며 구현과 실제 적용은 아직 시작하지 않았다.
