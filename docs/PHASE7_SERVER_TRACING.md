@@ -317,3 +317,20 @@ Linux Collector 배포본 checksum도 [tools lock](../deploy/helm/virtual-room/f
 현재 진단 Dockerfile은 기존 이미지 JAR을 상속하므로 이번 VM bootJar를 포함하도록 구성과
 preflight SHA gate를 다음 구현에서 함께 검토해야 한다. 기존 SHA 검사나 OFF 기본값을 무시하지 않는다.
 도구 gate 성공은 과거 클라우드 실패 원인 확정과 별개이며 추가 고부하는 기존 중단/회복 순서를 따른다.
+
+## 2026-10-06 현재 JAR 이미지·관측 runner 연결 검증
+
+이전 VM 재검증 이후 사용자 수락으로 current JAR을 포함한 local image, request profile의 artifact SHA/flag gate,
+bounded request event/Redis numeric observer와 remote/session finally 연결을 구현했다.
+기존 baseline tools lock은 복구 근거로 유지하며 새 request profile은 registry digest 검토 전까지 pending이다.
+기본 OFF, dev·단일 Pod·정확한 승인 image·실제 JAR/agent SHA 확인을 모두 요구한다. 활성 dev values는 변경하지 않았다.
+
+실패 요청을 설명할 때 client nonce/시각/HTTP status→server BEGIN/END/고정 attempt 사유→정제 trace/LB 근거를
+교차 확인한다. 새 JSONL의 per-request event와 summary numeric counts를 구분한다. Redis INFO는 숫자와 고정
+error prefix만 추가하고 counter reset/누락/disabled/timeout을 기록한다. 각 수집 상한·grace·finally·privacy와
+예시 실행 flag는 [runner 계약](../scripts/load/PHASE7_RUNNER.md#준비-구현-새-이미지요청-eventredis-숫자-관측-2026-10-06-미배포)을 따른다.
+
+VM에서 backend 전체·Python/Helm·실제 subprocess bridge와 새 이미지/agent/Collector·임시 DB/Redis 연동을
+통과했다. 소스·해시·실패 counter 해석·정리 및 다음 적용 순서는
+[준비 완료 근거](PHASE7_TROUBLESHOOTING.md#준비-15단계-vm-검증-완료--2026-10-06)를 따른다.
+기존 GKE timeout 원인은 아직 미확정이며 이번 VM synthetic 지연 주입을 실제 단일 Pod 용량으로 해석하지 않는다.

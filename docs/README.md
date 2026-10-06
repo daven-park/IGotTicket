@@ -48,6 +48,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [Phase 7 트러블슈팅](PHASE7_TROUBLESHOOTING.md): 문제·원인 근거·기술 선택 이유·수정 전후 검증과 확장 판단
 - [Phase 7 실제 실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md): 정상/실패·관측 수정·회복·정리 근거
 - [Phase 7 환경 사전 점검](evidence/phase7-single-pod/20261003-environment-preflight.json): 읽기 전용 유휴 관측, 부하 결과 아님
+- [Phase 7 새 이미지·관측 연결 VM 검증 근거](evidence/phase7-single-pod/vm-preparation-20261006T061502Z/preparation-summary.json): local build·source/hash·요청/Redis 관측·실패 코드·정리
 - [Phase 7 VM 회귀 검증 근거](evidence/phase7-single-pod/vm-validation-20261006T054628Z/validation-summary.json): 도구/source hash·전체 회귀·지연 주입·정리 수치
 - [제품·MSA 목표](PLANNING.md), [Runbook/AX](RUNBOOK_SPEC.md), [포트폴리오 후보](PORTFOLIO_READINESS.md)
 

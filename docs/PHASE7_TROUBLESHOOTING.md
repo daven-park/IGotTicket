@@ -831,3 +831,51 @@ EVALSHA→EVAL fallback을 수행한다. fixture 숫자가 NOSCRIPT인지 확인
 build/embedded verify/image inspect/input stage와 numeric returncode/timeout/errno 및 fixed stderr indicators를
 추가했다. 원문 stderr/명령 인자/경로/credentials는 출력하지 않는다. VM regression에는 실패 시 CLI 출력의
 stage·permission classification·private sentinel 비노출을 추가한다. app/Dockerfile binary 구성은 변경하지 않았다.
+
+### 준비 1~5단계 VM 검증 완료 — 2026-10-06
+
+사용자 수락 범위에서 새 JAR 이미지 구성·진단 profile/preflight·요청 event/Redis observer 연결·VM 검증을
+완료했다. 실제 GKE 부하/계정 생성/rollout/image push/PR/IAM/증설은 하지 않았다.
+[안전한 검증 근거](evidence/phase7-single-pod/vm-preparation-20261006T061502Z/preparation-summary.json)에
+source/archive/artifact SHA·단계별 결과·cleanup 수치를 보관한다. raw stdout/stderr, JUnit XML/HTML,
+backend 로그/INFO/OTLP, token CSV는 근거에 포함하지 않았다.
+
+| 검증 | 결과·해석 |
+| --- | --- |
+| Buildx/registry 읽기 | 공식 APT 0.37.1 설치, VM 기존 identity의 승인 base manifest HTTP 200. 임시 registry config 삭제 |
+| local image build | source `608c10e`, local ID `sha256:36459cd14b6adbe4875f21169c3a782b6e1e086bb82a310e22dad8da384d978c`. 내부 JAR/agent SHA 대조 PASS |
+| backend 전체 | `5d865e8` source test/bootJar 92개 PASS, 실패/오류/skip 0. 재빌드 JAR SHA가 image JAR SHA와 동일 |
+| Python/Helm·remote bridge | 관측 통합 `5488d2c` 전체 107개 PASS, helper/alias 보강 후 최종 `6aebc7b` 전체 108개 PASS, 실패/오류/skip 0. 실제 subprocess/stdin에서 신규 수치·고정 reset code와 cleanup/recovery/비노출 확인 |
+| 새 이미지 기동·관측 | 임시 PostgreSQL/Redis와 실제 agent/Collector에서 요청 event/trace 4건 coverage PASS, HTTP status 201 확인 |
+| 지연 주입 분류 | 후속 fixture db.acquire 최대 1,243.620 ms, db.query 1,222.921 ms, redis.command 451.017 ms. VM fixture 수치이며 GKE 한계/당시 원인 근거가 아님 |
+| Redis failed calls 대조 | evalsha failed_calls delta 3, INFO total_error_replies delta 3, 고정 NOSCRIPT delta 3, EVAL delta 3. HTTP/trace/event gate 모두 PASS |
+| 종료 정리 | 컨테이너/volume/Java·Collector 프로세스/registry·image·fixture 임시 디렉터리 모두 0. Docker/socket/containerd inactive·autostart disabled. 검토용 이미지/검증 캐시는 유지 |
+
+새 이미지의 app JAR SHA는 request profile의 값과 같고, agent SHA는 기존 tools lock과 같다.
+backend source는 후속 observer 수정에서 변경되지 않아 재회귀에서 동일 artifact SHA를 확인했다.
+registry digest는 아직 없으며 candidate image null/pending을 유지한다. 새 profile의 실제 GKE exec/SHA·flag·
+INFO 권한·수집 오버헤드/freshness 확인은 배포 후 idle gate에서 수행해야 한다.
+
+이번 임시 Redis에서 오류 prefix 3건은 모두 NOSCRIPT였다. 코드의 `RedisTemplate.execute`와
+[Spring script executor의 cache fallback](https://docs.spring.io/spring-data/redis/reference/redis/scripting.html),
+EVAL 성공·HTTP 201을 함께 보아 cold script cache fallback과 일치한다고 판단했다.
+개별 요청별 Redis error attribution을 수집한 것은 아니며 원래 GKE 1,250 VU timeout에 이 원인을 적용하지 않는다.
+이 사례는 failed_calls만으로 장애를 선언하지 않고 error prefix·HTTP/서버 event·trace를 함께 보는 이유다.
+[Redis INFO](https://redis.io/docs/latest/commands/info/)의 집계와 개별 요청 경과 시간을 구분한다.
+
+남은 공백은 VM/서버 clock 오차, LB/connector wait, log rotation/수집 상한, 관측 자체의 CPU/exec 오버헤드다.
+request 누락을 미도달로 단정하지 않고 stage PASS를 거부한다. 발생기·observer·앱 실패는 고정 component/reason,
+숫자·시각·nonce 근거로 구분하고 최초 stop reason 및 별도 recovery 결과를 보존한다.
+사용자가 시작한 기존 VM은 조회 시 RUNNING이며 VM 중지를 요청하지 않았다.
+
+다음 수락 대상은 검증한 local image의 registry push/digest 확인→request profile 확정→실제 구현 PR이다.
+승인된 digest/소스 확인 이후 별도 dev values·rollout 범위를 검토하고, backend 1 Pod·입장 정책·자원·DB/Redis를
+유지해 idle 관측→5 VU 도구 gate→직전 정상 조건 비교→기존 실패 구간 원인 검사 순서로 진행한다.
+원인 확정/회복 gate 전에는 1,500 VU·replica/HPA를 실행하지 않는다. 비용 gate 해제는 기존 사용자 지시대로 유지한다.
+
+사전 점검의 최종 검토에서 QueueProperties의 환경 binding 별칭도 범위에 포함했다.
+`QUEUE_MAXCONCURRENT`·dot/dash 표기·scheduler flag 등 queue 접두 설정 전체를 차단하며,
+request flag의 대소문자/dot/dash/underscore 별칭도 허용하지 않는다. 원시 이름/값 대신 고정 override marker를 남긴다.
+현재 dev 선언에는 해당 override가 없으며 실제 GKE에 주입하거나 입장 정책을 변경하지 않았다.
+
+최종 Python/Helm regression은 source `6aebc7b`(archive SHA는 근거 JSON)에 108개 PASS였다. 마지막 변경은 preflight/helper와 해당 회귀에 한정돼 backend/기동 fixture를 불필요하게 반복하지 않았으며 기존 통과 근거와 동일 JAR SHA를 연결했다. 마지막 회귀는 Docker를 시작하지 않았고 종료 후 Java/Collector 프로세스 0, 관련 서비스 inactive를 다시 확인했다. 커밋 전 문서 상대 링크 443개/누락 0, staged Gitleaks 유출 탐지 0 및 공백 검사 PASS를 확인했다. CI/GitGuardian 검증은 push하지 않아 미실행이다.

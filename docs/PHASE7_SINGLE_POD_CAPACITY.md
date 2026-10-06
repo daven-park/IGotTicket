@@ -1,6 +1,6 @@
 # Phase 7 — 단일 Pod 한계 측정 후 확장 비교
 
-> 현재 상태: 진단 profile 재시험은 초기 timeout으로 중단했다. 입장 500의 경합 경로는 재현·수정했고 VM 전체 회귀·진단 도구 gate를 통과했지만 수정은 미배포이며 당시 원인은 미확정이다. 추가 부하·확장은 보류한다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 현재 조사와 다음 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
+> 현재 상태: 진단 profile 재시험은 초기 timeout으로 중단했다. 입장 500의 경합 경로는 재현·수정했고 새 JAR local image·artifact preflight·요청 event/Redis 관측 연결의 VM 회귀·도구 gate를 통과했지만 수정은 미배포이며 당시 원인은 미확정이다. 추가 부하·확장은 보류한다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 현재 조사와 다음 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
 
 ## 개념과 현재 기준
 
@@ -208,3 +208,7 @@ agent/Collector·안전한 trace reader·Helm guard는 로컬 구현이며 실�
 Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를 구현했다.
 필수 span의 로컬 지연 주입·요청 coverage는 PASS다. 실제 적용과 5 VU 도구 gate는 미실행이며
 그 검증 전 부하 증량하지 않는다.
+
+## 2026-10-06 관측 준비 검증 완료·다음 적용 gate
+
+사용자 수락의 준비 1~5단계를 완료했다. 새 앱 이미지 local build와 observer/원격/finally 연결은 VM에서 검증했으며 registry push/PR/dev rollout/실제 계정·GKE 부하는 미실행이다. current profile/정리·다음 순서·남은 원인 공백은 [준비 완료 기록](PHASE7_TROUBLESHOOTING.md#준비-15단계-vm-검증-완료--2026-10-06)을 따른다. 원래 실패 원인 확정 전 증량은 보류하며 replica/HPA는 다중 Pod 안전성 gate 이후다.

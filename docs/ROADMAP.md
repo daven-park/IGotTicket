@@ -6,6 +6,7 @@
 
 ## 현재 진행 Phase
 > 2026-10-03: Phase 6 GKE + GitOps **dev baseline 검증 완료**. 다음은 Phase 7 단일 Pod 한계 측정 → 다중 Pod 안전성 확보 → 확장 비교. [실행 계획](PHASE7_SINGLE_POD_CAPACITY.md).
+> 2026-10-06: 새 JAR local image·관측 연결 VM 준비 검증 완료, 미배포. 다음은 [registry/PR 승인과 dev/idle/5 VU gate](PHASE7_TROUBLESHOOTING.md#준비-15단계-vm-검증-완료--2026-10-06)이며 실제 고부하 원인은 아직 미확정이다.
 > scheduler·SSE·login limiter 분산화 전에는 replica 증가/HPA를 활성화하지 않는다.
 
 ---
