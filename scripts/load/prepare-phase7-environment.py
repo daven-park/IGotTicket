@@ -191,7 +191,7 @@ def pod_state(pods):
             'external_configuration_present': bool(
                 any((item['name'] == 'JAVA_TOOL_OPTIONS' and not tracing_approved)
                     or (item['name'] == 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED' and (item.get('value') != 'false' and not tracing_approved))
-                    or item['name'] in ('SPRING_APPLICATION_JSON', 'SPRING_CONFIG_LOCATION', 'SPRING_CONFIG_ADDITIONAL_LOCATION', 'SPRING_CONFIG_IMPORT', 'JDK_JAVA_OPTIONS') for item in container.get('env', []))
+                    or item['name'] in ('SPRING_APPLICATION_JSON', 'SPRING_CONFIG_LOCATION', 'SPRING_CONFIG_ADDITIONAL_LOCATION', 'SPRING_CONFIG_IMPORT', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'PHASE7_REQUESTDIAGNOSTICS_ENABLED') for item in container.get('env', []))
                 or container.get('args') or container.get('command') or container.get('envFrom')),
             'queue_env_overrides': sorted({item['name'] for item in container.get('env', [])
                                     if item['name'] in ('QUEUE_MAX_CONCURRENT', 'QUEUE_ADMIT_RATE_PER_SECOND',

@@ -37,6 +37,8 @@ class EnvironmentTests(unittest.TestCase):
             ('config', '/private/other.properties'),
             ('extra', {'name': 'OTEL_TRACES_SAMPLER', 'value': 'always_on'}),
             ('extra', {'name': 'JDK_JAVA_OPTIONS', 'value': '-Dqueue.max-concurrent=999'}),
+            ('extra', {'name': '_JAVA_OPTIONS', 'value': '-Dqueue.max-concurrent=999'}),
+            ('extra', {'name': 'PHASE7_REQUESTDIAGNOSTICS_ENABLED', 'value': 'true'}),
             ('extra', {'name': 'SPRING_APPLICATION_JSON', 'value': 'PRIVATE-SENTINEL'}),
             ('extra', container['env'][0]),
             ('extra', {'name': 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED', 'value': 'true'}),

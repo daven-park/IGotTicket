@@ -805,3 +805,11 @@ opt-in 연결했다. stream JSONL의 nonce별 요청 근거와 summary numeric c
 [상한·종료·수집 계약](../scripts/load/PHASE7_RUNNER.md#준비-구현-새-이미지요청-eventredis-숫자-관측-2026-10-06-미배포)을 따른다.
 VM 전체 회귀/새 이미지 기동/실제 서버 event·Redis 수치 integration 결과는 완료 후 추가한다.
 고부하·GKE 적용·replica 증량은 아직 실행하지 않는다. 당시 timeout 원인 확정의 근거로 사용하지 않는다.
+
+### 사전 점검 별칭 우회 차단 — 2026-10-06
+
+전체 회귀 통과 후 preflight 수동 검토에서 `_JAVA_OPTIONS`와
+`PHASE7_REQUESTDIAGNOSTICS_ENABLED` 별칭을 통한 JVM 설정/진단 enablement 변경이 누락된 것을 발견했다.
+해당 이름은 실행 전 external configuration gate로 거부한다. 원시 env 값은 기록하지 않는다.
+실제 GKE에서 우회를 실행한 것은 아니다. 기존 JVM/envFrom/admission override gate를 유지하며
+새 regression은 VM 후속 검증에 포함한다.
