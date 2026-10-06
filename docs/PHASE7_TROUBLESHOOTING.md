@@ -783,3 +783,7 @@ Mac에서 복사하지 않고 기존 VM 권한만 사용한다. 공개 원시 SQ
 각 gate를 통과하고 회복을 확인한 뒤 과거 실패 조건의 원인 조사 범위를 다시 검토한다.
 최초 timeout 원인 확정 전 증량·1,500 VU·replica/HPA 확대는 보류하며 다중 Pod 안전성 gate를 유지한다.
 새 관측의 수집 오버헤드와 LB probe/connector 대기 공백도 남은 한계로 기록한다.
+
+### 새 JAR 이미지 준비 시작 — 2026-10-06
+
+사용자가 위 1~5단계 준비 계획을 수락했다. 공식 Docker APT의 Buildx 0.37.1 설치 성공, VM metadata identity만 사용한 승인 base image manifest HEAD HTTP 200을 확인했다. Mac credentials 복사/IAM 변경은 없다. Dockerfile은 현재 bootJar와 검증된 agent를 포함하도록 변경했다. VM build helper는 Linux amd64로 제한하고 `--load`만 사용하며 이미지 내부 두 SHA를 다시 확인한다. build stdout/stderr는 메모리만 사용하고 고정 실패 분류를 출력한다. source revision/local image ID와 registry digest를 구분하며 임시 context를 finally 제거한다. 코드 회귀/실제 build 결과는 완료 후 별도 기록한다.

@@ -1,11 +1,16 @@
 # syntax=docker/dockerfile:1.7
-# App binary is inherited from the reviewed baseline digest; no app rebuild.
+# Prepared on the load VM. The current bootJar replaces the inherited app.
 ARG BACKEND_BASE_IMAGE
-FROM ${BACKEND_BASE_IMAGE} AS agent
-ARG OTEL_AGENT_URL
-ARG OTEL_AGENT_SHA256
-RUN test -n "$OTEL_AGENT_URL" && test "${#OTEL_AGENT_SHA256}" = 64 \
-    && wget -q -O /opentelemetry-javaagent.jar "$OTEL_AGENT_URL" \
-    && printf '%s  /opentelemetry-javaagent.jar\n' "$OTEL_AGENT_SHA256" | sha256sum -c -
 FROM ${BACKEND_BASE_IMAGE}
-COPY --from=agent /opentelemetry-javaagent.jar /opt/phase7/opentelemetry-javaagent.jar
+ARG APP_JAR_SHA256
+ARG OTEL_AGENT_SHA256
+ARG SOURCE_REVISION
+COPY app.jar /app/app.jar
+COPY opentelemetry-javaagent.jar /opt/phase7/opentelemetry-javaagent.jar
+RUN test "${#APP_JAR_SHA256}" = 64 && test "${#OTEL_AGENT_SHA256}" = 64 \
+    && test "${#SOURCE_REVISION}" = 40 \
+    && printf '%s  /app/app.jar\n%s  /opt/phase7/opentelemetry-javaagent.jar\n' \
+        "$APP_JAR_SHA256" "$OTEL_AGENT_SHA256" | sha256sum -c -
+LABEL org.opencontainers.image.revision="$SOURCE_REVISION" \
+      io.virtual-room.phase7.app-sha256="$APP_JAR_SHA256" \
+      io.virtual-room.phase7.agent-sha256="$OTEL_AGENT_SHA256"
