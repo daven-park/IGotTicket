@@ -2,6 +2,7 @@
 """VM-only local diagnostic image build. Never pushes or changes cloud permissions."""
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import platform
@@ -11,6 +12,17 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+SPEC = importlib.util.spec_from_file_location('image_diagnostics', Path(__file__).with_name('phase7-diagnostics.py'))
+diagnostics = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(diagnostics)
+
+
+def checked(stage, args, **kwargs):
+    try:
+        return subprocess.run(args, capture_output=True, check=True, **kwargs)
+    except (OSError, subprocess.SubprocessError) as error:
+        error.image_build_stage = stage
+        raise
 
 
 def sha(path):
@@ -33,19 +45,19 @@ def build(jar, agent, revision):
         shutil.copyfile(jar, context / 'app.jar')
         shutil.copyfile(agent, context / 'opentelemetry-javaagent.jar')
         shutil.copyfile(ROOT / 'backend/Dockerfile.phase7-observe', context / 'Dockerfile')
-        subprocess.run(['docker', 'buildx', 'build', '--load', '--platform=linux/amd64',
+        checked('build', ['docker', 'buildx', 'build', '--load', '--platform=linux/amd64',
                         '--tag', tag, '--build-arg', 'BACKEND_BASE_IMAGE=' + lock['backend_base_image'],
                         '--build-arg', 'APP_JAR_SHA256=' + app_sha,
                         '--build-arg', 'OTEL_AGENT_SHA256=' + agent_sha,
                         '--build-arg', 'SOURCE_REVISION=' + revision, str(context)],
-                       capture_output=True, check=True, timeout=600)
-    output = subprocess.run(['docker', 'run', '--rm', '--network=none', '--entrypoint=/bin/sh', tag,
+                       timeout=600)
+    output = checked('verify', ['docker', 'run', '--rm', '--network=none', '--entrypoint=/bin/sh', tag,
                              '-c', 'sha256sum /app/app.jar /opt/phase7/opentelemetry-javaagent.jar'],
-                            capture_output=True, check=True, timeout=30).stdout.decode().splitlines()
+                            timeout=30).stdout.decode().splitlines()
     if output != [app_sha + '  /app/app.jar', agent_sha + '  /opt/phase7/opentelemetry-javaagent.jar']:
         raise ValueError('image_build_embedded_checksum_mismatch')
-    image_id = subprocess.run(['docker', 'image', 'inspect', '--format={{.Id}}', tag],
-                              capture_output=True, check=True, timeout=15).stdout.decode().strip()
+    image_id = checked('inspect', ['docker', 'image', 'inspect', '--format={{.Id}}', tag],
+                              timeout=15).stdout.decode().strip()
     if not re.fullmatch(r'sha256:[0-9a-f]{64}', image_id):
         raise ValueError('image_build_id_invalid')
     return {'source_revision': revision, 'local_tag': tag, 'local_image_id': image_id,
@@ -67,11 +79,12 @@ def main():
             code = 'image_build_contract_failed'
         print(json.dumps({'passed': False, 'failure': code}))
         return 2
-    except subprocess.TimeoutExpired:
-        print(json.dumps({'passed': False, 'failure': 'image_build_timeout'}))
-        return 2
-    except (OSError, subprocess.SubprocessError):
-        print(json.dumps({'passed': False, 'failure': 'image_build_command_failed'}))
+    except (OSError, subprocess.SubprocessError) as error:
+        stage = getattr(error, 'image_build_stage', 'input')
+        if stage not in ('build', 'verify', 'inspect', 'input'):
+            stage = 'input'
+        print(json.dumps({'passed': False, 'failure': 'image_build_timeout' if isinstance(error, subprocess.TimeoutExpired) else 'image_build_command_failed',
+                          'failure_stage': stage, 'diagnostic': diagnostics.exception_diagnostic(error)}))
         return 2
     print(json.dumps({'passed': True, **result}))
     return 0

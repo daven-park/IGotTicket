@@ -11,6 +11,22 @@ SPEC.loader.exec_module(b)
 
 
 class ImageBuildTests(unittest.TestCase):
+    def test_cli_command_failure_preserves_stage_and_fixed_details_without_raw_output(self):
+        import contextlib
+        import io
+        import json
+        import subprocess
+        error = subprocess.CalledProcessError(1, ['PRIVATE-COMMAND'], stderr=b'Forbidden PRIVATE-SENTINEL')
+        error.image_build_stage = 'build'
+        output = io.StringIO()
+        with patch.object(b, 'build', side_effect=error), patch('sys.argv', ['build', '--jar', 'input', '--agent', 'input', '--source-revision', 'a' * 40]), contextlib.redirect_stdout(output):
+            self.assertEqual(b.main(), 2)
+        result = json.loads(output.getvalue())
+        self.assertEqual(result['failure_stage'], 'build')
+        self.assertEqual(result['diagnostic']['returncode'], 1)
+        self.assertIn('permission_denied', result['diagnostic']['stderr_indicators'])
+        self.assertNotIn('PRIVATE', output.getvalue())
+
     def test_mac_and_unreviewed_agent_fail_before_docker(self):
         with patch.object(b.platform, 'system', return_value='Darwin'), patch.object(b.subprocess, 'run') as run:
             with self.assertRaisesRegex(ValueError, 'vm_required'):

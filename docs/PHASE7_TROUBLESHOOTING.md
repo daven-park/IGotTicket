@@ -824,3 +824,10 @@ EVALSHA→EVAL fallback을 수행한다. fixture 숫자가 NOSCRIPT인지 확인
 [INFO errorstats](https://redis.io/docs/latest/commands/info/) disabled/counter reset/누락을 고정 failure로
 남기고 CONFIG 변경은 하지 않는다. 원격 실제 subprocess bridge의 새 metric/reset code 전달과 timeout pending
 수치 보존을 회귀에 추가했다. 후속 VM 수치·분류·정리 결과는 검증 완료 후 별도 기록한다.
+
+### Image build 실패 진단 보강 — 2026-10-06
+
+신규 helper의 generic command failure만으로는 다음 실패의 원인을 설명하기 어렵다는 검토 결과에 따라,
+build/embedded verify/image inspect/input stage와 numeric returncode/timeout/errno 및 fixed stderr indicators를
+추가했다. 원문 stderr/명령 인자/경로/credentials는 출력하지 않는다. VM regression에는 실패 시 CLI 출력의
+stage·permission classification·private sentinel 비노출을 추가한다. app/Dockerfile binary 구성은 변경하지 않았다.
