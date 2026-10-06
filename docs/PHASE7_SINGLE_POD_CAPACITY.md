@@ -1,6 +1,6 @@
 # Phase 7 — 단일 Pod 한계 측정 후 확장 비교
 
-> 현재 상태: 진단 profile 재시험은 초기 timeout으로 중단했다. 입장 500의 경합 경로는 로컬 재현했지만 당시 원인은 미확정이며, 추가 부하·확장은 보류한다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 현재 조사와 다음 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
+> 현재 상태: 진단 profile 재시험은 초기 timeout으로 중단했다. 입장 500의 경합 경로는 재현·수정했고 VM 전체 회귀·진단 도구 gate를 통과했지만 수정은 미배포이며 당시 원인은 미확정이다. 추가 부하·확장은 보류한다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 현재 조사와 다음 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
 
 ## 개념과 현재 기준
 

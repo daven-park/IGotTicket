@@ -328,3 +328,7 @@ VM 도구 경로/소켓 점검 후 [검증 도구 준비 계획](PHASE7_TROUBLES
 
 사용자 수락 후 [VM 도구 설치·소스 고정](PHASE7_TROUBLESHOOTING.md#vm-검증-도구-설치-완료--2026-10-06)을 완료했다.
 Linux Collector checksum을 tools lock에 추가했고 VM 전체 회귀를 시작했다. 완료 결과는 별도 기록하며 실제 GKE 부하는 미실행이다.
+
+VM backend/Phase 7 전체 회귀와 실제 trace 지연 분류·privacy/coverage gate를 통과하고 임시 자원·서비스를 정리했다.
+[전체 검증 근거와 남은 gate](PHASE7_TROUBLESHOOTING.md#vm-전체-회귀지연-주입정리-완료--2026-10-06)를 따른다.
+현재 앱 수정은 미배포다. 다음은 새 JAR을 포함하는 진단 이미지 구성과 실제 reader/runner 연결 준비이며 고부하/확장은 보류한다.

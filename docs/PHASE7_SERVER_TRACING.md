@@ -304,3 +304,16 @@ CONFIG SET/RESETSTAT·CLIENT LIST·MONITOR·SLOWLOG GET·key scan·데이터 변
 10개 ERROR는 모두 로컬 HTTP mock의 socket.bind `PermissionError: Operation not permitted`이며,
 1개 SKIP은 실제 Collector binary 미지정에 따른 privacy test다. 전체 suite 성공으로 기록하지 않는다.
 새 reader 13개는 모두 통과했다. 정상 소켓/Docker 환경에서 전체 회귀·실제 도구 연동 재검증이 필요하다.
+
+## 2026-10-06 VM 전체 재검증 완료
+
+사용자 승인으로 기존 load VM에 검증 도구를 준비한 뒤 새 backend source의 전체 test/bootJar,
+Phase 7 Python 전체 suite, 실제 Collector privacy/Helm 검사와 VM loopback 지연 주입을 통과했다.
+이전 Mac 환경 실패 기록은 당시 결과로 보존한다. 수치·고정 source/hash·정리 근거는
+[VM 전체 회귀 기록](PHASE7_TROUBLESHOOTING.md#vm-전체-회귀지연-주입정리-완료--2026-10-06)을 따른다.
+Linux Collector 배포본 checksum도 [tools lock](../deploy/helm/virtual-room/files/phase7-tools.lock.json)에 추가했다.
+
+실제 GKE request event/Redis reader 연결·runner 통합·새 앱 이미지/values 반영은 미실행이다.
+현재 진단 Dockerfile은 기존 이미지 JAR을 상속하므로 이번 VM bootJar를 포함하도록 구성과
+preflight SHA gate를 다음 구현에서 함께 검토해야 한다. 기존 SHA 검사나 OFF 기본값을 무시하지 않는다.
+도구 gate 성공은 과거 클라우드 실패 원인 확정과 별개이며 추가 고부하는 기존 중단/회복 순서를 따른다.

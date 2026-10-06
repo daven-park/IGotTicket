@@ -717,3 +717,41 @@ Docker 공식 APT 서명 검증을 사용하는 전용 source/key 파일을 추�
 archive SHA-256 `012d9f9975acb2f36a71f3e0ec0c7a7e66eccdff691a5d7d66710f4879aaf518`을 VM에서도 대조했다.
 이 설치 기록과 Linux lock 추가는 검증 source snapshot 이후의 별도 변경이다.
 backend 전체 test/bootJar를 VM에서 시작했으며 이 기록 시점에는 전체 검증/정리 완료가 아니다.
+
+### VM 전체 회귀·지연 주입·정리 완료 — 2026-10-06
+
+2026-10-06 14:54 KST, 위 고정 source snapshot으로 VM 전체 검증을 완료했다.
+운영 환경변수를 전달하지 않은 전용 sudo 실행 환경에서 아래 명령을 수행했다.
+세부 버전·archive/JAR hash·단계 시간·image digest·정리는 [정제 JSON 근거](evidence/phase7-single-pod/vm-validation-20261006T054628Z/validation-summary.json)를 따른다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `./backend/gradlew -p backend test bootJar --no-daemon --console=plain` | 92 tests, failure/error/skip 0, exit 0. 174.044초 |
+| Collector binary 지정 후 Phase 7 Python 전체 unittest | 93 tests, failure/error/skip 0, exit 0. 10.570초. 실제 Collector privacy와 Helm render gate 포함 |
+| `check-phase7-tracing-local.py` | 임시 PostgreSQL/Redis·현재 JAR·고정 agent/Collector의 실제 연동 PASS. 50.739초 |
+| trace coverage/정제 | known request 4개 coverage_complete=true, 필수 HTTP/DB acquire/DB query/Redis command 역할 확인 |
+| 최종 정리 | container 0, volume 0, Java/Collector runtime process 0. Docker/socket/containerd inactive·자동 시작 disabled |
+
+현재 빌드 JAR SHA-256은 `4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164`다.
+SQL lock·풀 획득 대기·Redis pause를 의도적으로 주입한 fixture에서 최대 acquire 1,217.161ms,
+query 1,187.925ms, Redis command 377.822ms를 분리해 관측했다. 이는 도구의 지연 분류 gate이며
+실제 GKE 처리량/지연·과거 timeout 원인을 측정한 수치가 아니다. agent 로그의 ERROR marker는 없었다.
+Collector privacy 검사에서는 합성 민감 속성·event/message 제거와 linked span 폐기를 실제 binary로 검증했다.
+
+이전 Mac socket 제한에 따른 전체 suite ERROR/SKIP 기록은 삭제하지 않고 이번 정상 VM 재검증과 연결한다.
+이번 검증에서는 해당 환경 실패가 재현되지 않았고 새 backend/reader 전체 회귀를 통과했다.
+원시 backend/OTLP 로그는 저장·전송하지 않았으며 생성된 JUnit XML/HTML은 수치 추출 후 VM에서 제거했다.
+최종 디스크 여유는 14,492,786,688 bytes다. 도구·검토 소스·검증 JAR·의존성/이미지 캐시는 후속 작업용으로 남겼다.
+검증 이후 서비스 자동 시작을 해제해 다음 VM 기동/부하에 검증 daemon이 자동 개입하지 않게 했다.
+사용자가 시작한 VM은 계속 RUNNING으로 두며 GKE/Cloud SQL/관리형 Redis·IAM/replica/HPA는 변경하지 않았다.
+
+남은 gate: 새 앱 JAR을 포함하는 진단 이미지 구성/preflight 계약 검토, request event/Redis reader의 실제
+읽기 관측·runner 통합, 승인된 dev 반영 후 5 VU 도구 gate와 과거 실패 동일 조건 원인 조사다.
+이미지 push/PR/배포·실제 부하·확장은 이번 검증에 포함하지 않았다. #96의 클라우드 당시 경합 순서와
+최초 timeout의 정확한 원인은 여전히 미확정이며 VM 회귀 성공으로 종료 처리하지 않는다.
+
+커밋 전 최초 Gitleaks staged 검사는 `generic-api-key` 1건으로 중단됐다.
+탐지 위치는 정제 JSON의 `docker_key_sha256` 필드였다. 이는 공식 Docker GPG 공개 서명 파일을
+다운로드해 계산한 SHA-256으로, API 인증 키가 아니며 원본 파일/인증값을 artifact에 저장하지 않았다.
+공개 파일 hash임이 드러나도록 `docker_apt_signing_material_sha256`으로 필드명을 교정했다.
+탐지 예외나 rule 제외를 추가하지 않았으며 Gitleaks staged 재검사와 문서 링크 424개 검사를 통과했다.

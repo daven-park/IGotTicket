@@ -323,6 +323,11 @@ Mac credentials를 복사하거나 VM scope/IAM을 자동 늘리지 않는다. �
 8. 소유한 프로세스/컨테이너/volume만 정리하고 잔여 여부를 확인한다. 이번 작업에서 시작한 VM은 다시 중지해 확인한다.
    사용 중이던 VM의 임의 중지나 전체 Docker prune은 하지 않는다. 실패한 검증도 정리 결과와 함께 문서에 남긴다.
 
+이 절차의 첫 VM 전체 회귀는 [2026-10-06 검증 기록](../../docs/PHASE7_TROUBLESHOOTING.md#vm-전체-회귀지연-주입정리-완료--2026-10-06)에서 완료했다.
+Docker/socket/containerd는 검증 후 중지·자동 시작 해제 상태다. 후속 VM 테스트 시 명시적으로 시작하고
+종료 후 다시 중지한다. 운영 인증 환경을 전달하지 않고 전용 작업 폴더/캐시와 기존 sudo를 사용한다.
+이 실행의 소스 revision과 이후 Linux tools lock/문서 커밋을 구분하며, 새 코드 변경 시 해당 범위의 회귀를 다시 수행한다.
+
 ### 기존 VM 부하 발생과 로컬 관측 분리
 
 `run-phase7-session.py --remote-generator`는 승인된 `ticketing-k6-load`에만 연결한다.
