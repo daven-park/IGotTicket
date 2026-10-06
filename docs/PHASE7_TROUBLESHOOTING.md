@@ -977,3 +977,5 @@ idle 실제 SHA/flag/INFO 권한·clock/freshness/오버헤드 확인→5 VU 도
 원래 1,250 VU timeout 원인 확정과 이후 비교/증량은 해당 관측 gate 이후이며 이번 게시 결과로 원인을 주장하지 않는다.
 
 profile 반영 후 VM에서 Phase7 전체 110개와 CI 12개, 총 122개 PASS(실패/오류/skip 0)를 확인했다. 실제 Collector privacy/Helm·새 digest preflight 허용·tag-only/production 거부·pending fixture와 dev OFF 회귀를 포함한다. 종료 후 Java/Collector 프로세스 0, Docker/socket/containerd inactive이며 dev rollout/GKE 부하를 수행하지 않았다. 테스트 코드는 profile 확정 커밋에 포함하고 안전한 최종 summary를 후속 근거로 보관한다.
+
+[최종 profile VM 회귀 summary](evidence/phase7-single-pod/ci-publication-37483356577/profile-validation-summary.json)에 archive SHA·검증한 code revision `db4cc9a`·profile/관련 테스트 파일 SHA·122개 회귀·정리 수치를 연결했다. 이후 문서 근거 추가는 같은 검증 코드에 대한 기록이며 backend/fixture를 불필요하게 반복하지 않았다.

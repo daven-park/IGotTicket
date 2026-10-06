@@ -1,0 +1,34 @@
+{
+  "observed_at": "2026-10-06T15:08:27.231370+00:00",
+  "archive_sha256": "40f6d4bf673daa44e6ae3f834bae0047a163a023986894c7bd15c934cf6c9c59",
+  "passed": true,
+  "suites": {
+    "phase7": {
+      "tests": 110,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": true,
+      "failed_test_names": []
+    },
+    "ci": {
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": true,
+      "failed_test_names": []
+    }
+  },
+  "elapsed_seconds": 12.344,
+  "services_inactive": true,
+  "java_collector_process_count": 0,
+  "validated_code_revision": "db4cc9a60fd0271a54cfe7a4b4ecadcf2ace7baa",
+  "snapshot_based_on_revision": "f3b0566c7561af9df96337ef33d63eb07d43e118",
+  "verified_paths_sha256": {
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "2059a27b49aa944bde82b4d979df617fbead9888915122f5dc1b5c828c4c4b70",
+    "scripts/load/tests/test_phase7_environment.py": "ec6760402e4569b737ccfcbb2ef8b7b1c1285c3b07d8e992a2572589427cd4b8",
+    "scripts/load/tests/test_phase7_tracing_helm.py": "2271daba52c4a96c039b2a2b635bfb736acf259bd7900c838e3a3705f887161d",
+    "scripts/ci/publish-phase7-diagnostic-image.py": "25c9bdb1fcfa49bc64a88ba552939720672120357229685b6d4714962bec1f67"
+  }
+}
