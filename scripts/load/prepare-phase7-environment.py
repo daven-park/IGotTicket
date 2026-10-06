@@ -191,12 +191,14 @@ def pod_state(pods):
             'external_configuration_present': bool(
                 any((item['name'] == 'JAVA_TOOL_OPTIONS' and not tracing_approved)
                     or (item['name'] == 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED' and (item.get('value') != 'false' and not tracing_approved))
+                    or (re.sub(r'[^a-z0-9]', '', item['name'].lower()) == 'phase7requestdiagnosticsenabled' and item['name'] != 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED')
                     or item['name'] in ('SPRING_APPLICATION_JSON', 'SPRING_CONFIG_LOCATION', 'SPRING_CONFIG_ADDITIONAL_LOCATION', 'SPRING_CONFIG_IMPORT', 'JDK_JAVA_OPTIONS', '_JAVA_OPTIONS', 'PHASE7_REQUESTDIAGNOSTICS_ENABLED') for item in container.get('env', []))
                 or container.get('args') or container.get('command') or container.get('envFrom')),
-            'queue_env_overrides': sorted({item['name'] for item in container.get('env', [])
-                                    if item['name'] in ('QUEUE_MAX_CONCURRENT', 'QUEUE_ADMIT_RATE_PER_SECOND',
-                                               'QUEUE_TOKEN_TTL_SECONDS', 'QUEUE_WAITING_TTL_SECONDS',
-                                               'QUEUE_READY_TTL_SECONDS')})}
+            # Reject every queue binding spelling, including canonical Spring env
+            # names without underscores and scheduler flags. Never serialize values.
+            'queue_env_overrides': ['queue_configuration_override'] if any(
+                re.sub(r'[^a-z0-9]', '', item['name'].lower()).startswith('queue')
+                for item in container.get('env', [])) else []}
 
 
 def image_admission(pod):
