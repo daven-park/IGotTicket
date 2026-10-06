@@ -879,3 +879,36 @@ request flag의 대소문자/dot/dash/underscore 별칭도 허용하지 않는�
 현재 dev 선언에는 해당 override가 없으며 실제 GKE에 주입하거나 입장 정책을 변경하지 않았다.
 
 최종 Python/Helm regression은 source `6aebc7b`(archive SHA는 근거 JSON)에 108개 PASS였다. 마지막 변경은 preflight/helper와 해당 회귀에 한정돼 backend/기동 fixture를 불필요하게 반복하지 않았으며 기존 통과 근거와 동일 JAR SHA를 연결했다. 마지막 회귀는 Docker를 시작하지 않았고 종료 후 Java/Collector 프로세스 0, 관련 서비스 inactive를 다시 확인했다. 커밋 전 문서 상대 링크 443개/누락 0, staged Gitleaks 유출 탐지 0 및 공백 검사 PASS를 확인했다. CI/GitGuardian 검증은 push하지 않아 미실행이다.
+
+### Registry 게시 차단·구현 PR 준비 — 2026-10-06
+
+사용자가 검증 이미지 push→digest 확인→request profile 확정→구현 PR 순서를 수락했다.
+VM 기존 identity로 local image의 JAR/agent SHA·source label을 다시 확인하고 새 태그
+`phase7-observe-608c10e-request-otel2311` 미존재(HTTP 404)를 점검했다.
+Docker login은 성공했지만 push는 exit 1로 실패했다. 원시 출력은 메모리에서만 처리하고
+[게시 실패 근거](evidence/phase7-single-pod/registry-publication-20261006T141508Z/publication-summary.json)에
+시각·단계·종료 코드·고정 오류 indicator·scope/정리 결과만 남겼다.
+
+**확정한 차단 조건:** VM metadata에서 `devstorage.read_only=true`,
+`devstorage.read_write=false`, `devstorage.full_control=false`, `cloud-platform=false`를 확인했다.
+[Google의 Compute Engine/Artifact Registry 기준](https://docs.cloud.google.com/artifact-registry/docs/access-control#vm)은
+storage-ro를 pull 전용으로 정의한다. 현재 VM token은 이미지 게시에 필요한 scope를 충족하지 않는다.
+이것은 새 이미지 게시 경로의 문제이며 과거 GKE timeout/앱 capacity 문제와 별개다.
+IAM upload 권한의 추가 결함 여부는 독립 검증하지 않았으므로 IAM 오류까지 확정하지 않는다.
+
+첫 오류 분류는 상세 원인을 잡지 못했다. 범위를 넓힌 분류에서 push의 auth/registry/error indicator를
+확인했고 metadata scope를 독립 대조했다. 보조 Basic HTTP write probe의 401은 인증 challenge 가능성이
+있으며, 후속 challenge parser도 실패했다. 두 probe를 IAM 거부의 증거로 사용하지 않는다.
+실패한 push가 registry layer를 일부 남길 가능성은 있으며 게시 manifest/digest 성공을 주장하지 않는다.
+
+임시 Docker 인증 디렉터리는 각 시도 finally에서 삭제하고 Docker/socket/containerd를 inactive로
+되돌렸다. VM은 사용자가 시작한 RUNNING 상태로 유지했다. IAM/scope 변경·Mac credential 복사·
+배포·계정 생성·GKE 부하·replica/HPA 변경은 수행하지 않았다.
+request profile의 `diagnostic_image=null`과 pending 상태 및 기존 dev values를 유지했다.
+
+구현·회귀가 준비된 코드와 게시 blocker는 develop 대상 draft PR로 검토한다. 배포 준비 완료로
+전환하거나 merge하지 않는다. 다음은 별도 수락을 받은 게시 경로 확보→동일 artifact 게시/digest 및
+내부 SHA 검증→profile 확정이다. 그 뒤 dev values/rollout 승인과 idle→5 VU 도구 gate를 순서대로 수행한다.
+기존 VM scope/IAM 확대와 Mac credential 복사는 AGENTS.md가 금지하므로 자동 대안으로 실행하지 않는다.
+
+종료 후 독립 재조회에서도 새 태그 manifest는 HTTP 404였다. 임시 registry config 0, Java/Collector 프로세스 0, Docker/socket/containerd inactive를 확인했다. request profile 확정·새 이미지 dev 적용은 수행하지 않았다.

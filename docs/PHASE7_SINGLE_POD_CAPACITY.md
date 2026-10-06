@@ -212,3 +212,5 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 ## 2026-10-06 관측 준비 검증 완료·다음 적용 gate
 
 사용자 수락의 준비 1~5단계를 완료했다. 새 앱 이미지 local build와 observer/원격/finally 연결은 VM에서 검증했으며 registry push/PR/dev rollout/실제 계정·GKE 부하는 미실행이다. current profile/정리·다음 순서·남은 원인 공백은 [준비 완료 기록](PHASE7_TROUBLESHOOTING.md#준비-15단계-vm-검증-완료--2026-10-06)을 따른다. 원래 실패 원인 확정 전 증량은 보류하며 replica/HPA는 다중 Pod 안전성 gate 이후다.
+
+현재 registry 게시는 VM storage-ro scope로 차단됐으며 profile은 pending으로 유지한다. [게시 실패·구현 PR 기록](PHASE7_TROUBLESHOOTING.md#registry-게시-차단구현-pr-준비--2026-10-06)을 따른다. 게시 경로 확보와 digest 검증 전 새 진단 profile의 dev 적용을 진행하지 않는다.

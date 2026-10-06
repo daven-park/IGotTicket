@@ -334,3 +334,5 @@ VM에서 backend 전체·Python/Helm·실제 subprocess bridge와 새 이미지/
 통과했다. 소스·해시·실패 counter 해석·정리 및 다음 적용 순서는
 [준비 완료 근거](PHASE7_TROUBLESHOOTING.md#준비-15단계-vm-검증-완료--2026-10-06)를 따른다.
 기존 GKE timeout 원인은 아직 미확정이며 이번 VM synthetic 지연 주입을 실제 단일 Pod 용량으로 해석하지 않는다.
+
+현재 registry 게시는 VM storage-ro scope로 차단됐다. [게시 실패 기록](PHASE7_TROUBLESHOOTING.md#registry-게시-차단구현-pr-준비--2026-10-06)의 근거와 다음 순서를 따르며 새 request profile의 digest는 아직 확정하지 않았다.
