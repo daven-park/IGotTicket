@@ -912,3 +912,5 @@ request profile의 `diagnostic_image=null`과 pending 상태 및 기존 dev valu
 기존 VM scope/IAM 확대와 Mac credential 복사는 AGENTS.md가 금지하므로 자동 대안으로 실행하지 않는다.
 
 종료 후 독립 재조회에서도 새 태그 manifest는 HTTP 404였다. 임시 registry config 0, Java/Collector 프로세스 0, Docker/socket/containerd inactive를 확인했다. request profile 확정·새 이미지 dev 적용은 수행하지 않았다.
+
+구현 브랜치를 push하고 develop 대상 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98)을 생성했다. 기록 시 develop `b5daaf9`과 충돌이 없고 merge/rollout은 하지 않았다. 최신 revision의 CI/보안 실행 결과는 PR checks와 본문을 따른다. 게시 blocker 해소 전 draft를 유지한다.
