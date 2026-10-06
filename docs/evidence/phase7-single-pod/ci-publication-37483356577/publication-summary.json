@@ -26,5 +26,14 @@
   "workflow_run_url": "https://github.com/daven-park/virtual_room_test/actions/runs/37483356577",
   "registry_describe_digest_verified": true,
   "credential_post_cleanup_pass": true,
-  "github_artifact_sha256": "545a1786a022d4656aeaf221cd31b46aec600e989ff5f6f63466d2d22e04b14f"
+  "github_artifact_sha256": "545a1786a022d4656aeaf221cd31b46aec600e989ff5f6f63466d2d22e04b14f",
+  "operator_sdk_lookup_failure": {
+    "reference_kind": "tag_and_digest",
+    "returncode": 1,
+    "fixed_error_indicators": [
+      "not_found"
+    ],
+    "retry_reference_kind": "digest_only",
+    "retry_digest_matches": true
+  }
 }

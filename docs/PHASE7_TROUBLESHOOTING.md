@@ -979,3 +979,5 @@ idle 실제 SHA/flag/INFO 권한·clock/freshness/오버헤드 확인→5 VU 도
 profile 반영 후 VM에서 Phase7 전체 110개와 CI 12개, 총 122개 PASS(실패/오류/skip 0)를 확인했다. 실제 Collector privacy/Helm·새 digest preflight 허용·tag-only/production 거부·pending fixture와 dev OFF 회귀를 포함한다. 종료 후 Java/Collector 프로세스 0, Docker/socket/containerd inactive이며 dev rollout/GKE 부하를 수행하지 않았다. 테스트 코드는 profile 확정 커밋에 포함하고 안전한 최종 summary를 후속 근거로 보관한다.
 
 [최종 profile VM 회귀 summary](evidence/phase7-single-pod/ci-publication-37483356577/profile-validation-summary.json)에 archive SHA·검증한 code revision `db4cc9a`·profile/관련 테스트 파일 SHA·122개 회귀·정리 수치를 연결했다. 이후 문서 근거 추가는 같은 검증 코드에 대한 기록이며 backend/fixture를 불필요하게 반복하지 않았다.
+
+SDK 제어 경로의 추가 읽기 재현에서 `tag@digest` 참조는 exit 1·고정 `NOT_FOUND`로 분류됐다. Docker image 참조와 SDK 조회 참조를 구분하며 digest-only 조회의 정상 일치를 함께 보관했다. 원시 SDK stderr는 저장하지 않았다. VM 소유 임시 전송 archive/control 파일을 정리한 뒤 잔여 0, Java/Collector 0, Docker/socket/containerd inactive를 다시 확인했다. 검토용 source/cache와 사용자가 시작한 RUNNING VM은 유지했다.

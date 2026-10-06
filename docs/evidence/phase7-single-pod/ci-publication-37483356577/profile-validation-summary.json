@@ -30,5 +30,10 @@
     "scripts/load/tests/test_phase7_environment.py": "ec6760402e4569b737ccfcbb2ef8b7b1c1285c3b07d8e992a2572589427cd4b8",
     "scripts/load/tests/test_phase7_tracing_helm.py": "2271daba52c4a96c039b2a2b635bfb736acf259bd7900c838e3a3705f887161d",
     "scripts/ci/publish-phase7-diagnostic-image.py": "25c9bdb1fcfa49bc64a88ba552939720672120357229685b6d4714962bec1f67"
+  },
+  "final_temporary_cleanup": {
+    "temporary_transfer_files_remaining": 0,
+    "services_inactive": true,
+    "java_collector_process_count": 0
   }
 }
