@@ -663,3 +663,35 @@ available 7,454 MiB, 루트 디스크 여유 16 GiB였으며 순간 값이다. D
 PATH에서 확인되지 않았다. 다른 설치 경로·도구 checksum·Docker 권한은 아직 미확인이다.
 새 설치·소스 전송·전체 회귀·실제 부하는 실행하지 않았다. 다음은 기존 도구 경로 확인 후
 누락 도구의 공식 출처/버전/영향을 제시하고 수락받아 원격 검증 환경을 준비하는 단계다.
+
+### VM 검증 도구 준비 계획 — 설치 수락 전
+
+2026-10-06, VM 읽기 점검으로 Debian 12 bookworm/amd64와 기존 비대화형 sudo 사용 가능을 확인했다.
+`/opt`, `/usr/local/bin`, 사용자 `phase7-tools`/`.cache/phase7-tools` 경로에서 해당 도구를 찾지 못했고,
+`/var/run/docker.sock`도 없었다. 전체 파일 시스템의 설치 부재를 단정하는 검사는 아니다.
+Java/Python/Git/curl/tar/SHA-256 도구는 기존 것을 사용한다. 아직 설치·소스 전송·회귀 실행은 하지 않았다.
+
+| 준비 항목 | 목적·기준 | VM 영향 |
+| --- | --- | --- |
+| Docker Engine/CLI + containerd | backend Testcontainers와 임시 PostgreSQL/Redis. Docker 공식 Debian APT 저장소의 서명 검증·버전 고정 설치 | sudo로 시스템 패키지/서비스/컨테이너 네트워크 추가. 정확한 패키지 버전과 설치 크기는 실행 시 기록 |
+| Helm 3.18.3 Linux amd64 | CI와 같은 버전으로 tracing ON/OFF·namespace/replica/image 거부 렌더 회귀 | 사용자 전용 도구 폴더에 binary/checksum 저장. 클러스터 접속 없이 template/lint만 사용 |
+| Collector contrib 0.159.0 Linux amd64 | 실제 privacy 검사·VM loopback 지연 주입 | 공식 release archive SHA-256 확인 후 사용자 전용 도구 폴더에 배치 |
+| Java agent 2.31.1 | 서버 내부 span 지연 주입 검증 | 기존 tools lock의 SHA-256으로 검증해 전용 폴더에 저장 |
+| Gradle 9.4.1·Maven 의존성·테스트 이미지 | 저장소 wrapper와 테스트가 요구하는 다운로드 | VM 전용 캐시/디스크 사용. PostgreSQL 16·Redis 7 등 실제 내려받은 이미지 digest를 기록 |
+
+Docker 서비스 추가/시작을 포함한 설치 목록과 영향을 사용자에게 제시하고 수락 후 진행한다.
+검증에 필요한 Docker 접근은 이미 있는 sudo 권한으로 전용 작업 폴더에서만 사용한다.
+사용자를 docker 그룹에 추가하거나 클라우드 IAM/scope를 변경하지 않는다. sudo 실행에는 운영 인증
+환경변수를 전달하지 않으며 Testcontainers·VM tracing fixture의 임시 DB/Redis만 사용한다.
+Docker 서비스는 검증 종료 후 중지하고, 후속 부하 측정 전 잔여 컨테이너/서비스와 발생기 baseline을 확인한다.
+사용자가 시작한 VM 자체는 이번 계획에서 임의 중지하지 않는다.
+
+수락 후 순서는 도구 검증→검토한 추적 소스 snapshot/hash 전송→backend 전체 test/bootJar→
+Python 전체 suite(Collector·Helm skip 없이)→VM loopback tracing fixture→소유 자원 정리/결과 기록이다.
+Docker/이미지/Gradle 다운로드와 빌드는 VM에서 수행한다. 디스크 여유를 단계마다 확인하고 부족하면
+작업을 멈추며 기존 데이터 삭제나 디스크 증설로 해결하지 않는다. 실제 GKE 부하·이미지 push/PR/배포는 별도 단계다.
+
+공식 준비 근거: [Docker Debian 설치](https://docs.docker.com/engine/install/debian/),
+[Helm binary 설치](https://helm.sh/docs/intro/install/),
+[Collector 0.159.0 release](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.159.0).
+agent checksum은 [저장소 tools lock](../deploy/helm/virtual-room/files/phase7-tools.lock.json)의 실제 값을 사용한다.
