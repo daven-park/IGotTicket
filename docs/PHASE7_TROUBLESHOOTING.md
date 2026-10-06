@@ -914,3 +914,26 @@ request profile의 `diagnostic_image=null`과 pending 상태 및 기존 dev valu
 종료 후 독립 재조회에서도 새 태그 manifest는 HTTP 404였다. 임시 registry config 0, Java/Collector 프로세스 0, Docker/socket/containerd inactive를 확인했다. request profile 확정·새 이미지 dev 적용은 수행하지 않았다.
 
 구현 브랜치를 push하고 develop 대상 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98)을 생성했다. 기록 시 develop `b5daaf9`과 충돌이 없고 merge/rollout은 하지 않았다. 최신 revision의 CI/보안 실행 결과는 PR checks와 본문을 따른다. 게시 blocker 해소 전 draft를 유지한다.
+
+
+### CI 진단 이미지 경로 구현·VM 검증 — 2026-10-06
+
+사용자가 CI 게시 권한 확인→전용 workflow→게시/digest→profile 확정을 수락했다.
+기존 CI 계정의 project Artifact Registry writer, 활성 WIF provider의 repository 신뢰 조건과
+workloadIdentityUser binding을 읽기 확인했다. IAM/scope/Secret은 변경하지 않았다.
+권한 선언 확인을 실제 인증/게시 성공으로 해석하지 않는다.
+
+[CI 게시 계약](PHASE7_IMAGE_PUBLICATION.md)과 source `7b7cd26`에 전용 reusable workflow·수동 기본 OFF
+진입점·exact source/JAR/agent gate·독립 registry/pull 검증·실패 checkpoint/finally 정리를 구현했다.
+기존 main에는 새 workflow가 없어 직접 dispatch할 수 없으므로 이미 등록된 Build and Push Images의
+작업 브랜치에서 호출한다. main 병합/배포를 요구하지 않는다. 진단 concurrency를 분리해 일반 실행을
+취소하지 않으며 기존 일반 job·권한·env·push trigger/default concurrency는 보존했다.
+
+[VM 검증 근거](evidence/phase7-single-pod/ci-publication-preparation-20261006T145458Z/validation-summary.json):
+CI unit 12개 PASS(실패/오류/skip 0), actionlint 1.7.12 PASS, 정상 pipeline 비교·concurrency 분리 PASS.
+첫 VM 검증은 archive extract에서 실패해 테스트를 실행하지 못했다. 해당 Python의 extract filter
+인자 미지원(false)을 확인했고 Git archive SHA를 대조한 뒤 경로/파일 타입을 먼저 검사하는 portable
+추출로 재검증했다. 첫 실패를 삭제하거나 성공으로 기록하지 않았다.
+
+실제 수동 CI 게시 결과는 후속 기록을 따른다. 아직 새 registry digest/profile 또는 dev 적용 성공을
+선언하지 않는다. CI에서 JAR SHA가 다르면 원인을 조사하고 expected/actual hash로 기록한다.
