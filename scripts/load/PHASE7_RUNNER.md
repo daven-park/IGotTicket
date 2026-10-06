@@ -427,3 +427,45 @@ LB에서 backend를 선택하지 못한 요청의 서버 trace 부재를 계측 
 known enter nonce를 server 진입/완료/재시도 사유와 대조한다. 기능은 아직 기본 OFF·미배포이며
 reader는 로컬 fixture만 검증했다. coverage 누락은 LB 선택 실패·로그 상한/rotation과 함께
 판단하며 원시 로그를 Git/이슈에 저장하지 않는다. 기존 runner 실행/중단 기준은 유지한다.
+
+### 준비 구현: 새 이미지·요청 event·Redis 숫자 관측 (2026-10-06, 미배포)
+
+`build-phase7-observe-image.py`는 VM Linux amd64에서 검증된 bootJar/agent를 임시 context로
+복사하고 승인 base digest에 `--load`로 build한다. SHA/source revision을 image label로 기록하고
+컨테이너 내부 SHA를 다시 비교한다. push 옵션은 없다. Docker login은 VM 기존 identity만 사용하며
+Mac credential을 복사하지 않는다. local image ID는 registry digest가 아니다.
+
+`phase7-request-profile.json`의 image가 null인 동안 Helm request flag를 켤 수 없다.
+기존 tools lock profile은 rollback용으로 유지하며 preflight가 JAR/agent SHA를 실제 컨테이너에서
+확인한다. 새 profile publish/검토 후 정확한 image digest·dev·1 replica·tracing·request flag가 필요하다.
+활성 dev values는 이번 준비에서 변경하지 않는다.
+
+향후 승인된 session은 `--tracing-enabled --request-diagnostics-enabled --redis-stats-enabled`
+조합을 사용한다. request flag/runtime 불일치는 계정 생성 전에 거부한다. Redis INFO 관측은 독립 opt-in이다.
+runner의 enter 이벤트가 nonce와 발생기 epoch를 observer에 전달한다. read-only `kubectl logs`는
+가장 오래된 미완료 요청 시작 -2초부터 겹쳐 읽고, 완전히 수집된 nonce는 pending에서 제거한다.
+중복 fetch가 누적 counts를 늘리지 않으며 reader는 한 입력의 중복 BEGIN/END·schema 오류를 거부한다.
+
+- pending 최대 8,192개, 원시 입력 2 MiB, exec/log command timeout 5초, 미완료 grace 40초.
+- client timestamp가 5초 이상 미래거나 전달이 40초보다 늦으면 clock/delay gate 실패다.
+  서버와 VM clock 정렬을 보장하지 않으며 두 epoch를 안전한 evidence에 함께 남긴다.
+- BEGIN/END/시도 사유는 `request_server_evidence` JSONL에 nonce별 기록한다. summary에는 숫자만 남긴다.
+  기존 summary last 1,000-event 한계와 전체 JSONL 스트림의 역할을 구분한다.
+- truncation risk/schema/coverage/clock/pending/duplicate와 timeout/command/network 오류는
+  `observer_requests_*` 고정 code로 중단한다. grace 이후 누락이나 finally 누락은 FAIL이며
+  미관측을 서버 미도달로 단정하지 않는다. container log rotation·LB 거절·flag·clock을 교차 확인한다.
+- 종료 시 observer final collection을 다시 실행하고 `evidence_collection` 결과를 summary에 기록한다.
+  final 실패는 PASS를 거부하되 최초 stop reason과 실제 recovery 결과를 덮어쓰지 않는다.
+  원격 bridge도 safe code/numeric counts만 전달하며 collector 실패가 cleanup을 대체하지 않는다.
+
+Redis INFO server/clients/stats/cpu/commandstats/latencystats 숫자와 interval delta는
+`redis_stats` allowlist로 summary에 들어간다. gauge 감소는 정상이고 counter/uptime reset,
+필수 sample 누락/schema/timeout은 `observer_redis_stats_*` 고정 code다. 최초 interval은 null,
+새 command의 delta와 명령 0회의 평균은 미관측이며 zero latency로 만들지 않는다.
+CPU 집계·lifetime percentile은 RTT나 개별 요청의 Redis 시간과 같지 않고 Lua 내부 command는 합산하지 않는다.
+INFO/exec 수집 자체의 오버헤드와 시각을 남기고 기존 15초/Cloud SQL 240초 freshness gate는 유지한다.
+
+원시 backend 로그·INFO·stderr·OTLP·헤더·본문·JWT는 Git/summary에 저장하지 않는다.
+원격 source handshake와 session ledger는 새 reader/observer 파일의 SHA도 확인한다.
+검증은 VM의 mock bridge/Helm/일회용 PostgreSQL·Redis·실제 agent/Collector·새 이미지로 진행한다.
+현재 구현·검증 진행과 남은 적용 gate는 [트러블슈팅](../../docs/PHASE7_TROUBLESHOOTING.md#요청-eventredis-runner-연결-준비--2026-10-06)을 따른다.

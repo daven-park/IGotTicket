@@ -75,15 +75,37 @@ def next_stage(current, target):
     return None if current == target else r.STAGES[r.STAGES.index(current) + 1]
 
 
-def observer_configuration(origin, baseline, tracing_enabled=False):
+def observer_configuration(origin, baseline, tracing_enabled=False, request_diagnostics_enabled=False, redis_stats_enabled=False):
     if baseline['pod'].get('approved_tracing_configuration') and not tracing_enabled:
         raise ValueError('Approved tracing profile requires tracing observation')
     if tracing_enabled and not baseline['pod'].get('approved_tracing_configuration'):
         raise ValueError('Tracing requires the approved diagnostic image and agent configuration')
-    return dict(internal_origin=origin, baseline=baseline, tracing_enabled=tracing_enabled)
+    if bool(baseline['pod'].get('request_diagnostics_enabled')) != request_diagnostics_enabled or (request_diagnostics_enabled and not tracing_enabled):
+        raise ValueError('Request diagnostics observation must match approved profile')
+    return dict(internal_origin=origin, baseline=baseline, tracing_enabled=tracing_enabled,
+                request_diagnostics_enabled=request_diagnostics_enabled, redis_stats_enabled=redis_stats_enabled)
+
+
+def finalize_evidence(observer, sink):
+    """Never mask execution/cleanup failure with a final collector failure."""
+    try:
+        result = dict(passed=True, request_evidence=observer.finish_evidence())
+        sink(dict(event='evidence_collection_finished', epoch_seconds=time.time(), **result))
+        return result
+    except Exception as error:
+        result = dict(passed=False, code=r.diagnostics.safe_observer_code(str(error)) or 'observer_requests_contract_failed',
+                      diagnostic=r.diagnostics.safe_diagnostic(getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error))),
+                      request_evidence=r.diagnostics.safe_request_metrics(getattr(error, 'evidence_metrics', None)))
+        try:
+            sink(dict(event='evidence_collection_failed', epoch_seconds=time.time(), **result))
+        except Exception:
+            result['diagnostic_logging_failed'] = True
+        return result
 
 
 PREPARATION_REASONS = {
+    'Diagnostic artifact checksum mismatch': 'diagnostic_artifact_mismatch',
+    'Request diagnostics observation must match approved profile': 'request_diagnostics_profile_mismatch',
     'Approved tracing profile requires tracing observation': 'tracing_observation_required',
     'Port-forward failed': 'port_forward_failed',
     'Port-forward not ready': 'port_forward_not_ready',
@@ -122,6 +144,8 @@ def main():
     parser.add_argument('--internal-origin', default='http://127.0.0.1:18082')
     parser.add_argument('--resume-reviewed', action='store_true', help='Resume one reviewed stage with passing predecessor evidence and a new account pool')
     parser.add_argument('--tracing-enabled', action='store_true', help='Require approved tracing profile and monitor Collector state/loss/storage')
+    parser.add_argument('--request-diagnostics-enabled', action='store_true', help='Require reviewed request diagnostics profile and bounded server event coverage')
+    parser.add_argument('--redis-stats-enabled', action='store_true', help='Collect allowlisted Redis INFO numbers and interval counters')
     parser.add_argument('--remote-generator', action='store_true', help='Use the approved existing load VM; GKE observation remains local')
     parser.add_argument('--target-vus', type=int, choices=r.STAGES, default=1000,
                         help='Explicit session ceiling; default remains 1000')
@@ -155,7 +179,7 @@ def main():
               'cost_policy': manifest.get('cost_policy'), 'target_vus': args.target_vus,
               'recovery_policy_version': g.GkeObserver.recovery_policy_version,
               'runner_sources_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py')}}
+                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py')}}
     diagnostic_lock = threading.Lock()
     def event_sink(record):
         value = dict(run_id=f'{group}-{expected}vu', vus=expected, **record)
@@ -192,7 +216,7 @@ def main():
                                or a['sync'] != 'Synced' or a['health'] != 'Healthy' for a in preflight['argo'])):
                     raise ValueError('Pre-stage baseline/image gate failed')
                 preparation_step = 'tracing_profile'
-                observer_configuration(origin, preflight, args.tracing_enabled)
+                observer_configuration(origin, preflight, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled)
                 preparation_step = 'signup'
                 while created < expected:
                     if interrupted.is_set():
@@ -234,9 +258,11 @@ def main():
                         previous_recovery_evidence=str(previous) if previous else None)
                     r.validate_manifest(stage_manifest, False)
                     preparation_step = 'observer_setup'
-                    observer = g.GkeObserver(observer_configuration(origin, baseline, args.tracing_enabled),
+                    observer = g.GkeObserver(observer_configuration(origin, baseline, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled),
                         [json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=' * (-len(token.split('.')[1]) % 4)))['sub'] for token in tokens],
                         manifest['concert_id'])
+                    if observer.requests:
+                        observer.requests.sink = event_sink
                     active_stage = runner_class(tokens, r.Transport(manifest['base_url']), observer,
                         concert_id=manifest['concert_id'], max_wait=max(120, math.ceil(expected / manifest['admission_policy']['admit-rate-per-second']) + 60), event_sink=event_sink)
                     finished = threading.Event()
@@ -255,9 +281,16 @@ def main():
                         preparation_step = 'stage_execution'
                         summary = active_stage.run()
                     finally:
-                        sampler.close()
-                        finished.set()
-                        progress.join(timeout=1)
+                        try:
+                            sampler.close()
+                        finally:
+                            finished.set()
+                            progress.join(timeout=1)
+                            evidence_result = finalize_evidence(observer, event_sink)
+                    summary['evidence_collection'] = evidence_result
+                    if not evidence_result['passed']:
+                        summary['stage_passed'] = False
+                        summary['stop_reason'] = summary['stop_reason'] or 'observation_failed'
                     summary['run_id'] = stage_manifest['run_id']
                     summary['account_run_id'] = group
                     summary['cost_policy'] = stage_manifest.get('cost_policy')

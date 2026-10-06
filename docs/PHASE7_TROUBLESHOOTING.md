@@ -791,3 +791,17 @@ Mac에서 복사하지 않고 기존 VM 권한만 사용한다. 공개 원시 SQ
 ### 진단 profile 준비 — 2026-10-06
 
 기존 tools lock의 baseline image/JAR/agent는 rollback 근거로 보존했다. 새 request profile은 이전 VM에서 검증된 JAR SHA와 backend source revision을 기록하지만 registry image는 null(pending)이다. local image ID로 배포를 허용하지 않는다. preflight는 승인 profile의 컨테이너 내부 JAR/agent `sha256sum`을 비교하고 request enablement/중복 env/agent override를 거부한다. queue valueFrom override와 envFrom도 거부하며 queue override 값은 저장하지 않고 이름만 남긴다. Helm request flag 기본 OFF, dev·단일 replica·tracing·정확한 승인 published image가 모두 필요하다. pending profile은 enablement 불가다. 신규 회귀는 VM에서 수행할 예정이며 활성 dev values/런타임은 변경하지 않았다.
+
+### 요청 event·Redis runner 연결 준비 — 2026-10-06
+
+VM에서 새 JAR image local build와 내부 JAR/agent SHA 검증을 통과했다. registry push/digest 발급은
+미실행이며 build 후 Docker 서비스는 다시 중지했다. 구현 source는 `608c10e`, app source는 이전
+VM 회귀의 `3e5fafe` snapshot과 동일함을 Git diff로 확인했다. registry auth는 VM metadata identity와
+repo 밖 임시 Docker config를 사용하고 finally 삭제했다. raw output/credentials는 저장하지 않았다.
+
+요청 event/Redis numeric reader를 GKE observer·runner summary·원격 bridge·session finally에
+opt-in 연결했다. stream JSONL의 nonce별 요청 근거와 summary numeric counts를 구분하고 누락/rotation 위험을
+고정 실패 code로 남긴다. 관측 실패 시 stage PASS를 거부하되 원래 중단 사유/회복 결과를 보존한다.
+[상한·종료·수집 계약](../scripts/load/PHASE7_RUNNER.md#준비-구현-새-이미지요청-eventredis-숫자-관측-2026-10-06-미배포)을 따른다.
+VM 전체 회귀/새 이미지 기동/실제 서버 event·Redis 수치 integration 결과는 완료 후 추가한다.
+고부하·GKE 적용·replica 증량은 아직 실행하지 않는다. 당시 timeout 원인 확정의 근거로 사용하지 않는다.

@@ -252,3 +252,5 @@ Buildx 설치/새 JAR 이미지·profile gate·event/Redis 연결·VM 회귀 계
 사용자 수락 후 새 JAR 진단 이미지 준비를 시작했다. Buildx 고정 설치와 VM 기존 권한의 base image 읽기(HTTP 200)를 확인했다. 현재 JAR/agent checksum을 검증하는 VM 전용 local build helper를 추가했으며 실행 검증은 진행 중이다. 실제 push/dev 변경/부하는 포함하지 않는다.
 
 진단 profile 준비에 artifact SHA preflight와 기본 OFF request flag/Helm gate를 추가했다. 새 registry digest는 미발급이라 candidate는 pending이며 활성 dev values는 유지한다. [구현 계약](PHASE7_TROUBLESHOOTING.md#진단-profile-준비--2026-10-06)을 따르며 VM 회귀 결과는 아직 대기 중이다.
+
+새 JAR local image build/내부 checksum을 VM에서 통과했다. request event·Redis numeric 관측의 runner/remote/finally 연결을 구현했고 [수집 계약과 검증 대기](PHASE7_TROUBLESHOOTING.md#요청-eventredis-runner-연결-준비--2026-10-06)를 기록했다. 전체 회귀/기동 결과는 진행 중이며 실제 GKE 적용·부하/확장은 보류한다.
