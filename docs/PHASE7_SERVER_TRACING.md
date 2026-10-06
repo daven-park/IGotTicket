@@ -1,5 +1,7 @@
 # Phase 7 서버 내부 추적 준비
 
+> 앞부분은 초기 진단 이미지 준비 당시의 기록이다. 날짜별 배포·실험 결과를 아래에 보존하며, 2026-10-06 요청 event/Redis 관측 보완은 로컬 구현·미배포다. 현재 미해결 원인과 다음 실행 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
+
 ## 진단 이미지는 무엇인가
 
 `backend:phase7-observe-6505959-otel2311`은 **느려진 요청의 원인을 찾기 위한 진단용 backend 이미지**다.
@@ -41,7 +43,7 @@ Redis span에는 client scheduling/네트워크/서버 실행이 포함될 수 �
 GC·CPU throttling·Tomcat busy·VM transport·LB 근거를 같은 시간축으로 대조한다.
 중첩 span 시간은 합산하지 않는다. SQL 실행 계획이나 JVM thread 대기는 이 추적만으로 확정할 수 없다.
 
-## 현재 구현과 적용 범위
+## 초기 준비 당시 구현과 적용 범위
 
 GKE 배포·부하 재실행은 미실행이다. 사용자 승인 후 진단 이미지를 Artifact Registry에 push하고
 원격 digest를 확인했다. develop 대상 [draft PR #88](https://github.com/daven-park/virtual_room_test/pull/88)을 생성했다. merge·배포는 미실행이다.
@@ -265,3 +267,40 @@ python3 scripts/load/collect-phase7-request-diagnostics.py \
 
 reader의 allowlist·민감값 제거·누락·중복·THREW status·CLI fail-closed 테스트 **7개 PASS**다.
 이는 synthetic input 검증이며 실제 GKE 수집·HTTP/trace event 교차 대조는 미실행이다.
+
+
+## 2026-10-06 Redis 서버 숫자 관측 준비 — 미실행
+
+[Redis numeric reader](../scripts/load/collect-phase7-redis-stats.py)는 기존 backend 환경의 AUTH 방식과
+단일 `INFO server clients stats cpu commandstats latencystats`를 사용한다. 전용 계정/인프라를 만들거나
+Redis 설정을 바꾸지 않는다. 비밀번호는 Pod shell의 환경변수에서만 읽고 로컬 인자·로그에
+출력하지 않는다. 원시 INFO·서버 run ID·경로·호스트·사용자·key/command args는 저장하지 않는다.
+명시한 dev Pod에서 두 표본만 읽고 정제 결과·시각·수집 소요 시간·누적 counter 차이를 출력한다.
+
+```sh
+python3 scripts/load/collect-phase7-redis-stats.py \
+  --context REVIEWED_CONTEXT --pod REVIEWED_BACKEND_POD --interval 5
+```
+
+uptime, connected/blocked client 수, 총 command 수, 고정 CPU counter와 대기열 관련 고정 command의
+calls/usec/rejected/failed 숫자만 추출한다. [Redis INFO 공식 정의](https://redis.io/docs/latest/commands/info/)에서
+commandstats의 usec는 누적 command CPU 시간이며 usec_per_call은 평균 CPU 소비다.
+서버 command별 p50/p99/p999가 있으면 저장하되 수명이 긴 누적 분포이며 요청별 또는 해당
+5초 window의 percentile로 표현하지 않는다. 설정 변경 없이 읽으므로 percentile이 없으면 미관측이다.
+Counter/uptime 감소는 reset 실패, connected clients 같은 gauge 감소는 정상이다. 새 counter는
+초기값 0으로 추정하지 않으며 delta에서 제외한다. calls delta 0의 평균은 null이다.
+
+서버 CPU 집계·percentile과 Lettuce span RTT를 같은 실행 시각에 비교할 추가 근거다.
+이를 빼서 client queue/network 시간을 확정할 수 없다. Lua와 그 내부 command는 중첩될 수 있어
+CPU 시간을 합산하지 않는다. Redis의 서버 대기, 네트워크, JVM event loop를 완전히 분리한 도구가 아니다.
+collection_seconds에는 kubectl exec/프로세스 실행 지연도 들어가므로 Redis 왕복 시간으로 표현하지 않는다.
+
+Synthetic RESP/INFO·민감 필드 제외·counter reset/gauge 감소·누락·입력 상한 테스트 **6개 PASS**.
+실제 Redis/GKE 연결은 미실행이며 기존 runner에 아직 연결하지 않았다. 관측 권한·해당 Redis 7
+응답 형식/field·수집 비용·간격·실패 중단을 먼저 읽기 전용 idle gate로 검증한 뒤 runner에 통합한다.
+CONFIG SET/RESETSTAT·CLIENT LIST·MONITOR·SLOWLOG GET·key scan·데이터 변경은 사용하지 않는다.
+
+이번 전체 Phase 7 Python 회귀 시도는 **93개 중 82개 PASS, 10개 ERROR, 1개 SKIP**다.
+10개 ERROR는 모두 로컬 HTTP mock의 socket.bind `PermissionError: Operation not permitted`이며,
+1개 SKIP은 실제 Collector binary 미지정에 따른 privacy test다. 전체 suite 성공으로 기록하지 않는다.
+새 reader 13개는 모두 통과했다. 정상 소켓/Docker 환경에서 전체 회귀·실제 도구 연동 재검증이 필요하다.

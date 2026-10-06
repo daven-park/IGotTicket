@@ -577,3 +577,27 @@ HTTP nonce와 이 WARN의 직접 연결은 이번 구현에 포함하지 않았�
 다음 실제 해결 PR은 #96과 연결하고 CI·보안 검사 후 별도 이미지/values 반영 및 관측 gate를
 검증해야 한다. 이후 5 VU 예비 검사부터 기존 중단·회복 조건을 적용한다. 1,500 VU와
 다중 Pod는 계속 보류한다. 이번 수정은 최초 timeout/Tomcat 포화의 성능 해결을 보증하지 않는다.
+
+
+## 2026-10-06 관측 보완 준비와 실행 환경 제약
+
+미확정 지연 원인을 다음 실패에서 구분할 수 있도록 요청 nonce→서버 진입/완료/시도 분류,
+원시 서버 로그 미저장 정제 reader, Redis 서버 숫자 집계 reader를 작은 작업 단위로 구현했다.
+상세 구현·계측 경계·실행 인터페이스·검증은 [서버 tracing 기록](PHASE7_SERVER_TRACING.md)을 따른다.
+앱/Helm 배포·LB probe logging 설정 변경·부하·계정 생성·증설은 실행하지 않았다.
+
+현재 managed 실행 환경에서 기본 Gradle cache 쓰기, 임시 cache 사용 후 Gradle 소켓 생성,
+Python HTTP mock bind가 차단됐다. 이는 클라우드 서비스 실패나 코드 회귀의 근거가 아니다.
+전체 main source 직접 컴파일/선택 JUnit 12개와 신규 Python reader 13개는 통과했지만
+Gradle/Testcontainers·Phase 7 전체 suite/Collector 실제 privacy gate는 완료되지 않았다.
+관련 error/skip 수치는 서버 tracing 기록에 보존하며 이전 성공 결과로 대체하지 않는다.
+
+다음은 정상 검증 환경에서 전체 회귀를 통과하고 이미지 구성 변경을 검토하는 단계다.
+현재 `Dockerfile.phase7-observe`는 기존 이미지의 JAR을 상속하므로 이번 Java 수정이 자동 포함되지 않는다.
+새 앱 JAR과 agent를 포함한 이미지/immutable digest·dev values 반영이 필요하며, 기존 JAR SHA/이미지
+preflight 계약도 새 profile 기준으로 검토해야 한다. 기존 이미지의 SHA gate를 조용히 무시하지 않는다.
+실제 이미지 push/PR·merge/dev rollout 범위를 확인한 뒤 필요한 절차를 진행한다.
+
+LB probe 역사 기록, Tomcat connector 대기, JVM event loop/Redis 서버 대기 구분은 아직 공백이다.
+추가 고부하 전에 그 공백과 수집 상한/로그 오버헤드를 검토하고 5 VU 도구 gate부터 검증한다.
+최초 timeout 원인 확정과 1,000 VU capacity·다중 Pod 근거는 아직 미완료다.

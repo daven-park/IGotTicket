@@ -209,3 +209,11 @@ owner·READY token 보존 및 제한 소진을 포함한 backend 전체 테스�
 known nonce의 고정 event만 메모리에서 추출하는 reader와 fail-closed/누락 검증 7개 PASS.
 [reader 계약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-event-reader--로컬mock-검증)을 따르며
 실제 GKE 수집과 교차 대조는 미실행이다. 다음은 Redis 서버 숫자 집계 준비다.
+
+
+### 2026-10-06 Redis 숫자 관측 reader 준비
+
+Redis INFO의 고정 숫자/command 집계·counter 차이를 읽는 도구와 테스트 6개 PASS.
+실제 연결·runner 통합은 미실행이다. 선택 JUnit/신규 reader는 통과했으나 소켓 제한으로
+전체 회귀는 완료되지 않았다. [관측 보완과 다음 gate](PHASE7_TROUBLESHOOTING.md#2026-10-06-관측-보완-준비와-실행-환경-제약)를 따른다.
+작업별 커밋을 이어가며 정상 환경의 전체 검증·새 앱 포함 이미지 준비가 다음이다.
