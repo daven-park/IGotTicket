@@ -12,6 +12,8 @@
 
 MVP 기능을 GCP dev VM에 빠르게 배포해 실제 문제를 발견하고 개선한다. VM 내부에서 Gradle/npm/Docker build를 수행하지 않고, GitHub Actions에서 Docker image를 생성해 Artifact Registry에 push한다. GCE dev VM은 image pull과 container restart만 수행한다.
 
+Phase 7 수동 진단 이미지는 [별도 게시 계약](PHASE7_IMAGE_PUBLICATION.md)을 따른다. 기본 dispatcher는 기존 빌드를 유지하고 명시적 진단 모드에만 전용 경로를 호출한다. 이 경로는 values/배포를 변경하지 않는다.
+
 ## 현재 구현 파일
 
 | 파일 | 역할 |

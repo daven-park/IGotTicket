@@ -42,6 +42,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 ## Phase 7 실행 기록과 남은 계획
 
 - [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 진단 profile 중단 원인 조사·로컬 경합 재현과 다음 실행 gate. 현재 결과와 과거 실험은 실행 기록·트러블슈팅을 따른다.
+- [Phase 7 진단 이미지 CI 게시](PHASE7_IMAGE_PUBLICATION.md): 전용 workflow·exact artifact gate·실패/정리·digest 확인
 - [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md): 진단 이미지·agent/Collector·요청 event·Redis 숫자 관측·민감값 제거와 적용 gate
 - [Phase 7 runner](../scripts/load/PHASE7_RUNNER.md): 실행 인터페이스·환경 준비·관측 계약·로컬 검증
 - [Phase 7 실패 진단 계약](../scripts/load/PHASE7_RUNNER.md#실패중단-진단-로그-계약): JSONL 이벤트·안전한 오류 분류·회복 조건·트러블슈팅 기록 절차

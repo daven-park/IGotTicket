@@ -481,3 +481,7 @@ NOSCRIPT는 script cache fallback과 교차 확인하며 정상 fallback도 실�
 원격 bridge 회귀는 실제 subprocess/stdin 전송에서 신규 numeric allowlist와 reset 중단 code,
 cleanup/recovery 및 synthetic private sentinel 비노출을 함께 확인한다. 로그 command timeout에도
 pending 숫자를 보존하며 malformed trace/numeric payload는 고정 contract 실패로 처리한다.
+
+### 사용자 수락: CI 진단 이미지 게시
+
+VM storage-ro 차단 뒤 기존 CI WIF 경로의 진단 게시를 수락했다. 이는 Mac/VM credential 복사나 VM IAM/scope 변경의 예외가 아니다. [CI 게시 계약](../../docs/PHASE7_IMAGE_PUBLICATION.md)의 exact artifact/digest/실패/정리 gate를 따른다. 이미지 게시 성공 이후에도 활성 dev values/rollout과 idle/5 VU 도구 gate는 별도다.

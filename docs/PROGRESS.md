@@ -5,6 +5,8 @@
 
 현재 Phase 7 새 JAR·관측 연결의 VM 검증을 완료했지만 registry push는 VM의 storage-ro scope로 차단됐다. request profile은 pending이며 dev 미배포·고부하 원인 미확정 상태다. 구현 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98)을 생성했고, 현재 게시 blocker와 다음 순서는 [게시 실패 기록](PHASE7_TROUBLESHOOTING.md#registry-게시-차단구현-pr-준비--2026-10-06)을 따른다. 사용자가 시작한 load VM은 RUNNING으로 유지했다.
 
+사용자 수락으로 [진단 이미지 CI 게시 경로](PHASE7_IMAGE_PUBLICATION.md)를 구현 중이다. 실제 실행·digest/profile 확정은 검증 후 기록한다.
+
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 DB/API/리뷰 상태 안내를 코드와 재대조했다.
 Phase 7 지속 queue runner와 5 VU mock/중단·회복 회귀 검증을 준비했다.
