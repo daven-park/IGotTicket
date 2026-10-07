@@ -13,10 +13,10 @@ VALUES = ROOT / "deploy/envs/dev/virtual-room-values.yaml"
 @unittest.skipUnless(shutil.which("helm"), "helm required")
 class HelmTracingTests(unittest.TestCase):
     def test_request_diagnostics_default_off_and_unreviewed_image_blocked(self):
-        result = self.render()
+        result = self.render(values=None)
         self.assertEqual(result.returncode, 0)
         self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "false"', result.stdout)
-        self.assertNotEqual(self.render('--set', 'phase7Tracing.requestDiagnosticsEnabled=true').returncode, 0)
+        self.assertNotEqual(self.render('--set', 'phase7Tracing.requestDiagnosticsEnabled=true', '--set', 'backend.image=unapproved').returncode, 0)
         with tempfile.TemporaryDirectory() as directory:
             chart = Path(directory) / 'chart'
             shutil.copytree(CHART, chart)
@@ -33,10 +33,10 @@ class HelmTracingTests(unittest.TestCase):
                 self.assertNotEqual(self.render(*flags, *extra, chart=chart).returncode, 0)
             self.assertNotEqual(self.render(*flags, chart=chart, namespace='production').returncode, 0)
 
-    def test_current_published_profile_requires_exact_image_and_preserves_dev_default_off(self):
+    def test_current_published_profile_requires_exact_image_and_preserves_chart_default_off(self):
         profile = json.loads((CHART / 'files/phase7-request-profile.json').read_text())
         image = profile.get('diagnostic_image')
-        result = self.render()
+        result = self.render(values=None)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "false"', result.stdout)
         if image is None:
@@ -49,7 +49,23 @@ class HelmTracingTests(unittest.TestCase):
         self.assertNotEqual(self.render(*flags, '--set', 'backend.image=' + image.split('@')[0]).returncode, 0)
         self.assertNotEqual(self.render(*flags, namespace='production').returncode, 0)
 
-    def render(self, *extra, namespace="virtual-room-dev", chart=CHART):
+    def test_dev_values_explicitly_enable_only_published_request_profile(self):
+        profile = json.loads((CHART / 'files/phase7-request-profile.json').read_text())
+        result = self.render()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('image: "' + profile['diagnostic_image'] + '"', result.stdout)
+        self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "true"', result.stdout)
+        self.assertIn('type: Recreate', result.stdout)
+        self.assertNotEqual(self.render('--set', 'backend.replicas=2').returncode, 0)
+        self.assertNotEqual(self.render(namespace='production').returncode, 0)
+
+    def render(self, *extra, namespace="virtual-room-dev", chart=CHART, values=VALUES):
+        value_args = ["-f", str(values)] if values is not None else [
+            "--set", "backend.image=example.invalid/backend:baseline",
+            "--set", "frontend.image=example.invalid/frontend:baseline",
+            "--set", "backend.cloudSqlHost=127.0.0.1",
+            "--set", "backend.redisHost=127.0.0.1",
+        ]
         return subprocess.run(
             [
                 "helm",
@@ -58,8 +74,7 @@ class HelmTracingTests(unittest.TestCase):
                 str(chart),
                 "--namespace",
                 namespace,
-                "-f",
-                str(VALUES),
+                *value_args,
                 *extra,
             ],
             capture_output=True,
@@ -67,7 +82,7 @@ class HelmTracingTests(unittest.TestCase):
         )
 
     def test_disabled_excludes_diagnostic_resources(self):
-        result = self.render("--set", "phase7Tracing.enabled=false")
+        result = self.render("--set", "phase7Tracing.enabled=false", "--set", "phase7Tracing.requestDiagnosticsEnabled=false")
         self.assertEqual(result.returncode, 0, result.stderr)
         for diagnostic in (
             "phase7-collector",
@@ -82,6 +97,8 @@ class HelmTracingTests(unittest.TestCase):
         result = self.render(
             "--set",
             "phase7Tracing.enabled=true",
+            "--set",
+            "phase7Tracing.requestDiagnosticsEnabled=false",
             "--set",
             "backend.image=example.invalid/backend:phase7-observe-REVIEW",
         )
@@ -101,6 +118,8 @@ class HelmTracingTests(unittest.TestCase):
             "--set",
             "phase7Tracing.enabled=true",
             "--set",
+            "phase7Tracing.requestDiagnosticsEnabled=false",
+            "--set",
             "backend.image=example.invalid/backend:phase7-observe-REVIEW",
         ]
         self.assertNotEqual(self.render(*valid, namespace="production").returncode, 0)
@@ -108,5 +127,5 @@ class HelmTracingTests(unittest.TestCase):
             self.render(*valid, "--set", "backend.replicas=2").returncode, 0
         )
         self.assertNotEqual(
-            self.render("--set", "phase7Tracing.enabled=true", "--set", "backend.image=example.invalid/backend:baseline").returncode, 0
+            self.render("--set", "phase7Tracing.enabled=true", "--set", "phase7Tracing.requestDiagnosticsEnabled=false", "--set", "backend.image=example.invalid/backend:baseline").returncode, 0
         )
