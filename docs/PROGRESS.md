@@ -3,7 +3,8 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-07
 
-현재 Phase 7 진단 이미지를 기존 CI WIF로 게시하고 registry digest·내부 artifact를 검증했다. request profile을 확정했으며 VM 전체 회귀를 통과했다. 구현 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98)과 [게시 완료 기록](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07)을 따른다. dev 미배포·고부하 원인 미확정 상태이며 사용자가 시작한 load VM은 RUNNING으로 유지한다.
+현재 [PR #98](https://github.com/daven-park/virtual_room_test/pull/98)이 develop `66a737c`에 병합됐고 dev GitOps·Pod 교체·회복을 확인했다. backend는 기존 image·request OFF이며 새 JAR/요청 진단 profile은 아직 미배포다. [values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)의 base를 develop으로 전환하고 VM Helm 재검증을 통과했다. [반영·검증 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-pr-98-병합-반영과-pr-101-develop-전환)을 따른다. 고부하 원인은 미확정이며 load VM은 RUNNING 유지다.
+후속 values 브랜치에서 image·request ON 두 항목을 준비하고 VM Phase7 111개·CI 13개와 선언/rollback gate를 통과했다. 이 브랜치의 values는 후보이며 실제 develop/dev는 기존 image·request OFF다. [검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)를 따르며 #101 merge·새 이미지 rollout·부하는 수행하지 않았다.
 
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 2026-10-07 최신 검증까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미배포·미확정 범위를 구분하며 실행 상태를 변경하지 않는다.

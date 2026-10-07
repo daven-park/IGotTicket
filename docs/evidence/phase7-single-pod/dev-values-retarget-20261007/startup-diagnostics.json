@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-10-07T03:12:12.416610+00:00",
+  "log_query_tail_limit": 200,
+  "log_query_returncode": 0,
+  "application_started": true,
+  "startup_seconds": 92.726,
+  "hikari_start_completed": true,
+  "tomcat_started": true,
+  "error_line_count_in_tail": 0,
+  "fixed_error_indicators": [],
+  "pod_created_at": "2026-10-07T03:08:04Z",
+  "neg_ready_event_at": "2026-10-07T03:10:20Z",
+  "public_readiness_route_probe": {
+    "http_status": 200,
+    "content_type": "text/html"
+  },
+  "public_readiness_probe_supported": false,
+  "readiness_source": "kubernetes_pod_ready_condition",
+  "raw_logs_stored": false,
+  "full_outage_duration_measured": false
+}

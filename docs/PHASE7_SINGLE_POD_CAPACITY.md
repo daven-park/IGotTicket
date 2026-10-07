@@ -1,6 +1,6 @@
 # Phase 7 — 단일 Pod 한계 측정 후 확장 비교
 
-> 현재 상태: 진단 profile 재시험은 초기 timeout으로 중단했다. 입장 500의 경합 경로는 재현·수정했고 새 JAR local image·artifact preflight·요청 event/Redis 관측 연결의 VM 회귀·도구 gate를 통과했지만 수정은 미배포이며 당시 원인은 미확정이다. 추가 부하·확장은 보류한다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 현재 조사와 다음 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
+> 현재 상태: #98 develop 병합의 chart 변경·실제 dev 회복을 확인했다. 입장 500 경합 수정과 요청 진단을 포함한 새 JAR 이미지는 #101 적용 전이므로 아직 미배포다. #101 develop 기준 Helm 재검증을 통과했으며 별도 적용·idle/5 VU gate가 다음이다. 당시 고부하 원인은 미확정이고 증량·확장은 보류한다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 현재 조사와 다음 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
 
 ## 개념과 현재 기준
 
