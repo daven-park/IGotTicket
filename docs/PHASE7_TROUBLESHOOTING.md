@@ -1041,3 +1041,14 @@ GKE public management endpoint 응답을 기다리다가 실패한 것으로, Ar
 이번 변경은 관리 API 접속 복구이며 앱 rollout·부하·Terraform apply·IAM/scope 확대·replica/HPA 변경은
 수행하지 않았다. 후속 인프라 변경 시 실제 허용 목록과 비공개 admin_cidrs를 대조해 새 항목을 보존해야 한다.
 다음 작업은 기존 구현 PR 검토와 dev values 준비 순서를 유지한다.
+
+## 2026-10-07 요청 진단 dev values 준비·회귀
+
+사용자 수락 후 별도 values 브랜치에서 게시된 exact image와 request flag ON을 준비했다.
+기존 Helm 테스트는 dev OFF를 가정하므로 chart 기본값 OFF·dev 명시적 ON을 구분하고,
+tracing rollback fixture에는 request OFF를 명시했다. 이 가정 차이는 배포 장애로 기록하지 않는다.
+
+VM Phase7 111개·CI 13개 PASS(실패/오류/skip 0), Helm lint·렌더 diff 두 경로·거부 gate·
+기존 선언 rollback 일치를 확인했다. [적용 준비와 근거](PHASE7_REQUEST_DEV_ROLLOUT.md)를 따른다.
+실제 dev 읽기 점검은 기존 image·backend 1 Pod·기존 자원을 확인했으며 merge·rollout·부하는 하지 않았다.
+최초 timeout·당시 500 원인 미확정 상태를 유지한다. 다음은 #98 및 후속 values PR 검토다.

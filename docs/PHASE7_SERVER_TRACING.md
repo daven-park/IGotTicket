@@ -338,3 +338,6 @@ VM에서 backend 전체·Python/Helm·실제 subprocess bridge와 새 이미지/
 현재 registry 게시는 VM storage-ro scope로 차단됐다. [게시 실패 기록](PHASE7_TROUBLESHOOTING.md#registry-게시-차단구현-pr-준비--2026-10-06)의 근거와 다음 순서를 따르며 새 request profile의 digest는 아직 확정하지 않았다.
 
 2026-10-07 새 진단 이미지는 CI 게시/digest·내부 artifact 검증을 통과했고 request profile을 확정했다. [게시 완료 기록](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07)을 따른다. 실제 dev 적용·idle/5 VU gate와 과거 고부하 원인 확정은 아직 남았다.
+
+후속 values 브랜치에서 정확한 image와 request ON을 준비했다. 실제 develop/dev 적용은 미실행이며
+[검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)의 두 PR 역할·default OFF·VM 검증·rollback을 따른다.
