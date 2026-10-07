@@ -1041,3 +1041,24 @@ GKE public management endpoint 응답을 기다리다가 실패한 것으로, Ar
 이번 변경은 관리 API 접속 복구이며 앱 rollout·부하·Terraform apply·IAM/scope 확대·replica/HPA 변경은
 수행하지 않았다. 후속 인프라 변경 시 실제 허용 목록과 비공개 admin_cidrs를 대조해 새 항목을 보존해야 한다.
 다음 작업은 기존 구현 PR 검토와 dev values 준비 순서를 유지한다.
+
+## 2026-10-07 별도 dev values PR 준비 완료
+
+사용자 수락 후 Orca 후속 워크트리 `phase7-request-dev-values`를 만들고 선행 구현을 로컬로
+포함하여 exact image와 request flag ON을 준비했다. [Draft PR #101](https://github.com/daven-park/virtual_room_test/pull/101)은
+#98 브랜치를 base로 후속 변경만 검토하며, #98 develop 반영 이후 base 전환·최종 CI 재검증이 필요하다.
+#101을 #98 브랜치에 먼저 병합하지 않는다. 이번 작업에서 두 PR의 실제 merge·rollout·부하는 수행하지 않았다.
+
+VM의 code `5ddbf6c`은 Phase7 111개·CI 13개 PASS, 실패/오류/skip 0이다. Helm lint와
+렌더 변경 두 경로(image·request flag), production/replica2/tag-only/tracingOFF 거부,
+기존 image·requestOFF rollback 선언 일치를 확인했다. 전송 임시 파일 잔여 0,
+Java/Collector 0·Docker/socket/containerd inactive, 사용자 VM RUNNING 유지를 확인했다.
+근거·적용 순서는 후속 PR의 docs/PHASE7_REQUEST_DEV_ROLLOUT.md와 안전한 VM summary를 따른다.
+
+#98의 최신 remote head `457fdfe`는 GitHub 검사 7개 모두 PASS다. #98도 request false 환경변수를
+Pod template에 추가하므로 develop 병합 시 기존 이미지로 Pod 교체가 발생할 수 있음을 PR에 명시했다.
+관측 코드 검증·values 준비 성공을 최초 1250 VU timeout·당시500 원인 해결로 해석하지 않는다.
+후속 head `4589d71`의 [수동 GitHub safety run](https://github.com/daven-park/virtual_room_test/actions/runs/37562312676)은
+documents·phase7-runner·secrets·infrastructure 4개 모두 PASS이며 GitGuardian도 PASS다.
+feature base PR은 develop/main pull_request CI 대상이 아니므로 수동 safety run을 실행했다.
+backend source는 후속에서 변경하지 않았으며 #101 base 전환 후 최종 CI는 별도 확인한다.
