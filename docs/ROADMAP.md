@@ -9,7 +9,7 @@
 > 2026-10-06: 새 JAR·관측 연결 VM 검증 완료, registry 게시는 storage-ro scope로 차단됐다. [게시 경로 확보·구현 PR 검토](PHASE7_TROUBLESHOOTING.md#registry-게시-차단구현-pr-준비--2026-10-06) 및 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98) 이후 profile/dev/idle/5 VU gate 순서이며 실제 고부하 원인은 아직 미확정이다.
 > 2026-10-07: [CI 진단 이미지 게시/digest·profile 확정](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07) 완료, 최종 회귀 후 구현 PR 검토→별도 dev values/rollout→idle/5 VU gate 순서다. 고부하 원인은 아직 미확정이다.
 > scheduler·SSE·login limiter 분산화 전에는 replica 증가/HPA를 활성화하지 않는다.
-> 2026-10-07 후속 요청 진단 values 준비·VM 회귀 완료. [두 PR 검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)에 따라 #98 선행 반영·values PR base 전환/재검증·별도 적용·idle/5 VU gate를 진행한다. 현재 실제 dev 미변경·고부하 보류다.
+> 2026-10-07 사용자 #98 병합 후 develop `66a737c`의 실제 dev 회복을 확인했다. #101 base는 develop으로 전환하고 VM Helm gate를 통과했다. [검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)에 따라 최종 CI·별도 values 적용 승인·idle/5 VU gate가 다음이다. 기존 이미지·request OFF 유지, 고부하 보류다.
 > 2026-10-07 사용자 승인으로 현재 IP `/32`를 추가해 [관리 API·Argo CD 접속 복구](PHASE7_TROUBLESHOOTING.md#2026-10-07-argo-cd-접속-시-관리-api-timeout-재발)를 검증했다. 다음 구현 PR 검토·dev values 준비 순서를 유지하며 앱 rollout·부하는 수행하지 않았다.
 
 ---

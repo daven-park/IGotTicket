@@ -3,19 +3,24 @@
 > 2026-10-07: 사용자 수락 범위는 구현 PR 검토와 별도 dev values 변경 준비다.
 > 이 브랜치의 values는 적용 후보이며 실제 develop·GKE dev는 기존 이미지·request OFF를 유지한다.
 > PR 생성·push·테스트와 실제 merge·rollout·부하는 별개다.
+>
+> 후속 확인: #98이 develop `66a737c`에 병합되어 실제 dev Synced/Healthy·request OFF를 확인했다.
+> [PR #101](https://github.com/daven-park/virtual_room_test/pull/101)의 base는 develop으로 전환했으며 values 적용은 미실행이다.
 
 ## 두 PR의 용도
 
 PR은 변경 내용·검증 결과·배포 영향을 검토하여 기준 브랜치에 반영하기 위한 요청이다.
 Draft는 검토용 변경을 보여주되 아직 병합하지 않는 상태다.
 
-- [구현 PR #98](https://github.com/daven-park/virtual_room_test/pull/98): 입장 경합 재시도,
+- [병합된 구현 PR #98](https://github.com/daven-park/virtual_room_test/pull/98): 입장 경합 재시도,
   요청 event·Redis 숫자 관측·runner·진단 이미지 게시·artifact guard를 포함한다.
   활성 dev image·request ON을 변경하지 않는다. 다만 chart가 request 환경변수 기본 false를
-  Pod template에 추가하므로 develop 병합 시 기존 이미지로 Pod 교체가 발생할 수 있다.
-- 후속 values PR: 아래 두 선언을 바꾼다. #98의 chart/profile이 선행 조건이므로 처음에는
-  #98 브랜치를 base로 두어 후속 변경만 검토한다. #98을 develop에 반영한 뒤 base를 develop으로
-  옮기고 최종 diff·CI를 확인한다. #98 브랜치에 후속 values PR을 먼저 병합하지 않는다.
+  Pod template에 추가하여 이번 반영에서는 기존 이미지로 Pod가 교체됐다. 새 JAR의 앱 수정은
+  values 이미지 교체 전까지 실제 dev에 포함되지 않는다.
+- [후속 values PR #101](https://github.com/daven-park/virtual_room_test/pull/101): 아래 두 선언을 바꾼다.
+  #98의 chart/profile이 선행 조건이므로 처음에는 #98 브랜치를 base로 검토했다.
+  #98 병합 후 develop을 충돌 없이 통합하고 base를 develop으로 옮겼다. 최종 diff·CI를
+  확인하고 별도 적용 승인 후 병합한다.
 
 values 변경은 [이슈 #100](https://github.com/daven-park/virtual_room_test/issues/100)으로 추적한다.
 구현·준비 완료를 원래 1,250 VU timeout의 원인 해결로 표현하지 않는다.
@@ -57,6 +62,11 @@ rollback tracing fixture는 request OFF를 명시한다. 이 변경은 새 적�
 
 ## 적용 전후 gate
 
+현재 #98 반영·실제 dev 회복과 #101 base 전환·VM Helm 재검증을 완료했다.
+[retarget 근거](evidence/phase7-single-pod/dev-values-retarget-20261007/validation-summary.json)는
+Helm 6개·lint·두 경로 diff·rollback 일치·기존 검증 파일 SHA 보존을 확인한다.
+최종 GitHub 검사 상태는 현재 PR의 checks를 따른다. 아래 values 적용·idle·부하는 아직 미실행이다.
+
 1. #98 최신 head 검토·검사와 chart 변경 영향을 확인하고 별도 승인 후 develop에 반영한다.
 2. Argo 동기화·실제 Pod image/flag·Ready/restart를 확인한다. #98의 template 변경에 따른 Pod
    교체 가능성을 포함하며, 이전 UID 유지 여부를 추정하지 않는다.
@@ -70,7 +80,8 @@ rollback tracing fixture는 request OFF를 명시한다. 이 변경은 새 적�
 
 세부 기준·실행 인터페이스는 [서버 tracing](PHASE7_SERVER_TRACING.md),
 [runner](../scripts/load/PHASE7_RUNNER.md), [Phase 7 gate](PHASE7_SINGLE_POD_CAPACITY.md)를 따른다.
-이번 준비에서 실제 merge·rollout·계정 생성·부하·replica/HPA 변경은 수행하지 않았다.
+초기 준비에서는 merge·rollout을 수행하지 않았다. 이후 사용자가 #98을 병합했고 그 자동 반영을
+확인했다. #101의 실제 merge·새 image/flag 적용·계정 생성·부하·replica/HPA 변경은 수행하지 않았다.
 
 ## 복구
 

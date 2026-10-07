@@ -1052,3 +1052,43 @@ VM Phase7 111개·CI 13개 PASS(실패/오류/skip 0), Helm lint·렌더 diff �
 기존 선언 rollback 일치를 확인했다. [적용 준비와 근거](PHASE7_REQUEST_DEV_ROLLOUT.md)를 따른다.
 실제 dev 읽기 점검은 기존 image·backend 1 Pod·기존 자원을 확인했으며 merge·rollout·부하는 하지 않았다.
 최초 timeout·당시 500 원인 미확정 상태를 유지한다. 다음은 #98 및 후속 values PR 검토다.
+
+## 2026-10-07 PR #98 병합 반영과 PR #101 develop 전환
+
+사용자가 #98을 병합했다. GitHub merge revision은 `66a737cfcf690c1f7a1236e7d3ed9ae522285526`이며,
+최초 Argo 조회는 기존 `b5daaf9`의 Synced/Healthy였다. 정상 refresh를 요청하고 실제 develop revision
+반영을 확인했다. manual sync·#101 병합·계정 생성·부하는 수행하지 않았다.
+
+### Recreate 전환 중 공개 API 502
+
+기존 이미지에 request flag false가 Pod template으로 추가되어 backend가 Recreate로 교체됐다.
+03:09:22 UTC sample은 Ready 0, health·공연 API 502이며 frontend는 200이었다.
+이 샘플을 삭제하거나 최종 성공으로 덮어쓰지 않는다.
+[초기 확인](evidence/phase7-single-pod/dev-values-retarget-20261007/post-pr98-initial-check.json)을 보존한다.
+
+첫 점검은 외부 `/actuator/health/readiness`도 조회해 JSONDecodeError가 발생했다.
+Ingress는 `/actuator/health`만 Exact로 backend에 공개하고 그 하위 경로는 frontend로 라우팅한다.
+재조회에서 해당 readiness URL의 HTTP 200·text/html을 확인했다. 이것은 점검 경로 오류이며
+실제 backend readiness 오류로 분류하지 않는다. 이후 Kubernetes Pod Ready 조건을 사용했다.
+
+backend log tail 200개에서 앱 시작 92.726초·Hikari/Tomcat 시작 완료·ERROR line 0을 확인했고,
+Pod 생성 event 03:08:04 UTC, NEG Ready event 03:10:20 UTC를 확인했다.
+원시 로그·event 메시지는 저장하지 않으며 [고정 진단](evidence/phase7-single-pod/dev-values-retarget-20261007/startup-diagnostics.json)만 보관한다.
+이 시작 시간은 전체 외부 중단 시간과 같지 않다. 정확한 전체 outage duration은 미측정이다.
+
+03:11:00 UTC [최종 확인](evidence/phase7-single-pod/dev-values-retarget-20261007/post-pr98-dev-check.json)은
+두 앱 develop `66a737c` Synced/Healthy, backend Ready 1/1·컨테이너 restart 0·새 UID,
+frontend UID 유지, 기존 image·request false·750m/768Mi·HPA 0, health UP·공개 세 경로 200이다.
+전환 중 비가용 샘플과 최종 회복을 구분하며 기존 1250 VU 실패 원인의 근거로 사용하지 않는다.
+
+### 후속 PR 기준 전환·VM 재검증
+
+#101 base를 develop으로 전환하고 origin/develop을 충돌 없이 통합했다. 런타임·테스트 파일은
+이전 검증과 동일 SHA이며 image/flag 두 경로 외 manifest 차이가 없음을 다시 확인했다.
+code `7966d04`의 VM Helm 테스트 6개·lint·rollback 일치가 PASS, 실패/오류/skip 0이다.
+[재검증 근거](evidence/phase7-single-pod/dev-values-retarget-20261007/validation-summary.json)를 따른다.
+이전 전체 VM 111개·CI13개 근거와 이번 Helm 6개 검증을 동일 실행으로 합산하지 않는다.
+
+최종 PR CI·보안 검사를 확인한 후 #101의 별도 적용 승인을 받는다. 값이 develop에 반영되면
+새 JAR 이미지와 request ON으로 Recreate 교체된다. 이후 idle·5 VU 도구 gate를 먼저 확인하고
+실패·관측 누락·회복 미통과 시 중단·기록한다. 실제 새 profile 적용과 부하는 아직 미실행이다.
