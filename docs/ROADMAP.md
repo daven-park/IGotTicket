@@ -15,6 +15,7 @@
 ## 참조 문서
 
 전체 문서는 [문서 지도](README.md)에서 현재 기준·계획·과거 기록으로 구분한다.
+[이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)은 현재 근거의 설명용 정리이며, 다음 보강은 실제 적용·원인 조사·분산 안전성·확장 비교 순서다.
 Phase 7 전 문서 구조 정리를 수행했으며, 단일 Pod 지속 부하 runner의 로컬/mock 구현을 준비했다. 실제 실행 조건은 [Phase 7 gate](PHASE7_SINGLE_POD_CAPACITY.md)를 따른다.
 
 보안·문서·IaC 검사 자동화의 로컬 검증은 완료했다. Phase 7 runner의 로컬/mock 회귀 검증을 수행했으며

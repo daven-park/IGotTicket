@@ -57,6 +57,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [Phase 7 새 이미지·관측 연결 VM 검증 근거](evidence/phase7-single-pod/vm-preparation-20261006T061502Z/preparation-summary.json): local build·source/hash·요청/Redis 관측·실패 코드·정리
 - [Phase 7 VM 회귀 검증 근거](evidence/phase7-single-pod/vm-validation-20261006T054628Z/validation-summary.json): 도구/source hash·전체 회귀·지연 주입·정리 수치
 - [제품·MSA 목표](PLANNING.md), [Runbook/AX](RUNBOOK_SPEC.md), [포트폴리오 후보](PORTFOLIO_READINESS.md)
+- [이력서·포트폴리오 프로젝트 정리](PORTFOLIO_PROJECT_STORY.md): 검증한 성과 문장·문제와 기술 선택·실험 조건·현재 한계
 
 ## 과거 실험·회고 — 삭제하지 않는 근거
 

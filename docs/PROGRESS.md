@@ -6,6 +6,7 @@
 현재 Phase 7 진단 이미지를 기존 CI WIF로 게시하고 registry digest·내부 artifact를 검증했다. request profile을 확정했으며 VM 전체 회귀를 통과했다. 구현 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98)과 [게시 완료 기록](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07)을 따른다. dev 미배포·고부하 원인 미확정 상태이며 사용자가 시작한 load VM은 RUNNING으로 유지한다.
 
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
+2026-10-07 최신 검증까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미배포·미확정 범위를 구분하며 실행 상태를 변경하지 않는다.
 Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 DB/API/리뷰 상태 안내를 코드와 재대조했다.
 Phase 7 지속 queue runner와 5 VU mock/중단·회복 회귀 검증을 준비했다.
 실제 dev 고정 조건과 읽기 전용 관측 경로를 점검하고 GKE adapter/환경 설정을 준비했다.
