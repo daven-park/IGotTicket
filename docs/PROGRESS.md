@@ -5,6 +5,9 @@
 
 현재 사용자 #98 병합 후 develop `66a737c`의 실제 dev 반영·회복을 확인했다. backend는 기존 이미지·request false로 새 Pod Ready1/1·restart0이며 두 앱 Synced/Healthy·공개 health/공연API200이다. [values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)을 develop 기준으로 전환하고 VM Helm6개·lint·두 경로 diff·rollback 일치를 확인했다. 새 JAR 이미지/요청 진단 적용·부하는 미실행이고 고부하 원인은 미확정이다. load VM은 RUNNING 유지다.
 
+현재 [PR #98](https://github.com/daven-park/virtual_room_test/pull/98)이 develop `66a737c`에 병합됐고 dev GitOps·Pod 교체·회복을 확인했다. backend는 기존 image·request OFF이며 새 JAR/요청 진단 profile은 아직 미배포다. [values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)의 base를 develop으로 전환하고 VM Helm 재검증을 통과했다. [반영·검증 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-pr-98-병합-반영과-pr-101-develop-전환)을 따른다. 고부하 원인은 미확정이며 load VM은 RUNNING 유지다.
+후속 values 브랜치에서 image·request ON 두 항목을 준비하고 VM Phase7 111개·CI 13개와 선언/rollback gate를 통과했다. 이 브랜치의 values는 후보이며 실제 develop/dev는 기존 image·request OFF다. [검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)를 따르며 #101 merge·새 이미지 rollout·부하는 수행하지 않았다.
+
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 2026-10-07 최신 검증까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미배포·미확정 범위를 구분하며 실행 상태를 변경하지 않는다.
 2026-10-07 Argo CD 접속에서 현재 Mac IP와 관리 API 허용 목록의 불일치를 확인한 뒤 사용자 승인으로 기존 항목을 유지하고 현재 `/32`를 추가했다. API 복구·Argo Pod Ready/restart 0·두 앱 Synced/Healthy·localhost UI 200을 확인했다. [조사·복구 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-argo-cd-접속-시-관리-api-timeout-재발)을 따른다. 앱 rollout·부하는 수행하지 않았다.

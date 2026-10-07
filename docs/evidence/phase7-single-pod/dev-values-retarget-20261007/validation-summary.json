@@ -1,0 +1,22 @@
+{
+  "observed_at": "2026-10-07T03:08:43.063322+00:00",
+  "validated_code_revision": "7966d04efec21ba05bb7b2c3d0e0cf6e9fa0821a",
+  "develop_base_revision": "66a737cfcf690c1f7a1236e7d3ed9ae522285526",
+  "archive_sha256": "d3f0bf1020f42bd69f0284dcd7a84cbc61164baccf63a6fef065a39ea5a09f2e",
+  "passed": true,
+  "helm_tests": {
+    "tests": 6,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "failed_test_names": []
+  },
+  "helm_lint_returncode": 0,
+  "render_changed_paths": [
+    "/Deployment/virtual-room-dev-backend/spec/template/spec/containers/0/image",
+    "/Deployment/virtual-room-dev-backend/spec/template/spec/containers/0/env/0/value"
+  ],
+  "render_change_scope_passed": true,
+  "rollback_render_matches_develop": true,
+  "previous_verified_paths_unchanged": true
+}
