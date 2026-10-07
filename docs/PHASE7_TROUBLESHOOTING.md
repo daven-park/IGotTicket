@@ -1024,3 +1024,20 @@ GKE public management endpoint 응답을 기다리다가 실패한 것으로, Ar
 앱 rollout·부하·replica/HPA 변경은 이 복구안에 포함하지 않는다.
 복구 후 management API `/version` → Argo server/Pod 상태 → localhost port-forward 접속을
 순서대로 검증한다. 실제 적용·접속 복구는 아직 미실행이다.
+
+### 사용자 승인 후 접속 복구
+
+사용자가 현재 IP 추가를 승인했다. 변경 직전 허용 목록을 재조회하고 기존 2개를 유지하여
+현재 Mac IPv4 `/32` 한 개를 추가했다. update exit 0, 후속 describe에서 RUNNING·허용 항목 3개·
+현재 IP 포함·기존 항목 보존을 확인했다. IP/CIDR 원문과 인증정보는 근거에 넣지 않았다.
+
+- 명시적 dev context의 Kubernetes `/version` 조회 exit 0.
+- Argo CD Pod 4개 모두 Running/Ready, restart 합계 0.
+- echo-dev·virtual-room-dev 모두 Synced/Healthy, revision `b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86`.
+- loopback `127.0.0.1:8081` port-forward 기동, `https://localhost:8081` HTTP 200.
+  사용자 관리 화면 접속을 위해 포트포워딩을 유지한다. 로그인 자체는 검증하지 않았다.
+
+[복구 근거](evidence/phase7-single-pod/20261007-control-plane-access/access-restored.json)를 보관했다.
+이번 변경은 관리 API 접속 복구이며 앱 rollout·부하·Terraform apply·IAM/scope 확대·replica/HPA 변경은
+수행하지 않았다. 후속 인프라 변경 시 실제 허용 목록과 비공개 admin_cidrs를 대조해 새 항목을 보존해야 한다.
+다음 작업은 기존 구현 PR 검토와 dev values 준비 순서를 유지한다.
