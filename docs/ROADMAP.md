@@ -10,7 +10,7 @@
 > 2026-10-07: [CI 진단 이미지 게시/digest·profile 확정](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07) 완료, 최종 회귀 후 구현 PR 검토→별도 dev values/rollout→idle/5 VU gate 순서다. 고부하 원인은 아직 미확정이다.
 > scheduler·SSE·login limiter 분산화 전에는 replica 증가/HPA를 활성화하지 않는다.
 > 2026-10-07 사용자 승인으로 현재 IP `/32`를 추가해 [관리 API·Argo CD 접속 복구](PHASE7_TROUBLESHOOTING.md#2026-10-07-argo-cd-접속-시-관리-api-timeout-재발)를 검증했다. 다음 구현 PR 검토·dev values 준비 순서를 유지하며 앱 rollout·부하는 수행하지 않았다.
-> 후속 [Draft values PR #101](https://github.com/daven-park/virtual_room_test/pull/101) 준비·VM 회귀 완료. #98 검토/승인 후 develop 반영→#101 base develop 전환·CI 재검증→별도 적용 승인→idle/5 VU 도구 gate 순서이며 두 PR은 미병합이다.
+> 사용자 #98 병합 후 develop `66a737c`의 dev 회복을 확인했다. [values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)은 develop 기준 전환·VM Helm gate·최신 PR CI/보안 7개를 통과했다. 별도 values 적용 승인→idle/5 VU 도구 gate 순서이며 #101은 미병합이다.
 
 ---
 

@@ -1062,3 +1062,25 @@ Pod template에 추가하므로 develop 병합 시 기존 이미지로 Pod 교�
 documents·phase7-runner·secrets·infrastructure 4개 모두 PASS이며 GitGuardian도 PASS다.
 feature base PR은 develop/main pull_request CI 대상이 아니므로 수동 safety run을 실행했다.
 backend source는 후속에서 변경하지 않았으며 #101 base 전환 후 최종 CI는 별도 확인한다.
+
+## 2026-10-07 사용자 #98 병합 후 확인
+
+#98은 develop `66a737c`에 병합됐고 정상 Argo refresh 이후 실제 반영을 확인했다.
+초기 03:09:22 UTC Recreate 교체 샘플은 backend Ready0·health/공연API502였으며,
+03:11:00 UTC에는 두 앱 Synced/Healthy·backend Ready1/1·새UID·restart0·공개세경로200으로 회복했다.
+기존 이미지·request false·750m/768Mi·HPA0·frontend UID 유지를 확인했다.
+앱 시작 92.726초와 NEG 준비 이벤트를 기록했으나 정확한 전체 outage duration은 미측정이다.
+
+첫 외부 readiness 조회는 Ingress의 frontend HTML 경로를 호출한 점검기 오류였다.
+JSONDecodeError를 backend readiness 장애로 해석하지 않고 Kubernetes Ready 조건으로 정정했다.
+초기 샘플·고정 시작 진단·최종 회복 근거는 후속 #101 브랜치의
+docs/evidence/phase7-single-pod/dev-values-retarget-20261007/에 보존한다. 원시 로그는 저장하지 않았다.
+
+#101 base는 develop으로 전환하고 충돌 없이 통합했다. code `7966d04` VM Helm6개·lint·두경로diff·
+rollback 일치·기존 검증 파일 SHA 보존을 확인했다. 새 profile 적용·부하는 미실행이며,
+최신 head `594cd5a`의 PR 검사 결과를 확인한 뒤 별도 적용 승인·idle/5 VU gate 순서를 따른다.
+
+최신 head `594cd5a`의 GitHub [build](https://github.com/daven-park/virtual_room_test/actions/runs/37565763800)·
+[safety](https://github.com/daven-park/virtual_room_test/actions/runs/37565763821) 및 GitGuardian 총 7개 검사가
+모두 PASS다. #101 base develop·MERGEABLE·OPEN을 확인하고 검증 결과를 PR 본문에 반영했다.
+다음은 별도 values 적용 승인이다. #101 merge·새 profile 적용·부하는 아직 수행하지 않았다.

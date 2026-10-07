@@ -3,7 +3,7 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-07
 
-현재 Phase 7 진단 이미지를 기존 CI WIF로 게시하고 registry digest·내부 artifact를 검증했다. request profile을 확정했으며 VM 전체 회귀를 통과했다. 구현 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98)과 [게시 완료 기록](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07)을 따른다. dev 미배포·고부하 원인 미확정 상태이며 사용자가 시작한 load VM은 RUNNING으로 유지한다.
+현재 사용자 #98 병합 후 develop `66a737c`의 실제 dev 반영·회복을 확인했다. backend는 기존 이미지·request false로 새 Pod Ready1/1·restart0이며 두 앱 Synced/Healthy·공개 health/공연API200이다. [values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)을 develop 기준으로 전환하고 VM Helm6개·lint·두 경로 diff·rollback 일치를 확인했다. 새 JAR 이미지/요청 진단 적용·부하는 미실행이고 고부하 원인은 미확정이다. load VM은 RUNNING 유지다.
 
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 2026-10-07 최신 검증까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미배포·미확정 범위를 구분하며 실행 상태를 변경하지 않는다.
