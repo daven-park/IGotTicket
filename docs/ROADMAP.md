@@ -5,6 +5,11 @@
 ---
 
 ## 현재 진행 Phase
+
+> 후속 현재 상태: 사용자 #101 병합 후 develop `d358a2e`의 새 진단 image/request ON·artifact SHA·idle 관측·VM source 준비를 확인했다. [다음은 새 profile의 VM 5 VU 도구 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#다음-실제-실행-범위)이며 계정/부하는 미실행이다. 원인 확인 전 증량·replica/HPA 변경은 보류한다.
+
+### 이전 진행 이력
+
 > 2026-10-03: Phase 6 GKE + GitOps **dev baseline 검증 완료**. 다음은 Phase 7 단일 Pod 한계 측정 → 다중 Pod 안전성 확보 → 확장 비교. [실행 계획](PHASE7_SINGLE_POD_CAPACITY.md).
 > 2026-10-06: 새 JAR·관측 연결 VM 검증 완료, registry 게시는 storage-ro scope로 차단됐다. [게시 경로 확보·구현 PR 검토](PHASE7_TROUBLESHOOTING.md#registry-게시-차단구현-pr-준비--2026-10-06) 및 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98) 이후 profile/dev/idle/5 VU gate 순서이며 실제 고부하 원인은 아직 미확정이다.
 > 2026-10-07: [CI 진단 이미지 게시/digest·profile 확정](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07) 완료, 최종 회귀 후 구현 PR 검토→별도 dev values/rollout→idle/5 VU gate 순서다. 고부하 원인은 아직 미확정이다.

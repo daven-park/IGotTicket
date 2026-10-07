@@ -1,0 +1,45 @@
+{
+  "scope": "source-only-remote-preparation",
+  "initial_attempt": {
+    "completed": false,
+    "failure_code": "remote_transfer_or_command_failed",
+    "raw_stderr_stored": false
+  },
+  "load_executed": false,
+  "actual_active_worker_count": 0,
+  "initial_substring_guard_false_positive_reproduced": true,
+  "source_hashes": {
+    "phase7-remote-generator.py": "d3fdf7c225e3125f44112bb9d6fbeeb62d786edd76a29270f32f629cd3bef4ba",
+    "run-phase7-queue.py": "3cbdbdf46a51a14488706aaeadf3b874af1ca21308f1e1da9344f2b2ecbc3e36",
+    "phase7-gke-observer.py": "c1b683f95f0a00cee85ab68e3c6a2b59ba85078f6dc13e5d49d9ddce347b1631",
+    "prepare-phase7-environment.py": "31a944769d88042ab29fc631c95045bf1e0e090bf4597d390f48ac4c3fa8fcca",
+    "phase7-diagnostics.py": "0017c70ed7b011589a9507132a9ea606945320a433603ae146bc2c803ef8c8f5",
+    "phase7-burst-observer.py": "f5c8b529e8d098bbab9a35676c34cb950fef735ee445105a5442136030f7a3d5",
+    "phase7-evidence-observer.py": "3e3443a544074b30fecfe9d562764022aedd5d3221e8b9186f83a6dc646d6e49",
+    "collect-phase7-request-diagnostics.py": "ddf95f154c8edc6d9fa07cb4c711f118c9d5bb2808a16ec8670d2695244a6a73",
+    "collect-phase7-redis-stats.py": "cea1c79f933ad3e51928f6941b08a72a38db813f929a999c0d1289938a453a63"
+  },
+  "previous_hashes": {
+    "phase7-remote-generator.py": "7b1e9d21607fe49e5ea886822c10dc775daa8713f2e71c6f3e9437c15ad4c99b",
+    "run-phase7-queue.py": "7d0c87fbeee9801fba7d5dd099e1384354c36948adf02e72561ed75ceb0ffd8c",
+    "phase7-gke-observer.py": "bd2ee4a4ceeb52fc60bb703adafe7fa438cc4e0ae4f14fb27e5748174b6c295c",
+    "prepare-phase7-environment.py": "92ab95997c818e61b81a24aaa31cbdd11c4346bab9dce62e008460c3cda0f725",
+    "phase7-diagnostics.py": "218ec41cb65c3b02e7426326f0ba813d9af848714d6324ef78a91b32821fdaa9",
+    "phase7-burst-observer.py": "f5c8b529e8d098bbab9a35676c34cb950fef735ee445105a5442136030f7a3d5"
+  },
+  "bootstrap_hash_verified": true,
+  "compiled_sources": 9,
+  "worker_started": false,
+  "tokens_transferred": false,
+  "epoch": 1791349138.6714103,
+  "code_backup_preserved": true,
+  "transfer_archive_removed": true,
+  "checked_at_utc": "2026-10-07T04:58:58.968053+00:00",
+  "revision": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+  "vm": "ticketing-k6-load",
+  "vm_clock": {
+    "round_trip_seconds": 3.954667091369629,
+    "maximum_offset_seconds": 0,
+    "limit_seconds": 5
+  }
+}

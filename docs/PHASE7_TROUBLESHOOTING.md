@@ -1135,3 +1135,14 @@ code `7966d04`의 VM Helm 테스트 6개·lint·rollback 일치가 PASS, 실패/
 최종 PR CI·보안 검사를 확인한 후 #101의 별도 적용 승인을 받는다. 값이 develop에 반영되면
 새 JAR 이미지와 request ON으로 Recreate 교체된다. 이후 idle·5 VU 도구 gate를 먼저 확인하고
 실패·관측 누락·회복 미통과 시 중단·기록한다. 실제 새 profile 적용과 부하는 아직 미실행이다.
+
+
+## 2026-10-07 PR #101 실제 적용과 idle 준비 판정
+
+#101 병합으로 dev 새 request image와 flag ON을 확인했고 idle·VM runner 준비를 완료했다.
+[실제 적용·수치·다음 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다.
+첫 Hikari active=0 임시 기준의 false와 remote subprocess 실패는 삭제하지 않았다. 문서 기준
+baseline+1 재확인과 substring worker 검사 자체 오탐 재현을 별도 근거로 보존했다.
+Redis lifetime 오류와 이번 interval 증가 0, lazy Collector counter UNKNOWN을 구분한다.
+이는 준비 판정·제어 도구의 문제이며 서비스 capacity 실패나 과거 timeout/500의 원인 확정이 아니다.
+새 계정/부하는 시작하지 않았고 준비 manifest는 실행 승인/계정 참조가 비어 실행 gate를 통과하지 않는다.

@@ -498,3 +498,13 @@ Tomcat 포화, 입장 atomic-create 500, 관측기 RSS gauge 오판을 구별했
 VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했다.
 [사건 수치·요청별 근거·미확정 원인·다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
 입장 500의 #96 원인 조사와 관측 보완 전 추가 부하/1500/replica/HPA 증가는 하지 않는다.
+
+
+## 2026-10-07 새 request profile 적용·idle 준비
+
+사용자 #101 병합 후 develop `d358a2e`의 실제 image/request ON·Pod JAR/agent SHA·단일 replica와
+두 Argo 앱 Synced/Healthy를 확인했다. DB/Redis/Collector·freshness·clock 읽기 관측과 기존 VM의
+최신 runner bootstrap SHA 준비를 통과했다. 첫 idle 조건 과잉과 임시 worker 검사 오탐도 최초
+판정과 재확인을 따로 보존했다. [근거·다음 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다.
+이번 계정 생성·부하는 0이며 새 profile의 실제 요청 coverage/종료 후 회복은 아직 미검증이다.
+과거 capacity 결과·실패 원인을 소급 변경하지 않는다.

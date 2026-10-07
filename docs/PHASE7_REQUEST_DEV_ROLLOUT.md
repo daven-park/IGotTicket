@@ -1,11 +1,9 @@
 # Phase 7 요청 진단 dev values — 검토·적용 순서
 
-> 2026-10-07: 사용자 수락 범위는 구현 PR 검토와 별도 dev values 변경 준비다.
-> 이 브랜치의 values는 적용 후보이며 실제 develop·GKE dev는 기존 이미지·request OFF를 유지한다.
-> PR 생성·push·테스트와 실제 merge·rollout·부하는 별개다.
->
-> 후속 확인: #98이 develop `66a737c`에 병합되어 실제 dev Synced/Healthy·request OFF를 확인했다.
-> [PR #101](https://github.com/daven-park/virtual_room_test/pull/101)의 base는 develop으로 전환했으며 values 적용은 미실행이다.
+> 2026-10-07 후속 확인: 사용자 병합으로 #98과 #101이 develop에 반영됐다.
+> 실제 dev는 `d358a2e`에서 두 앱 Synced/Healthy이며 새 image·request ON을 확인했다.
+> JAR/agent SHA·idle 관측·VM runner 준비는 통과했고, 이번 profile의 실제 5 VU 부하는 미실행이다.
+> [적용 후 기록](#2026-10-07-실제-dev-적용과-idle-준비-완료)을 현재 기준으로 따른다.
 
 ## 두 PR의 용도
 
@@ -62,6 +60,8 @@ rollback tracing fixture는 request OFF를 명시한다. 이 변경은 새 적�
 
 ## 적용 전후 gate
 
+아래는 적용 전 준비 당시의 순서이며, 완료 상태는 후속 기록을 따른다.
+
 현재 #98 반영·실제 dev 회복과 #101 base 전환·VM Helm 재검증을 완료했다.
 [retarget 근거](evidence/phase7-single-pod/dev-values-retarget-20261007/validation-summary.json)는
 Helm 6개·lint·두 경로 diff·rollback 일치·기존 검증 파일 SHA 보존을 확인한다.
@@ -92,3 +92,54 @@ values 적용 후 실패하면 승인된 GitOps 경로에서 values 변경을 �
 실제 rollback 성공은 발생 시 실제 환경에서 검증하며 준비 결과로 대체하지 않는다.
 
 다음 고부하·1,500 VU·다중 Pod는 원인 조사와 분산 안전성 gate 이후다.
+
+## 2026-10-07 실제 dev 적용과 idle 준비 완료
+
+사용자 #101 병합 시각은 03:23:12 UTC, develop merge SHA는
+`d358a2edf0686ca18e50859dd8c947bd278cb37e`다. Argo CD의 echo-dev·virtual-room-dev는
+동일 revision의 Synced/Healthy다. Recreate 후 backend UID는
+`79c6e9c7-53a7-4f5e-97d5-c62ba26528c3`이며 backend·Collector Ready, restart/OOM 0이다.
+frontend UID는 유지됐다. 실제 backend image는 request profile의 `f587c2b3…` digest와 일치하며
+Pod 내부 JAR·agent SHA도 profile과 일치했다. request ON, replica 1·HPA 없음·기존 자원을 확인했다.
+공개 frontend·health·concert API는 HTTP 200, health UP이다.
+
+idle 관측은 내부 Pod port-forward로 수행하고 종료 시 회수했다. Hikari pending/timeout 증가 0,
+queue waiting/active 0, SQL 앱/관리 연결과 frozen pool 조건을 확인했다. 빠른 표본과 Cloud SQL 표본은
+각각 기존 freshness 기준을 통과했다. 과거 strict15 Cloud SQL 보조 필드의 false를 현재 gate 실패로
+표현하지 않는다. backend·VM 시계는 측정 구간 내 허용 범위였고 Redis INFO 수집·숫자 변환·interval
+대조를 통과했다. Redis 누적 WRONGPASS/NOAUTH/NOSCRIPT는 시작 이래 합계이며 이번 구간의 증가가
+모두 0이다. 이를 현재 인증 장애나 과거 timeout의 원인으로 단정하지 않는다.
+
+Collector Ready·uptime·저장소 관측과 bounded request 로그 조회는 통과했다. idle span counter는
+아직 생성되지 않아 UNKNOWN이다. 실제 요청 BEGIN/END 및 역할별 trace coverage는 5 VU gate에서
+검증해야 하며 idle을 coverage PASS로 바꾸지 않는다. Collector RSS 관측도 근거에 보존했다.
+
+첫 임시 idle 검사는 Hikari active=0을 요구해 active=1에서 false였다. 기존 문서는 baseline+1을
+허용하므로 이 검사가 과도했다. 최초 표본/판정은 보존하고 별도 세 표본(각 active 1, 기준 2)에서
+문서 기준의 재확인을 통과했다. 원격 준비의 최초 subprocess 실패도 기록했다. 임시 substring
+프로세스 검사가 `python -c`의 검사 코드 자체를 worker로 세는 오탐을 재현했고 실제 argv 기준으로
+고쳐 worker 0을 확인했다. 앱 실패나 capacity 한계로 분류하지 않는다.
+
+기존 load VM의 runner는 이전 6개 소스였으므로 병합된 develop의 9개 소스로 준비했다.
+기존 소스는 VM 전용 backup에 보존하고 Python 문법·실제 bootstrap SHA 일치를 확인했다.
+worker 시작·token 전송·계정 생성·부하는 0, 전송 archive는 회수했고 사용자 VM은 RUNNING 유지다.
+Mac에서는 무거운 테스트/빌드/부하를 실행하지 않았다. 코드 변경이 없으므로 앞선 VM 회귀를
+새 실행으로 합산하지 않는다. 이 소유 워크트리에도 develop을 통합했고 문서 충돌은 양쪽 기록을 보존했다.
+
+[통합 준비 판정](evidence/phase7-single-pod/request-dev-idle-20261007/preparation-summary.json),
+[최초 idle 판정](evidence/phase7-single-pod/request-dev-idle-20261007/idle-summary.json),
+[기준 대조·재확인](evidence/phase7-single-pod/request-dev-idle-20261007/idle-recheck.json),
+[VM 소스·실패·정리](evidence/phase7-single-pod/request-dev-idle-20261007/remote-source-summary.json)를 보관한다.
+원시 응답·로그·Redis INFO·OTLP·credentials는 보관하지 않는다.
+
+### 다음 실제 실행 범위
+
+1. 사용자가 5 VU 실행 범위를 수락하면 새 run ID·전용 계정 5개와 fresh preflight를 준비한다.
+   비용 정책은 기존 사용자 지시를 유지한다. 아직 준비 manifest의 승인/계정 참조는 비워 두었다.
+2. 기존 VM 발생기로 `--target-vus 5`만 실행하고 tracing·request event·Redis numeric 관측을 함께
+   활성화한다. GKE/SQL/Redis 읽기 제어는 검증된 Mac 예외 경로를 유지한다.
+3. 필수 coverage·안전한 trace 회수·finally cleanup·부하 종료 후 회복을 확인한다. 실패 시
+   단계·코드·actual/limit·정리/회복·미확정 사항을 기록하고 원인 확인 전 다음 VU로 진행하지 않는다.
+
+이 단계는 새 profile의 도구 검증이다. 과거 1,000 VU 결과를 새 profile 성능으로 이월하거나,
+1,250 timeout/500의 원인 해결·1,500 VU 실행·확장 효과로 표현하지 않는다.

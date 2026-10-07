@@ -3,15 +3,14 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-07
 
-현재 사용자 #98 병합 후 develop `66a737c`의 실제 dev 반영·회복을 확인했다. backend는 기존 이미지·request false로 새 Pod Ready1/1·restart0이며 두 앱 Synced/Healthy·공개 health/공연API200이다. [values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)을 develop 기준으로 전환하고 VM Helm6개·lint·두 경로 diff·rollback 일치를 확인했다. 새 JAR 이미지/요청 진단 적용·부하는 미실행이고 고부하 원인은 미확정이다. load VM은 RUNNING 유지다.
+현재 사용자 #101 병합 후 develop `d358a2e`의 실제 dev 새 image·request ON을 확인했다. 두 Argo 앱 Synced/Healthy, backend·Collector Ready/restart0, Pod 내부 JAR/agent SHA 일치이며 읽기 전용 idle 관측과 VM runner 9개 소스/bootstrap SHA 준비를 통과했다. 이번 profile의 계정 생성·5 VU 부하는 미실행이다. [적용·준비·실패 기록과 다음 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다. 고부하 원인은 미확정이고 load VM은 RUNNING 유지다.
 
-현재 [PR #98](https://github.com/daven-park/virtual_room_test/pull/98)이 develop `66a737c`에 병합됐고 dev GitOps·Pod 교체·회복을 확인했다. backend는 기존 image·request OFF이며 새 JAR/요청 진단 profile은 아직 미배포다. [values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)의 base를 develop으로 전환하고 VM Helm 재검증을 통과했다. [반영·검증 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-pr-98-병합-반영과-pr-101-develop-전환)을 따른다. 고부하 원인은 미확정이며 load VM은 RUNNING 유지다.
-후속 values 브랜치에서 image·request ON 두 항목을 준비하고 VM Phase7 111개·CI 13개와 선언/rollback gate를 통과했다. 이 브랜치의 values는 후보이며 실제 develop/dev는 기존 image·request OFF다. [검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)를 따르며 #101 merge·새 이미지 rollout·부하는 수행하지 않았다.
+#98 반영·회복과 #101 준비/retarget 검증은 [과거 반영 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-pr-98-병합-반영과-pr-101-develop-전환)을 보존한다.
 
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 2026-10-07 최신 검증까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미배포·미확정 범위를 구분하며 실행 상태를 변경하지 않는다.
 2026-10-07 Argo CD 접속에서 현재 Mac IP와 관리 API 허용 목록의 불일치를 확인한 뒤 사용자 승인으로 기존 항목을 유지하고 현재 `/32`를 추가했다. API 복구·Argo Pod Ready/restart 0·두 앱 Synced/Healthy·localhost UI 200을 확인했다. [조사·복구 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-argo-cd-접속-시-관리-api-timeout-재발)을 따른다. 앱 rollout·부하는 수행하지 않았다.
-2026-10-07 사용자 수락 후 #98 최신 head 검사 7개 통과를 확인하고 별도 [Draft values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)을 준비했다. 후속 브랜치의 VM Phase7 111개·CI 13개와 image/flag 두 경로·rollback 렌더 검증이 통과했다. #98 선행 반영 후 #101 base 전환·재검증이 필요하며 두 PR은 미병합·dev 미배포다.
+2026-10-07 준비 당시 사용자 수락 후 #98 최신 head 검사 7개 통과를 확인하고 별도 [Draft values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)을 준비했다. 후속 브랜치의 VM Phase7 111개·CI 13개와 image/flag 두 경로·rollback 렌더 검증이 통과했다. #98 선행 반영과 #101 base 전환·재검증 전에는 두 PR 모두 미병합·dev 미배포였다. 후속 적용 상태는 위 현재 기준을 따른다.
 Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 DB/API/리뷰 상태 안내를 코드와 재대조했다.
 Phase 7 지속 queue runner와 5 VU mock/중단·회복 회귀 검증을 준비했다.
 실제 dev 고정 조건과 읽기 전용 관측 경로를 점검하고 GKE adapter/환경 설정을 준비했다.

@@ -341,3 +341,5 @@ VM에서 backend 전체·Python/Helm·실제 subprocess bridge와 새 이미지/
 
 후속 values 브랜치에서 정확한 image와 request ON을 준비했다. 실제 develop/dev 적용은 미실행이며
 [검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)의 두 PR 역할·default OFF·VM 검증·rollback을 따른다.
+
+2026-10-07 후속: #101 병합 뒤 실제 dev 새 진단 이미지·request ON과 내부 SHA를 확인하고 idle/VM runner 준비를 통과했다. [적용 후 근거·다음 5 VU 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다. 새 profile 부하·coverage·종료 후 회복은 미실행이다.
