@@ -508,3 +508,15 @@ VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했다.
 판정과 재확인을 따로 보존했다. [근거·다음 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다.
 이번 계정 생성·부하는 0이며 새 profile의 실제 요청 coverage/종료 후 회복은 아직 미검증이다.
 과거 capacity 결과·실패 원인을 소급 변경하지 않는다.
+
+
+## 2026-10-07 새 request profile VM 5 VU 도구 gate PASS
+
+run `phase7-20261007T131746Z-request-probe-5vu`, develop `d358a2e`·backend1·동일 UID·새 profile 조건에서
+300초 측정 p95 25.91ms·11.90 RPS·429/5xx/통신오류0을 확인했다. 입장848·삭제확인848,
+측정 종료 전 lifecycle 완료844와 측정 구간716을 구분한다. server event/trace848/848,
+모든 요청의 HTTP/acquire/SQL/Redis·parent 연결과 Collector7218/7218을 확인했다.
+부하 종료 이후 SQL sample로 회복 PASS, 잔여session/waiting/active0·restart/OOM0이다.
+JWT 임시파일/소유 port-forward·VM worker 정리 완료, 계정5개는7일 보존·VM은 사용자 RUNNING 유지다.
+[전체 근거·한계·다음 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다.
+기존 timeout/500 원인과 확장 효과는 미확정이며 후속 고부하/확장을 실행하지 않았다.

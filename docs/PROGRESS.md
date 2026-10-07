@@ -3,7 +3,7 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-07
 
-현재 사용자 #101 병합 후 develop `d358a2e`의 실제 dev 새 image·request ON을 확인했다. 두 Argo 앱 Synced/Healthy, backend·Collector Ready/restart0, Pod 내부 JAR/agent SHA 일치이며 읽기 전용 idle 관측과 VM runner 9개 소스/bootstrap SHA 준비를 통과했다. 이번 profile의 계정 생성·5 VU 부하는 미실행이다. [적용·준비·실패 기록과 다음 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다. 고부하 원인은 미확정이고 load VM은 RUNNING 유지다.
+현재 develop `d358a2e`의 새 request profile에서 기존 VM 5 VU 도구 gate·부하·정리·회복을 통과했다. 300초 측정 p95 25.91ms·11.90 RPS·오류0, 입장/삭제확인848/848·event/trace848/848·필수 역할/parent·Collector 수신/전송7218/7218을 확인했다. backend UID 유지·restart/OOM0·잔여세션0·JWT 임시파일/worker 정리 완료이며 계정5개 보존·VM RUNNING 유지다. [실행·한계·후속 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다. 과거 1,250 VU timeout/500 원인은 미확정이고 후속 고부하는 미실행이다.
 
 #98 반영·회복과 #101 준비/retarget 검증은 [과거 반영 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-pr-98-병합-반영과-pr-101-develop-전환)을 보존한다.
 

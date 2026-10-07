@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "run_group": "phase7-20261007T131746Z-request-probe",
+  "run_id": "phase7-20261007T131746Z-request-probe-5vu",
+  "experiment_type": "five-vu-request-tracing-redis-tool-gate",
+  "generator": "ticketing-k6-load",
+  "vus": 5,
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "revision": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+  "runner_workspace_revision": "bb6d780",
+  "started_at_utc": "2026-10-07T13:18:47.937944+00:00",
+  "finished_at_utc": "2026-10-07T13:26:49.368522+00:00",
+  "checks": {
+    "stage": true,
+    "recovery": true,
+    "trace": true,
+    "request_events": true,
+    "post_run": true,
+    "remote_cleanup": true,
+    "token_cleanup": true,
+    "forward_cleanup": true,
+    "process": true,
+    "redis_errors": true,
+    "no_diagnostic_failure": true
+  },
+  "tool_gate_passed": true,
+  "warmup_seconds": 60,
+  "measurement_seconds": 300,
+  "measurement_p95_ms": 25.908968003932387,
+  "measurement_rps": 11.896666666666667,
+  "counts": {
+    "requests": 4224,
+    "http_429": 0,
+    "http_5xx": 0,
+    "transport_timeout_or_error": 0,
+    "warmup_requests": 647,
+    "entered": 848,
+    "warmup_completed": 128,
+    "cleanup_verified": 848,
+    "completed_lifecycles": 844,
+    "measurement_requests": 3569,
+    "measurement_completed": 716
+  },
+  "last_recovery_checks": {
+    "db_cpu": {
+      "actual": 0.09402597269775773,
+      "limit": 0.5,
+      "passed": true
+    },
+    "hikari_pending": {
+      "actual": 0.0,
+      "limit": 0,
+      "passed": true
+    },
+    "hikari_active": {
+      "actual": 1.0,
+      "limit": 2.0,
+      "passed": true
+    },
+    "hikari_timeouts": {
+      "actual": 0.0,
+      "limit": 0.0,
+      "passed": true
+    },
+    "cpu_cores": {
+      "actual": 0.036519987394125535,
+      "limit": 0.375,
+      "passed": true
+    },
+    "memory_bytes": {
+      "actual": 534188032,
+      "limit": 601726156.8,
+      "passed": true
+    },
+    "waiting": {
+      "actual": 0.0,
+      "limit": 0.0,
+      "passed": true
+    },
+    "active": {
+      "actual": 0.0,
+      "limit": 0.0,
+      "passed": true
+    },
+    "db_application_connections": {
+      "actual": 6,
+      "limit": 10.0,
+      "passed": true
+    },
+    "db_management_connections": {
+      "actual": 2,
+      "limit": 4,
+      "passed": true
+    },
+    "hikari_total": {
+      "actual": 6.0,
+      "limit": 10.0,
+      "passed": true
+    },
+    "hikari_idle": {
+      "actual": 5.0,
+      "limit": 10.0,
+      "passed": true
+    },
+    "post_load_db_sample": {
+      "actual": 1791379500.0,
+      "limit": 1791379488.0271587,
+      "passed": true
+    }
+  },
+  "recovery_elapsed_seconds": 120.89862537384033,
+  "event_counts": {
+    "stage_preparation_started": 1,
+    "server_burst_sample": 455,
+    "remote_source_verified": 1,
+    "generator_fd_budget": 1,
+    "generator_burst_sample": 481,
+    "http_trace": 848,
+    "http_expected": 848,
+    "request_server_evidence": 848,
+    "recovery_sample": 19,
+    "recovery_passed": 1,
+    "evidence_collection_finished": 1
+  },
+  "fixed_server_events": {
+    "CREATED": 848
+  },
+  "redis_error_delta_sum": {
+    "total_error_replies": 0,
+    "ERR": 0,
+    "NOAUTH": 0,
+    "NOSCRIPT": 0,
+    "WRONGPASS": 0
+  },
+  "max_60_second_window_p95_ms": 108.43034699792042,
+  "windows_checked": 300,
+  "summary_diagnostic_events_dropped": 1197,
+  "full_jsonl_preserved": true,
+  "accounts_created": 5,
+  "accounts_retained": 5,
+  "accounts_deleted": 0,
+  "earliest_retention_review_at_utc": "2026-10-14T13:26:49.368522+00:00",
+  "vm_status": "RUNNING",
+  "next_vu_executed": false,
+  "limitations": [
+    "Five VU validates observation tooling, not 1000/1250 VU capacity or historical failure root cause.",
+    "848 enters were deletion-verified; 844 lifecycle completions were counted before the stop. Do not conflate counters.",
+    "The summary keeps the last 1000 diagnostic events; the complete JSONL remains the source.",
+    "Collector exporter-send-failed lazy counter was absent, not an observed zero; final accepted/sent and all trace coverage matched.",
+    "Collector process RSS and Kubernetes container usage are recorded separately.",
+    "The supervisor discarded one non-JSON stdout line; the runner also emits a fixed SESSION_CLOSED line. Raw stdout was not retained, so exact correspondence is not asserted."
+  ],
+  "raw_credentials_backend_logs_redis_info_otlp_stored": false,
+  "repository_validation": {
+    "document_links": 537,
+    "document_link_failures": 0,
+    "staged_gitleaks": "passed",
+    "whitespace": "passed",
+    "new_regression_suite_run": false,
+    "reason": "No implementation change; the approved live five-VU tool, lifecycle, cleanup and recovery gates were executed."
+  }
+}

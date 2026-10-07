@@ -1146,3 +1146,15 @@ baseline+1 재확인과 substring worker 검사 자체 오탐 재현을 별도 �
 Redis lifetime 오류와 이번 interval 증가 0, lazy Collector counter UNKNOWN을 구분한다.
 이는 준비 판정·제어 도구의 문제이며 서비스 capacity 실패나 과거 timeout/500의 원인 확정이 아니다.
 새 계정/부하는 시작하지 않았고 준비 manifest는 실행 승인/계정 참조가 비어 실행 gate를 통과하지 않는다.
+
+
+## 2026-10-07 새 request profile 실제 5 VU 도구 검증·회복 PASS
+
+새 profile의 VM 5 VU는 관측 실패 없이 측정·cleanup·회복을 통과했다.
+[구체 수치·요청별 근거·제약](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다.
+회복 초기 false는 SQL 표본이 부하 종료 이전이었던 조건이며 나머지 actual/limit은 통과했다.
+최종 종료 이후 SQL sample과 회복 PASS를 기록하고 이 대기를 오류로 분류하지 않는다.
+summary 선두 event 제외와 전체 JSONL 보존, lazy exporter 실패 counter UNKNOWN,
+Collector RSS/보조 container usage의 서로 다른 수치도 함께 보존한다.
+이번 server event는 CREATED/attempt1이며 이전 경합이나 timeout/500은 재현되지 않았다.
+따라서 #96을 종료하거나 성공만으로 원인 해결을 선언하지 않는다. 다음 진단 재시험은 별도 수락 범위다.

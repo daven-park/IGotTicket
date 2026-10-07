@@ -218,3 +218,5 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 2026-10-07 새 진단 이미지는 CI 게시/digest·내부 artifact 검증을 통과했고 request profile을 확정했다. [게시 완료 기록](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07)을 따른다. 실제 dev 적용·idle/5 VU gate와 과거 고부하 원인 확정은 아직 남았다.
 
 2026-10-07 후속: #101 병합 뒤 실제 dev 새 진단 이미지·request ON과 내부 SHA를 확인하고 idle/VM runner 준비를 통과했다. [적용 후 근거·다음 5 VU 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다. 새 profile 부하·coverage·종료 후 회복은 미실행이다.
+
+2026-10-07 새 request profile의 기존 VM 5 VU 도구 gate·부하·cleanup·회복을 통과했다. [실제 event/trace·수치·관측 한계·다음 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다. 이 도구 gate는 과거 고부하 원인 확정이나 새 profile의 1,000/1,250 VU capacity 검증이 아니다.

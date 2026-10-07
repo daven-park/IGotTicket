@@ -2,8 +2,8 @@
 
 > 2026-10-07 후속 확인: 사용자 병합으로 #98과 #101이 develop에 반영됐다.
 > 실제 dev는 `d358a2e`에서 두 앱 Synced/Healthy이며 새 image·request ON을 확인했다.
-> JAR/agent SHA·idle 관측·VM runner 준비는 통과했고, 이번 profile의 실제 5 VU 부하는 미실행이다.
-> [적용 후 기록](#2026-10-07-실제-dev-적용과-idle-준비-완료)을 현재 기준으로 따른다.
+> JAR/agent SHA·idle·VM runner 준비 후 실제 5 VU 부하·event/trace·cleanup·회복을 통과했다.
+> [최신 실행 기록](#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 현재 기준으로 따른다.
 
 ## 두 PR의 용도
 
@@ -143,3 +143,73 @@ Mac에서는 무거운 테스트/빌드/부하를 실행하지 않았다. 코드
 
 이 단계는 새 profile의 도구 검증이다. 과거 1,000 VU 결과를 새 profile 성능으로 이월하거나,
 1,250 timeout/500의 원인 해결·1,500 VU 실행·확장 효과로 표현하지 않는다.
+
+
+## 2026-10-07 새 request profile VM 5 VU 도구 gate PASS
+
+사용자가 준비된 전용 계정 5개·기존 VM 5 VU 실행·진단·정리/회복 범위를 수락했다.
+새 run `phase7-20261007T131746Z-request-probe-5vu`은 develop `d358a2e`·동일 backend UID·
+request image/flag와 기존 자원·입장 정책을 고정했다. runner workspace는 `bb6d780`이며
+VM source handshake SHA를 확인했다. 부하 발생은 기존 `ticketing-k6-load`, GKE/SQL/Redis 읽기와
+인증 준비는 기존 권한의 Mac 제어 경로다. 5 VU 상한만 실행했고 자동 증량은 없었다.
+
+| 검증 | 실제 결과 |
+| --- | --- |
+| 워밍업 / 측정 | 60초 / 300초 |
+| 측정 queue API p95 / 처리량 | 25.91ms / 11.90 RPS |
+| 60초 window 감시 | 300개, 최대 window p95 108.43ms, 오류율 0 |
+| 전체 queue HTTP / 측정 HTTP | 4,224 / 3,569건 |
+| 429 / 5xx / 통신 오류 | 0 / 0 / 0 |
+| 입장 / 삭제 확인 | 848 / 848건 |
+| 측정 종료 전 완료 lifecycle | 844건, 측정 구간 완료 716건 |
+| server event 진입·완료 / pending | 848·848 / 0 |
+| server trace / parent orphan | 848 / 0 |
+| 필수 역할 | 모든 요청에서 HTTP·DB acquire·SQL·Redis 확인 |
+| Collector accepted / sent | 7,218 / 7,218 spans, 저장량 1,844 KiB |
+| Collector refused / failed / filter | 측정 가능한 각 counter 0 |
+| Redis 오류 interval 증가 | total·ERR·NOAUTH·NOSCRIPT·WRONGPASS 모두 0 |
+| 종료 후 | 부하·회복 PASS, 잔여 session·waiting·active 0 |
+
+`entered`와 `completed_lifecycles`는 같은 수치가 아니다. stop 이후 finally 정리는 완료 lifecycle에
+합산하지 않으므로 종료 경계의 정리도 포함한 848건 deletion 확인을 별도로 보존한다.
+전체 JSONL의 서버 event는 CREATED·attempt 1이며 이번 낮은 부하에서 경합 재시도/실패를 재현하지 않았다.
+성능 개선이나 과거 timeout/500의 원인 해결을 주장하지 않는다.
+
+회복 초기에는 앱·pool·queue·CPU/메모리 조건이 통과했지만 SQL 표본 시각이 부하 종료 이전이라
+`post_load_db_sample=false`였다. 부하 종료 epoch `1791379488.0271587` 이후의 SQL 표본
+`1791379500`을 받은 뒤 모든 actual/limit을 통과했다. 이 대기는 정상 지표 공개 지연이며 실패 판정을
+소급 변경한 것이 아니다. 종료 후 재점검도 동일 Pod UID·backend/Collector Ready/restart0·OOM0,
+두 Argo 앱 Synced/Healthy·공개 frontend/health/concert API200을 확인했다.
+
+collector exporter-send-failed counter는 lazy 미생성이므로 관측된 0으로 대체하지 않는다.
+accepted/sent 일치와 전체 nonce coverage·필수 역할/parent 검증으로 이번 도구 gate를 통과했다.
+SDK 즉시 loss counter의 직접 관측 한계는 유지한다. Collector process RSS `201560064` bytes와
+보조 Kubernetes container usage `47508Ki`는 별도 지표로 보존하고 같은 값으로 해석하지 않는다.
+
+summary는 마지막 1,000 event만 담아 1,197개 선두 event가 제외됐다. 전체
+[진단 JSONL](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/5-diagnostics.jsonl)은
+모든 요청 event·burst·회복을 보존하며 원인 조사에서는 이를 정본으로 사용한다.
+stdout 고정 안내는 원시 출력으로 보관하지 않았고 supervisor의 non-JSON 1줄 집계도 남겼다.
+원시 exception/응답/로그/INFO/OTLP와 JWT는 근거에 저장하지 않았다.
+
+[통합 판정](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/completion-summary.json),
+[측정·회복 summary](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/5-summary.json),
+[trace gate](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/trace-gate.json),
+[요청별 정제 trace](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/trace-coverage.json),
+[종료 후 환경](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/post-run-check.json),
+[VM worker 정리](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/remote-cleanup.json),
+[JWT·port-forward 정리](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/process-status.json)를 보존한다.
+VM worker 0·source SHA 유지·JWT 임시 디렉터리 잔여0·소유 port-forward 회수를 확인했다.
+사용자가 시작한 VM은 RUNNING 유지다. 계정 5개는 보존하며 최초 정리 검토는
+2026-10-14 13:26:49 UTC 이후다. 계정/DB/Redis 전체 reset이나 replica/HPA 변경은 없었다.
+
+### 다음 진단 재시험 계획
+
+기존 [서버 tracing 절차](PHASE7_SERVER_TRACING.md#다음-실행-순서와-중단-기준)에 따라 후속 후보는
+동일 새 profile의 1,250 VU 원인 재현 진단이다. 실행 전 사용자에게 고정 조건·전용 계정 범위·
+원격 source/선행 1,000 VU 회복 근거·660초 상한·중단/정리·증거 회수 계획을 제시하고 수락을 받는다.
+과거 1,000 VU 성능을 새 profile의 capacity 보증으로 이월하지 않는다. 비교 목적과 조건 변경을
+manifest에 명시하고 transport/LB/server event/trace/JVM·pool/Redis interval을 같은 nonce/시각으로 대조한다.
+실패하면 최초 중단 근거·actual/limit·최종 정리/회복을 보존하고 원인 미확정 시 UNKNOWN으로 유지한다.
+원래 #96은 OPEN이며 1,500 VU·확장 비교는 원인 확인과 다중 Pod 안전성 gate 이후다.
+후속 고부하는 이번 5 VU 수락 범위에 포함되지 않는다.

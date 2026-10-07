@@ -1,0 +1,33 @@
+{
+  "account_run_id": "phase7-20261007T131746Z-request-probe",
+  "accounts_created": 5,
+  "runs": [
+    {
+      "vus": 5,
+      "stage_passed": true,
+      "recovery_passed": true,
+      "stop_reason": null
+    }
+  ],
+  "account_pattern": "queue-load-phase7-20261007T131746Z-request-probe-{1..N}@load.test",
+  "started_at": 1791379104.153304,
+  "accounts_deleted": 0,
+  "cost_policy": "user-managed-no-agent-ceiling",
+  "target_vus": 5,
+  "recovery_policy_version": "pool-aware-v2",
+  "runner_sources_sha256": {
+    "run-phase7-session.py": "ec823328bb30e284a28ea9698293b69d46a73a062898d3f67bed428e90910c0c",
+    "run-phase7-queue.py": "3cbdbdf46a51a14488706aaeadf3b874af1ca21308f1e1da9344f2b2ecbc3e36",
+    "phase7-gke-observer.py": "c1b683f95f0a00cee85ab68e3c6a2b59ba85078f6dc13e5d49d9ddce347b1631",
+    "prepare-phase7-environment.py": "31a944769d88042ab29fc631c95045bf1e0e090bf4597d390f48ac4c3fa8fcca",
+    "phase7-diagnostics.py": "0017c70ed7b011589a9507132a9ea606945320a433603ae146bc2c803ef8c8f5",
+    "phase7-remote-generator.py": "d3fdf7c225e3125f44112bb9d6fbeeb62d786edd76a29270f32f629cd3bef4ba",
+    "phase7-burst-observer.py": "f5c8b529e8d098bbab9a35676c34cb950fef735ee445105a5442136030f7a3d5",
+    "phase7-evidence-observer.py": "3e3443a544074b30fecfe9d562764022aedd5d3221e8b9186f83a6dc646d6e49",
+    "collect-phase7-request-diagnostics.py": "ddf95f154c8edc6d9fa07cb4c711f118c9d5bb2808a16ec8670d2695244a6a73",
+    "collect-phase7-redis-stats.py": "cea1c79f933ad3e51928f6941b08a72a38db813f929a999c0d1289938a453a63"
+  },
+  "last_stage_finished_at": 1791379609.3025439,
+  "finished_at": 1791379609.30751,
+  "temporary_jwt_files_removed": true
+}

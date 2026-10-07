@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-> 후속 현재 상태: 사용자 #101 병합 후 develop `d358a2e`의 새 진단 image/request ON·artifact SHA·idle 관측·VM source 준비를 확인했다. [다음은 새 profile의 VM 5 VU 도구 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#다음-실제-실행-범위)이며 계정/부하는 미실행이다. 원인 확인 전 증량·replica/HPA 변경은 보류한다.
+> 후속 현재 상태: develop `d358a2e` 새 profile의 VM 5 VU 도구 gate·cleanup·회복 PASS. [현재 결과와 다음 진단 재시험 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다. 과거 1,250 VU 실패 원인은 미확정이며 후속 실행 범위를 설명·수락받기 전 고부하/replica/HPA 증량은 하지 않는다.
 
 ### 이전 진행 이력
 
