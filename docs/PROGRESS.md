@@ -7,6 +7,7 @@
 
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
 2026-10-07 최신 검증까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미배포·미확정 범위를 구분하며 실행 상태를 변경하지 않는다.
+2026-10-07 Argo CD 접속에서 현재 Mac IP와 관리 API 허용 목록의 불일치를 확인했다. 클러스터 RUNNING·API timeout이며 복구 변경은 미실행이다. [조사·복구안](PHASE7_TROUBLESHOOTING.md#2026-10-07-argo-cd-접속-시-관리-api-timeout-재발)을 따른다.
 Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 DB/API/리뷰 상태 안내를 코드와 재대조했다.
 Phase 7 지속 queue runner와 5 VU mock/중단·회복 회귀 검증을 준비했다.
 실제 dev 고정 조건과 읽기 전용 관측 경로를 점검하고 GKE adapter/환경 설정을 준비했다.

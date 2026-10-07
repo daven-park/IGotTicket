@@ -1000,3 +1000,27 @@ production workflow/일반 main job·권한·기본 concurrency는 변경하지 
 기존 feature CI 게시 이미지/digest/JAR 검증 결과는 유효하며 guard 변경으로 이미지를 다시 게시하지 않는다.
 
 [main guard VM 검증](evidence/phase7-single-pod/ci-publication-37483356577/main-guard-validation-summary.json)은 CI 13개 PASS(실패/오류/skip 0), actionlint PASS, 정상 pipeline 보존·context 인증 전 순서·SKIP 대신 실패를 확인했다. main production을 실제 실행해 검증한 것은 아니며 dry CLI/선언 검증이다. 기존 Phase7 110개/Collector·Helm/게시 이미지 근거와 guard의 새 코드 SHA를 구분해 연결한다.
+
+## 2026-10-07 Argo CD 접속 시 관리 API timeout 재발
+
+사용자가 Argo CD port-forward 중 `memcache.go:265`의 API group 조회 timeout을 보고했다.
+GKE public management endpoint 응답을 기다리다가 실패한 것으로, Argo CD 인증·서비스 연결 전에
+중단된 사건이다. 원시 오류·현재 IP·기존 CIDR은 Git에 저장하지 않는다.
+
+읽기 전용 조사 결과:
+
+- Cloud SDK의 cluster describe 성공, 클러스터 상태 RUNNING.
+- master authorized networks 활성화, 기존 IPv4 `/32` 허용 항목 2개.
+- 현재 Mac 공인 IP는 두 항목 모두에 포함되지 않음.
+- 명시적 dev context·request timeout 10초의 Kubernetes `/version` 조회는 exit 1,
+  `Client.Timeout exceeded while awaiting headers`로 실패.
+
+관리 API 허용 목록과 현재 접속 IP의 불일치를 확인했다. 2026-10-04 동일 유형의 복구 이력이
+있으나 당시 허용 IP와 현재 IP는 다르다. 이번 점검으로 앱 장애·Pod 재시작·Argo sync 상태를
+판정하지 않으며, 과거 1,250 VU 실패 원인과도 구분한다.
+
+복구안은 변경 직전 허용 목록을 재조회하여 기존 항목을 보존하고 현재 Mac IPv4 `/32`만 추가하는
+것이다. 네트워크 변경 실행 전 범위를 확인한다. Terraform apply·전체 인터넷 허용·IAM/scope 확대·
+앱 rollout·부하·replica/HPA 변경은 이 복구안에 포함하지 않는다.
+복구 후 management API `/version` → Argo server/Pod 상태 → localhost port-forward 접속을
+순서대로 검증한다. 실제 적용·접속 복구는 아직 미실행이다.
