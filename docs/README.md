@@ -41,14 +41,24 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
-- [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 관측 보완 후 1,250 VU 부하·회복 통과. 과거 초기 timeout 원인은 미확정이며 1,500 VU 보류. 단일 Pod 한계 → 분산 제어 → 2 Pod → 자동 확장 비교
-- [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md): 진단 이미지 용도·agent/Collector 설정·민감값 제거·적용 및 관측 gate
+- [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 진단 profile 중단 원인 조사·로컬 경합 재현과 다음 실행 gate. 현재 결과와 과거 실험은 실행 기록·트러블슈팅을 따른다.
+- [Phase 7 진단 이미지 CI 게시](PHASE7_IMAGE_PUBLICATION.md): 전용 workflow·exact artifact gate·실패/정리·digest 확인
+- [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md): 진단 이미지·agent/Collector·요청 event·Redis 숫자 관측·민감값 제거와 적용 gate
 - [Phase 7 runner](../scripts/load/PHASE7_RUNNER.md): 실행 인터페이스·환경 준비·관측 계약·로컬 검증
 - [Phase 7 실패 진단 계약](../scripts/load/PHASE7_RUNNER.md#실패중단-진단-로그-계약): JSONL 이벤트·안전한 오류 분류·회복 조건·트러블슈팅 기록 절차
 - [Phase 7 트러블슈팅](PHASE7_TROUBLESHOOTING.md): 문제·원인 근거·기술 선택 이유·수정 전후 검증과 확장 판단
 - [Phase 7 실제 실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md): 정상/실패·관측 수정·회복·정리 근거
 - [Phase 7 환경 사전 점검](evidence/phase7-single-pod/20261003-environment-preflight.json): 읽기 전용 유휴 관측, 부하 결과 아님
+- [2026-10-07 관리 API·Argo CD 접속 복구](evidence/phase7-single-pod/20261007-control-plane-access/access-restored.json): 승인된 현재 IP 추가·기존 항목 보존·API/UI 검증, 앱 rollout·부하 없음
+- [Phase 7 CI 게시·digest 검증 근거](evidence/phase7-single-pod/ci-publication-37483356577/publication-summary.json): 동일 JAR 재현·registry/pull·인증 정리, dev 미배포
+- [Phase 7 게시 profile VM 회귀](evidence/phase7-single-pod/ci-publication-37483356577/profile-validation-summary.json): 실제 Collector·Helm 포함 전체 suite, exact image/비활성 기본값·정리
+- [Phase 7 main 진단 guard VM 근거](evidence/phase7-single-pod/ci-publication-37483356577/main-guard-validation-summary.json): 인증 전 main 실패·기본 production 선언 보존, live production 미실행
+- [Phase 7 CI 게시 준비 VM 근거](evidence/phase7-single-pod/ci-publication-preparation-20261006T145458Z/validation-summary.json): publisher 실패/비노출 회귀·workflow 문법·기본 분기 검증
+- [Phase 7 registry 게시 실패 근거](evidence/phase7-single-pod/registry-publication-20261006T141508Z/publication-summary.json): VM storage-ro 차단·단계별 실패/정리, digest 미확정
+- [Phase 7 새 이미지·관측 연결 VM 검증 근거](evidence/phase7-single-pod/vm-preparation-20261006T061502Z/preparation-summary.json): local build·source/hash·요청/Redis 관측·실패 코드·정리
+- [Phase 7 VM 회귀 검증 근거](evidence/phase7-single-pod/vm-validation-20261006T054628Z/validation-summary.json): 도구/source hash·전체 회귀·지연 주입·정리 수치
 - [제품·MSA 목표](PLANNING.md), [Runbook/AX](RUNBOOK_SPEC.md), [포트폴리오 후보](PORTFOLIO_READINESS.md)
+- [이력서·포트폴리오 프로젝트 정리](PORTFOLIO_PROJECT_STORY.md): 검증한 성과 문장·문제와 기술 선택·실험 조건·현재 한계
 
 ## 과거 실험·회고 — 삭제하지 않는 근거
 

@@ -18,6 +18,17 @@ class TicketingMetricsTest {
     }
 
     @Test
+    void exportsFixedQueueContentionOutcomesWithoutIdentityLabels() {
+        metrics.queueEntryContention("snapshot_unavailable");
+        metrics.queueEntryContention("retry_exhausted");
+        assertThat(registry.scrape())
+                .contains("queue_entry_contention_total{outcome=\"snapshot_unavailable\"} 1.0")
+                .contains("queue_entry_contention_total{outcome=\"retry_exhausted\"} 1.0");
+        assertThat(registry.get("queue.entry.contention").tag("outcome", "retry_exhausted")
+                .counter().getId().getTags()).hasSize(1);
+    }
+
+    @Test
     void recordsBookingCountersWithBoundedReasonLabels() {
         metrics.bookingAttempt();
         metrics.bookingSuccess();

@@ -6,6 +6,8 @@
   },
   "collector": {
     "version": "0.159.0",
+    "linux_amd64_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.159.0/otelcol-contrib_0.159.0_linux_amd64.tar.gz",
+    "linux_amd64_archive_sha256": "9d589f6349f01179957a2052bc7307a99db2efc971e14e00575941a77122eaaf",
     "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
     "darwin_arm64_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.159.0/otelcol-contrib_0.159.0_darwin_arm64.tar.gz",
     "darwin_arm64_archive_sha256": "7e317b75b1b087ba2150bf95d79e39a394d0d091f1231af6bbebee895d200375"

@@ -1,0 +1,141 @@
+{
+  "run_id": "vm-validation-20261006T054628Z",
+  "recorded_utc": "2026-10-06T05:54:36Z",
+  "scope": "existing VM isolated regression; no GKE load/deployment",
+  "tools": {
+    "kind": "vm_tools",
+    "source_revision": "3e5fafe11089720ec4ba7defa52528017614047f",
+    "collector": {
+      "archive_sha256": "9d589f6349f01179957a2052bc7307a99db2efc971e14e00575941a77122eaaf",
+      "binary_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+      "version": "otelcol-contrib version 0.159.0"
+    },
+    "helm": {
+      "archive_sha256": "6ec85f306dd8fe9eb05c61ba4593182b2afcfefb52f21add3fe043ebbdc48e39",
+      "binary_sha256": "2071c8ebef6e4249b93f586ea682c9073a8aaf4cd54b9673a2693fc8eda737ee",
+      "version": "v3.18.3+g6838ebc"
+    },
+    "agent": {
+      "version": "2.31.1",
+      "sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba"
+    },
+    "docker": {
+      "client_version": "29.8.2",
+      "server_version": "29.8.2",
+      "api_version": "1.56"
+    },
+    "packages": [
+      "docker-ce=5:29.8.2-1~debian.12~bookworm",
+      "docker-ce-cli=5:29.8.2-1~debian.12~bookworm",
+      "containerd.io=2.3.6-1~debian.12~bookworm"
+    ],
+    "disk_available_bytes": 15834779648,
+    "docker_apt_signing_material_sha256": "1500c1f56fa9e26b9b8f42452a553675796ade0807cdce11975eb98170b3a570"
+  },
+  "validation": {
+    "source_revision": "3e5fafe11089720ec4ba7defa52528017614047f",
+    "archive_sha256": "012d9f9975acb2f36a71f3e0ec0c7a7e66eccdff691a5d7d66710f4879aaf518",
+    "vm_only": true,
+    "stages": [
+      {
+        "stage": "backend",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 174.044,
+        "output_bytes": 12987,
+        "junit": {
+          "tests": 92,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failure_types": [],
+        "indicators": {
+          "dependency_resolution_failed": false,
+          "docker_environment_failed": false,
+          "docker_api_incompatible": false,
+          "compilation_failed": false
+        },
+        "boot_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+        "passed": true
+      },
+      {
+        "stage": "python_suite",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 10.57,
+        "output_bytes": 193,
+        "tests": 93,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "passed": true
+      },
+      {
+        "stage": "tracing_fixture",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 50.739,
+        "output_bytes": 460,
+        "safe_summary": {
+          "local_only": true,
+          "required_roles": [
+            "db.acquire",
+            "db.query",
+            "http.request",
+            "internal",
+            "redis.command"
+          ],
+          "role_max_ms": {
+            "redis.command": 377.822,
+            "db.query": 1187.925,
+            "db.acquire": 1217.161,
+            "internal": 1234.802,
+            "http.request": 1409.565
+          },
+          "known_request_ids": 4,
+          "schemas": [
+            "https://opentelemetry.io/schemas/1.24.0",
+            "https://opentelemetry.io/schemas/1.41.0"
+          ],
+          "agent_logs_mention_error": false,
+          "coverage_complete": true,
+          "cleanup_complete": true
+        },
+        "passed": true
+      }
+    ],
+    "remaining_container_count": 0,
+    "test_images": [
+      "redis:7 sha256:17e1d479466f88e2d8fe48f21f44aba1572bf3bbc207be16b09870072b83b005",
+      "postgres:16 sha256:42df6755a4110ea9e324bfaefd02eb2f6afc0f0b9bc063c55c9f73dc29d25770",
+      "redis:7-alpine sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "testcontainers/ryuk:0.14.0 sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0"
+    ],
+    "docker_stop_returncode": 0,
+    "docker_service_state": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "disk_available_bytes": 14492217344,
+    "passed": true
+  },
+  "cleanup": {
+    "remaining_containers": 0,
+    "remaining_volumes": 0,
+    "owned_runtime_processes": 0,
+    "service_states": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "autostart_states": [
+      "disabled",
+      "disabled",
+      "disabled"
+    ],
+    "disk_available_bytes": 14492786688
+  }
+}

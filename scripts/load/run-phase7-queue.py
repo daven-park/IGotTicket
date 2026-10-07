@@ -139,6 +139,7 @@ class Transport:
         if path == '/api/queue/enter':
             request_id = uuid.uuid4().hex
             self.local.trace['request_id'] = request_id
+            self.local.trace['request_started_at'] = time.time()
             path += '?phase7Request=' + request_id
         headers = {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token}
         if self.local.trace.get('request_id'):
@@ -243,6 +244,8 @@ class Runner:
         record = dict(epoch_seconds=time.time(), elapsed_seconds=round(time.monotonic() - self.started, 3) if self.started else 0,
                       phase='preparation' if not self.started else ('recovery' if self.recovery_deadline else ('warmup' if time.monotonic() - self.started < self.warmup else 'measurement')),
                       event=kind, **fields)
+        if hasattr(self.observer, 'note_event'):
+            self.observer.note_event(record)
         with self.event_lock:
             if len(self.events) >= 1000:
                 self.events_dropped += 1
@@ -396,6 +399,12 @@ class Runner:
                     rows = [row for row in self.recent if row[0] >= time.monotonic() - self.window]
                 raw_sample['error_rate'] = sum(row[2] for row in rows) / len(rows) if rows else 0
             sample = validate_observation(raw_sample)
+            request_evidence = diagnostics.safe_request_metrics(raw_sample.get('request_evidence'))
+            if raw_sample.get('request_evidence') is not None and not request_evidence:
+                raise ValueError('Request evidence numeric contract invalid')
+            redis_stats = diagnostics.safe_redis_stats(raw_sample.get('redis_stats'))
+            if raw_sample.get('redis_stats') is not None and not redis_stats:
+                raise ValueError('Redis evidence numeric contract invalid')
         except Exception as error:
             # Fixed diagnostic codes only; never publish arbitrary exception text.
             detail = {
@@ -404,8 +413,12 @@ class Runner:
                 'Redis latency interval unavailable or counters reset': 'redis_interval_unavailable',
                 'Container counters reset': 'container_counter_reset',
                 'Read-only Redis observation failed': 'redis_read_failed',
+                'Request evidence numeric contract invalid': 'observer_requests_contract_failed',
+                'Redis evidence numeric contract invalid': 'observer_redis_stats_contract_failed',
             }.get(str(error), 'observer_call_or_contract_failed')
-            if re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing)_(timeout|command_failed|network_failed|contract_failed)', str(error)):
+            if re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing|requests|redis_stats)_(timeout|command_failed|network_failed|contract_failed)', str(error)):
+                detail = str(error)
+            if any(str(error) == 'observer_' + component + '_' + reason for component in ('requests', 'redis_stats') for reason in diagnostics.SAFE_EVIDENCE_REASONS):
                 detail = str(error)
             if str(error).startswith('observer_tracing_') and str(error).removeprefix('observer_tracing_') in diagnostics.SAFE_TRACING_REASONS:
                 detail = str(error)
@@ -413,10 +426,11 @@ class Runner:
                 self.observation_failures[detail] += 1
             self.event('observation_failure', code=detail,
                        tracing_metrics=diagnostics.safe_tracing_metrics(getattr(error, 'tracing_metrics', None)),
+                       request_evidence=diagnostics.safe_request_metrics(getattr(error, 'evidence_metrics', None)),
                        diagnostic=diagnostics.safe_diagnostic(getattr(error, 'diagnostic', diagnostics.exception_diagnostic(error))),
                        fast_age_seconds=time.time() - raw_sample['observed_at'] if isinstance(raw_sample, dict) and finite(raw_sample.get('observed_at')) else None,
                        component_seconds={key: value for key, value in getattr(self.observer, 'timings', {}).items()
-                                          if key in ('pod', 'cgroup', 'app', 'redis', 'cloudsql', 'generator', 'tracing') and finite(value) and value >= 0})
+                                          if key in ('pod', 'cgroup', 'app', 'redis', 'cloudsql', 'generator', 'tracing', 'requests', 'redis_stats') and finite(value) and value >= 0})
             self.abort('observation_failed')
             return None
         if not sample['integrity_ok']:
@@ -436,6 +450,10 @@ class Runner:
                 'ready', 'health_up', 'integrity_ok', 'metrics_recovered', *METRICS)})
             if isinstance(raw_sample.get('tracing_metrics'), dict):
                 self.observations[-1]['tracing_metrics'] = diagnostics.safe_tracing_metrics(raw_sample['tracing_metrics'])
+            if request_evidence:
+                self.observations[-1]['request_evidence'] = request_evidence
+            if redis_stats:
+                self.observations[-1]['redis_stats'] = redis_stats
             if 'db_observed_at' in sample:
                 self.observations[-1]['db_observed_at'] = sample['db_observed_at']
             for key in ('db_application_connections', 'db_management_connections', 'hikari_idle', 'hikari_total', 'hikari_max', 'hikari_min'):
@@ -443,7 +461,7 @@ class Runner:
                     self.observations[-1][key] = sample[key]
             if 'component_seconds' in sample:
                 self.observations[-1]['component_seconds'] = {key: value for key, value in sample['component_seconds'].items()
-                    if key in ('pod', 'cgroup', 'app', 'redis', 'cloudsql', 'generator', 'tracing') and finite(value) and value >= 0}
+                    if key in ('pod', 'cgroup', 'app', 'redis', 'cloudsql', 'generator', 'tracing', 'requests', 'redis_stats') and finite(value) and value >= 0}
         if self.recovery_deadline:
             self.event('recovery_sample', ready=sample['ready'], health_up=sample['health_up'],
                        residual_sessions=sample['residual_sessions'], metrics_recovered=sample['metrics_recovered'],

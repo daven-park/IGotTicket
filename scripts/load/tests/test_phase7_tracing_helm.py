@@ -1,7 +1,9 @@
 from pathlib import Path
+import json
 import shutil
 import subprocess
 import unittest
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
 CHART = ROOT / "deploy/helm/virtual-room"
@@ -10,6 +12,43 @@ VALUES = ROOT / "deploy/envs/dev/virtual-room-values.yaml"
 
 @unittest.skipUnless(shutil.which("helm"), "helm required")
 class HelmTracingTests(unittest.TestCase):
+    def test_request_diagnostics_default_off_and_unreviewed_image_blocked(self):
+        result = self.render()
+        self.assertEqual(result.returncode, 0)
+        self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "false"', result.stdout)
+        self.assertNotEqual(self.render('--set', 'phase7Tracing.requestDiagnosticsEnabled=true').returncode, 0)
+        with tempfile.TemporaryDirectory() as directory:
+            chart = Path(directory) / 'chart'
+            shutil.copytree(CHART, chart)
+            path = chart / 'files/phase7-request-profile.json'
+            profile = json.loads(path.read_text())
+            image = 'asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-test@sha256:' + 'a' * 64
+            profile['diagnostic_image'] = image
+            path.write_text(json.dumps(profile))
+            flags = ['--set', 'phase7Tracing.requestDiagnosticsEnabled=true', '--set', 'backend.image=' + image]
+            result = self.render(*flags, chart=chart)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "true"', result.stdout)
+            for extra in (['--set', 'backend.replicas=2'], ['--set', 'phase7Tracing.enabled=false'], ['--set', 'backend.image=unapproved']):
+                self.assertNotEqual(self.render(*flags, *extra, chart=chart).returncode, 0)
+            self.assertNotEqual(self.render(*flags, chart=chart, namespace='production').returncode, 0)
+
+    def test_current_published_profile_requires_exact_image_and_preserves_dev_default_off(self):
+        profile = json.loads((CHART / 'files/phase7-request-profile.json').read_text())
+        image = profile.get('diagnostic_image')
+        result = self.render()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "false"', result.stdout)
+        if image is None:
+            self.assertNotEqual(self.render('--set', 'phase7Tracing.requestDiagnosticsEnabled=true').returncode, 0)
+            return
+        flags = ['--set', 'backend.image=' + image, '--set', 'phase7Tracing.requestDiagnosticsEnabled=true']
+        result = self.render(*flags)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "true"', result.stdout)
+        self.assertNotEqual(self.render(*flags, '--set', 'backend.image=' + image.split('@')[0]).returncode, 0)
+        self.assertNotEqual(self.render(*flags, namespace='production').returncode, 0)
+
     def render(self, *extra, namespace="virtual-room-dev", chart=CHART):
         return subprocess.run(
             [

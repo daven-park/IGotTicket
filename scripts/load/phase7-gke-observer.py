@@ -33,8 +33,11 @@ def observed_call(component, operation, timings=None):
         code = f'observer_{component}_{category}'
         if component == 'tracing' and reason in env.runner.diagnostics.SAFE_TRACING_REASONS:
             code = 'observer_tracing_' + reason
+        if component in ('requests', 'redis_stats') and reason in env.runner.diagnostics.SAFE_EVIDENCE_REASONS:
+            code = 'observer_' + component + '_' + reason
         failure = ObservationFailure(code)
         failure.tracing_metrics = env.runner.diagnostics.safe_tracing_metrics(getattr(error, 'tracing_metrics', None))
+        failure.evidence_metrics = env.runner.diagnostics.safe_request_metrics(getattr(error, 'evidence_metrics', None))
         failure.diagnostic = diagnostic
         raise failure from None
     finally:
@@ -149,6 +152,17 @@ class GkeObserver:
         self.recovery_started = None
         self.timings = {}
         self.tracing = None
+        self.requests = self.redis_stats = None
+        if config.get('request_diagnostics_enabled') or config.get('redis_stats_enabled'):
+            evidence_spec = importlib.util.spec_from_file_location('phase7_evidence', Path(__file__).with_name('phase7-evidence-observer.py'))
+            evidence = importlib.util.module_from_spec(evidence_spec)
+            evidence_spec.loader.exec_module(evidence)
+            if config.get('request_diagnostics_enabled'):
+                if not self.pod.get('request_diagnostics_enabled') or not config.get('tracing_enabled'):
+                    raise ValueError('Request diagnostics requires approved profile and tracing')
+                self.requests = evidence.RequestEvents(env.CONTEXT, self.pod['pod_name'])
+            if config.get('redis_stats_enabled'):
+                self.redis_stats = evidence.RedisStats(env.CONTEXT, self.pod['pod_name'])
         if config.get('tracing_enabled'):
             tracing_spec = importlib.util.spec_from_file_location('phase7_tracing', Path(__file__).with_name('phase7-tracing-observer.py'))
             tracing_module = importlib.util.module_from_spec(tracing_spec)
@@ -156,6 +170,13 @@ class GkeObserver:
             self.tracing = tracing_module.TracingObserver(env.CONTEXT, env.NAMESPACE, self.pod['pod_name'])
         if not user_ids:
             raise ValueError('Run-scoped observer requires explicit account subjects')
+
+    def note_event(self, record):
+        if self.requests:
+            self.requests.note(record)
+
+    def finish_evidence(self):
+        return observed_call('requests', lambda: self.requests(final=True), self.timings) if self.requests else {}
 
     def db_state(self):
         if (self.cloud is None or time.monotonic() - self.cloud_checked >= 30
@@ -183,6 +204,10 @@ class GkeObserver:
         started = min(started, resources['observed_at'])
         app = observed_call('app', lambda: env.app_snapshot(self.origin, self.concert), self.timings)
         residual, integrity = observed_call('redis', lambda: redis_state(pod['pod_name'], self.concert, self.users), self.timings)
+        self.request_metrics = observed_call('requests', self.requests, self.timings) if self.requests else None
+        self.redis_metrics = observed_call('redis_stats', self.redis_stats, self.timings) if self.redis_stats else None
+        if self.redis_metrics:
+            started = min(started, self.redis_metrics['observed_at'])
         return started, pod, rates, app, residual, integrity
 
     def __call__(self):
@@ -235,7 +260,8 @@ class GkeObserver:
                                          'limit': self.recovery_started or 0,
                                          'passed': not self.recovery_started or min(cpu['observed_at'], connections['observed_at']) >= self.recovery_started}
         tracing_metrics = observed_call('tracing', self.tracing, self.timings) if self.tracing else None
-        return dict(tracing_metrics=tracing_metrics, observed_at=min(started, app['observed_at']),
+        return dict(tracing_metrics=tracing_metrics, request_evidence=self.request_metrics,
+                    redis_stats=self.redis_metrics, observed_at=min(started, app['observed_at']),
                     recovery_checks=checks,
                     component_seconds=dict(self.timings),
                     db_observed_at=min(cpu['observed_at'], connections['observed_at']),

@@ -28,7 +28,8 @@ r = module('remote_queue', 'run-phase7-queue.py')
 g = module('remote_observation', 'phase7-gke-observer.py')
 REMOTE_DIRECTORY = 'phase7-capacity-runner'
 SOURCES = ('phase7-remote-generator.py', 'run-phase7-queue.py', 'phase7-gke-observer.py',
-           'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-burst-observer.py')
+           'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-burst-observer.py',
+           'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py')
 
 
 def source_hashes():
@@ -38,11 +39,10 @@ def source_hashes():
 
 def safe_error(error):
     code = str(error)
-    known_tracing = code.startswith('observer_tracing_') and code.removeprefix('observer_tracing_') in r.diagnostics.SAFE_TRACING_REASONS
-    if not known_tracing and not re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing)_(timeout|command_failed|network_failed|contract_failed)', code):
-        code = 'observer_generator_contract_failed'
+    code = r.diagnostics.safe_observer_code(code) or 'observer_generator_contract_failed'
     return {'code': code, 'tracing_metrics': r.diagnostics.safe_tracing_metrics(getattr(error, 'tracing_metrics', None)), 'diagnostic': r.diagnostics.safe_diagnostic(
-        getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error)))}
+        getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error))),
+        'request_evidence': r.diagnostics.safe_request_metrics(getattr(error, 'evidence_metrics', None))}
 
 
 class RemoteRunner:
@@ -131,6 +131,8 @@ class RemoteRunner:
                     process.stdin.flush()
                 elif kind == 'event':
                     record = message['record']
+                    if hasattr(self.observer, 'note_event'):
+                        self.observer.note_event(record)
                     self.event_sink(record)
                     if record['event'] == 'stop_requested':
                         self.reason = record['reason']
@@ -193,6 +195,7 @@ def worker():
                 error = g.ObservationFailure(value['error']['code'])
                 error.diagnostic = value['error']['diagnostic']
                 error.tracing_metrics = r.diagnostics.safe_tracing_metrics(value['error'].get('tracing_metrics'))
+                error.evidence_metrics = r.diagnostics.safe_request_metrics(value['error'].get('request_evidence'))
                 raise error
             return value['sample']
     stage = r.Runner(configuration['tokens'], r.Transport(configuration['base_url']), Observer(),

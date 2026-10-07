@@ -6,13 +6,17 @@
 
 ## 현재 진행 Phase
 > 2026-10-03: Phase 6 GKE + GitOps **dev baseline 검증 완료**. 다음은 Phase 7 단일 Pod 한계 측정 → 다중 Pod 안전성 확보 → 확장 비교. [실행 계획](PHASE7_SINGLE_POD_CAPACITY.md).
+> 2026-10-06: 새 JAR·관측 연결 VM 검증 완료, registry 게시는 storage-ro scope로 차단됐다. [게시 경로 확보·구현 PR 검토](PHASE7_TROUBLESHOOTING.md#registry-게시-차단구현-pr-준비--2026-10-06) 및 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98) 이후 profile/dev/idle/5 VU gate 순서이며 실제 고부하 원인은 아직 미확정이다.
+> 2026-10-07: [CI 진단 이미지 게시/digest·profile 확정](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07) 완료, 최종 회귀 후 구현 PR 검토→별도 dev values/rollout→idle/5 VU gate 순서다. 고부하 원인은 아직 미확정이다.
 > scheduler·SSE·login limiter 분산화 전에는 replica 증가/HPA를 활성화하지 않는다.
+> 2026-10-07 사용자 승인으로 현재 IP `/32`를 추가해 [관리 API·Argo CD 접속 복구](PHASE7_TROUBLESHOOTING.md#2026-10-07-argo-cd-접속-시-관리-api-timeout-재발)를 검증했다. 다음 구현 PR 검토·dev values 준비 순서를 유지하며 앱 rollout·부하는 수행하지 않았다.
 
 ---
 
 ## 참조 문서
 
 전체 문서는 [문서 지도](README.md)에서 현재 기준·계획·과거 기록으로 구분한다.
+[이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)은 현재 근거의 설명용 정리이며, 다음 보강은 실제 적용·원인 조사·분산 안전성·확장 비교 순서다.
 Phase 7 전 문서 구조 정리를 수행했으며, 단일 Pod 지속 부하 runner의 로컬/mock 구현을 준비했다. 실제 실행 조건은 [Phase 7 gate](PHASE7_SINGLE_POD_CAPACITY.md)를 따른다.
 
 보안·문서·IaC 검사 자동화의 로컬 검증은 완료했다. Phase 7 runner의 로컬/mock 회귀 검증을 수행했으며
@@ -261,3 +265,87 @@ LB 선택 실패·Tomcat 포화·입장 500과 관측기 gauge 오판을 구별�
 VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했으며 원래 FAIL은 유지한다.
 [확정 사실·미확정 원인과 다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
 #96 원인 조사와 관측 보완 전 추가 부하/1500/replica 증가는 하지 않는다.
+
+2026-10-04 로그/관측 보완 PR #93을 develop에 병합했고 dev GitOps 정상·Pod 유지·VM 중지를 확인했다.
+[최종 점검과 미해결 원인 조사](PHASE7_TROUBLESHOOTING.md)를 따른다. 최종 배포 점검 기록은 로컬 문서 커밋으로 보존한다.
+
+
+### 2026-10-04 원인 검사 후속
+
+입장 Lua `E:` 반환과 Java 재조회 사이 정상 퇴장이 교차할 때 기록된 생성 예외를
+실제 로컬 Redis로 재현했다. 대기열 통합 테스트 15개 PASS이며 앱 수정/배포는 하지 않았다.
+클라우드 당시 경합 순서는 미확정이고 #96은 미해결이다. 최초 timeout 중단과 별도 500을
+구분한다. 다음은 bounded 재시도/원자 snapshot 설계와 관측 보완이며 추가 부하·확장은 보류한다.
+상세 근거·검증·다음 gate는 [원인 검사 기록](PHASE7_TROUBLESHOOTING.md#2026-10-04-원인-검사--입장퇴장-경합-로컬-재현-96)을 따른다.
+
+
+### 2026-10-04 입장 경합 수정 로컬 구현
+
+#96 재현 경로를 최대 3회 재시도/제한 소진 503으로 수정하고 고정 counter/WARN을 추가했다.
+owner·READY token 보존 및 제한 소진을 포함한 backend 전체 테스트 87개 PASS. 아직 미배포이며 실제 클라우드의
+500 원인 확정과 최초 timeout 해결은 별개다. 추가 부하 전 관측 공백과 다음 gate는
+[경합 수정 기록](PHASE7_TROUBLESHOOTING.md#2026-10-04-입장-재사용-경합-수정--로컬-구현-미배포)을 따른다.
+
+
+### 2026-10-06 요청 진단 문맥 로컬 구현
+
+입장 요청의 검증된 nonce와 서버 진입/완료/시도별 고정 사유를 연결했다. 기본 OFF·미배포다.
+전체 source 컴파일과 선택된 JUnit 12개 PASS이며, 소켓 제한으로 Gradle/통합 회귀는 미실행이다.
+[진단 계약·검증 제약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-진단-로그-연결--로컬-구현-기본-off)을 따른다.
+다음은 원시 서버 로그를 저장하지 않는 reader와 누락 검증이다. 추가 부하/확장은 보류한다.
+
+
+### 2026-10-06 서버 event 정제 reader
+
+known nonce의 고정 event만 메모리에서 추출하는 reader와 fail-closed/누락 검증 7개 PASS.
+[reader 계약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-event-reader--로컬mock-검증)을 따르며
+실제 GKE 수집과 교차 대조는 미실행이다. 다음은 Redis 서버 숫자 집계 준비다.
+
+
+### 2026-10-06 Redis 숫자 관측 reader 준비
+
+Redis INFO의 고정 숫자/command 집계·counter 차이를 읽는 도구와 테스트 6개 PASS.
+실제 연결·runner 통합은 미실행이다. 선택 JUnit/신규 reader는 통과했으나 소켓 제한으로
+전체 회귀는 완료되지 않았다. [관측 보완과 다음 gate](PHASE7_TROUBLESHOOTING.md#2026-10-06-관측-보완-준비와-실행-환경-제약)를 따른다.
+작업별 커밋을 이어가며 정상 환경의 전체 검증·새 앱 포함 이미지 준비가 다음이다.
+
+
+### 2026-10-06 VM 우선 실행 정책
+
+사용자 요청으로 테스트·빌드·부하는 기존 VM 우선, Mac은 편집·Git·제어·가벼운 정적 검사로 제한한다.
+[실행 위치와 관측 예외](../scripts/load/PHASE7_RUNNER.md#현재-실행-위치-정책--2026-10-06)를 따른다.
+VM 조회는 로컬 Cloud SDK credential DB permission 오류로 실패해 상태/원격 검증은 미확인이다.
+[실패 기록·다음 원격 점검 순서](PHASE7_TROUBLESHOOTING.md#2026-10-06-vm-우선-실행-전환과-관리-cli-제약)를 따르며
+Mac에서 무거운 테스트/빌드/부하로 fallback하지 않는다.
+
+사용자 승인 후 VM 회귀 재개를 시도했지만 SDK 상태 디렉터리 접근 제한과 Chrome 앱 접근 미승인으로
+VM 조회 전에 중단됐다. VM 시작/전송/원격 검증은 미실행이다.
+[재개 조건·확정 근거](PHASE7_TROUBLESHOOTING.md#승인된-vm-검증-재개-시도--2026-10-06)와
+[승인된 VM 검증 순서](../scripts/load/PHASE7_RUNNER.md#승인된-vm-회귀-검증-순서--2026-10-06)를 기록했다.
+
+권한 변경 후 기존 VM `RUNNING` 조회와 IAP SSH 접근을 직접 확인했다.
+Java/Python과 순간 자원 여유를 확인했으며, 나머지 검증 도구 준비와 전체 회귀는 미완료다.
+이전 접근 실패는 과거 기록으로 보존하며 [복구·도구 점검 근거](PHASE7_TROUBLESHOOTING.md#승인된-vm-검증-재개-시도--2026-10-06)를 따른다.
+
+VM 도구 경로/소켓 점검 후 [검증 도구 준비 계획](PHASE7_TROUBLESHOOTING.md#vm-검증-도구-준비-계획--설치-수락-전)을 정리했다.
+추가 설치는 사용자 수락 전이며 원격 전체 회귀·부하는 미실행이다.
+
+사용자 수락 후 [VM 도구 설치·소스 고정](PHASE7_TROUBLESHOOTING.md#vm-검증-도구-설치-완료--2026-10-06)을 완료했다.
+Linux Collector checksum을 tools lock에 추가했고 VM 전체 회귀를 시작했다. 완료 결과는 별도 기록하며 실제 GKE 부하는 미실행이다.
+
+VM backend/Phase 7 전체 회귀와 실제 trace 지연 분류·privacy/coverage gate를 통과하고 임시 자원·서비스를 정리했다.
+[전체 검증 근거와 남은 gate](PHASE7_TROUBLESHOOTING.md#vm-전체-회귀지연-주입정리-완료--2026-10-06)를 따른다.
+현재 앱 수정은 미배포다. 다음은 새 JAR을 포함하는 진단 이미지 구성과 실제 reader/runner 연결 준비이며 고부하/확장은 보류한다.
+
+[다음 준비 구현의 순서·수락 범위](PHASE7_TROUBLESHOOTING.md#다음-구현-계획--사용자-수락-전)를 정리했다.
+Buildx 설치/새 JAR 이미지·profile gate·event/Redis 연결·VM 회귀 계획이며 구현과 실제 적용은 아직 시작하지 않았다.
+
+사용자 수락 후 새 JAR 진단 이미지 준비를 시작했다. Buildx 고정 설치와 VM 기존 권한의 base image 읽기(HTTP 200)를 확인했다. 현재 JAR/agent checksum을 검증하는 VM 전용 local build helper를 추가했으며 실행 검증은 진행 중이다. 실제 push/dev 변경/부하는 포함하지 않는다.
+
+진단 profile 준비에 artifact SHA preflight와 기본 OFF request flag/Helm gate를 추가했다. 새 registry digest는 미발급이라 candidate는 pending이며 활성 dev values는 유지한다. [구현 계약](PHASE7_TROUBLESHOOTING.md#진단-profile-준비--2026-10-06)을 따르며 VM 회귀 결과는 아직 대기 중이다.
+
+새 JAR local image build/내부 checksum을 VM에서 통과했다. request event·Redis numeric 관측의 runner/remote/finally 연결을 구현했고 [수집 계약과 검증 대기](PHASE7_TROUBLESHOOTING.md#요청-eventredis-runner-연결-준비--2026-10-06)를 기록했다. 전체 회귀/기동 결과는 진행 중이며 실제 GKE 적용·부하/확장은 보류한다.
+
+준비 코드의 전체 VM 회귀를 통과한 뒤 [preflight 별칭 우회](PHASE7_TROUBLESHOOTING.md#사전-점검-별칭-우회-차단--2026-10-06)를 추가 차단했다. 후속 regression을 VM에서 확인하고 새 관측의 실행·정리 근거를 기록한다. 실제 GKE 변경/고부하는 미실행이다.
+
+[Redis 오류 prefix와 원격 실패 전달](PHASE7_TROUBLESHOOTING.md#redis-오류-종류와-원격-실패-전달-보강--2026-10-06)을 보강했다. 초기 fixture의 failed_calls 증가를 실제 요청 실패로 단정하지 않고 안전한 INFO 오류 분류를 VM에서 대조한다.

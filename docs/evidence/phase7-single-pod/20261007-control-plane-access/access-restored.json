@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "date": "2026-10-07",
+  "cluster_status": "RUNNING",
+  "original_cidr_count": 2,
+  "final_cidr_count": 3,
+  "current_ip_allowed": true,
+  "existing_preserved": true,
+  "changed": true,
+  "kubernetes_api_version_access": true,
+  "argocd_pod_count": 4,
+  "argocd_all_ready": true,
+  "argocd_restart_count": 0,
+  "argocd_application_count": 2,
+  "argocd_all_synced_healthy": true,
+  "argocd_revision": "b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86",
+  "localhost_ui_http_status": 200,
+  "port_forward_bind": "127.0.0.1",
+  "port_forward_port": 8081,
+  "app_rollout_performed": false,
+  "load_performed": false,
+  "terraform_apply_performed": false
+}

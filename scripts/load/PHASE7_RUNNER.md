@@ -271,6 +271,63 @@ POST exit는 enter와 별도 operation으로 기록한다. kubectl Client.Timeou
 인증/환경 준비 중 SIGINT·SIGTERM도`session_interrupted` 이벤트로 남기고 임시JWT 정리를 수행한다.
 
 
+### 현재 실행 위치 정책 — 2026-10-06
+
+사용자 요청으로 Mac 로컬 실행을 최소화한다. 회귀 테스트·mock HTTP·Java/컨테이너 빌드·
+실제 부하 발생은 기존 `ticketing-k6-load`에서 수행하는 것이 기본이다. Mac은 편집/Git/원격
+제어와 문서 링크·비밀정보 같은 가벼운 정적 검사에 한정한다. VM 접근 실패를 이유로 Mac
+테스트/빌드/부하로 자동 fallback하지 않는다. 아래 과거 기록의 로컬/mock 실행은 당시 근거다.
+
+| 작업 | 실행 위치·조건 |
+| --- | --- |
+| backend Gradle/Testcontainers, Phase 7 Python/mock, Collector 연동 | 기존 VM의 도구/여유 자원/권한 확인 후; 부하와 동시에 실행하지 않음 |
+| 앱/JAR·이미지 build | 기존 VM 우선; 이미지 push·배포는 별도 실행 범위에 따름 |
+| 실제 lifecycle 부하 | 기존 VM; 현재 중단/cleanup/회복 gate 유지 |
+| GKE/SQL/Redis 관측·인증 제어 | VM scope 제한을 해결하지 않은 현재 bridge의 Mac 읽기/제어 예외 유지 |
+| 편집·Git·안전한 결과 확인·가벼운 정적 검사 | Mac 허용 |
+
+원격 검증은 source revision/hash를 고정하여 실제 실행한 코드와 연결한다. 이전할 소스는
+Git 추적 파일의 검토된 snapshot이며 `.env`·JWT CSV·setup_data·ADC/kubeconfig/SSH 개인 키·
+Terraform 상태·원시 운영 로그를 VM 저장소에 복사하지 않는다. 테스트 DB/Redis는 VM 내부의
+소유한 임시 Testcontainers만 사용하고 GKE/Cloud SQL/관리형 Redis 데이터를 초기화하지 않는다.
+검증용 Docker/Java 등이 없으면 필요한 준비와 영향을 기록하며, 새 인프라/IAM을 자동 변경하지 않는다.
+검증 종료 뒤 소유한 프로세스·컨테이너만 정리하고 사용하던 중지 VM은 다시 중지한다.
+
+원격 관측으로 전체를 옮기려면 현재 VM service account scope/IAP/control 경로를 먼저 검증해야 한다.
+Mac credentials를 복사하거나 VM scope/IAM을 자동 늘리지 않는다. 해당 예외가 있어도 Mac에서
+부하를 발생시키는 것은 아니다. 현재 준비된 요청/Redis reader의 실제 원격 실행은 아직 미검증이다.
+
+### 승인된 VM 회귀 검증 순서 — 2026-10-06
+
+현재 사용자 수락 범위는 기존 VM 접근 복구와 아래 검증·정리다. GKE 실제 부하·이미지 push/PR/배포와
+인프라 확장은 포함하지 않는다. 관리 CLI/앱 접근 제한의 재개 조건은
+[실패 기록](../../docs/PHASE7_TROUBLESHOOTING.md#승인된-vm-검증-재개-시도--2026-10-06)을 따른다.
+
+1. `ticketing-k6-load`의 현재 상태와 startup script 유무를 확인하고 최초 상태를 기록한다.
+   중지 상태라면 승인 범위에서 시작한다. SSH 실패 시 원인을 분류하고 검증 단계로 넘어가지 않는다.
+2. VM에서 Java 21/Python/Docker/Helm/Collector/agent의 버전·사용 권한과 CPU/메모리/디스크 여유를 확인한다.
+   Docker 접근은 daemon 확인과 임시 컨테이너 실행 권한까지 확인한다. 누락 도구는 버전·공식 출처·
+   checksum·디스크 영향·설정 변경 여부를 제시한 뒤 수락을 받아 준비한다. 도구가 없다는 이유로 skip을 PASS로 취급하지 않는다.
+3. 보안 검토한 Git 추적 소스 snapshot의 commit ID와 전송 archive SHA-256을 기록하고 VM에서 hash를 대조한다.
+   dirty 변경·개인 설정·빌드 산출물·운영 인증 자료는 포함하지 않는다. 이미 존재하는 작업 폴더는 덮어쓰지 않는다.
+4. VM 전용 작업 폴더에서 `./backend/gradlew -p backend test bootJar`로 전체 backend 회귀와 현재 JAR을 검증한다.
+   Testcontainers의 임시 PostgreSQL/Redis를 사용한다. 테스트 수/실패/skip과 JAR SHA-256을 기록한다.
+5. 검증된 Collector binary를 `PHASE7_COLLECTOR_BIN`으로 지정하고
+   `python3 -m unittest discover -s scripts/load/tests -p 'test_phase7_*.py'`를 실행한다.
+   mock HTTP와 reader 회귀, 실제 Collector privacy gate의 실행 여부·실패·skip을 구별한다.
+6. [서버 추적 전용 검사](../../docs/PHASE7_SERVER_TRACING.md#로컬-검증)의 검증된 agent/Collector 도구 경로와
+   Java 21 경로를 지정해 `check-phase7-tracing-local.py`를 VM 내부에서 실행한다.
+   여기서 local은 VM loopback과 소유한 임시 Docker DB/Redis이며 실제 dev 시스템이 아니다.
+7. 실패하면 고정 code·단계·시간·원인 확정 범위와 안전한 수치만 기록하고, 해당 수정 범위의 회귀를 재실행한다.
+   운영 credentials나 원시 앱/OTLP 로그를 결과로 회수하지 않는다. 전체 검증 성공 전 배포 단계로 넘어가지 않는다.
+8. 소유한 프로세스/컨테이너/volume만 정리하고 잔여 여부를 확인한다. 이번 작업에서 시작한 VM은 다시 중지해 확인한다.
+   사용 중이던 VM의 임의 중지나 전체 Docker prune은 하지 않는다. 실패한 검증도 정리 결과와 함께 문서에 남긴다.
+
+이 절차의 첫 VM 전체 회귀는 [2026-10-06 검증 기록](../../docs/PHASE7_TROUBLESHOOTING.md#vm-전체-회귀지연-주입정리-완료--2026-10-06)에서 완료했다.
+Docker/socket/containerd는 검증 후 중지·자동 시작 해제 상태다. 후속 VM 테스트 시 명시적으로 시작하고
+종료 후 다시 중지한다. 운영 인증 환경을 전달하지 않고 전용 작업 폴더/캐시와 기존 sudo를 사용한다.
+이 실행의 소스 revision과 이후 Linux tools lock/문서 커밋을 구분하며, 새 코드 변경 시 해당 범위의 회귀를 다시 수행한다.
+
 ### 기존 VM 부하 발생과 로컬 관측 분리
 
 `run-phase7-session.py --remote-generator`는 승인된 `ticketing-k6-load`에만 연결한다.
@@ -361,3 +418,70 @@ LB에서 backend를 선택하지 못한 요청의 서버 trace 부재를 계측 
 
 실제 승인 tracing profile이 활성화된 Pod에서는 `--tracing-enabled` 누락을 계정 생성 전에
 `tracing_observation_required`로 차단한다. 일반 무계측 baseline에서는 관측 OFF를 허용한다.
+
+
+### 서버 입장 event 추가 대조
+
+선택적 서버 진단 기능을 배포·활성화한 뒤에는
+[request reader 계약](../../docs/PHASE7_SERVER_TRACING.md#2026-10-06-요청-event-reader--로컬mock-검증)에 따라
+known enter nonce를 server 진입/완료/재시도 사유와 대조한다. 기능은 아직 기본 OFF·미배포이며
+reader는 로컬 fixture만 검증했다. coverage 누락은 LB 선택 실패·로그 상한/rotation과 함께
+판단하며 원시 로그를 Git/이슈에 저장하지 않는다. 기존 runner 실행/중단 기준은 유지한다.
+
+### 준비 구현: 새 이미지·요청 event·Redis 숫자 관측 (2026-10-06, 미배포)
+
+`build-phase7-observe-image.py`는 VM Linux amd64에서 검증된 bootJar/agent를 임시 context로
+복사하고 승인 base digest에 `--load`로 build한다. SHA/source revision을 image label로 기록하고
+컨테이너 내부 SHA를 다시 비교한다. push 옵션은 없다. Docker login은 VM 기존 identity만 사용하며
+Mac credential을 복사하지 않는다. local image ID는 registry digest가 아니다.
+
+`phase7-request-profile.json`의 image가 null인 동안 Helm request flag를 켤 수 없다.
+기존 tools lock profile은 rollback용으로 유지하며 preflight가 JAR/agent SHA를 실제 컨테이너에서
+확인한다. 새 profile publish/검토 후 정확한 image digest·dev·1 replica·tracing·request flag가 필요하다.
+활성 dev values는 이번 준비에서 변경하지 않는다.
+
+향후 승인된 session은 `--tracing-enabled --request-diagnostics-enabled --redis-stats-enabled`
+조합을 사용한다. request flag/runtime 불일치는 계정 생성 전에 거부한다. Redis INFO 관측은 독립 opt-in이다.
+runner의 enter 이벤트가 nonce와 발생기 epoch를 observer에 전달한다. read-only `kubectl logs`는
+가장 오래된 미완료 요청 시작 -2초부터 겹쳐 읽고, 완전히 수집된 nonce는 pending에서 제거한다.
+중복 fetch가 누적 counts를 늘리지 않으며 reader는 한 입력의 중복 BEGIN/END·schema 오류를 거부한다.
+
+- pending 최대 8,192개, 원시 입력 2 MiB, exec/log command timeout 5초, 미완료 grace 40초.
+- client timestamp가 5초 이상 미래거나 전달이 40초보다 늦으면 clock/delay gate 실패다.
+  서버와 VM clock 정렬을 보장하지 않으며 두 epoch를 안전한 evidence에 함께 남긴다.
+- BEGIN/END/시도 사유는 `request_server_evidence` JSONL에 nonce별 기록한다. summary에는 숫자만 남긴다.
+  기존 summary last 1,000-event 한계와 전체 JSONL 스트림의 역할을 구분한다.
+- truncation risk/schema/coverage/clock/pending/duplicate와 timeout/command/network 오류는
+  `observer_requests_*` 고정 code로 중단한다. grace 이후 누락이나 finally 누락은 FAIL이며
+  미관측을 서버 미도달로 단정하지 않는다. container log rotation·LB 거절·flag·clock을 교차 확인한다.
+- 종료 시 observer final collection을 다시 실행하고 `evidence_collection` 결과를 summary에 기록한다.
+  final 실패는 PASS를 거부하되 최초 stop reason과 실제 recovery 결과를 덮어쓰지 않는다.
+  원격 bridge도 safe code/numeric counts만 전달하며 collector 실패가 cleanup을 대체하지 않는다.
+
+Redis INFO server/clients/stats/cpu/commandstats/latencystats 숫자와 interval delta는
+`redis_stats` allowlist로 summary에 들어간다. gauge 감소는 정상이고 counter/uptime reset,
+필수 sample 누락/schema/timeout은 `observer_redis_stats_*` 고정 code다. 최초 interval은 null,
+새 command의 delta와 명령 0회의 평균은 미관측이며 zero latency로 만들지 않는다.
+CPU 집계·lifetime percentile은 RTT나 개별 요청의 Redis 시간과 같지 않고 Lua 내부 command는 합산하지 않는다.
+INFO/exec 수집 자체의 오버헤드와 시각을 남기고 기존 15초/Cloud SQL 240초 freshness gate는 유지한다.
+
+원시 backend 로그·INFO·stderr·OTLP·헤더·본문·JWT는 Git/summary에 저장하지 않는다.
+원격 source handshake와 session ledger는 새 reader/observer 파일의 SHA도 확인한다.
+검증은 VM의 mock bridge/Helm/일회용 PostgreSQL·Redis·실제 agent/Collector·새 이미지로 진행한다.
+현재 구현·검증 진행과 남은 적용 gate는 [트러블슈팅](../../docs/PHASE7_TROUBLESHOOTING.md#요청-eventredis-runner-연결-준비--2026-10-06)을 따른다.
+
+Redis command `failed_calls`의 증가만으로 요청 실패 원인을 확정하지 않는다.
+INFO `errorstats`에서 허용된 고정 error prefix와 `total_error_replies` 숫자도 함께 수집한다.
+원시 error 메시지와 알 수 없는 prefix 이름은 저장하지 않는다. 새로운 prefix의 delta는 이전 total error가
+실제 0이었을 때만 0 baseline으로 계산한다. 그 외에는 미관측이며 `ERRORSTATS_DISABLED`는 관측 실패다.
+NOSCRIPT는 script cache fallback과 교차 확인하며 정상 fallback도 실패 counter에 포함될 수 있다.
+[Redis INFO 계약](https://redis.io/docs/latest/commands/info/),
+[Spring Data script fallback](https://docs.spring.io/spring-data/redis/reference/redis/scripting.html)을 참고한다.
+
+원격 bridge 회귀는 실제 subprocess/stdin 전송에서 신규 numeric allowlist와 reset 중단 code,
+cleanup/recovery 및 synthetic private sentinel 비노출을 함께 확인한다. 로그 command timeout에도
+pending 숫자를 보존하며 malformed trace/numeric payload는 고정 contract 실패로 처리한다.
+
+### 사용자 수락: CI 진단 이미지 게시
+
+VM storage-ro 차단 뒤 기존 CI WIF 경로의 진단 게시를 수락했다. 이는 Mac/VM credential 복사나 VM IAM/scope 변경의 예외가 아니다. [CI 게시 계약](../../docs/PHASE7_IMAGE_PUBLICATION.md)의 exact artifact/digest/실패/정리 gate를 따른다. 이미지 게시 성공 이후에도 활성 dev values/rollout과 idle/5 VU 도구 gate는 별도다.

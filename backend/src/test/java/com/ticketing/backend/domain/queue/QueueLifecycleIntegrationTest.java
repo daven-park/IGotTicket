@@ -25,6 +25,14 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
+import com.ticketing.backend.global.observability.TicketingMetrics;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import com.ticketing.backend.global.exception.QueueEntryContendedException;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.mock;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -587,6 +595,170 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
         assertThat(redisTemplate.hasKey(QueueRedisKeys.token(token.token()))).isFalse();
     }
 
+
+    /** Investigation #96: real Lua followed by a competing legal exit before Java HGET. */
+    @Test
+    void existingSessionDeletedAfterAtomicLookupRetriesWithoutDuplicateSession() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterRequest request = new QueueEnterRequest(concert.getId());
+        QueueEnterResponse original = queueService.enter(owner, request);
+        AtomicBoolean intercepted = new AtomicBoolean();
+        StringRedisTemplate interleaved = new StringRedisTemplate(redisTemplate.getConnectionFactory()) {
+            @Override
+            public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
+                T result = super.execute(script, keys, args);
+                if (result instanceof String value && value.startsWith("E:")
+                        && intercepted.compareAndSet(false, true)) {
+                    assertThat(value).isEqualTo("E:" + original.uuid());
+                    queueService.exit(owner, new QueueExitRequest(original.uuid()));
+                    assertThat(redisTemplate.hasKey(QueueRedisKeys.session(original.uuid()))).isFalse();
+                }
+                return result;
+            }
+        };
+        QueueService contender = new QueueService(interleaved, concertRepository, queueProperties,
+                mock(TicketingMetrics.class));
+        QueueEnterResponse retried = contender.enter(owner, request);
+        assertThat(intercepted).isTrue();
+        assertThat(retried.uuid()).isNotEqualTo(original.uuid());
+        assertThat(retried.reused()).isFalse();
+        assertThat(redisTemplate.opsForValue().get(QueueRedisKeys.userConcertSession(1L, concert.getId())))
+                .isEqualTo(retried.uuid().toString());
+        assertThat(redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concert.getId()))).isEqualTo(1L);
+        assertThat(queueService.enter(owner, request).uuid()).isEqualTo(retried.uuid());
+    }
+
+    @Test
+    void existingSessionWithoutConcurrentExitIsReusedSuccessfully() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterRequest request = new QueueEnterRequest(concert.getId());
+        QueueEnterResponse original = queueService.enter(owner, request);
+        QueueEnterResponse repeated = queueService.enter(owner, request);
+        assertThat(repeated.uuid()).isEqualTo(original.uuid());
+        assertThat(repeated.reused()).isTrue();
+    }
+
+    @Test
+    void repeatedExitRacesStopAfterThreeAttemptsWithRetryableFailure() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterRequest request = new QueueEnterRequest(concert.getId());
+        queueService.enter(owner, request);
+        AtomicInteger attempts = new AtomicInteger();
+        StringRedisTemplate interleaved = new StringRedisTemplate(redisTemplate.getConnectionFactory()) {
+            @Override
+            public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
+                T result = super.execute(script, keys, args);
+                if (result instanceof String value && value.startsWith("E:")) {
+                    attempts.incrementAndGet();
+                    queueService.exit(owner, new QueueExitRequest(UUID.fromString(value.substring(2))));
+                }
+                return result;
+            }
+
+        };
+        // Recreate before each subsequent Lua, not before HGET, to force exactly three lost snapshots.
+        StringRedisTemplate racing = new StringRedisTemplate(redisTemplate.getConnectionFactory()) {
+            @Override
+            public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
+                if (attempts.get() > 0) {
+                    queueService.enter(owner, request);
+                }
+                return interleaved.execute(script, keys, args);
+            }
+        };
+        TicketingMetrics recorded = mock(TicketingMetrics.class);
+        QueueService contender = new QueueService(racing, concertRepository, queueProperties, recorded);
+        assertThatThrownBy(() -> contender.enter(owner, request)).isInstanceOf(QueueEntryContendedException.class);
+        assertThat(attempts.get()).isEqualTo(3);
+        verify(recorded, times(3)).queueEntryContention("snapshot_unavailable");
+        verify(recorded).queueEntryContention("retry_exhausted");
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.userConcertSession(1L, concert.getId()))).isFalse();
+    }
+
+    @Test
+    void exitImmediatelyBeforeStatusSnapshotAlsoRetries() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterRequest request = new QueueEnterRequest(concert.getId());
+        QueueEnterResponse original = queueService.enter(owner, request);
+        AtomicBoolean intercepted = new AtomicBoolean();
+        StringRedisTemplate interleaved = new StringRedisTemplate(redisTemplate.getConnectionFactory()) {
+            @Override
+            public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
+                if (script.getScriptAsString().startsWith("local status =")
+                        && intercepted.compareAndSet(false, true)) {
+                    queueService.exit(owner, new QueueExitRequest(original.uuid()));
+                }
+                return super.execute(script, keys, args);
+            }
+        };
+        QueueService contender = new QueueService(interleaved, concertRepository, queueProperties,
+                mock(TicketingMetrics.class));
+        QueueEnterResponse retried = contender.enter(owner, request);
+        assertThat(intercepted).isTrue();
+        assertThat(retried.uuid()).isNotEqualTo(original.uuid());
+        assertThat(redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concert.getId()))).isEqualTo(1L);
+    }
+
+    @Test
+    void retryReusesAnotherTabsReadySessionWithoutTakingOwnershipOrRevokingToken() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterRequest firstTab = new QueueEnterRequest(concert.getId(), "first-tab");
+        QueueEnterRequest secondTab = new QueueEnterRequest(concert.getId(), "second-tab");
+        QueueEnterResponse original = queueService.enter(owner, firstTab);
+        AtomicInteger attempts = new AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<QueueEnterResponse> replacement =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.concurrent.atomic.AtomicReference<QueueTokenResponse> token =
+                new java.util.concurrent.atomic.AtomicReference<>();
+        StringRedisTemplate interleaved = new StringRedisTemplate(redisTemplate.getConnectionFactory()) {
+            @Override
+            public <T> T execute(RedisScript<T> script, List<String> keys, Object... args) {
+                if (attempts.get() == 1) {
+                    replacement.set(queueService.enter(owner, secondTab));
+                    queueAdmissionScheduler.processQueues();
+                    token.set(queueService.issueToken(owner, replacement.get().uuid(), "second-tab"));
+                }
+                T result = super.execute(script, keys, args);
+                if (result instanceof String value && value.startsWith("E:")
+                        && attempts.incrementAndGet() == 1) {
+                    queueService.exit(owner, new QueueExitRequest(original.uuid()));
+                }
+                return result;
+            }
+        };
+        QueueService contender = new QueueService(interleaved, concertRepository, queueProperties,
+                mock(TicketingMetrics.class));
+        QueueEnterResponse response = contender.enter(owner, firstTab);
+        assertThat(response.uuid()).isEqualTo(replacement.get().uuid());
+        assertThat(response.status()).isEqualTo(QueueSessionStatus.READY);
+        assertThat(response.reused()).isTrue();
+        assertThat(response.owner()).isFalse();
+        assertThat(response.ownerClientId()).isEqualTo("second-tab");
+        assertThat(redisTemplate.hasKey(QueueRedisKeys.token(token.get().token()))).isTrue();
+        assertThat(redisTemplate.opsForSet().size(QueueRedisKeys.active(concert.getId()))).isEqualTo(1L);
+    }
+
+    @Test
+    void corruptExistingUuidIsAnIntegrityErrorRatherThanRetryableContention() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterRequest request = new QueueEnterRequest(concert.getId());
+        QueueEnterResponse original = queueService.enter(owner, request);
+        // Local-only corruption fixture; production cleanup never performs this mutation.
+        redisTemplate.rename(QueueRedisKeys.session(original.uuid()), "queue:session:invalid-uuid");
+        redisTemplate.opsForValue().set(QueueRedisKeys.userConcertSession(1L, concert.getId()), "invalid-uuid");
+        TicketingMetrics recorded = mock(TicketingMetrics.class);
+        QueueService contender = new QueueService(redisTemplate, concertRepository, queueProperties, recorded);
+        assertThatThrownBy(() -> contender.enter(owner, request))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("대기열 세션을 원자적으로 생성할 수 없습니다.");
+        org.mockito.Mockito.verifyNoInteractions(recorded);
+    }
 
     private Concert createConcert(){
         return concertRepository.save(

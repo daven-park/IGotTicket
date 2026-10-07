@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-06T14:59:51.712512+00:00",
+  "passed": true,
+  "pushed": true,
+  "push_attempted": true,
+  "registry_digest": "sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+  "stage": "complete",
+  "failure_code": null,
+  "source_revision": "f3b0566c7561af9df96337ef33d63eb07d43e118",
+  "backend_source_revision": "d54a7dd70532fbe2c2ef93bb885bb71afd3922d0",
+  "backend_app_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "source_verified": true,
+  "prepared": true,
+  "tag": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-f3b0566c7561-request-ci-37483356577-1",
+  "tag_preflight_http_status": 404,
+  "local_image_id": "sha256:c6e3c295383e52479a96b2fa1cd16eefb2f99037d180c886f959f21f8643c87e",
+  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-f3b0566c7561-request-ci-37483356577-1@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+  "manifest_hash_verified": true,
+  "pulled_artifact_verified": true,
+  "platform": "linux/amd64",
+  "temporary_registry_config_removed": true,
+  "finished_at": "2026-10-06T15:00:20.467917+00:00",
+  "elapsed_seconds": 28.755,
+  "workflow_run_url": "https://github.com/daven-park/virtual_room_test/actions/runs/37483356577",
+  "registry_describe_digest_verified": true,
+  "credential_post_cleanup_pass": true,
+  "github_artifact_sha256": "545a1786a022d4656aeaf221cd31b46aec600e989ff5f6f63466d2d22e04b14f",
+  "operator_sdk_lookup_failure": {
+    "reference_kind": "tag_and_digest",
+    "returncode": 1,
+    "fixed_error_indicators": [
+      "not_found"
+    ],
+    "retry_reference_kind": "digest_only",
+    "retry_digest_matches": true
+  }
+}

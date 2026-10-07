@@ -79,6 +79,14 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.failure("요청 처리 시스템이 일시적으로 지연되고 있습니다. 잠시 후 다시 시도해주세요."));
     }
 
+    @ExceptionHandler(QueueEntryContendedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleQueueEntryContended(QueueEntryContendedException e) {
+        log.warn("queue_entry_retry_exhausted reason=snapshot_unavailable");
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .header(HttpHeaders.RETRY_AFTER, "1")
+                .body(ApiResponse.failure(e.getMessage()));
+    }
+
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNotFound(EntityNotFoundException e) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResponse.failure(e.getMessage()));

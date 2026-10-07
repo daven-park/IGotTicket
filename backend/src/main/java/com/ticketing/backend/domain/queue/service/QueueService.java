@@ -7,10 +7,13 @@ import com.ticketing.backend.domain.queue.dto.*;
 import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.global.exception.ForbiddenException;
+import com.ticketing.backend.global.exception.QueueEntryContendedException;
 import com.ticketing.backend.global.exception.QueueAdmissionNotReadyException;
 import com.ticketing.backend.global.exception.QueueSessionExpiredException;
 import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.observability.TicketingMetrics;
+import com.ticketing.backend.global.observability.Phase7RequestDiagnostics;
+import static com.ticketing.backend.global.observability.Phase7RequestDiagnostics.Event.*;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -29,6 +32,7 @@ import java.util.UUID;
 
 @Service
 public class QueueService {
+    private static final int MAX_ENTRY_ATTEMPTS = 3;
     private static final DefaultRedisScript<String> CREATE_WAITING_SESSION_SCRIPT = new DefaultRedisScript<>("""
             local existing = redis.call('GET', KEYS[4])
             if existing then
@@ -221,31 +225,50 @@ public class QueueService {
     }
 
     private QueueEnterResponse createWaitingSession(Long userId, Long concertId, String clientId) {
-        UUID uuid = UUID.randomUUID();
-        String waitingKey = QueueRedisKeys.waiting(concertId);
-        String indexKey = QueueRedisKeys.userConcertSession(userId, concertId);
-        Instant createdAt = Instant.now();
-        String result = redisTemplate.execute(
-                CREATE_WAITING_SESSION_SCRIPT,
-                List.of(QueueRedisKeys.sequence(concertId), QueueRedisKeys.session(uuid), waitingKey, indexKey,
-                        QueueRedisKeys.waitingExpiration(concertId)),
-                userId.toString(), concertId.toString(), createdAt.toString(), clientId, uuid.toString(),
-                String.valueOf(createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()),
-                "queue:session:"
-        );
-        if (result != null && result.startsWith("E:")) {
+        for (int attempt = 0; attempt < MAX_ENTRY_ATTEMPTS; attempt++) {
+            UUID uuid = UUID.randomUUID();
+            Instant createdAt = Instant.now();
+            String result = redisTemplate.execute(
+                    CREATE_WAITING_SESSION_SCRIPT,
+                    List.of(QueueRedisKeys.sequence(concertId), QueueRedisKeys.session(uuid),
+                            QueueRedisKeys.waiting(concertId), QueueRedisKeys.userConcertSession(userId, concertId),
+                            QueueRedisKeys.waitingExpiration(concertId)),
+                    userId.toString(), concertId.toString(), createdAt.toString(), clientId, uuid.toString(),
+                    String.valueOf(createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()),
+                    "queue:session:"
+            );
+            if (result == null || !result.startsWith("E:")) {
+                if (result == null || !result.startsWith("C:")) {
+                    Phase7RequestDiagnostics.record(result == null ? MISSING_RESULT : UNEXPECTED_RESULT, attempt + 1);
+                }
+                QueueEnterResponse response = toCreatedWaitingResponse(result, uuid, clientId);
+                Phase7RequestDiagnostics.record(CREATED, attempt + 1);
+                return response;
+            }
+            // Parse outside the retry path: a corrupt index is not evidence of a legal exit race.
+            UUID existingUuid;
             try {
-                QueueEnterResponse existing = findExistingSession(
-                        userId, concertId, clientId, UUID.fromString(result.substring(2))
-                );
+                existingUuid = UUID.fromString(result.substring(2));
+            } catch (IllegalArgumentException invalidIndex) {
+                Phase7RequestDiagnostics.record(CORRUPT_INDEX, attempt + 1);
+                throw new IllegalStateException("대기열 세션을 원자적으로 생성할 수 없습니다.");
+            }
+            try {
+                QueueEnterResponse existing = findExistingSession(userId, concertId, clientId, existingUuid, attempt + 1);
                 if (existing != null) {
+                    Phase7RequestDiagnostics.record(REUSED, attempt + 1);
                     return existing;
                 }
-            } catch (IllegalArgumentException ignored) {
-                // Redis index가 가리키는 UUID가 손상된 경우 아래의 일관성 오류로 처리한다.
+            } catch (EntityNotFoundException ignored) {
+                // Exit can also occur after HASH reads, before the atomic status snapshot.
+                Phase7RequestDiagnostics.record(STATUS_SNAPSHOT_MISSING, attempt + 1);
             }
+            // Re-run the index-checking Lua; never delete a possibly newer session from Java.
+            metrics.queueEntryContention("snapshot_unavailable");
         }
-        return toCreatedWaitingResponse(result, uuid, clientId);
+        metrics.queueEntryContention("retry_exhausted");
+        Phase7RequestDiagnostics.record(RETRY_EXHAUSTED, MAX_ENTRY_ATTEMPTS);
+        throw new QueueEntryContendedException();
     }
 
     private QueueEnterResponse toCreatedWaitingResponse(String result, UUID uuid, String clientId) {
@@ -412,13 +435,14 @@ public class QueueService {
         return authenticatedUser.getId();
     }
 
-    private QueueEnterResponse findExistingSession(Long userId, Long concertId, String clientId, UUID uuid) {
+    private QueueEnterResponse findExistingSession(Long userId, Long concertId, String clientId, UUID uuid, int attempt) {
         String sessionKey = QueueRedisKeys.session(uuid);
         Object storedUserId = redisTemplate.opsForHash().get(sessionKey, "userId");
         Object storedConcertId = redisTemplate.opsForHash().get(sessionKey, "concertId");
         Object storedStatus = redisTemplate.opsForHash().get(sessionKey, "status");
 
         if (!userId.toString().equals(storedUserId) || !concertId.toString().equals(storedConcertId)) {
+            Phase7RequestDiagnostics.record(SESSION_UNAVAILABLE, attempt);
             return null;
         }
 
@@ -426,10 +450,12 @@ public class QueueService {
         try {
             status = QueueSessionStatus.valueOf(Objects.toString(storedStatus));
         } catch (IllegalArgumentException e) {
+            Phase7RequestDiagnostics.record(SESSION_INVALID, attempt);
             return null;
         }
 
         if (status == QueueSessionStatus.EXPIRED) {
+            Phase7RequestDiagnostics.record(SESSION_EXPIRED, attempt);
             return null;
         }
 
@@ -445,6 +471,7 @@ public class QueueService {
         QueueSession session = new QueueSession(uuid, userId, concertId, status, ownerClientId);
         if (status == QueueSessionStatus.WAITING
                 && redisTemplate.opsForZSet().rank(QueueRedisKeys.waiting(concertId), uuid.toString()) == null) {
+            Phase7RequestDiagnostics.record(WAITING_MEMBER_MISSING, attempt);
             return null;
         }
 

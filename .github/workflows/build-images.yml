@@ -6,13 +6,19 @@ on:
       - develop
       - main
   workflow_dispatch:
+    inputs:
+      phase7_diagnostic:
+        description: 'Publish reviewed Phase7 diagnostic image only (no deployment)'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: build-images-${{ github.ref }}
+  group: build-images-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic && '-phase7-diagnostic' || '' }}
   cancel-in-progress: true
 
 env:
@@ -20,6 +26,7 @@ env:
 
 jobs:
   changes:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.phase7_diagnostic }}
     name: Detect deploy-relevant changes
     runs-on: ubuntu-latest
     outputs:
@@ -193,3 +200,10 @@ jobs:
 
   # develop deploys through Argo CD and deploy/envs/dev values.
   # deploy-dev-vm.yml remains for explicit manual baseline experiments.
+
+  phase7-diagnostic:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic }}
+    uses: ./.github/workflows/phase7-diagnostic-image.yml
+    permissions:
+      contents: read
+      id-token: write

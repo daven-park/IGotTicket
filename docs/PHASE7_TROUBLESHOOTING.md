@@ -472,3 +472,572 @@ LB에 애플리케이션 500 1건도 있다. 이 메서드는 Redis 결과가 nu
 [이슈 #97](https://github.com/daven-park/virtual_room_test/issues/97)로 기록했다.
 계정 생성 전 고정 오류 코드로 차단하고 회귀 검증했다. 실제 5/1250 실행은 옵션을 명시하여
 이 공백의 영향을 받지 않았다. 새 부하는 실행하지 않았다.
+
+최종 [PR #93](https://github.com/daven-park/virtual_room_test/pull/93)은 전체 CI/보안 검사 통과 후
+develop `b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86`에 병합됐다. 두 dev 앱 Synced/Healthy,
+기존 진단 backend UID 유지·backend/Collector Ready·restart 0, 앱 health UP/API200,
+부하 VM TERMINATED를 [최종 점검](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/final-after-merge.json)으로 확인했다.
+병합 후 새 부하는 실행하지 않았다. 이 최종 점검은 문서 전용 로컬 커밋으로 보존하고 다음 실제 해결 PR에 포함한다.
+
+
+## 2026-10-04 원인 검사 — 입장/퇴장 경합 로컬 재현 (#96)
+
+### 개념과 확인한 문제
+
+Lua 한 번의 원자성은 이후 Java 조회까지 보호하지 않는다. 현재 `enter`는 Lua가 기존 세션을
+찾아 `E:`를 반환하면 별도의 HASH 조회로 세션을 재사용한다. 그 사이 정상 `exit`가 세션을
+삭제하면 조회 결과는 null이고, 생성 결과 `C:` 전용 parser에 `E:`가 전달되어
+`IllegalStateException/queue_atomic_create_failed`가 발생한다. 이 경로의 **코드 결함은 재현으로 확인**했다.
+실제 클라우드 500의 Redis 반환값·삭제 순서는 기록되지 않았으므로 **당시 원인 확정은 아니다**.
+이는 첫 timeout을 직접 설명하는 결함도 아니다.
+
+### 재현 순서·파일·검증
+
+[QueueLifecycleIntegrationTest](../backend/src/test/java/com/ticketing/backend/domain/queue/QueueLifecycleIntegrationTest.java)의
+`existingSessionDeletedAfterAtomicLookupReproducesRecordedCreationError`가 실제 Testcontainers Redis 7과
+현재 production Lua를 실행한다. 정상 입장 → 재입장 Lua의 `E:` 반환 확인 → 정상 서비스 `exit`
+실행 → HASH 부재 확인 → Java 조회 재개 순서를 결정적으로 만든다. 시간 기반 sleep이나
+가짜 Lua 반환값을 사용하지 않는다. Java 호출 경계에서 다른 요청의 퇴장을 끼워 넣는 재현이며
+클라우드의 실제 동시 실행 순서를 복원한 것은 아니다. 테스트 DB/Redis는 로컬 전용이다.
+
+같은 고정 예외 메시지와 최상위 `toCreatedWaitingResponse` 메서드를 확인했다.
+삭제된 index도 확인했고 다음 순차 입장은 성공했다. 대조 테스트
+`existingSessionWithoutConcurrentExitIsReusedSuccessfully`는 삭제가 없으면 같은 UUID 재사용을 확인한다.
+`cd backend && ./gradlew test --tests com.ticketing.backend.domain.queue.QueueLifecycleIntegrationTest`:
+**15개 PASS**. 재현 테스트 PASS는 현재 결함을 확인했다는 뜻이며 해결 검증이 아니다.
+앱 구현·배포·클라우드 부하·계정 생성·replica/HPA는 변경하지 않았다.
+
+### 중단 원인과 병목 해석
+
+첫 timeout 뒤 runner의 `status == 0 or status >= 500` 분기는 불확실한 입장 생성을
+회복 단계에서 동일 identity로 정리하도록 `cleanup_failed`를 즉시 설정한다.
+중단 코드 자체가 Redis 삭제 실패를 증명하지 않는다. 첫 중단 시각과 별도 서버 500을
+하나의 원인으로 합치지 않는다.
+
+기존 사건 표본에서 CPU 사용 최대 0.736 cores(제한 0.750), throttled-period ratio 최대 0.982659,
+Tomcat busy/current 200/200이었다. throttled-period ratio는 제한된 CPU 기간의 비율이며
+잃은 CPU 시간의 비율은 아니다. 요청 처리 포화의 근거지만 agent 오버헤드 또는 Redis 서버가
+유일 원인이라는 증거는 아니다. 첫 timeout의 DB acquire/SQL은 짧았고 Redis 왕복은 길었다.
+LB와 Servlet span 차이에는 서로 다른 계측 경계가 있어 이를 전부 Tomcat 대기 시간으로 계산하지 않는다.
+Pod restart/OOM 0이므로 Pod가 죽은 사건으로 표현하지 않는다.
+
+### 해결·다음 실행 gate
+
+다음 구현은 `E:` 후 사라진 세션에 대한 bounded 재시도 또는 원자적인 재사용 snapshot을
+검토해야 한다. 무한 재시도와 단순 예외 삼키기를 피하고 같은 계정/콘서트의 세션 단일성·owner·
+READY 권한·퇴장 정합성을 회귀 검증한다. 해결 PR에서는 현재 재현 테스트를 정상 결과를
+검증하는 회귀 테스트로 전환한다. #96은 미해결 상태로 유지한다.
+
+후속 실패 기록에는 raw UUID 없이 `create/reuse` 결과 분류, 후속 조회의
+`missing/expired/not_waiting_member` 고정 코드, bounded 재시도 횟수와 request nonce를 남겨
+클라우드 원인을 구분해야 한다. 추가 부하 전 Servlet 진입 전 대기, LB probe 실패 이유,
+Redis 서버 처리 시간과 클라이언트 큐/왕복 시간을 분리할 관측을 준비한다.
+이 조사가 1,000/1,250 VU capacity 실패 확정이나 Pod 증설 승인 근거가 되지는 않는다.
+
+
+## 2026-10-04 입장 재사용 경합 수정 — 로컬 구현, 미배포
+
+### 변경과 기술 선택 근거
+
+#96의 재현 경로를 bounded 재시도로 수정했다. Redis Lua 이후의 Java 재조회는 별도 원자성
+경계이므로, snapshot이 사라지면 기존 UUID를 신규 생성 parser에 전달하지 않고 Lua부터
+다시 확인한다. 최초 실행 포함 최대 3회이며, `findExistingSession`의 null과 마지막 status
+snapshot의 404만 경합으로 취급한다. 새 UUID/시각은 시도마다 생성한다. Java에서 index를
+삭제하거나 owner를 강탈하지 않는다. Redis 전체 초기화와 Pod 증설로 해결할 종류의 오류가 아니다.
+손상된 UUID와 알 수 없는 생성 결과는 기존 일관성 오류로 남긴다.
+
+계속 퇴장이 교차하면 `QueueEntryContendedException`을 통해 `503/Retry-After: 1`로 수렴한다.
+고정 WARN `queue_entry_retry_exhausted reason=snapshot_unavailable`과
+`queue_entry_contention_total{outcome=snapshot_unavailable|retry_exhausted}`를 기록한다.
+첫 outcome은 재시도가 필요한 snapshot 부재 횟수이며, 두 번째는 요청별 제한 소진 횟수다.
+사용자 ID·session UUID·clientId·원시 Lua 결과·JWT·stack 전체를 이 로그/metric에 넣지 않는다.
+원인 분류는 아직 snapshot 부재 집계이며 missing/expired 개별 원인을 구분한다고 주장하지 않는다.
+HTTP nonce와 이 WARN의 직접 연결은 이번 구현에 포함하지 않았다.
+
+### 회귀 검증
+
+실제 로컬 Redis를 사용하여 최초 기존 HASH 조회 전 삭제, status snapshot 직전 삭제,
+3회 연속 경합의 제한 소진, 다른 탭이 새 READY 세션을 만든 경우 owner/token 보존,
+손상된 UUID를 경합으로 숨기지 않는 동작을 검증한다. 원인 조사 커밋 `17eeaad`의 예외 재현
+테스트는 이번 수정에서 정상 재입장·단일 index/WAITING member를 검증하도록 전환했다.
+이전 커밋과 위 조사 기록을 보존하므로 수정 전 예외 재현 근거는 남아 있다.
+503 handler와 고정 metric label도 검증했다. `./backend/gradlew -p backend test` 전체 **87개 PASS**, 실패/오류/skip 0이다. 실제 클라우드 500의 경합 순서는 여전히 미확정이다.
+
+### 추가 부하 전 관측 준비 항목
+
+| 관측 공백 | 필요한 근거 | 현재 상태 / gate |
+| --- | --- | --- |
+| LB health 판정 | readiness probe의 실패 시각·상태·latency | 기존 logging OFF. 설정 변경 전 대상 health check와 GitOps ownership 검토 필요 |
+| Servlet 진입 전 대기 | ingress 시각과 가장 이른 서버 진입 시각을 nonce로 연결 | 현재 Servlet root와 LB만 있음. 계측 경계·clock skew 검증 후 추가 |
+| Redis RTT의 구성 | 서버 command 처리 시간, 클라이언트 pending/event-loop 지연, 왕복 | 현재 client span만 있음. 원시 key/command args 기록 금지 |
+| 경합 WARN 상관관계 | 허용된 request nonce와 고정 결과 분류 | 이번 counter/WARN은 집계만 제공. 검증된 nonce 전달 계측은 후속 구현 필요 |
+
+이 항목을 확보하지 못한 채 새 고부하를 실행하면 다시 원인 미확정으로 남을 수 있다.
+현재는 로컬 수정까지만 완료하며 push/PR/dev 배포와 추가 부하는 실행하지 않는다.
+다음 실제 해결 PR은 #96과 연결하고 CI·보안 검사 후 별도 이미지/values 반영 및 관측 gate를
+검증해야 한다. 이후 5 VU 예비 검사부터 기존 중단·회복 조건을 적용한다. 1,500 VU와
+다중 Pod는 계속 보류한다. 이번 수정은 최초 timeout/Tomcat 포화의 성능 해결을 보증하지 않는다.
+
+
+## 2026-10-06 관측 보완 준비와 실행 환경 제약
+
+미확정 지연 원인을 다음 실패에서 구분할 수 있도록 요청 nonce→서버 진입/완료/시도 분류,
+원시 서버 로그 미저장 정제 reader, Redis 서버 숫자 집계 reader를 작은 작업 단위로 구현했다.
+상세 구현·계측 경계·실행 인터페이스·검증은 [서버 tracing 기록](PHASE7_SERVER_TRACING.md)을 따른다.
+앱/Helm 배포·LB probe logging 설정 변경·부하·계정 생성·증설은 실행하지 않았다.
+
+현재 managed 실행 환경에서 기본 Gradle cache 쓰기, 임시 cache 사용 후 Gradle 소켓 생성,
+Python HTTP mock bind가 차단됐다. 이는 클라우드 서비스 실패나 코드 회귀의 근거가 아니다.
+전체 main source 직접 컴파일/선택 JUnit 12개와 신규 Python reader 13개는 통과했지만
+Gradle/Testcontainers·Phase 7 전체 suite/Collector 실제 privacy gate는 완료되지 않았다.
+관련 error/skip 수치는 서버 tracing 기록에 보존하며 이전 성공 결과로 대체하지 않는다.
+
+다음은 정상 검증 환경에서 전체 회귀를 통과하고 이미지 구성 변경을 검토하는 단계다.
+현재 `Dockerfile.phase7-observe`는 기존 이미지의 JAR을 상속하므로 이번 Java 수정이 자동 포함되지 않는다.
+새 앱 JAR과 agent를 포함한 이미지/immutable digest·dev values 반영이 필요하며, 기존 JAR SHA/이미지
+preflight 계약도 새 profile 기준으로 검토해야 한다. 기존 이미지의 SHA gate를 조용히 무시하지 않는다.
+실제 이미지 push/PR·merge/dev rollout 범위를 확인한 뒤 필요한 절차를 진행한다.
+
+LB probe 역사 기록, Tomcat connector 대기, JVM event loop/Redis 서버 대기 구분은 아직 공백이다.
+추가 고부하 전에 그 공백과 수집 상한/로그 오버헤드를 검토하고 5 VU 도구 gate부터 검증한다.
+최초 timeout 원인 확정과 1,000 VU capacity·다중 Pod 근거는 아직 미완료다.
+
+
+## 2026-10-06 VM 우선 실행 전환과 관리 CLI 제약
+
+사용자가 Mac 로컬 실행을 최대한 줄이도록 요청했다. [실행 위치 정책](../scripts/load/PHASE7_RUNNER.md#현재-실행-위치-정책--2026-10-06)에
+따라 테스트·빌드·mock·부하는 기존 VM 우선으로 바꾸고 Mac은 편집·Git·제어·가벼운 정적 검사로 제한한다.
+VM의 GKE scope 부족에 따른 Mac 읽기 관측 예외는 보존하며 원격 검증 성공으로 표현하지 않는다.
+
+기존 VM의 상태/도구 점검을 위해 `gcloud compute instances describe`를 읽기 전용으로 시도했다.
+실행은 returncode 1, stderr 207 bytes였고 원문은 저장하지 않았다. 메모리에서
+`local_permission`과 `sdk_state_write` 고정 indicator를 확인했다. Cloud SDK의 credentials.db 접근에
+대한 로컬 permission 오류이며, cloud 응답/VM 상태 확인이나 SSH 단계에 도달했다는 근거는 없다.
+VM 현재 상태는 이번에 미확인이다. 마지막 중지 확인은 과거 실험 근거로만 남긴다.
+
+VM 시작·계정 생성·부하·앱/인프라 변경은 하지 않았다. Mac에서 무거운 검증으로 fallback하지 않는다.
+다음은 관리 CLI의 credential DB 접근이 가능한 제어 경로에서 VM 상태→도구(Docker/Java/Python/
+Collector 등)→검토한 source snapshot→원격 전체 회귀를 순서대로 검증하는 것이다.
+실패 시 component·고정 code·실행 조건·revision·회복/정리를 기록하고 원시 자격 증명/로그는 저장하지 않는다.
+
+### 승인된 VM 검증 재개 시도 — 2026-10-06
+
+사용자가 VM 접근 복구→기존 VM 상태/도구 점검→소스 고정→전체 회귀→정리 순서를 승인했다.
+중지 상태라면 기존 VM 시작과 검증 후 재중지도 포함한다. 새 도구 설치는 필요한 목록과 영향을
+확인한 뒤 별도 수락을 받으며, 이미지 push/PR/dev 배포·실제 GKE 부하·IAM/replica/HPA 변경은 이번 범위에 없다.
+
+| 항목 | 확인 결과 |
+| --- | --- |
+| 시각·검토 소스 | 2026-10-06 14:16 KST 기록, `54628540af7dd39f22225aa2069a28e1a0c83c27` |
+| 관리 CLI | 동일 VM의 읽기 전용 describe를 단독 실행했으나 exit 1. `sdk_state_write_denied` |
+| 확정 근거 | Cloud SDK 로그 디렉터리와 `credentials.db`에서 `Operation not permitted`; 현재 파일 시스템 허용 범위 밖의 SDK 상태 접근이 차단됨 |
+| 대체 제어 화면 | `computer-use` 안내를 읽고 Chrome 접근을 시도했으나 `Computer Use was not approved to use Google Chrome`; `console_app_access_denied` |
+| 원인 확정 범위 | 실행 도구의 로컬 접근 제한. Cloud SQL 권한 오류·VM 고장·클라우드 API 거부를 의미하지 않음 |
+| 미실행 | VM 상태/SSH/도구 조회·시작·소스 전송·원격 테스트·추가 설치 전부 미실행 |
+| 정리·회복 | 이번 시도로 생성/시작한 원격 자원·프로세스가 없으므로 정리 대상 없음. 기존 VM 현재 상태는 미확인 |
+
+인증 DB/ADC/SSH 키를 임시 경로로 복사하거나 다른 터미널에서 차단된 로컬 명령을 우회 실행하지 않았다.
+Mac 전체 회귀로 대체하지 않았다. 원본 인증 자료·화면·로그는 저장하지 않고 고정 오류와 경로 종류만 기록한다.
+
+재개에는 실행 환경에서 기존 Cloud SDK 설정 디렉터리 `~/.config/gcloud`의 정상 읽기/쓰기 접근,
+또는 승인된 Cloud Console 앱 제어 경로가 필요하다. 현재 세션은 권한 확대 실행을 허용하지 않으므로
+이 접근 조건을 자체 변경할 수 없다. 사용자 작업 범위 수락과 실행 도구의 접근 권한은 구분한다.
+접근 복구 후에는 [VM 회귀 검증 순서](../scripts/load/PHASE7_RUNNER.md#승인된-vm-회귀-검증-순서--2026-10-06)부터
+이어가며, 이전 실행 성공이나 로컬 선택 테스트로 전체 회귀 완료를 대체하지 않는다.
+
+2026-10-06 14:22 KST, 사용자가 로컬 터미널에서 기존 VM을 `RUNNING`까지 진행했다고 알려주어
+상태 조회를 재시도했다(검토 revision `1a3305c`). 동일한 SDK 로그/인증 DB 접근 제한으로 exit 1,
+`sdk_state_write_denied`가 재확인됐다. `RUNNING`은 사용자 확인 사실이며 에이전트의 독립 조회는
+실패했다. SSH/도구 점검·원격 검증에는 도달하지 않았고 에이전트가 VM 상태를 변경하지 않았다.
+이번 VM 시작은 사용자가 수행했으므로 임의 중지하지 않는다. VM 시작 자체는 로컬 실행 도구의
+접근 제한을 해제하지 않으며, 위 재개 조건은 계속 필요하다.
+
+2026-10-06 14:30 KST, 사용자가 세션 권한을 전체 접근으로 변경한 뒤 재점검했다.
+관리 CLI describe exit 0으로 기존 VM `RUNNING`/`e2-standard-2`를 독립 확인했고,
+IAP SSH exit 0과 고정 marker `phase7_ssh_ok`를 확인했다. 이전 `sdk_state_write_denied`는
+이번 조회에서 재발하지 않았다. 메타데이터 출력에서 startup script 항목은 확인되지 않았다.
+사용자가 시작한 VM의 상태는 유지했으며 앱/GKE/IAM 설정은 변경하지 않았다.
+
+SSH 읽기 점검 결과 Python 3.11.2·Temurin Java 21.0.12를 확인했다. VM 메모리 7,950 MiB 중
+available 7,454 MiB, 루트 디스크 여유 16 GiB였으며 순간 값이다. Docker/Helm/Collector 명령은
+PATH에서 확인되지 않았다. 다른 설치 경로·도구 checksum·Docker 권한은 아직 미확인이다.
+새 설치·소스 전송·전체 회귀·실제 부하는 실행하지 않았다. 다음은 기존 도구 경로 확인 후
+누락 도구의 공식 출처/버전/영향을 제시하고 수락받아 원격 검증 환경을 준비하는 단계다.
+
+### VM 검증 도구 준비 계획 — 설치 수락 전
+
+2026-10-06, VM 읽기 점검으로 Debian 12 bookworm/amd64와 기존 비대화형 sudo 사용 가능을 확인했다.
+`/opt`, `/usr/local/bin`, 사용자 `phase7-tools`/`.cache/phase7-tools` 경로에서 해당 도구를 찾지 못했고,
+`/var/run/docker.sock`도 없었다. 전체 파일 시스템의 설치 부재를 단정하는 검사는 아니다.
+Java/Python/Git/curl/tar/SHA-256 도구는 기존 것을 사용한다. 아직 설치·소스 전송·회귀 실행은 하지 않았다.
+
+| 준비 항목 | 목적·기준 | VM 영향 |
+| --- | --- | --- |
+| Docker Engine/CLI + containerd | backend Testcontainers와 임시 PostgreSQL/Redis. Docker 공식 Debian APT 저장소의 서명 검증·버전 고정 설치 | sudo로 시스템 패키지/서비스/컨테이너 네트워크 추가. 정확한 패키지 버전과 설치 크기는 실행 시 기록 |
+| Helm 3.18.3 Linux amd64 | CI와 같은 버전으로 tracing ON/OFF·namespace/replica/image 거부 렌더 회귀 | 사용자 전용 도구 폴더에 binary/checksum 저장. 클러스터 접속 없이 template/lint만 사용 |
+| Collector contrib 0.159.0 Linux amd64 | 실제 privacy 검사·VM loopback 지연 주입 | 공식 release archive SHA-256 확인 후 사용자 전용 도구 폴더에 배치 |
+| Java agent 2.31.1 | 서버 내부 span 지연 주입 검증 | 기존 tools lock의 SHA-256으로 검증해 전용 폴더에 저장 |
+| Gradle 9.4.1·Maven 의존성·테스트 이미지 | 저장소 wrapper와 테스트가 요구하는 다운로드 | VM 전용 캐시/디스크 사용. PostgreSQL 16·Redis 7 등 실제 내려받은 이미지 digest를 기록 |
+
+Docker 서비스 추가/시작을 포함한 설치 목록과 영향을 사용자에게 제시하고 수락 후 진행한다.
+검증에 필요한 Docker 접근은 이미 있는 sudo 권한으로 전용 작업 폴더에서만 사용한다.
+사용자를 docker 그룹에 추가하거나 클라우드 IAM/scope를 변경하지 않는다. sudo 실행에는 운영 인증
+환경변수를 전달하지 않으며 Testcontainers·VM tracing fixture의 임시 DB/Redis만 사용한다.
+Docker 서비스는 검증 종료 후 중지하고, 후속 부하 측정 전 잔여 컨테이너/서비스와 발생기 baseline을 확인한다.
+사용자가 시작한 VM 자체는 이번 계획에서 임의 중지하지 않는다.
+
+수락 후 순서는 도구 검증→검토한 추적 소스 snapshot/hash 전송→backend 전체 test/bootJar→
+Python 전체 suite(Collector·Helm skip 없이)→VM loopback tracing fixture→소유 자원 정리/결과 기록이다.
+Docker/이미지/Gradle 다운로드와 빌드는 VM에서 수행한다. 디스크 여유를 단계마다 확인하고 부족하면
+작업을 멈추며 기존 데이터 삭제나 디스크 증설로 해결하지 않는다. 실제 GKE 부하·이미지 push/PR/배포는 별도 단계다.
+
+공식 준비 근거: [Docker Debian 설치](https://docs.docker.com/engine/install/debian/),
+[Helm binary 설치](https://helm.sh/docs/intro/install/),
+[Collector 0.159.0 release](https://github.com/open-telemetry/opentelemetry-collector-releases/releases/tag/v0.159.0).
+agent checksum은 [저장소 tools lock](../deploy/helm/virtual-room/files/phase7-tools.lock.json)의 실제 값을 사용한다.
+
+### VM 검증 도구 설치 완료 — 2026-10-06
+
+사용자가 위 설치/전체 회귀 계획을 수락한 뒤 `ticketing-k6-load`에서 준비를 완료했다.
+Docker 공식 APT 서명 검증을 사용하는 전용 source/key 파일을 추가했고, 설치 전 simulate를 통과했다.
+충돌하는 Docker/containerd/runc 패키지와 기존 `/var/lib/docker`는 사전 점검에서 없었다.
+
+| 도구 | 확인 버전·고정 근거 |
+| --- | --- |
+| Docker Engine/CLI | 둘 다 `5:29.8.2-1~debian.12~bookworm`; client/server 29.8.2, server API 1.56 |
+| containerd | `containerd.io=2.3.6-1~debian.12~bookworm` |
+| Helm | `v3.18.3+g6838ebc`; 공식 Linux archive SHA-256 `6ec85f306dd8fe9eb05c61ba4593182b2afcfefb52f21add3fe043ebbdc48e39` 일치 |
+| Collector | 0.159.0; 공식 Linux archive SHA-256을 확인해 tools lock에 추가 |
+| agent | 2.31.1; 기존 tools lock SHA-256 일치 |
+
+도구는 VM 전용 `phase7-validation-20261006T054628Z/tools`에 두었다. 설치 후 디스크 여유는
+15,834,779,648 bytes다. 기존 sudo를 사용하고 docker 그룹/IAM/scope는 변경하지 않았다.
+운영 자격 증명을 전송하지 않았다. 검증할 소스는 commit `3e5fafe11089720ec4ba7defa52528017614047f`의
+`backend`, `scripts/load`, 해당 Helm chart/dev values 추적 파일이며 Gitleaks directory 검사 통과 후 전송했다.
+archive SHA-256 `012d9f9975acb2f36a71f3e0ec0c7a7e66eccdff691a5d7d66710f4879aaf518`을 VM에서도 대조했다.
+이 설치 기록과 Linux lock 추가는 검증 source snapshot 이후의 별도 변경이다.
+backend 전체 test/bootJar를 VM에서 시작했으며 이 기록 시점에는 전체 검증/정리 완료가 아니다.
+
+### VM 전체 회귀·지연 주입·정리 완료 — 2026-10-06
+
+2026-10-06 14:54 KST, 위 고정 source snapshot으로 VM 전체 검증을 완료했다.
+운영 환경변수를 전달하지 않은 전용 sudo 실행 환경에서 아래 명령을 수행했다.
+세부 버전·archive/JAR hash·단계 시간·image digest·정리는 [정제 JSON 근거](evidence/phase7-single-pod/vm-validation-20261006T054628Z/validation-summary.json)를 따른다.
+
+| 검증 | 결과 |
+| --- | --- |
+| `./backend/gradlew -p backend test bootJar --no-daemon --console=plain` | 92 tests, failure/error/skip 0, exit 0. 174.044초 |
+| Collector binary 지정 후 Phase 7 Python 전체 unittest | 93 tests, failure/error/skip 0, exit 0. 10.570초. 실제 Collector privacy와 Helm render gate 포함 |
+| `check-phase7-tracing-local.py` | 임시 PostgreSQL/Redis·현재 JAR·고정 agent/Collector의 실제 연동 PASS. 50.739초 |
+| trace coverage/정제 | known request 4개 coverage_complete=true, 필수 HTTP/DB acquire/DB query/Redis command 역할 확인 |
+| 최종 정리 | container 0, volume 0, Java/Collector runtime process 0. Docker/socket/containerd inactive·자동 시작 disabled |
+
+현재 빌드 JAR SHA-256은 `4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164`다.
+SQL lock·풀 획득 대기·Redis pause를 의도적으로 주입한 fixture에서 최대 acquire 1,217.161ms,
+query 1,187.925ms, Redis command 377.822ms를 분리해 관측했다. 이는 도구의 지연 분류 gate이며
+실제 GKE 처리량/지연·과거 timeout 원인을 측정한 수치가 아니다. agent 로그의 ERROR marker는 없었다.
+Collector privacy 검사에서는 합성 민감 속성·event/message 제거와 linked span 폐기를 실제 binary로 검증했다.
+
+이전 Mac socket 제한에 따른 전체 suite ERROR/SKIP 기록은 삭제하지 않고 이번 정상 VM 재검증과 연결한다.
+이번 검증에서는 해당 환경 실패가 재현되지 않았고 새 backend/reader 전체 회귀를 통과했다.
+원시 backend/OTLP 로그는 저장·전송하지 않았으며 생성된 JUnit XML/HTML은 수치 추출 후 VM에서 제거했다.
+최종 디스크 여유는 14,492,786,688 bytes다. 도구·검토 소스·검증 JAR·의존성/이미지 캐시는 후속 작업용으로 남겼다.
+검증 이후 서비스 자동 시작을 해제해 다음 VM 기동/부하에 검증 daemon이 자동 개입하지 않게 했다.
+사용자가 시작한 VM은 계속 RUNNING으로 두며 GKE/Cloud SQL/관리형 Redis·IAM/replica/HPA는 변경하지 않았다.
+
+남은 gate: 새 앱 JAR을 포함하는 진단 이미지 구성/preflight 계약 검토, request event/Redis reader의 실제
+읽기 관측·runner 통합, 승인된 dev 반영 후 5 VU 도구 gate와 과거 실패 동일 조건 원인 조사다.
+이미지 push/PR/배포·실제 부하·확장은 이번 검증에 포함하지 않았다. #96의 클라우드 당시 경합 순서와
+최초 timeout의 정확한 원인은 여전히 미확정이며 VM 회귀 성공으로 종료 처리하지 않는다.
+
+커밋 전 최초 Gitleaks staged 검사는 `generic-api-key` 1건으로 중단됐다.
+탐지 위치는 정제 JSON의 `docker_key_sha256` 필드였다. 이는 공식 Docker GPG 공개 서명 파일을
+다운로드해 계산한 SHA-256으로, API 인증 키가 아니며 원본 파일/인증값을 artifact에 저장하지 않았다.
+공개 파일 hash임이 드러나도록 `docker_apt_signing_material_sha256`으로 필드명을 교정했다.
+탐지 예외나 rule 제외를 추가하지 않았으며 Gitleaks staged 재검사와 문서 링크 424개 검사를 통과했다.
+
+### 다음 구현 계획 — 사용자 수락 전
+
+VM 전체 회귀 완료 후 다음 준비 범위를 정리했다. 현재 Dockerfile은 기존 앱 JAR을 상속하고,
+preflight는 승인된 진단 image/env와 JAR 내부 입장 설정을 확인하지만 실제 JAR SHA 검증은 아직 없다.
+request event/Redis numeric reader는 독립 도구이며 runner/원격 bridge의 관측 계약에 연결되지 않았다.
+VM의 `docker buildx version`은 exit 1이었다. 공식 APT 후보는
+`docker-buildx-plugin=0.37.1-1~debian.12~bookworm`이며 아직 설치하지 않았다.
+
+| 순서·작은 커밋 단위 | 구현 범위 | 완료 기준 |
+| --- | --- | --- |
+| 1. 새 JAR 진단 이미지 구성 | Buildx를 기존 공식 Docker APT에서 고정 설치. Dockerfile에 검증된 현재 JAR/agent를 포함하고 source/JAR checksum을 연결 | VM에서 build와 컨테이너 내부 JAR/agent SHA 대조·기동 smoke. 기존 base digest pull 권한이 없으면 IAM 확대 없이 중단 |
+| 2. 진단 profile·preflight 계약 | 새 앱의 image/JAR/agent hash와 request 진단 enablement를 검증하는 계약 추가. 기존 profile은 rollback 근거로 보존 | 잘못된 image/JAR/flag 및 임의 admission override 거부. request 진단 기본 OFF, dev 단일 Pod 제한·Helm 렌더 회귀 |
+| 3. 요청 event 연결 | VM 발생기 nonce→안전한 요청 event→trace/LB 대조용 근거를 묶고 시작/중단/finally 회수 연결 | 입력·시간·메모리 상한, 구간 겹침/누락/회전·수집 실패 기록. 미관측을 요청 미도달로 단정하지 않음. 원시 로그/헤더/본문은 저장하지 않음 |
+| 4. Redis 숫자 관측 연결 | INFO 숫자 표본/counter delta를 observer·원격 전달·summary의 allowlist에 연결 | 정상 gauge 감소 허용, reset/필수 표본 누락/timeout을 고정 중단 사유로 기록. Redis 설정/데이터 변경 없음. 집계 CPU와 RTT를 요청별 시간으로 혼동하지 않음 |
+| 5. VM 전체 회귀·안전성·정리 | source/hash 고정 후 위 변경의 backend/Python/Helm/실제 Collector와 임시 앱 연동을 VM에서 검증 | 실패·중단·cleanup·회복·JWT 비노출 포함. 임시 프로세스/container/volume 정리, 검증 서비스 중지, 단계별 근거·한계 기록 |
+
+이 수락 대상은 Buildx 추가 설치와 준비 코드/문서·VM 내부 이미지 build/검증이다.
+Buildx는 VM CLI plugin·디스크 사용을 추가하며 기존 Docker 서비스는 검증 중 명시적으로 시작하고 다시 중지한다.
+Mac은 편집/Git/제어/정적 보안 검사, VM은 테스트/mock/build를 맡는다. 기존 VM의 cloud credentials를
+Mac에서 복사하지 않고 기존 VM 권한만 사용한다. 공개 원시 SQL/OTLP/운영 로그를 저장하지 않는다.
+활성 dev values나 현재 런타임은 이 준비 수락으로 변경하지 않는다.
+
+후속 실제 적용은 별도 계획/수락으로 이미지 push·registry digest 검증→구현 PR→develop 반영/dev rollout→
+읽기 전용 idle 관측→5 VU 도구 gate 순서다. 로컬 image ID는 registry 배포 digest와 구분한다.
+각 gate를 통과하고 회복을 확인한 뒤 과거 실패 조건의 원인 조사 범위를 다시 검토한다.
+최초 timeout 원인 확정 전 증량·1,500 VU·replica/HPA 확대는 보류하며 다중 Pod 안전성 gate를 유지한다.
+새 관측의 수집 오버헤드와 LB probe/connector 대기 공백도 남은 한계로 기록한다.
+
+### 새 JAR 이미지 준비 시작 — 2026-10-06
+
+사용자가 위 1~5단계 준비 계획을 수락했다. 공식 Docker APT의 Buildx 0.37.1 설치 성공, VM metadata identity만 사용한 승인 base image manifest HEAD HTTP 200을 확인했다. Mac credentials 복사/IAM 변경은 없다. Dockerfile은 현재 bootJar와 검증된 agent를 포함하도록 변경했다. VM build helper는 Linux amd64로 제한하고 `--load`만 사용하며 이미지 내부 두 SHA를 다시 확인한다. build stdout/stderr는 메모리만 사용하고 고정 실패 분류를 출력한다. source revision/local image ID와 registry digest를 구분하며 임시 context를 finally 제거한다. 코드 회귀/실제 build 결과는 완료 후 별도 기록한다.
+
+### 진단 profile 준비 — 2026-10-06
+
+기존 tools lock의 baseline image/JAR/agent는 rollback 근거로 보존했다. 새 request profile은 이전 VM에서 검증된 JAR SHA와 backend source revision을 기록하지만 registry image는 null(pending)이다. local image ID로 배포를 허용하지 않는다. preflight는 승인 profile의 컨테이너 내부 JAR/agent `sha256sum`을 비교하고 request enablement/중복 env/agent override를 거부한다. queue valueFrom override와 envFrom도 거부하며 queue override 값은 저장하지 않고 이름만 남긴다. Helm request flag 기본 OFF, dev·단일 replica·tracing·정확한 승인 published image가 모두 필요하다. pending profile은 enablement 불가다. 신규 회귀는 VM에서 수행할 예정이며 활성 dev values/런타임은 변경하지 않았다.
+
+### 요청 event·Redis runner 연결 준비 — 2026-10-06
+
+VM에서 새 JAR image local build와 내부 JAR/agent SHA 검증을 통과했다. registry push/digest 발급은
+미실행이며 build 후 Docker 서비스는 다시 중지했다. 구현 source는 `608c10e`, app source는 이전
+VM 회귀의 `3e5fafe` snapshot과 동일함을 Git diff로 확인했다. registry auth는 VM metadata identity와
+repo 밖 임시 Docker config를 사용하고 finally 삭제했다. raw output/credentials는 저장하지 않았다.
+
+요청 event/Redis numeric reader를 GKE observer·runner summary·원격 bridge·session finally에
+opt-in 연결했다. stream JSONL의 nonce별 요청 근거와 summary numeric counts를 구분하고 누락/rotation 위험을
+고정 실패 code로 남긴다. 관측 실패 시 stage PASS를 거부하되 원래 중단 사유/회복 결과를 보존한다.
+[상한·종료·수집 계약](../scripts/load/PHASE7_RUNNER.md#준비-구현-새-이미지요청-eventredis-숫자-관측-2026-10-06-미배포)을 따른다.
+VM 전체 회귀/새 이미지 기동/실제 서버 event·Redis 수치 integration 결과는 완료 후 추가한다.
+고부하·GKE 적용·replica 증량은 아직 실행하지 않는다. 당시 timeout 원인 확정의 근거로 사용하지 않는다.
+
+### 사전 점검 별칭 우회 차단 — 2026-10-06
+
+전체 회귀 통과 후 preflight 수동 검토에서 `_JAVA_OPTIONS`와
+`PHASE7_REQUESTDIAGNOSTICS_ENABLED` 별칭을 통한 JVM 설정/진단 enablement 변경이 누락된 것을 발견했다.
+해당 이름은 실행 전 external configuration gate로 거부한다. 원시 env 값은 기록하지 않는다.
+실제 GKE에서 우회를 실행한 것은 아니다. 기존 JVM/envFrom/admission override gate를 유지하며
+새 regression은 VM 후속 검증에 포함한다.
+
+### Redis 오류 종류와 원격 실패 전달 보강 — 2026-10-06
+
+첫 image fixture는 HTTP/event/trace gate가 PASS였지만 Redis `evalsha.failed_calls` delta 3을 관측했다.
+이 숫자만으로 OOM/권한/요청 실패를 구분할 수 없어 INFO errorstats의 고정 prefix와
+`total_error_replies`를 reader/summary allowlist에 추가했다. raw Redis error 메시지를 수집하지 않는다.
+[Spring script executor](https://docs.spring.io/spring-data/redis/reference/redis/scripting.html)는 cache miss에서
+EVALSHA→EVAL fallback을 수행한다. fixture 숫자가 NOSCRIPT인지 확인 전에는 fallback을 원인으로 단정하지 않는다.
+[INFO errorstats](https://redis.io/docs/latest/commands/info/) disabled/counter reset/누락을 고정 failure로
+남기고 CONFIG 변경은 하지 않는다. 원격 실제 subprocess bridge의 새 metric/reset code 전달과 timeout pending
+수치 보존을 회귀에 추가했다. 후속 VM 수치·분류·정리 결과는 검증 완료 후 별도 기록한다.
+
+### Image build 실패 진단 보강 — 2026-10-06
+
+신규 helper의 generic command failure만으로는 다음 실패의 원인을 설명하기 어렵다는 검토 결과에 따라,
+build/embedded verify/image inspect/input stage와 numeric returncode/timeout/errno 및 fixed stderr indicators를
+추가했다. 원문 stderr/명령 인자/경로/credentials는 출력하지 않는다. VM regression에는 실패 시 CLI 출력의
+stage·permission classification·private sentinel 비노출을 추가한다. app/Dockerfile binary 구성은 변경하지 않았다.
+
+### 준비 1~5단계 VM 검증 완료 — 2026-10-06
+
+사용자 수락 범위에서 새 JAR 이미지 구성·진단 profile/preflight·요청 event/Redis observer 연결·VM 검증을
+완료했다. 실제 GKE 부하/계정 생성/rollout/image push/PR/IAM/증설은 하지 않았다.
+[안전한 검증 근거](evidence/phase7-single-pod/vm-preparation-20261006T061502Z/preparation-summary.json)에
+source/archive/artifact SHA·단계별 결과·cleanup 수치를 보관한다. raw stdout/stderr, JUnit XML/HTML,
+backend 로그/INFO/OTLP, token CSV는 근거에 포함하지 않았다.
+
+| 검증 | 결과·해석 |
+| --- | --- |
+| Buildx/registry 읽기 | 공식 APT 0.37.1 설치, VM 기존 identity의 승인 base manifest HTTP 200. 임시 registry config 삭제 |
+| local image build | source `608c10e`, local ID `sha256:36459cd14b6adbe4875f21169c3a782b6e1e086bb82a310e22dad8da384d978c`. 내부 JAR/agent SHA 대조 PASS |
+| backend 전체 | `5d865e8` source test/bootJar 92개 PASS, 실패/오류/skip 0. 재빌드 JAR SHA가 image JAR SHA와 동일 |
+| Python/Helm·remote bridge | 관측 통합 `5488d2c` 전체 107개 PASS, helper/alias 보강 후 최종 `6aebc7b` 전체 108개 PASS, 실패/오류/skip 0. 실제 subprocess/stdin에서 신규 수치·고정 reset code와 cleanup/recovery/비노출 확인 |
+| 새 이미지 기동·관측 | 임시 PostgreSQL/Redis와 실제 agent/Collector에서 요청 event/trace 4건 coverage PASS, HTTP status 201 확인 |
+| 지연 주입 분류 | 후속 fixture db.acquire 최대 1,243.620 ms, db.query 1,222.921 ms, redis.command 451.017 ms. VM fixture 수치이며 GKE 한계/당시 원인 근거가 아님 |
+| Redis failed calls 대조 | evalsha failed_calls delta 3, INFO total_error_replies delta 3, 고정 NOSCRIPT delta 3, EVAL delta 3. HTTP/trace/event gate 모두 PASS |
+| 종료 정리 | 컨테이너/volume/Java·Collector 프로세스/registry·image·fixture 임시 디렉터리 모두 0. Docker/socket/containerd inactive·autostart disabled. 검토용 이미지/검증 캐시는 유지 |
+
+새 이미지의 app JAR SHA는 request profile의 값과 같고, agent SHA는 기존 tools lock과 같다.
+backend source는 후속 observer 수정에서 변경되지 않아 재회귀에서 동일 artifact SHA를 확인했다.
+registry digest는 아직 없으며 candidate image null/pending을 유지한다. 새 profile의 실제 GKE exec/SHA·flag·
+INFO 권한·수집 오버헤드/freshness 확인은 배포 후 idle gate에서 수행해야 한다.
+
+이번 임시 Redis에서 오류 prefix 3건은 모두 NOSCRIPT였다. 코드의 `RedisTemplate.execute`와
+[Spring script executor의 cache fallback](https://docs.spring.io/spring-data/redis/reference/redis/scripting.html),
+EVAL 성공·HTTP 201을 함께 보아 cold script cache fallback과 일치한다고 판단했다.
+개별 요청별 Redis error attribution을 수집한 것은 아니며 원래 GKE 1,250 VU timeout에 이 원인을 적용하지 않는다.
+이 사례는 failed_calls만으로 장애를 선언하지 않고 error prefix·HTTP/서버 event·trace를 함께 보는 이유다.
+[Redis INFO](https://redis.io/docs/latest/commands/info/)의 집계와 개별 요청 경과 시간을 구분한다.
+
+남은 공백은 VM/서버 clock 오차, LB/connector wait, log rotation/수집 상한, 관측 자체의 CPU/exec 오버헤드다.
+request 누락을 미도달로 단정하지 않고 stage PASS를 거부한다. 발생기·observer·앱 실패는 고정 component/reason,
+숫자·시각·nonce 근거로 구분하고 최초 stop reason 및 별도 recovery 결과를 보존한다.
+사용자가 시작한 기존 VM은 조회 시 RUNNING이며 VM 중지를 요청하지 않았다.
+
+다음 수락 대상은 검증한 local image의 registry push/digest 확인→request profile 확정→실제 구현 PR이다.
+승인된 digest/소스 확인 이후 별도 dev values·rollout 범위를 검토하고, backend 1 Pod·입장 정책·자원·DB/Redis를
+유지해 idle 관측→5 VU 도구 gate→직전 정상 조건 비교→기존 실패 구간 원인 검사 순서로 진행한다.
+원인 확정/회복 gate 전에는 1,500 VU·replica/HPA를 실행하지 않는다. 비용 gate 해제는 기존 사용자 지시대로 유지한다.
+
+사전 점검의 최종 검토에서 QueueProperties의 환경 binding 별칭도 범위에 포함했다.
+`QUEUE_MAXCONCURRENT`·dot/dash 표기·scheduler flag 등 queue 접두 설정 전체를 차단하며,
+request flag의 대소문자/dot/dash/underscore 별칭도 허용하지 않는다. 원시 이름/값 대신 고정 override marker를 남긴다.
+현재 dev 선언에는 해당 override가 없으며 실제 GKE에 주입하거나 입장 정책을 변경하지 않았다.
+
+최종 Python/Helm regression은 source `6aebc7b`(archive SHA는 근거 JSON)에 108개 PASS였다. 마지막 변경은 preflight/helper와 해당 회귀에 한정돼 backend/기동 fixture를 불필요하게 반복하지 않았으며 기존 통과 근거와 동일 JAR SHA를 연결했다. 마지막 회귀는 Docker를 시작하지 않았고 종료 후 Java/Collector 프로세스 0, 관련 서비스 inactive를 다시 확인했다. 커밋 전 문서 상대 링크 443개/누락 0, staged Gitleaks 유출 탐지 0 및 공백 검사 PASS를 확인했다. CI/GitGuardian 검증은 push하지 않아 미실행이다.
+
+### Registry 게시 차단·구현 PR 준비 — 2026-10-06
+
+사용자가 검증 이미지 push→digest 확인→request profile 확정→구현 PR 순서를 수락했다.
+VM 기존 identity로 local image의 JAR/agent SHA·source label을 다시 확인하고 새 태그
+`phase7-observe-608c10e-request-otel2311` 미존재(HTTP 404)를 점검했다.
+Docker login은 성공했지만 push는 exit 1로 실패했다. 원시 출력은 메모리에서만 처리하고
+[게시 실패 근거](evidence/phase7-single-pod/registry-publication-20261006T141508Z/publication-summary.json)에
+시각·단계·종료 코드·고정 오류 indicator·scope/정리 결과만 남겼다.
+
+**확정한 차단 조건:** VM metadata에서 `devstorage.read_only=true`,
+`devstorage.read_write=false`, `devstorage.full_control=false`, `cloud-platform=false`를 확인했다.
+[Google의 Compute Engine/Artifact Registry 기준](https://docs.cloud.google.com/artifact-registry/docs/access-control#vm)은
+storage-ro를 pull 전용으로 정의한다. 현재 VM token은 이미지 게시에 필요한 scope를 충족하지 않는다.
+이것은 새 이미지 게시 경로의 문제이며 과거 GKE timeout/앱 capacity 문제와 별개다.
+IAM upload 권한의 추가 결함 여부는 독립 검증하지 않았으므로 IAM 오류까지 확정하지 않는다.
+
+첫 오류 분류는 상세 원인을 잡지 못했다. 범위를 넓힌 분류에서 push의 auth/registry/error indicator를
+확인했고 metadata scope를 독립 대조했다. 보조 Basic HTTP write probe의 401은 인증 challenge 가능성이
+있으며, 후속 challenge parser도 실패했다. 두 probe를 IAM 거부의 증거로 사용하지 않는다.
+실패한 push가 registry layer를 일부 남길 가능성은 있으며 게시 manifest/digest 성공을 주장하지 않는다.
+
+임시 Docker 인증 디렉터리는 각 시도 finally에서 삭제하고 Docker/socket/containerd를 inactive로
+되돌렸다. VM은 사용자가 시작한 RUNNING 상태로 유지했다. IAM/scope 변경·Mac credential 복사·
+배포·계정 생성·GKE 부하·replica/HPA 변경은 수행하지 않았다.
+request profile의 `diagnostic_image=null`과 pending 상태 및 기존 dev values를 유지했다.
+
+구현·회귀가 준비된 코드와 게시 blocker는 develop 대상 draft PR로 검토한다. 배포 준비 완료로
+전환하거나 merge하지 않는다. 다음은 별도 수락을 받은 게시 경로 확보→동일 artifact 게시/digest 및
+내부 SHA 검증→profile 확정이다. 그 뒤 dev values/rollout 승인과 idle→5 VU 도구 gate를 순서대로 수행한다.
+기존 VM scope/IAM 확대와 Mac credential 복사는 AGENTS.md가 금지하므로 자동 대안으로 실행하지 않는다.
+
+종료 후 독립 재조회에서도 새 태그 manifest는 HTTP 404였다. 임시 registry config 0, Java/Collector 프로세스 0, Docker/socket/containerd inactive를 확인했다. request profile 확정·새 이미지 dev 적용은 수행하지 않았다.
+
+구현 브랜치를 push하고 develop 대상 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98)을 생성했다. 기록 시 develop `b5daaf9`과 충돌이 없고 merge/rollout은 하지 않았다. 최신 revision의 CI/보안 실행 결과는 PR checks와 본문을 따른다. 게시 blocker 해소 전 draft를 유지한다.
+
+
+### CI 진단 이미지 경로 구현·VM 검증 — 2026-10-06
+
+사용자가 CI 게시 권한 확인→전용 workflow→게시/digest→profile 확정을 수락했다.
+기존 CI 계정의 project Artifact Registry writer, 활성 WIF provider의 repository 신뢰 조건과
+workloadIdentityUser binding을 읽기 확인했다. IAM/scope/Secret은 변경하지 않았다.
+권한 선언 확인을 실제 인증/게시 성공으로 해석하지 않는다.
+
+[CI 게시 계약](PHASE7_IMAGE_PUBLICATION.md)과 source `7b7cd26`에 전용 reusable workflow·수동 기본 OFF
+진입점·exact source/JAR/agent gate·독립 registry/pull 검증·실패 checkpoint/finally 정리를 구현했다.
+기존 main에는 새 workflow가 없어 직접 dispatch할 수 없으므로 이미 등록된 Build and Push Images의
+작업 브랜치에서 호출한다. main 병합/배포를 요구하지 않는다. 진단 concurrency를 분리해 일반 실행을
+취소하지 않으며 기존 일반 job·권한·env·push trigger/default concurrency는 보존했다.
+
+[VM 검증 근거](evidence/phase7-single-pod/ci-publication-preparation-20261006T145458Z/validation-summary.json):
+CI unit 12개 PASS(실패/오류/skip 0), actionlint 1.7.12 PASS, 정상 pipeline 비교·concurrency 분리 PASS.
+첫 VM 검증은 archive extract에서 실패해 테스트를 실행하지 못했다. 해당 Python의 extract filter
+인자 미지원(false)을 확인했고 Git archive SHA를 대조한 뒤 경로/파일 타입을 먼저 검사하는 portable
+추출로 재검증했다. 첫 실패를 삭제하거나 성공으로 기록하지 않았다.
+
+실제 수동 CI 게시 결과는 후속 기록을 따른다. 아직 새 registry digest/profile 또는 dev 적용 성공을
+선언하지 않는다. CI에서 JAR SHA가 다르면 원인을 조사하고 expected/actual hash로 기록한다.
+
+
+### CI 진단 이미지 게시·digest 확정 — 2026-10-07
+
+[수동 CI run 37483356577](https://github.com/daven-park/virtual_room_test/actions/runs/37483356577)은
+source `f3b0566c7561af9df96337ef33d63eb07d43e118`의 진단 경로만 실행해 PASS했다.
+일반 changes/metadata/backend/frontend job은 SKIPPED였고 자동 배포/values 변경은 하지 않았다.
+[준비 summary](evidence/phase7-single-pod/ci-publication-37483356577/preparation-summary.json)와
+[게시 summary](evidence/phase7-single-pod/ci-publication-37483356577/publication-summary.json)에
+exact source/artifact·단계·시간·digest·정리 근거를 저장했다.
+
+- 새 태그: `phase7-observe-f3b0566c7561-request-ci-37483356577-1`.
+- registry manifest digest: `sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442`.
+- CI local/config image ID: `sha256:c6e3c295383e52479a96b2fa1cd16eefb2f99037d180c886f959f21f8643c87e`.
+- app JAR SHA: `4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164`; agent SHA는 기존 tools lock과 같다.
+
+CI는 VM에서 검증한 JAR와 정확히 같은 hash를 재현했다. source label이 현재 CI revision이므로
+VM의 과거 local image ID와 새 config ID는 다르다. JAR/agent/base 검증과 source label을 함께 보며
+config ID를 registry manifest digest로 사용하지 않는다.
+태그 사전 HTTP 404→게시 완료→tag/digest별 manifest body SHA/config 대조→immutable pull→
+RepoDigest·내부 SHA·source label·linux/amd64 대조를 모두 통과했다. 별도 SDK registry 조회의 digest도 같았다.
+
+운영 제어기의 첫 SDK 조회는 Docker 형식 `tag@digest`를 CLI 입력으로 사용해 실패했다.
+profile은 pending을 유지했고 `repository@digest`로 재조회한 뒤 일치 결과를 확인했다.
+게시 실패나 앱 부하 실패로 분류하지 않는다. VM 검증 archive 재추출에서도 기존 비어 있지 않은
+Mac index export 폴더는 checkout-index가 덮어쓰기를 거부했다. 새 빈 임시 폴더에 다시 export하고
+그 archive SHA로 검증했다. Git 사용자 파일을 덮어쓰거나 실패한 archive를 검증 근거로 채택하지 않았다.
+
+임시 Docker auth 제거와 CI 인증 action post cleanup은 PASS이며 agent는 workflow finally에서 제거했다.
+SDK/WIF token·원시 Gradle/Docker/HTTP/inspect 출력·JAR/agent는 Git/CI evidence artifact에 넣지 않았다.
+request profile은 `registry-verified-pending-dev-rollout`과 검증한 `tag@digest`/image source로 확정했다.
+기존 tools lock rollback·현재 dev image·backend 1·입장 정책·자원·Cloud SQL/Redis는 유지했다.
+IAM/scope 확대·Mac credentials 복사·main 병합·dev rollout·계정 생성·GKE 부하·증설은 하지 않았다.
+
+새 profile의 현재 이미지 허용·tag-only 거부·dev OFF·production 거부와 기존 pending fixture를 회귀로
+확인한다. 최종 VM/PR 결과는 후속 기록을 따른다. 다음은 구현 PR 검토와 별도 dev values/rollout 수락,
+idle 실제 SHA/flag/INFO 권한·clock/freshness/오버헤드 확인→5 VU 도구 gate다.
+원래 1,250 VU timeout 원인 확정과 이후 비교/증량은 해당 관측 gate 이후이며 이번 게시 결과로 원인을 주장하지 않는다.
+
+profile 반영 후 VM에서 Phase7 전체 110개와 CI 12개, 총 122개 PASS(실패/오류/skip 0)를 확인했다. 실제 Collector privacy/Helm·새 digest preflight 허용·tag-only/production 거부·pending fixture와 dev OFF 회귀를 포함한다. 종료 후 Java/Collector 프로세스 0, Docker/socket/containerd inactive이며 dev rollout/GKE 부하를 수행하지 않았다. 테스트 코드는 profile 확정 커밋에 포함하고 안전한 최종 summary를 후속 근거로 보관한다.
+
+[최종 profile VM 회귀 summary](evidence/phase7-single-pod/ci-publication-37483356577/profile-validation-summary.json)에 archive SHA·검증한 code revision `db4cc9a`·profile/관련 테스트 파일 SHA·122개 회귀·정리 수치를 연결했다. 이후 문서 근거 추가는 같은 검증 코드에 대한 기록이며 backend/fixture를 불필요하게 반복하지 않았다.
+
+SDK 제어 경로의 추가 읽기 재현에서 `tag@digest` 참조는 exit 1·고정 `NOT_FOUND`로 분류됐다. Docker image 참조와 SDK 조회 참조를 구분하며 digest-only 조회의 정상 일치를 함께 보관했다. 원시 SDK stderr는 저장하지 않았다. VM 소유 임시 전송 archive/control 파일을 정리한 뒤 잔여 0, Java/Collector 0, Docker/socket/containerd inactive를 다시 확인했다. 검토용 source/cache와 사용자가 시작한 RUNNING VM은 유지했다.
+
+
+### 최종 검토: main 진단 요청의 production 연결 차단 — 2026-10-07
+
+[리뷰 이슈 #99](https://github.com/daven-park/virtual_room_test/issues/99)를 등록했다.
+기존 production은 main의 Build and Push Images success workflow_run을 구독한다.
+진단 true는 일반 job을 생략하는데 reusable job도 main을 if로 SKIP하면 금지된 요청이 성공 처리되어
+production 연결을 만들 수 있는 선언 경로다. 실제 게시 run은 feature 브랜치였고 main/production
+진단 실행이나 배포가 발생한 근거는 없다. 이 위험을 live 장애로 기록하지 않는다.
+
+reusable job의 조용한 SKIP을 제거하고 checkout 직후 `validate` 단계에서 event/repo/ref/명시적
+승인·Linux·source/run ID/profile 계약을 검사한다. main/자동 이벤트/타 저장소는 cloud 인증 전에
+exit 2와 `publication_context_rejected`로 실패하며 정상 feature는 허용한다. context summary는
+preparation/publication과 분리하므로 guard PASS를 게시 PASS로 상속하지 않는다.
+production workflow/일반 main job·권한·기본 concurrency는 변경하지 않는다.
+새 guard의 CLI 거부/허용·무인증 회귀와 workflow 문법/순서를 VM에서 확인한 뒤 PR에 반영한다.
+기존 feature CI 게시 이미지/digest/JAR 검증 결과는 유효하며 guard 변경으로 이미지를 다시 게시하지 않는다.
+
+[main guard VM 검증](evidence/phase7-single-pod/ci-publication-37483356577/main-guard-validation-summary.json)은 CI 13개 PASS(실패/오류/skip 0), actionlint PASS, 정상 pipeline 보존·context 인증 전 순서·SKIP 대신 실패를 확인했다. main production을 실제 실행해 검증한 것은 아니며 dry CLI/선언 검증이다. 기존 Phase7 110개/Collector·Helm/게시 이미지 근거와 guard의 새 코드 SHA를 구분해 연결한다.
+
+## 2026-10-07 Argo CD 접속 시 관리 API timeout 재발
+
+사용자가 Argo CD port-forward 중 `memcache.go:265`의 API group 조회 timeout을 보고했다.
+GKE public management endpoint 응답을 기다리다가 실패한 것으로, Argo CD 인증·서비스 연결 전에
+중단된 사건이다. 원시 오류·현재 IP·기존 CIDR은 Git에 저장하지 않는다.
+
+읽기 전용 조사 결과:
+
+- Cloud SDK의 cluster describe 성공, 클러스터 상태 RUNNING.
+- master authorized networks 활성화, 기존 IPv4 `/32` 허용 항목 2개.
+- 현재 Mac 공인 IP는 두 항목 모두에 포함되지 않음.
+- 명시적 dev context·request timeout 10초의 Kubernetes `/version` 조회는 exit 1,
+  `Client.Timeout exceeded while awaiting headers`로 실패.
+
+관리 API 허용 목록과 현재 접속 IP의 불일치를 확인했다. 2026-10-04 동일 유형의 복구 이력이
+있으나 당시 허용 IP와 현재 IP는 다르다. 이번 점검으로 앱 장애·Pod 재시작·Argo sync 상태를
+판정하지 않으며, 과거 1,250 VU 실패 원인과도 구분한다.
+
+복구안은 변경 직전 허용 목록을 재조회하여 기존 항목을 보존하고 현재 Mac IPv4 `/32`만 추가하는
+것이다. 네트워크 변경 실행 전 범위를 확인한다. Terraform apply·전체 인터넷 허용·IAM/scope 확대·
+앱 rollout·부하·replica/HPA 변경은 이 복구안에 포함하지 않는다.
+복구 후 management API `/version` → Argo server/Pod 상태 → localhost port-forward 접속을
+순서대로 검증한다. 실제 적용·접속 복구는 아직 미실행이다.
+
+### 사용자 승인 후 접속 복구
+
+사용자가 현재 IP 추가를 승인했다. 변경 직전 허용 목록을 재조회하고 기존 2개를 유지하여
+현재 Mac IPv4 `/32` 한 개를 추가했다. update exit 0, 후속 describe에서 RUNNING·허용 항목 3개·
+현재 IP 포함·기존 항목 보존을 확인했다. IP/CIDR 원문과 인증정보는 근거에 넣지 않았다.
+
+- 명시적 dev context의 Kubernetes `/version` 조회 exit 0.
+- Argo CD Pod 4개 모두 Running/Ready, restart 합계 0.
+- echo-dev·virtual-room-dev 모두 Synced/Healthy, revision `b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86`.
+- loopback `127.0.0.1:8081` port-forward 기동, `https://localhost:8081` HTTP 200.
+  사용자 관리 화면 접속을 위해 포트포워딩을 유지한다. 로그인 자체는 검증하지 않았다.
+
+[복구 근거](evidence/phase7-single-pod/20261007-control-plane-access/access-restored.json)를 보관했다.
+이번 변경은 관리 API 접속 복구이며 앱 rollout·부하·Terraform apply·IAM/scope 확대·replica/HPA 변경은
+수행하지 않았다. 후속 인프라 변경 시 실제 허용 목록과 비공개 admin_cidrs를 대조해 새 항목을 보존해야 한다.
+다음 작업은 기존 구현 PR 검토와 dev values 준비 순서를 유지한다.

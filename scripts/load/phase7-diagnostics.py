@@ -93,3 +93,82 @@ def safe_tracing_metrics(value):
     return {key: number for key, number in value.items()
             if key in SAFE_TRACING_METRICS and type(number) in (int, float)
             and math.isfinite(number) and number >= 0}
+
+
+SAFE_EVIDENCE_REASONS = {
+    'request_event_client_contract', 'request_event_clock_or_delay', 'request_event_duplicate_client',
+    'request_event_pending_limit', 'request_event_truncation_risk', 'request_event_schema',
+    'request_event_coverage_incomplete', 'redis_stats_reset', 'redis_stats_counters_missing',
+    'redis_stats_timestamp_invalid',
+    'redis_stats_sample_missing', 'redis_stats_schema',
+    'redis_stats_errorstats_disabled',
+}
+
+
+def safe_request_metrics(value):
+    keys = ('expected_requests', 'arrivals', 'completions', 'pending_requests')
+    if not isinstance(value, dict):
+        return {}
+    result = {key: value[key] for key in keys if type(value.get(key)) is int and value[key] >= 0}
+    if len(result) != len(keys) or any(result[key] > result['expected_requests'] for key in keys[1:]):
+        return {}
+    return result
+
+
+def safe_observer_code(value):
+    import re
+    if not isinstance(value, str):
+        return None
+    if re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing|requests|redis_stats)_(timeout|command_failed|network_failed|contract_failed)', value):
+        return value
+    if value.startswith('observer_tracing_') and value.removeprefix('observer_tracing_') in SAFE_TRACING_REASONS:
+        return value
+    if any(value == 'observer_' + component + '_' + reason
+           for component in ('requests', 'redis_stats') for reason in SAFE_EVIDENCE_REASONS):
+        return value
+    return None
+
+
+def safe_redis_stats(value):
+    import math
+    if not isinstance(value, dict):
+        return {}
+    def numeric(number, nullable=False):
+        if nullable and number is None:
+            return None
+        if type(number) not in (int, float) or not math.isfinite(number) or number < 0:
+            raise ValueError('Redis evidence numeric contract invalid')
+        return number
+    commands = {'get', 'hget', 'hgetall', 'hset', 'zrank', 'eval', 'evalsha', 'eval_ro', 'evalsha_ro'}
+    counters = {'calls', 'usec', 'rejected_calls', 'failed_calls'}
+    required = {'uptime_in_seconds', 'connected_clients', 'blocked_clients', 'total_commands_processed', 'used_cpu_sys', 'used_cpu_user'}
+    cpu = {'used_cpu_sys', 'used_cpu_user', 'used_cpu_sys_main_thread', 'used_cpu_user_main_thread'}
+    def section(raw, interval=False):
+        if not isinstance(raw, dict) or (not interval and not required <= raw.keys()):
+            raise ValueError('Redis evidence numeric contract invalid')
+        if not isinstance(raw.get('commands', {}), dict) or not isinstance(raw.get('latency_percentiles_usec', {}), dict):
+            raise ValueError('Redis evidence numeric contract invalid')
+        allowed = {key + '_delta' for key in cpu | {'total_commands_processed', 'total_error_replies'}} if interval else required | cpu | {'total_error_replies'}
+        result = {key: numeric(number) for key, number in raw.items() if key in allowed}
+        result['commands'] = {}
+        prefixes = {'ERR', 'NOSCRIPT', 'WRONGTYPE', 'NOAUTH', 'WRONGPASS', 'NOPERM', 'OOM', 'BUSY', 'READONLY', 'MISCONF', 'LOADING'}
+        if not isinstance(raw.get('error_prefix_counts', {}), dict):
+            raise ValueError('Redis evidence numeric contract invalid')
+        result['error_prefix_counts'] = {key: numeric(number) for key, number in raw.get('error_prefix_counts', {}).items() if key in prefixes}
+        for name, fields in raw.get('commands', {}).items():
+            if name not in commands:
+                continue
+            if not isinstance(fields, dict) or not {'calls', 'usec'} <= fields.keys():
+                raise ValueError('Redis evidence numeric contract invalid')
+            result['commands'][name] = {key: numeric(number, key == 'mean_cpu_usec_per_call')
+                for key, number in fields.items() if key in counters | ({'mean_cpu_usec_per_call'} if interval else set())}
+        if not interval:
+            if any(not isinstance(fields, dict) for name, fields in raw.get('latency_percentiles_usec', {}).items() if name in commands):
+                raise ValueError('Redis evidence numeric contract invalid')
+            result['latency_percentiles_usec'] = {name: {key: numeric(number) for key, number in fields.items() if key in {'p50', 'p99', 'p999'}}
+                for name, fields in raw.get('latency_percentiles_usec', {}).items() if name in commands}
+        return result
+    if not {'observed_at', 'collection_seconds', 'server'} <= value.keys():
+        raise ValueError('Redis evidence numeric contract invalid')
+    return dict(observed_at=numeric(value['observed_at']), collection_seconds=numeric(value['collection_seconds']),
+                server=section(value['server']), interval=section(value['interval'], True) if value.get('interval') is not None else None)

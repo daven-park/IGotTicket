@@ -131,6 +131,7 @@ Metric contract는 애플리케이션 계측 코드, Prometheus 쿼리, Grafana 
 | `booking_cancel_total` | Counter | 없음 | 예매 취소 처리 완료 | 취소 흐름 |
 | `booking_reservation_total` | Counter | `outcome` | Redis 좌석 선점/확정/보상 처리. 불확실한 acquire timeout은 `unavailable`, `uncertain_released|uncertain_absent|uncertain_cleanup_failed`로 분류 | Redis 선점 상태 |
 | `queue_enter_total` | Counter | `outcome=created\|reused` | queue enter 결과 확정 후 | 대기열 유입 |
+| `queue_entry_contention_total` | Counter | `outcome=snapshot_unavailable\|retry_exhausted` | 재사용 snapshot 부재마다 / 제한 소진 시 | 입장·퇴장 경합과 503 구분; identity label 없음 |
 | `queue_replace_total` | Counter | 없음 | 세션 교체 성공 후 | 다중 탭 교체 |
 | `queue_takeover_total` | Counter | 없음 | owner takeover 성공 후 | 소유권 전환 |
 | `queue_exit_total` | Counter | 없음 | 세션 삭제 성공 후 | 대기열 이탈 |
@@ -306,3 +307,8 @@ sum by (container_name) (rate({container_name=~"ticketing-.+"}[1m]))
 - Promtail의 Docker socket read-only mount와 cAdvisor privileged host mount는 로컬/dev VM 전용이다. GKE에서는 동일 로그의 이중 수집을 피하고 GKE 관리형 logging agent/Cloud Logging을 우선 사용한다.
 - Phase 5에서는 metric contract, Prometheus scrape, custom dashboard, alert 초안을 검증한다.
 - GKE 전환 시 custom collector가 필요하면 `virtual-room-observe` namespace에 GitOps로 배치하고, 기본 운영 경로는 Cloud Logging/Managed Service for Prometheus로 둔다.
+
+
+Phase 7의 선택적 입장 요청 event 로그·식별자 검증·기본 OFF·계측 경계는
+[서버 진단 로그 계약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-진단-로그-연결--로컬-구현-기본-off)을 따른다.
+nonce를 metric label로 추가하지 않는다.

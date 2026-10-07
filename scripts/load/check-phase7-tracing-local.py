@@ -5,6 +5,7 @@ Never exports JWT, credentials, raw backend logs or raw OTLP.
 """
 
 import os, subprocess, tempfile, socket, time, json, urllib.request, uuid, secrets, threading
+import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
@@ -160,17 +161,31 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                 root / "deploy/helm/virtual-room/files/phase7-agent.properties"
             ),
             OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=f"http://127.0.0.1:{otlp}/v1/traces",
+            PHASE7_REQUEST_DIAGNOSTICS_ENABLED="true",
         )
         java = os.environ["PHASE7_JAVA_BIN"]
-        app = spawn(
-            [
+        app_command = [
                 java,
                 "-javaagent:" + str(cache / "opentelemetry-javaagent-2.31.1.jar"),
                 "-jar",
                 str(next((root / "backend/build/libs").glob("*.jar"))),
-            ],
-            env,
-        )
+            ]
+        image = os.environ.get("PHASE7_APP_IMAGE")
+        if image:
+            assert re.fullmatch(r"phase7-local:[0-9a-f]{12}", image), "local diagnostic image required"
+            appname = prefix + "-app"
+            owned.append(appname)
+            env['JAVA_TOOL_OPTIONS'] = '-javaagent:/opt/phase7/opentelemetry-javaagent.jar'
+            env['OTEL_JAVAAGENT_CONFIGURATION_FILE'] = '/opt/phase7/config/agent.properties'
+            app_command = ['docker', 'run', '--rm', '--name', appname, '--network=host',
+                           '--mount', 'type=bind,source=' + str(root / 'deploy/helm/virtual-room/files/phase7-agent.properties') + ',target=/opt/phase7/config/agent.properties,readonly']
+            for name in ('DB_HOST', 'DB_PORT', 'DB_USERNAME', 'DB_PASSWORD', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_PASSWORD',
+                         'JWT_SECRET', 'SPRING_PROFILES_ACTIVE', 'SERVER_PORT', 'SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE',
+                         'SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE', 'JAVA_TOOL_OPTIONS', 'OTEL_JAVAAGENT_CONFIGURATION_FILE',
+                         'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT', 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED'):
+                app_command += ['--env', name]
+            app_command += [image]
+        app = spawn(app_command, env)
 
         def request(path, data=None, token=None, trace=None):
             headers = {"Content-Type": "application/json"}
@@ -222,6 +237,14 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                     )
                 time.sleep(0.5)
         tokens = []
+        import importlib.util
+        numeric_spec = importlib.util.spec_from_file_location('fixture_redis_numeric', root / 'scripts/load/collect-phase7-redis-stats.py')
+        numeric_reader = importlib.util.module_from_spec(numeric_spec)
+        numeric_spec.loader.exec_module(numeric_reader)
+        def redis_numbers():
+            body = command(['docker', 'exec', redisname, 'redis-cli', '--raw', 'INFO', 'server', 'clients', 'stats', 'cpu', 'commandstats', 'latencystats', 'errorstats']).encode()
+            return numeric_reader.parse_info(b'+OK\r\n$' + str(len(body)).encode() + b'\r\n' + body + b'\r\n+OK\r\n')
+        redis_before = redis_numbers()
         for i in range(3):
             email = f"{prefix}-{i}@example.invalid"
             creds = {"email": email, "password": secrets.token_urlsafe(18)}
@@ -356,6 +379,17 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         report = reader.report(reader.read_spans([io.StringIO(raw)]), traces)
         assert report["coverage_complete"], "request coverage incomplete"
         summary["coverage_complete"] = report["coverage_complete"]
+        event_spec = importlib.util.spec_from_file_location('fixture_request_events', root / 'scripts/load/collect-phase7-request-diagnostics.py')
+        event_reader = importlib.util.module_from_spec(event_spec)
+        event_spec.loader.exec_module(event_reader)
+        event_report = event_reader.report(bytes(buffers[-1]), traces)
+        assert event_report['coverage_complete'], 'server event coverage incomplete'
+        assert all(row.get('status') == 201 for row in event_report['requests']), 'server event status unexpected'
+        summary['request_event_coverage_complete'] = True
+        summary['request_event_count'] = event_report['expected_requests']
+        redis_after = redis_numbers()
+        summary['redis_numeric_interval'] = numeric_reader.interval_stats(redis_before, redis_after)
+        summary['container_image_smoke'] = bool(image)
     finally:
         for p in reversed(processes):
             p.terminate()
@@ -365,5 +399,8 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                 p.kill()
                 p.wait()
         for name in reversed(owned):
-            command(["docker", "rm", "-fv", name])
+            if name.endswith('-app'):
+                subprocess.run(["docker", "rm", "-fv", name], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+            else:
+                command(["docker", "rm", "-fv", name])
 print(json.dumps(dict(summary, cleanup_complete=True)))

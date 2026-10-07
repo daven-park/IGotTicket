@@ -16,6 +16,15 @@ class GlobalExceptionHandlerTest {
     private final GlobalExceptionHandler handler = new GlobalExceptionHandler();
 
     @Test
+    void mapsQueueEntryContentionToRetryableServiceUnavailable() {
+        ResponseEntity<ApiResponse<Void>> response = handler.handleQueueEntryContended(
+                new QueueEntryContendedException());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, response.getStatusCode());
+        assertEquals("1", response.getHeaders().getFirst(HttpHeaders.RETRY_AFTER));
+        assertEquals(false, response.getBody().success());
+    }
+
+    @Test
     void mapsRedisReservationOutageToServiceUnavailable() {
         // Redis 선점 장애가 일반 500이 아니라 클라이언트가 재시도할 수 있는 503으로 변환되는지 검증한다.
         ResponseEntity<ApiResponse<Void>> response = handler.handleReservationUnavailable(
