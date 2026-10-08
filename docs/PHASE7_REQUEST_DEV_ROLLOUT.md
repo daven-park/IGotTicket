@@ -1,9 +1,9 @@
 # Phase 7 요청 진단 dev values — 검토·적용 순서
 
-> 2026-10-07 후속 확인: 사용자 병합으로 #98과 #101이 develop에 반영됐다.
-> 실제 dev는 `d358a2e`에서 두 앱 Synced/Healthy이며 새 image·request ON을 확인했다.
-> JAR/agent SHA·idle·VM runner 준비 후 실제 5 VU 부하·event/trace·cleanup·회복을 통과했다.
-> [최신 실행 기록](#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 현재 기준으로 따른다.
+> 2026-10-08 현재: #98/#101 적용·5 VU 도구 gate 후 승인된 1,250 VU 진단을 실행했다.
+> 워밍업 10.068초에 첫 enter의 JWT Redis 조회 timeout→503으로 중단했고 본 측정은 미진입이다.
+> 세션 삭제 확인은 완료됐지만 저장량·회복 gate FAIL을 보존한다. 종료 후 서비스 health는 정상이다.
+> [최신 실행·원인·다음 구현 후보](#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.
 
 ## 두 PR의 용도
 
@@ -213,3 +213,98 @@ manifest에 명시하고 transport/LB/server event/trace/JVM·pool/Redis interva
 실패하면 최초 중단 근거·actual/limit·최종 정리/회복을 보존하고 원인 미확정 시 UNKNOWN으로 유지한다.
 원래 #96은 OPEN이며 1,500 VU·확장 비교는 원인 확인과 다중 Pod 안전성 gate 이후다.
 후속 고부하는 이번 5 VU 수락 범위에 포함되지 않는다.
+
+## 2026-10-08 새 request profile 1250 VU 진단 중단
+
+사용자가 앞서 제시한 동일 profile·기존 VM·전용 계정1,250개·첫 문제 중단과 정리/증거 회수
+범위를 수락했다. run `phase7-20261008T025130Z-request-1250-1250vu`은 develop `d358a2e`,
+backend UID `79c6e9c7-53a7-4f5e-97d5-c62ba26528c3`, CPU750m/768Mi·replica1·HPA0·
+입장5명/초·최대READY50과 request/tracing ON을 고정했다. runner workspace `01c91b4`와
+VM9개 source SHA를 검증했다. 인증 준비와 GKE/SQL/Redis 관측은 기존 Mac 제어 예외,
+동시 lifecycle은 기존 `ticketing-k6-load` VM에서 실행했다. 순차 signup/login 준비 시간은
+부하660초 상한에 포함되지 않는다. 기존1,000 VU 회복은 재시험 진입 근거이며 새 profile의
+capacity 보증으로 이월하지 않는다. 1,500 VU·replica/HPA·IaC·reset은 실행하지 않았다.
+
+| 결과 | 실제 값 |
+| --- | --- |
+| 최초 중단 | warmup10.068초, enter503, `cleanup_failed` |
+| 본 측정 / 60초 window | 미진입 / 완성 window0개 |
+| 측정 p95 / RPS | 미측정 / 유효 측정값 없음 |
+| 전체 queue 요청 / warmup 비정리 요청 | 14,870 / 1,278건 |
+| client429 / 5xx / transport | 0 / 91 / 9,431건; 정리 구간도 포함 |
+| 최초 lifecycle 입장 응답 수신 / 최종 삭제 확인 | 33 / 1,250건 |
+| 정리 종료 pending / uncertain | 0 / 0 |
+| server enter201 / 200 / 503 | 1,241 / 5,747 / 140건 |
+| enter event / trace / LB 매칭 | 각각7,128/7,128, parent orphan0 |
+| 서버503 경로 | JWT revocation Redis timeout86, controller Redis timeout54 |
+| Collector accepted / sent / 정제 reader spans | 98,288 / 98,288 / 98,288; 이전5 VU7,218 포함 |
+| Collector 저장량 / gate | 23,884KiB / 상한 초과FAIL |
+| 원래 부하·회복 판정 | FAIL·FAIL 유지 |
+| 종료 후 서비스 점검 | queue0, Pod UID유지·restart/OOM0, 공개API200, ArgoSynced/Healthy |
+
+### 최초 요청의 직접 원인 확정
+
+nonce `c5fff0480e23479085a336bf5a66bb56`은 client4,056.435ms 후503을 받았다.
+LB는 `response_sent_by_backend`,503·4.048888초다. 서버BEGIN/END는503 RETURNED,
+filter elapsed3,295.697ms이며 HTTP span3,342.483243ms와 Redis span3,099.368975ms를
+확인했다. 이 요청에는 DB acquire/SQL span이 없다. 같은 thread의 BEGIN~END 사이 warning을
+2MiB 이하 첫 시간 구간 stream에서 고정 코드만 추출해 `jwt_revocation_lookup_unavailable`
+및 `redis_command_timeout`을 연결했다. 원시 warning·thread·cause 문자열은 보관하지 않는다.
+
+실제 [인증 필터](../backend/src/main/java/com/ticketing/backend/global/filter/JwtAuthenticationFilter.java)는
+revocation 조회의 DataAccessException에서 fail-closed503을 반환한다. 이미지의 Redis timeout은3초다.
+runner는 enter>=500을 세션 생성 여부 불확실로 보고 `cleanup_failed`로 멈춘다. **이 최초 중단 코드는
+첫 실패가 exit였다는 뜻이 아니다.** [최초 요청 근거](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/first-failure.json)를 보존한다.
+서버 입장503 전체140건도 같은 첫 구간에서 JWT86·controller54의 Redis timeout 고정 코드와 매칭됐다.
+DB span이 없는86건은 인증에서 종료된 요청이며 DB instrumentation 누락으로 분류하지 않는다.
+
+### 원인 확정 범위와 미확정 범위
+
+Tomcat busy/current200/200, process CPU usage최대0.9773, GC pause최대2.201초를 관측했다.
+성공한 후속 회복 표본의 CPU throttled ratio최대0.7713과 Lettuce interval mean약199~231ms도
+있다. 이는 앱 측 압력 가설을 지지하지만 최초 GC의 시작/끝·Lettuce event-loop 대기·Redis 서버의
+같은 순간 지연은 직접 측정하지 않았다. **Redis timeout이 Redis 서버 용량 부족이라는 뜻은 아니다.**
+exclusive한 JVM/Redis/네트워크 원인은 UNKNOWN이다. Redis INFO 전체 구간 error reply/prefix 증가0,
+Hikari pending/timeout 증가0, LB backend 선택 실패0이며 실제 request event는 CREATED/REUSED·attempt1이다.
+따라서 이전 atomic-create500/#96 원인을 확정하거나 이슈를 종료하지 않는다.
+Redis span의 error=false와 호출자 timeout이 함께 관측됐으며 span 상태만으로 앱 timeout을 부정하지 않는다.
+
+정리 중 uncertain-enter를 최대VU수의 worker로 재조회하는 기존 코드가 추가enter5,878건을 만들었다.
+transport9,431건의 상당수와 trace 증가가 이 구간에 발생했다. 정리404는 session 삭제를 확인하는
+후속 snapshot404와 구분한다. 전체 `http_failure`에는 exit404도 포함되며 모든 항목을 5xx나
+본 측정 오류로 합산하지 않는다. 동시성 제한 방식의 개선 효과는 아직 비교하지 않았다.
+이번에는 초기 동시 진입에서 중단됐으므로 안정된1,250 VU 지속 capacity·Pod다운 임계치로 표현하지 않는다.
+
+### 관측·회복·정리와 수집 한계
+
+앱 관측10초timeout, fast sample18.092초 stale, recovery중 Collector저장량 gate10회를 기록했다.
+회복300초 종료에서 pending/uncertain0이지만 관측 gate 실패 때문에 원래 recoveryFAIL이다.
+별도 종료 후 service health는 통과했다. 다만 메모리630,861,824bytes가 frozen 회복상한
+624,405,708.8bytes를 초과해 [별도 metric 판정](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/post-run-recovery-metrics.json)도 FAIL이다.
+이 값을 Healthy나 OOM0으로 덮어쓰거나 기준을 완화하지 않았다.
+
+저장량20MiB를 넘어 rotation **위험** gate가 발동했지만 최종98,288spans를 reader로 확인했고
+이번 요청7,128건의 coverage/parent도 모두 일치했다. 실제 trace 유실로 단정하지 않는다.
+whole trace 회수의 contract_error2회는 구체 원인UNKNOWN으로 보존하며 후속 bounded reader 검사는
+통과했다. 전체 backend로그 회수는2,097,153bytes에서 거부됐고 원시 입력을 버렸다. 첫 요청 구간
+551,297bytes의 시간 제한 stream으로 실패 고정 코드를 회수했다. lazy exporter 실패 counter는
+미생성이므로 UNKNOWN을 유지한다. summary의 선두 event13,952개 제외와 별개로 전체JSONL22,097줄을
+보존했다. 원시 로그/INFO/OTLP·credentials·JWT는 Git에 넣지 않았다.
+
+최종 삭제 확인1,250건은 uncertain 계정 해소도 포함하므로 최초 성공 입장33건과 다르다.
+JWT 임시 디렉터리0·소유forward회수·VMworker0·sourceSHA유지를 확인하고 사용자 시작 VM은
+RUNNING 유지했다. 계정1,250개는 보존하며 최초 정리 검토는2026-10-15 03:16:36.891385 UTC 이후다.
+[통합 판정](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/completion-summary.json),
+[원인/한계](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/incident-summary.json),
+[근거 목록](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/README.md)을 따른다.
+
+### 다음 구현 후보 — 사용자 수락 전
+
+1. uncertain-enter recovery의 동시성·재시도 속도를 제한하고 부하 실패와 정리 재부하를 분리한다.
+   최초 stop에 실제 operation·status·고정 cause 코드를 연결하고 일반 `cleanup_failed`의 해석 공백을 줄인다.
+2. 진단 event의 고정 실패 코드와 trace의 점진 회수·coverage 확인을 보강한다. 저장 상한을 조용히
+   늘리거나 삭제로 gate를 우회하지 않는다. 최초 증거와 Collector counter 일치를 확인한다.
+3. GC pause 시간 구간·CPU throttling·Lettuce event-loop 지연과 Redis 서버 지표를 같은 시각으로
+   대조할 관측을 준비하고 VM mock/회귀·소규모 도구 gate를 검증한다. 원시 JFR/SQL/키/JWT는 저장하지 않는다.
+4. 준비 결과와 재시험 조건을 제시해 수락받은 뒤 새 profile의1,000 VU부터 용량을 재검증한다.
+   다중 Pod 안전성 gate 이후에 replica/HPA 확장 효과를 비교한다. 고부하·배포·확장은 아직 미실행이다.

@@ -1,0 +1,17 @@
+{
+  "observed_at_utc": "2026-10-08T03:22:14.991438+00:00",
+  "metrics": {
+    "otelcol_exporter_sent_spans": 98288.0,
+    "otelcol_process_memory_rss": 199102464.0,
+    "otelcol_process_uptime": 86194.336540508,
+    "otelcol_processor_filter_spans_filtered": 0.0,
+    "otelcol_receiver_accepted_spans": 98288.0,
+    "otelcol_receiver_failed_spans": 0.0,
+    "otelcol_receiver_refused_spans": 0.0,
+    "trace_storage_kib": 23884
+  },
+  "storage_gate_passed": false,
+  "original_gate_not_overridden": true,
+  "lazy_exporter_failure_counter_present": false,
+  "raw_metrics_stored": false
+}

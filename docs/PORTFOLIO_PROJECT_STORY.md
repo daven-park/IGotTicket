@@ -1,6 +1,6 @@
 # Virtual Room — 이력서·포트폴리오 프로젝트 정리
 
-> 작성 기준: 2026-10-07. Phase 7 진단 이미지 게시·digest 고정과 최종 PR 검증까지 반영한 초안이다.
+> 작성 기준: 2026-10-08. 진단 profile 실제 적용·도구 gate와 1,250 VU 실패 요청의 직접 Redis timeout 경로 확인까지 반영한 초안이다.
 > 실제 이력서 제출 시 프로젝트 기간·본인 역할·기여 범위는 확인하여 추가한다.
 > 배포·실험 상태의 최신 기준은 [PROGRESS](PROGRESS.md), 결과의 조건과 수치는 연결한 원본 근거를 따른다.
 
@@ -162,7 +162,7 @@ main에서 금지된 진단 요청이 SKIP success를 통해 production workflow
 | 최신 구현 head fd36bb3의 GitHub 검사 | 7개 모두 PASS |
 
 진단 이미지와 request profile은 게시·digest 검증까지 완료했다. 최신 경합 수정·요청 진단 profile의
-dev 적용·실제 Pod SHA·idle 관측·VM runner 준비를 #101 병합 뒤 확인했다. 새 profile의 실제 VM 5 VU event/trace·cleanup·회복도 통과했으며 고부하 재시험은 남아 있다. [후속 적용 근거](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다.
+dev 적용·실제 Pod SHA·idle 관측·VM runner 준비를 #101 병합 뒤 확인했다. 새 profile의 실제 VM 5 VU 도구 gate를 통과했고 승인된1,250 VU 진단에서 최초 Redis timeout→503 경로를 확인했다. 본 측정은 미진입이며 underlying 원인과 개선 효과 검증은 남아 있다. [후속 적용·진단 근거](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.
 
 **설명할 역량:** GitOps, immutable artifact, 실행 경로 격리, 기존 권한 활용, 실패·인증 정보 정리.
 
@@ -180,6 +180,7 @@ dev 적용·실제 Pod SHA·idle 관측·VM runner 준비를 #101 병합 뒤 확
 | 최초 후속 실행 | warm-up 초기 enter 5초 timeout 2건, 본 측정 미진입, 회복 PASS | 원인 미확정. 다운 임계치로 표현하지 않음 |
 | 외부 진단 관측 추가 재시험 | 300초, p95 63.069ms, 637.203 req/s, 오류 0·회복 PASS | 해당 조건의 성공 기록. 최초 timeout 미재현이며 해결 입증은 아님 |
 | 서버 tracing profile 후속 재시험 | warm-up timeout·cleanup gate에서 중단, 본 측정 미진입 | LB 선택 실패·Tomcat 포화·입장 500·관측기 오판을 구분. 원래 FAIL 보존, 별도 회복 점검 기록 |
+| 새 request profile의 2026-10-08 진단 | 첫 JWT Redis timeout→503에서 중단, 본 측정 미진입 | 모든 enter의 event/trace/LB 연결. 직접 실패 경로는 확인했지만 exclusive한 JVM/Redis 원인·과거500 원인은 남음 |
 
 후속 성공과 실패는 관측 조건이 달라 단순한 성능 개선 전후 비교로 사용하지 않는다.
 1,500 VU는 미실행이며, 최대 용량·다운 임계치·최초 timeout root cause·Pod 증설 효과는 미확정이다.
@@ -219,8 +220,8 @@ dev 적용·실제 Pod SHA·idle 관측·VM runner 준비를 #101 병합 뒤 확
 ## 7. 다음 보강 순서
 
 1. 구현·values PR 병합, 실제 dev SHA/flag·idle·VM source 준비 완료 근거를 유지한다.
-2. 완료된 새 profile VM 5 VU의 실제 event/trace·cleanup·회복 근거를 유지하고, 기존 실패 구간의 진단 재시험 계획을 수락받는다.
-3. 직전 정상 조건과 기존 실패 구간을 비교하고, 요청별 근거로 미확정 원인을 조사한다.
+2. 새 profile VM 5 VU 도구 gate와 승인된1,250 VU 진단의 최초 Redis timeout 경로·FAIL·정리 근거를 유지한다.
+3. 정리 재부하·저장 상한·GC/Lettuce 시간 구간 관측을 보완하고, 수락된 도구/용량 재시험으로 미확정 원인을 조사한다.
 4. 확장이 필요하면 scheduler leadership·SSE fan-out·전역 로그인 제한과 2 Pod 안전성을 먼저 검증한다.
 5. 동일 시나리오에서 수동 확장·HPA 효과를 측정해 포트폴리오에 추가한다.
 
@@ -235,3 +236,22 @@ Collector 수신/전송7,218 spans·parent 누락0·전체 session 삭제확인�
 이 근거는 “왜 요청별 추적이 필요한가”를 설명하는 도구 검증이며 최대 capacity 성과로 쓰지 않는다.
 기존 1,250 timeout/500은 미재현·원인 미확정이고 다음은 동일 profile의 실패 구간 진단 계획이다.
 [실험 조건·숫자·관측 한계](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)를 따른다.
+
+## 2026-10-08 보강 — 실패 요청을 기술 선택의 근거로 연결
+
+이력서에 추가할 수 있는 문장:
+
+> 단일 Pod 1,250 VU 진단에서 client·로드밸런서·서버 이벤트·OpenTelemetry trace를 같은 nonce로
+> 연결해 최초503을 JWT revocation Redis 조회 timeout으로 특정했다. 입장7,128건의 event/trace/LB
+> coverage와 parent 연결을 검증하고, 세션1,250개 정리·원래 회복FAIL·별도 서비스 정상화를 구분해 기록했다.
+
+포트폴리오에서는 처음 `cleanup_failed`만으로는 실패 operation을 알기 어려웠던 문제부터 설명한다.
+첫 요청은 약4.06초에503을 받았고 LB도backend503, 서버는 Redis 약3.1초·DB span없음,
+warning은JWT Redis timeout이었다. 입장503 전체는 인증86·controller54건으로 구분됐다.
+이를 통해 DB pool 확대 전에 실제 실패한 의존성 경로를 확인해야 하는 이유를 설명할 수 있다.
+
+Tomcat200/200·긴 GC·CPU 압력은 추가 가설이며 Redis 서버 용량 부족으로 확정하지 않는다.
+정리 재시도가 부하와 trace 저장량을 키운 사실은 bounded recovery와 증거 점진 회수가 필요한
+근거다. “1,250 VU 안정 운영”, “Redis가 다운됨”, “Pod 증설로 해결”은 이번 결과로 주장하지 않는다.
+최신 profile의 지속1,000 VU 검증·exclusive root cause·분산 안전성·확장 비교는 후속 과제다.
+[원인 근거·정리·한계와 다음 순서](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.

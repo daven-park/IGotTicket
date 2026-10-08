@@ -1,0 +1,8 @@
+{
+  "collection_failed": true,
+  "method": "whole-run-bounded-kubectl-log-reader",
+  "failure_code": "raw_input_exceeds_2_mib",
+  "raw_byte_count": 2097153,
+  "raw_logs_stored": false,
+  "fallback": "bounded-first-window-stream; original collection failure preserved"
+}

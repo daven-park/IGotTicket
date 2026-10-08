@@ -1,6 +1,6 @@
 # Phase 7 — 단일 Pod 한계 측정 후 확장 비교
 
-> 현재 상태: #98 develop 병합의 chart 변경·실제 dev 회복을 확인했다. 입장 500 경합 수정과 요청 진단을 포함한 새 JAR 이미지는 #101 적용 전이므로 아직 미배포다. #101 develop 기준 Helm 재검증을 통과했으며 별도 적용·idle/5 VU gate가 다음이다. 당시 고부하 원인은 미확정이고 증량·확장은 보류한다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 현재 조사와 다음 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
+> 현재 상태: #98/#101 적용·idle/5 VU 도구 gate 후 승인된 새 request profile 1,250 VU 진단을 실행했다. 최초 JWT Redis timeout→503에서 중단했고 본 측정은 미진입이다. 정리 완료와 원래 부하·회복 FAIL, 별도 서비스 health 정상을 구분한다. [최신 원인 확정 범위·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 조사 이력은 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)에 보존하며 추가 부하·확장은 보류한다.
 
 ## 개념과 현재 기준
 
@@ -10,7 +10,8 @@ VU는 부하 생성기의 가상 사용자 수다. 요청률·동시 READY 인�
 대기열 입장 속도 제한 때문에 대기가 증가하는 것과 API/DB가 포화되는 것을 구분한다.
 
 단일 Pod 한계는 특정 이미지·자원·DB/Redis·시나리오·허용 지연 조건에서만 유효하다.
-현재 결과는 [Phase 6 부하 기록](PHASE6_GKE_LOAD_TEST.md)을 기준으로 삼는다.
+선행 baseline은 [Phase 6 부하 기록](PHASE6_GKE_LOAD_TEST.md), 조건별 실제 결과는
+[Phase 7 실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)을 따른다.
 
 ## 작업 순서와 경로
 

@@ -1,0 +1,992 @@
+{
+  "checked_at_utc": "2026-10-08T03:16:29.154923+00:00",
+  "requested_horizon_epoch_seconds": 1791429090.8828645,
+  "horizon_reached": true,
+  "source_read_bytes": 551297,
+  "collection_is_final": false,
+  "raw_logs_stored": false,
+  "request_failure_codes": [
+    {
+      "request_id": "c5fff0480e23479085a336bf5a66bb56",
+      "epoch_seconds": 1791429082.883947,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "8f09eec855784dfdaf7a12af050e0df2",
+      "epoch_seconds": 1791429082.937246,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "fa0be4dfad184becacb317a2e0b9d740",
+      "epoch_seconds": 1791429082.940321,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "96a0bd9651d446c5b76ffa543ba7ea24",
+      "epoch_seconds": 1791429082.960611,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "bab753c3b73b49d2af757af1c91ad35f",
+      "epoch_seconds": 1791429082.97331,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "193923de7471426f8e7752ed222046a0",
+      "epoch_seconds": 1791429082.97921,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "6c6298b7b1524117a2805fa7e40e2c4b",
+      "epoch_seconds": 1791429082.984743,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "d2244810c0414cbba5ee1d679f5fe18a",
+      "epoch_seconds": 1791429082.989892,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "b1458ac26f304d3f9d846a0a06d8cc28",
+      "epoch_seconds": 1791429082.995621,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "272a17edf632499e82031d173f33e0ff",
+      "epoch_seconds": 1791429083.027337,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "2aea47dc98fb4d71acded58b5df85700",
+      "epoch_seconds": 1791429083.027394,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "0f29b0cb500249a1a49ad715d85ffc9c",
+      "epoch_seconds": 1791429083.066181,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "1fc0f98b73b24fedb48c69e523a86faa",
+      "epoch_seconds": 1791429083.101851,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "46d721d8a5c645579f3538183092da1e",
+      "epoch_seconds": 1791429083.129814,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "eb485de1d0f04b16abedb6c48c334e6d",
+      "epoch_seconds": 1791429083.132731,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "b1d76411efc9492aa3343570f5ffd422",
+      "epoch_seconds": 1791429083.138281,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "701d2a50bde4448ba43bcf87cee9a07b",
+      "epoch_seconds": 1791429083.181404,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "99b9dad102ce4c3f8372a9fa3b32cf75",
+      "epoch_seconds": 1791429083.181485,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "825ba334ac0749faa4524da746e2463c",
+      "epoch_seconds": 1791429083.190356,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "999ee5106bf7484dad71565f7e3f0f07",
+      "epoch_seconds": 1791429083.190752,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "679d1b97571a4bab95313fdddbd64bd1",
+      "epoch_seconds": 1791429083.197678,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9d1f64f6ace545a99345e3abf1d6a426",
+      "epoch_seconds": 1791429083.202534,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "8f7d455f518c4146bff908b4e589b31f",
+      "epoch_seconds": 1791429083.207417,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "7aa308d83ffb4bf89ca624eb4f4a1ab6",
+      "epoch_seconds": 1791429083.209965,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "d5d80d56ff514f35802e48d1b45293c9",
+      "epoch_seconds": 1791429083.213559,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "0a533fb2eccf42d7bcb3b576043f80bd",
+      "epoch_seconds": 1791429083.230704,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "03daf354d1f0422a9a460749b9b288d5",
+      "epoch_seconds": 1791429083.23234,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "8f3382ecdb4f4d329ce4c7fa4e0f3564",
+      "epoch_seconds": 1791429083.232735,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "d3ea6550be4248c7ad0aa765aaca73b7",
+      "epoch_seconds": 1791429083.280979,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "02d0e3c4ae114a8f82dacf2021c0e668",
+      "epoch_seconds": 1791429083.285385,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "8082e6b004d24348be0df4695b72af0b",
+      "epoch_seconds": 1791429083.290653,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "614124c4cf3d46bebb395ee3bd1f80dd",
+      "epoch_seconds": 1791429083.293492,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "33fc0fb818cd4cfbab633e16a08591ae",
+      "epoch_seconds": 1791429083.303968,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "3890fabb531143d78790261fa5f06b60",
+      "epoch_seconds": 1791429083.30844,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "37949a03b8fd46c7a7c900a7a6bdfcd7",
+      "epoch_seconds": 1791429083.310136,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "eaf1699c7e8e433e99b6678404a2c37a",
+      "epoch_seconds": 1791429083.315327,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "3071b36da8914cb9860d88f73c8f9b2a",
+      "epoch_seconds": 1791429083.386299,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "13e24019264944a4babae89cdf1178b8",
+      "epoch_seconds": 1791429083.388751,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "8a193aa9bf234b7c92eb6524f8bb9100",
+      "epoch_seconds": 1791429083.392394,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "19e5af0923e14901bf6271ada2ed0246",
+      "epoch_seconds": 1791429083.401488,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "f1b3f64026414145b24c53922bb6c02e",
+      "epoch_seconds": 1791429083.401494,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "ceac70c9e80d43b5ab9f8b00770e8599",
+      "epoch_seconds": 1791429083.403074,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "60625abda71045cea172220712340d02",
+      "epoch_seconds": 1791429083.420508,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "7f6dd33dbd2e4fcaa90d783161b9ee73",
+      "epoch_seconds": 1791429083.426012,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "d15c6d487fd547acb08c00cea723e9c5",
+      "epoch_seconds": 1791429083.426264,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9e2a50e7fdb045c8afac41605c6f3174",
+      "epoch_seconds": 1791429083.428031,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "6e0f4e3e46084e1fab655d5143d43022",
+      "epoch_seconds": 1791429083.429326,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "26592cdd62ce4ed0938ff4f9122fe96a",
+      "epoch_seconds": 1791429083.44467,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "e16256dfbd204c2b85fd248ba7ce5657",
+      "epoch_seconds": 1791429083.450455,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "b05cde7b95fb4f16a56f7dd9b4102616",
+      "epoch_seconds": 1791429083.459162,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "48fcce6383ba4a0399690bc1f801184d",
+      "epoch_seconds": 1791429083.501573,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "22ead1e782334a91b6d4adaa6c773ed7",
+      "epoch_seconds": 1791429083.511376,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "7cf0c6a48a3a437db4976e4eaccdf024",
+      "epoch_seconds": 1791429083.517866,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9118e343de2643d9bb287c64f4b5f17a",
+      "epoch_seconds": 1791429083.524958,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9fc1aa070d694bf6bbfc1db3c4f5e3bb",
+      "epoch_seconds": 1791429083.525473,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "0b149666867e4bfcb3d2117c0f0826a7",
+      "epoch_seconds": 1791429083.532307,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "52a02286fe5b49dc9bdcd21108e1f6a4",
+      "epoch_seconds": 1791429083.579415,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "c2f97f72a5bd4f5ab30f4d1b5732c4a1",
+      "epoch_seconds": 1791429083.59348,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "546451f7727c420295299d2ce3b21d9f",
+      "epoch_seconds": 1791429083.595377,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "baa83442deff449085d2d9da28f160b9",
+      "epoch_seconds": 1791429083.596487,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "3f3a03f30faa49b8a734c488d62e63e9",
+      "epoch_seconds": 1791429083.599613,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "a7b919f6364641dd986b56e2c54081d0",
+      "epoch_seconds": 1791429083.608891,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "193b38f6a04443d784a01eb0f37ab888",
+      "epoch_seconds": 1791429083.681431,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9725864f4c004842a6f526ba644a5e0f",
+      "epoch_seconds": 1791429083.689442,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "2cb6b9ab24f64414bb1b09fae2748216",
+      "epoch_seconds": 1791429083.694617,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "8276028a756c43198ab37bfbebcc57cc",
+      "epoch_seconds": 1791429083.699356,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "cbbfc04bff7e4d6592b330ed9427ca4f",
+      "epoch_seconds": 1791429083.711988,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "5786dcbe75204a0181a183128dc81f76",
+      "epoch_seconds": 1791429083.714852,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "e1a1f520de934c16b64b058389e55322",
+      "epoch_seconds": 1791429083.723223,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "29533612ced54b2caff893408ee1f30e",
+      "epoch_seconds": 1791429083.724961,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "e79a6e3e8f924daab1241659600dc05b",
+      "epoch_seconds": 1791429083.783476,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "156e0ec5785a49c9b11d5383cbff3dec",
+      "epoch_seconds": 1791429083.790116,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "5304f2ab3f874a06accd02d5bf553700",
+      "epoch_seconds": 1791429083.797611,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "91e35cabf14f4428b0034823203d5ec2",
+      "epoch_seconds": 1791429083.800026,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "29bd1b7abea74e70b0ae3e8396972b88",
+      "epoch_seconds": 1791429083.807422,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "b9df29d019074361a6b52b18806e0ac1",
+      "epoch_seconds": 1791429083.814195,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "312562dcd4524de1860729e9ecbb7746",
+      "epoch_seconds": 1791429083.817745,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "85c7f724cd3d44bc9e51335fa84a3a77",
+      "epoch_seconds": 1791429083.884343,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "831ade11ddbe47f98017a6de47e557a2",
+      "epoch_seconds": 1791429083.884461,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "90f5b77c883d46d8ac939cfebcf4383d",
+      "epoch_seconds": 1791429083.885157,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "68bdb09f2f21406a82f1a135a6ef8f81",
+      "epoch_seconds": 1791429083.885931,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "6c8bfe6ec1be4777818cd6c15568e55a",
+      "epoch_seconds": 1791429083.898302,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "39930c0a4bd4468e8ed5980c3480907d",
+      "epoch_seconds": 1791429083.903508,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9243fa5520944e07af75eb9b6e9fee64",
+      "epoch_seconds": 1791429083.906222,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "52a91b41db0b48e2be9d39c17c102608",
+      "epoch_seconds": 1791429083.910984,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "128f22c729254d908ffe4f9885838d00",
+      "epoch_seconds": 1791429083.919441,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "f7262340e481490cbbf3ec2d1ed05f48",
+      "epoch_seconds": 1791429083.927373,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "ef5e4e41dd9140afbd00bf1a4768adb9",
+      "epoch_seconds": 1791429083.979412,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "66be1c6e63464243bcf1290c2963d487",
+      "epoch_seconds": 1791429083.981136,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "81b9cfb1d9dc45f0a41d7dff8650ec21",
+      "epoch_seconds": 1791429083.986754,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "89a1994988334892b79ab6adc707e198",
+      "epoch_seconds": 1791429083.988345,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "6dfa7f374d5640449f50f117cb70aef4",
+      "epoch_seconds": 1791429083.994454,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "d05ced484aba4d10979b7198aa01a5b1",
+      "epoch_seconds": 1791429083.994636,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "4a17434b5e5141fa8192a6cf86afb33c",
+      "epoch_seconds": 1791429083.999397,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "cbb1cac659e04484965b5b3e8d34d489",
+      "epoch_seconds": 1791429084.002945,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "4ce29bd375c64da0939a0cff92b1cc0d",
+      "epoch_seconds": 1791429084.007542,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "b1a1518db8ed4023bd2963eac0f79bf7",
+      "epoch_seconds": 1791429084.013681,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "f77d349f5bbe44f184d789bbe20b544e",
+      "epoch_seconds": 1791429084.018719,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "1ee32d02767c487bae84c86c6c7f9cac",
+      "epoch_seconds": 1791429084.078875,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "5efd929d77934a17b822bb352fc4d2a2",
+      "epoch_seconds": 1791429084.08449,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "212b9fe290f74300a032c1af955f176f",
+      "epoch_seconds": 1791429084.093397,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "4487358838ab441cb93053ec0fe219d0",
+      "epoch_seconds": 1791429084.098293,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "859f00b5c854402c82d8d7f0a00a51ce",
+      "epoch_seconds": 1791429084.098579,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "2c394265a2674e4da59bb280b8cffd10",
+      "epoch_seconds": 1791429084.105043,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "53fca8dab4a14d75be4202695d3a9fc6",
+      "epoch_seconds": 1791429084.108965,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "50cae2a154d54ed7b0ecaefa96aea067",
+      "epoch_seconds": 1791429084.116502,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "1ed598f189524084b466dc6c14a86a38",
+      "epoch_seconds": 1791429084.120529,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "cd6ca9dbe1154da18921c83bd0f13eae",
+      "epoch_seconds": 1791429084.187131,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "6267141fcb0a406c8caad4e853c6b7d9",
+      "epoch_seconds": 1791429084.190808,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "405188fa9c114020ba52da904e27aada",
+      "epoch_seconds": 1791429084.193948,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "2b27898dda1441b98fb384e1c7e91d5e",
+      "epoch_seconds": 1791429084.199802,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "684c1a8073a642f78ab8d4f7da24153f",
+      "epoch_seconds": 1791429084.199905,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "6db66343a64346518b6846ea7bacc978",
+      "epoch_seconds": 1791429084.200466,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "fa79f4d9e64f46569961191347e30ed5",
+      "epoch_seconds": 1791429084.211409,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "e721d147360246c4a05b8cd479694a66",
+      "epoch_seconds": 1791429084.217296,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9466316a2382467896b263c8030abf42",
+      "epoch_seconds": 1791429084.219645,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "4805d83869c8407badd7963e6715df82",
+      "epoch_seconds": 1791429084.280158,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "1f568ca6aedf4e5eb9bcc8b37bbca002",
+      "epoch_seconds": 1791429084.304364,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "7d56f53ed2ac42f681b6a799bc089798",
+      "epoch_seconds": 1791429084.307752,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "6bd1524694a24fcb90618bc429b5895d",
+      "epoch_seconds": 1791429084.308156,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "c859113b7d624f049af9346594ed3334",
+      "epoch_seconds": 1791429084.310399,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "f8b8ab6b060d4aaa92041e16c162f0cc",
+      "epoch_seconds": 1791429084.32354,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "cb84653713774273bd497ed6ffabfd76",
+      "epoch_seconds": 1791429084.324455,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "018e0b1026404c1fb34eca086a9ad179",
+      "epoch_seconds": 1791429084.32574,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "d3367337a798438ab07f433a5f11f7f8",
+      "epoch_seconds": 1791429084.382437,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "e680224a4f1f4c9ab50b7c8a66fdae66",
+      "epoch_seconds": 1791429084.388204,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "4f08f6375bd64909beb3766c28b06a94",
+      "epoch_seconds": 1791429084.417339,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "911bdac5782046b2a8defdb236f257c8",
+      "epoch_seconds": 1791429084.42044,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9109fccae1cb43ec87ead48c4b840eb6",
+      "epoch_seconds": 1791429084.423793,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "cdaae3d0f78d441b96bef048abd90823",
+      "epoch_seconds": 1791429084.424666,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "e3b4c74e967b432a87bb00ba240d4f76",
+      "epoch_seconds": 1791429084.426851,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "94825625055d4de09de0ed0f7c0fdaa3",
+      "epoch_seconds": 1791429084.428004,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "cfddeb2926a14e099a20d0e257b75250",
+      "epoch_seconds": 1791429084.488216,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "0d694bcc0fee4e5ca1c59fdba8293d63",
+      "epoch_seconds": 1791429084.598299,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "8421067bc38143dda266d232987ba147",
+      "epoch_seconds": 1791429084.610006,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "9865ec386a244b8ba16e87f76f71aee1",
+      "epoch_seconds": 1791429084.61135,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "2c2fc54e1cfa4802baf8b4200ee4b123",
+      "epoch_seconds": 1791429084.614323,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "dc23ed9f7ae94e2688ecd24466fb440f",
+      "epoch_seconds": 1791429084.620348,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "a64b799983194dea8a05d6b778de0b81",
+      "epoch_seconds": 1791429084.621484,
+      "code": "transient_datastore_timeout",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    },
+    {
+      "request_id": "8671445dc81f44e3a54145b8d48dc074",
+      "epoch_seconds": 1791429084.622924,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    }
+  ],
+  "unmapped_fixed_failure_count": 7,
+  "limitation": "Bounded first-window stream; thread association only between BEGIN and END, arbitrary cause text discarded. Full-run counts are not inferred."
+}

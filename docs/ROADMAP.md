@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-> 후속 현재 상태: develop `d358a2e` 새 profile의 VM 5 VU 도구 gate·cleanup·회복 PASS. [현재 결과와 다음 진단 재시험 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다. 과거 1,250 VU 실패 원인은 미확정이며 후속 실행 범위를 설명·수락받기 전 고부하/replica/HPA 증량은 하지 않는다.
+> 후속 현재 상태: develop `d358a2e` 새 profile의 승인된 VM 1,250 VU 진단 중단·증거 회수·정리 완료. 첫 JWT Redis timeout→503 경로를 확인했고 원래 부하·회복 FAIL과 별도 service health 정상은 구분한다. [현재 결과·남은 원인·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다. 정리/관측 보완→VM 검증→별도 도구·용량 재시험→다중 Pod 안전성 gate→확장 비교 순서다. 후속 범위를 설명·수락받기 전 고부하/배포/replica/HPA 증량은 하지 않는다.
 
 ### 이전 진행 이력
 

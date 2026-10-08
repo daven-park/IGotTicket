@@ -520,3 +520,18 @@ run `phase7-20261007T131746Z-request-probe-5vu`, develop `d358a2e`·backend1·�
 JWT 임시파일/소유 port-forward·VM worker 정리 완료, 계정5개는7일 보존·VM은 사용자 RUNNING 유지다.
 [전체 근거·한계·다음 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다.
 기존 timeout/500 원인과 확장 효과는 미확정이며 후속 고부하/확장을 실행하지 않았다.
+
+## 2026-10-08 새 request profile 1250 VU 진단 중단
+
+사용자 수락 후 기존 VM·backend1·develop `d358a2e`의 새 profile에서 진단을 실행했다.
+첫 enter의 JWT revocation Redis timeout→503으로 워밍업에서 중단했으며 본 측정은 미진입이다.
+최초 stop의 `cleanup_failed`는 enter 응답의 불확실성을 뜻하며 첫 exit 실패로 오해하지 않는다.
+서버 입장503은 JWT Redis timeout과 controller Redis timeout으로 구분했고 event/trace/LB를
+같은 nonce로 연결했다. 이전 LB 선택 실패·atomic-create500은 이번에 재현되지 않았다.
+exclusive한 Redis/JVM/네트워크 원인과 과거 #96 원인은 남아 있다.
+
+세션1,250개 삭제확인·JWT/worker/forward 정리는 완료됐지만 Collector 저장량·관측 gate 때문에
+원래 recoveryFAIL을 보존한다. 별도 종료 후 service health는 정상, frozen 메모리 회복 criterion은
+초과FAIL이다. [수치·조건·전체 근거·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.
+초기 동시 진입 결과이며 안정된 지속 capacity나 물리적 Pod다운으로 표현하지 않는다.
+사용자VM RUNNING·계정7일 보존이며 추가 고부하/배포/확장은 미실행이다.

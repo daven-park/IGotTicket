@@ -1158,3 +1158,47 @@ summary 선두 event 제외와 전체 JSONL 보존, lazy exporter 실패 counter
 Collector RSS/보조 container usage의 서로 다른 수치도 함께 보존한다.
 이번 server event는 CREATED/attempt1이며 이전 경합이나 timeout/500은 재현되지 않았다.
 따라서 #96을 종료하거나 성공만으로 원인 해결을 선언하지 않는다. 다음 진단 재시험은 별도 수락 범위다.
+
+## 2026-10-08 새 profile 1250 VU — Redis timeout 직접 경로 확인
+
+### 문제와 사용자 영향
+
+승인된 단일 Pod 진단이 초기 동시 enter에서503과 응답 지연을 일으켜 본 측정 전에 중단됐다.
+응답이 유실된 계정은 서버에 세션이 남았을 수 있어 정상적인 신규 부하를 멈추고 계정별 정리를
+진행했다. stop의 `cleanup_failed`만 읽으면 최초 실패가 exit였는지 알 수 없으므로 실제 첫
+operation·status·nonce를 대조했다. [최초 요청 증거](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/first-failure.json)를 보존한다.
+
+### 확인한 직접 원인과 남은 가설
+
+client enter503·LB backend503·server BEGIN/END503·약3.1초 Redis span을 연결했고,
+같은 thread의 nonce BEGIN~END 사이 warning이 JWT revocation Redis command timeout임을 확인했다.
+인증 필터는 DataAccessException에서 fail-closed503을 반환하며 이 요청은 DB/controller 입장에
+도달하지 않았다. 서버 enter503 전체는 JWT Redis 조회86·controller Redis54의 timeout으로
+구분된다. 원시 warning은 저장하지 않고 fixed code와 숫자만 남겼다.
+
+Tomcat200/200·GC 최대2.201초·CPU 압력은 앱 측 병목 가설을 지지한다. Redis INFO 오류 증가0,
+Hikari pending/timeout0, LB backend 선택 실패0도 기록했다. 이 표본으로 Redis 서버의 순간 stall이나
+네트워크·JVM scheduling 중 하나를 exclusive root cause로 확정하지 않는다. 과거 #96의 live
+atomic-create 결과와 이번 timeout도 다른 사건으로 보존하며 #96은OPEN을 유지한다.
+
+### 정리·관측 도구가 드러낸 추가 문제
+
+기존 uncertain-enter recovery가 최대VU수의 동시 재조회로 추가enter를 만들었고 정리 중 지연과
+Collector 저장량이 증가했다. 소스/수치의 연결은 확인했으나 bounded cleanup의 개선 효과는
+아직 비교하지 않았다. 저장 상한 gate는 recovery 통과를 막았으며 후속 service health 정상으로
+원래 FAIL을 바꾸지 않는다. 정리 pending/uncertain0·session deletion 검증과 별도 메모리 criterion
+초과도 각각 기록했다. 추가부하나 replica/HPA 변경은 없었다.
+
+whole backend로그 회수의2MiB 초과 거부와 whole trace contract_error2회를 보존했다.
+bounded first-window code 수집과 후속 strict trace reader로 증거를 회수했지만 처음 trace reader
+오류의 구체 원인은UNKNOWN이다. 최종 모든 nonce의 event/trace/LB와 전체Collector span이
+일치해 이번 storage 위험을 실제 trace 유실로 단정하지 않는다.
+
+### 기술 선택 근거와 다음 검증
+
+요청 nonce로 client/LB/server를 연결하니 “부하 실패”를 인증 Redis timeout으로 좁힐 수 있었다.
+DB pool 확대나 Pod 증설 전에 실패 경로·정리 재부하·계측 상한을 확인해야 하는 근거다.
+다음 구현 후보는 recovery 동시성/속도 제한·직접 고정 failure code·점진 trace 회수·GC/Lettuce
+시간 구간 관측이다. VM mock/회귀·소규모 도구 gate 이후 수락된 용량 재시험을 진행하고,
+다중 Pod 안전성 gate 이후 확장 효과를 비교한다. 후보 구현·배포·효과는 아직 미검증이다.
+[실험 조건·수치·회복 actual/limit·후속 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.

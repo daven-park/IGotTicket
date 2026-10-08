@@ -1,0 +1,17 @@
+{
+  "run_group": "phase7-20261008T025130Z-request-1250",
+  "started_at": 1791427981.720775,
+  "finished_at": 1791429396.944542,
+  "returncode": 1,
+  "stderr_total_bytes": 0,
+  "raw_stderr_stored": false,
+  "unclassified_stdout_lines": 0,
+  "fixed_stdout_codes": [
+    "STOPPED_AT_FAILED_GATE; no increase or automatic retry",
+    "SESSION_CLOSED: temporary JWT files removed; run accounts retained"
+  ],
+  "new_token_temporary_directories_remaining": 0,
+  "owned_observation_forward_closed": true,
+  "vm_auto_stop_requested": false,
+  "next_vu_executed": false
+}

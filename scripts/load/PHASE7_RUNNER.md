@@ -247,6 +247,31 @@ JWT·비밀번호·Authorization/Cookie·이메일·user/session ID·전체 명�
 완료 기준은 오류 주입 테스트로 component/exitcode/errno·타임라인·회복 actual/limit 기록,
 민감한 sentinel 비노출, 로그 저장 실패 시 중단, summary 용량 제한과 JSONL 전량 보존을 확인하는 것이다.
 
+### 2026-10-08 실제 진단으로 확인한 해석·후속 구현 요건
+
+[새 profile1,250 VU 사건](../../docs/PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)에서
+`cleanup_failed`의 최초 trigger는 enter503이었다. 현재 runner는 enter0/5xx의 세션 생성 불확실성에도
+이 코드를 쓰므로 JSONL의 최초operation/status/cleanup/nonce를 반드시 대조한다. stop의 마지막
+observation은 초기baseline일 수 있으며 이를 실패 순간의 CPU/Redis 값으로 표현하지 않는다.
+exit404·삭제 확인 snapshot404·server503·client timeout도 각각 집계한다.
+
+다음은 **미구현 후속 요건**이며 현재 runner가 이미 제공하는 기능으로 표현하지 않는다.
+
+- 최초stop에 안전한 실제 trigger operation/status·nonce·고정 failure code를 연결한다.
+- 서버JWT/컨트롤러 datastore timeout을 nonce 고정 코드로 직접 기록한다. 같은 thread의
+  BEGIN~END 수동 대조에 의존하지 않으며 rawcause/SQL/Redis key/exception 원문은 저장하지 않는다.
+- uncertain-enter recovery에 동시성·속도·retry budget을 두고 추가enter와 정리 지연을 별도 기록한다.
+- trace를 점진 회수하고 expected nonce·parent·Collector counter로 완전성을 확인한다. storage
+  risk 중단과 실제 eviction/loss를 구분하며 상한을 무시하거나 증거 삭제로 통과시키지 않는다.
+- 보조 reader 실패에도 실행 시각·단계·고정 reason·예외 유형·검토한 source 위치·정리 결과를 남긴다.
+  구체 원문이 폐기돼 이유를 확인할 수 없으면UNKNOWN으로 유지한다.
+- GC pause 시간 구간·CPU throttling·Lettuce event-loop 대기를 허용 수치로 관측하고 Redis 서버의
+  같은 구간 지표와 대조한다. span error=false만으로 호출자 timeout을 부정하지 않는다.
+
+구현 후 검증은 기존 VM의 mock/오류 주입·민감 sentinel 비노출·정리 budget·trace coverage
+회귀부터 수행한다. 실제 도구/고부하 재시험과 dev 적용은 준비 결과·범위를 제시하고 수락받은
+다음 단계다. 원래 부하/회복FAIL은 별도 후속 health 정상이나 새 성공 결과로 덮어쓰지 않는다.
+
 ### SQL 연결 조사 계측
 
 Cloud SQL num_backends는 기존 total과 별도로 허용 DB label(ticketing/cloudsqladmin/postgres/template1)을 추출한다.
