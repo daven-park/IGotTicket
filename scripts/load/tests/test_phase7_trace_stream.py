@@ -187,6 +187,30 @@ class StreamTests(unittest.TestCase):
             with self.assertRaisesRegex(s.TraceStreamFailure, 'identity_changed'):
                 adapter.read(file, 3, len(line()), 3)
 
+    def test_real_vm_shell_protocol_at_unaligned_offsets(self):
+        # Test subprocess/stat/dd framing on the VM, without kubectl or live Pods.
+        import tempfile
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'trace.jsonl'
+            data = roles() * 700
+            path.write_bytes(data)
+            stat = path.stat()
+            file = dict(name='trace.jsonl', identity=f'{stat.st_dev}:{stat.st_ino}', size=len(data))
+            adapter = s.PodFiles('context', 'virtual-room-dev', 'backend')
+            def command(args, timeout):
+                script = args[-1].replace('/var/lib/phase7-traces/trace.jsonl', str(path))
+                return subprocess.run(['/bin/sh', '-c', script], check=True, capture_output=True, timeout=timeout).stdout
+            with patch.object(adapter, 'command', side_effect=command):
+                for offset, count in ((0, 1), (4095, 2048), (12345, s.CHUNK_BYTES), (len(data)-17, 17)):
+                    self.assertEqual(adapter.read(file, offset, count, 4), data[offset:offset + count])
+
+    def test_json_duplicate_fields_and_nonfinite_constant_are_rejected(self):
+        for raw in (b'{"resourceSpans":[],"resourceSpans":[]}\n', b'{"resourceSpans":NaN}\n'):
+            obj, source, events = stream()
+            source.data['1:1'] = raw
+            with self.assertRaisesRegex(s.TraceStreamFailure, 'schema'): obj.poll()
+
     def test_pod_adapter_inventory_rejects_paths_metadata_and_count(self):
         adapter = s.PodFiles('context', 'virtual-room-dev', 'backend')
         pod = json.dumps({'metadata': {'uid': UID}}).encode()

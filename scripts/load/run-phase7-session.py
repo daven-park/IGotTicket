@@ -125,7 +125,8 @@ PREPARATION_REASONS = {
 def failure_context(error, step):
     # Source location, fixed reason and numeric diagnostics only; no exception text.
     result = {'preparation_step': step,
-              'failure_code': PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
+              'failure_code': r.diagnostics.safe_observer_code(str(error)) or PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
+              'diagnostic': r.diagnostics.safe_diagnostic(getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error))),
               'exception_class': type(error).__name__ if type(error).__name__ in
                   {'ValueError', 'KeyError', 'TypeError', 'AttributeError', 'TimeoutExpired',
                    'CalledProcessError', 'HTTPError', 'URLError', 'TimeoutError', 'OSError'} else 'Other'}

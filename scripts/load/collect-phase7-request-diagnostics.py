@@ -67,7 +67,7 @@ def report(raw, known_ids):
         elif kind == "end":
             if "completion" in row:
                 raise ValueError("duplicate completion rejected")
-            if "failure" in row and (status != 503 or completion != "RETURNED"):
+            if "failure" in row and completion == "RETURNED" and status != 503:
                 raise ValueError("diagnostic failure completion rejected")
             row.update(status=status, elapsed_us=elapsed, completion=completion)
         elif kind == "failure":

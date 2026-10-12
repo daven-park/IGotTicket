@@ -73,8 +73,11 @@ class RequestDiagnosticsTests(unittest.TestCase):
         row = p.report(raw(begin(), failure, end(503)), [ID])["requests"][0]
         self.assertEqual(row["failure"], dict(source="JWT_REVOCATION", code="REDIS_TIMEOUT", status=503))
         self.assertNotIn("private", json.dumps(row))
+        thrown = p.report(raw(begin(), failure, end(0, "THREW")), [ID])["requests"][0]
+        self.assertEqual(thrown["status"], 0)
+        self.assertEqual(thrown["failure"]["status"], 503)
         for events in ((failure,), (begin(), failure, failure), (begin(), end(503), failure),
-                       (begin(), failure, end(201)), (begin(), failure, end(0, "THREW")),
+                       (begin(), failure, end(201)),
                        (begin(), failure.replace("REDIS_TIMEOUT", "DB_TIMEOUT"), end(503)),
                        (begin(), failure + " message=private", end(503))):
             with self.assertRaises(ValueError):

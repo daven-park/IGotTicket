@@ -555,7 +555,7 @@ VM storage-ro 차단 뒤 기존 CI WIF 경로의 진단 게시를 수락했다. 
 
 ## fixed-failure-v1 구현 (2026-10-12)
 
-서버 진단 nonce의 BEGIN→FAILURE→END를 strict reader로 읽는다. JWT_REVOCATION은
+서버 진단 nonce의 BEGIN→FAILURE→END를 strict reader로 읽는다. FAILURE의503은 매핑 의도이며 이후 write/chain 예외로 END status0/THREW가 될 수 있다. 응답 전달 성공으로 해석하지 않는다. JWT_REVOCATION은
 REDIS_TIMEOUT/REDIS_UNAVAILABLE/UNKNOWN, CONTROLLER는 REDIS_TIMEOUT/DB_TIMEOUT/
 DATASTORE_TIMEOUT/UNKNOWN과 status503만 허용한다. 예외 메시지 대신 호출 지점·bounded typed
 cause를 사용한다. 진단OFF/invalid nonce/context clear 후에는 nonce 로그가 없다. HTTP 응답은 유지한다.
