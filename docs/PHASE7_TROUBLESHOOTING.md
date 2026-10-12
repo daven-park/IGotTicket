@@ -1245,3 +1245,16 @@ raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
 확인한 뒤 소유 fixture만 정리했다. 실제 GKE 네트워크 수집 overhead·새 로그 배포·새 부하는
 미실행이고 SDK loss는 UNKNOWN이다. 20MiB 위험 gate, 과거 FAIL과 #96 UNKNOWN을 보존한다.
 다음은 새 image/VM source 적용 계획 수락과 idle/5 VU gate다.
+
+
+## 2026-10-12 게시 후보 분리·VM timeout 연결 확인
+
+활성 profile을 새 JAR로 먼저 바꾸면 기존 dev artifact 비교가 어긋나는 연결 문제를 코드에서 확인했다.
+게시 후보를 분리하고 인증 전 근거·source/hash 검증과 준비 이후 candidate 변경 거부를 추가했다.
+[VM 전체 회귀·실제 이미지·격리 fixture 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 남겼다.
+
+실제 VM 임시 Redis 지연에서 JWT timeout503의 FAILURE nonce와 client status를 대조하고 복구/세션 삭제를
+확인했다. 초기 fixture의 전체 로그 ERROR 검색을 agent 오류로 오해할 수 있어 fixed logger/type 분류로
+보완했다. 최종 tail에는 scheduled-task ERROR1·Redis timeout 타입, agent/미분류 header0이 관측됐다.
+원문은 보관하지 않는다. 이는 제어된 VM fixture 결과이며 기존 GKE 실패의 exclusive 원인 확정이 아니다.
+현재 active profile/values/Helm 렌더는 그대로이며 다음은 구현 PR/CI 게시·별도 적용·idle/5VU다.

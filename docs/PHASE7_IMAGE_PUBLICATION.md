@@ -63,4 +63,4 @@ Docker build context에는 JAR·agent·진단 Dockerfile만 복사한다. CI art
 
 이미지 gate 성공은 1,250 VU timeout 원인 확정이나 단일 Pod capacity 측정 성공을 뜻하지 않는다.
 
-2026-10-12 후속 사용자 수락은 [게시 후보 분리와 VM 검증 1~2단계](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)에 한정한다. 현재 후보 연결 소스는 구현 중이며 새 CI 게시·registry writer 인증·PR/push·dev 적용은 미실행이다.
+2026-10-12 후속 사용자 수락은 [게시 후보 분리와 VM 검증 1~2단계](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)에 한정한다. [현재 후보 연결·VM 검증 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 완료했으며 새 CI 게시·registry writer 인증·PR/push·dev 적용은 미실행이다.

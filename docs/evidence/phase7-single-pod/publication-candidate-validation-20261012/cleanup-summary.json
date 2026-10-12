@@ -1,0 +1,16 @@
+{
+  "remote_archives_removed": 4,
+  "load_workers": 0,
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "enabled": [
+    "disabled",
+    "disabled",
+    "disabled"
+  ],
+  "source_safe_json_jar_local_images_retained": true,
+  "existing_load_runner_directory_changed": false
+}

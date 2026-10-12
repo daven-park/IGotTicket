@@ -1,7 +1,7 @@
 # Phase 7 새 실패 진단 이미지·VM runner 적용 계획
 
 > 2026-10-12 사용자 요청에 따라 다음 범위를 코드와 대조해 구체화했다. **사용자가 1~2단계를 수락한 구현·검증 범위**다.
-> 계획 작성 시점에는 문서와 읽기 전용 Git 점검만 수행했다. 후속 사용자 수락으로 게시 후보 분리 구현·VM 검증을 진행한다. 실제 게시·dev 적용·부하는 미실행이다.
+> 계획 작성 시점에는 문서와 읽기 전용 Git 점검만 수행했다. 후속 사용자 수락으로 게시 후보 분리 구현·VM 검증을 완료했다. [실행 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 따른다. 실제 게시·dev 적용·부하는 미실행이다.
 > 앞서 사용자가 요청한 “계획 설명 후 수락되면 구현” 순서를 따른다.
 
 ## 목적과 확인한 상태
@@ -23,6 +23,23 @@
 | 이미지 게시기 | [publisher](../scripts/ci/publish-phase7-diagnostic-image.py)가 활성 request profile에서 backend source/JAR SHA를 읽음 |
 | 실제 발생기 | `ticketing-k6-load`의 기존 `phase7-capacity-runner`는 아직 새 source로 교체하지 않음 |
 | 과거 실패 | [10-08 실패·남은 원인](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)을 보존 |
+
+## VM runner와 idle의 용도
+
+VM runner는 기존 `ticketing-k6-load`에서 입장→상태 조회→퇴장 lifecycle을 반복하는 부하 실행기다.
+현재 실제 실행 디렉터리에는 이전 코드가 있어, 새 정리 policy·최초 중단 원인 기록·source handshake를
+실제 실험에 쓰려면 나중에 검증한 source로 반영해야 한다. 새 VM을 만드는 작업은 아니다.
+Mac은 원격 제어를 맡고 기존 예외 경로에서 읽기 관측을 수행한다. 부하 발생 위치를 VM으로 고정하면
+Mac CPU/소켓 한계가 backend 용량 결과에 섞이는 것을 줄일 수 있다.
+
+idle은 실험 부하를 걸기 전 상태를 관측하는 절차다. 앱 health·잔여 queue session·DB 연결·Redis·
+Pod restart/OOM, 빠른 지표와 Cloud SQL 지표의 신선도, trace 파일 권한/읽기 시간·counter 시작값을
+확인한다. 이것이 부하 전 baseline이며 종료 후 회복 actual/limit을 비교하는 근거다.
+이미 비정상인 환경이나 수집 도구의 실패를 부하가 만든 장애로 오해하지 않도록 한다.
+idle 통과는 capacity/trace coverage 증명이 아니며 작은 5 VU tool gate가 뒤따른다.
+
+이번 1~2단계에서는 후보와 VM 격리 fixture를 검증한다. 실제 dev idle·5 VU와 기존 VM runner의
+실행 디렉터리 교체는 4~5단계에서 수행한다.
 
 ## 먼저 해결할 연결 문제
 
@@ -146,3 +163,7 @@ JWT·CSV·raw setup_data·stderr·backend 로그·OTLP·SQL/Redis 키·Gradle re
 문서 상대 파일 링크 658개·staged Gitleaks·whitespace 검사를 통과했다. 새 테스트/build/mock는
 실행하지 않았다. 기존 VM backend source의 main/build/wrapper Git object가 현재 HEAD와 동일하고,
 remote handshake 12개 source 파일이 모두 존재함을 정적 확인했다. 이는 새 이미지/VM 실행 성공을 뜻하지 않는다.
+
+## 1~2단계 완료
+
+[검증·로그 분류 보완·정리 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 기록했다. 새 후보/CI 연결과 VM 로컬 이미지·격리 timeout fixture까지 완료했으며 실제 게시·dev 적용·idle/5VU는 미실행이다. 다음은 3단계 최종 diff/PR·CI 게시 범위 검토다.

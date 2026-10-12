@@ -1,0 +1,185 @@
+{
+  "source_revision": "3b06426dd9aad7c6e0866aa0c3868cfc4392c64c",
+  "archive_sha256": "a3b839d49ad2e9d6d37dee0879b1167eabf7c1550b7a8c68c1d741cb42675f65",
+  "baseline_archive_sha256": "13e3a31a5396509f2902921fcca680fd9ef7ae70c4097227338f5c5fe4fdf853",
+  "pushed": false,
+  "registry_digest": null,
+  "cloud_load_executed": false,
+  "raw_output_stored": false,
+  "passed": true,
+  "stages": {
+    "helm_lint": {
+      "exit": 0,
+      "elapsed_seconds": 0.089,
+      "discarded_output_bytes": 339
+    },
+    "helm_render_source": {
+      "exit": 0,
+      "elapsed_seconds": 0.063,
+      "discarded_output_bytes": 12702
+    },
+    "helm_render_baseline": {
+      "exit": 0,
+      "elapsed_seconds": 0.058,
+      "discarded_output_bytes": 12702
+    },
+    "bootjar": {
+      "exit": 0,
+      "elapsed_seconds": 30.976,
+      "discarded_output_bytes": 579
+    },
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 1.999,
+      "discarded_output_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.064,
+      "discarded_output_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.033,
+      "discarded_output_bytes": 0
+    },
+    "local_image_verify": {
+      "exit": 0,
+      "elapsed_seconds": 1.489,
+      "discarded_output_bytes": 185
+    },
+    "isolated_fixture": {
+      "exit": 0,
+      "elapsed_seconds": 68.228,
+      "discarded_output_bytes": 1808
+    }
+  },
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "stage": "complete",
+  "workflow_yaml_valid": true,
+  "helm_matches_develop": true,
+  "helm_render_objects": 9,
+  "active_files_unchanged": {
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": true,
+    "deploy/helm/virtual-room/files/phase7-tools.lock.json": true,
+    "deploy/envs/dev/virtual-room-values.yaml": true
+  },
+  "jar_sha256": "6c6ceb4c23be977b9f280c19e1f20dd8ffb528eeb577a2d6c16cd84c76afae05",
+  "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "candidate_sha256": "01331d37e7e4f0a405f45ed46197dfebfa5d825aa3085dc426e3d92292f56151",
+  "initial_container_count": 0,
+  "initial_volume_count": 0,
+  "local_image": {
+    "source_revision": "3b06426dd9aad7c6e0866aa0c3868cfc4392c64c",
+    "local_tag": "phase7-local:3b06426dd9aa",
+    "local_image_id": "sha256:fa310095f93b9862fe334c6ce2ceef7a7e35a15620fa10d7f1a16c5d3ae23168",
+    "app_jar_sha256": "6c6ceb4c23be977b9f280c19e1f20dd8ffb528eeb577a2d6c16cd84c76afae05",
+    "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+    "embedded_checksums_verified": true,
+    "registry_digest": null,
+    "pushed": false
+  },
+  "image_platform": "linux/amd64",
+  "image_labels_verified": true,
+  "fixture": {
+    "local_only": true,
+    "required_roles": [
+      "db.acquire",
+      "db.query",
+      "http.request",
+      "internal",
+      "redis.command"
+    ],
+    "role_max_ms": {
+      "db.acquire": 1347.29,
+      "db.query": 1323.898,
+      "redis.command": 3001.332,
+      "internal": 1359.152,
+      "http.request": 3032.239
+    },
+    "known_request_ids": 6,
+    "schemas": [
+      "https://opentelemetry.io/schemas/1.24.0",
+      "https://opentelemetry.io/schemas/1.41.0"
+    ],
+    "agent_logs_mention_error": true,
+    "coverage_complete": true,
+    "fixed_failure": {
+      "source": "JWT_REVOCATION",
+      "code": "REDIS_TIMEOUT",
+      "status": 503
+    },
+    "stop_cause_corroborated": true,
+    "incremental_trace": {
+      "bytes_read": 13396,
+      "poll_bytes": 5975,
+      "remaining_bytes": 0,
+      "partial_tail_bytes": 0,
+      "spans": 48,
+      "matched_spans": 48,
+      "duplicate_spans": 0,
+      "expected_requests": 6,
+      "server_traces": 6,
+      "orphan_spans": 0,
+      "coverage_complete": true,
+      "required_roles_present": true,
+      "elapsed_seconds": 0.001,
+      "sdk_loss": "UNKNOWN",
+      "collector_deltas": {}
+    },
+    "incremental_samples": 2,
+    "recovery_session_deleted": true,
+    "request_event_coverage_complete": true,
+    "request_event_count": 6,
+    "redis_numeric_interval": {
+      "commands": {
+        "get": {
+          "usec": 106,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "calls": 24,
+          "mean_cpu_usec_per_call": 4.416666666666667
+        },
+        "evalsha": {
+          "usec": 1892,
+          "rejected_calls": 0,
+          "failed_calls": 4,
+          "calls": 24,
+          "mean_cpu_usec_per_call": 78.83333333333333
+        },
+        "eval": {
+          "usec": 1145,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "calls": 4,
+          "mean_cpu_usec_per_call": 286.25
+        }
+      },
+      "error_prefix_counts": {
+        "NOSCRIPT": 4
+      },
+      "used_cpu_user_main_thread_delta": 0.05400400000000005,
+      "total_commands_processed_delta": 247,
+      "used_cpu_user_delta": 0.052829000000000015,
+      "used_cpu_sys_main_thread_delta": 0.036898000000000014,
+      "total_error_replies_delta": 4,
+      "used_cpu_sys_delta": 0.038072999999999996
+    },
+    "container_image_smoke": true,
+    "cleanup_complete": true
+  },
+  "final_container_count": 0,
+  "new_volumes_remaining": 0,
+  "local_image_retained": true,
+  "service_restore_exit": 0,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "finished_at_utc": "2026-10-12T14:02:40.852386+00:00"
+}
