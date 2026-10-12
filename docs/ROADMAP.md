@@ -10,6 +10,8 @@
 
 > [진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)의 A→B를 완료했다. 수락 범위는 A→B 코드·기존 VM 검증/필요한 Testcontainers·문서/로컬 커밋이며 실제 dev 적용·새 부하·확장은 별도다.
 
+> [새 진단 이미지·VM runner 적용 계획](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)을 실제 publisher/profile/Helm guard와 대조해 준비했다. 우선 게시 후보 분리 구현·기존 VM 검증 범위를 수락받는 단계다. 이 점검은 문서/읽기 전용 Git 확인이며 새 구현·게시·live 관측/부하는 미실행이다.
+
 > 후속 현재 상태: develop `d358a2e` 새 profile의 승인된 VM 1,250 VU 진단 중단·증거 회수·정리 완료. 첫 JWT Redis timeout→503 경로를 확인했고 원래 부하·회복 FAIL과 별도 service health 정상은 구분한다. [현재 결과·남은 원인·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다. 정리/관측 보완→VM 검증→별도 도구·용량 재시험→다중 Pod 안전성 gate→확장 비교 순서다. 후속 범위를 설명·수락받기 전 고부하/배포/replica/HPA 증량은 하지 않는다.
 
 ### 이전 진행 이력

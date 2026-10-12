@@ -43,7 +43,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 - [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 진단 profile 중단 원인 조사·로컬 경합 재현과 다음 실행 gate. 현재 결과와 과거 실험은 실행 기록·트러블슈팅을 따른다.
 - [Phase 7 진단 이미지 CI 게시](PHASE7_IMAGE_PUBLICATION.md): 전용 workflow·exact artifact gate·실패/정리·digest 확인
-- [Phase 7 다음 진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md): 고정 실패 코드/stop 연결·trace 점진 회수와 VM 검증 범위, 사용자 수락 전 계획
+- [Phase 7 다음 진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md): 고정 실패 코드/stop 연결·trace 점진 회수 구현과 VM 검증 완료 범위
+- [새 진단 이미지·VM runner 다음 적용 계획](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md): 게시 후보/활성 profile 분리→VM 검증→PR/게시→별도 values/runner→idle/5 VU, 1~2단계 수락 전
 - [요청 진단 dev values 검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md): 두 PR의 역할·후속 변경·VM 검증·merge/rollout·rollback 경계
 - [#98 병합 후 실제 dev 회복 근거](evidence/phase7-single-pod/dev-values-retarget-20261007/post-pr98-dev-check.json): develop revision·Pod 교체·기존 image/request OFF·공개 응답 확인
 - [#101 develop 기준 VM Helm 재검증](evidence/phase7-single-pod/dev-values-retarget-20261007/validation-summary.json): 6개 회귀·두 경로 diff·rollback·기존 SHA 보존

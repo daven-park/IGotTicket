@@ -7,6 +7,8 @@
 
 [진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)의 A→B 구현·VM 회귀·IO/flush mock·정리를 완료했다. [실행 근거와 다음 경계](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. 새 이미지/VM 실제 runner 적용·PR/push·추가 부하는 미실행이다.
 
+[새 진단 이미지·VM runner 적용 계획](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)을 실제 publisher/profile/Helm guard와 대조해 준비했다. 우선 게시 후보 분리 구현·기존 VM 검증 범위를 수락받는 단계다. 이 점검은 문서/읽기 전용 Git 확인이며 새 구현·게시·live 관측/부하는 미실행이다.
+
 2026-10-08 develop `d358a2e` 새 request profile의 승인된 VM 1,250 VU 진단은 최초 enter의 JWT Redis timeout→503에서 중단했다. 직접 실패 경로는 확인했고 exclusive한 JVM/Redis 원인과 과거 timeout/500 원인은 남아 있다. 세션·JWT·worker 정리를 확인했으며 원래 부하·회복 FAIL과 종료 후 서비스 health 정상은 구분한다. [실행·한계·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 현재 기준으로 따른다. 추가 부하·확장은 미실행이고 사용자 VM은 RUNNING 유지다.
 
 선행 [새 profile VM 5 VU 도구 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)는 PASS 기록으로 보존한다. 후속 실패를 삭제하거나 capacity 보증으로 이월하지 않는다.
