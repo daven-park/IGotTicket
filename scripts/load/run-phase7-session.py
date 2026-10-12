@@ -182,10 +182,15 @@ def main():
               'runner_sources_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                   for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py')}}
     diagnostic_lock = threading.Lock()
+    cause_link = module('phase7_stop_link', 'phase7-evidence-observer.py').StopCauseLink()
     def event_sink(record):
         value = dict(run_id=f'{group}-{expected}vu', vus=expected, **record)
         with diagnostic_lock:
             write_event(diagnostic_file, value)
+        linked = cause_link.note(record)
+        if linked:
+            with diagnostic_lock:
+                write_event(diagnostic_file, dict(run_id=f'{group}-{expected}vu', vus=expected, **linked))
         if record['event'] in ('stop_requested', 'observation_failure', 'recovery_failed', 'session_exception', 'session_interrupted'):
             print(json.dumps(value), flush=True)
     def interrupt(*_):
@@ -200,6 +205,7 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix='virtual-room-phase7-private-') as private:
             while expected is not None and not interrupted.is_set():
+                cause_link = module('phase7_stage_stop_link', 'phase7-evidence-observer.py').StopCauseLink()
                 diagnostic_file = (output / f'{expected}-diagnostics.jsonl').open('x')
                 os.chmod(diagnostic_file.name, 0o600)
                 event_sink(dict(epoch_seconds=time.time(), phase='preparation', event='stage_preparation_started'))
@@ -288,6 +294,9 @@ def main():
                             finished.set()
                             progress.join(timeout=1)
                             evidence_result = finalize_evidence(observer, event_sink)
+                            linked = cause_link.note({}, final=True)
+                            if linked:
+                                event_sink(linked)
                     summary['evidence_collection'] = evidence_result
                     if not evidence_result['passed']:
                         summary['stage_passed'] = False

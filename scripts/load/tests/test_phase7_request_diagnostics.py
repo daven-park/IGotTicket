@@ -68,6 +68,18 @@ class RequestDiagnosticsTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             p.report(b"x" * (p.MAX_BYTES + 1), [ID])
 
+    def test_failure_order_combination_completion_and_privacy(self):
+        failure = f"event=FAILURE request_id={ID} source=JWT_REVOCATION code=REDIS_TIMEOUT status=503"
+        row = p.report(raw(begin(), failure, end(503)), [ID])["requests"][0]
+        self.assertEqual(row["failure"], dict(source="JWT_REVOCATION", code="REDIS_TIMEOUT", status=503))
+        self.assertNotIn("private", json.dumps(row))
+        for events in ((failure,), (begin(), failure, failure), (begin(), end(503), failure),
+                       (begin(), failure, end(201)), (begin(), failure, end(0, "THREW")),
+                       (begin(), failure.replace("REDIS_TIMEOUT", "DB_TIMEOUT"), end(503)),
+                       (begin(), failure + " message=private", end(503))):
+            with self.assertRaises(ValueError):
+                p.report(raw(*events), [ID])
+
     def test_cli_rejection_never_displays_raw_input(self):
         with tempfile.TemporaryDirectory() as directory:
             ids = Path(directory) / "ids.json"

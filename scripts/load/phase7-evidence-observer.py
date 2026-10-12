@@ -145,3 +145,40 @@ class RedisStats:
                 raise EvidenceFailure('redis_stats_timestamp_invalid')
         self.previous = current
         return dict(current, interval=interval)
+
+
+class StopCauseLink:
+    """Immutable first stop; late fixed server evidence is a separate corroboration."""
+    def __init__(self):
+        self.lock = threading.Lock()
+        self.first = None
+        self.seen_stop = False
+        self.failures = {}
+        self.emitted = False
+
+    def note(self, record, final=False):
+        with self.lock:
+            if record.get('event') == 'stop_requested' and not self.seen_stop:
+                self.seen_stop = True
+                trigger = record.get('trigger')
+                self.first = trigger.get('request_id') if isinstance(trigger, dict) else None
+            if record.get('event') == 'request_server_evidence':
+                nonce, failure = record.get('request_id'), record.get('failure')
+                if (isinstance(nonce, str) and re.fullmatch(r'[0-9a-f]{32}', nonce)
+                        and isinstance(failure, dict) and set(failure) == {'source', 'code', 'status'}
+                        and failure.get('status') == 503
+                        and failure.get('code') in self_codes(failure.get('source'))):
+                    if len(self.failures) < RequestEvents.MAX_PENDING:
+                        self.failures[nonce] = dict(failure)
+            failure = self.failures.get(self.first)
+            if self.seen_stop and not self.emitted and (failure or final):
+                self.emitted = True
+                return dict(event='stop_cause_corroboration', epoch_seconds=time.time(),
+                    request_id=self.first if isinstance(self.first, str) and re.fullmatch(r'[0-9a-f]{32}', self.first) else None,
+                    server_cause=failure or 'UNKNOWN', evidence_present=bool(failure))
+        return None
+
+
+def self_codes(source):
+    return {'JWT_REVOCATION': {'REDIS_TIMEOUT', 'REDIS_UNAVAILABLE', 'UNKNOWN'},
+            'CONTROLLER': {'REDIS_TIMEOUT', 'DB_TIMEOUT', 'DATASTORE_TIMEOUT', 'UNKNOWN'}}.get(source, set())

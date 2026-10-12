@@ -551,3 +551,15 @@ pending 숫자를 보존하며 malformed trace/numeric payload는 고정 contrac
 ### 사용자 수락: CI 진단 이미지 게시
 
 VM storage-ro 차단 뒤 기존 CI WIF 경로의 진단 게시를 수락했다. 이는 Mac/VM credential 복사나 VM IAM/scope 변경의 예외가 아니다. [CI 게시 계약](../../docs/PHASE7_IMAGE_PUBLICATION.md)의 exact artifact/digest/실패/정리 gate를 따른다. 이미지 게시 성공 이후에도 활성 dev values/rollout과 idle/5 VU 도구 gate는 별도다.
+
+
+## fixed-failure-v1 구현 (2026-10-12)
+
+서버 진단 nonce의 BEGIN→FAILURE→END를 strict reader로 읽는다. JWT_REVOCATION은
+REDIS_TIMEOUT/REDIS_UNAVAILABLE/UNKNOWN, CONTROLLER는 REDIS_TIMEOUT/DB_TIMEOUT/
+DATASTORE_TIMEOUT/UNKNOWN과 status503만 허용한다. 예외 메시지 대신 호출 지점·bounded typed
+cause를 사용한다. 진단OFF/invalid nonce/context clear 후에는 nonce 로그가 없다. HTTP 응답은 유지한다.
+최초 stop에는 operation/status·enter의 검증 nonce·HTTP_RESPONSE/TRANSPORT_ERROR와 UNKNOWN을
+붙인다. 후속 stop_cause_corroboration은 고정 서버 증거를 연결하며 원래 reason/trigger를 수정하지 않는다.
+증거가 없으면 UNKNOWN으로 남긴다. snapshot/exit UUID·원시 warning·메시지는 저장하지 않는다.
+소스 구현은 현재 dev에 미배포다. VM 검증 상태는 [구현 계획](../../docs/PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)을 따른다.

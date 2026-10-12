@@ -248,6 +248,8 @@ class Runner:
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.reason = None
+        self.stop_trigger = None
+        self.request_local = threading.local()
         self.counts = Counter()
         self.recent = deque()
         self.latencies = {'warmup': [], 'measurement': []}
@@ -288,21 +290,29 @@ class Runner:
                             self.reason = 'diagnostic_logging_failed'
                     self.stop.set()
 
-    def abort(self, reason):
+    def abort(self, reason, trigger=None):
         assert reason in REASONS
         first = False
         with self.lock:
             if self.reason is None:
                 self.reason = reason
+                self.stop_trigger = trigger
                 first = True
         if first:
-            self.event('stop_requested', reason=reason,
+            self.event('stop_requested', reason=reason, trigger=self.stop_trigger,
                        last_window=dict(self.window_samples[-1]) if self.window_samples else None,
                        last_observation=dict(self.observations[-1]) if self.observations else None)
         self.stop.set()
 
     def request(self, method, path, token, body=None, cleanup=False, expected=()):
         status, data, latency = self.transport.request(method, path, token, body)
+        operation = 'exit' if path == '/api/queue/exit' else ('enter' if path == '/api/queue/enter' else 'snapshot')
+        trace = getattr(getattr(self.transport, 'local', None), 'trace', None)
+        nonce = trace.get('request_id') if isinstance(trace, dict) and operation == 'enter' else None
+        self.request_local.trigger = dict(operation=operation, http_status=status,
+            transport_code='TRANSPORT_ERROR' if status == 0 else 'HTTP_RESPONSE', server_cause='UNKNOWN')
+        if isinstance(nonce, str) and re.fullmatch(r'[0-9a-f]{32}', nonce) and nonce != '0' * 32:
+            self.request_local.trigger['request_id'] = nonce
         if status == 0 or status >= 400:
             operation = 'exit' if path == '/api/queue/exit' else ('enter' if path == '/api/queue/enter' else 'snapshot')
             self.event('http_expected' if status in expected or status == 429 else 'http_failure', operation=operation, http_status=status, latency_ms=round(latency, 3), cleanup=cleanup,
@@ -326,7 +336,7 @@ class Runner:
                 self.latencies[phase].append(latency)
                 self.counts[phase + '_requests'] += 1
         if status == 401:
-            self.abort('token_expired')
+            self.abort('token_expired', getattr(self.request_local, 'trigger', None))
         return status, data
 
     @staticmethod
@@ -429,7 +439,7 @@ class Runner:
                     self.pending.pop(index, None)
                     self.counts['cleanup_verified'] += 1
                 return True
-            self.abort('cleanup_failed')
+            self.abort('cleanup_failed', getattr(self.request_local, 'trigger', None))
             return False
         finally:
             if claimed and not attempt_claimed:
@@ -458,13 +468,13 @@ class Runner:
             elif status == 0 or status >= 500:
                 # Lost enter response may have created a session. Resolve only in
                 # final recovery, using the same account/concert/client identity.
-                self.abort('cleanup_failed')
+                self.abort('cleanup_failed', getattr(self.request_local, 'trigger', None))
                 return
             else:
                 if status not in (200, 201):
                     with self.lock:
                         self.uncertain.discard(index)
-                self.abort('integrity')
+                self.abort('integrity', getattr(self.request_local, 'trigger', None))
                 return
             while not self.stop.is_set():
                 status, data = self.request('GET', f'/api/queue/status/{session}/snapshot', token)
@@ -477,10 +487,10 @@ class Runner:
                     return
                 if status == 200 and isinstance(data, dict) and data.get('status') == 'WAITING':
                     if time.monotonic() - started >= self.max_wait:
-                        self.abort('lifecycle_timeout')
+                        self.abort('lifecycle_timeout', getattr(self.request_local, 'trigger', None))
                         return
                 elif status not in (0, 429) and status < 500:
-                    self.abort('integrity')
+                    self.abort('integrity', getattr(self.request_local, 'trigger', None))
                     return
                 self.stop.wait(self.poll)
         finally:
@@ -542,7 +552,7 @@ class Runner:
             self.abort('observation_failed')
             return None
         if not sample['integrity_ok']:
-            self.abort('integrity')
+            self.abort('integrity', getattr(self.request_local, 'trigger', None))
         if sample['generator_saturated']:
             self.abort('generator_saturated')
         if baseline:
@@ -617,7 +627,7 @@ class Runner:
                 self.cleanup(index, attempt_claimed=True)
         except Exception as error:
             self.event('cleanup_exception', diagnostic=diagnostics.exception_diagnostic(error))
-            self.abort('cleanup_failed')
+            self.abort('cleanup_failed', getattr(self.request_local, 'trigger', None))
         finally:
             self.finish_cleanup_attempt(index)
 
@@ -725,7 +735,7 @@ class Runner:
         return {'schema_version': 1, 'started_epoch_seconds': time.time() - (time.monotonic() - self.started),
                 'measurement_seconds': measured_seconds, 'warmup_seconds': self.warmup,
                 'configured_measurement_seconds': self.duration, 'recovery_limit_seconds': self.recovery,
-                'vus': len(self.tokens), 'stop_reason': self.reason,
+                'vus': len(self.tokens), 'stop_reason': self.reason, 'stop_trigger': self.stop_trigger,
                 'recovery_passed': recovered,
                 'recovery_policy_version': getattr(self.observer, 'recovery_policy_version', 'external-reviewed-contract'),
                 'cleanup_policy': dict(self.cleanup_policy),

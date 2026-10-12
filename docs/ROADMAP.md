@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-> 2026-10-12 사용자 수락 후 정리 재시도 제한 구현·기존 VM 회귀·기본 policy mock 검증을 완료했다. [정리 policy·실행 근거](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)를 따른다. 다음은 실패 코드/trace 회수 보완 계획을 제시·수락받는 단계다. GC/Lettuce 관측 보완과 새 실제 부하·배포·확장은 이번 구현 범위 이후다.
+> 2026-10-12 사용자 수락 후 정리 재시도 제한 구현·기존 VM 회귀·기본 policy mock 검증을 완료했다. [정리 policy·실행 근거](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)를 따른다. 사용자 수락 후 실패 코드/trace 회수 보완 A→B 구현·VM 검증을 진행한다. GC/Lettuce 관측 보완과 새 실제 부하·배포·확장은 이번 구현 범위 이후다.
 
 > [다음 진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)을 준비했다. 수락 범위는 A→B 코드·기존 VM 검증/필요한 Testcontainers·문서/로컬 커밋이며 실제 dev 적용·새 부하·확장은 별도다.
 
