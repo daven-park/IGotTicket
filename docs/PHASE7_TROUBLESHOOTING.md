@@ -1258,3 +1258,12 @@ raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
 보완했다. 최종 tail에는 scheduled-task ERROR1·Redis timeout 타입, agent/미분류 header0이 관측됐다.
 원문은 보관하지 않는다. 이는 제어된 VM fixture 결과이며 기존 GKE 실패의 exclusive 원인 확정이 아니다.
 현재 active profile/values/Helm 렌더는 그대로이며 다음은 구현 PR/CI 게시·별도 적용·idle/5VU다.
+
+## 2026-10-13 정리·최초 실패·점진 회수 구현의 이미지 게시
+
+1,250 VU 실패 후 준비한 bounded cleanup·고정 실패 코드/stop 연결·trace 점진 회수 구현을
+[Draft PR #102](https://github.com/daven-park/virtual_room_test/pull/102)에 포함했다. 후보/활성 profile 분리 후
+기존 VM 검증 JAR을 CI에서 동일 SHA로 재현했고 새 이미지의 게시/manifest/pull/내부 SHA와 인증 정리를
+통과했다. [실행·보안·한계 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 남겼다.
+새 진단 방식의 VM fixture/CI artifact 검증이며 실제 GKE에 아직 적용하지 않았다. 기존 실패의 exclusive
+원인과 #96 UNKNOWN을 유지한다. 다음은 구현 PR 검토/병합→별도 values/runner 준비→idle/5VU다.

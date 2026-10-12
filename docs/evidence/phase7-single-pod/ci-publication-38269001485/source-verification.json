@@ -1,0 +1,15 @@
+{
+  "checked_at_utc": "2026-10-12T15:10:07.216870+00:00",
+  "reviewed_head": "cf2f9cce6110f17dc540a7986c70d863a6ac04d5",
+  "develop": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+  "backend_source_unchanged": true,
+  "python_source_sha_matches_vm": true,
+  "protected_declarations_unchanged": true,
+  "full_vm_regression_tests": 167,
+  "new_tests_executed": false,
+  "merge_check_exit": 0,
+  "history_scan_commits": 272,
+  "history_scan_passed": true,
+  "push_pr_publication_requested_for_step": 3,
+  "dev_rollout_or_load_authorized": false
+}

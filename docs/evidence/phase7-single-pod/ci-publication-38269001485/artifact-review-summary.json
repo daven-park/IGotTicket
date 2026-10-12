@@ -1,0 +1,12 @@
+{
+  "artifact_id": 11756421327,
+  "artifact_name": "phase7-publication-38269001485-1",
+  "artifact_zip_sha256": "0bf14e852c5fe3bd333ebfedb31d154229058ecbc4f881305a654edfe19a0642",
+  "allowlisted_members": [
+    "context-summary.json",
+    "preparation-summary.json",
+    "publication-summary.json"
+  ],
+  "raw_zip_persisted": false,
+  "summary_contract_verified": true
+}

@@ -1,7 +1,7 @@
 # Phase 7 새 실패 진단 이미지·VM runner 적용 계획
 
-> 2026-10-12 사용자 요청에 따라 다음 범위를 코드와 대조해 구체화했다. **사용자가 1~2단계를 수락한 구현·검증 범위**다.
-> 계획 작성 시점에는 문서와 읽기 전용 Git 점검만 수행했다. 후속 사용자 수락으로 게시 후보 분리 구현·VM 검증을 완료했다. [실행 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 따른다. 실제 게시·dev 적용·부하는 미실행이다.
+> 2026-10-12 사용자 요청에 따라 다음 범위를 코드와 대조해 구체화했다. **1~2단계 구현·검증과 후속 수락된 3단계 PR/게시를 완료**했다.
+> 계획 작성 시점에는 문서와 읽기 전용 Git 점검만 수행했다. 후속 사용자 수락으로 게시 후보 분리 구현·VM 검증을 완료했다. [실행 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 따른다. 후속 게시 결과는 아래 3단계 완료 기록을 따른다. dev 적용·부하는 미실행이다.
 > 앞서 사용자가 요청한 “계획 설명 후 수락되면 구현” 순서를 따른다.
 
 ## 목적과 확인한 상태
@@ -187,3 +187,14 @@ VM167개 회귀 snapshot과 일치한다. 새 테스트를 반복하지 않고 �
 login limiter의 다중 Pod 안전성 gate 후2 Pod/필요한 HPA 비교로 개선 효과를 확인한다.
 원인·기술 선택·조건·실패·복구·한계를 포트폴리오용 근거로 남긴다. VU를 RPS/예매 성공량으로
 표현하지 않으며, 기존 profile의1,000 VU 성공을 새 profile의 보증으로 이월하지 않는다.
+
+## 2026-10-13 3단계 완료
+
+[Draft 구현 PR #102](https://github.com/daven-park/virtual_room_test/pull/102)을 develop 대상으로 push/생성하고
+실행 SHA `6af8a77`의 PR 검사7개를 통과했다. 같은 exact SHA의 진단 모드 CI 게시도 성공했다.
+[게시·digest/pull·정리 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 따른다.
+이미지 후보 게시만 완료했으며 PR은 미병합, 활성 dev values/profile·VM 실행 source는 그대로다.
+다음 4단계의 구체 범위는 구현 PR 검토/병합 후 기존 ON profile/rollback 보존→새 image/profile/dev values
+같은 단위 준비→VM Helm/rollback 렌더 검증→별도 values PR 검토다. merge/실제 rollout·VM runner 반영·
+idle/5VU는 적용 조건과 실행 범위를 확인한 뒤 진행한다. GC/Lettuce 관측과 저장 공간 운영 공백의
+선행 gate를 해결하기 전 새 고부하를 자동 실행하지 않는다.

@@ -64,3 +64,11 @@ Docker build context에는 JAR·agent·진단 Dockerfile만 복사한다. CI art
 이미지 gate 성공은 1,250 VU timeout 원인 확정이나 단일 Pod capacity 측정 성공을 뜻하지 않는다.
 
 2026-10-12 후속 사용자 수락은 [게시 후보 분리와 VM 검증 1~2단계](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)에 한정한다. [현재 후보 연결·VM 검증 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 완료했으며 새 CI 게시·registry writer 인증·PR/push·dev 적용은 미실행이다.
+
+## 2026-10-13 새 후보 게시 완료
+
+후속 진행 지시로 적용 계획3단계를 수행했다. [PR #102](https://github.com/daven-park/virtual_room_test/pull/102)의
+exact 실행 SHA에서 후보/VM 근거·CI JAR 재현·새 태그404·게시·registry manifest·immutable pull·내부
+SHA/label/platform과 인증 정리를 통과했다. [새 게시 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 따른다.
+현재 active profile/values는 이전 이미지이며 새 후보 digest의 적용은 별도 values 경계다. 이전 게시·실패
+근거와 후보의 pending 계약은 보존한다. pending은 후보의 계약 값으로, 이 CI 게시 결과는 별도 근거로 확정했다.
