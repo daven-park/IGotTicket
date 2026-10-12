@@ -177,3 +177,20 @@ def safe_redis_stats(value):
         raise ValueError('Redis evidence numeric contract invalid')
     return dict(observed_at=numeric(value['observed_at']), collection_seconds=numeric(value['collection_seconds']),
                 server=section(value['server']), interval=section(value['interval'], True) if value.get('interval') is not None else None)
+
+
+def safe_trace_stream_metrics(value):
+    import math
+    if not isinstance(value, dict): return {}
+    numbers = {'bytes_read', 'poll_bytes', 'remaining_bytes', 'partial_tail_bytes', 'spans',
+        'matched_spans', 'duplicate_spans', 'expected_requests', 'server_traces', 'orphan_spans', 'elapsed_seconds'}
+    result = {k: v for k, v in value.items() if k in numbers and type(v) in (int, float)
+              and math.isfinite(v) and v >= 0}
+    result.update({k: value[k] for k in ('coverage_complete', 'required_roles_present') if type(value.get(k)) is bool})
+    if value.get('sdk_loss') == 'UNKNOWN': result['sdk_loss'] = 'UNKNOWN'
+    raw = value.get('collector_deltas')
+    if isinstance(raw, dict):
+        result['collector_deltas'] = {k: v for k, v in raw.items()
+            if k in {'otelcol_receiver_accepted_spans', 'otelcol_exporter_sent_spans'}
+            and type(v) in (int, float) and math.isfinite(v) and v >= 0}
+    return result

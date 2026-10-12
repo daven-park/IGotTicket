@@ -219,11 +219,37 @@ class StreamTests(unittest.TestCase):
             with patch.object(adapter, 'command', side_effect=[pod, inventory]):
                 with self.assertRaises(s.TraceStreamFailure): adapter.inventory(3)
 
+    def test_final_summary_metrics_allowlist_rejects_sensitive_or_nonfinite_fields(self):
+        d = load('phase7-diagnostics.py')
+        raw = dict(matched_spans=4, sdk_loss='UNKNOWN', elapsed_seconds=float('nan'),
+            private='PRIVATE-SENTINEL', collector_deltas={'otelcol_exporter_sent_spans': 4, 'private': 'PRIVATE-SENTINEL'})
+        safe = d.safe_trace_stream_metrics(raw)
+        self.assertEqual(safe['matched_spans'], 4)
+        self.assertNotIn('PRIVATE', json.dumps(safe))
+        self.assertNotIn('elapsed_seconds', safe)
+
+    def test_final_collector_failure_still_flushes_trace_and_is_preserved(self):
+        observer = g.GkeObserver.__new__(g.GkeObserver)
+        observer.timings, observer.requests = {}, None
+        def fail(): raise ValueError('PRIVATE-SENTINEL')
+        observer.tracing = fail
+        calls = []
+        events = []
+        observer.trace_stream = type('T', (), {
+            'poll': lambda self, final, counters=None: calls.append(final) or {'matched_spans': 4},
+            'emit': lambda self, event, **fields: events.append(dict(event=event, **fields))})()
+        with self.assertRaises(g.ObservationFailure) as error: observer.finish_evidence()
+        self.assertEqual(calls, [True])
+        self.assertEqual(error.exception.final_evidence['trace_evidence']['matched_spans'], 4)
+        self.assertEqual(events[0]['code'], 'observer_tracing_contract_failed')
+        self.assertNotIn('PRIVATE', json.dumps(events))
+
     def test_final_request_failure_does_not_skip_trace_flush_or_mask_stop(self):
         observer = g.GkeObserver.__new__(g.GkeObserver)
         observer.timings = {}
+        observer.tracing = None
         observer.requests = lambda final: (_ for _ in ()).throw(ValueError('PRIVATE-SENTINEL'))
         calls = []
-        observer.trace_stream = type('T', (), {'poll': lambda self, final: calls.append(final) or {}})()
+        observer.trace_stream = type('T', (), {'poll': lambda self, final, counters=None: calls.append(final) or {}})()
         with self.assertRaises(g.ObservationFailure): observer.finish_evidence()
         self.assertEqual(calls, [True])

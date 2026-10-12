@@ -193,11 +193,19 @@ class GkeObserver:
             except Exception as error:
                 failure = error
         if self.trace_stream:
+            current = None
             try:
-                result['trace_evidence'] = observed_call('tracing', lambda: self.trace_stream.poll(final=True), self.timings)
+                current = observed_call('tracing', self.tracing, self.timings) if self.tracing else None
             except Exception as error:
                 failure = failure or error
-        if failure: raise failure
+                self.trace_stream.emit('evidence_component_failure', phase='final', component='tracing', code=str(error))
+            try:
+                result['trace_evidence'] = observed_call('tracing', lambda: self.trace_stream.poll(final=True, counters=current), self.timings)
+            except Exception as error:
+                failure = failure or error
+        if failure:
+            failure.final_evidence = result
+            raise failure
         return result
 
     def db_state(self):
