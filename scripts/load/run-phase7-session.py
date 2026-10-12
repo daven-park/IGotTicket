@@ -178,6 +178,7 @@ def main():
               'started_at': time.time(), 'accounts_deleted': 0,
               'cost_policy': manifest.get('cost_policy'), 'target_vus': args.target_vus,
               'recovery_policy_version': g.GkeObserver.recovery_policy_version,
+              'cleanup_policy': dict(r.DEFAULT_CLEANUP_POLICY),
               'runner_sources_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                   for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py')}}
     diagnostic_lock = threading.Lock()

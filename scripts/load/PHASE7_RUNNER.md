@@ -272,6 +272,42 @@ exit404·삭제 확인 snapshot404·server503·client timeout도 각각 집계�
 회귀부터 수행한다. 실제 도구/고부하 재시험과 dev 적용은 준비 결과·범위를 제시하고 수락받은
 다음 단계다. 원래 부하/회복FAIL은 별도 후속 health 정상이나 새 성공 결과로 덮어쓰지 않는다.
 
+### bounded-cleanup-v1 — 2026-10-12
+
+사용자 수락 범위는 정리 재시도 제한·VM mock/회귀·문서/로컬 커밋이다. 실제 dev 부하·계정
+생성·배포·replica/HPA 변경은 포함하지 않는다. 이전 사건의 직접 Redis timeout과 근본 원인
+미확정 상태를 유지하며 이번 변경을 원래 장애 해결로 표현하지 않는다.
+
+기준은 [runner의 DEFAULT_CLEANUP_POLICY](run-phase7-queue.py)이며 현재 기본값은 다음과 같다.
+
+| 제어 | 기본 정책 |
+| --- | --- |
+| 정리 HTTP 동시성 | 최대8; enter/exit/snapshot과 중단 후 finally가 같은 semaphore 사용 |
+| 정리 HTTP 속도 | 전체 요청 시작 허가를25회/초 간격으로 제한; API별 별도 quota가 아님 |
+| 계정별 시도 | 최대3회; 중단 후 finally와 이후 recovery가 횟수를 공유 |
+| 실패 backoff | 0.5초부터 지수 증가, 최대2초; 첫 시도가 적은 계정부터 우선 처리 |
+| 회복 시간 | 최초 중단 후 정리부터 기존300초/전체hard deadline 이내; retry가 시계를 재시작하지 않음 |
+| 회복 판정 | snapshot404 삭제 확인·pending/uncertain0·기존 health/정합성/지표 gate 유지 |
+
+한 시도는 uncertain 계정의 동일 clientId enter와 알려진 session의 exit/snapshot을 포함한다.
+서버 응답 유실 시에도 snapshot404로만 삭제 확인한다. deadline/시도 소진은 pending/uncertain을
+지우지 않으며 recoveryFAIL로 남긴다. 중단 전에 이미 시작한 HTTP는 이 제어가 소급 취소하지 않는다.
+정상 lifecycle에서 중단 전 exit/snapshot은 측정 부하로 유지한다. 중단 이후에는 동일한 정리
+budget을 적용한다. 지연된 in-flight 호출이 끝나더라도 deadline 이후 recoveryPASS를 기록하지 않는다.
+
+복구 scheduler는 최대8개의 account 작업만 동시에 제출하고 완료를 수거하며 그 사이 기존
+주기로 observe를 수행한다. 전체VU수의 한 round를 기다린 뒤에야 관측하는 방식은 제거했다.
+`cleanup_budget_started`·`cleanup_attempt_limit_reached`는 policy/숫자만 기록한다.
+summary/session에 `cleanup_policy`, summary에 attempted/exhausted 계정수·pending/uncertain,
+counts에 attempts·enter/exit/snapshot 정리 요청·rate wait 횟수를 보존한다. 계정 index·JWT·UUID는
+private ledger에만 남기고 JSON/JSONL에 직렬화하지 않는다. 최초 stop_reason은 후속 정리로 바꾸지 않는다.
+
+검증 대상은 [정리 회귀](tests/test_phase7_cleanup.py)의 동시성/HTTP 공통 속도·계정별 cap/backoff·
+첫 시도 우선·1,250개 mock 계정 전체 삭제·관측 지속·공유 deadline·응답 유실·민감 sentinel 비노출,
+기존 runner/원격 bridge/session/진단 회귀다. 시간 축소 fixture는 rate/backoff도 명시적으로
+축소하며 실제 기본값의 live 처리량 검증으로 합산하지 않는다. 현재는 문법 정적 검사만 완료했으며
+VM 실행 결과는 후속 검증 기록에서 판정한다.
+
 ### SQL 연결 조사 계측
 
 Cloud SQL num_backends는 기존 total과 별도로 허용 DB label(ticketing/cloudsqladmin/postgres/template1)을 추출한다.

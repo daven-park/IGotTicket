@@ -90,7 +90,8 @@ class MockQueue:
         return p.Runner([f'mock-{i}' for i in range(5)],
                         p.Transport(f'http://127.0.0.1:{self.server.server_port}', timeout=.1),
                         observer, warmup=.08, duration=.25, recovery=.15, poll=.01,
-                        monitor_interval=.01, observation_interval=.02, max_wait=.1)
+                        monitor_interval=.01, observation_interval=.02, max_wait=.1,
+                        cleanup_rps=2000, cleanup_backoff=.001, cleanup_max_backoff=.004)
 
 
 class RunnerTests(unittest.TestCase):
