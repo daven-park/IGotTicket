@@ -1222,3 +1222,26 @@ snapshot404 확인 전에는 ledger를 지우지 않으며 cap/deadline 소진·
 
 이 사례는 장애 복구 자체에도 동시성·속도·시도 budget과 관측이 필요한 이유를 설명한다.
 VM mock 검증은 실제 Redis outage 개선 효과·새 profile capacity·Pod 증설 효과를 대신하지 않는다.
+
+
+## 2026-10-12 실패 원인 연결과 점진 trace 회수 보완
+
+10-08 최초 JWT Redis timeout→503은 thread warning을 수동 대조해야 했고, 종료 후 전체 trace
+회수에서는 Collector 저장 위험과 parser 실패 원인을 분리하기 어려웠다. 사용자가
+[계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)을 수락한 뒤 고정 source/code FAILURE와
+최초 stop nonce를 연결했다. 예외 메시지에 Redis가 있다는 이유로 Redis 원인으로 분류하지 않는다.
+최초 reason/trigger는 고정하고 후속 corroboration으로 대조한다. 503 매핑 이후 응답 쓰기 예외는
+END 0/THREW로 남기며 실제 503 수신이나 Redis 서버 장애로 단정하지 않는다.
+
+점진 회수는 file identity/offset/partial tail을 추적한다. 완성 line의 strict allowlist,
+동일 중복 제거·충돌 FAIL, 배치 간 parent와 최종 coverage/필수 역할·counter delta를 검사한다.
+읽기·집계·로그 시간도 budget에 포함한다. 읽기/저장 위험/부하/회복 판정은 분리하고,
+Collector health 실패도 읽을 수 있는 trace의 최종 flush를 막지 않는다.
+실패는 고정 code·시각·단계·예외형·검토한 source 위치·숫자로 기록한다.
+raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
+
+[backend/bootJar·Phase7 회귀·IO mock와 정리 근거](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를
+확인했다. 테스트 harness의 anonymous volume 정리 누락도 발견해 생성 시각·fixture 흔적·사용 여부를
+확인한 뒤 소유 fixture만 정리했다. 실제 GKE 네트워크 수집 overhead·새 로그 배포·새 부하는
+미실행이고 SDK loss는 UNKNOWN이다. 20MiB 위험 gate, 과거 FAIL과 #96 UNKNOWN을 보존한다.
+다음은 새 image/VM source 적용 계획 수락과 idle/5 VU gate다.

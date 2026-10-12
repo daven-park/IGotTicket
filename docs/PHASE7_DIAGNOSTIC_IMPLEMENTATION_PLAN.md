@@ -1,6 +1,6 @@
 # Phase 7 고정 실패 코드·trace 점진 회수 구현 계획
 
-> 2026-10-12 사용자 수락 후 A 구현과 VM 검증을 진행한다. A 구현·VM backend95개/bootJar·Python126개 검증을 완료했다. B를 이어서 진행한다. [검증 근거](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. 현재 dev 이미지에는 미반영이며 마지막 실제 실패는 [실행 기록](PHASE7_REQUEST_DEV_ROLLOUT.md)을 따른다.
+> 2026-10-12 사용자 수락 후 A 구현과 VM 검증을 진행한다. A 구현·VM backend95개/bootJar·Python126개 검증을 완료했다. B 점진 회수 구현·VM 전체146개/IO mock 검증도 완료했다. [검증 근거](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. 현재 dev 이미지에는 미반영이며 마지막 실제 실패는 [실행 기록](PHASE7_REQUEST_DEV_ROLLOUT.md)을 따른다.
 
 ## 목적과 순서
 
@@ -71,3 +71,7 @@ Docker가 중지 상태라면 VM Testcontainers 검증에만 시작하고 소유
 image/profile 후보 확정·registry push·PR/push·dev values 적용·실제 GKE 부하/계정 생성,
 replica/HPA/IaC/IAM 변경·DB/Redis 전체 reset은 포함하지 않는다. 서버 코드를 구현해도
 현재 dev image에 반영된 것으로 기록하지 않는다. JAR/image/profile 적용은 별도 계획이다.
+
+## 완료와 다음 경계
+
+A→B 구현·검증·정리 결과는 [실행 근거](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. 새 이미지/VM 실제 runner 적용·PR/push·실제 부하는 미실행이다. 다음은 별도 적용 계획 설명→사용자 수락→PR/CI와 values 적용 검토→idle/5VU tool gate다. 이전FAIL/UNKNOWN·20MiB gate·다중Pod 안전성 gate를 유지한다.

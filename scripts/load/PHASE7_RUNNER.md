@@ -586,4 +586,4 @@ nonce별 loss 증명이 아니고 SDK loss는 UNKNOWN이다. final request 실�
 8MiB×백업2/20MiB 위험 gate는 유지한다. 점진 읽기는 저장 공간을 비우지 않는다. read budget
 초과·누락·역할 미확인은 수집 성공으로 바꾸지 않는다. 새 실제 부하 전 idle/5VU에서 overhead,
 실제 rotation 명명·tool/profile source SHA·safe reader·새 로그를 별도 검증해야 한다.
-현재 VM mock/회귀를 준비 중이며 현재 dev 이미지·기존 VM 부하 runner에는 미반영이다.
+VM 전체 회귀·IO/flush mock·정리는 [근거](../../docs/evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)로 확인했으며 현재 dev 이미지·기존 VM 부하 runner에는 미반영이다.

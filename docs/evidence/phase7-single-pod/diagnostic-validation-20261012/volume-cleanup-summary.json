@@ -1,0 +1,20 @@
+{
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "test_fixture_volumes_removed": 1,
+  "unattributed_volumes_preserved": 1,
+  "candidate_fixture_types": [
+    "postgres"
+  ],
+  "volume_cleanup_exit": 0,
+  "final_volume_count": 1,
+  "service_restore_exit": 0,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}
