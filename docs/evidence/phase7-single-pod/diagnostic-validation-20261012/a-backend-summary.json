@@ -1,0 +1,32 @@
+{
+  "source_revision": "0545460602b231faebfdcb73500c627b36174337",
+  "archive_sha256": "470c6dc5c8f8ba2ebc38cc28e21d6b4fdff70a45f061c094f3621406acd44229",
+  "cloud_load_executed": false,
+  "raw_output_stored": false,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "docker_start_exit": 0,
+  "gradle_exit": 0,
+  "elapsed_seconds": 197.004,
+  "discarded_output_bytes": 12844,
+  "tests": {
+    "tests": 95,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "failures": [],
+  "boot_jar_sha256": "6c6ceb4c23be977b9f280c19e1f20dd8ffb528eeb577a2d6c16cd84c76afae05",
+  "passed": true,
+  "owned_containers_remaining_before_cleanup": 3,
+  "owned_container_cleanup_exit": 0,
+  "service_restore_exit": 0,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}

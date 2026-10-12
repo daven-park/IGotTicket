@@ -1,6 +1,6 @@
 # Phase 7 고정 실패 코드·trace 점진 회수 구현 계획
 
-> 2026-10-12 사용자 수락 후 A 구현과 VM 검증을 진행한다. 현재 고정 실패 코드·최초 stop 연결 소스와 회귀를 추가했고 VM 검증은 대기 중이다. B는 A 검증 이후 진행한다. 현재 dev 이미지에는 미반영이며 마지막 실제 실패는 [실행 기록](PHASE7_REQUEST_DEV_ROLLOUT.md)을 따른다.
+> 2026-10-12 사용자 수락 후 A 구현과 VM 검증을 진행한다. A 구현·VM backend95개/bootJar·Python126개 검증을 완료했다. B를 이어서 진행한다. [검증 근거](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. 현재 dev 이미지에는 미반영이며 마지막 실제 실패는 [실행 기록](PHASE7_REQUEST_DEV_ROLLOUT.md)을 따른다.
 
 ## 목적과 순서
 
