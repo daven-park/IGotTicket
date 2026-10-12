@@ -12,7 +12,9 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 cache = Path(os.environ["PHASE7_TOOL_CACHE"])
-prefix = "phase7-local-" + uuid.uuid4().hex[:8]
+prefix = os.environ.get("PHASE7_FIXTURE_PREFIX", "phase7-local-" + uuid.uuid4().hex[:8])
+if not re.fullmatch(r"phase7-local-[0-9a-f]{8}", prefix):
+    raise ValueError("isolated_fixture_prefix_rejected")
 owned = []
 processes = []
 buffers = []
