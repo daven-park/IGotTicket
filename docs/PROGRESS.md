@@ -3,9 +3,9 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-12
 
-사용자가 다음 구현1번을 수락해 [bounded-cleanup-v1](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)을 구현했다. 정리 동시성/속도·계정별 시도·공유 deadline과 회복 중 관측을 보강했으며 VM 회귀는 대기 중이다. 실제 새 부하·배포·확장은 미실행이고 아래 dev 상태는 마지막 실행 근거다.
+사용자가 수락한 정리 제어 [bounded-cleanup-v1](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)의 구현·기존 VM 회귀와 기본 policy mock 검증을 완료했다. [안전한 검증 근거](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다. 다음은 고정 failure code·trace 회수 보완이다. 실제 새 부하·배포·확장은 미실행이고 아래 dev 상태는 마지막 실행 근거다.
 
-현재 develop `d358a2e` 새 request profile의 승인된 VM 1,250 VU 진단은 최초 enter의 JWT Redis timeout→503에서 중단했다. 직접 실패 경로는 확인했고 exclusive한 JVM/Redis 원인과 과거 timeout/500 원인은 남아 있다. 세션·JWT·worker 정리를 확인했으며 원래 부하·회복 FAIL과 종료 후 서비스 health 정상은 구분한다. [실행·한계·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 현재 기준으로 따른다. 추가 부하·확장은 미실행이고 사용자 VM은 RUNNING 유지다.
+2026-10-08 develop `d358a2e` 새 request profile의 승인된 VM 1,250 VU 진단은 최초 enter의 JWT Redis timeout→503에서 중단했다. 직접 실패 경로는 확인했고 exclusive한 JVM/Redis 원인과 과거 timeout/500 원인은 남아 있다. 세션·JWT·worker 정리를 확인했으며 원래 부하·회복 FAIL과 종료 후 서비스 health 정상은 구분한다. [실행·한계·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 현재 기준으로 따른다. 추가 부하·확장은 미실행이고 사용자 VM은 RUNNING 유지다.
 
 선행 [새 profile VM 5 VU 도구 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)는 PASS 기록으로 보존한다. 후속 실패를 삭제하거나 capacity 보증으로 이월하지 않는다.
 

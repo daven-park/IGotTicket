@@ -1,5 +1,9 @@
 # Phase 7 요청 진단 dev values — 검토·적용 순서
 
+> 2026-10-12 후속 구현: 승인된 정리 재시도 제한·기존 VM 회귀/mock 검증을 완료했다.
+> [현재 로컬 구현·검증과 다음 범위](#2026-10-12-정리-재시도-제한-vm-검증-완료)를 따른다.
+> 실제 새 dev 부하·배포·확장은 미실행이며 아래 2026-10-08 실패 판정/원인 한계는 유지한다.
+
 > 2026-10-08 현재: #98/#101 적용·5 VU 도구 gate 후 승인된 1,250 VU 진단을 실행했다.
 > 워밍업 10.068초에 첫 enter의 JWT Redis 조회 timeout→503으로 중단했고 본 측정은 미진입이다.
 > 세션 삭제 확인은 완료됐지만 저장량·회복 gate FAIL을 보존한다. 종료 후 서비스 health는 정상이다.
@@ -308,3 +312,25 @@ RUNNING 유지했다. 계정1,250개는 보존하며 최초 정리 검토는2026
    대조할 관측을 준비하고 VM mock/회귀·소규모 도구 gate를 검증한다. 원시 JFR/SQL/키/JWT는 저장하지 않는다.
 4. 준비 결과와 재시험 조건을 제시해 수락받은 뒤 새 profile의1,000 VU부터 용량을 재검증한다.
    다중 Pod 안전성 gate 이후에 replica/HPA 확장 효과를 비교한다. 고부하·배포·확장은 아직 미실행이다.
+
+## 2026-10-12 정리 재시도 제한 VM 검증 완료
+
+사용자가 우선 정리 제한 구현·관련 VM 회귀·문서/작은 커밋 범위를 수락했다.
+`bounded-cleanup-v1`은 중단 후 finally와 retry의 HTTP 동시성/속도·계정별 시도·deadline을
+공유하고 정리 중 관측을 계속한다. [정책·로그·실패 기준](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)을 따른다.
+기존 미정리 계정을 버리거나 original stop/recoveryFAIL·관측/메모리 threshold를 변경하지 않는다.
+
+실행 소스 `44aeb3b`의 VM120개 회귀 PASS 후 finally 공통 제한 회귀를 추가했고, `19d09e1`의
+전체121개가 실패/오류/skip0이다. 두 suite의 런타임 SHA는 같다. 기본 policy의1,250개 정상
+fake-transport 정리는155.033초·삭제확인1,250·총3,750HTTP·관측32회·잔여0으로 PASS다.
+이 mock을 원래 Redis 장애의 개선 효과나 실제 capacity 증명으로 쓰지 않는다.
+[안전한 소스/검증/정리 근거](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 보존했다.
+
+기존 VM은 사용자 RUNNING 상태를 유지했고 소유 테스트 프로세스/부하 worker0을 확인했다.
+별도 새 VM검증 폴더를 사용했으며 기존 실제 부하 runner의 source 동기화는 아직 미실행이다.
+새 부하·계정 생성·이미지/JAR build·push/PR·dev values/rollout·replica/HPA/IaC/reset은 없었다.
+기존 실제 실패와 #96의 미확정 원인은 유지한다.
+
+다음은 직접 고정 failure code와 trace 점진 회수의 구체 구현 범위를 제시·수락받는 단계다.
+이후 GC/Lettuce 시간 구간·Redis 지표 관측과 VM/도구 gate를 확인한 뒤 별도 용량 재시험을
+검토한다. 이번 구현만으로 Collector 저장 상한·최초 Redis timeout의 근본 원인은 해결되지 않는다.

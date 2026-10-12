@@ -1,5 +1,7 @@
 # Phase 7 — 단일 Pod 한계 측정 후 확장 비교
 
+> 2026-10-12 후속: 정리 재시도 제한의 로컬 구현·기존 VM 검증을 완료했다. [정책·현재 검증 범위·다음 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-12-정리-재시도-제한-vm-검증-완료)를 따른다. 실제 새 부하/배포/확장은 미실행이고 아래 마지막 dev 진단의 FAIL·미확정 원인은 보존한다.
+
 > 현재 상태: #98/#101 적용·idle/5 VU 도구 gate 후 승인된 새 request profile 1,250 VU 진단을 실행했다. 최초 JWT Redis timeout→503에서 중단했고 본 측정은 미진입이다. 정리 완료와 원래 부하·회복 FAIL, 별도 서비스 health 정상을 구분한다. [최신 원인 확정 범위·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 조사 이력은 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)에 보존하며 추가 부하·확장은 보류한다.
 
 ## 개념과 현재 기준

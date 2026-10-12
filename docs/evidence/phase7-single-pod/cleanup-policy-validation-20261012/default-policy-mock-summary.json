@@ -1,0 +1,43 @@
+{
+  "source_revision": "19d09e1832afe9199532fbacc5bf338f556cc4a3",
+  "checked_at_utc": "2026-10-12T01:29:53.286005+00:00",
+  "scenario": "1250 uncertain mock accounts; fake successful transport; unscaled default cleanup controls",
+  "passed": true,
+  "elapsed_seconds": 155.033,
+  "recovery_limit_seconds": 300,
+  "cleanup_policy": {
+    "version": "bounded-cleanup-v1",
+    "workers": 8,
+    "requests_per_second": 25,
+    "max_attempts_per_account": 3,
+    "backoff_seconds": 0.5,
+    "max_backoff_seconds": 2
+  },
+  "counts": {
+    "cleanup_attempts_started": 1250,
+    "cleanup_enter_requests": 1250,
+    "cleanup_rate_waits": 3749,
+    "requests": 3750,
+    "http_429": 0,
+    "http_5xx": 0,
+    "transport_timeout_or_error": 0,
+    "cleanup_exit_requests": 1250,
+    "cleanup_snapshot_requests": 1250,
+    "cleanup_verified": 1250,
+    "cleanup_attempts_succeeded": 1250
+  },
+  "remaining_pending": 0,
+  "remaining_uncertain": 0,
+  "remaining_mock_sessions": 0,
+  "maximum_concurrent_mock_http": 1,
+  "mock_http_requests": 3750,
+  "mock_http_start_span_seconds": 150.68395781196887,
+  "observation_count": 32,
+  "active_mock_calls_after_run": 0,
+  "credentials_or_session_ids_saved": false,
+  "real_http_cloud_load_accounts_created": false,
+  "limitations": [
+    "Fake transport delay is one millisecond; this is not real GKE throughput or recovery evidence.",
+    "Only the healthy mock cleanup path is exercised here; failure caps and deadlines are checked by the regression suite."
+  ]
+}

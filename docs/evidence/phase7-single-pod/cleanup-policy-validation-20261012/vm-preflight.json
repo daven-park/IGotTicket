@@ -1,0 +1,11 @@
+{
+  "observed_at": 1791767799.0979826,
+  "python_version": "3.11.2",
+  "remaining_load_workers": 0,
+  "cpu_count": 2,
+  "disk_free_bytes": 12624355328,
+  "collector_binary_present": true,
+  "helm_binary_present": true,
+  "initial_vm_status": "RUNNING",
+  "initial_vm_status_source": "GCE instances describe before VM preflight"
+}

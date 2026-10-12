@@ -255,7 +255,8 @@ JWT·비밀번호·Authorization/Cookie·이메일·user/session ID·전체 명�
 observation은 초기baseline일 수 있으며 이를 실패 순간의 CPU/Redis 값으로 표현하지 않는다.
 exit404·삭제 확인 snapshot404·server503·client timeout도 각각 집계한다.
 
-다음은 **미구현 후속 요건**이며 현재 runner가 이미 제공하는 기능으로 표현하지 않는다.
+아래는 2026-10-08 당시 **미구현 후속 요건**이다. 이후 정리 제어는 다음 bounded-cleanup-v1 절에서
+구현·VM 검증했고, 직접 failure code·trace 회수·GC/Lettuce 계측은 아직 후속 작업이다.
 
 - 최초stop에 안전한 실제 trigger operation/status·nonce·고정 failure code를 연결한다.
 - 서버JWT/컨트롤러 datastore timeout을 nonce 고정 코드로 직접 기록한다. 같은 thread의
@@ -305,8 +306,12 @@ private ledger에만 남기고 JSON/JSONL에 직렬화하지 않는다. 최초 s
 검증 대상은 [정리 회귀](tests/test_phase7_cleanup.py)의 동시성/HTTP 공통 속도·계정별 cap/backoff·
 첫 시도 우선·1,250개 mock 계정 전체 삭제·관측 지속·공유 deadline·응답 유실·민감 sentinel 비노출,
 기존 runner/원격 bridge/session/진단 회귀다. 시간 축소 fixture는 rate/backoff도 명시적으로
-축소하며 실제 기본값의 live 처리량 검증으로 합산하지 않는다. 현재는 문법 정적 검사만 완료했으며
-VM 실행 결과는 후속 검증 기록에서 판정한다.
+축소하며 실제 기본값의 live 처리량 검증으로 합산하지 않는다. 기존 VM의 전체121개 회귀는
+실패/오류/skip0으로 통과했다. 별도 기본 policy의1,250개 정상 mock 정리는155.033초에 완료됐고
+정리 HTTP3,750건·관측32회·pending/uncertain/session0을 확인했다. 초기120개 회귀와 최종121개
+회귀는 서로 다른 실행이며 합산하지 않는다. 런타임 소스 SHA는 같고 finally 회귀만 추가됐다.
+fake transport1ms 조건이므로 실제 Redis 장애 회복·GKE capacity·25RPS 적정성을 입증하지 않는다.
+[실행 소스·tool SHA·판정·정리 근거](../../docs/evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다.
 
 ### SQL 연결 조사 계측
 

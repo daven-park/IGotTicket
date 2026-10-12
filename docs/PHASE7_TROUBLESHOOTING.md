@@ -1202,3 +1202,23 @@ DB pool 확대나 Pod 증설 전에 실패 경로·정리 재부하·계측 상�
 시간 구간 관측이다. VM mock/회귀·소규모 도구 gate 이후 수락된 용량 재시험을 진행하고,
 다중 Pod 안전성 gate 이후 확장 효과를 비교한다. 후보 구현·배포·효과는 아직 미검증이다.
 [실험 조건·수치·회복 actual/limit·후속 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.
+
+## 2026-10-12 정리 재시도가 만드는 추가 부하 — 제어 구현과 VM 검증
+
+이전1,250 VU 실험은 enter 응답 유실 계정의 세션을 찾기 위해 최대VU수만큼 동시에 재입장했다.
+정리 중 추가enter5,878건·대량transport실패·trace 증가가 발생해 복구가 서비스 압력을 키울 수
+있음을 확인했다. 최초 JWT Redis timeout의 근본 원인과 이 후속 현상은 구분한다.
+
+사용자 수락 후 전체 정리 HTTP에 공통 동시성/속도 제어를 적용하고, 계정별 cap/backoff와
+finally/recovery 공유 deadline을 구현했다. 일정량의 작업만 제출해 정리 중 관측도 지속한다.
+기준은 [bounded-cleanup-v1](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)이다.
+snapshot404 확인 전에는 ledger를 지우지 않으며 cap/deadline 소진·잔여 계정은 recoveryFAIL로 남긴다.
+
+기존 VM에서 최종121개 회귀와 기본policy1,250개 정상 fake-transport 정리를 통과했다.
+공통HTTP제한은 중단 직후32개 finally worker와 retry 경로를 각각 검증했다. 정상 mock 정리는
+155.033초에 끝났지만1ms fake 응답 조건이므로 실제 장애 회복의 개선율로 비교하지 않는다.
+서버503 직접코드·trace 저장/회수·GC/Lettuce 관측은 후속이다. 실제 재부하·배포·확장은 없다.
+[소스·도구·실행·정리·한계](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다.
+
+이 사례는 장애 복구 자체에도 동시성·속도·시도 budget과 관측이 필요한 이유를 설명한다.
+VM mock 검증은 실제 Redis outage 개선 효과·새 profile capacity·Pod 증설 효과를 대신하지 않는다.

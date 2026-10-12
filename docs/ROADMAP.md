@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-> 2026-10-12 사용자 수락 후 정리 재시도 제한을 구현했다. [정리 policy·검증 범위](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)에 따라 기존 VM 회귀가 다음이다. 실패 코드/trace 회수·GC/Lettuce 관측 보완과 새 실제 부하·배포·확장은 이번 구현 범위 이후다.
+> 2026-10-12 사용자 수락 후 정리 재시도 제한 구현·기존 VM 회귀·기본 policy mock 검증을 완료했다. [정리 policy·실행 근거](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)를 따른다. 다음은 실패 코드/trace 회수 보완 계획을 제시·수락받는 단계다. GC/Lettuce 관측 보완과 새 실제 부하·배포·확장은 이번 구현 범위 이후다.
 
 > 후속 현재 상태: develop `d358a2e` 새 profile의 승인된 VM 1,250 VU 진단 중단·증거 회수·정리 완료. 첫 JWT Redis timeout→503 경로를 확인했고 원래 부하·회복 FAIL과 별도 service health 정상은 구분한다. [현재 결과·남은 원인·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다. 정리/관측 보완→VM 검증→별도 도구·용량 재시험→다중 Pod 안전성 gate→확장 비교 순서다. 후속 범위를 설명·수락받기 전 고부하/배포/replica/HPA 증량은 하지 않는다.
 

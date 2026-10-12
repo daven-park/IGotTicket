@@ -57,6 +57,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [Phase 7 새 진단 profile 실제 dev·idle 준비 근거](evidence/phase7-single-pod/request-dev-idle-20261007/preparation-summary.json): #101 실제 적용·관측·VM source의 준비 시점 근거, 당시 부하는 미실행
 - [Phase 7 새 request profile VM 5 VU 완료 근거](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/completion-summary.json): 실제 event/trace·부하·정리·종료 이후 회복, capacity/과거 원인은 미확정
 - [2026-10-08 새 profile 1,250 VU 진단 근거](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/README.md): 최초 JWT Redis timeout→503의 요청별 연결, 정리·회복 FAIL과 종료 후 health 구분, 전체 안전한 로그·미확정 범위
+- [2026-10-12 정리 제어 VM 검증](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md): bounded cleanup 구현·회귀·기본 policy mock·정리 근거, 실제 새 부하/배포/확장 없음
 - [Phase 7 게시 profile VM 회귀](evidence/phase7-single-pod/ci-publication-37483356577/profile-validation-summary.json): 실제 Collector·Helm 포함 전체 suite, exact image/비활성 기본값·정리
 - [Phase 7 main 진단 guard VM 근거](evidence/phase7-single-pod/ci-publication-37483356577/main-guard-validation-summary.json): 인증 전 main 실패·기본 production 선언 보존, live production 미실행
 - [Phase 7 CI 게시 준비 VM 근거](evidence/phase7-single-pod/ci-publication-preparation-20261006T145458Z/validation-summary.json): publisher 실패/비노출 회귀·workflow 문법·기본 분기 검증
