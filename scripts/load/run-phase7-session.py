@@ -180,7 +180,7 @@ def main():
               'recovery_policy_version': g.GkeObserver.recovery_policy_version,
               'cleanup_policy': dict(r.DEFAULT_CLEANUP_POLICY),
               'runner_sources_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py')}}
+                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py', 'phase7-tracing-observer.py', 'phase7-trace-stream.py', 'collect-phase7-traces.py')}}
     diagnostic_lock = threading.Lock()
     cause_link = module('phase7_stop_link', 'phase7-evidence-observer.py').StopCauseLink()
     def event_sink(record):
@@ -270,6 +270,8 @@ def main():
                         manifest['concert_id'])
                     if observer.requests:
                         observer.requests.sink = event_sink
+                    if observer.trace_stream:
+                        observer.trace_stream.sink = event_sink
                     active_stage = runner_class(tokens, r.Transport(manifest['base_url']), observer,
                         concert_id=manifest['concert_id'], max_wait=max(120, math.ceil(expected / manifest['admission_policy']['admit-rate-per-second']) + 60), event_sink=event_sink)
                     finished = threading.Event()

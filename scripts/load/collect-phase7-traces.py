@@ -29,6 +29,18 @@ def identifier(value, length):
     return value
 
 
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result: raise ValueError("duplicate trace field rejected")
+        result[key] = value
+    return result
+
+
+def invalid_constant(value):
+    raise ValueError("trace constant rejected")
+
+
 def read_spans(paths):
     result = []
     for path in paths:
@@ -36,7 +48,7 @@ def read_spans(paths):
             nullcontext(path) if hasattr(path, "read") else Path(path).open()
         ) as stream:
             for line in stream:
-                checked_data = json.loads(line)
+                checked_data = json.loads(line, object_pairs_hook=unique_object, parse_constant=invalid_constant)
                 checked(checked_data, ("resourceSpans",))
                 for resource in checked_data.get("resourceSpans", []):
                     checked(resource, ("resource", "scopeSpans", "schemaUrl"))
@@ -115,6 +127,7 @@ def read_spans(paths):
                                     if span.get("parentSpanId")
                                     else None,
                                     role=span["name"],
+                                    start_unix_ns=start, end_unix_ns=end,
                                     duration_ms=(end - start) / 1e6,
                                     error=status.get("code", 0) == 2,
                                 )

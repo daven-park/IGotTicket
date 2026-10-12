@@ -563,3 +563,27 @@ cause를 사용한다. 진단OFF/invalid nonce/context clear 후에는 nonce 로
 붙인다. 후속 stop_cause_corroboration은 고정 서버 증거를 연결하며 원래 reason/trigger를 수정하지 않는다.
 증거가 없으면 UNKNOWN으로 남긴다. snapshot/exit UUID·원시 warning·메시지는 저장하지 않는다.
 소스 구현은 현재 dev에 미배포다. VM 검증 상태는 [구현 계획](../../docs/PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)을 따른다.
+
+
+## incremental-trace-v1 구현 (2026-10-12)
+
+[점진 회수기](phase7-trace-stream.py)는 부하 시작 전 Pod UID·file device/inode·현재offset을
+고정한다. 기존파일·기존 미완성 line prefix를 새run span으로 읽지 않는다. chunk/line512KiB,
+회차1MiB/4초, 최종8MiB/15초, 최대300,000span·100,000nonce로 메모리·시간을 제한한다.
+raw chunk/tail은 메모리 전용이며 완료 line은 기존 strict reader를 통과해야 한다.
+known enter nonce/span/parent/role/start/end/duration/error만 trace_span_evidence JSONL로 flush한다.
+client event보다 먼저 온 trace는 bounded memory에서 기다린다. 같은 nonce/span의 동일 중복은
+제거하고 내용 충돌은 FAIL이다. child가 먼저 온 경우 최종 coverage에서 parent를 확인한다.
+
+trace_stream_failure에는 시각·incremental/final·고정code·예외형·source file/function/line·수치를
+기록한다. Pod 변경·truncate·미회수/partial rotation·counter reset·용량/읽기/로그 실패는
+관측 FAIL이며 원래 부하 reason/최초 trigger를 수정하지 않는다. 정상 drained rotation은
+회수된 범위의 사실이며 poll 사이 생겼다 사라진 데이터의 무손실 증명은 아니다.
+최종 known nonce HTTP/parent coverage·전체 역할 HTTP/DB acquire/DB query/Redis command,
+partial tail·미회수 byte·Collector accepted/sent 시작값 대비 차이를 기록한다. 숫자 차이는
+nonce별 loss 증명이 아니고 SDK loss는 UNKNOWN이다. final request 실패도 trace flush를 건너뛰지 않는다.
+
+8MiB×백업2/20MiB 위험 gate는 유지한다. 점진 읽기는 저장 공간을 비우지 않는다. read budget
+초과·누락·역할 미확인은 수집 성공으로 바꾸지 않는다. 새 실제 부하 전 idle/5VU에서 overhead,
+실제 rotation 명명·tool/profile source SHA·safe reader·새 로그를 별도 검증해야 한다.
+현재 VM mock/회귀를 준비 중이며 현재 dev 이미지·기존 VM 부하 runner에는 미반영이다.

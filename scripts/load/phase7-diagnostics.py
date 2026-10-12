@@ -83,6 +83,11 @@ SAFE_TRACING_REASONS = {
     'collector_receiver_failed', 'collector_export_failed', 'collector_filtered_spans',
     'collector_counter_reset', 'collector_storage_unavailable', 'collector_storage_rotation_risk',
     'collector_container_unhealthy',
+    'trace_stream_inventory', 'trace_stream_identity_changed', 'trace_stream_truncated',
+    'trace_stream_evicted_unread', 'trace_stream_chunk_limit', 'trace_stream_line_limit',
+    'trace_stream_schema', 'trace_stream_duplicate_conflict', 'trace_stream_capacity',
+    'trace_stream_budget', 'trace_stream_partial_tail', 'trace_stream_coverage',
+    'trace_stream_roles', 'trace_stream_counter_reset', 'trace_stream_logging', 'trace_stream_read',
 }
 
 
