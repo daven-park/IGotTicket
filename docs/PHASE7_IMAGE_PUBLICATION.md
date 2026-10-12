@@ -12,7 +12,8 @@ writer 경로를 활용하는 진단 전용 workflow를 구현한다. VM IAM/sco
 - [전용 reusable workflow](../.github/workflows/phase7-diagnostic-image.yml): Linux/amd64에서 exact JAR/agent 검사·게시·pull 검증
 - [기존 dispatcher](../.github/workflows/build-images.yml): `workflow_dispatch.phase7_diagnostic` 기본 false. true일 때 일반 build job을 생략하고 전용 경로만 호출
 - [게시 제어기](../scripts/ci/publish-phase7-diagnostic-image.py): 문맥/source/artifact/hash·중단·안전한 실패 기록
-- [request profile](../deploy/helm/virtual-room/files/phase7-request-profile.json): 검토한 앱 source·JAR/agent SHA와 승인 image
+- [게시 후보](../scripts/ci/phase7-publication-candidate.json): 검토한 앱 source·JAR/agent SHA와 VM 검증 근거. 새 후보 준비용이며 registry digest는 없음
+- [활성 request profile](../deploy/helm/virtual-room/files/phase7-request-profile.json): dev 검증에 쓰는 승인 image·source·JAR/agent SHA
 - [tools lock](../deploy/helm/virtual-room/files/phase7-tools.lock.json): base digest·agent checksum 및 기존 rollback profile
 
 새 workflow는 default branch에 없으면 직접 수동 dispatch할 수 없다. 기존 등록된 dispatcher의 작업 브랜치
@@ -23,15 +24,15 @@ revision에서 호출하므로 main 병합 없이 검증한다. [GitHub 수동 �
 ## 순서·검증 기준
 
 1. 게시 실행은 사용자가 수락한 revision에서 별도로 dispatch한다. PR CI는 이미지를 게시하지 않는다.
-2. request profile의 backend source와 실제 main source/build 설정·wrapper Git object를 대조한다.
+2. 고정 게시 후보의 schema·VM 전체 검증 성공/skip·source/JAR SHA·agent lock을 인증 전에 대조한다. 활성 request profile을 새 후보로 덮어쓰지 않는다. 후보 backend source와 실제 main source/build 설정·wrapper Git object를 대조한다.
 3. CI에서 bootJar를 다시 만들고 기존 VM 검증 JAR SHA와 정확히 같아야 한다. 다르면 expected/actual hash와
-   `publication_jar_checksum_mismatch`로 중단한다. profile의 SHA를 임의로 바꾸지 않는다.
+   `publication_jar_checksum_mismatch`로 중단한다. 후보 SHA를 임의로 바꾸지 않는다. 준비 summary에 candidate SHA를 기록하고 게시 전에 다시 일치하는지 검사한다.
 4. 공식 agent URL을 메모리로 받아 checksum을 검사한다. 앱/agent 검사가 통과한 뒤 기존 CI WIF로 인증한다.
 5. pinned base에서 현재 검증 JAR/agent를 넣고 내부 SHA·source label·linux/amd64를 검사한다.
 6. run ID/attempt가 붙은 새 태그가 HTTP 404인지 확인하고 게시한다. 기존 태그는 덮어쓰지 않는다.
 7. registry tag와 digest의 manifest를 각각 조회해 응답 body SHA·config digest를 확인한다. immutable digest로
    pull한 이미지의 RepoDigest·내부 JAR/agent SHA·label/platform도 대조한다. local image ID와 manifest digest를 구분한다.
-8. 모든 검증이 통과해야 request profile의 `diagnostic_image=tag@digest`를 확정한다. 기본 OFF와 기존 dev values는 유지한다.
+8. 모든 검증이 통과해야 새 `diagnostic_image=tag@digest` 게시 결과를 확정한다. 활성 request profile·dev values의 변경은 별도 values 검토에서 같은 단위로 반영한다.
 9. 종료 뒤 임시 Docker 인증/agent를 정리한다. 실제 dev values/rollout, idle 관측/5 VU 도구 gate는 별도 수락 후다.
 
 예시(수락한 revision을 브랜치에 push한 뒤):
@@ -61,3 +62,5 @@ Docker build context에는 JAR·agent·진단 Dockerfile만 복사한다. CI art
 한정하고 7일 보존한다. Git 근거에는 allowlist·SECURITY.md 검사를 통과한 JSON만 추가한다.
 
 이미지 gate 성공은 1,250 VU timeout 원인 확정이나 단일 Pod capacity 측정 성공을 뜻하지 않는다.
+
+2026-10-12 후속 사용자 수락은 [게시 후보 분리와 VM 검증 1~2단계](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)에 한정한다. 현재 후보 연결 소스는 구현 중이며 새 CI 게시·registry writer 인증·PR/push·dev 적용은 미실행이다.

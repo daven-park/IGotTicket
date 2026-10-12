@@ -17,7 +17,7 @@ SPEC.loader.exec_module(p)
 ENV = {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
        'GITHUB_REPOSITORY': 'daven-park/virtual_room_test', 'GITHUB_REF': 'refs/heads/daven-park/phase7-single-pod-capacity',
        'PHASE7_PUBLICATION_APPROVED': 'true', 'GITHUB_SHA': 'a' * 40, 'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
-PROFILE = {'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64}
+PROFILE = {'candidate_sha256': '1' * 64, 'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64}
 
 
 class PublicationTests(unittest.TestCase):
@@ -50,7 +50,7 @@ class PublicationTests(unittest.TestCase):
             p.contract(ENV)
 
     def fixture(self, work):
-        result = {'source_revision': ENV['GITHUB_SHA'], 'backend_source_revision': PROFILE['backend_source_revision'],
+        result = {'candidate_sha256': PROFILE['candidate_sha256'], 'source_revision': ENV['GITHUB_SHA'], 'backend_source_revision': PROFILE['backend_source_revision'],
                   'backend_app_jar_sha256': PROFILE['backend_app_jar_sha256'], 'java_agent_sha256': PROFILE['java_agent_sha256'],
                   'source_verified': True, 'prepared': True, 'passed': True, 'PRIVATE-FIELD': 'PRIVATE-SENTINEL'}
         (work / 'preparation-summary.json').write_text(json.dumps(result))
@@ -58,6 +58,92 @@ class PublicationTests(unittest.TestCase):
     def check_publish(self, work, report, command, manifest):
         with patch.object(p, 'contract', return_value=(PROFILE, {})), patch.object(p.image, 'sha', side_effect=[PROFILE['backend_app_jar_sha256'], PROFILE['java_agent_sha256']]), patch.object(p, 'command', side_effect=command), patch.object(p, 'manifest', side_effect=manifest), patch.object(p.image, 'build', return_value={'local_tag': 'phase7-local:test', 'local_image_id': 'sha256:' + 'e' * 64}), patch.object(p, 'verify', return_value={'RepoDigests': [p.HOST + '/' + p.REPO + '@sha256:' + 'f' * 64]}):
             p.publish(work, ENV, report)
+
+    @contextlib.contextmanager
+    def candidate_fixture(self):
+        original = p.ROOT
+        candidate = json.loads((original / p.CANDIDATE_PATH).read_text())
+        evidence = json.loads((original / p.VALIDATION_PATH).read_text())
+        lock = json.loads((original / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            paths = (root / p.CANDIDATE_PATH, root / p.VALIDATION_PATH,
+                     root / 'deploy/helm/virtual-room/files/phase7-tools.lock.json')
+            for path, value in zip(paths, (candidate, evidence, lock)):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(value))
+            with patch.object(p, 'ROOT', root), patch.object(p.platform, 'system', return_value='Linux'), patch.object(p.platform, 'machine', return_value='x86_64'):
+                yield root, candidate, evidence, lock
+
+    def test_candidate_is_independent_of_active_profile_and_checked_evidence(self):
+        with self.candidate_fixture() as (root, candidate, evidence, lock):
+            active = root / 'deploy/helm/virtual-room/files/phase7-request-profile.json'
+            active.write_text('PRIVATE-SENTINEL-invalid-active-profile')
+            before = active.read_bytes()
+            reviewed, _ = p.contract(ENV)
+            self.assertEqual(reviewed['backend_app_jar_sha256'], evidence['boot_jar_sha256'])
+            self.assertEqual(reviewed['candidate_sha256'], hashlib.sha256((root / p.CANDIDATE_PATH).read_bytes()).hexdigest())
+            self.assertEqual(active.read_bytes(), before)
+            self.assertNotIn('PRIVATE', json.dumps(reviewed))
+
+    def test_invalid_unreviewed_or_extra_candidate_fields_stop_before_commands(self):
+        for change in ({'schema_version': True}, {'status': 'unreviewed'}, {'backend_source_revision': 'PRIVATE'},
+                       {'backend_app_jar_sha256': None}, {'java_agent_sha256': '0' * 64},
+                       {'validation_evidence': '../PRIVATE'}, {'diagnostic_image': 'PRIVATE'}):
+            with self.candidate_fixture() as (root, candidate, evidence, lock):
+                (root / p.CANDIDATE_PATH).write_text(json.dumps({**candidate, **change}))
+                with patch.object(p, 'command') as command, self.assertRaisesRegex(ValueError, 'candidate_rejected'):
+                    p.contract(ENV)
+                command.assert_not_called()
+
+    def test_failed_skipped_or_mismatched_vm_evidence_is_not_reviewed(self):
+        for change in ({'passed': False}, {'gradle_exit': False}, {'source_revision': '0' * 40},
+                       {'boot_jar_sha256': '0' * 64}, {'tests': {'tests': 1, 'failures': 0, 'errors': 0, 'skipped': 1}},
+                       {'tests': {'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}}):
+            with self.candidate_fixture() as (root, candidate, evidence, lock):
+                (root / p.VALIDATION_PATH).write_text(json.dumps({**evidence, **change}))
+                with patch.object(p, 'command') as command, self.assertRaisesRegex(ValueError, 'candidate_evidence_rejected'):
+                    p.contract(ENV)
+                command.assert_not_called()
+
+    def test_duplicate_fields_and_oversized_candidate_fail_without_echo(self):
+        for raw in ('{"schema_version":1,"schema_version":1}', 'x' * 65537):
+            with self.candidate_fixture() as (root, candidate, evidence, lock):
+                (root / p.CANDIDATE_PATH).write_text(raw)
+                with self.assertRaisesRegex(ValueError, 'candidate_rejected'):
+                    p.contract(ENV)
+
+    def test_checkout_and_backend_source_mismatch_stop_before_build_or_agent_download(self):
+        for reason in ('checkout', 'source'):
+            calls = []
+            def command(stage, args, **kwargs):
+                calls.append(stage)
+                if stage == 'revision': return '0' * 40 if reason == 'checkout' else ENV['GITHUB_SHA']
+                return '1' * 40 if args[-1].startswith('HEAD:') else '2' * 40
+            with tempfile.TemporaryDirectory() as d, patch.object(p, 'contract', return_value=(PROFILE, {})), patch.object(p, 'command', side_effect=command), patch.object(p.urllib.request, 'urlopen') as download:
+                with self.assertRaisesRegex(ValueError, 'publication_checkout_mismatch' if reason == 'checkout' else 'publication_backend_source_mismatch'):
+                    p.prepare(Path(d), ENV)
+                self.assertNotIn('bootjar', calls)
+                download.assert_not_called()
+
+    def test_jar_mismatch_is_not_fixed_by_changing_expected_checksum(self):
+        def command(stage, args, **kwargs):
+            return ENV['GITHUB_SHA'] if stage == 'revision' else 'object'
+        with tempfile.TemporaryDirectory() as d, patch.object(p, 'contract', return_value=(PROFILE, {})), patch.object(p, 'command', side_effect=command), patch.object(p.image, 'sha', return_value='0' * 64), patch.object(p.urllib.request, 'urlopen') as download:
+            with self.assertRaisesRegex(ValueError, 'publication_jar_checksum_mismatch') as error:
+                p.prepare(Path(d), ENV)
+            self.assertEqual(error.exception.publication_hashes['expected_sha256'], PROFILE['backend_app_jar_sha256'])
+            download.assert_not_called()
+
+    def test_candidate_change_after_prepare_stops_before_credentials(self):
+        with tempfile.TemporaryDirectory() as d:
+            work = Path(d)
+            self.fixture(work)
+            changed = dict(PROFILE, candidate_sha256='2' * 64)
+            with patch.object(p, 'contract', return_value=(changed, {})), patch.object(p, 'command') as command:
+                with self.assertRaisesRegex(ValueError, 'publication_preparation_missing'):
+                    p.publish(work, ENV, {'passed': False})
+                command.assert_not_called()
 
     def test_existing_tag_rejected_before_build_push_or_login(self):
         with tempfile.TemporaryDirectory() as d:

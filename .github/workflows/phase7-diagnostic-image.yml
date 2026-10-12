@@ -15,7 +15,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Reject unsafe context before cloud authentication
+      - name: Validate fixed publication candidate and VM evidence before cloud authentication
         id: context
         run: python3 scripts/ci/publish-phase7-diagnostic-image.py validate --work-dir "$RUNNER_TEMP/phase7-publication"
       - uses: actions/setup-java@v4
@@ -23,7 +23,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Verify reviewed source and rebuild exact JAR
+      - name: Verify candidate source and rebuild exact reviewed JAR
         id: prepare
         run: python3 scripts/ci/publish-phase7-diagnostic-image.py prepare --work-dir "$RUNNER_TEMP/phase7-publication"
       - name: Authenticate existing CI identity
