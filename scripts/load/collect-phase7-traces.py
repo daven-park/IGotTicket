@@ -24,7 +24,7 @@ def empty_metadata(obj):
 
 
 def identifier(value, length):
-    if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{%d}" % length, value):
+    if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{%d}" % length, value) or value == "0" * length:
         raise ValueError("trace identifier rejected")
     return value
 
@@ -113,11 +113,11 @@ def read_spans(paths):
                                 2,
                             ):
                                 raise ValueError("span status rejected")
-                            start, end = (
-                                int(span["startTimeUnixNano"]),
-                                int(span["endTimeUnixNano"]),
-                            )
-                            if start < 0 or end < start:
+                            times = [span["startTimeUnixNano"], span["endTimeUnixNano"]]
+                            if any(not (type(v) is int or isinstance(v, str) and re.fullmatch(r"[0-9]{1,20}", v)) for v in times):
+                                raise ValueError("span time rejected")
+                            start, end = map(int, times)
+                            if start < 0 or end < start or end > 2**64 - 1:
                                 raise ValueError("span time rejected")
                             result.append(
                                 dict(

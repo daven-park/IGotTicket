@@ -69,6 +69,14 @@ class ReaderTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.read(data)
 
+    def test_zero_identifiers_and_invalid_timestamps_are_rejected(self):
+        for field, value in [('traceId', '0' * 32), ('spanId', '0' * 16),
+                             ('startTimeUnixNano', True), ('endTimeUnixNano', 3.5),
+                             ('endTimeUnixNano', str(2**64)), ('endTimeUnixNano', '-1')]:
+            data = fixture()
+            data['resourceSpans'][0]['scopeSpans'][0]['spans'][0][field] = value
+            with self.assertRaises(ValueError): self.read(data)
+
     def test_orphan_child_fails_coverage(self):
         rows = self.read(fixture())
         rows.append(
