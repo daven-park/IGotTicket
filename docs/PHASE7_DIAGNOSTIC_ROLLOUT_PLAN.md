@@ -167,3 +167,23 @@ remote handshake 12개 source 파일이 모두 존재함을 정적 확인했다.
 ## 1~2단계 완료
 
 [검증·로그 분류 보완·정리 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 기록했다. 새 후보/CI 연결과 VM 로컬 이미지·격리 timeout fixture까지 완료했으며 실제 게시·dev 적용·idle/5VU는 미실행이다. 다음은 3단계 최종 diff/PR·CI 게시 범위 검토다.
+
+
+## 2026-10-13 3단계 착수와 최종 목표
+
+사용자의 후속 “다음 진행”을 앞서 제시한 3단계 구현 PR 검토·CI 게시 진행 지시로 받아 착수한다.
+현재 브랜치의 구현·회귀·안전한 과거 실험 근거를 develop 대상 Draft PR로 준비하고, 최종 push revision의
+진단 모드만 수동 실행한다. PR merge·dev profile/values/Pod 변경·VM runner 교체·idle/5VU와 고부하는
+이번 3단계에 포함하지 않는다.
+
+사전 점검에서 develop `d358a2e`와 충돌이 없고, 활성 Helm/dev values·기존 build dispatcher·production
+배포 선언은 동일했다. backend는95개 테스트 source와 동일하고 현재 Python39개 source SHA는
+VM167개 회귀 snapshot과 일치한다. 새 테스트를 반복하지 않고 근거를 재사용한다.
+실제 CI 실행 SHA·run/PR·게시 digest·실패/정리는 완료 또는 실패 시 결과를 별도로 기록한다.
+
+프로젝트의 이번 용량 목표는 REST 대기열 lifecycle의1,000 VU 지속 부하·정합성·정리/회복을
+근거로 확인하는 것이다.1,500 VU는 단계별 탐색 상한이며 첫 오류/지연/관측/자원 문제에서 중단한다.
+단일 Pod가1,000 VU를 못 견디면 원인과 병목을 조사하고 scheduler leadership·SSE fan-out·전역
+login limiter의 다중 Pod 안전성 gate 후2 Pod/필요한 HPA 비교로 개선 효과를 확인한다.
+원인·기술 선택·조건·실패·복구·한계를 포트폴리오용 근거로 남긴다. VU를 RPS/예매 성공량으로
+표현하지 않으며, 기존 profile의1,000 VU 성공을 새 profile의 보증으로 이월하지 않는다.

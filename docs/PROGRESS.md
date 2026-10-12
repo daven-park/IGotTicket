@@ -1,13 +1,15 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-10-12
+> 마지막 업데이트: 2026-10-13
 
 사용자가 수락한 정리 제어 [bounded-cleanup-v1](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)의 구현·기존 VM 회귀와 기본 policy mock 검증을 완료했다. [안전한 검증 근거](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다. 후속 고정 실패 코드·trace 점진 회수 구현도 완료했다. 실제 새 부하·배포·확장은 미실행이고 아래 dev 상태는 마지막 실행 근거다.
 
 [진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)의 A→B 구현·VM 회귀·IO/flush mock·정리를 완료했다. [실행 근거와 다음 경계](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. 새 이미지/VM 실제 runner 적용·PR/push·추가 부하는 미실행이다.
 
 [새 진단 이미지·VM runner 적용 계획](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)을 실제 publisher/profile/Helm guard와 대조해 준비했다. 사용자가 수락한 1~2단계 게시 후보 분리·VM 회귀/로컬 이미지·격리 timeout fixture 검증을 완료했다. [근거와 다음 게시 경계](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 따른다. 새 게시·dev 적용·live 관측/부하는 미실행이다.
+
+2026-10-13 후속 진행 지시로 [적용 계획 3단계](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-13-3단계-착수와-최종-목표)의 develop 구현 PR/push·진단 이미지 CI 게시를 착수한다. 최종 source/근거·충돌/보안 검사를 확인했으며 실제 게시 성공·dev 적용은 아직 미확정이다. 용량 목표와 확장 진입 조건도 같은 기준 문서를 따른다.
 
 2026-10-08 develop `d358a2e` 새 request profile의 승인된 VM 1,250 VU 진단은 최초 enter의 JWT Redis timeout→503에서 중단했다. 직접 실패 경로는 확인했고 exclusive한 JVM/Redis 원인과 과거 timeout/500 원인은 남아 있다. 세션·JWT·worker 정리를 확인했으며 원래 부하·회복 FAIL과 종료 후 서비스 health 정상은 구분한다. [실행·한계·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 현재 기준으로 따른다. 추가 부하·확장은 미실행이고 사용자 VM은 RUNNING 유지다.
 
