@@ -152,6 +152,7 @@ class GkeObserver:
         self.recovery_started = None
         self.timings = {}
         self.tracing = None
+        self.trace_stream = None
         self.requests = self.redis_stats = None
         if config.get('request_diagnostics_enabled') or config.get('redis_stats_enabled'):
             evidence_spec = importlib.util.spec_from_file_location('phase7_evidence', Path(__file__).with_name('phase7-evidence-observer.py'))
@@ -168,15 +169,44 @@ class GkeObserver:
             tracing_module = importlib.util.module_from_spec(tracing_spec)
             tracing_spec.loader.exec_module(tracing_module)
             self.tracing = tracing_module.TracingObserver(env.CONTEXT, env.NAMESPACE, self.pod['pod_name'])
+            stream_spec = importlib.util.spec_from_file_location('phase7_trace_stream', Path(__file__).with_name('phase7-trace-stream.py'))
+            stream_module = importlib.util.module_from_spec(stream_spec)
+            stream_spec.loader.exec_module(stream_module)
+            self.trace_stream = stream_module.IncrementalTraces(stream_module.PodFiles(env.CONTEXT, env.NAMESPACE, self.pod['pod_name']))
+            initial = observed_call('tracing', self.tracing, self.timings)
+            observed_call('tracing', lambda: self.trace_stream.initialize(initial), self.timings)
         if not user_ids:
             raise ValueError('Run-scoped observer requires explicit account subjects')
 
     def note_event(self, record):
         if self.requests:
             self.requests.note(record)
+        if self.trace_stream:
+            self.trace_stream.note(record)
 
     def finish_evidence(self):
-        return observed_call('requests', lambda: self.requests(final=True), self.timings) if self.requests else {}
+        # Final request and trace outcomes are independent; neither masks the other.
+        result, failure = {}, None
+        if self.requests:
+            try:
+                result = observed_call('requests', lambda: self.requests(final=True), self.timings)
+            except Exception as error:
+                failure = error
+        if self.trace_stream:
+            current = None
+            try:
+                current = observed_call('tracing', self.tracing, self.timings) if self.tracing else None
+            except Exception as error:
+                failure = failure or error
+                self.trace_stream.emit('evidence_component_failure', phase='final', component='tracing', code=str(error))
+            try:
+                result['trace_evidence'] = observed_call('tracing', lambda: self.trace_stream.poll(final=True, counters=current), self.timings)
+            except Exception as error:
+                failure = failure or error
+        if failure:
+            failure.final_evidence = result
+            raise failure
+        return result
 
     def db_state(self):
         if (self.cloud is None or time.monotonic() - self.cloud_checked >= 30
@@ -260,6 +290,8 @@ class GkeObserver:
                                          'limit': self.recovery_started or 0,
                                          'passed': not self.recovery_started or min(cpu['observed_at'], connections['observed_at']) >= self.recovery_started}
         tracing_metrics = observed_call('tracing', self.tracing, self.timings) if self.tracing else None
+        if self.trace_stream:
+            observed_call('tracing', lambda: self.trace_stream.poll(counters=tracing_metrics), self.timings)
         return dict(tracing_metrics=tracing_metrics, request_evidence=self.request_metrics,
                     redis_stats=self.redis_metrics, observed_at=min(started, app['observed_at']),
                     recovery_checks=checks,

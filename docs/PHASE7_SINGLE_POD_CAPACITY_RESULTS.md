@@ -498,3 +498,40 @@ Tomcat 포화, 입장 atomic-create 500, 관측기 RSS gauge 오판을 구별했
 VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했다.
 [사건 수치·요청별 근거·미확정 원인·다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
 입장 500의 #96 원인 조사와 관측 보완 전 추가 부하/1500/replica/HPA 증가는 하지 않는다.
+
+
+## 2026-10-07 새 request profile 적용·idle 준비
+
+사용자 #101 병합 후 develop `d358a2e`의 실제 image/request ON·Pod JAR/agent SHA·단일 replica와
+두 Argo 앱 Synced/Healthy를 확인했다. DB/Redis/Collector·freshness·clock 읽기 관측과 기존 VM의
+최신 runner bootstrap SHA 준비를 통과했다. 첫 idle 조건 과잉과 임시 worker 검사 오탐도 최초
+판정과 재확인을 따로 보존했다. [근거·다음 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다.
+이번 계정 생성·부하는 0이며 새 profile의 실제 요청 coverage/종료 후 회복은 아직 미검증이다.
+과거 capacity 결과·실패 원인을 소급 변경하지 않는다.
+
+
+## 2026-10-07 새 request profile VM 5 VU 도구 gate PASS
+
+run `phase7-20261007T131746Z-request-probe-5vu`, develop `d358a2e`·backend1·동일 UID·새 profile 조건에서
+300초 측정 p95 25.91ms·11.90 RPS·429/5xx/통신오류0을 확인했다. 입장848·삭제확인848,
+측정 종료 전 lifecycle 완료844와 측정 구간716을 구분한다. server event/trace848/848,
+모든 요청의 HTTP/acquire/SQL/Redis·parent 연결과 Collector7218/7218을 확인했다.
+부하 종료 이후 SQL sample로 회복 PASS, 잔여session/waiting/active0·restart/OOM0이다.
+JWT 임시파일/소유 port-forward·VM worker 정리 완료, 계정5개는7일 보존·VM은 사용자 RUNNING 유지다.
+[전체 근거·한계·다음 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다.
+기존 timeout/500 원인과 확장 효과는 미확정이며 후속 고부하/확장을 실행하지 않았다.
+
+## 2026-10-08 새 request profile 1250 VU 진단 중단
+
+사용자 수락 후 기존 VM·backend1·develop `d358a2e`의 새 profile에서 진단을 실행했다.
+첫 enter의 JWT revocation Redis timeout→503으로 워밍업에서 중단했으며 본 측정은 미진입이다.
+최초 stop의 `cleanup_failed`는 enter 응답의 불확실성을 뜻하며 첫 exit 실패로 오해하지 않는다.
+서버 입장503은 JWT Redis timeout과 controller Redis timeout으로 구분했고 event/trace/LB를
+같은 nonce로 연결했다. 이전 LB 선택 실패·atomic-create500은 이번에 재현되지 않았다.
+exclusive한 Redis/JVM/네트워크 원인과 과거 #96 원인은 남아 있다.
+
+세션1,250개 삭제확인·JWT/worker/forward 정리는 완료됐지만 Collector 저장량·관측 gate 때문에
+원래 recoveryFAIL을 보존한다. 별도 종료 후 service health는 정상, frozen 메모리 회복 criterion은
+초과FAIL이다. [수치·조건·전체 근거·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.
+초기 동시 진입 결과이며 안정된 지속 capacity나 물리적 Pod다운으로 표현하지 않는다.
+사용자VM RUNNING·계정7일 보존이며 추가 고부하/배포/확장은 미실행이다.

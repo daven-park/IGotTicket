@@ -1,14 +1,26 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-10-07
+> 마지막 업데이트: 2026-10-13
 
-현재 [PR #98](https://github.com/daven-park/virtual_room_test/pull/98)이 develop `66a737c`에 병합됐고 dev GitOps·Pod 교체·회복을 확인했다. backend는 기존 image·request OFF이며 새 JAR/요청 진단 profile은 아직 미배포다. [values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)의 base를 develop으로 전환하고 VM Helm 재검증을 통과했다. [반영·검증 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-pr-98-병합-반영과-pr-101-develop-전환)을 따른다. 고부하 원인은 미확정이며 load VM은 RUNNING 유지다.
-후속 values 브랜치에서 image·request ON 두 항목을 준비하고 VM Phase7 111개·CI 13개와 선언/rollback gate를 통과했다. 이 브랜치의 values는 후보이며 실제 develop/dev는 기존 image·request OFF다. [검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)를 따르며 #101 merge·새 이미지 rollout·부하는 수행하지 않았다.
+사용자가 수락한 정리 제어 [bounded-cleanup-v1](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)의 구현·기존 VM 회귀와 기본 policy mock 검증을 완료했다. [안전한 검증 근거](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다. 후속 고정 실패 코드·trace 점진 회수 구현도 완료했다. 실제 새 부하·배포·확장은 미실행이고 아래 dev 상태는 마지막 실행 근거다.
+
+[진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)의 A→B 구현·VM 회귀·IO/flush mock·정리를 완료했다. [실행 근거와 다음 경계](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. 완료 당시 새 이미지/VM 실제 runner 적용·PR/push·추가 부하는 미실행이었으며 후속 상태는 아래 3단계 기록을 따른다.
+
+[새 진단 이미지·VM runner 적용 계획](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)을 실제 publisher/profile/Helm guard와 대조해 준비했다. 사용자가 수락한 1~2단계 게시 후보 분리·VM 회귀/로컬 이미지·격리 timeout fixture 검증을 완료했다. [근거와 다음 게시 경계](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 따른다. 1~2단계 완료 당시 게시·dev 적용·live 관측/부하는 미실행이었으며 후속 게시 결과는 아래 3단계 기록을 따른다.
+
+2026-10-13 후속 진행 지시에 따른 [적용 계획 3단계](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-13-3단계-완료)를 완료했다. [Draft 구현 PR #102](https://github.com/daven-park/virtual_room_test/pull/102)의 실행 SHA 검사7개와 [새 진단 이미지 CI 게시·digest/pull·정리](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 통과했다. 구현 PR은 미병합이며 활성 dev profile/values·실제 runner·Pod·부하는 그대로다. 다음은 구현 PR 검토/병합 후 별도 values/runner 적용 계획4단계 준비다. 용량 목표와 확장 gate는 기준 계획을 따른다.
+
+2026-10-08 develop `d358a2e` 새 request profile의 승인된 VM 1,250 VU 진단은 최초 enter의 JWT Redis timeout→503에서 중단했다. 직접 실패 경로는 확인했고 exclusive한 JVM/Redis 원인과 과거 timeout/500 원인은 남아 있다. 세션·JWT·worker 정리를 확인했으며 원래 부하·회복 FAIL과 종료 후 서비스 health 정상은 구분한다. [실행·한계·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 현재 기준으로 따른다. 추가 부하·확장은 미실행이고 사용자 VM은 RUNNING 유지다.
+
+선행 [새 profile VM 5 VU 도구 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)는 PASS 기록으로 보존한다. 후속 실패를 삭제하거나 capacity 보증으로 이월하지 않는다.
+
+#98 반영·회복과 #101 준비/retarget 검증은 [과거 반영 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-pr-98-병합-반영과-pr-101-develop-전환)을 보존한다.
 
 문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
-2026-10-07 최신 검증까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미배포·미확정 범위를 구분하며 실행 상태를 변경하지 않는다.
+2026-10-08 요청별 실패 경로 확인까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미확정 범위를 구분하며 실행 상태를 변경하지 않는다.
 2026-10-07 Argo CD 접속에서 현재 Mac IP와 관리 API 허용 목록의 불일치를 확인한 뒤 사용자 승인으로 기존 항목을 유지하고 현재 `/32`를 추가했다. API 복구·Argo Pod Ready/restart 0·두 앱 Synced/Healthy·localhost UI 200을 확인했다. [조사·복구 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-argo-cd-접속-시-관리-api-timeout-재발)을 따른다. 앱 rollout·부하는 수행하지 않았다.
+2026-10-07 준비 당시 사용자 수락 후 #98 최신 head 검사 7개 통과를 확인하고 별도 [Draft values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)을 준비했다. 후속 브랜치의 VM Phase7 111개·CI 13개와 image/flag 두 경로·rollback 렌더 검증이 통과했다. #98 선행 반영과 #101 base 전환·재검증 전에는 두 PR 모두 미병합·dev 미배포였다. 후속 적용 상태는 위 현재 기준을 따른다.
 Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 DB/API/리뷰 상태 안내를 코드와 재대조했다.
 Phase 7 지속 queue runner와 5 VU mock/중단·회복 회귀 검증을 준비했다.
 실제 dev 고정 조건과 읽기 전용 관측 경로를 점검하고 GKE adapter/환경 설정을 준비했다.

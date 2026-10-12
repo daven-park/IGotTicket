@@ -43,6 +43,10 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 - [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 진단 profile 중단 원인 조사·로컬 경합 재현과 다음 실행 gate. 현재 결과와 과거 실험은 실행 기록·트러블슈팅을 따른다.
 - [Phase 7 진단 이미지 CI 게시](PHASE7_IMAGE_PUBLICATION.md): 전용 workflow·exact artifact gate·실패/정리·digest 확인
+- [Phase 7 다음 진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md): 고정 실패 코드/stop 연결·trace 점진 회수 구현과 VM 검증 완료 범위
+- [게시 후보·로컬 이미지·VM timeout 검증](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md): 후보/활성 profile 분리, 실제 JWT503·trace·회복·로그 분류·정리
+- [새 진단 후보 CI 게시·digest 검증](evidence/phase7-single-pod/ci-publication-38269001485/README.md): PR #102 실행 SHA 검사·JAR 재현·registry/pull·정리, dev 미적용
+- [새 진단 이미지·VM runner 다음 적용 계획](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md): 게시 후보/활성 profile 분리→VM 검증→PR/게시→별도 values/runner→idle/5 VU, 1~3단계 구현·VM 검증·PR/게시 완료, 실제 dev 적용은 이후 경계
 - [요청 진단 dev values 검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md): 두 PR의 역할·후속 변경·VM 검증·merge/rollout·rollback 경계
 - [#98 병합 후 실제 dev 회복 근거](evidence/phase7-single-pod/dev-values-retarget-20261007/post-pr98-dev-check.json): develop revision·Pod 교체·기존 image/request OFF·공개 응답 확인
 - [#101 develop 기준 VM Helm 재검증](evidence/phase7-single-pod/dev-values-retarget-20261007/validation-summary.json): 6개 회귀·두 경로 diff·rollback·기존 SHA 보존
@@ -53,7 +57,11 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [Phase 7 실제 실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md): 정상/실패·관측 수정·회복·정리 근거
 - [Phase 7 환경 사전 점검](evidence/phase7-single-pod/20261003-environment-preflight.json): 읽기 전용 유휴 관측, 부하 결과 아님
 - [2026-10-07 관리 API·Argo CD 접속 복구](evidence/phase7-single-pod/20261007-control-plane-access/access-restored.json): 승인된 현재 IP 추가·기존 항목 보존·API/UI 검증, 앱 rollout·부하 없음
-- [Phase 7 CI 게시·digest 검증 근거](evidence/phase7-single-pod/ci-publication-37483356577/publication-summary.json): 동일 JAR 재현·registry/pull·인증 정리, dev 미배포
+- [Phase 7 CI 게시·digest 검증 근거](evidence/phase7-single-pod/ci-publication-37483356577/publication-summary.json): 동일 JAR 재현·registry/pull·인증 정리의 게시 시점 근거
+- [Phase 7 새 진단 profile 실제 dev·idle 준비 근거](evidence/phase7-single-pod/request-dev-idle-20261007/preparation-summary.json): #101 실제 적용·관측·VM source의 준비 시점 근거, 당시 부하는 미실행
+- [Phase 7 새 request profile VM 5 VU 완료 근거](evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/completion-summary.json): 실제 event/trace·부하·정리·종료 이후 회복, capacity/과거 원인은 미확정
+- [2026-10-08 새 profile 1,250 VU 진단 근거](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/README.md): 최초 JWT Redis timeout→503의 요청별 연결, 정리·회복 FAIL과 종료 후 health 구분, 전체 안전한 로그·미확정 범위
+- [2026-10-12 정리 제어 VM 검증](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md): bounded cleanup 구현·회귀·기본 policy mock·정리 근거, 실제 새 부하/배포/확장 없음
 - [Phase 7 게시 profile VM 회귀](evidence/phase7-single-pod/ci-publication-37483356577/profile-validation-summary.json): 실제 Collector·Helm 포함 전체 suite, exact image/비활성 기본값·정리
 - [Phase 7 main 진단 guard VM 근거](evidence/phase7-single-pod/ci-publication-37483356577/main-guard-validation-summary.json): 인증 전 main 실패·기본 production 선언 보존, live production 미실행
 - [Phase 7 CI 게시 준비 VM 근거](evidence/phase7-single-pod/ci-publication-preparation-20261006T145458Z/validation-summary.json): publisher 실패/비노출 회귀·workflow 문법·기본 분기 검증
@@ -77,3 +85,5 @@ API·DB 변경은 관련 SPEC과 services 문서, 운영 변경은 환경 README
 새 문서·이동은 이 지도와 링크 검사를 갱신한다. 상태·수치·규칙을 진입점에 중복 복제하지 않는다.
 
 후속 승인 실행은 1,250 VU 초기 enter의 5초 timeout 2건에서 중단했고 회복을 통과했다. 1,500 VU는 미실행이며 VM은 다시 중지했다. 지연 경로와 증설 효과는 미확정이다. 선행 성공·회복 검토와 첫 문제 구간 중단·기록 기준은 [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md)을 따른다.
+
+- [고정 실패 코드·점진 trace 회수 VM 검증](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)

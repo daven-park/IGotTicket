@@ -1,0 +1,12 @@
+{
+  "remote_archives_removed": 6,
+  "raw_report_directories_removed": 3,
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "load_workers": 0,
+  "private_boot_jar_retained": true,
+  "source_snapshots_retained": true
+}

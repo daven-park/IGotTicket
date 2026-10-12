@@ -69,6 +69,14 @@ class ReaderTests(unittest.TestCase):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 self.read(data)
 
+    def test_zero_identifiers_and_invalid_timestamps_are_rejected(self):
+        for field, value in [('traceId', '0' * 32), ('spanId', '0' * 16),
+                             ('startTimeUnixNano', True), ('endTimeUnixNano', 3.5),
+                             ('endTimeUnixNano', str(2**64)), ('endTimeUnixNano', '-1')]:
+            data = fixture()
+            data['resourceSpans'][0]['scopeSpans'][0]['spans'][0][field] = value
+            with self.assertRaises(ValueError): self.read(data)
+
     def test_orphan_child_fails_coverage(self):
         rows = self.read(fixture())
         rows.append(
@@ -192,3 +200,26 @@ class CollectorPrivacyTests(unittest.TestCase):
             rows = p.read_spans([output])
             self.assertEqual(len(rows), 3)
             self.assertEqual({r["role"] for r in rows}, {"db.acquire"})
+            stream_spec = importlib.util.spec_from_file_location('collector_stream', ROOT / 'scripts/load/phase7-trace-stream.py')
+            stream_module = importlib.util.module_from_spec(stream_spec)
+            stream_spec.loader.exec_module(stream_module)
+            class Export:
+                visible = False
+                def inventory(self, timeout):
+                    return 'synthetic-pod', [dict(name='trace.jsonl', identity='1:1', size=output.stat().st_size)] if self.visible else []
+                def read(self, file, offset, count, timeout):
+                    with output.open('rb') as file:
+                        file.seek(offset)
+                        return file.read(count)
+            source = Export()
+            events = []
+            incremental = stream_module.IncrementalTraces(source, events.append)
+            incremental.initialize()
+            incremental.note(dict(event='http_trace', operation='enter', transport_trace={'request_id': 'a' * 32}))
+            source.visible = True
+            result = incremental.poll()
+            self.assertEqual(result['matched_spans'], 3)
+            self.assertFalse(result['coverage_complete'])
+            self.assertFalse(result['required_roles_present'])
+            self.assertNotIn(marker, json.dumps(events))
+            self.assertEqual(len([e for e in events if e['event'] == 'trace_span_evidence']), 3)

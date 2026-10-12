@@ -1,0 +1,178 @@
+{
+  "observed_at": 1791429735.993354,
+  "collection_seconds": 0.9391,
+  "server": {
+    "commands": {
+      "hset": {
+        "calls": 46614,
+        "usec": 307485,
+        "rejected_calls": 0,
+        "failed_calls": 0
+      },
+      "hgetall": {
+        "calls": 902842,
+        "usec": 4666503,
+        "rejected_calls": 0,
+        "failed_calls": 0
+      },
+      "eval": {
+        "calls": 5,
+        "usec": 23334,
+        "rejected_calls": 0,
+        "failed_calls": 0
+      },
+      "evalsha": {
+        "calls": 3744700,
+        "usec": 190620119,
+        "rejected_calls": 0,
+        "failed_calls": 5
+      },
+      "zrank": {
+        "calls": 864976,
+        "usec": 9373797,
+        "rejected_calls": 0,
+        "failed_calls": 0
+      },
+      "hget": {
+        "calls": 2303990,
+        "usec": 2862041,
+        "rejected_calls": 0,
+        "failed_calls": 0
+      },
+      "get": {
+        "calls": 3502417,
+        "usec": 7434389,
+        "rejected_calls": 0,
+        "failed_calls": 0
+      },
+      "eval_ro": {
+        "calls": 1410,
+        "usec": 4376940,
+        "rejected_calls": 0,
+        "failed_calls": 0
+      }
+    },
+    "latency_percentiles_usec": {
+      "hset": {
+        "p50": 4.015,
+        "p99": 38.143
+      },
+      "hgetall": {
+        "p50": 4.015,
+        "p99": 21.119
+      },
+      "eval": {
+        "p50": 557.055,
+        "p99": 21495.807
+      },
+      "evalsha": {
+        "p50": 46.079,
+        "p99": 160.767
+      },
+      "zrank": {
+        "p50": 7.007,
+        "p99": 49.151
+      },
+      "hget": {
+        "p50": 1.003,
+        "p99": 6.015
+      },
+      "get": {
+        "p50": 2.007,
+        "p99": 6.015
+      },
+      "eval_ro": {
+        "p50": 950.271,
+        "p99": 16318.463
+      }
+    },
+    "error_prefix_counts": {
+      "ERR": 52,
+      "NOAUTH": 1,
+      "NOSCRIPT": 5,
+      "WRONGPASS": 40339
+    },
+    "uptime_in_seconds": 1472480,
+    "connected_clients": 7,
+    "blocked_clients": 0,
+    "total_commands_processed": 35248253,
+    "total_error_replies": 40397,
+    "used_cpu_sys": 2715.388057,
+    "used_cpu_user": 3393.720697,
+    "used_cpu_sys_main_thread": 2297.922426,
+    "used_cpu_user_main_thread": 2960.032401
+  },
+  "full_interval": {
+    "commands": {
+      "hset": {
+        "usec": 11417,
+        "rejected_calls": 0,
+        "failed_calls": 0,
+        "calls": 1518,
+        "mean_cpu_usec_per_call": 7.521080368906456
+      },
+      "hgetall": {
+        "usec": 9212,
+        "rejected_calls": 0,
+        "failed_calls": 0,
+        "calls": 7735,
+        "mean_cpu_usec_per_call": 1.1909502262443439
+      },
+      "eval": {
+        "usec": 0,
+        "rejected_calls": 0,
+        "failed_calls": 0,
+        "calls": 0,
+        "mean_cpu_usec_per_call": null
+      },
+      "evalsha": {
+        "usec": 499734,
+        "rejected_calls": 0,
+        "failed_calls": 0,
+        "calls": 15122,
+        "mean_cpu_usec_per_call": 33.04681920380902
+      },
+      "zrank": {
+        "usec": 46542,
+        "rejected_calls": 0,
+        "failed_calls": 0,
+        "calls": 11998,
+        "mean_cpu_usec_per_call": 3.8791465244207366
+      },
+      "hget": {
+        "usec": 73045,
+        "rejected_calls": 0,
+        "failed_calls": 0,
+        "calls": 66212,
+        "mean_cpu_usec_per_call": 1.1031988159246058
+      },
+      "get": {
+        "usec": 20066,
+        "rejected_calls": 0,
+        "failed_calls": 0,
+        "calls": 28051,
+        "mean_cpu_usec_per_call": 0.7153399165805141
+      },
+      "eval_ro": {
+        "usec": 71383,
+        "rejected_calls": 0,
+        "failed_calls": 0,
+        "calls": 15,
+        "mean_cpu_usec_per_call": 4758.866666666667
+      }
+    },
+    "error_prefix_counts": {
+      "ERR": 0,
+      "NOAUTH": 0,
+      "NOSCRIPT": 0,
+      "WRONGPASS": 0
+    },
+    "used_cpu_sys_main_thread_delta": 1.4926629999999932,
+    "used_cpu_user_main_thread_delta": 2.124253999999837,
+    "used_cpu_sys_delta": 1.6955430000002707,
+    "total_commands_processed_delta": 183171,
+    "used_cpu_user_delta": 2.3124010000001363,
+    "total_error_replies_delta": 0
+  },
+  "raw_redis_info_stored": false
+}

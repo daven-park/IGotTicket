@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parents[2]
 HOST = 'asia-northeast3-docker.pkg.dev'
 REPO = 'virtual-room-504602/virtual-room/backend'
 REFS = {'refs/heads/develop', 'refs/heads/daven-park/phase7-single-pod-capacity'}
+CANDIDATE_PATH = 'scripts/ci/phase7-publication-candidate.json'
+VALIDATION_PATH = 'docs/evidence/phase7-single-pod/diagnostic-validation-20261012/a-backend-summary.json'
+SOURCE_PATHS = ('backend/src/main', 'backend/build.gradle', 'backend/settings.gradle',
+                'backend/gradlew', 'backend/gradle/wrapper')
 SPEC = importlib.util.spec_from_file_location('phase7_image', ROOT / 'scripts/load/build-phase7-observe-image.py')
 image = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(image)
@@ -52,6 +56,46 @@ def diagnostic(error):
     return value
 
 
+def reviewed_json(path):
+    # Fixed repository paths, bounded input and duplicate-key rejection.
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result: raise ValueError('publication_candidate_rejected')
+            result[key] = value
+        return result
+    with path.open('rb') as file:
+        raw = file.read(65537)
+    if len(raw) > 65536: raise ValueError('publication_candidate_rejected')
+    value = json.loads(raw, object_pairs_hook=unique)
+    if not isinstance(value, dict): raise ValueError('publication_candidate_rejected')
+    return value, hashlib.sha256(raw).hexdigest()
+
+
+def reviewed_candidate(lock):
+    candidate, checksum = reviewed_json(ROOT / CANDIDATE_PATH)
+    fields = {'schema_version', 'status', 'backend_source_revision', 'backend_app_jar_sha256',
+              'java_agent_sha256', 'validation_evidence'}
+    if (set(candidate) != fields or type(candidate['schema_version']) is not int
+            or candidate['schema_version'] != 1 or candidate['status'] != 'reviewed-local-pending-publication'
+            or candidate['validation_evidence'] != VALIDATION_PATH
+            or not isinstance(candidate['backend_source_revision'], str)
+            or not re.fullmatch(r'[0-9a-f]{40}', candidate['backend_source_revision'])
+            or not isinstance(candidate['backend_app_jar_sha256'], str)
+            or not re.fullmatch(r'[0-9a-f]{64}', candidate['backend_app_jar_sha256'])
+            or candidate['java_agent_sha256'] != lock['java_agent']['sha256']):
+        raise ValueError('publication_candidate_rejected')
+    evidence, _ = reviewed_json(ROOT / VALIDATION_PATH)
+    tests = evidence.get('tests')
+    if (evidence.get('passed') is not True or type(evidence.get('gradle_exit')) is not int or evidence['gradle_exit'] != 0
+            or evidence.get('source_revision') != candidate['backend_source_revision']
+            or evidence.get('boot_jar_sha256') != candidate['backend_app_jar_sha256']
+            or not isinstance(tests, dict) or type(tests.get('tests')) is not int or tests['tests'] <= 0
+            or any(type(tests.get(k)) is not int or tests[k] != 0 for k in ('failures', 'errors', 'skipped'))):
+        raise ValueError('publication_candidate_evidence_rejected')
+    return dict(candidate, candidate_sha256=checksum)
+
+
 def contract(env):
     if (env.get('GITHUB_ACTIONS') != 'true' or env.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
             or env.get('GITHUB_REPOSITORY') != 'daven-park/virtual_room_test'
@@ -62,13 +106,8 @@ def contract(env):
     for key, pattern in (('GITHUB_SHA', r'[0-9a-f]{40}'), ('GITHUB_RUN_ID', r'[1-9][0-9]*'), ('GITHUB_RUN_ATTEMPT', r'[1-9][0-9]*')):
         if not re.fullmatch(pattern, env.get(key, '')):
             raise ValueError('publication_revision_rejected')
-    profile = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-request-profile.json').read_text())
-    lock = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
-    if (not re.fullmatch(r'[0-9a-f]{40}', profile.get('backend_source_revision', ''))
-            or not re.fullmatch(r'[0-9a-f]{64}', profile.get('backend_app_jar_sha256', ''))
-            or profile.get('java_agent_sha256') != lock['java_agent']['sha256']):
-        raise ValueError('publication_profile_rejected')
-    return profile, lock
+    lock, _ = reviewed_json(ROOT / 'deploy/helm/virtual-room/files/phase7-tools.lock.json')
+    return reviewed_candidate(lock), lock
 
 
 def mismatch(code, expected, actual):
@@ -88,7 +127,7 @@ def prepare(work, env):
     if revision != env['GITHUB_SHA']:
         raise ValueError('publication_checkout_mismatch')
     source = profile['backend_source_revision']
-    for path in ('backend/src/main', 'backend/build.gradle', 'backend/settings.gradle', 'backend/gradlew', 'backend/gradle/wrapper'):
+    for path in SOURCE_PATHS:
         current = command('source', ['git', '-C', str(ROOT), 'rev-parse', 'HEAD:' + path]).strip()
         reviewed = command('source', ['git', '-C', str(ROOT), 'rev-parse', source + ':' + path]).strip()
         if current != reviewed:
@@ -105,7 +144,7 @@ def prepare(work, env):
     if len(raw) > 64 * 1024 * 1024 or hashlib.sha256(raw).hexdigest() != profile['java_agent_sha256']:
         mismatch('publication_agent_checksum_mismatch', profile['java_agent_sha256'], hashlib.sha256(raw).hexdigest())
     agent.write_bytes(raw)
-    return {'source_revision': revision, 'backend_source_revision': source, 'backend_app_jar_sha256': image.sha(jar),
+    return {'source_revision': revision, 'backend_source_revision': source, 'candidate_sha256': profile['candidate_sha256'], 'backend_app_jar_sha256': image.sha(jar),
             'java_agent_sha256': image.sha(agent), 'source_verified': True, 'prepared': True}
 
 
@@ -142,6 +181,7 @@ def publish(work, env, report):
     prepared = json.loads((work / 'preparation-summary.json').read_text())
     if (prepared.get('source_revision') != env['GITHUB_SHA'] or prepared.get('prepared') is not True
             or prepared.get('passed') is not True or prepared.get('source_verified') is not True
+            or prepared.get('candidate_sha256') != profile['candidate_sha256']
             or prepared.get('backend_source_revision') != profile['backend_source_revision']
             or prepared.get('backend_app_jar_sha256') != profile['backend_app_jar_sha256']
             or prepared.get('java_agent_sha256') != profile['java_agent_sha256']):
@@ -150,7 +190,7 @@ def publish(work, env, report):
     agent = work / 'opentelemetry-javaagent.jar'
     if image.sha(jar) != profile['backend_app_jar_sha256'] or image.sha(agent) != profile['java_agent_sha256']:
         raise ValueError('publication_prepared_checksum_mismatch')
-    report.update(source_revision=env['GITHUB_SHA'], backend_source_revision=profile['backend_source_revision'],
+    report.update(source_revision=env['GITHUB_SHA'], backend_source_revision=profile['backend_source_revision'], candidate_sha256=profile['candidate_sha256'],
                   backend_app_jar_sha256=profile['backend_app_jar_sha256'], java_agent_sha256=profile['java_agent_sha256'],
                   source_verified=True, prepared=True)
     tag = 'phase7-observe-' + env['GITHUB_SHA'][:12] + '-request-ci-' + env['GITHUB_RUN_ID'] + '-' + env['GITHUB_RUN_ATTEMPT']
@@ -225,8 +265,9 @@ def main():
               'passed': False, 'pushed': False, 'push_attempted': False, 'registry_digest': None, 'stage': 'context' if args.mode == 'validate' else args.mode, 'failure_code': 'publication_incomplete'}
     try:
         if args.mode == 'validate':
-            contract(dict(os.environ))
-            report.update(context_validated=True, passed=True)
+            profile, _ = contract(dict(os.environ))
+            report.update(context_validated=True, candidate_validated=True, candidate_sha256=profile['candidate_sha256'],
+                          backend_source_revision=profile['backend_source_revision'], validation_evidence=VALIDATION_PATH, passed=True)
         elif args.mode == 'prepare':
             report.update(prepare(args.work_dir, dict(os.environ)), passed=True)
         else:

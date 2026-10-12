@@ -1,0 +1,18 @@
+{
+  "redis_aof_fixture_volumes_removed": 1,
+  "created_in_test_interval": true,
+  "fixture_markers": {
+    "only_appendonlydir": true,
+    "aof_directory": true
+  },
+  "unused": true,
+  "cleanup_exit": 0,
+  "final_volumes": 0,
+  "final_containers": 0,
+  "service_restore_exit": 0,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}

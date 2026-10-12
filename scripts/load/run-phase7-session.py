@@ -96,6 +96,8 @@ def finalize_evidence(observer, sink):
         result = dict(passed=False, code=r.diagnostics.safe_observer_code(str(error)) or 'observer_requests_contract_failed',
                       diagnostic=r.diagnostics.safe_diagnostic(getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error))),
                       request_evidence=r.diagnostics.safe_request_metrics(getattr(error, 'evidence_metrics', None)))
+        result['trace_evidence'] = r.diagnostics.safe_trace_stream_metrics(
+            getattr(error, 'final_evidence', {}).get('trace_evidence'))
         try:
             sink(dict(event='evidence_collection_failed', epoch_seconds=time.time(), **result))
         except Exception:
@@ -125,7 +127,8 @@ PREPARATION_REASONS = {
 def failure_context(error, step):
     # Source location, fixed reason and numeric diagnostics only; no exception text.
     result = {'preparation_step': step,
-              'failure_code': PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
+              'failure_code': r.diagnostics.safe_observer_code(str(error)) or PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
+              'diagnostic': r.diagnostics.safe_diagnostic(getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error))),
               'exception_class': type(error).__name__ if type(error).__name__ in
                   {'ValueError', 'KeyError', 'TypeError', 'AttributeError', 'TimeoutExpired',
                    'CalledProcessError', 'HTTPError', 'URLError', 'TimeoutError', 'OSError'} else 'Other'}
@@ -178,13 +181,19 @@ def main():
               'started_at': time.time(), 'accounts_deleted': 0,
               'cost_policy': manifest.get('cost_policy'), 'target_vus': args.target_vus,
               'recovery_policy_version': g.GkeObserver.recovery_policy_version,
+              'cleanup_policy': dict(r.DEFAULT_CLEANUP_POLICY),
               'runner_sources_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py')}}
+                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py', 'phase7-tracing-observer.py', 'phase7-trace-stream.py', 'collect-phase7-traces.py')}}
     diagnostic_lock = threading.Lock()
+    cause_link = module('phase7_stop_link', 'phase7-evidence-observer.py').StopCauseLink()
     def event_sink(record):
         value = dict(run_id=f'{group}-{expected}vu', vus=expected, **record)
         with diagnostic_lock:
             write_event(diagnostic_file, value)
+        linked = cause_link.note(record)
+        if linked:
+            with diagnostic_lock:
+                write_event(diagnostic_file, dict(run_id=f'{group}-{expected}vu', vus=expected, **linked))
         if record['event'] in ('stop_requested', 'observation_failure', 'recovery_failed', 'session_exception', 'session_interrupted'):
             print(json.dumps(value), flush=True)
     def interrupt(*_):
@@ -199,6 +208,7 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix='virtual-room-phase7-private-') as private:
             while expected is not None and not interrupted.is_set():
+                cause_link = module('phase7_stage_stop_link', 'phase7-evidence-observer.py').StopCauseLink()
                 diagnostic_file = (output / f'{expected}-diagnostics.jsonl').open('x')
                 os.chmod(diagnostic_file.name, 0o600)
                 event_sink(dict(epoch_seconds=time.time(), phase='preparation', event='stage_preparation_started'))
@@ -263,6 +273,8 @@ def main():
                         manifest['concert_id'])
                     if observer.requests:
                         observer.requests.sink = event_sink
+                    if observer.trace_stream:
+                        observer.trace_stream.sink = event_sink
                     active_stage = runner_class(tokens, r.Transport(manifest['base_url']), observer,
                         concert_id=manifest['concert_id'], max_wait=max(120, math.ceil(expected / manifest['admission_policy']['admit-rate-per-second']) + 60), event_sink=event_sink)
                     finished = threading.Event()
@@ -287,6 +299,9 @@ def main():
                             finished.set()
                             progress.join(timeout=1)
                             evidence_result = finalize_evidence(observer, event_sink)
+                            linked = cause_link.note({}, final=True)
+                            if linked:
+                                event_sink(linked)
                     summary['evidence_collection'] = evidence_result
                     if not evidence_result['passed']:
                         summary['stage_passed'] = False

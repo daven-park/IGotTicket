@@ -3,6 +3,7 @@ package com.ticketing.backend.global.filter;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import com.ticketing.backend.global.response.ApiResponse;
+import com.ticketing.backend.global.observability.Phase7RequestDiagnostics;
 import com.ticketing.backend.global.util.JwtUtil;
 import com.ticketing.backend.domain.auth.service.TokenRevocationService;
 import io.jsonwebtoken.Claims;
@@ -89,8 +90,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                             DataAccessException e) throws IOException {
         // Security filters execute before controller exception handling. Fail closed here
         // instead of allowing a Redis timeout to escape as an unclassified HTTP 500.
-        log.warn("JWT revocation lookup is unavailable: method={}, uri={}, cause={}",
-                request.getMethod(), request.getRequestURI(), e.getMessage());
+        var code = Phase7RequestDiagnostics.failure(Phase7RequestDiagnostics.Source.JWT_REVOCATION, e);
+        log.warn("request_failure source=JWT_REVOCATION code={} status=503", code);
         response.setStatus(HttpStatus.SERVICE_UNAVAILABLE.value());
         response.setHeader(HttpHeaders.RETRY_AFTER, "1");
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());

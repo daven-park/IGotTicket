@@ -83,6 +83,11 @@ SAFE_TRACING_REASONS = {
     'collector_receiver_failed', 'collector_export_failed', 'collector_filtered_spans',
     'collector_counter_reset', 'collector_storage_unavailable', 'collector_storage_rotation_risk',
     'collector_container_unhealthy',
+    'trace_stream_inventory', 'trace_stream_identity_changed', 'trace_stream_truncated',
+    'trace_stream_evicted_unread', 'trace_stream_chunk_limit', 'trace_stream_line_limit',
+    'trace_stream_schema', 'trace_stream_duplicate_conflict', 'trace_stream_capacity',
+    'trace_stream_budget', 'trace_stream_partial_tail', 'trace_stream_coverage',
+    'trace_stream_roles', 'trace_stream_counter_reset', 'trace_stream_logging', 'trace_stream_read',
 }
 
 
@@ -172,3 +177,39 @@ def safe_redis_stats(value):
         raise ValueError('Redis evidence numeric contract invalid')
     return dict(observed_at=numeric(value['observed_at']), collection_seconds=numeric(value['collection_seconds']),
                 server=section(value['server']), interval=section(value['interval'], True) if value.get('interval') is not None else None)
+
+
+def safe_trace_stream_metrics(value):
+    import math
+    if not isinstance(value, dict): return {}
+    numbers = {'bytes_read', 'poll_bytes', 'remaining_bytes', 'partial_tail_bytes', 'spans',
+        'matched_spans', 'duplicate_spans', 'expected_requests', 'server_traces', 'orphan_spans', 'elapsed_seconds'}
+    result = {k: v for k, v in value.items() if k in numbers and type(v) in (int, float)
+              and math.isfinite(v) and v >= 0}
+    result.update({k: value[k] for k in ('coverage_complete', 'required_roles_present') if type(value.get(k)) is bool})
+    if value.get('sdk_loss') == 'UNKNOWN': result['sdk_loss'] = 'UNKNOWN'
+    raw = value.get('collector_deltas')
+    if isinstance(raw, dict):
+        result['collector_deltas'] = {k: v for k, v in raw.items()
+            if k in {'otelcol_receiver_accepted_spans', 'otelcol_exporter_sent_spans'}
+            and type(v) in (int, float) and math.isfinite(v) and v >= 0}
+    return result
+
+
+def safe_runtime_log_markers(raw):
+    """Bounded in-memory fixture tail: fixed logger/type markers, never messages."""
+    import re
+    if not isinstance(raw, bytes) or len(raw) > 65536:
+        return {'observed': False}
+    result = dict(observed=True, error_marker_present=b'ERROR' in raw,
+                  scheduler_error_headers=0, agent_error_headers=0, unknown_error_headers=0)
+    for line in raw.splitlines():
+        if not re.search(rb'\bERROR\b', line): continue
+        if line.startswith(b'[otel.javaagent'):
+            result['agent_error_headers'] += 1
+        elif re.match(rb'[0-9]{4}-[0-9]{2}-[0-9]{2}', line):
+            key = 'scheduler_error_headers' if b'TaskUtils$LoggingErrorHandler' in line else 'unknown_error_headers'
+            result[key] += 1
+    result['redis_timeout_type_present'] = b'io.lettuce.core.RedisCommandTimeoutException:' in raw
+    result['query_timeout_type_present'] = b'org.springframework.dao.QueryTimeoutException:' in raw
+    return result

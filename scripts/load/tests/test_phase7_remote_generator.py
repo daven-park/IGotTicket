@@ -21,7 +21,7 @@ class RemoteTests(unittest.TestCase):
         code = (f"import importlib.util,json; s=importlib.util.spec_from_file_location('w',{str(SOURCE)!r}); "
                 "w=importlib.util.module_from_spec(s); s.loader.exec_module(w); "
                 "print(json.dumps(dict(kind='hello',sha256=w.source_hashes())),flush=True); "
-                "R=w.r.Runner; w.r.Runner=lambda *a,**k:R(*a,**k,warmup=.05,duration=.2,recovery=.3,poll=.01,monitor_interval=.01,observation_interval=.02); "
+                "R=w.r.Runner; w.r.Runner=lambda *a,**k:R(*a,**k,warmup=.05,duration=.2,recovery=.3,poll=.01,monitor_interval=.01,observation_interval=.02,cleanup_rps=2000,cleanup_backoff=.001,cleanup_max_backoff=.004); "
                 "w.g.generator=lambda:dict(generator_cpu_ratio=0,generator_memory_bytes=100,generator_saturated=0); "
                 "M=w.module; B=M('b','phase7-burst-observer.py'); B.LinuxProcess=lambda:lambda:dict(threads=5,open_fds=8); "
                 "w.module=lambda name,file:B if file=='phase7-burst-observer.py' else M(name,file); w.worker()")
@@ -76,7 +76,7 @@ class RemoteTests(unittest.TestCase):
         code = (f"import importlib.util; s=importlib.util.spec_from_file_location('w',{str(SOURCE)!r}); "
                 "w=importlib.util.module_from_spec(s); s.loader.exec_module(w); import json; "
                 "print(json.dumps(dict(kind='hello',sha256=w.source_hashes())),flush=True); "
-                "R=w.r.Runner; w.r.Runner=lambda *a,**k:R(*a,**k,warmup=.08,duration=.25,recovery=.3,poll=.01,monitor_interval=.01,observation_interval=.02); "
+                "R=w.r.Runner; w.r.Runner=lambda *a,**k:R(*a,**k,warmup=.08,duration=.25,recovery=.3,poll=.01,monitor_interval=.01,observation_interval=.02,cleanup_rps=2000,cleanup_backoff=.001,cleanup_max_backoff=.004); "
                 "w.g.generator=lambda:dict(generator_cpu_ratio=.123,generator_memory_bytes=456,generator_saturated=0); "
                 "M=w.module; w.module=lambda name,file:M(name,file); "
                 "B=M('b','phase7-burst-observer.py'); B.LinuxProcess=lambda:lambda:dict(threads=5,open_fds=8); "

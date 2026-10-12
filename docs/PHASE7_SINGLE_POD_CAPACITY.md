@@ -1,6 +1,8 @@
 # Phase 7 — 단일 Pod 한계 측정 후 확장 비교
 
-> 현재 상태: #98 develop 병합의 chart 변경·실제 dev 회복을 확인했다. 입장 500 경합 수정과 요청 진단을 포함한 새 JAR 이미지는 #101 적용 전이므로 아직 미배포다. #101 develop 기준 Helm 재검증을 통과했으며 별도 적용·idle/5 VU gate가 다음이다. 당시 고부하 원인은 미확정이고 증량·확장은 보류한다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 현재 조사와 다음 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
+> 2026-10-12 후속: 정리 재시도 제한의 로컬 구현·기존 VM 검증을 완료했다. [정책·현재 검증 범위·다음 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-12-정리-재시도-제한-vm-검증-완료)를 따른다. 실제 새 부하/배포/확장은 미실행이고 아래 마지막 dev 진단의 FAIL·미확정 원인은 보존한다.
+
+> 현재 상태: #98/#101 적용·idle/5 VU 도구 gate 후 승인된 새 request profile 1,250 VU 진단을 실행했다. 최초 JWT Redis timeout→503에서 중단했고 본 측정은 미진입이다. 정리 완료와 원래 부하·회복 FAIL, 별도 서비스 health 정상을 구분한다. [최신 원인 확정 범위·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다. 조건별 과거 결과는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 조사 이력은 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)에 보존하며 추가 부하·확장은 보류한다.
 
 ## 개념과 현재 기준
 
@@ -10,7 +12,8 @@ VU는 부하 생성기의 가상 사용자 수다. 요청률·동시 READY 인�
 대기열 입장 속도 제한 때문에 대기가 증가하는 것과 API/DB가 포화되는 것을 구분한다.
 
 단일 Pod 한계는 특정 이미지·자원·DB/Redis·시나리오·허용 지연 조건에서만 유효하다.
-현재 결과는 [Phase 6 부하 기록](PHASE6_GKE_LOAD_TEST.md)을 기준으로 삼는다.
+선행 baseline은 [Phase 6 부하 기록](PHASE6_GKE_LOAD_TEST.md), 조건별 실제 결과는
+[Phase 7 실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)을 따른다.
 
 ## 작업 순서와 경로
 
@@ -216,3 +219,7 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 현재 registry 게시는 VM storage-ro scope로 차단됐으며 profile은 pending으로 유지한다. [게시 실패·구현 PR 기록](PHASE7_TROUBLESHOOTING.md#registry-게시-차단구현-pr-준비--2026-10-06)을 따른다. 게시 경로 확보와 digest 검증 전 새 진단 profile의 dev 적용을 진행하지 않는다.
 
 2026-10-07 새 진단 이미지는 CI 게시/digest·내부 artifact 검증을 통과했고 request profile을 확정했다. [게시 완료 기록](PHASE7_TROUBLESHOOTING.md#ci-진단-이미지-게시digest-확정--2026-10-07)을 따른다. 실제 dev 적용·idle/5 VU gate와 과거 고부하 원인 확정은 아직 남았다.
+
+2026-10-07 후속: #101 병합 뒤 실제 dev 새 진단 이미지·request ON과 내부 SHA를 확인하고 idle/VM runner 준비를 통과했다. [적용 후 근거·다음 5 VU 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다. 새 profile 부하·coverage·종료 후 회복은 미실행이다.
+
+2026-10-07 새 request profile의 기존 VM 5 VU 도구 gate·부하·cleanup·회복을 통과했다. [실제 event/trace·수치·관측 한계·다음 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다. 이 도구 gate는 과거 고부하 원인 확정이나 새 profile의 1,000/1,250 VU capacity 검증이 아니다.

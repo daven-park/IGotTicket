@@ -1,0 +1,14 @@
+{
+  "empty_test_interval_volume_removed": 0,
+  "created_in_test_interval": true,
+  "anonymous_name": true,
+  "file_count": 1,
+  "unused": true,
+  "final_volume_count": 1,
+  "service_restore_exit": 0,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}

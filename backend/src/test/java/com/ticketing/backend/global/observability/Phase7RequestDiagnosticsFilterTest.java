@@ -117,6 +117,82 @@ class Phase7RequestDiagnosticsFilterTest {
         assertThat(messages()).hasSize(2);
     }
 
+    @Test
+    void fixedFailureCodesDoNotParseMessagesAndDefendCauseCycles() {
+        var source = Phase7RequestDiagnostics.Source.CONTROLLER;
+        assertThat(Phase7RequestDiagnostics.classify(source,
+                new org.springframework.dao.QueryTimeoutException("Redis command timed out private-key")))
+                .isEqualTo(Phase7RequestDiagnostics.Code.DATASTORE_TIMEOUT);
+        assertThat(Phase7RequestDiagnostics.classify(source,
+                new org.springframework.dao.QueryTimeoutException("private", new io.lettuce.core.RedisCommandTimeoutException("private"))))
+                .isEqualTo(Phase7RequestDiagnostics.Code.REDIS_TIMEOUT);
+        assertThat(Phase7RequestDiagnostics.classify(source,
+                new org.springframework.dao.QueryTimeoutException("private", new java.sql.SQLTimeoutException("private SQL"))))
+                .isEqualTo(Phase7RequestDiagnostics.Code.DB_TIMEOUT);
+        assertThat(Phase7RequestDiagnostics.classify(source, new IllegalStateException("private")))
+                .isEqualTo(Phase7RequestDiagnostics.Code.UNKNOWN);
+        RuntimeException a = new RuntimeException("private"), b = new RuntimeException("private", a);
+        a.initCause(b);
+        assertThat(Phase7RequestDiagnostics.classify(source, a)).isEqualTo(Phase7RequestDiagnostics.Code.UNKNOWN);
+        Throwable deep = new java.sql.SQLTimeoutException("private");
+        for (int i = 0; i < 40; i++) deep = new RuntimeException("private", deep);
+        assertThat(Phase7RequestDiagnostics.classify(source, deep)).isEqualTo(Phase7RequestDiagnostics.Code.UNKNOWN);
+    }
+
+    @Test
+    void controller503EmitsOrderedFixedFailureAndClearsContext() throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(markedRequest(), response, (req, res) -> {
+            var result = new com.ticketing.backend.global.exception.GlobalExceptionHandler().handleQueryTimeout(
+                    new org.springframework.dao.QueryTimeoutException("private-token-key-SQL"));
+            response.setStatus(result.getStatusCode().value());
+            assertThat(result.getHeaders().getFirst("Retry-After")).isEqualTo("1");
+        });
+        assertThat(messages()).hasSize(3);
+        assertThat(messages().get(1)).isEqualTo("phase7_request event=FAILURE request_id=" + NONCE
+                + " source=CONTROLLER code=DATASTORE_TIMEOUT status=503");
+        assertThat(messages().getLast()).contains("status=503");
+        Phase7RequestDiagnostics.failure(Phase7RequestDiagnostics.Source.JWT_REVOCATION,
+                new org.springframework.dao.QueryTimeoutException("private-token-key-SQL"));
+        assertThat(messages()).hasSize(3);
+        assertThat(String.join("\n", messages())).doesNotContain("private");
+    }
+
+    @Test
+    void jwt503EmitsFixedFailureInsideValidatedFilter() throws Exception {
+        var jwt = org.mockito.Mockito.mock(com.ticketing.backend.global.util.JwtUtil.class);
+        var revoke = org.mockito.Mockito.mock(com.ticketing.backend.domain.auth.service.TokenRevocationService.class);
+        var claims = org.mockito.Mockito.mock(io.jsonwebtoken.Claims.class);
+        org.mockito.Mockito.when(jwt.parseIfValid("private-token")).thenReturn(java.util.Optional.of(claims));
+        org.mockito.Mockito.when(jwt.isAccessToken(claims)).thenReturn(true);
+        org.mockito.Mockito.when(revoke.isRevoked("private-token"))
+                .thenThrow(new org.springframework.dao.QueryTimeoutException("private-token-key-SQL"));
+        var auth = new com.ticketing.backend.global.filter.JwtAuthenticationFilter(jwt, revoke,
+                new com.fasterxml.jackson.databind.ObjectMapper());
+        var request = markedRequest();
+        request.addHeader("Authorization", "Bearer private-token");
+        var response = new MockHttpServletResponse();
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        try {
+            filter.doFilter(request, response, (req, res) -> auth.doFilter(req, res,
+                    (nextReq, nextRes) -> { throw new AssertionError("must fail closed"); }));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+        assertThat(response.getStatus()).isEqualTo(503);
+        assertThat(response.getHeader("Retry-After")).isEqualTo("1");
+        assertThat(messages()).hasSize(3);
+        assertThat(messages().get(1)).endsWith("source=JWT_REVOCATION code=REDIS_TIMEOUT status=503");
+        assertThat(String.join("\n", messages())).doesNotContain("private");
+        captured.list.clear();
+        var invalid = markedRequest();
+        invalid.setParameter("phase7Request", "private-invalid");
+        filter.doFilter(invalid, new MockHttpServletResponse(), (req, res) ->
+                Phase7RequestDiagnostics.failure(Phase7RequestDiagnostics.Source.JWT_REVOCATION,
+                        new org.springframework.dao.QueryTimeoutException("private")));
+        assertThat(messages()).isEmpty();
+    }
+
     private void invokeIgnored(MockHttpServletRequest request) throws Exception {
         filter.doFilter(request, new MockHttpServletResponse(),
                 (req, res) -> Phase7RequestDiagnostics.record(Phase7RequestDiagnostics.Event.CREATED, 1));

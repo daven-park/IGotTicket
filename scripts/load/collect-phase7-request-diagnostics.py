@@ -19,6 +19,11 @@ EVENTS = {"CREATED", "REUSED", "MISSING_RESULT", "UNEXPECTED_RESULT", "CORRUPT_I
 ATTEMPT = re.compile(rf"event=([A-Z_]+) request_id=({NONCE}) attempt=([1-3])")
 
 
+FAILURE = re.compile(rf"event=FAILURE request_id=({NONCE}) source=([A-Z_]+) code=([A-Z_]+) status=503")
+FAILURE_CODES = {"JWT_REVOCATION": {"REDIS_TIMEOUT", "REDIS_UNAVAILABLE", "UNKNOWN"},
+                 "CONTROLLER": {"REDIS_TIMEOUT", "DB_TIMEOUT", "DATASTORE_TIMEOUT", "UNKNOWN"}}
+
+
 def report(raw, known_ids):
     if not isinstance(raw, bytes) or len(raw) > MAX_BYTES:
         raise ValueError("diagnostic input rejected")
@@ -38,6 +43,10 @@ def report(raw, known_ids):
             match, kind = END.fullmatch(message), "end"
         if not match:
             match, kind = ATTEMPT.fullmatch(message), "attempt"
+        if not match:
+            match, kind = FAILURE.fullmatch(message), "failure"
+        if kind == "failure" and match and match[3] not in FAILURE_CODES.get(match[2], set()):
+            raise ValueError("diagnostic failure code rejected")
         if not match or (kind == "attempt" and match[1] not in EVENTS):
             raise ValueError("diagnostic schema rejected")
         nonce = match[2] if kind == "attempt" else match[1]
@@ -58,7 +67,13 @@ def report(raw, known_ids):
         elif kind == "end":
             if "completion" in row:
                 raise ValueError("duplicate completion rejected")
+            if "failure" in row and completion == "RETURNED" and status != 503:
+                raise ValueError("diagnostic failure completion rejected")
             row.update(status=status, elapsed_us=elapsed, completion=completion)
+        elif kind == "failure":
+            if "start_epoch_ms" not in row or "completion" in row or "failure" in row:
+                raise ValueError("diagnostic failure ordering rejected")
+            row["failure"] = dict(source=match[2], code=match[3], status=503)
         else:
             if "completion" in row or len(row["events"]) >= 16:
                 raise ValueError("diagnostic ordering rejected")

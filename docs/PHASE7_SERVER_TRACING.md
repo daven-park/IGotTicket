@@ -1,6 +1,6 @@
 # Phase 7 서버 내부 추적 준비
 
-> 앞부분은 초기 진단 이미지 준비 당시의 기록이다. 날짜별 배포·실험 결과를 아래에 보존하며, 2026-10-06 요청 event/Redis 관측 보완은 로컬 구현·미배포다. 현재 미해결 원인과 다음 실행 gate는 [트러블슈팅](PHASE7_TROUBLESHOOTING.md)을 따른다.
+> 앞부분은 초기 진단 이미지 준비 당시의 기록이다. 날짜별 배포·실험 결과를 아래에 보존한다. 요청 event/Redis 관측은 #101로 실제 dev 적용됐고 도구 gate 후 2026-10-08 승인된 1,250 VU를 진단했다. [현재 실패 경로·수집 한계·다음 관측 보완](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)을 따른다.
 
 ## 진단 이미지는 무엇인가
 
@@ -341,3 +341,9 @@ VM에서 backend 전체·Python/Helm·실제 subprocess bridge와 새 이미지/
 
 후속 values 브랜치에서 정확한 image와 request ON을 준비했다. 실제 develop/dev 적용은 미실행이며
 [검토·적용 순서](PHASE7_REQUEST_DEV_ROLLOUT.md)의 두 PR 역할·default OFF·VM 검증·rollback을 따른다.
+
+2026-10-07 후속: #101 병합 뒤 실제 dev 새 진단 이미지·request ON과 내부 SHA를 확인하고 idle/VM runner 준비를 통과했다. [적용 후 근거·다음 5 VU 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다. 새 profile 부하·coverage·종료 후 회복은 미실행이다.
+
+2026-10-07 새 request profile의 기존 VM 5 VU 도구 gate·부하·cleanup·회복을 통과했다. [실제 event/trace·수치·관측 한계·다음 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다. 이 도구 gate는 과거 고부하 원인 확정이나 새 profile의 1,000/1,250 VU capacity 검증이 아니다.
+
+2026-10-12 사용자 수락 범위의 source 점진 회수 구현은 [runner 계약](../scripts/load/PHASE7_RUNNER.md#incremental-trace-v1-구현-2026-10-12)을 따른다. 최종 전체cat 의존 경로를 실행 중 bounded 회수로 보완한다. 저장소 gate·과거FAIL·SDK loss UNKNOWN은 유지하며 현재 dev 이미지에는 미반영이다.

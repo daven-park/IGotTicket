@@ -6,11 +6,15 @@ Never exports JWT, credentials, raw backend logs or raw OTLP.
 
 import os, subprocess, tempfile, socket, time, json, urllib.request, uuid, secrets, threading
 import re
+import importlib.util
+import urllib.error
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 cache = Path(os.environ["PHASE7_TOOL_CACHE"])
-prefix = "phase7-local-" + uuid.uuid4().hex[:8]
+prefix = os.environ.get("PHASE7_FIXTURE_PREFIX", "phase7-local-" + uuid.uuid4().hex[:8])
+if not re.fullmatch(r"phase7-local-[0-9a-f]{8}", prefix):
+    raise ValueError("isolated_fixture_prefix_rejected")
 owned = []
 processes = []
 buffers = []
@@ -130,6 +134,21 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         )
         otlp, health, appport = freeport(), freeport(), freeport()
         out = Path(d) / "safe.json"
+        stream_spec = importlib.util.spec_from_file_location('fixture_trace_stream', root / 'scripts/load/phase7-trace-stream.py')
+        stream_module = importlib.util.module_from_spec(stream_spec)
+        stream_spec.loader.exec_module(stream_module)
+        class FixtureFiles:
+            def inventory(self, timeout):
+                if not out.exists(): return 'isolated-vm-fixture', []
+                state = out.stat()
+                return 'isolated-vm-fixture', [dict(name='trace.jsonl', identity=f'{state.st_dev}:{state.st_ino}', size=state.st_size)]
+            def read(self, file, offset, count, timeout):
+                with out.open('rb') as stream:
+                    stream.seek(offset)
+                    return stream.read(count)
+        safe_stream_events = []
+        incremental = stream_module.IncrementalTraces(FixtureFiles(), safe_stream_events.append)
+        incremental.initialize()
         spawn(
             [
                 str(cache / "otelcol-contrib-0.159.0"),
@@ -187,7 +206,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             app_command += [image]
         app = spawn(app_command, env)
 
-        def request(path, data=None, token=None, trace=None):
+        def request(path, data=None, token=None, trace=None, expected_status=None):
             headers = {"Content-Type": "application/json"}
             if token:
                 headers["Authorization"] = "Bearer " + token
@@ -201,8 +220,21 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                 data=json.dumps(data).encode() if data is not None else None,
                 headers=headers,
             )
-            with urllib.request.urlopen(req, timeout=8) as r:
-                return json.load(r) if r.status != 204 else {}
+            try:
+                with urllib.request.urlopen(req, timeout=8) as response:
+                    status = response.status
+                    result = json.load(response) if status != 204 else {}
+            except urllib.error.HTTPError as error:
+                try:
+                    if error.code != expected_status: raise
+                    status = error.code
+                    result = dict(http_status=status, retry_after=error.headers.get('Retry-After'))
+                finally:
+                    error.close()
+            if trace:
+                incremental.note(dict(event='http_trace' if status < 400 else 'http_failure',
+                    operation='enter', http_status=status, transport_trace={'request_id': trace}))
+            return result
 
         deadline = time.monotonic() + 100
         while True:
@@ -250,7 +282,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             creds = {"email": email, "password": secrets.token_urlsafe(18)}
             request("/api/auth/signup", dict(creds, name="local diagnostic"))
             tokens.append(request("/api/auth/login", creds)["data"]["accessToken"])
-        traces = [uuid.uuid4().hex for _ in range(4)]
+        traces = [uuid.uuid4().hex for _ in range(6)]
         sessions = []
         errors = []
         lock = subprocess.Popen(
@@ -315,6 +347,8 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         lock.communicate(timeout=5)
         if errors:
             raise RuntimeError(errors[0])
+        time.sleep(2)
+        incremental.poll()
         for i, result in sessions:
             request("/api/queue/exit", {"uuid": result["data"]["uuid"]}, tokens[i])
         command(
@@ -327,7 +361,22 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             traces[3],
         )
         request("/api/queue/exit", {"uuid": result["data"]["uuid"]}, tokens[0])
+        diagnostic_spec = importlib.util.spec_from_file_location('fixture_safe_diagnostics', root / 'scripts/load/phase7-diagnostics.py')
+        diagnostic_module = importlib.util.module_from_spec(diagnostic_spec)
+        diagnostic_spec.loader.exec_module(diagnostic_module)
+        error_before_pause = diagnostic_module.safe_runtime_log_markers(bytes(buffers[-1]))
+        # Only the disposable VM Redis is paused. Auth lookup should fail closed.
+        command(["docker", "exec", redisname, "redis-cli", "CLIENT", "PAUSE", "3500", "ALL"])
+        failed = request('/api/queue/enter', {'concertId': 1, 'clientId': 'isolated-jwt-timeout'},
+                         tokens[0], traces[4], expected_status=503)
+        assert failed.get('http_status') == 503 and failed.get('retry_after') == '1', 'JWT timeout response mismatch'
+        time.sleep(1)
+        recovered = request('/api/queue/enter', {'concertId': 1, 'clientId': 'isolated-recovery'}, tokens[0], traces[5])
+        request('/api/queue/exit', {'uuid': recovered['data']['uuid']}, tokens[0])
+        gone = request('/api/queue/status/' + recovered['data']['uuid'] + '/snapshot', token=tokens[0], expected_status=404)
+        assert gone.get('http_status') == 404, 'isolated cleanup not verified'
         time.sleep(2)
+        stream_metrics = incremental.poll(final=True)
         raw = out.read_text()
         data = [json.loads(x) for x in raw.splitlines()]
         spans = [
@@ -367,7 +416,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             "role_max_ms": {k: round(max(v), 3) for k, v in roles.items()},
             "known_request_ids": len(traces),
             "schemas": sorted(schemas),
-            "agent_logs_mention_error": any(b"ERROR" in b for b in buffers),
+            "runtime_log_error_marker_present": any(b"ERROR" in b for b in buffers),
         }
         import importlib.util, io
 
@@ -384,7 +433,28 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         event_spec.loader.exec_module(event_reader)
         event_report = event_reader.report(bytes(buffers[-1]), traces)
         assert event_report['coverage_complete'], 'server event coverage incomplete'
-        assert all(row.get('status') == 201 for row in event_report['requests']), 'server event status unexpected'
+        assert all(row.get('status') == (503 if row['request_id'] == traces[4] else 201)
+                   for row in event_report['requests']), 'server event status unexpected'
+        failure_row = next(row for row in event_report['requests'] if row['request_id'] == traces[4])
+        assert failure_row.get('failure') == dict(source='JWT_REVOCATION', code='REDIS_TIMEOUT', status=503), 'fixed failure code mismatch'
+        evidence_spec = importlib.util.spec_from_file_location('fixture_stop_link', root / 'scripts/load/phase7-evidence-observer.py')
+        evidence_module = importlib.util.module_from_spec(evidence_spec)
+        evidence_spec.loader.exec_module(evidence_module)
+        link = evidence_module.StopCauseLink()
+        link.note(dict(event='stop_requested', reason='cleanup_failed', trigger=dict(operation='enter', http_status=503, request_id=traces[4])))
+        corroboration = link.note(dict(event='request_server_evidence', **failure_row))
+        assert corroboration and corroboration['evidence_present'], 'first stop corroboration missing'
+        error_after_pause = diagnostic_module.safe_runtime_log_markers(bytes(buffers[-1]))
+        tool_error_markers = [diagnostic_module.safe_runtime_log_markers(bytes(b)) for b in buffers[:-1]]
+        summary['runtime_error_evidence'] = dict(before_pause=error_before_pause, after_pause=error_after_pause, tool_tails=tool_error_markers,
+            limitation='Bounded log tails and fixed type/logger markers; scheduled error timing alone is not exclusive cause proof.')
+        assert error_after_pause.get('unknown_error_headers') == 0 and error_after_pause.get('agent_error_headers') == 0, 'unclassified runtime error'
+        assert not any(row.get('error_marker_present') for row in tool_error_markers), 'tool runtime error'
+        summary['fixed_failure'] = failure_row['failure']
+        summary['stop_cause_corroborated'] = True
+        summary['incremental_trace'] = stream_metrics
+        summary['incremental_samples'] = sum(row['event'] == 'trace_stream_sample' for row in safe_stream_events)
+        summary['recovery_session_deleted'] = True
         summary['request_event_coverage_complete'] = True
         summary['request_event_count'] = event_report['expected_requests']
         redis_after = redis_numbers()

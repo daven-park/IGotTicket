@@ -247,6 +247,72 @@ JWT·비밀번호·Authorization/Cookie·이메일·user/session ID·전체 명�
 완료 기준은 오류 주입 테스트로 component/exitcode/errno·타임라인·회복 actual/limit 기록,
 민감한 sentinel 비노출, 로그 저장 실패 시 중단, summary 용량 제한과 JSONL 전량 보존을 확인하는 것이다.
 
+### 2026-10-08 실제 진단으로 확인한 해석·후속 구현 요건
+
+[새 profile1,250 VU 사건](../../docs/PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)에서
+`cleanup_failed`의 최초 trigger는 enter503이었다. 현재 runner는 enter0/5xx의 세션 생성 불확실성에도
+이 코드를 쓰므로 JSONL의 최초operation/status/cleanup/nonce를 반드시 대조한다. stop의 마지막
+observation은 초기baseline일 수 있으며 이를 실패 순간의 CPU/Redis 값으로 표현하지 않는다.
+exit404·삭제 확인 snapshot404·server503·client timeout도 각각 집계한다.
+
+아래는 2026-10-08 당시 **미구현 후속 요건**이다. 이후 정리 제어는 다음 bounded-cleanup-v1 절에서
+구현·VM 검증했고, 직접 failure code·trace 회수·GC/Lettuce 계측은 아직 후속 작업이다.
+
+- 최초stop에 안전한 실제 trigger operation/status·nonce·고정 failure code를 연결한다.
+- 서버JWT/컨트롤러 datastore timeout을 nonce 고정 코드로 직접 기록한다. 같은 thread의
+  BEGIN~END 수동 대조에 의존하지 않으며 rawcause/SQL/Redis key/exception 원문은 저장하지 않는다.
+- uncertain-enter recovery에 동시성·속도·retry budget을 두고 추가enter와 정리 지연을 별도 기록한다.
+- trace를 점진 회수하고 expected nonce·parent·Collector counter로 완전성을 확인한다. storage
+  risk 중단과 실제 eviction/loss를 구분하며 상한을 무시하거나 증거 삭제로 통과시키지 않는다.
+- 보조 reader 실패에도 실행 시각·단계·고정 reason·예외 유형·검토한 source 위치·정리 결과를 남긴다.
+  구체 원문이 폐기돼 이유를 확인할 수 없으면UNKNOWN으로 유지한다.
+- GC pause 시간 구간·CPU throttling·Lettuce event-loop 대기를 허용 수치로 관측하고 Redis 서버의
+  같은 구간 지표와 대조한다. span error=false만으로 호출자 timeout을 부정하지 않는다.
+
+구현 후 검증은 기존 VM의 mock/오류 주입·민감 sentinel 비노출·정리 budget·trace coverage
+회귀부터 수행한다. 실제 도구/고부하 재시험과 dev 적용은 준비 결과·범위를 제시하고 수락받은
+다음 단계다. 원래 부하/회복FAIL은 별도 후속 health 정상이나 새 성공 결과로 덮어쓰지 않는다.
+
+### bounded-cleanup-v1 — 2026-10-12
+
+사용자 수락 범위는 정리 재시도 제한·VM mock/회귀·문서/로컬 커밋이다. 실제 dev 부하·계정
+생성·배포·replica/HPA 변경은 포함하지 않는다. 이전 사건의 직접 Redis timeout과 근본 원인
+미확정 상태를 유지하며 이번 변경을 원래 장애 해결로 표현하지 않는다.
+
+기준은 [runner의 DEFAULT_CLEANUP_POLICY](run-phase7-queue.py)이며 현재 기본값은 다음과 같다.
+
+| 제어 | 기본 정책 |
+| --- | --- |
+| 정리 HTTP 동시성 | 최대8; enter/exit/snapshot과 중단 후 finally가 같은 semaphore 사용 |
+| 정리 HTTP 속도 | 전체 요청 시작 허가를25회/초 간격으로 제한; API별 별도 quota가 아님 |
+| 계정별 시도 | 최대3회; 중단 후 finally와 이후 recovery가 횟수를 공유 |
+| 실패 backoff | 0.5초부터 지수 증가, 최대2초; 첫 시도가 적은 계정부터 우선 처리 |
+| 회복 시간 | 최초 중단 후 정리부터 기존300초/전체hard deadline 이내; retry가 시계를 재시작하지 않음 |
+| 회복 판정 | snapshot404 삭제 확인·pending/uncertain0·기존 health/정합성/지표 gate 유지 |
+
+한 시도는 uncertain 계정의 동일 clientId enter와 알려진 session의 exit/snapshot을 포함한다.
+서버 응답 유실 시에도 snapshot404로만 삭제 확인한다. deadline/시도 소진은 pending/uncertain을
+지우지 않으며 recoveryFAIL로 남긴다. 중단 전에 이미 시작한 HTTP는 이 제어가 소급 취소하지 않는다.
+정상 lifecycle에서 중단 전 exit/snapshot은 측정 부하로 유지한다. 중단 이후에는 동일한 정리
+budget을 적용한다. 지연된 in-flight 호출이 끝나더라도 deadline 이후 recoveryPASS를 기록하지 않는다.
+
+복구 scheduler는 최대8개의 account 작업만 동시에 제출하고 완료를 수거하며 그 사이 기존
+주기로 observe를 수행한다. 전체VU수의 한 round를 기다린 뒤에야 관측하는 방식은 제거했다.
+`cleanup_budget_started`·`cleanup_attempt_limit_reached`는 policy/숫자만 기록한다.
+summary/session에 `cleanup_policy`, summary에 attempted/exhausted 계정수·pending/uncertain,
+counts에 attempts·enter/exit/snapshot 정리 요청·rate wait 횟수를 보존한다. 계정 index·JWT·UUID는
+private ledger에만 남기고 JSON/JSONL에 직렬화하지 않는다. 최초 stop_reason은 후속 정리로 바꾸지 않는다.
+
+검증 대상은 [정리 회귀](tests/test_phase7_cleanup.py)의 동시성/HTTP 공통 속도·계정별 cap/backoff·
+첫 시도 우선·1,250개 mock 계정 전체 삭제·관측 지속·공유 deadline·응답 유실·민감 sentinel 비노출,
+기존 runner/원격 bridge/session/진단 회귀다. 시간 축소 fixture는 rate/backoff도 명시적으로
+축소하며 실제 기본값의 live 처리량 검증으로 합산하지 않는다. 기존 VM의 전체121개 회귀는
+실패/오류/skip0으로 통과했다. 별도 기본 policy의1,250개 정상 mock 정리는155.033초에 완료됐고
+정리 HTTP3,750건·관측32회·pending/uncertain/session0을 확인했다. 초기120개 회귀와 최종121개
+회귀는 서로 다른 실행이며 합산하지 않는다. 런타임 소스 SHA는 같고 finally 회귀만 추가됐다.
+fake transport1ms 조건이므로 실제 Redis 장애 회복·GKE capacity·25RPS 적정성을 입증하지 않는다.
+[실행 소스·tool SHA·판정·정리 근거](../../docs/evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다.
+
 ### SQL 연결 조사 계측
 
 Cloud SQL num_backends는 기존 total과 별도로 허용 DB label(ticketing/cloudsqladmin/postgres/template1)을 추출한다.
@@ -485,3 +551,39 @@ pending 숫자를 보존하며 malformed trace/numeric payload는 고정 contrac
 ### 사용자 수락: CI 진단 이미지 게시
 
 VM storage-ro 차단 뒤 기존 CI WIF 경로의 진단 게시를 수락했다. 이는 Mac/VM credential 복사나 VM IAM/scope 변경의 예외가 아니다. [CI 게시 계약](../../docs/PHASE7_IMAGE_PUBLICATION.md)의 exact artifact/digest/실패/정리 gate를 따른다. 이미지 게시 성공 이후에도 활성 dev values/rollout과 idle/5 VU 도구 gate는 별도다.
+
+
+## fixed-failure-v1 구현 (2026-10-12)
+
+서버 진단 nonce의 BEGIN→FAILURE→END를 strict reader로 읽는다. FAILURE의503은 매핑 의도이며 이후 write/chain 예외로 END status0/THREW가 될 수 있다. 응답 전달 성공으로 해석하지 않는다. JWT_REVOCATION은
+REDIS_TIMEOUT/REDIS_UNAVAILABLE/UNKNOWN, CONTROLLER는 REDIS_TIMEOUT/DB_TIMEOUT/
+DATASTORE_TIMEOUT/UNKNOWN과 status503만 허용한다. 예외 메시지 대신 호출 지점·bounded typed
+cause를 사용한다. 진단OFF/invalid nonce/context clear 후에는 nonce 로그가 없다. HTTP 응답은 유지한다.
+최초 stop에는 operation/status·enter의 검증 nonce·HTTP_RESPONSE/TRANSPORT_ERROR와 UNKNOWN을
+붙인다. 후속 stop_cause_corroboration은 고정 서버 증거를 연결하며 원래 reason/trigger를 수정하지 않는다.
+증거가 없으면 UNKNOWN으로 남긴다. snapshot/exit UUID·원시 warning·메시지는 저장하지 않는다.
+소스 구현은 현재 dev에 미배포다. VM 검증 상태는 [구현 계획](../../docs/PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)을 따른다.
+
+
+## incremental-trace-v1 구현 (2026-10-12)
+
+[점진 회수기](phase7-trace-stream.py)는 부하 시작 전 Pod UID·file device/inode·현재offset을
+고정한다. 기존파일·기존 미완성 line prefix를 새run span으로 읽지 않는다. chunk/line512KiB,
+회차1MiB/4초, 최종8MiB/15초, 최대300,000span·100,000nonce로 메모리·시간을 제한한다.
+raw chunk/tail은 메모리 전용이며 완료 line은 기존 strict reader를 통과해야 한다.
+known enter nonce/span/parent/role/start/end/duration/error만 trace_span_evidence JSONL로 flush한다.
+client event보다 먼저 온 trace는 bounded memory에서 기다린다. 같은 nonce/span의 동일 중복은
+제거하고 내용 충돌은 FAIL이다. child가 먼저 온 경우 최종 coverage에서 parent를 확인한다.
+
+trace_stream_failure에는 시각·incremental/final·고정code·예외형·source file/function/line·수치를
+기록한다. Pod 변경·truncate·미회수/partial rotation·counter reset·용량/읽기/로그 실패는
+관측 FAIL이며 원래 부하 reason/최초 trigger를 수정하지 않는다. 정상 drained rotation은
+회수된 범위의 사실이며 poll 사이 생겼다 사라진 데이터의 무손실 증명은 아니다.
+최종 known nonce HTTP/parent coverage·전체 역할 HTTP/DB acquire/DB query/Redis command,
+partial tail·미회수 byte·Collector accepted/sent 시작값 대비 차이를 기록한다. 숫자 차이는
+nonce별 loss 증명이 아니고 SDK loss는 UNKNOWN이다. final request 실패도 trace flush를 건너뛰지 않는다.
+
+8MiB×백업2/20MiB 위험 gate는 유지한다. 점진 읽기는 저장 공간을 비우지 않는다. read budget
+초과·누락·역할 미확인은 수집 성공으로 바꾸지 않는다. 새 실제 부하 전 idle/5VU에서 overhead,
+실제 rotation 명명·tool/profile source SHA·safe reader·새 로그를 별도 검증해야 한다.
+VM 전체 회귀·IO/flush mock·정리는 [근거](../../docs/evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)로 확인했으며 현재 dev 이미지·기존 VM 부하 runner에는 미반영이다.

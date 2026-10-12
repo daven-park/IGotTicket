@@ -1,0 +1,42 @@
+{
+  "checked_at_utc": "2026-10-08T03:12:19.128089Z",
+  "expected_requests": 2467,
+  "server_traces": 2467,
+  "coverage_complete": true,
+  "orphan_spans": 0,
+  "per_request_missing_roles": {
+    "db.query": 86,
+    "db.acquire": 86
+  },
+  "roles": {
+    "db.acquire": {
+      "span_count": 2385,
+      "maximum_duration_ms": 997.672244,
+      "p95_duration_ms": 2.811086
+    },
+    "db.query": {
+      "span_count": 2504,
+      "maximum_duration_ms": 1011.108302,
+      "p95_duration_ms": 54.031561
+    },
+    "redis.command": {
+      "span_count": 11358,
+      "maximum_duration_ms": 4776.345584,
+      "p95_duration_ms": 1091.812228
+    },
+    "internal": {
+      "span_count": 7143,
+      "maximum_duration_ms": 1012.855003,
+      "p95_duration_ms": 61.033185
+    },
+    "http.request": {
+      "span_count": 2467,
+      "maximum_duration_ms": 5519.947066,
+      "p95_duration_ms": 5198.633183
+    }
+  },
+  "total_sanitized_spans": 33075,
+  "matched_spans": 25857,
+  "raw_otlp_stored": false,
+  "limitation": "Missing server spans need LB eligibility correlation. Nested span durations are not additive."
+}

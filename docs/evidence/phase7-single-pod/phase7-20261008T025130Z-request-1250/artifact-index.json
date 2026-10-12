@@ -1,0 +1,147 @@
+{
+  "scope": "Reviewed allowlisted run artifacts; index excludes itself.",
+  "raw_sensitive_artifacts_included": false,
+  "files": [
+    {
+      "file": "1250-baseline.json",
+      "bytes": 4356,
+      "sha256": "551ac84fc05c08c443a0346eb6b658f14c5e63c006ce4cf4239711c38563932b"
+    },
+    {
+      "file": "1250-diagnostics.jsonl",
+      "bytes": 10282379,
+      "sha256": "da1f0ea235604414ab0bc06433a78e5b02aac9ef01d29e515760260ed12b4ae4"
+    },
+    {
+      "file": "1250-manifest.json",
+      "bytes": 2244,
+      "sha256": "81595589a230d13fcc37e96e17324f89e5f8026efac4efa94e64020a3007c06f"
+    },
+    {
+      "file": "1250-summary.json",
+      "bytes": 515010,
+      "sha256": "f0474354230bf1d9302f32ca766132de924b20926630924604a71cf2923c6b7e"
+    },
+    {
+      "file": "README.md",
+      "bytes": 4289,
+      "sha256": "b0d5e2f9271a1babbc1da1e048463620044d565889c42ab5cce46ae486af0668"
+    },
+    {
+      "file": "collector-final.json",
+      "bytes": 587,
+      "sha256": "45e07818076b30509c278cb0709d358471c57c4c20dd43b209873088e24ca524"
+    },
+    {
+      "file": "completion-summary.json",
+      "bytes": 3565,
+      "sha256": "b10d1c69690fe28d7a8bcbee73a25be01cc51d9580b00d036fc0df0e5623486d"
+    },
+    {
+      "file": "failure-code-collection-failure.json",
+      "bytes": 270,
+      "sha256": "8d56dd260e057316093293c8465f8948444bdb9ad22ff6d0d60ce705a1c7602a"
+    },
+    {
+      "file": "failure-codes-first-window.json",
+      "bytes": 35270,
+      "sha256": "54df3aa587155043ba4a14151c4f9afbb5325da8b3de8ed06f2fdbe0f2617a96"
+    },
+    {
+      "file": "first-failure.json",
+      "bytes": 2846,
+      "sha256": "9b4c19d50b249fd1954bdc8e92bdc2ee16a6faa1abcab31e46e1b938b6f26002"
+    },
+    {
+      "file": "incident-summary.json",
+      "bytes": 4184,
+      "sha256": "802508d39b85b906e60ca70bd17332e84efab03d0f58d46c2ff22a904bdd2fb9"
+    },
+    {
+      "file": "ingress-correlation.json",
+      "bytes": 3407498,
+      "sha256": "1ddc41a6740d0ce3007651b66fe9a4b32c92b112bdd8477b2ff6e33c940d9570"
+    },
+    {
+      "file": "post-run-check.json",
+      "bytes": 3756,
+      "sha256": "5e01ba8309f5cdb966a5a0701e991385e7bfdffd3e715ce7370c810d114cf72e"
+    },
+    {
+      "file": "post-run-recovery-metrics.json",
+      "bytes": 1454,
+      "sha256": "2e7f9784716822ece9e207b7549902e3b5e00bf5c45a93bb5d4d8a488cf42c7a"
+    },
+    {
+      "file": "preflight.json",
+      "bytes": 4359,
+      "sha256": "fbf17d60d1dd885aee5ffe8247bc7c0937ad47b69a76251a18750e6867c78658"
+    },
+    {
+      "file": "process-status.json",
+      "bytes": 563,
+      "sha256": "777a47df93cc9baf6cdd961ce6f72be2eb2b6389998b1b32175256ccca1f2b75"
+    },
+    {
+      "file": "redis-final.json",
+      "bytes": 4121,
+      "sha256": "984bed9220be52c58c15f0ebcf681640023fd40b3a995c9d369a5f5367934d48"
+    },
+    {
+      "file": "remote-cleanup.json",
+      "bytes": 1101,
+      "sha256": "e1e9662b004f94f17419e5b8661e88c438c6157537b4da2853565a2850694941"
+    },
+    {
+      "file": "remote-preflight.json",
+      "bytes": 1129,
+      "sha256": "301236660a939efde19750455804c510d3a01e9d91691aac7168fc6f5bd299a3"
+    },
+    {
+      "file": "request-events-early.json",
+      "bytes": 577186,
+      "sha256": "d7f145adb15d16efad3177f5cc5487a98a0b57fe6666a383576787e11c5c1893"
+    },
+    {
+      "file": "request-events.json",
+      "bytes": 2172031,
+      "sha256": "68c3fd01350427a74e9f3487bf91b0d3b23f1b896193178ba3de0db8a6ec8dcd"
+    },
+    {
+      "file": "session.json",
+      "bytes": 1676,
+      "sha256": "66ff82993ab6d8bc9ccad09e3e6a1bfda832656e8fa67418eca9abc9793aee84"
+    },
+    {
+      "file": "trace-collection-diagnostics.json",
+      "bytes": 167,
+      "sha256": "34f3168e0cc6cc484e62cd04841493767c6daa5ec74085f26b1727094cb49064"
+    },
+    {
+      "file": "trace-collection-failure.json",
+      "bytes": 137,
+      "sha256": "b9659c438060f169e137752e9cf2c19cebbff4430ca87134d765060c11d06123"
+    },
+    {
+      "file": "trace-coverage-early.json",
+      "bytes": 4766248,
+      "sha256": "829537ccae3c42a98d930cdc7cae7d915213e18bc25e050e4a90fb7282832d25"
+    },
+    {
+      "file": "trace-coverage.json",
+      "bytes": 16655962,
+      "sha256": "48af3fa6662893fac8b9dd236f6df9f3b5bccb76c47443cbc95c32bc694b23ef"
+    },
+    {
+      "file": "trace-gate-early.json",
+      "bytes": 1109,
+      "sha256": "24fdd467a218378f9c2cbe46d6d0b7ace7c0ba18b61170acf0a7671dace291cc"
+    },
+    {
+      "file": "trace-gate.json",
+      "bytes": 1108,
+      "sha256": "52b5f6a21cef74fb26c82b9ae4ba90d89bb56ddae19795d932349037d8ef74e3"
+    }
+  ],
+  "file_count": 28
+}

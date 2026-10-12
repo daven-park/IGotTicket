@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "status": "reviewed-local-pending-publication",
+  "backend_source_revision": "0545460602b231faebfdcb73500c627b36174337",
+  "backend_app_jar_sha256": "6c6ceb4c23be977b9f280c19e1f20dd8ffb528eeb577a2d6c16cd84c76afae05",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "validation_evidence": "docs/evidence/phase7-single-pod/diagnostic-validation-20261012/a-backend-summary.json"
+}

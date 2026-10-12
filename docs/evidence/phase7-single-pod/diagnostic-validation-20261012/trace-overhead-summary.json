@@ -1,0 +1,39 @@
+{
+  "source_revision": "4f3a1212b84270e46202e02cbb2c249ed1781175",
+  "archive_sha256": "8ee3c080324fdbfe4dba5cde720de68d8074ee77c23b9f71d8b830511079564d",
+  "scenario": "1000 synthetic requests / 4000 sanitized spans; VM file IO and JSONL flush; no cloud load",
+  "cloud_load_executed": false,
+  "raw_output_stored": false,
+  "elapsed_seconds": 0.1437,
+  "process_cpu_seconds": 0.1329,
+  "peak_rss_kib": 22684,
+  "poll_count": 1,
+  "read_commands": 2,
+  "max_poll_seconds": 0.1319,
+  "max_poll_bytes": 919000,
+  "input_bytes": 919000,
+  "output_bytes": 1176970,
+  "final": {
+    "bytes_read": 919000,
+    "poll_bytes": 0,
+    "remaining_bytes": 0,
+    "partial_tail_bytes": 0,
+    "spans": 4000,
+    "matched_spans": 4000,
+    "duplicate_spans": 0,
+    "expected_requests": 1000,
+    "server_traces": 1000,
+    "orphan_spans": 0,
+    "coverage_complete": true,
+    "required_roles_present": true,
+    "elapsed_seconds": 0.001,
+    "sdk_loss": "UNKNOWN",
+    "collector_deltas": {
+      "otelcol_receiver_accepted_spans": 4000,
+      "otelcol_exporter_sent_spans": 4000
+    }
+  },
+  "passed": true,
+  "temporary_files_removed": true,
+  "checked_at_utc": "2026-10-12T03:54:07.646440+00:00"
+}

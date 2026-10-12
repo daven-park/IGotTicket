@@ -24,9 +24,21 @@ def empty_metadata(obj):
 
 
 def identifier(value, length):
-    if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{%d}" % length, value):
+    if not isinstance(value, str) or not re.fullmatch("[0-9a-f]{%d}" % length, value) or value == "0" * length:
         raise ValueError("trace identifier rejected")
     return value
+
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result: raise ValueError("duplicate trace field rejected")
+        result[key] = value
+    return result
+
+
+def invalid_constant(value):
+    raise ValueError("trace constant rejected")
 
 
 def read_spans(paths):
@@ -36,7 +48,7 @@ def read_spans(paths):
             nullcontext(path) if hasattr(path, "read") else Path(path).open()
         ) as stream:
             for line in stream:
-                checked_data = json.loads(line)
+                checked_data = json.loads(line, object_pairs_hook=unique_object, parse_constant=invalid_constant)
                 checked(checked_data, ("resourceSpans",))
                 for resource in checked_data.get("resourceSpans", []):
                     checked(resource, ("resource", "scopeSpans", "schemaUrl"))
@@ -101,11 +113,11 @@ def read_spans(paths):
                                 2,
                             ):
                                 raise ValueError("span status rejected")
-                            start, end = (
-                                int(span["startTimeUnixNano"]),
-                                int(span["endTimeUnixNano"]),
-                            )
-                            if start < 0 or end < start:
+                            times = [span["startTimeUnixNano"], span["endTimeUnixNano"]]
+                            if any(not (type(v) is int or isinstance(v, str) and re.fullmatch(r"[0-9]{1,20}", v)) for v in times):
+                                raise ValueError("span time rejected")
+                            start, end = map(int, times)
+                            if start < 0 or end < start or end > 2**64 - 1:
                                 raise ValueError("span time rejected")
                             result.append(
                                 dict(
@@ -115,6 +127,7 @@ def read_spans(paths):
                                     if span.get("parentSpanId")
                                     else None,
                                     role=span["name"],
+                                    start_unix_ns=start, end_unix_ns=end,
                                     duration_ms=(end - start) / 1e6,
                                     error=status.get("code", 0) == 2,
                                 )

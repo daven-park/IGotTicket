@@ -1,0 +1,138 @@
+{
+  "checked_at_utc": "2026-10-07T13:28:23.005689+00:00",
+  "checks": {
+    "same_backend_uid": true,
+    "containers_healthy": true,
+    "empty_queue": true,
+    "hikari": true,
+    "public_routes": true,
+    "argo": true
+  },
+  "post_run_passed": true,
+  "containers": [
+    {
+      "name": "backend",
+      "ready": true,
+      "restart_count": 0,
+      "oom_last_termination": false
+    },
+    {
+      "name": "phase7-collector",
+      "ready": true,
+      "restart_count": 0,
+      "oom_last_termination": false
+    }
+  ],
+  "pod": {
+    "pod_uid": "79c6e9c7-53a7-4f5e-97d5-c62ba26528c3",
+    "pod_name": "virtual-room-dev-backend-84bcb66f6f-jt9nx",
+    "ready": true,
+    "restarts": 0,
+    "oom_last_termination": false,
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-f3b0566c7561-request-ci-37483356577-1@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+    "image_id": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+    "pod_resources": {
+      "limits": {
+        "cpu": "750m",
+        "memory": "768Mi"
+      },
+      "requests": {
+        "cpu": "250m",
+        "memory": "512Mi"
+      }
+    },
+    "approved_tracing_configuration": true,
+    "request_diagnostics_enabled": true,
+    "external_configuration_present": false,
+    "queue_env_overrides": []
+  },
+  "argo": [
+    {
+      "name": "echo-dev",
+      "target": "develop",
+      "revision": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "target": "develop",
+      "revision": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "app": {
+    "observed_at": 1791379702.21713,
+    "health_up": true,
+    "hikari_active": 1.0,
+    "hikari_idle": 5.0,
+    "hikari_total": 6.0,
+    "hikari_max": 10.0,
+    "hikari_min": 5.0,
+    "hikari_pending": 0.0,
+    "hikari_timeouts": 0.0,
+    "waiting": 0.0,
+    "active": 0.0,
+    "redis_command_seconds_sum": 197.274008724,
+    "redis_command_count": 381658.0
+  },
+  "container": {
+    "cpu_cores": 0.1503415222039863,
+    "cpu_throttled_ratio": 0.0,
+    "memory_bytes": 538415104
+  },
+  "db_cpu": {
+    "value": 0.09006397809353076,
+    "observed_at": 1791379560.0,
+    "age_seconds": 142.41805386543274,
+    "series_count": 1
+  },
+  "db_connections": {
+    "value": 8,
+    "observed_at": 1791379620.0,
+    "age_seconds": 82.34174108505249,
+    "series_count": 4,
+    "by_database": {
+      "cloudsqladmin": {
+        "value": 2,
+        "observed_at": 1791379620.0,
+        "age_seconds": 82.34174704551697,
+        "series_count": 1
+      },
+      "postgres": {
+        "value": 0,
+        "observed_at": 1791379620.0,
+        "age_seconds": 82.34175109863281,
+        "series_count": 1
+      },
+      "template1": {
+        "value": 0,
+        "observed_at": 1791379620.0,
+        "age_seconds": 82.34175419807434,
+        "series_count": 1
+      },
+      "ticketing": {
+        "value": 6,
+        "observed_at": 1791379620.0,
+        "age_seconds": 82.34175491333008,
+        "series_count": 1
+      }
+    }
+  },
+  "public_routes": {
+    "/": {
+      "http_status": 200
+    },
+    "/actuator/health": {
+      "http_status": 200,
+      "status": "UP"
+    },
+    "/api/concerts": {
+      "http_status": 200
+    }
+  },
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "raw_responses_stored": false
+}

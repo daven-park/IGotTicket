@@ -29,7 +29,7 @@ g = module('remote_observation', 'phase7-gke-observer.py')
 REMOTE_DIRECTORY = 'phase7-capacity-runner'
 SOURCES = ('phase7-remote-generator.py', 'run-phase7-queue.py', 'phase7-gke-observer.py',
            'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-burst-observer.py',
-           'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py')
+           'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py', 'phase7-tracing-observer.py', 'phase7-trace-stream.py', 'collect-phase7-traces.py')
 
 
 def source_hashes():

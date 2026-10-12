@@ -1,0 +1,75 @@
+{
+  "checked_at_utc": "2026-10-07T05:00:48.927059+00:00",
+  "revision": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+  "checks": {
+    "revision": true,
+    "public_routes": true,
+    "freshness": true,
+    "idle_app": true,
+    "idle_pool": true,
+    "redis_interval": true,
+    "backend_clock": true,
+    "bounded_request_log": true,
+    "pod_stability": true,
+    "remote_sources": true,
+    "vm_clock": true,
+    "request_diagnostics_enabled": true,
+    "artifact_sha": true,
+    "final_backend_stable": true,
+    "frontend_unchanged": true,
+    "owned_observation_forward_closed": true
+  },
+  "deployment_and_idle_preparation_passed": true,
+  "backend_app_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "backend_uid": "79c6e9c7-53a7-4f5e-97d5-c62ba26528c3",
+  "frontend_uid": "fadca143-6a4f-4ba5-8e39-089f69b3f95d",
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "accounts_created": 0,
+  "load_executed": false,
+  "request_event_and_trace_coverage_verified": false,
+  "post_load_recovery_verified": false,
+  "execution_ready": false,
+  "next_stage": {
+    "vus": 5,
+    "generator": "ticketing-k6-load",
+    "session_target_vus": 5,
+    "flags": [
+      "--remote-generator",
+      "--tracing-enabled",
+      "--request-diagnostics-enabled",
+      "--redis-stats-enabled",
+      "--target-vus",
+      "5"
+    ],
+    "remaining_gates": [
+      "user-accepted-5-vu-execution-scope",
+      "fresh-runtime-preflight",
+      "dedicated-5-account-pool",
+      "request-event-and-trace-coverage",
+      "finally-cleanup-and-post-load-recovery"
+    ]
+  },
+  "limitations": [
+    "Idle observations are dated samples; execute a fresh preflight before load.",
+    "Missing idle span counters are unknown until the first trace.",
+    "Cloud SQL delayed samples use the separate 240 second policy.",
+    "1250 VU timeout and historical 500 error root causes remain unconfirmed."
+  ],
+  "evidence_files": [
+    "idle-summary.json",
+    "idle-recheck.json",
+    "remote-source-summary.json"
+  ],
+  "prepared_manifest_rejected_before_execution": true,
+  "prepared_manifest_gate_reason": "approval_and_account_references_unset",
+  "primary_worktree_remote_source_hash_match": true,
+  "record_validation": {
+    "document_links": 522,
+    "document_link_failures": 0,
+    "staged_gitleaks": "passed",
+    "new_regression_suite_run": false,
+    "reason": "read-only runtime verification and documentation; implementation unchanged from merged VM-validated sources"
+  }
+}

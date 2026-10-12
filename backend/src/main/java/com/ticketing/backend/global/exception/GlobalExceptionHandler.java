@@ -1,6 +1,7 @@
 package com.ticketing.backend.global.exception;
 
 import com.ticketing.backend.global.response.ApiResponse;
+import com.ticketing.backend.global.observability.Phase7RequestDiagnostics;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -73,7 +74,8 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleQueryTimeout(QueryTimeoutException e) {
         // Redis/DB overload is transient. Clients can safely retry idempotent queue entry
         // with the same clientId rather than treating a timeout as a permanent server error.
-        log.warn("Transient data-store timeout: {}", e.getMessage());
+        var code = Phase7RequestDiagnostics.failure(Phase7RequestDiagnostics.Source.CONTROLLER, e);
+        log.warn("request_failure source=CONTROLLER code={} status=503", code);
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .header(HttpHeaders.RETRY_AFTER, "1")
                 .body(ApiResponse.failure("요청 처리 시스템이 일시적으로 지연되고 있습니다. 잠시 후 다시 시도해주세요."));

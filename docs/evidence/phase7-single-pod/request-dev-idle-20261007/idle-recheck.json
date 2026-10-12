@@ -1,0 +1,93 @@
+{
+  "checked_at_utc": "2026-10-07T04:58:03.029000+00:00",
+  "scope": "read-only-idle-hikari-recheck",
+  "load_executed": false,
+  "baseline_sample": "idle-summary.json",
+  "initial_gate_error": "The temporary check required hikari_active=0; the documented criterion permits baseline+1.",
+  "hikari_active_limit": 2.0,
+  "samples": [
+    {
+      "app": {
+        "observed_at": 1791349083.7456262,
+        "health_up": true,
+        "hikari_active": 1.0,
+        "hikari_idle": 5.0,
+        "hikari_total": 6.0,
+        "hikari_max": 10.0,
+        "hikari_min": 5.0,
+        "hikari_pending": 0.0,
+        "hikari_timeouts": 0.0,
+        "waiting": 0.0,
+        "active": 0.0,
+        "redis_command_seconds_sum": 31.113648142,
+        "redis_command_count": 55747.0
+      },
+      "checks": {
+        "health_up": true,
+        "queue_empty": true,
+        "hikari_active": true,
+        "hikari_pending": true,
+        "hikari_timeouts_unchanged": true,
+        "hikari_pool_bounded": true,
+        "fast_freshness": true
+      },
+      "sample_passed": true
+    },
+    {
+      "app": {
+        "observed_at": 1791349088.9487638,
+        "health_up": true,
+        "hikari_active": 1.0,
+        "hikari_idle": 5.0,
+        "hikari_total": 6.0,
+        "hikari_max": 10.0,
+        "hikari_min": 5.0,
+        "hikari_pending": 0.0,
+        "hikari_timeouts": 0.0,
+        "waiting": 0.0,
+        "active": 0.0,
+        "redis_command_seconds_sum": 31.137818131,
+        "redis_command_count": 55799.0
+      },
+      "checks": {
+        "health_up": true,
+        "queue_empty": true,
+        "hikari_active": true,
+        "hikari_pending": true,
+        "hikari_timeouts_unchanged": true,
+        "hikari_pool_bounded": true,
+        "fast_freshness": true
+      },
+      "sample_passed": true
+    },
+    {
+      "app": {
+        "observed_at": 1791349094.097835,
+        "health_up": true,
+        "hikari_active": 1.0,
+        "hikari_idle": 5.0,
+        "hikari_total": 6.0,
+        "hikari_max": 10.0,
+        "hikari_min": 5.0,
+        "hikari_pending": 0.0,
+        "hikari_timeouts": 0.0,
+        "waiting": 0.0,
+        "active": 0.0,
+        "redis_command_seconds_sum": 31.165084658,
+        "redis_command_count": 55853.0
+      },
+      "checks": {
+        "health_up": true,
+        "queue_empty": true,
+        "hikari_active": true,
+        "hikari_pending": true,
+        "hikari_timeouts_unchanged": true,
+        "hikari_pool_bounded": true,
+        "fast_freshness": true
+      },
+      "sample_passed": true
+    }
+  ],
+  "idle_recheck_passed": true,
+  "capacity_or_root_cause_conclusion": false
+}

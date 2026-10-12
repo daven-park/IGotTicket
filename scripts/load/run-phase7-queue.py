@@ -10,7 +10,7 @@ from contextlib import nullcontext
 import importlib.util
 import base64
 from collections import Counter, deque
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 import json
 import http.client
 import hashlib
@@ -39,6 +39,9 @@ STAGES = (5, 100, 200, 300, 500, 750, 1000, 1250, 1500)
 REASONS = {'window_error', 'window_latency', 'observation_failed', 'pod_changed',
            'pod_restart', 'oom', 'integrity', 'cleanup_failed', 'lifecycle_timeout',
            'interrupted', 'worker_failed', 'token_expired', 'generator_saturated', 'diagnostic_logging_failed'}
+DEFAULT_CLEANUP_POLICY = dict(version='bounded-cleanup-v1', workers=8,
+    requests_per_second=25, max_attempts_per_account=3,
+    backoff_seconds=.5, max_backoff_seconds=2)
 
 
 def percentile(values):
@@ -213,7 +216,30 @@ def validate_observation(sample):
 class Runner:
     def __init__(self, tokens, transport, observer, *, concert_id=1, warmup=60,
                  duration=300, recovery=300, poll=2, max_wait=120, window=60,
-                 monitor_interval=1, observation_interval=5, event_sink=None):
+                 monitor_interval=1, observation_interval=5, event_sink=None,
+                 cleanup_workers=DEFAULT_CLEANUP_POLICY['workers'],
+                 cleanup_rps=DEFAULT_CLEANUP_POLICY['requests_per_second'],
+                 cleanup_max_attempts=DEFAULT_CLEANUP_POLICY['max_attempts_per_account'],
+                 cleanup_backoff=DEFAULT_CLEANUP_POLICY['backoff_seconds'],
+                 cleanup_max_backoff=DEFAULT_CLEANUP_POLICY['max_backoff_seconds']):
+        if (type(cleanup_workers) is not int or cleanup_workers < 1
+                or type(cleanup_max_attempts) is not int or cleanup_max_attempts < 1
+                or not finite(cleanup_rps) or cleanup_rps <= 0
+                or not finite(cleanup_backoff) or not finite(cleanup_max_backoff)
+                or cleanup_max_backoff < cleanup_backoff):
+            raise ValueError('Invalid cleanup policy')
+        self.cleanup_policy = dict(version=DEFAULT_CLEANUP_POLICY['version'],
+            workers=cleanup_workers, requests_per_second=cleanup_rps,
+            max_attempts_per_account=cleanup_max_attempts,
+            backoff_seconds=cleanup_backoff, max_backoff_seconds=cleanup_max_backoff)
+        self.cleanup_slots = threading.BoundedSemaphore(cleanup_workers)
+        self.cleanup_rate_lock = threading.Lock()
+        self.cleanup_budget_lock = threading.Lock()
+        self.cleanup_deadline = None
+        self.cleanup_next_request = 0
+        self.cleanup_attempts = Counter()  # Private account-index ledger, never serialized.
+        self.cleanup_retry_after = {}
+        self.cleanup_exhausted = set()
         self.tokens, self.transport, self.observer = tokens, transport, observer
         self.concert_id = concert_id
         self.warmup, self.duration, self.recovery = warmup, duration, recovery
@@ -222,6 +248,8 @@ class Runner:
         self.stop = threading.Event()
         self.lock = threading.Lock()
         self.reason = None
+        self.stop_trigger = None
+        self.request_local = threading.local()
         self.counts = Counter()
         self.recent = deque()
         self.latencies = {'warmup': [], 'measurement': []}
@@ -262,21 +290,32 @@ class Runner:
                             self.reason = 'diagnostic_logging_failed'
                     self.stop.set()
 
-    def abort(self, reason):
+    def abort(self, reason, trigger=None):
         assert reason in REASONS
         first = False
         with self.lock:
             if self.reason is None:
                 self.reason = reason
+                self.stop_trigger = dict(trigger) if isinstance(trigger, dict) else None
                 first = True
         if first:
-            self.event('stop_requested', reason=reason,
+            self.event('stop_requested', reason=reason, trigger=self.stop_trigger,
                        last_window=dict(self.window_samples[-1]) if self.window_samples else None,
                        last_observation=dict(self.observations[-1]) if self.observations else None)
         self.stop.set()
 
     def request(self, method, path, token, body=None, cleanup=False, expected=()):
         status, data, latency = self.transport.request(method, path, token, body)
+        operation = 'exit' if path == '/api/queue/exit' else ('enter' if path == '/api/queue/enter' else 'snapshot')
+        trace = getattr(getattr(self.transport, 'local', None), 'trace', None)
+        nonce = trace.get('request_id') if isinstance(trace, dict) and operation == 'enter' else None
+        category = diagnostics.safe_diagnostic(getattr(getattr(self.transport, 'local', None), 'failure', None))['category']
+        transport_code = {'timeout': 'TIMEOUT', 'dns_error': 'DNS_ERROR', 'tls_error': 'TLS_ERROR',
+                          'os_error': 'OS_ERROR', 'network_error': 'NETWORK_ERROR'}.get(category, 'TRANSPORT_ERROR')
+        self.request_local.trigger = dict(operation=operation, http_status=status,
+            transport_code=transport_code if status == 0 else 'HTTP_RESPONSE', server_cause='UNKNOWN')
+        if isinstance(nonce, str) and re.fullmatch(r'[0-9a-f]{32}', nonce) and nonce != '0' * 32:
+            self.request_local.trigger['request_id'] = nonce
         if status == 0 or status >= 400:
             operation = 'exit' if path == '/api/queue/exit' else ('enter' if path == '/api/queue/enter' else 'snapshot')
             self.event('http_expected' if status in expected or status == 429 else 'http_failure', operation=operation, http_status=status, latency_ms=round(latency, 3), cleanup=cleanup,
@@ -300,7 +339,7 @@ class Runner:
                 self.latencies[phase].append(latency)
                 self.counts[phase + '_requests'] += 1
         if status == 401:
-            self.abort('token_expired')
+            self.abort('token_expired', getattr(self.request_local, 'trigger', None))
         return status, data
 
     @staticmethod
@@ -310,22 +349,104 @@ class Runner:
         except (ValueError, KeyError, TypeError, AttributeError):
             return None
 
-    def cleanup(self, index, cleanup_metrics=True):
+    def begin_cleanup_budget(self):
+        with self.cleanup_budget_lock:
+            first = self.cleanup_deadline is None
+            if first:
+                self.cleanup_deadline = min(time.monotonic() + self.recovery,
+                    self.hard_deadline or float('inf'))
+                if isinstance(self.transport, Transport):
+                    self.transport.deadline = self.cleanup_deadline
+            deadline = self.cleanup_deadline
+        if first:
+            self.event('cleanup_budget_started', limit_seconds=self.recovery,
+                       policy=dict(self.cleanup_policy))
+        return deadline
+
+    def claim_cleanup_attempt(self, index):
+        deadline = self.begin_cleanup_budget()
+        with self.lock:
+            if (time.monotonic() >= deadline or index in self.cleanup_exhausted
+                    or self.cleanup_attempts[index] >= self.cleanup_policy['max_attempts_per_account']
+                    or time.monotonic() < self.cleanup_retry_after.get(index, 0)):
+                return False
+            self.cleanup_attempts[index] += 1
+            self.counts['cleanup_attempts_started'] += 1
+        return True
+
+    def finish_cleanup_attempt(self, index):
+        exhausted = False
+        with self.lock:
+            if index in self.pending or index in self.uncertain:
+                self.counts['cleanup_attempts_failed'] += 1
+                attempt = self.cleanup_attempts[index]
+                delay = min(self.cleanup_policy['max_backoff_seconds'],
+                    self.cleanup_policy['backoff_seconds'] * 2 ** min(attempt - 1, 30))
+                self.cleanup_retry_after[index] = time.monotonic() + delay
+                if attempt >= self.cleanup_policy['max_attempts_per_account']:
+                    exhausted = index not in self.cleanup_exhausted
+                    self.cleanup_exhausted.add(index)
+                    self.counts['cleanup_accounts_exhausted'] += int(exhausted)
+            else:
+                self.counts['cleanup_attempts_succeeded'] += 1
+        if exhausted:
+            self.event('cleanup_attempt_limit_reached', max_attempts=self.cleanup_policy['max_attempts_per_account'])
+
+    def cleanup_request(self, method, path, token, body=None, expected=()):
+        """A single shared, spaced HTTP budget, including exit and deletion checks."""
+        deadline = self.begin_cleanup_budget()
+        if not self.cleanup_slots.acquire(timeout=max(0, deadline - time.monotonic())):
+            return None
+        try:
+            with self.cleanup_rate_lock:
+                delay = max(0, self.cleanup_next_request - time.monotonic())
+                if delay:
+                    with self.lock:
+                        self.counts['cleanup_rate_waits'] += 1
+                    time.sleep(min(delay, max(0, deadline - time.monotonic())))
+                if time.monotonic() >= deadline:
+                    return None
+                self.cleanup_next_request = time.monotonic() + 1 / self.cleanup_policy['requests_per_second']
+            if time.monotonic() >= deadline:
+                return None
+            operation = 'enter' if path == '/api/queue/enter' else 'exit' if path == '/api/queue/exit' else 'snapshot'
+            with self.lock:
+                self.counts['cleanup_' + operation + '_requests'] += 1
+            return self.request(method, path, token, body, cleanup=True, expected=expected)
+        finally:
+            self.cleanup_slots.release()
+
+    def cleanup(self, index, cleanup_metrics=True, attempt_claimed=False):
         token = self.tokens[index]
         with self.lock:
             session = self.pending.get(index)
         if session is None:
             return True
-        # Even if exit's response is lost, a subsequent 404 proves deletion.
-        self.request('POST', '/api/queue/exit', token, {'uuid': session}, cleanup=cleanup_metrics)
-        status, _ = self.request('GET', f'/api/queue/status/{session}/snapshot', token, cleanup=cleanup_metrics, expected=(404,))
-        if status == 404:
-            with self.lock:
-                self.pending.pop(index, None)
-                self.counts['cleanup_verified'] += 1
-            return True
-        self.abort('cleanup_failed')
-        return False
+        claimed = attempt_claimed
+        def send(method, path, body=None, expected=()):
+            nonlocal claimed
+            if cleanup_metrics or self.stop.is_set() or self.recovery_deadline is not None:
+                if not claimed:
+                    if not self.claim_cleanup_attempt(index):
+                        return None
+                    claimed = True
+                return self.cleanup_request(method, path, token, body, expected)
+            return self.request(method, path, token, body, cleanup=False, expected=expected)
+        try:
+            # Exit response loss is resolved only by the subsequent authenticated 404.
+            if send('POST', '/api/queue/exit', {'uuid': session}) is None:
+                return False
+            result = send('GET', f'/api/queue/status/{session}/snapshot', expected=(404,))
+            if result is not None and result[0] == 404:
+                with self.lock:
+                    self.pending.pop(index, None)
+                    self.counts['cleanup_verified'] += 1
+                return True
+            self.abort('cleanup_failed', getattr(self.request_local, 'trigger', None))
+            return False
+        finally:
+            if claimed and not attempt_claimed:
+                self.finish_cleanup_attempt(index)
 
     def lifecycle(self, index):
         token = self.tokens[index]
@@ -350,13 +471,13 @@ class Runner:
             elif status == 0 or status >= 500:
                 # Lost enter response may have created a session. Resolve only in
                 # final recovery, using the same account/concert/client identity.
-                self.abort('cleanup_failed')
+                self.abort('cleanup_failed', getattr(self.request_local, 'trigger', None))
                 return
             else:
                 if status not in (200, 201):
                     with self.lock:
                         self.uncertain.discard(index)
-                self.abort('integrity')
+                self.abort('integrity', getattr(self.request_local, 'trigger', None))
                 return
             while not self.stop.is_set():
                 status, data = self.request('GET', f'/api/queue/status/{session}/snapshot', token)
@@ -369,10 +490,10 @@ class Runner:
                     return
                 if status == 200 and isinstance(data, dict) and data.get('status') == 'WAITING':
                     if time.monotonic() - started >= self.max_wait:
-                        self.abort('lifecycle_timeout')
+                        self.abort('lifecycle_timeout', getattr(self.request_local, 'trigger', None))
                         return
                 elif status not in (0, 429) and status < 500:
-                    self.abort('integrity')
+                    self.abort('integrity', getattr(self.request_local, 'trigger', None))
                     return
                 self.stop.wait(self.poll)
         finally:
@@ -434,7 +555,7 @@ class Runner:
             self.abort('observation_failed')
             return None
         if not sample['integrity_ok']:
-            self.abort('integrity')
+            self.abort('integrity', getattr(self.request_local, 'trigger', None))
         if sample['generator_saturated']:
             self.abort('generator_saturated')
         if baseline:
@@ -491,52 +612,77 @@ class Runner:
             self.abort('window_latency')
 
     def recover_account(self, index):
-        if time.monotonic() >= self.recovery_deadline:
+        if not self.claim_cleanup_attempt(index):
             return
         try:
             if index in self.uncertain:
-                status, data = self.request('POST', '/api/queue/enter', self.tokens[index],
-                    {'concertId': self.concert_id, 'clientId': f'phase7-{index}'}, cleanup=True)
+                result = self.cleanup_request('POST', '/api/queue/enter', self.tokens[index],
+                    {'concertId': self.concert_id, 'clientId': f'phase7-{index}'})
+                if result is None:
+                    return
+                status, data = result
                 session = self.session_id(data)
                 if status in (200, 201) and session:
                     with self.lock:
                         self.pending[index] = session
                         self.uncertain.discard(index)
             if time.monotonic() < self.recovery_deadline:
-                self.cleanup(index)
+                self.cleanup(index, attempt_claimed=True)
         except Exception as error:
             self.event('cleanup_exception', diagnostic=diagnostics.exception_diagnostic(error))
-            self.abort('cleanup_failed')
+            self.abort('cleanup_failed', getattr(self.request_local, 'trigger', None))
+        finally:
+            self.finish_cleanup_attempt(index)
 
     def recover(self, baseline):
-        # Concurrent account-scoped cleanup avoids 500 sequential timeout waits.
-        # Every HTTP operation is bounded; a final in-flight request can overrun
-        # the gate by at most its timeout. Never claim recovery after deadline.
+        # The same deadline covers stop-time finally cleanup and later retries.
         if hasattr(self.observer, 'recovery_started'):
             self.observer.recovery_started = time.time()
-        self.recovery_deadline = min(time.monotonic() + self.recovery, self.hard_deadline or float("inf"))
+        self.recovery_deadline = self.begin_cleanup_budget()
         if isinstance(self.transport, Transport):
             self.transport.deadline = self.recovery_deadline
         if isinstance(self.observer, Observer):
             self.observer.deadline = self.recovery_deadline
-        while time.monotonic() < self.recovery_deadline:
-            with self.lock:
-                indices = set(self.pending) | self.uncertain
-            if indices:
-                with ThreadPoolExecutor(max_workers=len(self.tokens)) as pool:
-                    list(pool.map(self.recover_account, indices))
-            sample = self.observe(baseline)
-            if (time.monotonic() < self.recovery_deadline and sample
-                    and not self.pending and not self.uncertain and sample['ready']
-                    and sample['health_up'] and sample['residual_sessions'] == 0
-                    and sample['error_rate'] <= .01 and sample['metrics_recovered']
-                    and sample['integrity_ok'] and sample['pod_uid'] == baseline['pod_uid']
-                    and sample['restarts'] == baseline['restarts']
-                    and sample['oom_events'] == baseline['oom_events']
-                    and not sample['generator_saturated']):
-                self.event('recovery_passed')
-                return True
-            time.sleep(min(self.observation_interval, max(0, self.recovery_deadline - time.monotonic())))
+        active = {}
+        next_observation = 0
+        workers = min(self.cleanup_policy['workers'], max(1, len(self.tokens)))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            while time.monotonic() < self.recovery_deadline:
+                for future in list(active):
+                    if future.done():
+                        future.result()
+                        active.pop(future)
+                now = time.monotonic()
+                with self.lock:
+                    indices = set(self.pending) | self.uncertain
+                    busy = set(active.values())
+                    eligible = sorted((i for i in indices - busy - self.cleanup_exhausted
+                        if now >= self.cleanup_retry_after.get(i, 0)),
+                        key=lambda i: (self.cleanup_attempts[i], i))
+                for index in eligible[:workers - len(active)]:
+                    active[pool.submit(self.recover_account, index)] = index
+                # Observe while bounded cleanup is in flight; never wait for an entire VU-sized round.
+                if now >= next_observation:
+                    sample = self.observe(baseline)
+                    next_observation = time.monotonic() + self.observation_interval
+                    if (time.monotonic() < self.recovery_deadline and sample
+                            and not active and not self.pending and not self.uncertain and sample['ready']
+                            and sample['health_up'] and sample['residual_sessions'] == 0
+                            and sample['error_rate'] <= .01 and sample['metrics_recovered']
+                            and sample['integrity_ok'] and sample['pod_uid'] == baseline['pod_uid']
+                            and sample['restarts'] == baseline['restarts']
+                            and sample['oom_events'] == baseline['oom_events']
+                            and not sample['generator_saturated']):
+                        self.event('recovery_passed')
+                        return True
+                remaining = self.recovery_deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                delay = min(self.observation_interval, remaining, max(.001, next_observation - time.monotonic()))
+                if active:
+                    wait(active, timeout=delay, return_when=FIRST_COMPLETED)
+                else:
+                    time.sleep(delay)
         self.event('recovery_failed', pending_cleanup_count=len(self.pending), uncertain_enter_count=len(self.uncertain))
         return False
 
@@ -574,6 +720,7 @@ class Runner:
                     instant = time.monotonic()
                     self.check_window(instant)
                     self.stop.wait(self.monitor_interval)
+                self.begin_cleanup_budget()
                 self.stop.set()
                 for future in futures:
                     future.result()
@@ -591,9 +738,13 @@ class Runner:
         return {'schema_version': 1, 'started_epoch_seconds': time.time() - (time.monotonic() - self.started),
                 'measurement_seconds': measured_seconds, 'warmup_seconds': self.warmup,
                 'configured_measurement_seconds': self.duration, 'recovery_limit_seconds': self.recovery,
-                'vus': len(self.tokens), 'stop_reason': self.reason,
+                'vus': len(self.tokens), 'stop_reason': self.reason, 'stop_trigger': self.stop_trigger,
                 'recovery_passed': recovered,
                 'recovery_policy_version': getattr(self.observer, 'recovery_policy_version', 'external-reviewed-contract'),
+                'cleanup_policy': dict(self.cleanup_policy),
+                'cleanup_attempted_accounts': len(self.cleanup_attempts),
+                'cleanup_attempt_exhausted_accounts': len(self.cleanup_exhausted),
+                'pending_cleanup_count': len(self.pending), 'uncertain_enter_count': len(self.uncertain),
                 'stage_passed': self.reason is None and recovered and self.counts['measurement_completed'] > 0,
                 'counts': dict(self.counts), 'observation_failure_counts': dict(self.observation_failures),
                 'diagnostic_events': list(self.events), 'diagnostic_events_dropped': self.events_dropped,

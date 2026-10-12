@@ -1042,6 +1042,49 @@ GKE public management endpoint 응답을 기다리다가 실패한 것으로, Ar
 수행하지 않았다. 후속 인프라 변경 시 실제 허용 목록과 비공개 admin_cidrs를 대조해 새 항목을 보존해야 한다.
 다음 작업은 기존 구현 PR 검토와 dev values 준비 순서를 유지한다.
 
+## 2026-10-07 별도 dev values PR 준비 완료
+
+사용자 수락 후 Orca 후속 워크트리 `phase7-request-dev-values`를 만들고 선행 구현을 로컬로
+포함하여 exact image와 request flag ON을 준비했다. [Draft PR #101](https://github.com/daven-park/virtual_room_test/pull/101)은
+#98 브랜치를 base로 후속 변경만 검토하며, #98 develop 반영 이후 base 전환·최종 CI 재검증이 필요하다.
+#101을 #98 브랜치에 먼저 병합하지 않는다. 이번 작업에서 두 PR의 실제 merge·rollout·부하는 수행하지 않았다.
+
+VM의 code `5ddbf6c`은 Phase7 111개·CI 13개 PASS, 실패/오류/skip 0이다. Helm lint와
+렌더 변경 두 경로(image·request flag), production/replica2/tag-only/tracingOFF 거부,
+기존 image·requestOFF rollback 선언 일치를 확인했다. 전송 임시 파일 잔여 0,
+Java/Collector 0·Docker/socket/containerd inactive, 사용자 VM RUNNING 유지를 확인했다.
+근거·적용 순서는 후속 PR의 docs/PHASE7_REQUEST_DEV_ROLLOUT.md와 안전한 VM summary를 따른다.
+
+#98의 최신 remote head `457fdfe`는 GitHub 검사 7개 모두 PASS다. #98도 request false 환경변수를
+Pod template에 추가하므로 develop 병합 시 기존 이미지로 Pod 교체가 발생할 수 있음을 PR에 명시했다.
+관측 코드 검증·values 준비 성공을 최초 1250 VU timeout·당시500 원인 해결로 해석하지 않는다.
+후속 head `4589d71`의 [수동 GitHub safety run](https://github.com/daven-park/virtual_room_test/actions/runs/37562312676)은
+documents·phase7-runner·secrets·infrastructure 4개 모두 PASS이며 GitGuardian도 PASS다.
+feature base PR은 develop/main pull_request CI 대상이 아니므로 수동 safety run을 실행했다.
+backend source는 후속에서 변경하지 않았으며 #101 base 전환 후 최종 CI는 별도 확인한다.
+
+## 2026-10-07 사용자 #98 병합 후 확인
+
+#98은 develop `66a737c`에 병합됐고 정상 Argo refresh 이후 실제 반영을 확인했다.
+초기 03:09:22 UTC Recreate 교체 샘플은 backend Ready0·health/공연API502였으며,
+03:11:00 UTC에는 두 앱 Synced/Healthy·backend Ready1/1·새UID·restart0·공개세경로200으로 회복했다.
+기존 이미지·request false·750m/768Mi·HPA0·frontend UID 유지를 확인했다.
+앱 시작 92.726초와 NEG 준비 이벤트를 기록했으나 정확한 전체 outage duration은 미측정이다.
+
+첫 외부 readiness 조회는 Ingress의 frontend HTML 경로를 호출한 점검기 오류였다.
+JSONDecodeError를 backend readiness 장애로 해석하지 않고 Kubernetes Ready 조건으로 정정했다.
+초기 샘플·고정 시작 진단·최종 회복 근거는 후속 #101 브랜치의
+docs/evidence/phase7-single-pod/dev-values-retarget-20261007/에 보존한다. 원시 로그는 저장하지 않았다.
+
+#101 base는 develop으로 전환하고 충돌 없이 통합했다. code `7966d04` VM Helm6개·lint·두경로diff·
+rollback 일치·기존 검증 파일 SHA 보존을 확인했다. 새 profile 적용·부하는 미실행이며,
+최신 head `594cd5a`의 PR 검사 결과를 확인한 뒤 별도 적용 승인·idle/5 VU gate 순서를 따른다.
+
+최신 head `594cd5a`의 GitHub [build](https://github.com/daven-park/virtual_room_test/actions/runs/37565763800)·
+[safety](https://github.com/daven-park/virtual_room_test/actions/runs/37565763821) 및 GitGuardian 총 7개 검사가
+모두 PASS다. #101 base develop·MERGEABLE·OPEN을 확인하고 검증 결과를 PR 본문에 반영했다.
+다음은 별도 values 적용 승인이다. #101 merge·새 profile 적용·부하는 아직 수행하지 않았다.
+
 ## 2026-10-07 요청 진단 dev values 준비·회귀
 
 사용자 수락 후 별도 values 브랜치에서 게시된 exact image와 request flag ON을 준비했다.
@@ -1092,3 +1135,135 @@ code `7966d04`의 VM Helm 테스트 6개·lint·rollback 일치가 PASS, 실패/
 최종 PR CI·보안 검사를 확인한 후 #101의 별도 적용 승인을 받는다. 값이 develop에 반영되면
 새 JAR 이미지와 request ON으로 Recreate 교체된다. 이후 idle·5 VU 도구 gate를 먼저 확인하고
 실패·관측 누락·회복 미통과 시 중단·기록한다. 실제 새 profile 적용과 부하는 아직 미실행이다.
+
+
+## 2026-10-07 PR #101 실제 적용과 idle 준비 판정
+
+#101 병합으로 dev 새 request image와 flag ON을 확인했고 idle·VM runner 준비를 완료했다.
+[실제 적용·수치·다음 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-실제-dev-적용과-idle-준비-완료)를 따른다.
+첫 Hikari active=0 임시 기준의 false와 remote subprocess 실패는 삭제하지 않았다. 문서 기준
+baseline+1 재확인과 substring worker 검사 자체 오탐 재현을 별도 근거로 보존했다.
+Redis lifetime 오류와 이번 interval 증가 0, lazy Collector counter UNKNOWN을 구분한다.
+이는 준비 판정·제어 도구의 문제이며 서비스 capacity 실패나 과거 timeout/500의 원인 확정이 아니다.
+새 계정/부하는 시작하지 않았고 준비 manifest는 실행 승인/계정 참조가 비어 실행 gate를 통과하지 않는다.
+
+
+## 2026-10-07 새 request profile 실제 5 VU 도구 검증·회복 PASS
+
+새 profile의 VM 5 VU는 관측 실패 없이 측정·cleanup·회복을 통과했다.
+[구체 수치·요청별 근거·제약](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다.
+회복 초기 false는 SQL 표본이 부하 종료 이전이었던 조건이며 나머지 actual/limit은 통과했다.
+최종 종료 이후 SQL sample과 회복 PASS를 기록하고 이 대기를 오류로 분류하지 않는다.
+summary 선두 event 제외와 전체 JSONL 보존, lazy exporter 실패 counter UNKNOWN,
+Collector RSS/보조 container usage의 서로 다른 수치도 함께 보존한다.
+이번 server event는 CREATED/attempt1이며 이전 경합이나 timeout/500은 재현되지 않았다.
+따라서 #96을 종료하거나 성공만으로 원인 해결을 선언하지 않는다. 다음 진단 재시험은 별도 수락 범위다.
+
+## 2026-10-08 새 profile 1250 VU — Redis timeout 직접 경로 확인
+
+### 문제와 사용자 영향
+
+승인된 단일 Pod 진단이 초기 동시 enter에서503과 응답 지연을 일으켜 본 측정 전에 중단됐다.
+응답이 유실된 계정은 서버에 세션이 남았을 수 있어 정상적인 신규 부하를 멈추고 계정별 정리를
+진행했다. stop의 `cleanup_failed`만 읽으면 최초 실패가 exit였는지 알 수 없으므로 실제 첫
+operation·status·nonce를 대조했다. [최초 요청 증거](evidence/phase7-single-pod/phase7-20261008T025130Z-request-1250/first-failure.json)를 보존한다.
+
+### 확인한 직접 원인과 남은 가설
+
+client enter503·LB backend503·server BEGIN/END503·약3.1초 Redis span을 연결했고,
+같은 thread의 nonce BEGIN~END 사이 warning이 JWT revocation Redis command timeout임을 확인했다.
+인증 필터는 DataAccessException에서 fail-closed503을 반환하며 이 요청은 DB/controller 입장에
+도달하지 않았다. 서버 enter503 전체는 JWT Redis 조회86·controller Redis54의 timeout으로
+구분된다. 원시 warning은 저장하지 않고 fixed code와 숫자만 남겼다.
+
+Tomcat200/200·GC 최대2.201초·CPU 압력은 앱 측 병목 가설을 지지한다. Redis INFO 오류 증가0,
+Hikari pending/timeout0, LB backend 선택 실패0도 기록했다. 이 표본으로 Redis 서버의 순간 stall이나
+네트워크·JVM scheduling 중 하나를 exclusive root cause로 확정하지 않는다. 과거 #96의 live
+atomic-create 결과와 이번 timeout도 다른 사건으로 보존하며 #96은OPEN을 유지한다.
+
+### 정리·관측 도구가 드러낸 추가 문제
+
+기존 uncertain-enter recovery가 최대VU수의 동시 재조회로 추가enter를 만들었고 정리 중 지연과
+Collector 저장량이 증가했다. 소스/수치의 연결은 확인했으나 bounded cleanup의 개선 효과는
+아직 비교하지 않았다. 저장 상한 gate는 recovery 통과를 막았으며 후속 service health 정상으로
+원래 FAIL을 바꾸지 않는다. 정리 pending/uncertain0·session deletion 검증과 별도 메모리 criterion
+초과도 각각 기록했다. 추가부하나 replica/HPA 변경은 없었다.
+
+whole backend로그 회수의2MiB 초과 거부와 whole trace contract_error2회를 보존했다.
+bounded first-window code 수집과 후속 strict trace reader로 증거를 회수했지만 처음 trace reader
+오류의 구체 원인은UNKNOWN이다. 최종 모든 nonce의 event/trace/LB와 전체Collector span이
+일치해 이번 storage 위험을 실제 trace 유실로 단정하지 않는다.
+
+### 기술 선택 근거와 다음 검증
+
+요청 nonce로 client/LB/server를 연결하니 “부하 실패”를 인증 Redis timeout으로 좁힐 수 있었다.
+DB pool 확대나 Pod 증설 전에 실패 경로·정리 재부하·계측 상한을 확인해야 하는 근거다.
+다음 구현 후보는 recovery 동시성/속도 제한·직접 고정 failure code·점진 trace 회수·GC/Lettuce
+시간 구간 관측이다. VM mock/회귀·소규모 도구 gate 이후 수락된 용량 재시험을 진행하고,
+다중 Pod 안전성 gate 이후 확장 효과를 비교한다. 후보 구현·배포·효과는 아직 미검증이다.
+[실험 조건·수치·회복 actual/limit·후속 범위](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.
+
+## 2026-10-12 정리 재시도가 만드는 추가 부하 — 제어 구현과 VM 검증
+
+이전1,250 VU 실험은 enter 응답 유실 계정의 세션을 찾기 위해 최대VU수만큼 동시에 재입장했다.
+정리 중 추가enter5,878건·대량transport실패·trace 증가가 발생해 복구가 서비스 압력을 키울 수
+있음을 확인했다. 최초 JWT Redis timeout의 근본 원인과 이 후속 현상은 구분한다.
+
+사용자 수락 후 전체 정리 HTTP에 공통 동시성/속도 제어를 적용하고, 계정별 cap/backoff와
+finally/recovery 공유 deadline을 구현했다. 일정량의 작업만 제출해 정리 중 관측도 지속한다.
+기준은 [bounded-cleanup-v1](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)이다.
+snapshot404 확인 전에는 ledger를 지우지 않으며 cap/deadline 소진·잔여 계정은 recoveryFAIL로 남긴다.
+
+기존 VM에서 최종121개 회귀와 기본policy1,250개 정상 fake-transport 정리를 통과했다.
+공통HTTP제한은 중단 직후32개 finally worker와 retry 경로를 각각 검증했다. 정상 mock 정리는
+155.033초에 끝났지만1ms fake 응답 조건이므로 실제 장애 회복의 개선율로 비교하지 않는다.
+서버503 직접코드·trace 저장/회수·GC/Lettuce 관측은 후속이다. 실제 재부하·배포·확장은 없다.
+[소스·도구·실행·정리·한계](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다.
+
+이 사례는 장애 복구 자체에도 동시성·속도·시도 budget과 관측이 필요한 이유를 설명한다.
+VM mock 검증은 실제 Redis outage 개선 효과·새 profile capacity·Pod 증설 효과를 대신하지 않는다.
+
+
+## 2026-10-12 실패 원인 연결과 점진 trace 회수 보완
+
+10-08 최초 JWT Redis timeout→503은 thread warning을 수동 대조해야 했고, 종료 후 전체 trace
+회수에서는 Collector 저장 위험과 parser 실패 원인을 분리하기 어려웠다. 사용자가
+[계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)을 수락한 뒤 고정 source/code FAILURE와
+최초 stop nonce를 연결했다. 예외 메시지에 Redis가 있다는 이유로 Redis 원인으로 분류하지 않는다.
+최초 reason/trigger는 고정하고 후속 corroboration으로 대조한다. 503 매핑 이후 응답 쓰기 예외는
+END 0/THREW로 남기며 실제 503 수신이나 Redis 서버 장애로 단정하지 않는다.
+
+점진 회수는 file identity/offset/partial tail을 추적한다. 완성 line의 strict allowlist,
+동일 중복 제거·충돌 FAIL, 배치 간 parent와 최종 coverage/필수 역할·counter delta를 검사한다.
+읽기·집계·로그 시간도 budget에 포함한다. 읽기/저장 위험/부하/회복 판정은 분리하고,
+Collector health 실패도 읽을 수 있는 trace의 최종 flush를 막지 않는다.
+실패는 고정 code·시각·단계·예외형·검토한 source 위치·숫자로 기록한다.
+raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
+
+[backend/bootJar·Phase7 회귀·IO mock와 정리 근거](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를
+확인했다. 테스트 harness의 anonymous volume 정리 누락도 발견해 생성 시각·fixture 흔적·사용 여부를
+확인한 뒤 소유 fixture만 정리했다. 실제 GKE 네트워크 수집 overhead·새 로그 배포·새 부하는
+미실행이고 SDK loss는 UNKNOWN이다. 20MiB 위험 gate, 과거 FAIL과 #96 UNKNOWN을 보존한다.
+다음은 새 image/VM source 적용 계획 수락과 idle/5 VU gate다.
+
+
+## 2026-10-12 게시 후보 분리·VM timeout 연결 확인
+
+활성 profile을 새 JAR로 먼저 바꾸면 기존 dev artifact 비교가 어긋나는 연결 문제를 코드에서 확인했다.
+게시 후보를 분리하고 인증 전 근거·source/hash 검증과 준비 이후 candidate 변경 거부를 추가했다.
+[VM 전체 회귀·실제 이미지·격리 fixture 근거](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 남겼다.
+
+실제 VM 임시 Redis 지연에서 JWT timeout503의 FAILURE nonce와 client status를 대조하고 복구/세션 삭제를
+확인했다. 초기 fixture의 전체 로그 ERROR 검색을 agent 오류로 오해할 수 있어 fixed logger/type 분류로
+보완했다. 최종 tail에는 scheduled-task ERROR1·Redis timeout 타입, agent/미분류 header0이 관측됐다.
+원문은 보관하지 않는다. 이는 제어된 VM fixture 결과이며 기존 GKE 실패의 exclusive 원인 확정이 아니다.
+현재 active profile/values/Helm 렌더는 그대로이며 다음은 구현 PR/CI 게시·별도 적용·idle/5VU다.
+
+## 2026-10-13 정리·최초 실패·점진 회수 구현의 이미지 게시
+
+1,250 VU 실패 후 준비한 bounded cleanup·고정 실패 코드/stop 연결·trace 점진 회수 구현을
+[Draft PR #102](https://github.com/daven-park/virtual_room_test/pull/102)에 포함했다. 후보/활성 profile 분리 후
+기존 VM 검증 JAR을 CI에서 동일 SHA로 재현했고 새 이미지의 게시/manifest/pull/내부 SHA와 인증 정리를
+통과했다. [실행·보안·한계 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 남겼다.
+새 진단 방식의 VM fixture/CI artifact 검증이며 실제 GKE에 아직 적용하지 않았다. 기존 실패의 exclusive
+원인과 #96 UNKNOWN을 유지한다. 다음은 구현 PR 검토/병합→별도 values/runner 준비→idle/5VU다.
