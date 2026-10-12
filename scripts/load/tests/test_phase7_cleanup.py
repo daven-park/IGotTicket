@@ -1,5 +1,6 @@
 """Failure-path bounds, fairness, deadline and private-data tests; VM mocks only."""
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 import json
 import threading
 import time
@@ -86,6 +87,25 @@ class CleanupTests(unittest.TestCase):
         self.assertEqual(len(starts), 9)
         self.assertGreaterEqual(starts[-1] - starts[0], 8 / 25 * .95)
         self.assertLessEqual(transport.peak, 8)
+
+    def test_many_stopped_finally_workers_share_the_same_http_concurrency_budget(self):
+        transport = CleanupTransport(delay=.03)
+        value, _ = runner(50, transport, cleanup_workers=8, recovery=2)
+        value.uncertain.clear()
+        for index, token in enumerate(value.tokens):
+            session = str(p.uuid.uuid4())
+            transport.sessions[token] = session
+            value.pending[index] = session
+        # Original VU threads may all reach finally; the retry pool alone cannot bound them.
+        with ThreadPoolExecutor(max_workers=32) as pool:
+            verified = list(pool.map(value.cleanup, range(50)))
+        self.assertTrue(all(verified))
+        self.assertGreater(transport.peak, 1)
+        self.assertLessEqual(transport.peak, 8)
+        self.assertEqual(len(transport.calls), 100)
+        self.assertEqual(value.counts['cleanup_verified'], 50)
+        self.assertFalse(value.pending or transport.sessions)
+        self.assertTrue(value.recover(observation()))
 
     def test_attempt_cap_retains_unresolved_accounts_and_first_stop_reason(self):
         transport = CleanupTransport(enter_failures=100)
