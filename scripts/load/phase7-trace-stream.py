@@ -246,6 +246,8 @@ class IncrementalTraces:
             known_set = set(known)
             roles = {s['role'] for s in self.spans.values() if s['request_id'] in known_set}
             role_complete = {'http.request', 'db.acquire', 'db.query', 'redis.command'} <= roles
+            elapsed = self.clock() - began
+            if elapsed > budget: raise TraceStreamFailure('trace_stream_budget')
             metrics = dict(bytes_read=self.bytes_read, poll_bytes=read, remaining_bytes=remaining,
                 partial_tail_bytes=sum(len(s['tail']) for s in self.cursors.values()),
                 spans=len(self.spans), matched_spans=len(self.emitted), duplicate_spans=self.duplicates,
@@ -257,6 +259,7 @@ class IncrementalTraces:
                     if n in (self.baseline_counters or {})})
             self.last_metrics = metrics
             self.emit('trace_stream_sample', phase=phase, **metrics)
+            if self.clock() - began > budget: raise TraceStreamFailure('trace_stream_budget')
             if final:
                 if remaining: raise TraceStreamFailure('trace_stream_budget')
                 if any(s['tail'] or s['discard'] for s in self.cursors.values()):

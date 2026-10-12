@@ -157,6 +157,22 @@ class StreamTests(unittest.TestCase):
         with self.assertRaisesRegex(s.TraceStreamFailure, 'budget'): obj.poll()
         self.assertTrue(any(e['event'] == 'trace_span_evidence' for e in events))
 
+    def test_report_and_logging_time_are_in_read_budget(self):
+        for step in ('report', 'sink'):
+            obj, source, events = stream()
+            source.data['1:1'] = roles()
+            original = s.reader.report
+            def slow_report(*args):
+                source.clock += 5
+                return original(*args)
+            def slow_sink(event):
+                events.append(event)
+                if event['event'] == 'trace_stream_sample': source.clock += 5
+            if step == 'sink': obj.sink = slow_sink
+            with patch.object(s.reader, 'report', side_effect=slow_report if step == 'report' else original):
+                with self.assertRaisesRegex(s.TraceStreamFailure, 'budget'): obj.poll()
+            self.assertTrue(any(e['event'] == 'trace_span_evidence' for e in events))
+
     def test_counter_reset_and_bridge_code(self):
         obj, source, events = stream()
         with self.assertRaisesRegex(s.TraceStreamFailure, 'counter_reset'):
