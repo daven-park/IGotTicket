@@ -296,7 +296,7 @@ class Runner:
         with self.lock:
             if self.reason is None:
                 self.reason = reason
-                self.stop_trigger = trigger
+                self.stop_trigger = dict(trigger) if isinstance(trigger, dict) else None
                 first = True
         if first:
             self.event('stop_requested', reason=reason, trigger=self.stop_trigger,
@@ -309,8 +309,11 @@ class Runner:
         operation = 'exit' if path == '/api/queue/exit' else ('enter' if path == '/api/queue/enter' else 'snapshot')
         trace = getattr(getattr(self.transport, 'local', None), 'trace', None)
         nonce = trace.get('request_id') if isinstance(trace, dict) and operation == 'enter' else None
+        category = diagnostics.safe_diagnostic(getattr(getattr(self.transport, 'local', None), 'failure', None))['category']
+        transport_code = {'timeout': 'TIMEOUT', 'dns_error': 'DNS_ERROR', 'tls_error': 'TLS_ERROR',
+                          'os_error': 'OS_ERROR', 'network_error': 'NETWORK_ERROR'}.get(category, 'TRANSPORT_ERROR')
         self.request_local.trigger = dict(operation=operation, http_status=status,
-            transport_code='TRANSPORT_ERROR' if status == 0 else 'HTTP_RESPONSE', server_cause='UNKNOWN')
+            transport_code=transport_code if status == 0 else 'HTTP_RESPONSE', server_cause='UNKNOWN')
         if isinstance(nonce, str) and re.fullmatch(r'[0-9a-f]{32}', nonce) and nonce != '0' * 32:
             self.request_local.trigger['request_id'] = nonce
         if status == 0 or status >= 400:

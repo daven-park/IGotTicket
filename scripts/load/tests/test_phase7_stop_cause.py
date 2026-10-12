@@ -47,9 +47,20 @@ class StopCauseTests(unittest.TestCase):
         stage.started = time.monotonic()
         stage.request('GET', '/api/queue/status/private-session/snapshot', 'private-token')
         stage.abort('cleanup_failed', stage.request_local.trigger)
+        stage.request_local.trigger['operation'] = 'enter'
         stage.abort('observation_failed', {'request_id': ID})
         stop = next(x for x in stage.events if x['event'] == 'stop_requested')
         self.assertEqual(stop['trigger']['operation'], 'snapshot')
         self.assertNotIn('request_id', stop['trigger'])
         self.assertEqual(stage.reason, 'cleanup_failed')
         self.assertEqual(stage.stop_trigger, stop['trigger'])
+
+    def test_transport_timeout_has_fixed_code(self):
+        class T:
+            local = type('L', (), {'trace': {'request_id': ID}, 'failure': {'category': 'timeout'}})()
+            def request(self, *args): return 0, {}, 5
+        stage = r.Runner([], T(), lambda: {})
+        stage.started = time.monotonic()
+        stage.request('POST', '/api/queue/enter', 'private-token')
+        self.assertEqual(stage.request_local.trigger['transport_code'], 'TIMEOUT')
+        self.assertEqual(stage.request_local.trigger['request_id'], ID)
