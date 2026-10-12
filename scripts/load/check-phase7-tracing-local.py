@@ -361,6 +361,10 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             traces[3],
         )
         request("/api/queue/exit", {"uuid": result["data"]["uuid"]}, tokens[0])
+        diagnostic_spec = importlib.util.spec_from_file_location('fixture_safe_diagnostics', root / 'scripts/load/phase7-diagnostics.py')
+        diagnostic_module = importlib.util.module_from_spec(diagnostic_spec)
+        diagnostic_spec.loader.exec_module(diagnostic_module)
+        error_before_pause = diagnostic_module.safe_runtime_log_markers(bytes(buffers[-1]))
         # Only the disposable VM Redis is paused. Auth lookup should fail closed.
         command(["docker", "exec", redisname, "redis-cli", "CLIENT", "PAUSE", "3500", "ALL"])
         failed = request('/api/queue/enter', {'concertId': 1, 'clientId': 'isolated-jwt-timeout'},
@@ -412,7 +416,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             "role_max_ms": {k: round(max(v), 3) for k, v in roles.items()},
             "known_request_ids": len(traces),
             "schemas": sorted(schemas),
-            "agent_logs_mention_error": any(b"ERROR" in b for b in buffers),
+            "runtime_log_error_marker_present": any(b"ERROR" in b for b in buffers),
         }
         import importlib.util, io
 
@@ -440,6 +444,12 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         link.note(dict(event='stop_requested', reason='cleanup_failed', trigger=dict(operation='enter', http_status=503, request_id=traces[4])))
         corroboration = link.note(dict(event='request_server_evidence', **failure_row))
         assert corroboration and corroboration['evidence_present'], 'first stop corroboration missing'
+        error_after_pause = diagnostic_module.safe_runtime_log_markers(bytes(buffers[-1]))
+        tool_error_markers = [diagnostic_module.safe_runtime_log_markers(bytes(b)) for b in buffers[:-1]]
+        summary['runtime_error_evidence'] = dict(before_pause=error_before_pause, after_pause=error_after_pause, tool_tails=tool_error_markers,
+            limitation='Bounded log tails and fixed type/logger markers; scheduled error timing alone is not exclusive cause proof.')
+        assert error_after_pause.get('unknown_error_headers') == 0 and error_after_pause.get('agent_error_headers') == 0, 'unclassified runtime error'
+        assert not any(row.get('error_marker_present') for row in tool_error_markers), 'tool runtime error'
         summary['fixed_failure'] = failure_row['failure']
         summary['stop_cause_corroborated'] = True
         summary['incremental_trace'] = stream_metrics

@@ -194,3 +194,22 @@ def safe_trace_stream_metrics(value):
             if k in {'otelcol_receiver_accepted_spans', 'otelcol_exporter_sent_spans'}
             and type(v) in (int, float) and math.isfinite(v) and v >= 0}
     return result
+
+
+def safe_runtime_log_markers(raw):
+    """Bounded in-memory fixture tail: fixed logger/type markers, never messages."""
+    import re
+    if not isinstance(raw, bytes) or len(raw) > 65536:
+        return {'observed': False}
+    result = dict(observed=True, error_marker_present=b'ERROR' in raw,
+                  scheduler_error_headers=0, agent_error_headers=0, unknown_error_headers=0)
+    for line in raw.splitlines():
+        if not re.search(rb'\bERROR\b', line): continue
+        if line.startswith(b'[otel.javaagent'):
+            result['agent_error_headers'] += 1
+        elif re.match(rb'[0-9]{4}-[0-9]{2}-[0-9]{2}', line):
+            key = 'scheduler_error_headers' if b'TaskUtils$LoggingErrorHandler' in line else 'unknown_error_headers'
+            result[key] += 1
+    result['redis_timeout_type_present'] = b'io.lettuce.core.RedisCommandTimeoutException:' in raw
+    result['query_timeout_type_present'] = b'org.springframework.dao.QueryTimeoutException:' in raw
+    return result

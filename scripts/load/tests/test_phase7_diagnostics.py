@@ -79,3 +79,21 @@ class DiagnosticsTests(unittest.TestCase):
         self.assertTrue(runner.stop.is_set())
         self.assertEqual(runner.reason, 'diagnostic_logging_failed')
         self.assertNotIn('PRIVATE-SENTINEL', json.dumps(runner.events))
+
+
+class RuntimeMarkerTests(unittest.TestCase):
+    def test_fixed_runtime_markers_do_not_echo_messages(self):
+        raw = (b'2026-10-12T14:00:00 ERROR o.s.s.s.TaskUtils$LoggingErrorHandler : PRIVATE-SENTINEL\n'
+               b'io.lettuce.core.RedisCommandTimeoutException: PRIVATE-SENTINEL\n'
+               b'org.springframework.dao.QueryTimeoutException: PRIVATE-SENTINEL\n')
+        module = __import__('importlib.util').util
+        spec = module.spec_from_file_location('runtime_markers', Path(__file__).resolve().parents[1] / 'phase7-diagnostics.py')
+        markers = module.module_from_spec(spec)
+        spec.loader.exec_module(markers)
+        result = markers.safe_runtime_log_markers(raw)
+        self.assertEqual(result['scheduler_error_headers'], 1)
+        self.assertTrue(result['redis_timeout_type_present'])
+        self.assertNotIn('PRIVATE', json.dumps(result))
+        self.assertEqual(markers.safe_runtime_log_markers(b'[otel.javaagent] ERROR PRIVATE')['agent_error_headers'], 1)
+        self.assertEqual(markers.safe_runtime_log_markers(b'2026-10-12T14:00:00 ERROR other.logger PRIVATE')['unknown_error_headers'], 1)
+        self.assertEqual(markers.safe_runtime_log_markers(b'x' * 65537), {'observed': False})
