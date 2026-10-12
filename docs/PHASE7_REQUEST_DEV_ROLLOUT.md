@@ -334,3 +334,9 @@ fake-transport 정리는155.033초·삭제확인1,250·총3,750HTTP·관측32회
 다음은 직접 고정 failure code와 trace 점진 회수의 구체 구현 범위를 제시·수락받는 단계다.
 이후 GC/Lettuce 시간 구간·Redis 지표 관측과 VM/도구 gate를 확인한 뒤 별도 용량 재시험을
 검토한다. 이번 구현만으로 Collector 저장 상한·최초 Redis timeout의 근본 원인은 해결되지 않는다.
+
+## 2026-10-12 다음 진단 구현 계획 준비
+
+[고정 실패 코드·trace 점진 회수 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)을 실제 코드와
+대조했다. A의 source/code/nonce 연결·첫 stop 보존 후 B의 bounded 회수/중복·completeness를
+구현하는 순서다. 기존 요청의 계획 설명 후 수락 원칙에 따라 아직 코드/새 테스트/배포는 미실행이다.
