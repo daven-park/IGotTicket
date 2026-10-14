@@ -62,3 +62,8 @@ VM raw JFR chunk·OTLP·컨테이너/volume·원시 테스트 보고서는 final
 `PHASE7_FIXTURE_NUMERIC_ENABLED=1` 후보를 사용한다. 이 옵션은 소유 Java subprocess의 전용
 repository만 허용하며 컨테이너 image 경로와의 혼용은 거부한다. 기본 fixture는 production/numeric OFF다.
 검증의 bounded log tail은 전체 sequence coverage가 아니며 실제 live fetch gate로 이월하지 않는다.
+
+후속 [dev 적용 준비 계획](../../docs/PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)은 현재 production profile의 비활성,
+seq1/bootstrap 연결·clock 입력·flush 관측 시각과 event coverage 구분·JRE/권한·live 보관 gate를 다룬다.
+현재 overlap의0/coverage 가정은 실제 전달 범위로 증명된 결과가 아니며, C1에서 UNKNOWN 경계와 tests를 보완한다.
+후속 계획 작성은 이 후보 코드의 변경/새 VM 검증이나 실제 dev 활성화를 뜻하지 않는다.

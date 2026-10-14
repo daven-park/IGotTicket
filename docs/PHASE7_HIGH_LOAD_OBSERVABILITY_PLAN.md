@@ -258,3 +258,11 @@ VM 검증 완료를 dev 고부하 준비 완료나 과거1250VU exclusive cause 
 소유 container/volume/worker/JFR/archive/generated directory0·service inactive를 확인하고 VM RUNNING을 유지했다.
 활성 dev profile/values/publisher candidate·실제 runner는 그대로이며 PR/push·dev 적용/계정·부하는 수행하지 않았다.
 다음은 C의 구체 적용안을 설명한 뒤 수락 범위에서 진행한다.
+
+## C 적용 준비 계획 작성 — 2026-10-14
+
+[다음 C1~C6 순서·변경/검증/복구 경계](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)를 작성했다.
+현재 dev Spring production profile에서는 수집기가 비활성이고, live seq baseline·clock 입력/flush coverage·
+JRE repository/권한·publisher evidence 연결이 아직 부족함을 실제 코드와 대조했다.
+다음 수락은 C1 구현/기존 VM 검증이며 실제 게시/dev/계정·부하/파일 정리는 뒤의 개별 범위다.
+이번에는 문서/정적 검토와 develop fetch만 수행했다. 선행 VM PASS를 새 연결의 완료로 표현하지 않는다.
