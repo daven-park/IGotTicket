@@ -3,7 +3,7 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-14
 
-2026-10-14 #102 develop 병합 `9259063` 후 [4단계 values 준비·VM 검증](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-14-4단계-values-준비vm-검증-완료)을 완료했다. [VM33개 회귀·image1경로 diff·ON rollback·live 기존 artifact](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 확인했고 별도 values PR을 준비한다. 실제 runner source는 아직 불일치하며 배포·runner 교체·idle/5VU·부하는 미실행이다.
+2026-10-14 #102 develop 병합 `9259063` 후 [4단계 values 준비·VM 검증](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-14-4단계-values-준비vm-검증-완료)을 완료했다. [VM33개 회귀·image1경로 diff·ON rollback·live 기존 artifact](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 확인했고 [Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 생성했다. 최신 CI는 PR checks를 따른다. 실제 runner source는 아직 불일치하며 배포·runner 교체·idle/5VU·부하는 미실행이다.
 
 사용자가 수락한 정리 제어 [bounded-cleanup-v1](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)의 구현·기존 VM 회귀와 기본 policy mock 검증을 완료했다. [안전한 검증 근거](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다. 후속 고정 실패 코드·trace 점진 회수 구현도 완료했다. 실제 새 부하·배포·확장은 미실행이고 아래 dev 상태는 마지막 실행 근거다.
 

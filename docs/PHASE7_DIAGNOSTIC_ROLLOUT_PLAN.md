@@ -216,3 +216,5 @@ VM33개 회귀·Helm9개 객체의 image1경로 diff·5개 금지 조합·rollba
 Argo develop `9259063` Synced/Healthy와 기존 image/JAR·1 Pod·Ready/restart0/HPA0을 읽기 확인했다.
 실제 runner는12개 중3개 SHA만 일치하고3개 파일이 없어 다음 반영/handshake gate가 필요하다.
 이번에는 준비와 별도 Draft values PR만 진행하며 merge/Pod 교체·실제 runner 교체·idle/5VU·부하는 미실행이다.
+
+[Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 develop 대상으로 push/생성했다. 미병합이며 최신 CI 검토 후 적용 승인/merge 경계를 따른다.

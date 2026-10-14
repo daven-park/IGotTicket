@@ -3,7 +3,7 @@
 구현 PR #102의 develop 병합 `9259063a33d5a211c6c20bf47b68007a68449a28`을 확인했다.
 [게시 검증된 새 이미지](../ci-publication-38269001485/README.md)의 profile과 dev backend image를 함께 준비했다.
 검증 commit `2340a71419b2efc9f9ab261a91d5f725fc3429b0`과 source/baseline archive SHA를 고정해 기존 load VM에서 실행했다.
-이후 문서/근거 commit은 검증 commit과 구분한다. 실제 배포·VM 실제 runner 교체·idle/5VU·부하는 미실행이다.
+이후 문서/근거 commit은 검증 commit과 구분한다. [Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 develop 대상으로 준비했으며 CI 결과는 PR checks를 따른다. 실제 배포·VM 실제 runner 교체·idle/5VU·부하는 미실행이다.
 
 ## 변경·검증 결과
 
