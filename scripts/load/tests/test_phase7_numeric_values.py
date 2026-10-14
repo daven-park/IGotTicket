@@ -2,6 +2,7 @@ import copy
 import hashlib
 import importlib.util
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -68,7 +69,8 @@ class NumericRenderTests(unittest.TestCase):
         for doc in text.split('---\n'):
             if not doc.strip():continue
             source=next(line for line in doc.splitlines() if line.startswith('# Source:'))
-            self.assertNotIn(source,result);result[source]=doc
+            key=(source,re.search(r'^kind: (.+)$',doc,re.M)[1],re.search(r'^metadata:\n  name: (.+)$',doc,re.M)[1])
+            self.assertNotIn(key,result);result[key]=doc
         return result
     def test_only_expected_backend_runtime_fields_change_and_rollback_is_exact(self):
         rollback=json.loads(ROLLBACK.read_text())
@@ -80,14 +82,14 @@ class NumericRenderTests(unittest.TestCase):
             before,after=self.documents(old.stdout),self.documents(new.stdout)
             self.assertEqual(set(before),set(after))
             changed=[name for name in before if before[name]!=after[name]]
-            self.assertEqual(changed,['# Source: virtual-room/templates/backend-deployment.yaml'])
+            self.assertEqual(changed,[('# Source: virtual-room/templates/backend.yaml','Deployment','virtual-room-dev-backend')])
             old_profile=json.loads(rollback['files']['deploy/helm/virtual-room/files/phase7-request-profile.json']['contents'])
             new_profile=json.loads(PROFILE.read_text())
             # Normalize only the intended image/profile/JVM/numeric-env/mount/volume edits.
             actual=after[changed[0]].replace(new_profile['diagnostic_image'],old_profile['diagnostic_image'])
             actual=actual.replace('value: dev\n','value: production\n')
             actual=actual.replace(p.numeric_contract.OPTIONS,p.numeric_contract.AGENT_OPTIONS)
-            actual=actual.replace('            - name: PHASE7_NUMERIC_ENABLED\n              value: "true"\n            - name: PHASE7_NUMERIC_REPOSITORY\n              value: "/var/lib/phase7-jfr/repository"\n','')
+            actual=actual.replace('            - name: PHASE7_NUMERIC_ENABLED\n              value: "true"\n            - name: PHASE7_NUMERIC_REPOSITORY\n              value: /var/lib/phase7-jfr/repository\n','')
             actual=actual.replace('            - name: phase7-jfr\n              mountPath: /var/lib/phase7-jfr\n','')
             actual=actual.replace('        - name: phase7-jfr\n          emptyDir:\n            sizeLimit: 32Mi\n','')
             self.assertEqual(actual,before[changed[0]])
