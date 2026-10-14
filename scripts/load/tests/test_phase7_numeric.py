@@ -16,6 +16,7 @@ def row(kind='heartbeat', seq=1, observed=1000, **fields):
 
 class NumericTests(unittest.TestCase):
     def test_strict_fields_duplicate_nonfinite_and_numeric_types(self):
+        self.assertEqual(str(n.NumericFailure("PRIVATE-CANARY")), "numeric_schema")
         for value in (row(private='canary'), row(failure=[]), row(seq=True), row(queued_records=-1),
                       row().replace('"heartbeat": 1', '"heartbeat": NaN'), row().replace('"seq": 1', '"seq": 1,"seq": 1')):
             with self.assertRaises(n.NumericFailure): n.read(value)

@@ -20,10 +20,15 @@ FIELDS = {
 }
 
 
+CODES = frozenset(('numeric_batch', 'numeric_buckets', 'numeric_clock', 'numeric_clock_unknown', 'numeric_collection_budget', 'numeric_data_loss', 'numeric_duplicate_field', 'numeric_heartbeat_gap', 'numeric_interval', 'numeric_logging', 'numeric_loop', 'numeric_nonfinite', 'numeric_not_ready', 'numeric_reader_overflow', 'numeric_repository', 'numeric_request_interval', 'numeric_schema', 'numeric_sequence', 'numeric_sequence_gap', 'numeric_size', 'numeric_value', 'numeric_window')) | {
+    "numeric_producer_" + code.lower() for code in FAILURES - {"NONE"}
+}
+
+
 class NumericFailure(ValueError):
     def __init__(self, code):
-        self.code = code
-        super().__init__(code)
+        self.code = code if isinstance(code,str) and code in CODES else "numeric_schema"
+        super().__init__(self.code)
 
 
 def unique(pairs):

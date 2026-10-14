@@ -21,10 +21,13 @@ MAX_ROWS = 300000
 BACKUP = re.compile(r'trace-[0-9TZ.:-]+(?:-size)?\.jsonl(?:\.[12])?')
 
 
+CODES = frozenset(('retention_active_or_name', 'retention_capacity', 'retention_checkpoint', 'retention_checkpoint_schema', 'retention_coverage', 'retention_duplicate_conflict', 'retention_empty', 'retention_evidence_size', 'retention_identity_changed', 'retention_inventory', 'retention_nonce', 'retention_nonce_evidence', 'retention_ownership', 'retention_partial_tail', 'retention_recovery_required', 'retention_reopen', 'retention_roles', 'retention_schema', 'retention_size', 'retention_source', 'retention_symlink', 'retention_unknown_nonce', 'retention_writer_not_quiescent'))
+
+
 class RetentionFailure(ValueError):
     def __init__(self, code):
-        self.code = code
-        super().__init__(code)
+        self.code = code if isinstance(code,str) and code in CODES else "retention_schema"
+        super().__init__(self.code)
 
 
 def digest(data):

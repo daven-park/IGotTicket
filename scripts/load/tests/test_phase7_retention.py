@@ -21,6 +21,7 @@ class RetentionTests(unittest.TestCase):
     def tearDown(self): self.temp.cleanup()
     def ack(self, names=None): return r.checkpoint(self.root,self.evidence,names or [NAME],{ID},SOURCE)
     def test_durable_full_reread_baseline_and_dry_run_no_deletion(self):
+        self.assertEqual(str(r.RetentionFailure("PRIVATE-CANARY")), "retention_schema")
         ack = self.ack()
         self.assertEqual(ack['span_count'],4)
         self.assertTrue(ack['files'][0]['validated_entire_file'])
