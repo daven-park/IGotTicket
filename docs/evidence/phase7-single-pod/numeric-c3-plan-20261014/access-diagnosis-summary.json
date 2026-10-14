@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-10-14T14:05:39.349811+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "credentials_read_or_copied": false,
+  "network_rule_changed": false,
+  "endpoint_matches_kubeconfig": true,
+  "authorized_networks_enabled": true,
+  "authorized_network_count": 3,
+  "current_egress_in_authorized_cidr": false,
+  "current_egress_ip_recorded": false,
+  "connection_failure_class": "TimeoutError",
+  "tcp_connected": false,
+  "tls_handshake_completed": false,
+  "tls_identity_verified": false,
+  "cause": "current_egress_not_authorized",
+  "passed": true
+}

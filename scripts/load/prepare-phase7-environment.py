@@ -8,6 +8,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 import datetime
 import importlib.util
+import hashlib
 import json
 import math
 import os
@@ -131,15 +132,36 @@ def diagnostic_profile(image):
     lock = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
     if image == lock['diagnostic_image']:
         return dict(app_sha256=lock['backend_app_jar_sha256'], agent_sha256=lock['java_agent']['sha256'], request_enabled=False, numeric=None)
-    profile = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-request-profile.json').read_text())
-    reviewed = profile.get('diagnostic_image')
-    if (isinstance(reviewed, str) and re.fullmatch(r'asia-northeast3-docker\.pkg\.dev/virtual-room-504602/virtual-room/backend:phase7-observe-[A-Za-z0-9_.-]+@sha256:[0-9a-f]{64}', reviewed)
-            and image == reviewed and profile.get('request_diagnostics_enabled') is True
-            and profile.get('java_agent_sha256') == lock['java_agent']['sha256']
-            and re.fullmatch(r'[0-9a-f]{64}', profile.get('backend_app_jar_sha256', ''))):
-        try: numeric = numeric_contract.profile(profile.get('numeric'))
-        except ValueError: return None
-        return dict(app_sha256=profile['backend_app_jar_sha256'], agent_sha256=profile['java_agent_sha256'], request_enabled=True, numeric=numeric)
+    profiles = [json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-request-profile.json').read_text())]
+    rollback_path = ROOT / 'deploy/helm/virtual-room/files/phase7-numeric-rollback.json'
+    if rollback_path.exists():
+        try:
+            rollback = json.loads(rollback_path.read_text())
+            expected_paths = {'deploy/envs/dev/virtual-room-values.yaml', 'deploy/helm/virtual-room/files/phase7-request-profile.json'}
+            if (set(rollback) != {'schema_version', 'baseline_revision', 'files'} or rollback['schema_version'] != 1
+                    or not re.fullmatch('[0-9a-f]{40}', rollback['baseline_revision'])
+                    or set(rollback['files']) != expected_paths):
+                return None
+            for entry in rollback['files'].values():
+                if (set(entry) != {'sha256', 'contents'} or not isinstance(entry['contents'], str)
+                        or hashlib.sha256(entry['contents'].encode()).hexdigest() != entry['sha256']):
+                    return None
+            previous = json.loads(rollback['files']['deploy/helm/virtual-room/files/phase7-request-profile.json']['contents'])
+            # The recovery profile must restore the previous ON/agent-only contract.
+            if previous.get('numeric') is not None or previous.get('request_diagnostics_enabled') is not True:
+                return None
+            profiles.append(previous)
+        except (ValueError, TypeError, KeyError):
+            return None
+    for profile in profiles:
+        reviewed = profile.get('diagnostic_image')
+        if (isinstance(reviewed, str) and re.fullmatch(r'asia-northeast3-docker\.pkg\.dev/virtual-room-504602/virtual-room/backend:phase7-observe-[A-Za-z0-9_.-]+@sha256:[0-9a-f]{64}', reviewed)
+                and image == reviewed and profile.get('request_diagnostics_enabled') is True
+                and profile.get('java_agent_sha256') == lock['java_agent']['sha256']
+                and re.fullmatch(r'[0-9a-f]{64}', profile.get('backend_app_jar_sha256', ''))):
+            try: numeric = numeric_contract.profile(profile.get('numeric'))
+            except ValueError: return None
+            return dict(app_sha256=profile['backend_app_jar_sha256'], agent_sha256=profile['java_agent_sha256'], request_enabled=True, numeric=numeric)
     return None
 
 

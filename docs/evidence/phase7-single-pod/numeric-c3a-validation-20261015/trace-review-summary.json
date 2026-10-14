@@ -1,0 +1,35 @@
+{
+  "observed_at": "2026-10-14T21:57:17.448909+00:00",
+  "pod_uid": "759a96e8-86dd-48e0-a46f-dcf42c686fee",
+  "read_only": true,
+  "raw_output_stored": false,
+  "trace_deleted": false,
+  "live_contents_read": false,
+  "live_unrecovered_and_partial": "UNKNOWN",
+  "actual_rollout_gate": "BLOCKED",
+  "prior_5vu_coverage": "complete",
+  "prior_known_nonce_count": 846,
+  "prior_unrecovered_or_partial": 0,
+  "prior_evidence_sha256": {
+    "5-diagnostics.jsonl": "2fa35a4e3e4c84cceb08e32e67a8174fcbb9d9f03cc889b88a25f98ed74e79e7",
+    "5-summary.json": "798fe8333850d9a073fa3288a4fe1fee392c6286776b9519266c8136f06c75b4",
+    "five-vu-completion-summary.json": "3ef636c5e805ed951a80203b5df7882f3239a4c2ced72f1c43a9056cf4837ae4",
+    "evidence-review-summary.json": "388020e6844fb97dad54babaae3ad5b94d51ae6193c6832a4057742c4d071249"
+  },
+  "collector_metrics": {
+    "otelcol_exporter_sent_spans": 7290.0,
+    "otelcol_process_memory_rss": 178700288.0,
+    "otelcol_process_uptime": 72223.34534556,
+    "otelcol_processor_filter_spans_filtered": 0.0,
+    "otelcol_receiver_accepted_spans": 7290.0,
+    "otelcol_receiver_failed_spans": 0.0,
+    "otelcol_receiver_refused_spans": 0.0,
+    "trace_storage_kib": 1864
+  },
+  "collector_counter_epoch": {
+    "pod_uid": "759a96e8-86dd-48e0-a46f-dcf42c686fee",
+    "collector_restarts": 0,
+    "observed_at": "2026-10-14T21:57:17.448909+00:00"
+  },
+  "passed": true
+}

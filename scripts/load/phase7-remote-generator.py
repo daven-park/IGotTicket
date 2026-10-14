@@ -4,6 +4,28 @@
 Only the dedicated existing load VM is supported. No IAM or cluster changes.
 The remote process owns lifecycle/cleanup and measures its own resource usage.
 """
+# Acquire/validate the bootstrap's inherited lease before importing the source set.
+# Direct CLI workers cannot bypass the locked hello/hash gate.
+if __name__ == '__main__':
+    import os
+    import sys
+    import fcntl
+    from pathlib import Path
+    try:
+        if sys.argv[1:] != ['--worker']:
+            raise ValueError('worker_mode')
+        _lease_fd = int(os.environ.pop('PHASE7_RUNNER_LOCK_FD'))
+        _base = Path(__file__).absolute().parent
+        _lock = _base.parent / ('.' + _base.name + '.deploy.lock')
+        _actual, _expected = os.fstat(_lease_fd), _lock.lstat()
+        if ((_actual.st_dev, _actual.st_ino) != (_expected.st_dev, _expected.st_ino)
+                or _actual.st_uid != os.getuid() or _actual.st_mode & 0o077):
+            raise ValueError('worker_lock')
+        fcntl.flock(_lease_fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        os.set_inheritable(_lease_fd, False)
+    except Exception:
+        raise SystemExit(2)
+
 import collections
 import importlib.util
 import json
@@ -38,6 +60,31 @@ def source_hashes():
     return {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest() for name in SOURCES}
 
 
+def bootstrap_code(directory=REMOTE_DIRECTORY):
+    # This lease lives outside the swapped directory and survives exec. A blocked
+    # deployment/start exits before hello, and therefore before any JWT stdin.
+    return f"""import pathlib,hashlib,json,os,fcntl,stat,datetime
+try:
+    base=pathlib.Path({str(directory)!r}).absolute()
+    names={SOURCES!r}
+    lock=base.parent/('.'+base.name+'.deploy.lock')
+    fd=os.open(lock,os.O_CREAT|os.O_RDWR|os.O_NOFOLLOW,0o600)
+    s=os.fstat(fd)
+    if not (stat.S_ISREG(s.st_mode) and s.st_uid==os.getuid() and s.st_nlink==1 and not s.st_mode&0o077):
+        raise ValueError('runner_lock_ownership')
+    fcntl.flock(fd,fcntl.LOCK_SH|fcntl.LOCK_NB)
+    os.set_inheritable(fd,True)
+    os.environ['PHASE7_RUNNER_LOCK_FD']=str(fd)
+    print(json.dumps({{'kind':'hello','sha256':{{n:hashlib.sha256((base/n).read_bytes()).hexdigest() for n in names}}}}),flush=True)
+    os.execvp('python3',['python3',str(base/'phase7-remote-generator.py'),'--worker'])
+except Exception as error:
+    code='runner_busy' if isinstance(error,BlockingIOError) else 'runner_lock_ownership' if type(error) is ValueError and str(error)=='runner_lock_ownership' else 'runner_bootstrap_failed'
+    print(json.dumps({{'kind':'bootstrap_failed','code':code,'class':type(error).__name__,'errno':getattr(error,'errno',None),'observed_at':datetime.datetime.now(datetime.timezone.utc).isoformat()}}),flush=True)
+    raise SystemExit(2)
+"""
+
+
+
 def safe_error(error):
     code = str(error)
     code = r.diagnostics.safe_observer_code(code) or 'observer_generator_contract_failed'
@@ -61,10 +108,7 @@ class RemoteRunner:
         self.reason = self.reason or reason
 
     def run(self):
-        bootstrap = ("import pathlib,hashlib,json,os; "
-            f"base=pathlib.Path({REMOTE_DIRECTORY!r}); names={SOURCES!r}; "
-            "print(json.dumps({'kind':'hello','sha256':{n:hashlib.sha256((base/n).read_bytes()).hexdigest() for n in names}}),flush=True); "
-            "os.execvp('python3',['python3',str(base/'phase7-remote-generator.py'),'--worker'])")
+        bootstrap = bootstrap_code()
         args = ['gcloud', '--project', 'virtual-room-504602', 'compute', 'ssh',
                 'ticketing-k6-load', '--zone=asia-northeast3-a', '--tunnel-through-iap',
                 '--ssh-flag=-o ConnectTimeout=15', '--command',
@@ -105,6 +149,13 @@ class RemoteRunner:
             if not hello:
                 raise failed_transport(process.wait(timeout=15))
             hello = decode(hello)
+            if hello.get('kind') == 'bootstrap_failed':
+                code = hello.get('code')
+                if code not in ('runner_busy', 'runner_lock_ownership', 'runner_bootstrap_failed'):
+                    code = 'runner_bootstrap_failed'
+                self.event_sink(dict(epoch_seconds=time.time(), phase='preparation',
+                    event='remote_source_gate_failed', code=code))
+                raise ValueError('Remote bootstrap gate failed')
             expected = source_hashes()
             if hello.get('kind') != 'hello' or hello.get('sha256') != expected:
                 self.event_sink(dict(epoch_seconds=time.time(), phase='preparation',
