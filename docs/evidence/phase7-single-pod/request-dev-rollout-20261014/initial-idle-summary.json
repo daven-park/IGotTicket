@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-10-14T01:57:10.265320+00:00",
+  "revision": "53fe06a33e4df7c69bf9f6d0ed4de32cd32cfa6c",
+  "passed": false,
+  "raw_output_stored": false,
+  "account_creation_or_load_executed": false,
+  "sdk_loss": "UNKNOWN",
+  "trace_coverage": "NOT_TESTED",
+  "baseline_gates": {
+    "fast_observation_ready": true,
+    "queue_empty": true,
+    "image_digest_matches": true,
+    "argo_revision_ready": true,
+    "cloudsql_age_240s": true
+  },
+  "cloudsql_age_seconds": {
+    "cpu": 142.10474395751953,
+    "connections": 82.10500192642212
+  },
+  "strict_15_second_cloud_gate_passed": false,
+  "collector_first": {
+    "otelcol_process_memory_rss": 200146944.0,
+    "otelcol_process_uptime": 232.965949703,
+    "trace_storage_kib": 4
+  },
+  "trace_files": {
+    "pod_uid_matches": true,
+    "files": [],
+    "elapsed_seconds": 1.522,
+    "stat_dd_verified": false
+  },
+  "redis_info": {
+    "first": {
+      "observed_at": 1791943049.4010508,
+      "collection_seconds": 1.0716,
+      "server": {
+        "commands": {
+          "hset": {
+            "calls": 46614,
+            "usec": 307485,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "hgetall": {
+            "calls": 902842,
+            "usec": 4666503,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "eval": {
+            "calls": 5,
+            "usec": 23334,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "evalsha": {
+            "calls": 4759078,
+            "usec": 251178573,
+            "rejected_calls": 0,
+            "failed_calls": 5
+          },
+          "zrank": {
+            "calls": 864976,
+            "usec": 9373797,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "hget": {
+            "calls": 2303990,
+            "usec": 2862041,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "get": {
+            "calls": 4516795,
+            "usec": 10024587,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "eval_ro": {
+            "calls": 1410,
+            "usec": 4376940,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          }
+        },
+        "latency_percentiles_usec": {
+          "hset": {
+            "p50": 4.015,
+            "p99": 38.143
+          },
+          "hgetall": {
+            "p50": 4.015,
+            "p99": 21.119
+          },
+          "eval": {
+            "p50": 557.055,
+            "p99": 21495.807
+          },
+          "evalsha": {
+            "p50": 47.103,
+            "p99": 166.911
+          },
+          "zrank": {
+            "p50": 7.007,
+            "p99": 49.151
+          },
+          "hget": {
+            "p50": 1.003,
+            "p99": 6.015
+          },
+          "get": {
+            "p50": 2.007,
+            "p99": 6.015
+          },
+          "eval_ro": {
+            "p50": 950.271,
+            "p99": 16318.463
+          }
+        },
+        "error_prefix_counts": {
+          "ERR": 60,
+          "NOAUTH": 1,
+          "NOSCRIPT": 5,
+          "WRONGPASS": 40339
+        },
+        "uptime_in_seconds": 1985796,
+        "connected_clients": 7,
+        "blocked_clients": 0,
+        "total_commands_processed": 44749108,
+        "total_error_replies": 40405,
+        "used_cpu_sys": 3660.473782,
+        "used_cpu_user": 4553.567861,
+        "used_cpu_sys_main_thread": 3095.356248,
+        "used_cpu_user_main_thread": 3967.31238
+      }
+    },
+    "second": {
+      "observed_at": 1791943052.260973,
+      "collection_seconds": 0.8544,
+      "server": {
+        "commands": {
+          "hset": {
+            "calls": 46614,
+            "usec": 307485,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "hgetall": {
+            "calls": 902842,
+            "usec": 4666503,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "eval": {
+            "calls": 5,
+            "usec": 23334,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "evalsha": {
+            "calls": 4759084,
+            "usec": 251178947,
+            "rejected_calls": 0,
+            "failed_calls": 5
+          },
+          "zrank": {
+            "calls": 864976,
+            "usec": 9373797,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "hget": {
+            "calls": 2303990,
+            "usec": 2862041,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "get": {
+            "calls": 4516801,
+            "usec": 10024603,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          },
+          "eval_ro": {
+            "calls": 1410,
+            "usec": 4376940,
+            "rejected_calls": 0,
+            "failed_calls": 0
+          }
+        },
+        "latency_percentiles_usec": {
+          "hset": {
+            "p50": 4.015,
+            "p99": 38.143
+          },
+          "hgetall": {
+            "p50": 4.015,
+            "p99": 21.119
+          },
+          "eval": {
+            "p50": 557.055,
+            "p99": 21495.807
+          },
+          "evalsha": {
+            "p50": 47.103,
+            "p99": 166.911
+          },
+          "zrank": {
+            "p50": 7.007,
+            "p99": 49.151
+          },
+          "hget": {
+            "p50": 1.003,
+            "p99": 6.015
+          },
+          "get": {
+            "p50": 2.007,
+            "p99": 6.015
+          },
+          "eval_ro": {
+            "p50": 950.271,
+            "p99": 16318.463
+          }
+        },
+        "error_prefix_counts": {
+          "ERR": 60,
+          "NOAUTH": 1,
+          "NOSCRIPT": 5,
+          "WRONGPASS": 40339
+        },
+        "uptime_in_seconds": 1985799,
+        "connected_clients": 7,
+        "blocked_clients": 0,
+        "total_commands_processed": 44749165,
+        "total_error_replies": 40405,
+        "used_cpu_sys": 3660.477756,
+        "used_cpu_user": 4553.577398,
+        "used_cpu_sys_main_thread": 3095.360116,
+        "used_cpu_user_main_thread": 3967.32
+      }
+    },
+    "interval": {
+      "commands": {
+        "hset": {
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "usec": 0,
+          "calls": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "hgetall": {
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "usec": 0,
+          "calls": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "eval": {
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "usec": 0,
+          "calls": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "evalsha": {
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "usec": 374,
+          "calls": 6,
+          "mean_cpu_usec_per_call": 62.333333333333336
+        },
+        "zrank": {
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "usec": 0,
+          "calls": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "hget": {
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "usec": 0,
+          "calls": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "get": {
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "usec": 16,
+          "calls": 6,
+          "mean_cpu_usec_per_call": 2.6666666666666665
+        },
+        "eval_ro": {
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "usec": 0,
+          "calls": 0,
+          "mean_cpu_usec_per_call": null
+        }
+      },
+      "error_prefix_counts": {
+        "ERR": 0,
+        "NOAUTH": 0,
+        "NOSCRIPT": 0,
+        "WRONGPASS": 0
+      },
+      "used_cpu_sys_delta": 0.00397400000019843,
+      "used_cpu_sys_main_thread_delta": 0.003867999999783933,
+      "used_cpu_user_main_thread_delta": 0.0076200000003154855,
+      "total_error_replies_delta": 0,
+      "total_commands_processed_delta": 57,
+      "used_cpu_user_delta": 0.009536999999909312
+    }
+  },
+  "collector_second": {
+    "otelcol_process_memory_rss": 195629056.0,
+    "otelcol_process_uptime": 240.910854036,
+    "trace_storage_kib": 4
+  },
+  "public_api_status": {
+    "frontend": 200,
+    "concerts": 200
+  },
+  "execution_ready": false,
+  "remaining_gates": [
+    "dedicated_5vu_manifest_accounts",
+    "actual_remote_handshake_and_tool_gate",
+    "high_load_gc_lettuce_storage_gap"
+  ],
+  "stage": "idle_gate_failed",
+  "finished_at_utc": "2026-10-14T01:57:35.203408+00:00"
+}

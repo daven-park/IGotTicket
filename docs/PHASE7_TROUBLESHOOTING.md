@@ -1276,3 +1276,10 @@ raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
 현재 실제 runner에는 tracing3개 파일이 없고12개 기대 source 중3개만 일치하므로 계정/부하 전 source 반영·
 전체 handshake가 필요하다. guard를 우회하거나 기존 디렉터리를 이번에 변경하지 않았다.
 이번 준비는 실제 GKE 장애 원인 확정이나 배포/성능 개선 검증이 아니다.
+
+## 2026-10-14 새 Pod의 trace 파일 최초 미생성과 idle 진단
+
+새 image 적용 후 앱/queue/DB/Redis idle은 정상이나 sampled 요청 이전에는 파일이 없어 stat/dd gate가 미완료였다.
+agent parentbased_always_off 선언을 확인하고 읽기 전용 공연GET1건에 sampled parent를 전달하여7span·2027bytes 파일과
+stat/dd·UID를 확인했다. guard/표본 시각을 완화하지 않고 재idle을 통과했다. [최초/재점검·시작 경고·복구 근거](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)를 보존했다.
+파일 생성 확인은 lifecycle coverage/FAILURE/SDK loss의 증명이 아니며5VU 도구 gate가 뒤따른다.

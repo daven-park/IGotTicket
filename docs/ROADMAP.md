@@ -6,6 +6,8 @@
 
 ## 현재 진행 Phase
 
+> 2026-10-14 후속 진행으로 #103 병합·develop `53fe06a` 실제 새 image/JAR·Ready/restart0·VM runner12개 source/backup·idle을 확인했다. [실행·최초 idle 미완료 진단·다음5VU 조건](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)을 따른다.5VU 한 단계 준비 중이며 고부하·증량·확장은 미실행이다.
+
 > 2026-10-14 #102 develop 병합 `9259063` 후 [4단계 values 준비·VM 검증](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-14-4단계-values-준비vm-검증-완료)을 완료했다. [VM33개 회귀·image1경로 diff·ON rollback·live 기존 artifact](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 확인했고 [Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 생성했다. 최신 CI는 PR checks를 따른다. 실제 runner source는 아직 불일치하며 배포·runner 교체·idle/5VU·부하는 미실행이다.
 
 > 2026-10-12 사용자 수락 후 정리 재시도 제한 구현·기존 VM 회귀·기본 policy mock 검증을 완료했다. [정리 policy·실행 근거](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)를 따른다. 사용자 수락 후 고정 실패 코드/trace 점진 회수 A→B 구현·VM 검증·정리도 완료했다. [근거와 다음 적용 경계](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. GC/Lettuce 관측 보완과 새 실제 부하·배포·확장은 이번 구현 범위 이후다.

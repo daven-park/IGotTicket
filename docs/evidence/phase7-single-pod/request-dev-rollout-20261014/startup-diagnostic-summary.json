@@ -1,0 +1,136 @@
+{
+  "observed_at": "2026-10-14T01:55:44.953170+00:00",
+  "pod": "virtual-room-dev-backend-8595994fc-w6hsg",
+  "created_at": "2026-10-14T01:53:17Z",
+  "statuses": [
+    {
+      "name": "backend",
+      "ready": true,
+      "restart_count": 0,
+      "started_at": "2026-10-14T01:53:26Z",
+      "termination_reason": null
+    },
+    {
+      "name": "phase7-collector",
+      "ready": true,
+      "restart_count": 0,
+      "started_at": "2026-10-14T01:53:27Z",
+      "termination_reason": null
+    }
+  ],
+  "events": [
+    {
+      "reason": "LoadBalancerNegNotReady",
+      "type": "Normal",
+      "count": 2,
+      "first_timestamp": "2026-10-14T01:53:17Z",
+      "last_timestamp": "2026-10-14T01:53:18Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Scheduled",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:17Z",
+      "last_timestamp": "2026-10-14T01:53:17Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Pulling",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:19Z",
+      "last_timestamp": "2026-10-14T01:53:19Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Pulled",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:25Z",
+      "last_timestamp": "2026-10-14T01:53:25Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Created",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:26Z",
+      "last_timestamp": "2026-10-14T01:53:26Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Started",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:26Z",
+      "last_timestamp": "2026-10-14T01:53:26Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Pulled",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:26Z",
+      "last_timestamp": "2026-10-14T01:53:26Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Created",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:26Z",
+      "last_timestamp": "2026-10-14T01:53:26Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Started",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:27Z",
+      "last_timestamp": "2026-10-14T01:53:27Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Unhealthy",
+      "type": "Warning",
+      "count": 3,
+      "first_timestamp": "2026-10-14T01:53:28Z",
+      "last_timestamp": "2026-10-14T01:53:30Z",
+      "fixed_indicators": [
+        "connection refused",
+        "Readiness probe failed"
+      ]
+    },
+    {
+      "reason": "Unhealthy",
+      "type": "Warning",
+      "count": 11,
+      "first_timestamp": "2026-10-14T01:53:28Z",
+      "last_timestamp": "2026-10-14T01:55:08Z",
+      "fixed_indicators": [
+        "connection refused",
+        "Startup probe failed"
+      ]
+    },
+    {
+      "reason": "LoadBalancerNegWithoutHealthCheck",
+      "type": "Normal",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:53:30Z",
+      "last_timestamp": "2026-10-14T01:53:30Z",
+      "fixed_indicators": []
+    },
+    {
+      "reason": "Unhealthy",
+      "type": "Warning",
+      "count": 1,
+      "first_timestamp": "2026-10-14T01:55:19Z",
+      "last_timestamp": "2026-10-14T01:55:19Z",
+      "fixed_indicators": [
+        "context deadline exceeded",
+        "Startup probe failed"
+      ]
+    }
+  ]
+}
