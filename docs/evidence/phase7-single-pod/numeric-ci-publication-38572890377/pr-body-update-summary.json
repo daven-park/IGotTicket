@@ -1,0 +1,17 @@
+{
+  "event": "pr_body_cli_update",
+  "observed_at": "2026-10-14T13:43:54.849903+00:00",
+  "pr_number": 104,
+  "exit": 1,
+  "fixed_indicators": {
+    "graphql_error": true,
+    "classic_projects_deprecated": true,
+    "forbidden": false,
+    "network_failed": false
+  },
+  "stderr_bytes": 206,
+  "stdout_bytes": 0,
+  "raw_output_stored": false,
+  "rest_patch_exit": 0,
+  "body_verified": true
+}

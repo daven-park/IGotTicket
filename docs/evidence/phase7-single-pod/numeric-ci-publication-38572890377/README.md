@@ -51,3 +51,11 @@ CI artifact 보존7일과 Git의 정제 근거 보관은 구분한다. Gitleaks�
 trace 미회수 범위를 먼저 대조하고 image@digest/profile/numeric flag/JFR mount를 같은 PR에 준비한다.
 VM source 교체와 실제 rollout은 C3 수락 범위로 구체화하며 그 뒤 idle/5VU→live retention gate→
 단계별 용량 재검증이다. C2가 C3의 실제 쓰기·계정/부하를 승인하지 않는다.
+
+## PR 본문 갱신 CLI 실패·REST 복구
+
+게시 후 `gh pr edit`가 exit1로 실패했고 동일 호출에서 GraphQL/Projects(classic) deprecated indicator를
+확인했다. stderr206bytes이며 forbidden/network indicator는 false다. [고정 실패·복구 근거](pr-body-update-summary.json)를 따른다.
+기존 CLI의 Projects(classic) API 호환 경로 문제로 분류했고 같은 본문을 GitHub REST PATCH로 반영하여
+exit0·본문 exact match를 확인했다. 원문 stderr·API 응답 전체는 저장하지 않았다.
+이 오류는 PR 본문 수정 단계이며 이미지 게시·digest/pull 성공을 취소하는 실패가 아니다.

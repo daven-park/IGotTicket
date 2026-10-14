@@ -236,3 +236,7 @@ registry digest `f894979a…`, JAR `5fb23b47…`, entrypoint `85c3cbf5…`를 �
 다음은 사용자 구현 PR 검토/병합 뒤 C3의 별도 values/runner 적용 범위다. 적용 전에 이전 image/profile rollback과
 Pod trace 미회수/삭제 경계, VM source/복구본·worker0을 대조하고 numeric image/profile/options/mount를 같은 단위로 준비한다.
 실제 rollout·VM 교체는 C3 수락 범위이며 C4 idle/5VU·C5 live retention·C6 고부하는 뒤의 gate다.
+
+C2 후속 PR 본문 CLI 갱신은 Projects(classic) deprecated GraphQL 오류로 실패했다.
+[REST PATCH 복구·본문 대조 근거](evidence/phase7-single-pod/numeric-ci-publication-38572890377/pr-body-update-summary.json)를
+남겼다. 이미지 게시 실패와 구분하며 최종 PR head CI/검토 후 사용자 병합 순서를 유지한다.
