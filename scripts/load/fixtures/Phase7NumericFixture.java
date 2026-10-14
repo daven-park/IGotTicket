@@ -37,10 +37,11 @@ public class Phase7NumericFixture {
         int timeouts = 0; long repositoryMax = 0; boolean canaryFound = false; boolean settingsExact = false;
         try {
             if (enabled && !gc.start()) throw new IllegalStateException("fixture_gc_start");
-            var uri = RedisURI.Builder.redis("127.0.0.1", port).withTimeout(Duration.ofMillis(100)).build();
+            var uri = RedisURI.Builder.redis("127.0.0.1", port).withTimeout(Duration.ofSeconds(2)).build();
             try (var connection = client.connect(uri)) {
                 var commands = connection.sync();
                 for (int i = 0; i < 20; i++) commands.get("phase7-fixture-private-key");
+                connection.setTimeout(Duration.ofMillis(250));
                 commands.clientPause(80); Thread.sleep(5); commands.get("phase7-fixture-private-key");
                 commands.clientPause(400); Thread.sleep(5);
                 try { commands.get("phase7-fixture-private-key"); }

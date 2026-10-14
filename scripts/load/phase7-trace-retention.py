@@ -41,9 +41,10 @@ def private_directory(path):
 
 
 def source_identity(source):
-    if not isinstance(source, dict) or set(source) != {'pod_uid', 'counter_epoch', 'source_revision'}:
+    if not isinstance(source, dict) or set(source) != {'pod_uid', 'counter_epoch', 'source_revision', 'nonce_evidence_sha256'}:
         raise RetentionFailure('retention_source')
     if (any(not isinstance(source[k], str) or not re.fullmatch('[0-9a-f-]{36}', source[k]) for k in ('pod_uid', 'counter_epoch'))
+            or not isinstance(source['nonce_evidence_sha256'], str) or not re.fullmatch('[0-9a-f]{64}', source['nonce_evidence_sha256'])
             or not isinstance(source['source_revision'], str) or not re.fullmatch('[0-9a-f]{40}', source['source_revision'])):
         raise RetentionFailure('retention_source')
     return dict(source)
@@ -119,6 +120,7 @@ def checkpoint(directory, evidence, names, expected_ids, source):
         raise RetentionFailure('retention_nonce')
     try: known = {reader.identifier(nonce, 32) for nonce in expected_ids}
     except ValueError: raise RetentionFailure('retention_nonce') from None
+    if source['nonce_evidence_sha256'] != digest(encode(sorted(known))): raise RetentionFailure('retention_nonce_evidence')
     files, rows, bytes_read = [], {}, 0
     for name in names:
         raw, meta = closed_bytes(directory, name); bytes_read += len(raw)
@@ -152,33 +154,48 @@ def checkpoint(directory, evidence, names, expected_ids, source):
     return ack
 
 
+def safe_bytes(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    try:
+        meta = os.fstat(fd)
+        if not stat.S_ISREG(meta.st_mode) or meta.st_uid != os.getuid() or meta.st_nlink != 1 or not 0 < meta.st_size <= 32*1024*1024:
+            raise RetentionFailure('retention_checkpoint')
+        with os.fdopen(os.dup(fd), 'rb') as stream: raw = stream.read(32*1024*1024+1)
+        if identity(meta) != identity(os.fstat(fd)) or len(raw) != meta.st_size: raise RetentionFailure('retention_checkpoint')
+        return raw
+    finally: os.close(fd)
+
+
 def verify_checkpoint(evidence, source):
     evidence = private_directory(evidence); source = source_identity(source)
     try:
-        ack_raw = (evidence/'retention-checkpoint.json').read_bytes()
+        ack_raw = safe_bytes(evidence/'retention-checkpoint.json')
         ack = json.loads(ack_raw, object_pairs_hook=reader.unique_object, parse_constant=reader.invalid_constant)
-        raw = (evidence/'retention-spans.json').read_bytes()
+        raw = safe_bytes(evidence/'retention-spans.json')
         payload = json.loads(raw, object_pairs_hook=reader.unique_object, parse_constant=reader.invalid_constant)
     except (OSError, ValueError): raise RetentionFailure('retention_checkpoint') from None
     if (set(ack) != {'schema','state','source','evidence_sha256','files','span_count','expected_requests','deletion_count'}
             or ack['schema'] != 1 or ack['state'] != 'DURABLE' or ack['deletion_count'] != 0
             or ack['source'] != source or digest(raw) != ack['evidence_sha256']
             or set(payload) != {'schema','source','spans','expected_ids','files'}
-            or payload['schema'] != 1 or payload['source'] != source or payload['files'] != ack['files']
+            or payload['schema'] != 1 or payload['source'] != source
+            or source['nonce_evidence_sha256'] != digest(encode(payload['expected_ids'])) or payload['files'] != ack['files']
             or len(payload['spans']) != ack['span_count'] or len(payload['expected_ids']) != ack['expected_requests']):
         raise RetentionFailure('retention_checkpoint')
     return ack
 
 
-def dry_run(directory, evidence, source):
+def dry_run(directory, evidence, source, writer=None):
     directory = private_directory(directory)
     ack = verify_checkpoint(evidence, source)
     for file in ack['files']:
         raw, meta = closed_bytes(directory, file['name'])
         if meta != file['identity'] or digest(raw) != file['content_sha256']:
             raise RetentionFailure('retention_identity_changed')
-    return dict(state='ELIGIBLE', eligible_files=len(ack['files']), deletion_count=0,
-                mode='dry_run', concurrent_reclaim_ready=False)
+    closed = isinstance(writer, subprocess.Popen) and writer.poll() is not None and writer.returncode is not None
+    return dict(state='ELIGIBLE' if closed else 'DURABLE', candidate_files=len(ack['files']),
+                eligible_files=len(ack['files']) if closed else 0, deletion_count=0,
+                closed_writer_verified=closed, mode='dry_run', concurrent_reclaim_ready=False)
 
 
 def rehearse_quiescent_fixture(directory, evidence, source, writer):
@@ -195,12 +212,12 @@ def rehearse_quiescent_fixture(directory, evidence, source, writer):
     journal = evidence/'retention-rehearsal.json'
     # Restart after a complete replay is idempotent. Incomplete replay always stops for inspection.
     if journal.exists():
-        prior = json.loads(journal.read_bytes(), object_pairs_hook=reader.unique_object)
+        prior = json.loads(safe_bytes(journal), object_pairs_hook=reader.unique_object)
         if prior != dict(state='RECLAIMED', evidence_sha256=ack['evidence_sha256'], deletion_count=len(ack['files'])):
             raise RetentionFailure('retention_recovery_required')
         if any((directory/f['name']).exists() for f in ack['files']): raise RetentionFailure('retention_identity_changed')
         return prior
-    dry_run(directory, evidence, source)
+    dry_run(directory, evidence, source, writer)
     quarantine = Path(tempfile.mkdtemp(prefix='.phase7-quarantine-', dir=directory))
     dfd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     qfd = os.open(quarantine, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)

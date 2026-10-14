@@ -9,7 +9,7 @@ from unittest.mock import patch
 s = importlib.util.spec_from_file_location('retention', Path(__file__).parents[1] / 'phase7-trace-retention.py')
 r = importlib.util.module_from_spec(s); s.loader.exec_module(r)
 from test_phase7_trace_stream import roles, line, ID, UID
-SOURCE = dict(pod_uid=UID, counter_epoch=UID, source_revision='1'*40)
+SOURCE = dict(pod_uid=UID, counter_epoch=UID, source_revision='1'*40, nonce_evidence_sha256=r.digest(r.encode([ID])))
 NAME = 'trace-2026-10-14T03:00:00.000.jsonl'
 
 
@@ -56,7 +56,7 @@ class RetentionTests(unittest.TestCase):
     def test_uid_epoch_revision_inode_size_and_checksum_changes_reject(self):
         self.ack()
         for field in SOURCE:
-            other={**SOURCE,field:('2'*40 if field=='source_revision' else '2'*36)}
+            other={**SOURCE,field:('2'*40 if field=='source_revision' else '2'*64 if field=='nonce_evidence_sha256' else '2'*36)}
             with self.assertRaises(r.RetentionFailure): r.dry_run(self.root,self.evidence,other)
         path=self.root/NAME; raw=path.read_bytes(); path.unlink(); path.write_bytes(raw)
         with self.assertRaisesRegex(r.RetentionFailure,'identity_changed'):r.dry_run(self.root,self.evidence,SOURCE)

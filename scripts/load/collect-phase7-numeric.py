@@ -55,7 +55,7 @@ def read(line):
     if kind.startswith('gc_') and row['end_epoch_ns'] - row['start_epoch_ns'] != row['duration_ns']:
         raise NumericFailure('numeric_interval')
     if kind == 'redis_client_window':
-        if row['command'] not in COMMANDS or row['end_epoch_ms'] < row['start_epoch_ms'] or not row['count']:
+        if not isinstance(row['command'], str) or row['command'] not in COMMANDS or row['end_epoch_ms'] < row['start_epoch_ms'] or not row['count']:
             raise NumericFailure('numeric_window')
         if (row['completion_sum_ns'] < row['first_response_sum_ns']
                 or row['completion_max_ns'] < row['first_response_max_ns']): raise NumericFailure('numeric_window')
@@ -67,7 +67,7 @@ def read(line):
     if kind.startswith('event_loop') and not 1 <= row['loop_number'] <= 8:
         raise NumericFailure('numeric_loop')
     if kind == 'heartbeat':
-        if row['failure'] not in FAILURES or row['loop_count'] > 8 or row['queued_records'] > 8192:
+        if not isinstance(row['failure'], str) or row['failure'] not in FAILURES or row['loop_count'] > 8 or row['queued_records'] > 8192:
             raise NumericFailure('numeric_schema')
         if row['failure'] != 'NONE': raise NumericFailure('numeric_producer_' + row['failure'].lower())
         if row['repository_bytes'] > 16 * 1024 * 1024: raise NumericFailure('numeric_repository')

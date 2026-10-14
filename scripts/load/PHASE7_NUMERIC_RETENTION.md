@@ -34,11 +34,11 @@ GC·CPU quota·event-loop lag·native latency가 같은 구간에서 커져도 �
 [retention helper](phase7-trace-retention.py)는 closed backup 전체를 strict reader로 다시 읽는다.
 EOF cursor/baseline skip은 ACK가 아니다. active/unknown nonce/partial/orphan/identity 변경은 거부한다.
 후보2개 backup·합계16MiB·300000 span·100000 nonce·512KiB line 상한이며 일반 파일/link1/소유 uid를 확인한다.
-source Pod UID·counter epoch·revision, inode/dev/size/mtime/ctime, 전체 byte range/content/span-key SHA를 기록한다.
+source Pod UID·counter epoch·revision·검토한 nonce artifact SHA, inode/dev/size/mtime/ctime, 전체 byte range/content/span-key SHA를 기록한다.
 정제 evidence fsync→재열기→checkpoint atomic rename→디렉터리 fsync→재열기가 먼저다.
 fsync 실패·disk full·재열기/rename 실패를 DURABLE 성공으로 기록하지 않는다.
 
-기본 `dry_run`은 삭제0이다. mutating CLI/GKE command는 없다. 삭제 리허설 함수는 종료를 확인한
+기본 `dry_run`은 삭제0이며 writer 종료 증거가 없으면 DURABLE 후보로만 남긴다. mutating CLI/GKE command는 없다. 삭제 리허설 함수는 종료를 확인한
 소유 `Popen` writer와 `phase7-retention-*` private 임시 폴더만 받는다. private quarantine으로
 atomic move한 **실제 inode와 bytes**를 재확인한 뒤 unlink하고 디렉터리를 fsync한다.
 변경된 object는 삭제하지 않고 격리 상태로 남긴다. active 파일은 건드리지 않는다.

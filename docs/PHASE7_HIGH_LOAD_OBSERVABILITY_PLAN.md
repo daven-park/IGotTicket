@@ -216,3 +216,13 @@ source/identity fence·dry-run·종료한 VM writer 전용 quarantine 리허설�
 실행 중 Collector와 동시 reclaim/자동 crash 복구는 미완료이며 GKE mutation 경로를 제공하지 않는다.
 신규 helper3개를 handshake에 넣었다. 실제 VM runner는 이전 source를 유지하며 설치/부하는 이번 범위 밖이다.
 이 B 코드·실제 JFR/Redis/Collector fixture의 VM 검증은 아직 미완료다.
+
+### 격리 fixture 재현 준비 오류 — 원래 FAIL 보존
+
+두 번째 source `9c5d0b5`는 runner/CI183개·backend102개·compile을 통과했지만 실제 fixture OFF에서
+중단했다. 원문을 재현 진단에서 폐기하고 예외 class·source 위치를 남겼다.
+`RedisConnectionException`이 fixture connection 생성41행에서 발생해 의도한 명령 timeout 시험 전 실패였다.
+fixture의 초기 연결 deadline100ms가 연결/초기화 단계에도 적용되던 조건을 분리했다.
+소유 Redis readiness 확인·초기 연결2초·warmup 후 명령250ms·의도한 pause400ms로 재검증한다.
+이는 fixture만의 수정이며 dev Redis timeout/입장 정책을 변경하지 않는다.
+이번 검증 종료 container0/volume0·service inactive를 확인했다. 실제 지연/GC/rotation PASS는 아직 아니다.
