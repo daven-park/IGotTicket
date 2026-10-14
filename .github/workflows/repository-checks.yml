@@ -41,4 +41,5 @@ jobs:
         with:
           version: 'v3.18.3'
       - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_tracing_helm.py -v
+      - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_numeric_values.py -v
       - run: bash scripts/ci/check-infra.sh

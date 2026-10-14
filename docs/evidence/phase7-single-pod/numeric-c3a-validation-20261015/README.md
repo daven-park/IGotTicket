@@ -75,3 +75,12 @@ JWT/CSV/setup_data/OAuth token/실제 CIDR backup은 포함하지 않는다. 스
 검토된 values 병합→Argo Recreate→새 Pod runtime/numeric readiness→실제 VM set 교체/hello를 수행한다.
 emptyDir 자료/Pod UID는 rollback으로 복구되지 않는다. C4 idle/5VU·C5 live retention·C6 capacity는 후속 gate다.
 새 capacity 성과 또는 과거1250VU의 단독 원인 확정으로 쓰지 않는다.
+
+## Draft PR / CI 실행 경계
+
+[Draft values PR #106](https://github.com/daven-park/virtual_room_test/pull/106)은 develop 대상이며
+[구현 준비 이슈 #105](https://github.com/daven-park/virtual_room_test/issues/105)를 연결한다. #96 사건은 미확정으로 유지한다.
+PR의 실제 최신 checks는 PR에서 확인한다. VM223개를 GitHub CI223개로 바꿔 기록하지 않는다.
+새 `test_phase7_numeric_values.py`의 Helm 비교/금지 조합은 Helm이 설치되는 infrastructure job에도 연결했다.
+runner job의 Helm 미설치 skip으로 이 gate를 생략하지 않는다. 이 연결은 VM에서 통과한 동일 테스트를 사용하며
+새 backend build/클라우드 부하를 로컬에서 반복하지 않는다.

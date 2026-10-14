@@ -132,3 +132,5 @@ S0 ACL update DONE·두 앱9ea7784 Synced/Healthy·기존 Pod UID/Ready/restart0
 다음 C3-B를 수락하더라도 처음에는 기존 trace의 안전한 회수·자료 손실 범위와 최신 worker/UID/health를 확인한다.
 그 gate 뒤에만 values 병합/Argo Recreate·새 runtime/numeric·실제 VM 교체/hello를 수행한다.
 C3-A 완료를 C3-B 적용·C4 계정/idle/5VU·C5 live reclaim·C6 고부하 승인으로 확장하지 않는다.
+
+[Draft values PR #106](https://github.com/daven-park/virtual_room_test/pull/106)에서 후보/복구본/helper·VM 근거를 함께 검토한다. 새 Helm diff/rollback 회귀는 infrastructure CI에 연결했다. 최신 checks는 PR 기준이며 Draft/actual trace gate 보류를 유지한다.
