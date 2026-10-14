@@ -1,7 +1,7 @@
 # C3-B 잔여 작업: follow 중단 수정·VM runner 반영
 
 > 2026-10-15 현재 실제 상태를 기준으로 다시 작성했다. 사용자의 “계획 설명 후 수락하면 구현” 순서를 따른다.
-> 이번은 조사·읽기 probe·기록/로컬 commit이다. 아래 저장소 수정·VM 회귀·fix PR/push·운영 runner 교체는 다음 수락 범위다.
+> 조사·읽기 probe 뒤 사용자 후속 “다음 진행해줘”로 아래 source 수정·VM 회귀·fix PR/push·운영 runner 교체 범위를 수락했다. 실제 부하/계정 생성은 포함하지 않는다.
 
 ## 현재 사실·목적
 
@@ -21,7 +21,7 @@ snapshot/fence는 끝나는 요청이라 deadline이 필요하다. follow는 계
 적용하면 정상 producer도 EOF가 된다. sampler의 신선도/용량/identity와 finally 종료로 별도 제한한다.
 
 ```python
-# 제안 형태. 아직 저장소 source에 적용하지 않았다.
+# 구현 형태. 실제 검증/적용 결과는 완료 근거에 따로 기록한다.
 follow_prefix = ["--request-timeout=0" if arg == "--request-timeout=3s" else arg
                  for arg in self.prefix]
 # snapshot/fence self.prefix는3s 그대로 유지한다.
