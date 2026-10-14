@@ -1,0 +1,12 @@
+{
+  "artifact_id": 11898860563,
+  "artifact_name": "phase7-publication-38572890377-1",
+  "artifact_zip_sha256": "7abf467baf87b88a4a07ab11ba174064de9d421aa824c9468fd40ae93c9443ba",
+  "allowlisted_members": [
+    "context-summary.json",
+    "preparation-summary.json",
+    "publication-summary.json"
+  ],
+  "raw_zip_persisted": false,
+  "summary_contract_verified": true
+}

@@ -2,7 +2,7 @@
 
 > 2026-10-14 사용자 후속 요청으로 작성한 **검토용 계획**이다.
 > 작성 당시에는 코드/선언 대조와 계획·정적 검사만 수행했다. 사용자 후속 수락으로 C1 구현/기존 VM 검증을 완료했다.
-> [C1 완료 근거](evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/README.md)를 따른다. 다음 수락은 C2 게시/구현 PR 검토다. 실제 PR/push·CI 게시·dev rollout·계정/부하는 뒤의 개별 경계다.
+> [C1 완료 근거](evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/README.md)를 따른다. 사용자 후속 수락으로 C2 CI 게시/구현 PR 준비를 완료했다. 후속 결과는 문서 마지막의 C2 기록을 따른다. 실제 PR/push·CI 게시·dev rollout·계정/부하는 뒤의 개별 경계다.
 > 사용자가 요청한 “계획 설명 후 수락하면 구현” 순서를 따른다.
 
 ## 목적·계획 작성 당시 사실
@@ -223,3 +223,16 @@ active dev values/profile/tools lock·실제 VM runner는 이번 변경 대상�
 C2는 registry 쓰기/CI 실행·브랜치 push/구현 PR을 포함하므로 C1 수락에 이어 자동 실행하지 않았다.
 활성 dev values/profile·VM runner 교체와 GKE 적용(C3), idle/계정/VM5VU(C4), 실제 파일 정리(C5),
 1000VU 용량 재검증/후속 확장 판단(C6)은 후속 수락 범위다. 비용 상한을 다시 묻지 않는다.
+
+## 2026-10-14 C2 게시·구현 PR 준비 완료
+
+사용자 후속 요청으로 최신 develop `53fe06a`와 충돌 없음·C1 검증 source 동일성·active values/profile/workflow 보존을
+대조하고 [구현 PR #104](https://github.com/daven-park/virtual_room_test/pull/104)를 만들었다.
+실행 SHA `b53f388`의 PR CI/보안7개 PASS 후 기존 수동 CI 게시 경로를 실행했다.
+[run38572890377 게시·manifest/pull/artifact/정리 근거](evidence/phase7-single-pod/numeric-ci-publication-38572890377/README.md)를 따른다.
+registry digest `f894979a…`, JAR `5fb23b47…`, entrypoint `85c3cbf5…`를 확인했다.
+실제 dev values/profile·Pod·VM runner·계정/부하·확장은 미변경이다. 새 이미지 게시를 capacity PASS로 기록하지 않는다.
+
+다음은 사용자 구현 PR 검토/병합 뒤 C3의 별도 values/runner 적용 범위다. 적용 전에 이전 image/profile rollback과
+Pod trace 미회수/삭제 경계, VM source/복구본·worker0을 대조하고 numeric image/profile/options/mount를 같은 단위로 준비한다.
+실제 rollout·VM 교체는 C3 수락 범위이며 C4 idle/5VU·C5 live retention·C6 고부하는 뒤의 gate다.
