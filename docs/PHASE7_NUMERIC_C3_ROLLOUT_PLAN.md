@@ -4,7 +4,7 @@
 > 이번은 병합/사전 read-only 조사와 계획·문서/로컬 commit까지만 수행한다.
 > 다음 제안 범위는 S0 접근 복구와 C3-A 준비/VM 검증/Draft values PR이며 실제 적용은 C3-B 별도 경계다.
 
-## 목적과 현재 사실
+## 목적과 2026-10-14 계획 당시 기준
 
 새 image의 숫자 관측을 실제 dev 단일 backend와 VM 발생기에 일관되게 반영한다.
 GC/loop/native latency와 실패 요청 구간을 대조하기 위한 준비이며 새1,000VU capacity나 과거1,250VU의
@@ -48,7 +48,7 @@ stream/물리 budget·clock/seq/readiness/관측 중단 조건은 [기존 숫자
 backend750m/768Mi·replica1·HPA 없음·Collector/trace volume64Mi·trace 위험20MiB·admission·Cloud SQL/Redis는 변경하지 않는다.
 main/default production 경로와 ended redis-fault 환경도 유지한다.
 
-## S0. 관리 API 접근 복구 — 별도 쓰기 수락 필요
+## S0. 관리 API 접근 복구 — 당시 별도 쓰기 수락 필요
 
 현재 IP가 허용 CIDR에 없으므로 GKE 최신 상태 gate를 완료하지 못했다. 확인한 접근 차단 조건과 timeout은
 [근거](evidence/phase7-single-pod/numeric-c3-plan-20261014/access-diagnosis-summary.json)를 따른다.
@@ -97,7 +97,7 @@ IP endpoint 접근을 승인한 범위로 제한한다. 앱 health/DB 권한 실
 - 실패하면 해당 변경의 fixed code/자료 손실·정리 결과를 보존하고 검토된 Git values/profile 복원과 VM backup 복구를 수행한다.
   Pod UID·ephemeral 자료 손실은 rollback으로 되돌아오지 않는다. 직접 helm upgrade/IaC apply·replica/HPA/DB/Redis reset은 하지 않는다.
 
-## 완료 기준·다음 수락
+## 계획 작성 당시 완료 기준·다음 수락
 
 이번 완료는 병합/source 대조·VM 읽기·GKE 접근 원인 조사·계획·정적/보안 검사·로컬 문서 commit이다.
 새 values/profile/rollback 파일/helper·VM 검증·PR/push·관리 ACL/GKE/실제 runner 쓰기·계정/부하는 미실행이다.
@@ -119,3 +119,16 @@ C3-A 후보 values/profile·기존 ON 복구본과 디렉터리 transaction help
 단일 Pod/UID 유지·restart0·Argo9ea7784 Synced/Healthy다. trace inventory 약1.9MB의 coverage는 UNKNOWN으로
 actual rollout gate를 보류한다. 최초 읽기 도구의 필드명 KeyError는 보존하고 수정 재조회했다.
 새 values 병합·실제 runner 교체·계정/부하는 아직 수행하지 않는다.
+
+## C3-A 완료 — 2026-10-15
+
+[S0·C3-A 실행·최초 FAIL·VM223개·정리/한계](evidence/phase7-single-pod/numeric-c3a-validation-20261015/README.md)를 따른다.
+후속 최종 source96b8170의 전체223개 실패/오류/skip0·Helm lint0, 기존 ON 정확 복원·default production/OFF·금지 조합을 통과했다.
+S0 ACL update DONE·두 앱9ea7784 Synced/Healthy·기존 Pod UID/Ready/restart0·queue0·SQL180초 내 표본을 확인했다.
+실제 runner12개 SHA/inode 유지·worker0·소유 source/archive 제거·Docker/socket/containerd inactive를 확인했다.
+새 numeric dev 설정과 atomic source helper는 후보로 준비됐고 Draft PR에서 검토한다.
+
+현재 trace 전체 미회수/partial/coverage는 UNKNOWN이므로 **C3-B actual rollout gate BLOCKED**다.
+다음 C3-B를 수락하더라도 처음에는 기존 trace의 안전한 회수·자료 손실 범위와 최신 worker/UID/health를 확인한다.
+그 gate 뒤에만 values 병합/Argo Recreate·새 runtime/numeric·실제 VM 교체/hello를 수행한다.
+C3-A 완료를 C3-B 적용·C4 계정/idle/5VU·C5 live reclaim·C6 고부하 승인으로 확장하지 않는다.

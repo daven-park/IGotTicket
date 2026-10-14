@@ -248,3 +248,7 @@ C2 후속 PR 본문 CLI 갱신은 Projects(classic) deprecated GraphQL 오류로
 GKE 현재 읽기는 timeout이며 현재 egress가 authorized CIDR에 없다는 조건을 확인했다. live health/trace는 UNKNOWN이다.
 기존 VM은 worker0·실제12개/새17개 중5개 일치다. 다음 수락은 제한된 관리 API 복구와 C3-A 후보/VM 검증/Draft PR이며
 실제 rollout/runner 쓰기·계정/부하는 포함하지 않는다. 이번은 read-only 조사·계획/문서 commit이다.
+
+## 2026-10-15 S0·C3-A 준비 완료
+
+[S0·C3-A 구현/VM223개·실패/복구 근거](evidence/phase7-single-pod/numeric-c3a-validation-20261015/README.md)를 따른다. 사용자 수락 범위의 제한된 ACL 복구·새 values/profile/정확 ON rollback·atomic source helper·기존 VM223개 검증을 완료했다. 실제 dev/runner 적용·계정/부하는 미실행이며 기존 trace UNKNOWN으로 C3-B gate는 보류다. C3 구체 순서의 후속 완료 기록을 현재 기준으로 따른다.

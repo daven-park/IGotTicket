@@ -47,6 +47,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [게시 후보·로컬 이미지·VM timeout 검증](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md): 후보/활성 profile 분리, 실제 JWT503·trace·회복·로그 분류·정리
 - [숫자 로그·JRE C1 VM 검증](evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/README.md): schema2/연속 source·JRE ON/OFF·최초 FAIL/정리 보존, 최종 runner/CI201·publisher local/거부 gate PASS
 - [숫자 관측 C2 CI 게시](evidence/phase7-single-pod/numeric-ci-publication-38572890377/README.md): PR #104·run38572890377·manifest/pull/script·정리 확인, 실제 dev/runner/부하 미적용
+- [S0·C3-A 구현/VM223개·실패/복구 근거](evidence/phase7-single-pod/numeric-c3a-validation-20261015/README.md): 현재IP/32 접근 복구·atomic source 배치/정확 ON rollback·VM223 PASS, 실제 적용은 trace gate 보류
 - [C3 numeric 적용 구체 계획](PHASE7_NUMERIC_C3_ROLLOUT_PLAN.md): #104 병합·API 접근 실패 원인·VM source 점검, S0 복구/C3-A 준비/C3-B 실제 적용 분리
 - [숫자 관측 dev 적용 준비 계획](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md): profile/sequence/clock/coverage 연결→VM JRE 검증→게시/values→idle/5VU→live 보관 gate→용량 재검증, C1/C2·#104 병합 확인, C3 구체 계획/수락 경계
 - [GC·Lettuce·durable ACK VM 검증](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md): backend102/runner187·실제 JFR/Redis/Boot+agent·rotation/정리와 원래 FAIL 보존
