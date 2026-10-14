@@ -20,6 +20,15 @@ class SessionTests(unittest.TestCase):
             p.observer_configuration('loopback', {'pod': {}}, True)
         self.assertFalse(p.observer_configuration('loopback', {'pod': {}}, False)['tracing_enabled'])
 
+    def test_numeric_opt_in_must_match_profile_before_accounts(self):
+        baseline={'pod':{'approved_tracing_configuration':True,'request_diagnostics_enabled':True,'numeric_enabled':True}}
+        self.assertTrue(p.observer_configuration('loopback',baseline,True,True,False,True)['numeric_enabled'])
+        with self.assertRaisesRegex(ValueError,'Numeric observation'):
+            p.observer_configuration('loopback',baseline,True,True)
+        baseline['pod']['numeric_enabled']=False
+        with self.assertRaisesRegex(ValueError,'Numeric observation'):
+            p.observer_configuration('loopback',baseline,True,True,False,True)
+
     def test_preparation_failure_keeps_fixed_reason_location_and_suppresses_message(self):
         try:
             p.observer_configuration('loopback', {'pod': {}}, True)

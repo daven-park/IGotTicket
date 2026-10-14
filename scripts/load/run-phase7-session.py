@@ -129,13 +129,16 @@ PREPARATION_REASONS = {
     'Dedicated account preparation failed': 'account_preparation_failed',
     'Pre-authentication failed': 'authentication_failed',
     'Tracing requires the approved diagnostic image and agent configuration': 'tracing_profile_unapproved',
+    'Numeric observation must match approved profile and request diagnostics': 'numeric_profile_mismatch',
 }
 
 
 def failure_context(error, step):
     # Source location, fixed reason and numeric diagnostics only; no exception text.
+    numeric_reader = module('session_numeric_reader', 'collect-phase7-numeric.py')
+    numeric_code = str(error) if str(error) in numeric_reader.CODES else None
     result = {'preparation_step': step,
-              'failure_code': r.diagnostics.safe_observer_code(str(error)) or PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
+              'failure_code': numeric_code or r.diagnostics.safe_observer_code(str(error)) or PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
               'diagnostic': r.diagnostics.safe_diagnostic(getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error))),
               'exception_class': type(error).__name__ if type(error).__name__ in
                   {'ValueError', 'KeyError', 'TypeError', 'AttributeError', 'TimeoutExpired',
@@ -240,7 +243,7 @@ def main():
                 if args.numeric_enabled:
                     preparation_step = 'numeric_readiness'
                     module('numeric_preparation', 'phase7-numeric-observer.py').prepare(
-                        g.env.CONTEXT, g.env.NAMESPACE, preflight['pod']['pod_name'], event_sink)
+                        g.env.CONTEXT, g.env.NAMESPACE, preflight['pod']['pod_name'], event_sink, expected=preflight['pod'])
                 preparation_step = 'signup'
                 while created < expected:
                     if interrupted.is_set():

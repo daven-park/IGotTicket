@@ -67,3 +67,34 @@ repository만 허용하며 컨테이너 image 경로와의 혼용은 거부한�
 seq1/bootstrap 연결·clock 입력·flush 관측 시각과 event coverage 구분·JRE/권한·live 보관 gate를 다룬다.
 현재 overlap의0/coverage 가정은 실제 전달 범위로 증명된 결과가 아니며, C1에서 UNKNOWN 경계와 tests를 보완한다.
 후속 계획 작성은 이 후보 코드의 변경/새 VM 검증이나 실제 dev 활성화를 뜻하지 않는다.
+
+## C1 숫자 로그 연결·runtime 후보 계약 (2026-10-14)
+
+이 절은 C1 구현 계약이다. VM 검증 결과는 [C 적용 준비 기록](../../docs/PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)을
+따르며 실제 dev/VM runner 적용·새 부하는 뒤의 gate다. 기존 활성 image/profile/values는 유지한다.
+
+- heartbeat schema2: JVM 시작 epoch, UTC와 그 호출 전후 monotonic ns를 숫자로 기록한다.
+  인접 heartbeat의 UTC delta가 monotonic bracket/2ms rounding 오차를 벗어나거나
+  bracket uncertainty가100ms를 넘으면 `numeric_clock_unknown`으로 중단한다.
+  이것은 같은 JVM 시각 일관성 검사이며 네트워크 RTT나 절대 UTC 정확도 인증이 아니다.
+- [source](phase7-numeric-source.py)는 follow를 snapshot보다 먼저 열고 최신 heartbeat를 baseline으로
+  기록한다. baseline 이전 skipped 수와 coverage UNKNOWN을 남긴다. 이후 seq는 연속이어야 하고
+  중복은 동일 row만 허용한다. Pod UID/container start/image/restart를 before/after 고정한다.
+  초기 baseline은 preflight UID/image와도 일치해야 한다. EOF·gap·conflict·producer 실패·overflow·
+  heartbeat/flush 신선도 실패·정해진4초 sample budget 초과는 고정 코드로 실패시킨다.
+- raw snapshot256KiB, line64KiB, follow4MiB/초, pending8192, parse batch512/64KiB,
+  history60초/8192를 제한한다. source stdout/stderr/stack/본문은 저장하지 않는다.
+  [observer](phase7-numeric-observer.py)는1초마다 독립 sampler를 실행하며 finally에서 owned follow와
+  sampler를 종료한다. 세션은 계정 생성 전에 readiness를 검증하고 stage 실행 전 다시 연결한다.
+- 같은 JVM BEGIN epoch/END elapsed로 오류 요청 구간과 관측한 `GCPhasePause` 구간의 union만
+  `observed_gc_pause_overlap_ns`에 기록한다. `GarbageCollection` 전체 cycle은 pause에 더하지 않는다.
+  flush callback의 wall 시각은 event watermark가 아니다. 표본이 없거나 구간이 부족하면 null,
+  전체 GC coverage/단독 원인은 항상 UNKNOWN이다. 원래 stop·고정 server failure는 별도로 보존한다.
+- Helm `numericEnabled` 기본 OFF. ON은 dev namespace·backend1·request/tracing ON·검토 profile,
+  정확한 agent/JFR 옵션과 `SPRING_PROFILES_ACTIVE=dev`가 필요하다. production logging 수준을 보존한다.
+  disk emptyDir32Mi는 backend만 `/var/lib/phase7-jfr`에 mount한다. trace mount는 기존 read-only다.
+  stream8MiB/60초와 physical16MiB 중단은 유지하며 volume 값은 순간별 hard cap 증명이 아니다.
+- 고정 [entrypoint](../../backend/phase7-entrypoint.sh)는 ON일 때만 private0700 빈 repository를 만들고
+  `exec java`한다. 기존 파일·symlink·부정확한 옵션/profile이면 삭제나 재사용 없이 거부한다.
+  이미지 app/agent/script SHA와 entrypoint를 함께 검사한다. 원시 JFR은 upload/artifact/Git 금지,
+  owned VM fixture 종료 후 finally로 소유 임시 repository를 제거한다.

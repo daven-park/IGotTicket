@@ -13,6 +13,8 @@ def module(name, filename):
 
 reader = module('numeric_reader', 'collect-phase7-numeric.py')
 source_module = module('numeric_source', 'phase7-numeric-source.py')
+# One exception class across the tap and adapter keeps fixed source errors intact.
+reader = source_module.reader
 
 
 class NumericObserver:
@@ -28,8 +30,8 @@ class NumericObserver:
         self.thread = None
 
     @classmethod
-    def connect(cls, context, namespace, pod, sink, abort=lambda code: None):
-        source = source_module.PodLogSource(context, namespace, pod)
+    def connect(cls, context, namespace, pod, sink, abort=lambda code: None, expected=None):
+        source = source_module.PodLogSource(context, namespace, pod, expected=expected)
         obj = cls(source.poll, sink, abort, source)
         try:
             baseline = obj.evidence.bootstrap(source.initialize())
@@ -89,7 +91,9 @@ class NumericObserver:
             return self._sample(server_epoch_ms,clock_error_ms,final)
 
     def _sample(self, server_epoch_ms=None, clock_error_ms=None, final=False):
-        if self.failure: return False
+        if self.failure:
+            if final:self.correlate(self.evidence.last_observed, final=True)
+            return False
         began = time.monotonic()
         try:
             self.evidence.feed(self.fetch())
@@ -121,8 +125,8 @@ class NumericObserver:
             if self.source:self.source.close()
 
 
-def prepare(context, namespace, pod, sink):
-    observer=NumericObserver.connect(context,namespace,pod,sink)
+def prepare(context, namespace, pod, sink, expected=None):
+    observer=NumericObserver.connect(context,namespace,pod,sink,expected=expected)
     try:
         if not observer.sample():raise reader.NumericFailure(observer.failure)
     finally:observer.close()

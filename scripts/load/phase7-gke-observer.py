@@ -183,7 +183,7 @@ class GkeObserver:
                 raise ValueError('Numeric observation requires approved profile and evidence sink')
             numeric_spec = importlib.util.spec_from_file_location('numeric_observer', Path(__file__).with_name('phase7-numeric-observer.py'))
             numeric_module = importlib.util.module_from_spec(numeric_spec); numeric_spec.loader.exec_module(numeric_module)
-            self.numeric = numeric_module.NumericObserver.connect(env.CONTEXT, env.NAMESPACE, self.pod['pod_name'], numeric_sink)
+            self.numeric = numeric_module.NumericObserver.connect(env.CONTEXT, env.NAMESPACE, self.pod['pod_name'], numeric_sink, expected=self.pod)
 
     def note_event(self, record):
         if self.requests:

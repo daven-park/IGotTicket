@@ -12,6 +12,24 @@ SPEC.loader.exec_module(p)
 
 
 class EnvironmentTests(unittest.TestCase):
+    def test_numeric_requires_fixed_dev_options_and_private_backend_only_disk_mount(self):
+        numeric=dict(schema_version=2,enabled=True,repository=p.numeric_contract.REPOSITORY,spring_profile='dev',entrypoint_sha256='a'*64)
+        profile=dict(app_sha256='b'*64,agent_sha256='c'*64,request_enabled=True,numeric=numeric)
+        container=dict(name='backend',image='fixture',resources={},env=[dict(name=key,value=value) for key,value in {
+            'JAVA_TOOL_OPTIONS':p.numeric_contract.OPTIONS,'OTEL_JAVAAGENT_CONFIGURATION_FILE':'/opt/phase7/config/agent.properties',
+            'PHASE7_REQUEST_DIAGNOSTICS_ENABLED':'true','PHASE7_NUMERIC_ENABLED':'true','PHASE7_NUMERIC_REPOSITORY':p.numeric_contract.REPOSITORY,'SPRING_PROFILES_ACTIVE':'dev'}.items()],
+            volumeMounts=[dict(name='phase7-jfr',mountPath='/var/lib/phase7-jfr')])
+        pod=dict(metadata={'uid':'fixture','name':'fixture'},spec={'nodeName':'fixture','containers':[container],
+            'volumes':[dict(name='phase7-jfr',emptyDir={'sizeLimit':'32Mi'})]},status={'containerStatuses':[dict(name='backend',ready=True,restartCount=0)]})
+        with patch.object(p,'diagnostic_profile',return_value=profile):
+            state=p.pod_state({'items':[pod]});self.assertTrue(state['numeric_enabled']);self.assertFalse(state['external_configuration_present'])
+            pod['spec']['volumes'][0]['emptyDir']['medium']='Memory'
+            self.assertTrue(p.pod_state({'items':[pod]})['external_configuration_present'])
+            for field in ('SPRING_PROFILES_ACTIVE','JAVA_TOOL_OPTIONS'):
+                value=copy.deepcopy(container)
+                next(e for e in value['env'] if e['name']==field)['value']='PRIVATE-CANARY'
+                self.assertFalse(p.approved_tracing_configuration(value))
+
     def test_approved_agent_passes_admission_gate_without_relaxing_other_overrides(self):
         lock = json.loads((p.ROOT / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
         container = {'name': 'backend', 'image': lock['diagnostic_image'], 'resources': {}, 'env': [
@@ -65,7 +83,7 @@ class EnvironmentTests(unittest.TestCase):
         if image is None:
             self.assertIsNone(p.diagnostic_profile('unpublished'))
             return
-        expected = {'app_sha256': profile['backend_app_jar_sha256'], 'agent_sha256': profile['java_agent_sha256'], 'request_enabled': True}
+        expected = {'app_sha256': profile['backend_app_jar_sha256'], 'agent_sha256': profile['java_agent_sha256'], 'request_enabled': True, 'numeric': None}
         self.assertEqual(p.diagnostic_profile(image), expected)
         self.assertIsNone(p.diagnostic_profile(image.split('@')[0]))
         self.assertIsNone(p.diagnostic_profile(image + 'x'))

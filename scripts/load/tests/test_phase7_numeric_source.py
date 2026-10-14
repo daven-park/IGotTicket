@@ -2,6 +2,8 @@ import importlib.util
 import json
 from pathlib import Path
 import subprocess
+import sys
+import time
 import unittest
 from unittest.mock import patch
 from test_phase7_numeric import row
@@ -49,7 +51,9 @@ class SourceTests(unittest.TestCase):
         status=dict(name='backend', ready=True,restartCount=0,containerID='fixture-container',imageID='fixture-image',state={'running':{'startedAt':'fixture-start'}})
         data=dict(metadata={'uid':'a'*8+'-'+'a'*4+'-'+'a'*4+'-'+'a'*4+'-'+'a'*12},status={'containerStatuses':[status]})
         source.command=lambda args:json.dumps(data).encode()
-        source.fence();status['containerID']='replaced'
+        source.fence();source.expected={'pod_uid':'replaced','image_id':'fixture-image'}
+        with self.assertRaisesRegex(s.reader.NumericFailure,'identity_changed'):source.fence()
+        source.expected=None;status['containerID']='replaced'
         with self.assertRaisesRegex(s.reader.NumericFailure,'identity_changed'):source.fence()
         status['restartCount']=1
         with self.assertRaisesRegex(s.reader.NumericFailure,'numeric_source'):source.fence()
@@ -81,6 +85,41 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(events[-1]['coverage'],'UNKNOWN')
         self.assertIsNone(events[-1]['observed_gc_pause_overlap_ns'])
         self.assertEqual(events[-1]['exclusive_cause'],'UNKNOWN')
+
+    def test_adapter_preserves_fixed_source_failure_code(self):
+        events=[];stops=[]
+        def fail():raise o.source_module.reader.NumericFailure('numeric_eof')
+        observer=o.NumericObserver(fail,events.append,stops.append)
+        self.assertFalse(observer.sample(2000))
+        self.assertEqual(observer.failure,'numeric_eof')
+        self.assertEqual(events[-1]['code'],'numeric_eof')
+        self.assertEqual(stops,['observation_failed'])
+
+    def test_follow_before_empty_snapshot_retry_replay_and_owned_process_close(self):
+        source=s.PodLogSource('fixture','virtual-room-dev','fixture-pod')
+        source.fence=lambda:None
+        first=row(seq=20,heartbeat=90);second=row(seq=21,observed=2000,heartbeat=91)
+        message='Phase7NumericMonitor : phase7_numeric '
+        code="import sys,time;print("+repr(message+first)+",flush=True);time.sleep(.2);print("+repr(message+second)+",flush=True);time.sleep(30)"
+        source.follow_command=lambda since:[sys.executable,'-u','-c',code]
+        calls=[]
+        def snapshot(args):
+            self.assertIsNotNone(source.process)
+            calls.append(args)
+            return b'' if len(calls)==1 else (message+first+'\n').encode()
+        source.command=snapshot
+        try:
+            baseline=source.initialize();self.assertEqual(json.loads(baseline)['seq'],20)
+            deadline=time.monotonic()+3;values=[]
+            while time.monotonic()<deadline:
+                values+=source.poll()
+                if values:break
+                time.sleep(.01)
+            self.assertEqual([json.loads(v)['seq'] for v in values],[21])
+        finally:source.close()
+        self.assertIsNotNone(source.process.poll())
+        self.assertTrue(all(not thread.is_alive() for thread in source.threads))
+        self.assertGreaterEqual(len(calls),2)
 
     def test_numeric_runtime_contract_off_default_and_alias_rejection(self):
         self.assertIsNone(c.profile(None))

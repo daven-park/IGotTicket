@@ -197,3 +197,11 @@ UTC/monotonic bracket, 현재 heartbeat baseline 이후 연속 수집, 고정 �
 observed GC union/UNKNOWN 구분을 구현 중이다. Helm numeric는 기본 OFF, 전용 disk32Mi mount와
 고정 entrypoint private repository 준비를 후보에 추가했다. 현재 활성 profile/values는 유지한다.
 이 시점은 VM 검증 전이며 성공·배포·용량 증명으로 기록하지 않는다. 후속 실행 근거는 아래에 추가한다.
+
+첫 고정 소스 `45ad522` VM 검증에서 backend103과 이미지 내부 app/agent/entrypoint SHA·OFF fixture는 통과했다.
+runner/CI196 중 새 계약의 기대값2곳이 실패했고 수정했다. ON은 fixture100초 cold-start deadline에서
+멈췄으며 cleanup 중 root-owned private JFR bind directory의 PermissionError가 겹쳤다.
+서비스 실패/GC 병목으로 확정하지 않는다. backend750m/768Mi와 agent 조건을 유지하며 실제 GKE startupProbe의
+300초와 fixture startup deadline을 맞추고, 전용 anonymous disk volume을 컨테이너 finally로 제거하도록 보완한다.
+첫 raw 소유 임시 경로는 owner/private mode·실행 시각·단일 JFR 경로를 확인한 뒤 정확한 경로만 정리한다.
+재검증의 startup/container/fixed failure와 cleanup 결과를 따로 남기며 첫 FAIL을 삭제하지 않는다.

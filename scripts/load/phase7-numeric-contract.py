@@ -22,6 +22,7 @@ def environment(entries, enabled):
     selected={}
     for item in entries:
         name=item['name'];normalized=re.sub('[^a-z0-9]','',name.lower())
+        if normalized=='springprofilesactive' and name!='SPRING_PROFILES_ACTIVE':return False
         if normalized.startswith('phase7numeric'):
             if name not in expected or name in selected or 'valueFrom' in item: return False
             selected[name]=item.get('value')

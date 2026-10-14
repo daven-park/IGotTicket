@@ -216,7 +216,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             app_command = ['docker', 'run', '--rm', '--name', appname, '--network=host', '--cpus=.75', '--memory=768m',
                            '--mount', 'type=bind,source=' + str(root / 'deploy/helm/virtual-room/files/phase7-agent.properties') + ',target=/opt/phase7/config/agent.properties,readonly']
             if numeric_enabled:
-                app_command += ['--mount', 'type=bind,source='+str(repository)+',target=/var/lib/phase7-jfr',
+                app_command += ['--volume', '/var/lib/phase7-jfr',
                     '--env', 'PHASE7_NUMERIC_ENABLED', '--env', 'PHASE7_NUMERIC_REPOSITORY']
             for name in ('DB_HOST', 'DB_PORT', 'DB_USERNAME', 'DB_PASSWORD', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_PASSWORD',
                          'JWT_SECRET', 'SPRING_PROFILES_ACTIVE', 'SERVER_PORT', 'SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE',
@@ -256,37 +256,24 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                     operation='enter', http_status=status, transport_trace={'request_id': trace}))
             return result
 
-        deadline = time.monotonic() + 100
+        deadline = time.monotonic() + 300
         while True:
             try:
                 if request("/actuator/health")["status"] == "UP":
                     break
             except Exception:
                 if app.poll() is not None or time.monotonic() > deadline:
-                    classes = sorted(
-                        set(
-                            __import__("re").findall(
-                                rb"[A-Za-z0-9_.]+(?:Exception|Error)",
-                                bytes(buffers[-1]),
-                            )
-                        )
-                    )
-                    indicators = {
-                        label: needle in bytes(buffers[-1])
-                        for label, needle in [
-                            ("refused", b"Connection refused"),
-                            ("auth", b"password authentication failed"),
-                            ("no-db", b"does not exist"),
-                            ("pool-wait", b"Connection is not available"),
-                            ("jdbc-missing", b"jdbcUrl"),
-                        ]
-                    }
-                    raise RuntimeError(
-                        "local backend not ready; classes="
-                        + str(classes)
-                        + "; indicators="
-                        + str(indicators)
-                    )
+                    failure=dict(event='fixture_failure',code='fixture_startup_failed',
+                        process_exit=app.poll(), startup_deadline_seconds=300,
+                        indicators={label:needle in bytes(buffers[-1]) for label,needle in [
+                            ('refused',b'Connection refused'),('auth',b'password authentication failed'),
+                            ('no_db',b'does not exist'),('pool_wait',b'Connection is not available'),('jdbc_missing',b'jdbcUrl')]})
+                    if image:
+                        state=json.loads(command(['docker','inspect',appname]))[0]
+                        failure['container']=dict(running=state['State']['Running'],oom=state['State']['OOMKilled'],
+                            restarts=state['RestartCount'],exit=state['State']['ExitCode'])
+                    print(json.dumps(failure),flush=True)
+                    raise RuntimeError('fixture_startup_failed')
                 time.sleep(0.5)
         if numeric_enabled and image:
             numeric_spec = importlib.util.spec_from_file_location('fixture_numeric_observer', root / 'scripts/load/phase7-numeric-observer.py')
@@ -523,7 +510,8 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             summary['numeric_repository_mode'] = int(command(['docker','exec',appname,'stat','-c','%a','/var/lib/phase7-jfr/repository']),8)
             assert summary['numeric_repository_mode']==0o700, 'repository mode not private'
             assert identity['HostConfig']['NanoCpus']==750000000 and identity['HostConfig']['Memory']==768*1024*1024 and not identity['State']['OOMKilled'] and not identity['RestartCount'], 'JRE container limits or restart changed'
-            summary['numeric_jre'] = dict(restarts=0, oom=False, entrypoint_verified=identity['Config']['Entrypoint']==['/opt/phase7/entrypoint.sh'])
+            summary['numeric_jre'] = dict(uid=int(command(['docker','exec',appname,'id','-u'])), gid=int(command(['docker','exec',appname,'id','-g'])),
+                jfr_module_present='jdk.jfr@' in command(['docker','exec',appname,'java','--list-modules']), restarts=0, oom=False, entrypoint_verified=identity['Config']['Entrypoint']==['/opt/phase7/entrypoint.sh'])
         numeric_spec = importlib.util.spec_from_file_location('fixture_numeric_reader', root / 'scripts/load/collect-phase7-numeric.py')
         numeric_module = importlib.util.module_from_spec(numeric_spec); numeric_spec.loader.exec_module(numeric_module)
         numeric_rows = [numeric_module.read(match[1]) for row in bytes(buffers[-1]).decode(errors='replace').splitlines()

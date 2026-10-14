@@ -47,7 +47,7 @@ class NumericTests(unittest.TestCase):
         result = e.overlap(1000*1000000, 1100*1000000, 1300)
         self.assertEqual(result['observed_gc_pause_overlap_ns'], 30*1000000)
         self.assertEqual(result['exclusive_cause'], 'UNKNOWN')
-        self.assertFalse(e.overlap(900*1000000, 1100*1000000, 1300)['coverage'])
+        self.assertEqual(e.overlap(900*1000000, 1100*1000000, 1300)['coverage'], 'UNKNOWN')
 
     def test_absent_pause_and_flush_observation_do_not_prove_zero(self):
         e = n.NumericEvidence(); e.feed([row(), row(seq=2, observed=2000, heartbeat=2)])

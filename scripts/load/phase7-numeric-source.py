@@ -25,11 +25,12 @@ def row(raw):
 
 
 class PodLogSource:
-    def __init__(self,context,namespace,pod,clock=time.monotonic):
+    def __init__(self,context,namespace,pod,clock=time.monotonic,expected=None):
         if namespace!='virtual-room-dev' or not re.fullmatch('[a-z0-9][a-z0-9.-]*',pod):raise reader.NumericFailure('numeric_source')
         self.prefix=['kubectl','--context',context,'--request-timeout=3s','-n',namespace]
         self.pod=pod;self.clock=clock;self.pending=collections.deque();self.lock=threading.Lock()
         self.process=None;self.threads=[];self.failure=None;self.identity=None;self.closed=False
+        self.expected=expected
         self.snapshot_seen={};self.last_sequence=0;self.last_receipt=None;self.stderr_bytes=0
 
     def command(self,args):
@@ -46,6 +47,8 @@ class PodLogSource:
             if not status['ready'] or status['restartCount']!=0 or not re.fullmatch('[0-9a-f-]{36}',meta['uid']):raise ValueError()
             identity=(meta['uid'],status['containerID'],status['imageID'],started,status['restartCount'])
         except (ValueError,KeyError,TypeError):raise reader.NumericFailure('numeric_source') from None
+        if self.expected and (identity[0]!=self.expected['pod_uid'] or identity[2]!=self.expected['image_id']):
+            raise reader.NumericFailure('numeric_identity_changed')
         if self.identity is None:self.identity=identity
         if self.identity!=identity:raise reader.NumericFailure('numeric_identity_changed')
         return started
