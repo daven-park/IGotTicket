@@ -71,3 +71,24 @@ class NumericObserverTests(unittest.TestCase):
             self.assertFalse(obj.sample(1000, 1))
             self.assertEqual(stops, ['observation_failed'])
             self.assertNotIn('PRIVATE-CANARY', json.dumps(events))
+
+
+class NumericRetentionWindowTests(unittest.TestCase):
+    def test_sixty_second_window_preserves_sequence_and_durable_sink_prefix(self):
+        emitted=[];e=n.NumericEvidence(emitted.append)
+        for seq in range(1,122):
+            e.feed([row('event_loop_lag',seq,seq*1000,loop_number=1,scheduled_epoch_ms=seq*1000,lag_ns=10)])
+        self.assertEqual(e.sequence,121)
+        self.assertEqual(len(emitted),121)
+        self.assertEqual(len(e.rows),61)
+        self.assertEqual(e.rows[0]['observed_epoch_ms'],61000)
+        with self.assertRaises(n.NumericFailure):e.feed([row(seq=123,observed=122000)])
+        self.assertEqual(len(emitted),121)
+    def test_burst_overflow_and_sink_failure_are_stops(self):
+        e=n.NumericEvidence()
+        for seq in range(1,8193):
+            e.feed([row('event_loop_pending',seq,1000,loop_number=1)])
+        with self.assertRaisesRegex(n.NumericFailure,'overflow'):
+            e.feed([row('event_loop_pending',8193,1000,loop_number=1)])
+        e=n.NumericEvidence(lambda value: (_ for _ in ()).throw(OSError(28,'PRIVATE-CANARY')))
+        with self.assertRaisesRegex(n.NumericFailure,'logging'):e.feed([row()])

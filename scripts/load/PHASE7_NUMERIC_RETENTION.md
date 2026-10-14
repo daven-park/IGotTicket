@@ -25,7 +25,7 @@ GC·CPU quota·event-loop lag·native latency가 같은 구간에서 커져도 �
   native 완료 표본이 없는 timeout을 0ms로 기록하지 않는다. API span/INFO 의미와 구분한다.
 - [strict reader](collect-phase7-numeric.py)/[sampler adapter](phase7-numeric-observer.py)는
   sequence·clock·heartbeat/flush5초·repository·overflow 실패를 드러낸다. reader 최대8192행·batch64KiB,
-  시각 오차 입력0~100ms·수집4초를 후보로 사용한다. 숫자 소비·삭제 실패는 고정 code이며 raw 원문은 보관하지 않는다.
+  시각 오차 입력0~100ms·수집4초를 후보로 사용한다. 검증 행은 개별 `numeric_event_evidence`로 기록하고 메모리에는60초 window만 유지한다. window8192행 초과·seq gap은 중단하며 numeric source 실패는 sticky다. 숫자 소비·삭제 실패는 고정 code이며 raw 원문은 보관하지 않는다.
 - 현재 adapter에는 live GKE fetch/flag가 없다. source UID fence·로그 byte budget·profile/repository 검토 후 별도 연결한다.
   새로운 helper3개는 source handshake에 포함했지만 실제 VM runner 설치는 이번 구현 범위가 아니다.
 

@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -166,6 +167,43 @@ def safe_bytes(path):
     finally: os.close(fd)
 
 
+def validate_payload(payload):
+    if (not isinstance(payload['spans'], list) or not 0 < len(payload['spans']) <= MAX_ROWS
+            or not isinstance(payload['expected_ids'], list) or not 0 < len(payload['expected_ids']) <= 100000
+            or not isinstance(payload['files'], list) or not 1 <= len(payload['files']) <= 2):
+        raise RetentionFailure('retention_checkpoint_schema')
+    known = {reader.identifier(nonce, 32) for nonce in payload['expected_ids']}
+    if payload['expected_ids'] != sorted(known): raise RetentionFailure('retention_checkpoint_schema')
+    keys = set()
+    for row in payload['spans']:
+        if not isinstance(row, dict) or set(row) != {'request_id','span_id','parent_span_id','role','start_unix_ns','end_unix_ns','duration_ms','error'}:
+            raise RetentionFailure('retention_checkpoint_schema')
+        nonce = reader.identifier(row['request_id'], 32); span = reader.identifier(row['span_id'], 16)
+        if row['parent_span_id'] is not None: reader.identifier(row['parent_span_id'], 16)
+        if (nonce not in known or not isinstance(row['role'], str) or row['role'] not in reader.ROLES
+                or type(row['error']) is not bool or any(type(row[k]) is not int for k in ('start_unix_ns','end_unix_ns'))
+                or not 0 <= row['start_unix_ns'] <= row['end_unix_ns'] <= 2**64-1
+                or type(row['duration_ms']) not in (int,float) or not math.isfinite(row['duration_ms'])
+                or row['duration_ms'] != (row['end_unix_ns']-row['start_unix_ns'])/1e6 or (nonce,span) in keys):
+            raise RetentionFailure('retention_checkpoint_schema')
+        keys.add((nonce,span))
+    names=set()
+    for file in payload['files']:
+        if (not isinstance(file, dict) or set(file) != {'name','identity','byte_start','byte_end','content_sha256','span_keys_sha256','validated_entire_file'}
+                or not isinstance(file['name'],str) or not BACKUP.fullmatch(file['name']) or file['name'] in names
+                or file['validated_entire_file'] is not True):raise RetentionFailure('retention_checkpoint_schema')
+        names.add(file['name']);meta=file['identity']
+        if (not isinstance(meta,dict) or set(meta) != {'device','inode','size','uid','links','mtime_ns','ctime_ns'}
+                or any(type(v) is not int or v < 0 for v in meta.values()) or meta['uid'] != os.getuid() or meta['links'] != 1
+                or not 0 < meta['size'] <= MAX_BYTES or type(file['byte_start']) is not int or file['byte_start'] != 0
+                or type(file['byte_end']) is not int or file['byte_end'] != meta['size']
+                or any(not isinstance(file[k],str) or not re.fullmatch('[0-9a-f]{64}',file[k]) for k in ('content_sha256','span_keys_sha256'))):
+            raise RetentionFailure('retention_checkpoint_schema')
+    if (not reader.report(payload['spans'], known)['coverage_complete']
+            or not {'http.request','db.acquire','db.query','redis.command'} <= {r['role'] for r in payload['spans']}):
+        raise RetentionFailure('retention_checkpoint_schema')
+
+
 def verify_checkpoint(evidence, source):
     evidence = private_directory(evidence); source = source_identity(source)
     try:
@@ -174,14 +212,16 @@ def verify_checkpoint(evidence, source):
         raw = safe_bytes(evidence/'retention-spans.json')
         payload = json.loads(raw, object_pairs_hook=reader.unique_object, parse_constant=reader.invalid_constant)
     except (OSError, ValueError): raise RetentionFailure('retention_checkpoint') from None
-    if (set(ack) != {'schema','state','source','evidence_sha256','files','span_count','expected_requests','deletion_count'}
-            or ack['schema'] != 1 or ack['state'] != 'DURABLE' or ack['deletion_count'] != 0
+    if (not isinstance(ack,dict) or not isinstance(payload,dict) or set(ack) != {'schema','state','source','evidence_sha256','files','span_count','expected_requests','deletion_count'}
+            or type(ack['schema']) is not int or ack['schema'] != 1 or ack['state'] != 'DURABLE' or ack['deletion_count'] != 0
             or ack['source'] != source or digest(raw) != ack['evidence_sha256']
             or set(payload) != {'schema','source','spans','expected_ids','files'}
-            or payload['schema'] != 1 or payload['source'] != source
+            or type(payload['schema']) is not int or payload['schema'] != 1 or payload['source'] != source
             or source['nonce_evidence_sha256'] != digest(encode(payload['expected_ids'])) or payload['files'] != ack['files']
             or len(payload['spans']) != ack['span_count'] or len(payload['expected_ids']) != ack['expected_requests']):
         raise RetentionFailure('retention_checkpoint')
+    try: validate_payload(payload)
+    except (ValueError, KeyError, TypeError): raise RetentionFailure('retention_checkpoint_schema') from None
     return ack
 
 

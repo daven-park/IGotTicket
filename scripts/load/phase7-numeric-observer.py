@@ -13,10 +13,11 @@ reader = importlib.util.module_from_spec(spec); spec.loader.exec_module(reader)
 class NumericObserver:
     def __init__(self, fetch, sink, abort):
         self.fetch, self.sink, self.abort = fetch, sink, abort
-        self.evidence = reader.NumericEvidence()
+        self.evidence = reader.NumericEvidence(lambda row: self.sink(dict(event='numeric_event_evidence', sample=row)))
         self.failure = None
 
     def sample(self, server_epoch_ms, clock_error_ms):
+        if self.failure: return False
         began = time.monotonic()
         try:
             lines = self.fetch()

@@ -85,3 +85,16 @@ class RetentionTests(unittest.TestCase):
         with (self.evidence/'event.jsonl').open('x') as stream:
             r.sync_event(stream,dict(event='durable_boundary',count=1))
         self.assertEqual(json.loads((self.evidence/'event.jsonl').read_text())['count'],1)
+
+    def test_rehashed_payload_with_unknown_metadata_or_boolean_schema_is_rejected(self):
+        self.ack()
+        original=json.loads((self.evidence/'retention-spans.json').read_text())
+        for field,value in (('private','PRIVATE-CANARY'),('schema',True)):
+            payload=json.loads(json.dumps(original))
+            if field=='private':payload['spans'][0]['private']=value
+            else:payload['schema']=value
+            sha=r.atomic_verified(self.evidence/'retention-spans.json',payload)
+            ack=json.loads((self.evidence/'retention-checkpoint.json').read_text());ack['evidence_sha256']=sha
+            r.atomic_verified(self.evidence/'retention-checkpoint.json',ack)
+            with self.assertRaises(r.RetentionFailure):r.verify_checkpoint(self.evidence,SOURCE)
+            self.assertTrue((self.root/NAME).exists())

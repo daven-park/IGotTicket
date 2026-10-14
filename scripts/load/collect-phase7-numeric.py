@@ -4,6 +4,7 @@ import math
 
 FAILURES = frozenset({'NONE', 'OVERFLOW', 'INVALID_SAMPLE', 'JFR_UNAVAILABLE', 'JFR_SHARED',
     'JFR_STREAM', 'JFR_CLOSED', 'JFR_DATA_LOSS', 'REPOSITORY', 'LOOP_LIMIT', 'LOOP_REJECTED', 'OUTPUT'})
+WINDOW_MS = 60000
 COMMANDS = frozenset({'GET', 'HGET', 'HGETALL', 'HSET', 'ZRANK', 'EVAL', 'EVALSHA', 'EVAL_RO', 'EVALSHA_RO', 'OTHER'})
 COMMON = {'kind', 'seq', 'observed_epoch_ms'}
 FIELDS = {
@@ -76,19 +77,23 @@ def read(line):
 
 
 class NumericEvidence:
-    def __init__(self):
+    def __init__(self, sink=None):
+        self.sink = sink
         self.rows = []
         self.sequence = 0
         self.heartbeat = None
         self.last_observed = 0
 
     def feed(self, lines):
+        if not isinstance(lines, (list, tuple)) or len(lines) > 512 or any(not isinstance(line,str) for line in lines):
+            raise NumericFailure('numeric_batch')
         if sum(len(line.encode()) for line in lines) > 64 * 1024: raise NumericFailure('numeric_batch')
         for line in lines:
             row = read(line)
             if row['seq'] != self.sequence + 1: raise NumericFailure('numeric_sequence_gap')
             # GC delivery can lag; observation timestamp still must not move backwards.
             if row['observed_epoch_ms'] < self.last_observed: raise NumericFailure('numeric_clock')
+            self.rows = [sample for sample in self.rows if sample['observed_epoch_ms'] >= row['observed_epoch_ms']-WINDOW_MS]
             if len(self.rows) == 8192: raise NumericFailure('numeric_reader_overflow')
             self.rows.append(row)
             self.sequence = row['seq']; self.last_observed = row['observed_epoch_ms']
@@ -96,6 +101,9 @@ class NumericEvidence:
                 if self.heartbeat and row['heartbeat'] != self.heartbeat['heartbeat'] + 1:
                     raise NumericFailure('numeric_heartbeat_gap')
                 self.heartbeat = row
+            if self.sink:
+                try: self.sink(dict(row))
+                except Exception: raise NumericFailure('numeric_logging') from None
 
     def ready(self, server_epoch_ms, clock_error_ms):
         if (type(clock_error_ms) not in (int, float) or not math.isfinite(clock_error_ms)
