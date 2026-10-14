@@ -598,3 +598,27 @@ tracing/request 옵션도 일치해야 하며 계정 생성 전 readiness와 sta
 기본 OFF이며 실제 dev/VM 설치·idle·5VU는 [C 단계별 계획](../../docs/PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)을 따른다.
 모든 숫자 로그 오류는 UTC 시각·고정 code·예외 유형·허용 source 위치·중단/정리와 연결한다.
 원시 stdout/stderr·JFR·JWT를 저장하지 않는다. Mac은 편집/Git/원격 제어·read-only 관측 예외만 유지한다.
+
+## C3-A runner 배치 준비 (2026-10-15)
+
+[배치 helper](deploy-phase7-runner.py)는 Linux VM에서 검토한 revision/archive SHA와
+remote `SOURCES` 17개 manifest를 받아 동작한다. source는 archive로 고정하고 별도 manifest에
+각 파일 SHA를 기록한다. helper 자체는 worker가 import하지 않아 handshake set은17개를 유지한다.
+
+1. 기존 worker0, 같은 사용자 소유·symlink 없는 source/target/parent와 private lock을 확인한다.
+2. target 바깥 `.이름.deploy.lock`의 exclusive lease를 획득한다. 새 bootstrap은 같은 파일의
+   shared lease를 hello 전에 획득하고 worker 종료까지 유지한다. direct `--worker` CLI는 거부한다.
+3. 소유 임시 directory에 전체 set을 복사·fsync·SHA 검증한다. 예상 밖 target 파일과 활성 worker는 거부한다.
+4. `renameat2(RENAME_EXCHANGE)` 한 번으로 directory를 교환한다. filewise fallback은 없다.
+   installed set과 기존 backup을 다시 검증하며 성공한 backup은0700으로 보존한다.
+5. 교환 뒤 오류는 같은 inode로 역교환하고 기존 SHA를 대조한다. 복구 실패는 두 directory를 보존한다.
+   cleanup 실패도 고정 code·단계·예외형·errno·UTC로 기록하고 원문 예외는 출력하지 않는다.
+
+C3-A 검증은 **VM 소유 임시 target만** 사용한다. 실제 `/home/buschanny/phase7-capacity-runner`
+교체는 C3-B 수락 뒤 실행한다. 오래된 비협조 worker도 `/proc` worker0 gate로 차단하며,
+동시 작업자는 기존 CLI를 직접 시작하지 않는다. SIGKILL/VM 장애는 Python rollback이 실행되지 않을 수 있으므로
+고정 manifest와 남은 directory/inode를 먼저 대조한다. crash recovery 완료를 자동 선언하지 않는다.
+기존 runner는 현재 12개이므로 source 동기화 전 hello17개 일치 gate는 실패가 정상이다.
+
+[새 dev 적용 계획](../../docs/PHASE7_NUMERIC_C3_ROLLOUT_PLAN.md)과
+[복구본](../../deploy/helm/virtual-room/files/phase7-numeric-rollback.json)은 별도 GitOps 적용 경계를 따른다.
