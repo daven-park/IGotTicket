@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-> 2026-10-14 #102 develop 병합 `9259063` 확인 후 [4단계 values 준비](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-14-4단계-values-준비-착수)를 진행한다. 새 profile/image를 같은 변경 단위로 준비하고 기존 ON profile/복구 기준을 보존했다. VM 검증·별도 PR 준비 중이며 실제 배포·VM runner 교체·부하는 미실행이다.
+> 2026-10-14 #102 develop 병합 `9259063` 후 [4단계 values 준비·VM 검증](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-14-4단계-values-준비vm-검증-완료)을 완료했다. [VM33개 회귀·image1경로 diff·ON rollback·live 기존 artifact](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 확인했고 별도 values PR을 준비한다. 실제 runner source는 아직 불일치하며 배포·runner 교체·idle/5VU·부하는 미실행이다.
 
 > 2026-10-12 사용자 수락 후 정리 재시도 제한 구현·기존 VM 회귀·기본 policy mock 검증을 완료했다. [정리 policy·실행 근거](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)를 따른다. 사용자 수락 후 고정 실패 코드/trace 점진 회수 A→B 구현·VM 검증·정리도 완료했다. [근거와 다음 적용 경계](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. GC/Lettuce 관측 보완과 새 실제 부하·배포·확장은 이번 구현 범위 이후다.
 

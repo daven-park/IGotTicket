@@ -1,0 +1,10 @@
+{
+  "checked_at_utc": "2026-10-14T01:38:50.401638+00:00",
+  "read": "argo_application",
+  "passed": true,
+  "sync_status": "Synced",
+  "revision": "9259063a33d5a211c6c20bf47b68007a68449a28",
+  "health": "Healthy",
+  "target_revision": "develop",
+  "raw_output_discarded": true
+}

@@ -11,6 +11,6 @@
     "deploy/helm/virtual-room/files/phase7-request-profile.json",
     "deploy/envs/dev/virtual-room-values.yaml"
   ],
-  "live_state_verified": false,
+  "live_state_verified": true,
   "rollback_applied": false
 }
