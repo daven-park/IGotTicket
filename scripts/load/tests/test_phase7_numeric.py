@@ -1,0 +1,60 @@
+import importlib.util
+import json
+from pathlib import Path
+import unittest
+s = importlib.util.spec_from_file_location('numeric', Path(__file__).parents[1] / 'collect-phase7-numeric.py')
+n = importlib.util.module_from_spec(s); s.loader.exec_module(n)
+
+
+def row(kind='heartbeat', seq=1, observed=1000, **fields):
+    values = dict(kind=kind, seq=seq, observed_epoch_ms=observed)
+    if kind == 'heartbeat': values.update(heartbeat=1, failure='NONE', jfr_flush_epoch_ms=observed,
+        repository_bytes=1024, loop_count=1, queued_records=0)
+    values.update(fields)
+    return json.dumps(values)
+
+
+class NumericTests(unittest.TestCase):
+    def test_strict_fields_duplicate_nonfinite_and_numeric_types(self):
+        for value in (row(private='canary'), row(seq=True), row(queued_records=-1),
+                      row().replace('"heartbeat": 1', '"heartbeat": NaN'), row().replace('"seq": 1', '"seq": 1,"seq": 1')):
+            with self.assertRaises(n.NumericFailure): n.read(value)
+
+    def test_sequence_clock_heartbeat_gaps_and_staleness(self):
+        for value in (row(seq=3, observed=1100, heartbeat=2), row(seq=2, observed=999, heartbeat=2),
+                      row(seq=2, observed=1100, heartbeat=3)):
+            e = n.NumericEvidence(); e.feed([row()])
+            with self.assertRaises(n.NumericFailure): e.feed([value])
+        for value in (row(loop_count=0), row(jfr_flush_epoch_ms=0), row()):
+            e = n.NumericEvidence(); e.feed([value])
+            with self.assertRaises(n.NumericFailure): e.ready(7000, 1)
+        with self.assertRaises(n.NumericFailure): n.NumericEvidence().ready(1000, None)
+
+    def test_failure_loss_and_repository_are_stops(self):
+        for value in (row(failure='OVERFLOW'), row(repository_bytes=16777217),
+                      row('jfr_data_loss', amount_bytes=1, total_bytes=1)):
+            with self.assertRaises(n.NumericFailure): n.read(value)
+
+    def test_gc_pause_union_excludes_cycle_and_unknown_coverage(self):
+        e = n.NumericEvidence(); e.feed([row()])
+        for seq, kind, start, end in ((2, 'gc_pause', 1010, 1030), (3, 'gc_pause', 1020, 1040),
+                                     (4, 'gc_cycle', 1000, 1100)):
+            e.feed([row(kind, seq, 1200, gc_id=3, start_epoch_ns=start*1000000,
+                        end_epoch_ns=end*1000000, duration_ns=(end-start)*1000000)])
+        e.feed([row(seq=5, observed=1300, heartbeat=2)])
+        result = e.overlap(1000*1000000, 1100*1000000, 1300, 1)
+        self.assertEqual(result['gc_pause_overlap_ns'], 30*1000000)
+        self.assertEqual(result['exclusive_cause'], 'UNKNOWN')
+        self.assertFalse(e.overlap(900*1000000, 1100*1000000, 1300, 1)['coverage'])
+
+    def test_zero_pause_is_only_with_capture_coverage(self):
+        e = n.NumericEvidence(); e.feed([row(), row(seq=2, observed=2000, heartbeat=2)])
+        self.assertEqual(e.overlap(1000000000, 1500000000, 2000, 1)['gc_pause_overlap_ns'], 0)
+
+    def test_latency_window_buckets_and_units(self):
+        fields = dict(command='GET', start_epoch_ms=900, end_epoch_ms=1000, count=2,
+            first_response_sum_ns=10, completion_sum_ns=20, first_response_max_ns=6, completion_max_ns=12)
+        fields.update({f'{p}_bucket_{i}': 2 if i == 0 else 0 for p in ('first', 'completion') for i in range(5)})
+        self.assertEqual(n.read(row('redis_client_window', **fields))['count'], 2)
+        for change in ({'command': 'PRIVATE-CANARY'}, {'completion_sum_ns': 1}, {'first_bucket_0': 1}):
+            with self.assertRaises(n.NumericFailure): n.read(row('redis_client_window', **(fields | change)))

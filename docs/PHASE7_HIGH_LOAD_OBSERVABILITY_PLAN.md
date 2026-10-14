@@ -1,7 +1,7 @@
 # Phase 7 고부하 전 GC·Lettuce·trace 보관 보완 계획
 
 > 2026-10-14 후속 진행 요청으로 실제 코드와 공식 API를 대조한 **검토용 계획**이다.
-> 이번에는 문서·정적 검토만 수행했다. 다음 수락 범위는 아래 A→B 구현·기존 VM 검증이며,
+> 계획 작성 때는 문서·정적 검토만 수행했다. 2026-10-14 사용자 수락 후 A→B 구현·기존 VM 검증을 시작했다.
 > 새 이미지 게시/PR·dev 적용·GKE 파일 정리·계정 생성·부하는 별도 결과 검토 경계다.
 > 사용자의 “계획 설명 후 수락하면 구현” 순서를 따른다. 스킬 자체는 실행 권한을 부여하지 않는다.
 
@@ -186,3 +186,19 @@ VM 결과를 검토한 뒤에만 구현 PR/CI 게시·새 profile/dev values·JF
 새 cloud 읽기/인증·raw JFR 생성·dev 변경·계정/부하·PR/push는 이번 계획 작성에서 수행하지 않는다.
 다음 수락 시에는 **A→B 코드·기존 VM 검증/VM 소유 JFR repository와 폐쇄 파일 정리 리허설·문서/로컬 commit**을 진행한다.
 실제 dev JFR/파일 정리·게시/적용·계정/부하·증설은 C의 구체 결과 검토 범위다.
+
+## 2026-10-14 A 구현 시작 — 아직 검증 전
+
+현재 배포 JAR과 동일한 SHA `6c6ceb4c…`를 기존 VM에서 확인했다. Java21·Lettuce6.8.2·
+Netty4.2.12·Micrometer1.16.5·Boot4.0.6 실제 library와 public API를 대조했다.
+VM worker0·Docker/socket/containerd inactive·디스크 여유 약11.7GB였다.
+
+`global/observability/Phase7Numeric*`, `Phase7GcStream`, `Phase7RedisLatency`와
+[strict numeric reader](../scripts/load/collect-phase7-numeric.py)의 첫 구현을 준비했다.
+기본 OFF·dev/fixture 전용이며 production profile과 동시 활성화해도 생성하지 않는다.
+선택 이벤트·8192 buffer·native delegate/기존 channel loop·고정 bucket/실패 code를 사용한다.
+별도 HTTP endpoint는 추가하지 않고 scheduler에서 `phase7_numeric` 정제 숫자만 출력한다.
+callback은 로그 I/O를 하지 않는다. VM controller가 전용 repository와 JVM option을 함께 제공해야 한다.
+
+코드/회귀 초안 단계이며 컴파일·실제 JFR/Redis fixture·B 내구성/rotation 검증은 아직 미완료다.
+활성 profile/Helm/실제 runner source·dev 배포·부하를 바꾸지 않았다.
