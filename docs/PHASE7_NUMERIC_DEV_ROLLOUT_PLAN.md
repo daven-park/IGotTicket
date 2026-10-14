@@ -189,3 +189,11 @@ VU/RPS/READY·예매 성공량을 구분하고 기술 선택을 문제→수정�
 기존 VM 회귀/소유 JRE 컨테이너·ON/OFF 검증/정리·문서/로컬 task commit**이다.
 C2 게시/PR·C3 dev/runner 쓰기·C4 계정/부하·C5 실제 파일 정리·C6 고부하는 이 수락에 포함하지 않는다.
 비용 금액 상한을 다시 묻지 않으며 사용자 VM/기존 자원·ended redis-fault·production 경로를 유지한다.
+
+## 2026-10-14 C1 구현 진행 기록
+
+사용자 “다음 진행해줘”로 C1 구현·기존 VM 검증을 수락했다. heartbeat schema2의 JVM 시작 epoch와
+UTC/monotonic bracket, 현재 heartbeat baseline 이후 연속 수집, 고정 실패 코드와 오류 요청의
+observed GC union/UNKNOWN 구분을 구현 중이다. Helm numeric는 기본 OFF, 전용 disk32Mi mount와
+고정 entrypoint private repository 준비를 후보에 추가했다. 현재 활성 profile/values는 유지한다.
+이 시점은 VM 검증 전이며 성공·배포·용량 증명으로 기록하지 않는다. 후속 실행 근거는 아래에 추가한다.

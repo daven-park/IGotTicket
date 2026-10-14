@@ -48,6 +48,7 @@ class ImageBuildTests(unittest.TestCase):
             root = Path(d)
             (root / 'backend').mkdir()
             (root / 'backend/Dockerfile.phase7-observe').write_text('FROM scratch')
+            (root / 'backend/phase7-entrypoint.sh').write_text('exec java')
             config = root / 'deploy/helm/virtual-room/files'
             config.mkdir(parents=True)
             jar, agent = root / 'app', root / 'agent'

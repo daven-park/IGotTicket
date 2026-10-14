@@ -28,6 +28,7 @@ public final class Phase7NumericBuffer {
     synchronized void offer(String kind, Map<String, Object> fields) {
         if (queue.size() >= capacity) { fail(Failure.OVERFLOW); return; }
         var row = new java.util.LinkedHashMap<String, Object>();
+        row.put("schema_version", 2);
         row.put("kind", kind);
         row.put("seq", ++sequence);
         row.put("observed_epoch_ms", System.currentTimeMillis());

@@ -71,9 +71,7 @@ public class Phase7NumericFixture {
                             canaryFound |= new String(raw, java.nio.charset.StandardCharsets.ISO_8859_1).contains(canary);
                         }
                     }
-                    buffer.offer("heartbeat", Map.of("heartbeat", 1L, "failure", buffer.failure().name(),
-                        "jfr_flush_epoch_ms", gc.lastFlushEpochMs(), "repository_bytes", repositoryMax,
-                        "loop_count", observer.loopCount(), "queued_records", buffer.size()));
+                    buffer.offer("heartbeat", Phase7NumericMonitor.heartbeatFields(1L, buffer.failure().name(), gc.lastFlushEpochMs(), repositoryMax, observer.loopCount(), buffer.size()));
                     for (var row : buffer.drain(8192)) System.out.println(Phase7NumericMonitor.json(row));
                 }
             }

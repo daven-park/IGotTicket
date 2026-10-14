@@ -79,6 +79,15 @@ class Phase7NumericTest {
                 .when(executor).execute(any()); rejectedObserver.attach(executor); rejectedObserver.tick();
         assertThat(rejected.failure()).isEqualTo(Phase7NumericBuffer.Failure.LOOP_REJECTED);
     }
+    @Test void heartbeatContainsBracketedClockAndJvmIdentity() {
+        var row = Phase7NumericMonitor.heartbeatFields(1, "NONE", 1, 1, 1, 0);
+        assertThat(((Number) row.get("clock_after_ns")).longValue())
+                .isGreaterThanOrEqualTo(((Number) row.get("clock_before_ns")).longValue());
+        assertThat(((Number) row.get("clock_epoch_ms")).longValue())
+                .isGreaterThanOrEqualTo(((Number) row.get("jvm_start_epoch_ms")).longValue());
+        var buffer = new Phase7NumericBuffer(1); buffer.offer("heartbeat", row);
+        assertThat(buffer.drain(1).getFirst()).containsEntry("schema_version", 2);
+    }
     @Test void epochAndExactEventAllowlist() {
         assertThat(Phase7GcStream.epoch(java.time.Instant.ofEpochSecond(1, 2))).isEqualTo(1_000_000_002L);
         assertThat(Phase7GcStream.EVENTS).containsExactlyInAnyOrder("jdk.GCPhasePause", "jdk.GarbageCollection", "jdk.DataLoss");
