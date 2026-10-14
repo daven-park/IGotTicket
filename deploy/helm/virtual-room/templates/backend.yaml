@@ -66,6 +66,11 @@ spec:
           emptyDir:
             sizeLimit: 64Mi
       {{- end }}
+        {{- if .Values.phase7Tracing.numericEnabled }}
+        - name: phase7-jfr
+          emptyDir:
+            sizeLimit: 32Mi
+        {{- end }}
       containers:
         - name: backend
           image: {{ required "backend.image is required" .Values.backend.image | quote }}
@@ -76,7 +81,7 @@ spec:
             - name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED
               value: {{ .Values.phase7Tracing.requestDiagnosticsEnabled | quote }}
             - name: SPRING_PROFILES_ACTIVE
-              value: production
+              value: {{ ternary "dev" "production" .Values.phase7Tracing.numericEnabled }}
             - name: DB_HOST
               value: {{ required "backend.cloudSqlHost is required" .Values.backend.cloudSqlHost | quote }}
             - name: DB_PORT
@@ -113,9 +118,15 @@ spec:
               valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: REDIS_PASSWORD } }
             - name: JWT_SECRET
               valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: JWT_SECRET } }
+          {{- if .Values.phase7Tracing.numericEnabled }}
+            - name: PHASE7_NUMERIC_ENABLED
+              value: "true"
+            - name: PHASE7_NUMERIC_REPOSITORY
+              value: /var/lib/phase7-jfr/repository
+          {{- end }}
           {{- if .Values.phase7Tracing.enabled }}
             - name: JAVA_TOOL_OPTIONS
-              value: "-javaagent:/opt/phase7/opentelemetry-javaagent.jar"
+              value: {{ ternary "-javaagent:/opt/phase7/opentelemetry-javaagent.jar -XX:FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository" "-javaagent:/opt/phase7/opentelemetry-javaagent.jar" .Values.phase7Tracing.numericEnabled | quote }}
             - name: OTEL_JAVAAGENT_CONFIGURATION_FILE
               value: /opt/phase7/config/agent.properties
             - name: SERVER_TOMCAT_MBEANREGISTRY_ENABLED
@@ -128,6 +139,10 @@ spec:
               mountPath: /var/lib/phase7-traces
               readOnly: true
           {{- end }}
+            {{- if .Values.phase7Tracing.numericEnabled }}
+            - name: phase7-jfr
+              mountPath: /var/lib/phase7-jfr
+            {{- end }}
           startupProbe:
             httpGet: { path: {{ ternary "/actuator/health/liveness" "/actuator/health" .Values.backend.separatedProbes }}, port: http }
             failureThreshold: 30

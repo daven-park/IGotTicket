@@ -6,21 +6,21 @@ FAILURES = frozenset({'NONE', 'OVERFLOW', 'INVALID_SAMPLE', 'JFR_UNAVAILABLE', '
     'JFR_STREAM', 'JFR_CLOSED', 'JFR_DATA_LOSS', 'REPOSITORY', 'LOOP_LIMIT', 'LOOP_REJECTED', 'OUTPUT'})
 WINDOW_MS = 60000
 COMMANDS = frozenset({'GET', 'HGET', 'HGETALL', 'HSET', 'ZRANK', 'EVAL', 'EVALSHA', 'EVAL_RO', 'EVALSHA_RO', 'OTHER'})
-COMMON = {'kind', 'seq', 'observed_epoch_ms'}
+COMMON = {'schema_version', 'kind', 'seq', 'observed_epoch_ms'}
 FIELDS = {
     'gc_pause': {'gc_id', 'start_epoch_ns', 'end_epoch_ns', 'duration_ns'},
     'gc_cycle': {'gc_id', 'start_epoch_ns', 'end_epoch_ns', 'duration_ns'},
     'jfr_data_loss': {'amount_bytes', 'total_bytes'},
     'event_loop_lag': {'loop_number', 'scheduled_epoch_ms', 'lag_ns'},
     'event_loop_pending': {'loop_number'},
-    'heartbeat': {'heartbeat', 'failure', 'jfr_flush_epoch_ms', 'repository_bytes', 'loop_count', 'queued_records'},
+    'heartbeat': {'heartbeat', 'failure', 'jfr_flush_epoch_ms', 'repository_bytes', 'loop_count', 'queued_records', 'jvm_start_epoch_ms', 'clock_epoch_ms', 'clock_before_ns', 'clock_after_ns'},
     'redis_client_window': {'command', 'start_epoch_ms', 'end_epoch_ms', 'count', 'first_response_sum_ns',
         'completion_sum_ns', 'first_response_max_ns', 'completion_max_ns'} |
         {f'{prefix}_bucket_{i}' for prefix in ('first', 'completion') for i in range(5)},
 }
 
 
-CODES = frozenset(('numeric_batch', 'numeric_buckets', 'numeric_clock', 'numeric_clock_unknown', 'numeric_collection_budget', 'numeric_data_loss', 'numeric_duplicate_field', 'numeric_heartbeat_gap', 'numeric_interval', 'numeric_logging', 'numeric_loop', 'numeric_nonfinite', 'numeric_not_ready', 'numeric_reader_overflow', 'numeric_repository', 'numeric_request_interval', 'numeric_schema', 'numeric_sequence', 'numeric_sequence_gap', 'numeric_size', 'numeric_value', 'numeric_window')) | {
+CODES = frozenset(('numeric_batch', 'numeric_buckets', 'numeric_clock', 'numeric_clock_unknown', 'numeric_collection_budget', 'numeric_data_loss', 'numeric_duplicate_field', 'numeric_heartbeat_gap', 'numeric_interval', 'numeric_logging', 'numeric_loop', 'numeric_nonfinite', 'numeric_not_ready', 'numeric_reader_overflow', 'numeric_repository', 'numeric_request_interval', 'numeric_schema', 'numeric_sequence', 'numeric_sequence_gap', 'numeric_size', 'numeric_value', 'numeric_window', 'numeric_collection_failed', 'numeric_source', 'numeric_identity_changed', 'numeric_duplicate_conflict', 'numeric_eof', 'numeric_raw_limit')) | {
     "numeric_producer_" + code.lower() for code in FAILURES - {"NONE"}
 }
 
@@ -56,6 +56,7 @@ def read(line):
     for key, value in row.items():
         if key in ('kind', 'command', 'failure'): continue
         if type(value) is not int or not 0 <= value <= 2**63 - 1: raise NumericFailure('numeric_value')
+    if row['schema_version'] != 2: raise NumericFailure('numeric_schema')
     if not row['seq'] or not row['observed_epoch_ms']: raise NumericFailure('numeric_sequence')
     kind = row['kind']
     if kind.startswith('gc_') and row['end_epoch_ns'] - row['start_epoch_ns'] != row['duration_ns']:
@@ -73,6 +74,8 @@ def read(line):
     if kind.startswith('event_loop') and not 1 <= row['loop_number'] <= 8:
         raise NumericFailure('numeric_loop')
     if kind == 'heartbeat':
+        if (row['clock_after_ns'] < row['clock_before_ns'] or not 0 < row['jvm_start_epoch_ms'] <= row['clock_epoch_ms']
+                or row['clock_epoch_ms'] > row['observed_epoch_ms']): raise NumericFailure('numeric_clock')
         if not isinstance(row['failure'], str) or row['failure'] not in FAILURES or row['loop_count'] > 8 or row['queued_records'] > 8192:
             raise NumericFailure('numeric_schema')
         if row['failure'] != 'NONE': raise NumericFailure('numeric_producer_' + row['failure'].lower())
@@ -88,6 +91,18 @@ class NumericEvidence:
         self.sequence = 0
         self.heartbeat = None
         self.last_observed = 0
+        self.clock_error_ms = None
+        self.jvm_start = None
+        self.baseline_sequence = 0
+
+    def bootstrap(self, heartbeat):
+        row = read(heartbeat)
+        if self.sequence or row['kind'] != 'heartbeat': raise NumericFailure('numeric_sequence')
+        self.sequence = row['seq'] - 1
+        self.baseline_sequence = row['seq']
+        self.feed([heartbeat])
+        return {'baseline_sequence': self.baseline_sequence, 'skipped_before_baseline': self.baseline_sequence-1,
+                'jvm_start_epoch_ms': row['jvm_start_epoch_ms'], 'previous_coverage': 'UNKNOWN'}
 
     def feed(self, lines):
         if not isinstance(lines, (list, tuple)) or len(lines) > 512 or any(not isinstance(line,str) for line in lines):
@@ -105,12 +120,27 @@ class NumericEvidence:
             if row['kind'] == 'heartbeat':
                 if self.heartbeat and row['heartbeat'] != self.heartbeat['heartbeat'] + 1:
                     raise NumericFailure('numeric_heartbeat_gap')
+                previous = self.heartbeat
+                if self.jvm_start is not None and self.jvm_start != row['jvm_start_epoch_ms']:
+                    raise NumericFailure('numeric_clock')
+                self.jvm_start = row['jvm_start_epoch_ms']
+                if previous:
+                    low = (row['clock_before_ns']-previous['clock_after_ns'])/1e6
+                    high = (row['clock_after_ns']-previous['clock_before_ns'])/1e6
+                    delta = row['clock_epoch_ms']-previous['clock_epoch_ms']
+                    uncertainty = (high-low)+2
+                    if low < -2 or not low-2 <= delta <= high+2 or uncertainty > 100:
+                        raise NumericFailure('numeric_clock_unknown')
+                    self.clock_error_ms = uncertainty
                 self.heartbeat = row
             if self.sink:
                 try: self.sink(dict(row))
                 except Exception: raise NumericFailure('numeric_logging') from None
 
-    def ready(self, server_epoch_ms, clock_error_ms):
+    def ready(self, server_epoch_ms, clock_error_ms=None):
+        if clock_error_ms is None: clock_error_ms = self.clock_error_ms
+        if self.clock_error_ms is None or clock_error_ms is None or clock_error_ms < self.clock_error_ms:
+            raise NumericFailure('numeric_clock_unknown')
         if (type(clock_error_ms) not in (int, float) or not math.isfinite(clock_error_ms)
                 or not 0 <= clock_error_ms <= 100): raise NumericFailure('numeric_clock_unknown')
         if type(server_epoch_ms) is not int: raise NumericFailure('numeric_clock_unknown')
@@ -121,17 +151,18 @@ class NumericEvidence:
             raise NumericFailure('numeric_not_ready')
         return True
 
-    def overlap(self, start_ns, end_ns, server_epoch_ms, clock_error_ms):
+    def overlap(self, start_ns, end_ns, server_epoch_ms, clock_error_ms=None):
         self.ready(server_epoch_ms, clock_error_ms)
         if type(start_ns) is not int or type(end_ns) is not int or start_ns < 0 or end_ns < start_ns:
             raise NumericFailure('numeric_request_interval')
-        # Require collection covering the request, including stream flush beyond its end.
+        # Observation bounds are necessary; onFlush is not an event-time completeness watermark.
         coverage = (self.rows[0]['observed_epoch_ms'] * 1000000 <= start_ns
-                    and self.heartbeat['jfr_flush_epoch_ms'] * 1000000 >= end_ns)
-        if not coverage: return {'gc_pause_overlap_ns': None, 'exclusive_cause': 'UNKNOWN', 'coverage': False}
+                    and self.last_observed * 1000000 >= end_ns)
+        if not coverage: return {'observed_gc_pause_overlap_ns': None, 'exclusive_cause': 'UNKNOWN', 'coverage': 'UNKNOWN'}
         ranges = sorted((max(start_ns, r['start_epoch_ns']), min(end_ns, r['end_epoch_ns']))
             for r in self.rows if r['kind'] == 'gc_pause' and r['end_epoch_ns'] > start_ns and r['start_epoch_ns'] < end_ns)
         total = 0; right = start_ns
         for left, end in ranges:
             total += max(0, end - max(left, right)); right = max(right, end)
-        return {'gc_pause_overlap_ns': total, 'clock_error_ms': clock_error_ms, 'coverage': True, 'exclusive_cause': 'UNKNOWN'}
+        return {'observed_gc_pause_overlap_ns': total if total else None,
+                'source_clock_consistency_ms': self.clock_error_ms, 'coverage': 'UNKNOWN', 'exclusive_cause': 'UNKNOWN'}

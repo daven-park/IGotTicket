@@ -124,7 +124,7 @@ def safe_observer_code(value):
     import re
     if not isinstance(value, str):
         return None
-    if re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing|requests|redis_stats)_(timeout|command_failed|network_failed|contract_failed)', value):
+    if re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing|requests|redis_stats|numeric)_(timeout|command_failed|network_failed|contract_failed)', value):
         return value
     if value.startswith('observer_tracing_') and value.removeprefix('observer_tracing_') in SAFE_TRACING_REASONS:
         return value

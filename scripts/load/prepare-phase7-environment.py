@@ -31,6 +31,9 @@ runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)
 OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), runner.NoRedirect())
 
+NUMERIC_SPEC = importlib.util.spec_from_file_location('numeric_contract', Path(__file__).with_name('phase7-numeric-contract.py'))
+numeric_contract = importlib.util.module_from_spec(NUMERIC_SPEC); NUMERIC_SPEC.loader.exec_module(numeric_contract)
+
 
 def command(args):
     result = subprocess.run(args, capture_output=True, timeout=15, check=True)
@@ -127,14 +130,16 @@ def connection_series(response):
 def diagnostic_profile(image):
     lock = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
     if image == lock['diagnostic_image']:
-        return dict(app_sha256=lock['backend_app_jar_sha256'], agent_sha256=lock['java_agent']['sha256'], request_enabled=False)
+        return dict(app_sha256=lock['backend_app_jar_sha256'], agent_sha256=lock['java_agent']['sha256'], request_enabled=False, numeric=None)
     profile = json.loads((ROOT / 'deploy/helm/virtual-room/files/phase7-request-profile.json').read_text())
     reviewed = profile.get('diagnostic_image')
     if (isinstance(reviewed, str) and re.fullmatch(r'asia-northeast3-docker\.pkg\.dev/virtual-room-504602/virtual-room/backend:phase7-observe-[A-Za-z0-9_.-]+@sha256:[0-9a-f]{64}', reviewed)
             and image == reviewed and profile.get('request_diagnostics_enabled') is True
             and profile.get('java_agent_sha256') == lock['java_agent']['sha256']
             and re.fullmatch(r'[0-9a-f]{64}', profile.get('backend_app_jar_sha256', ''))):
-        return dict(app_sha256=profile['backend_app_jar_sha256'], agent_sha256=profile['java_agent_sha256'], request_enabled=True)
+        try: numeric = numeric_contract.profile(profile.get('numeric'))
+        except ValueError: return None
+        return dict(app_sha256=profile['backend_app_jar_sha256'], agent_sha256=profile['java_agent_sha256'], request_enabled=True, numeric=numeric)
     return None
 
 
@@ -143,10 +148,11 @@ def approved_tracing_configuration(container):
     if profile is None:
         return False
     expected = {
-        'JAVA_TOOL_OPTIONS': '-javaagent:/opt/phase7/opentelemetry-javaagent.jar',
+        'JAVA_TOOL_OPTIONS': numeric_contract.OPTIONS if profile.get('numeric') else numeric_contract.AGENT_OPTIONS,
         'OTEL_JAVAAGENT_CONFIGURATION_FILE': '/opt/phase7/config/agent.properties',
     }
     entries = container.get('env', [])
+    if not numeric_contract.environment(entries, bool(profile.get('numeric'))): return False
     selected = [item for item in entries if item['name'] in expected]
     if len(selected) != len(expected):
         return False
@@ -176,6 +182,15 @@ def pod_state(pods):
     status, container = statuses[0], containers[0]
     env = {item['name']: item['value'] for item in container.get('env', []) if 'value' in item}
     tracing_approved = approved_tracing_configuration(container)
+    profile = diagnostic_profile(container['image'])
+    numeric_enabled = bool(tracing_approved and profile.get('numeric'))
+    numeric_mount_ok = True
+    if numeric_enabled:
+        mounts = [m for m in container.get('volumeMounts', []) if m.get('name') == 'phase7-jfr']
+        volumes = [v for v in pod['spec'].get('volumes', []) if v.get('name') == 'phase7-jfr']
+        numeric_mount_ok = (mounts == [{'name':'phase7-jfr', 'mountPath':'/var/lib/phase7-jfr'}]
+            and volumes == [{'name':'phase7-jfr', 'emptyDir':{'sizeLimit':'32Mi'}}]
+            and not any(m.get('name') == 'phase7-jfr' for c in pod['spec']['containers'] if c['name'] != 'backend' for m in c.get('volumeMounts', [])))
     # Never serialize env/valueFrom or raw pod/deployment specs.
     return {'pod_uid': pod['metadata']['uid'], 'pod_name': pod['metadata']['name'],
             'node_name': pod['spec']['nodeName'], 'ready': status['ready'],
@@ -187,8 +202,10 @@ def pod_state(pods):
                 'SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE', 'SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE',
                 'SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT')},
             'approved_tracing_configuration': tracing_approved,
+            'numeric_enabled': numeric_enabled,
             'request_diagnostics_enabled': tracing_approved and diagnostic_profile(container['image'])['request_enabled'],
-            'external_configuration_present': bool(
+            'external_configuration_present': bool(not numeric_mount_ok or
+                not numeric_contract.environment(container.get('env', []), numeric_enabled) or
                 any((item['name'] == 'JAVA_TOOL_OPTIONS' and not tracing_approved)
                     or (item['name'] == 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED' and (item.get('value') != 'false' and not tracing_approved))
                     or (re.sub(r'[^a-z0-9]', '', item['name'].lower()) == 'phase7requestdiagnosticsenabled' and item['name'] != 'PHASE7_REQUEST_DIAGNOSTICS_ENABLED')
@@ -206,14 +223,16 @@ def image_admission(pod):
         raise ValueError('Inspect runtime admission overrides before fixing conditions')
     if pod.get('approved_tracing_configuration'):
         profile = diagnostic_profile(pod['image'])
-        result = kube('-n', NAMESPACE, 'exec', pod['pod_name'], '-c', 'backend', '--',
-                      'sha256sum', '/app/app.jar', '/opt/phase7/opentelemetry-javaagent.jar')
+        files = ['/app/app.jar', '/opt/phase7/opentelemetry-javaagent.jar']
+        if profile.get('numeric'): files.append(numeric_contract.ENTRYPOINT)
+        result = kube('-n', NAMESPACE, 'exec', pod['pod_name'], '-c', 'backend', '--', 'sha256sum', *files)
         expected = [profile['app_sha256'] + '  /app/app.jar', profile['agent_sha256'] + '  /opt/phase7/opentelemetry-javaagent.jar']
+        if profile.get('numeric'): expected.append(profile['numeric']['entrypoint_sha256'] + '  ' + numeric_contract.ENTRYPOINT)
         if result.splitlines() != expected:
             raise ValueError('Diagnostic artifact checksum mismatch')
     args = ('-n', NAMESPACE, 'exec', pod['pod_name'], '-c', 'backend', '--', 'unzip', '-p', '/app/app.jar')
     base = kube(*args, 'BOOT-INF/classes/application.yml')
-    production = kube(*args, 'BOOT-INF/classes/application-production.yml')
+    production = kube(*args, 'BOOT-INF/classes/application-dev.yml' if pod.get('numeric_enabled') else 'BOOT-INF/classes/application-production.yml')
     if re.search(r'(?m)^queue:', production):
         raise ValueError('Inspect production queue overrides before fixing conditions')
     section = re.search(r'(?m)^queue:\n((?:[ \t]+.*\n|\n)+)', base)

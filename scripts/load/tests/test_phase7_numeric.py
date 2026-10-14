@@ -7,9 +7,10 @@ n = importlib.util.module_from_spec(s); s.loader.exec_module(n)
 
 
 def row(kind='heartbeat', seq=1, observed=1000, **fields):
-    values = dict(kind=kind, seq=seq, observed_epoch_ms=observed)
+    values = dict(schema_version=2, kind=kind, seq=seq, observed_epoch_ms=observed)
     if kind == 'heartbeat': values.update(heartbeat=1, failure='NONE', jfr_flush_epoch_ms=observed,
-        repository_bytes=1024, loop_count=1, queued_records=0)
+        repository_bytes=1024, loop_count=1, queued_records=0, jvm_start_epoch_ms=500,
+        clock_epoch_ms=observed, clock_before_ns=observed*1000000, clock_after_ns=observed*1000000+1000000)
     values.update(fields)
     return json.dumps(values)
 
@@ -43,14 +44,14 @@ class NumericTests(unittest.TestCase):
             e.feed([row(kind, seq, 1200, gc_id=3, start_epoch_ns=start*1000000,
                         end_epoch_ns=end*1000000, duration_ns=(end-start)*1000000)])
         e.feed([row(seq=5, observed=1300, heartbeat=2)])
-        result = e.overlap(1000*1000000, 1100*1000000, 1300, 1)
-        self.assertEqual(result['gc_pause_overlap_ns'], 30*1000000)
+        result = e.overlap(1000*1000000, 1100*1000000, 1300)
+        self.assertEqual(result['observed_gc_pause_overlap_ns'], 30*1000000)
         self.assertEqual(result['exclusive_cause'], 'UNKNOWN')
-        self.assertFalse(e.overlap(900*1000000, 1100*1000000, 1300, 1)['coverage'])
+        self.assertFalse(e.overlap(900*1000000, 1100*1000000, 1300)['coverage'])
 
-    def test_zero_pause_is_only_with_capture_coverage(self):
+    def test_absent_pause_and_flush_observation_do_not_prove_zero(self):
         e = n.NumericEvidence(); e.feed([row(), row(seq=2, observed=2000, heartbeat=2)])
-        self.assertEqual(e.overlap(1000000000, 1500000000, 2000, 1)['gc_pause_overlap_ns'], 0)
+        self.assertIsNone(e.overlap(1000000000, 1500000000, 2000)['observed_gc_pause_overlap_ns'])
 
     def test_latency_window_buckets_and_units(self):
         fields = dict(command='GET', start_epoch_ms=900, end_epoch_ms=1000, count=2,

@@ -537,7 +537,7 @@ class Runner:
                 'Request evidence numeric contract invalid': 'observer_requests_contract_failed',
                 'Redis evidence numeric contract invalid': 'observer_redis_stats_contract_failed',
             }.get(str(error), 'observer_call_or_contract_failed')
-            if re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing|requests|redis_stats)_(timeout|command_failed|network_failed|contract_failed)', str(error)):
+            if re.fullmatch(r'observer_(pod|cgroup|app|redis|cloudsql|generator|tracing|requests|redis_stats|numeric)_(timeout|command_failed|network_failed|contract_failed)', str(error)):
                 detail = str(error)
             if any(str(error) == 'observer_' + component + '_' + reason for component in ('requests', 'redis_stats') for reason in diagnostics.SAFE_EVIDENCE_REASONS):
                 detail = str(error)

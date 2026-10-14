@@ -139,7 +139,7 @@ class GkeObserver:
     uses_runner_error_window = True
     recovery_policy_version = 'pool-aware-v2'
 
-    def __init__(self, config, user_ids, concert_id):
+    def __init__(self, config, user_ids, concert_id, numeric_sink=None):
         self.origin = env.validate_origin(config['internal_origin'])
         self.baseline_report = config['baseline']
         self.users, self.concert = user_ids, concert_id
@@ -151,6 +151,9 @@ class GkeObserver:
         self.cloud_checked = 0
         self.recovery_started = None
         self.timings = {}
+        self.numeric = None
+        if not user_ids:
+            raise ValueError("Run-scoped observer requires explicit account subjects")
         self.tracing = None
         self.trace_stream = None
         self.requests = self.redis_stats = None
@@ -175,8 +178,12 @@ class GkeObserver:
             self.trace_stream = stream_module.IncrementalTraces(stream_module.PodFiles(env.CONTEXT, env.NAMESPACE, self.pod['pod_name']))
             initial = observed_call('tracing', self.tracing, self.timings)
             observed_call('tracing', lambda: self.trace_stream.initialize(initial), self.timings)
-        if not user_ids:
-            raise ValueError('Run-scoped observer requires explicit account subjects')
+        if config.get('numeric_enabled'):
+            if not self.pod.get('numeric_enabled') or numeric_sink is None:
+                raise ValueError('Numeric observation requires approved profile and evidence sink')
+            numeric_spec = importlib.util.spec_from_file_location('numeric_observer', Path(__file__).with_name('phase7-numeric-observer.py'))
+            numeric_module = importlib.util.module_from_spec(numeric_spec); numeric_spec.loader.exec_module(numeric_module)
+            self.numeric = numeric_module.NumericObserver.connect(env.CONTEXT, env.NAMESPACE, self.pod['pod_name'], numeric_sink)
 
     def note_event(self, record):
         if self.requests:
@@ -203,10 +210,17 @@ class GkeObserver:
                 result['trace_evidence'] = observed_call('tracing', lambda: self.trace_stream.poll(final=True, counters=current), self.timings)
             except Exception as error:
                 failure = failure or error
+        if getattr(self, 'numeric', None):
+            if not self.numeric.sample(final=True):
+                failure = failure or ValueError('observer_numeric_contract_failed')
+            result['numeric_evidence'] = dict(sequence=self.numeric.evidence.sequence, failure=self.numeric.failure, exclusive_cause='UNKNOWN')
         if failure:
             failure.final_evidence = result
             raise failure
         return result
+
+    def close(self):
+        if self.numeric:self.numeric.close()
 
     def db_state(self):
         if (self.cloud is None or time.monotonic() - self.cloud_checked >= 30
@@ -292,6 +306,8 @@ class GkeObserver:
         tracing_metrics = observed_call('tracing', self.tracing, self.timings) if self.tracing else None
         if self.trace_stream:
             observed_call('tracing', lambda: self.trace_stream.poll(counters=tracing_metrics), self.timings)
+        if self.numeric and not self.numeric.sample():
+            raise ValueError('observer_numeric_contract_failed')
         return dict(tracing_metrics=tracing_metrics, request_evidence=self.request_metrics,
                     redis_stats=self.redis_metrics, observed_at=min(started, app['observed_at']),
                     recovery_checks=checks,
