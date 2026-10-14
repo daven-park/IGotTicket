@@ -57,3 +57,8 @@ VM raw JFR chunk·OTLP·컨테이너/volume·원시 테스트 보고서는 final
 
 후속 실제 적용은 새 artifact/PR/게시·JFR mount/권한·numeric fetch/source fence·동시 reclaim protocol을
 별도 검토한 뒤 idle/5VU gate로 시작한다. 현재 dev profile/values·20MiB trace 위험 gate·1 Pod·입장 정책은 그대로다.
+
+실제 Spring Boot+agent 조합의 추가 VM 검증은 `check-phase7-tracing-local.py`의
+`PHASE7_FIXTURE_NUMERIC_ENABLED=1` 후보를 사용한다. 이 옵션은 소유 Java subprocess의 전용
+repository만 허용하며 컨테이너 image 경로와의 혼용은 거부한다. 기본 fixture는 production/numeric OFF다.
+검증의 bounded log tail은 전체 sequence coverage가 아니며 실제 live fetch gate로 이월하지 않는다.

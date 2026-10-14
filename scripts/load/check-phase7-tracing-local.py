@@ -15,6 +15,9 @@ cache = Path(os.environ["PHASE7_TOOL_CACHE"])
 prefix = os.environ.get("PHASE7_FIXTURE_PREFIX", "phase7-local-" + uuid.uuid4().hex[:8])
 if not re.fullmatch(r"phase7-local-[0-9a-f]{8}", prefix):
     raise ValueError("isolated_fixture_prefix_rejected")
+numeric_enabled = os.environ.get('PHASE7_FIXTURE_NUMERIC_ENABLED', '0') == '1'
+if numeric_enabled and os.environ.get('PHASE7_APP_IMAGE'):
+    raise ValueError('numeric_fixture_requires_owned_java_repository')
 owned = []
 processes = []
 buffers = []
@@ -182,6 +185,11 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=f"http://127.0.0.1:{otlp}/v1/traces",
             PHASE7_REQUEST_DIAGNOSTICS_ENABLED="true",
         )
+        if numeric_enabled:
+            repository = Path(d) / 'jfr'
+            repository.mkdir(mode=0o700)
+            env.update(SPRING_PROFILES_ACTIVE='phase7-fixture', PHASE7_NUMERIC_ENABLED='true',
+                       PHASE7_NUMERIC_REPOSITORY=str(repository))
         java = os.environ["PHASE7_JAVA_BIN"]
         app_command = [
                 java,
@@ -189,6 +197,8 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                 "-jar",
                 str(next((root / "backend/build/libs").glob("*.jar"))),
             ]
+        if numeric_enabled:
+            app_command.insert(1, '-XX:FlightRecorderOptions=repository=' + str(repository))
         image = os.environ.get("PHASE7_APP_IMAGE")
         if image:
             assert re.fullmatch(r"phase7-local:[0-9a-f]{12}", image), "local diagnostic image required"
@@ -460,6 +470,23 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         redis_after = redis_numbers()
         summary['redis_numeric_interval'] = numeric_reader.interval_stats(redis_before, redis_after)
         summary['container_image_smoke'] = bool(image)
+        numeric_spec = importlib.util.spec_from_file_location('fixture_numeric_reader', root / 'scripts/load/collect-phase7-numeric.py')
+        numeric_module = importlib.util.module_from_spec(numeric_spec); numeric_spec.loader.exec_module(numeric_module)
+        numeric_rows = [numeric_module.read(match[1]) for row in bytes(buffers[-1]).decode(errors='replace').splitlines()
+                        if (match := re.search(r'phase7_numeric (\{.*\})$', row))]
+        if numeric_enabled:
+            heartbeats = [row for row in numeric_rows if row['kind'] == 'heartbeat']
+            assert heartbeats and heartbeats[-1]['loop_count'] > 0 and heartbeats[-1]['jfr_flush_epoch_ms'] > 0, 'numeric runtime not ready'
+            assert any(row['kind'] == 'redis_client_window' for row in numeric_rows), 'numeric native latency missing'
+        else:
+            assert not numeric_rows, 'numeric off emitted records'
+        summary['numeric_runtime'] = dict(enabled=numeric_enabled, validated_tail_records=len(numeric_rows),
+            heartbeat_count=sum(row['kind'] == 'heartbeat' for row in numeric_rows),
+            gc_pause_count=sum(row['kind'] == 'gc_pause' for row in numeric_rows),
+            redis_window_count=sum(row['kind'] == 'redis_client_window' for row in numeric_rows),
+            loop_lag_count=sum(row['kind'] == 'event_loop_lag' for row in numeric_rows),
+            failure_codes_present=False, full_sequence_coverage=False,
+            limitation='Only the bounded tail is validated; live numeric sequence/fetch readiness is a separate gate.')
     finally:
         for p in reversed(processes):
             p.terminate()
