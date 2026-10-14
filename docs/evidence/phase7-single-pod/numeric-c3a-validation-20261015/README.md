@@ -65,7 +65,7 @@ shared tools/cache와 기존 backup은 유지했다. VM은 RUNNING으로 유지�
 
 ## 보안·다음 단계
 
-Git 근거는 고정 summary10개와 이 README다. raw Pod/env/Secret/서버 로그/OTLP/JFR/stdout/stderr,
+Git 근거는 고정 summary11개와 이 README다. raw Pod/env/Secret/서버 로그/OTLP/JFR/stdout/stderr,
 JWT/CSV/setup_data/OAuth token/실제 CIDR backup은 포함하지 않는다. 스테이징과 reachable history Gitleaks,
 상대 링크·diff 검사를 적용한다. 원시 응답은 RAM에서 허용 field만 추출했다.
 [공식 GKE update 계약](https://docs.cloud.google.com/kubernetes-engine/docs/reference/rest/v1/projects.locations.clusters/update)과
@@ -84,3 +84,12 @@ PR의 실제 최신 checks는 PR에서 확인한다. VM223개를 GitHub CI223개
 새 `test_phase7_numeric_values.py`의 Helm 비교/금지 조합은 Helm이 설치되는 infrastructure job에도 연결했다.
 runner job의 Helm 미설치 skip으로 이 gate를 생략하지 않는다. 이 연결은 VM에서 통과한 동일 테스트를 사용하며
 새 backend build/클라우드 부하를 로컬에서 반복하지 않는다.
+
+## 독립 baseline archive 대조
+
+[기준9ea7784와 후보655696f의 VM archive 렌더](baseline-render-summary.json)를 직접 대조했다.
+객체9개 identity는 같고 backend Deployment1개만 변경된다. 후보 chart에 보존한 이전 ON bytes를 복원한
+전체 렌더 SHA와 실제9ea7784 렌더 SHA는 모두
+`c53df04885849662f8a30049e04c444cd995f4a09223358847319fc77e5df641`로 일치했다.
+같은 후보 chart를 재렌더한 결과만으로 이전 template 일치를 선언하지 않았다. 두 소유 source/archive도 제거했다.
+이 추가 검증은 정적 기대 diff와 VM223개를 보완하며 actual Pod rollout/자료 회수를 대신하지 않는다.
