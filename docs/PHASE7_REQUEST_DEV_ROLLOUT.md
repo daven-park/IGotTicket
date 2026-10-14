@@ -1,3 +1,5 @@
+> 2026-10-14 후속: #102 구현 병합 확인 후 새 image/profile·기존 request ON 복구 기준과 별도 values 변경을 준비하고 VM33개·최소 diff/rollback을 검증했다. [현재 준비·다음 적용 경계](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 따른다. 실제 새 dev 배포·runner 교체·부하는 미실행이다.
+
 # Phase 7 요청 진단 dev values — 검토·적용 순서
 
 > 2026-10-12 후속 구현: 승인된 정리 재시도 제한·기존 VM 회귀/mock 검증을 완료했다.

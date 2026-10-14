@@ -198,3 +198,23 @@ login limiter의 다중 Pod 안전성 gate 후2 Pod/필요한 HPA 비교로 개�
 같은 단위 준비→VM Helm/rollback 렌더 검증→별도 values PR 검토다. merge/실제 rollout·VM runner 반영·
 idle/5VU는 적용 조건과 실행 범위를 확인한 뒤 진행한다. GC/Lettuce 관측과 저장 공간 운영 공백의
 선행 gate를 해결하기 전 새 고부하를 자동 실행하지 않는다.
+
+## 2026-10-14 4단계 values 준비 착수
+
+사용자의 후속 진행 지시로 #102 develop 병합 `9259063`을 확인하고 현재 워크트리를 fast-forward했다.
+게시된 새 digest와 backend source/JAR/image revision을 활성 profile·dev image에 같은 단위로 준비한다.
+[기존 ON profile·복구 revision/SHA](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 보존하고
+기존 VM에서 commit/archive SHA를 고정해 Helm·환경/profile·publisher 회귀와 최소 diff/rollback을 검증한다.
+이번 수락은 준비·검증·별도 Draft values PR/push다. values merge/실제 Pod 교체·VM 실제 runner 교체·
+계정 생성·idle/5VU·고부하는 결과 검토 이후이며 이번에 자동 실행하지 않는다.
+
+## 2026-10-14 4단계 values 준비·VM 검증 완료
+
+새 image/profile의 두 선언 변경과 기존 ON rollback 보존을 commit `2340a71`로 고정하여
+VM33개 회귀·Helm9개 객체의 image1경로 diff·5개 금지 조합·rollback 정확 일치를 통과했다.
+[검증·live 복구 기준·runner 공백](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)을 따른다.
+Argo develop `9259063` Synced/Healthy와 기존 image/JAR·1 Pod·Ready/restart0/HPA0을 읽기 확인했다.
+실제 runner는12개 중3개 SHA만 일치하고3개 파일이 없어 다음 반영/handshake gate가 필요하다.
+이번에는 준비와 별도 Draft values PR만 진행하며 merge/Pod 교체·실제 runner 교체·idle/5VU·부하는 미실행이다.
+
+[Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 develop 대상으로 push/생성했다. 미병합이며 최신 CI 검토 후 적용 승인/merge 경계를 따른다.

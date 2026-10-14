@@ -2,7 +2,7 @@
 frontend:
   image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e
 backend:
-  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-f3b0566c7561-request-ci-37483356577-1@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6af8a77d80d7-request-ci-38269001485-1@sha256:84c094ea722344cb8b40fd2779f9626720fae6d46639957792a151f35404eb12
   separatedProbes: true
   cloudSqlHost: 10.92.176.3
   redisHost: 10.92.182.11

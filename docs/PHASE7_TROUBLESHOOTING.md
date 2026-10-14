@@ -1267,3 +1267,12 @@ raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
 통과했다. [실행·보안·한계 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 남겼다.
 새 진단 방식의 VM fixture/CI artifact 검증이며 실제 GKE에 아직 적용하지 않았다. 기존 실패의 exclusive
 원인과 #96 UNKNOWN을 유지한다. 다음은 구현 PR 검토/병합→별도 values/runner 준비→idle/5VU다.
+
+## 2026-10-14 새 image/profile dev values와 ON 복구 준비
+
+#102 develop 병합 후 CI 검증된 새 digest와 profile의 source/JAR을 같은 두 파일 변경으로 준비했다.
+이전 request ON 복구 기준을 따로 보존하고 VM에서33개 회귀·image1경로 diff·5개 금지 조합·rollback 일치를 확인했다.
+[준비·실제 이전 artifact·runner mismatch 근거](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 따른다.
+현재 실제 runner에는 tracing3개 파일이 없고12개 기대 source 중3개만 일치하므로 계정/부하 전 source 반영·
+전체 handshake가 필요하다. guard를 우회하거나 기존 디렉터리를 이번에 변경하지 않았다.
+이번 준비는 실제 GKE 장애 원인 확정이나 배포/성능 개선 검증이 아니다.

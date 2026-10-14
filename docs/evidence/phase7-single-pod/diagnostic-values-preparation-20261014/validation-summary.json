@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "baseline_revision": "9259063a33d5a211c6c20bf47b68007a68449a28",
+  "source_revision": "2340a71419b2efc9f9ab261a91d5f725fc3429b0",
+  "source_archive_sha256": "3f29ac2b78d439adcbe4f486bf6e6b97c554b4df53f660771bed07b185034545",
+  "baseline_archive_sha256": "0911eefda9fe58ddad2c19aefde90d83a537785e6d0870cbfd27f50cd6fe2205",
+  "checked_at_utc": "2026-10-14T01:39:27.092500+00:00",
+  "passed": true,
+  "raw_output_stored": false,
+  "cloud_load_or_account_creation_executed": false,
+  "dev_rollout_executed": false,
+  "stages": {
+    "helm_lint": {
+      "exit": 0,
+      "discarded_output_bytes": 336
+    }
+  },
+  "stage": "complete",
+  "source_file_sha256": {
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "9218b62f5a984b029f5a7dc6c58d4fedd6091c8ae2cea26903734f910be804f9",
+    "deploy/envs/dev/virtual-room-values.yaml": "3a36886e01871371161f62add83808dc5598bcca87f4efbb706debe2d9c878c2"
+  },
+  "changed_source_files": [
+    "deploy/envs/dev/virtual-room-values.yaml",
+    "deploy/helm/virtual-room/files/phase7-request-profile.json"
+  ],
+  "render_object_count": 9,
+  "render_changed_paths": [
+    "/Deployment/virtual-room-dev-backend/spec/template/spec/containers/0/image"
+  ],
+  "backend_replica": 1,
+  "deployment_strategy": "Recreate",
+  "request_diagnostics_enabled": true,
+  "image_matches_profile": true,
+  "rejected_invalid_cases": {
+    "production_namespace": true,
+    "replica_two": true,
+    "tag_only": true,
+    "old_image_with_new_profile": true,
+    "tracing_off_request_on": true
+  },
+  "rollback_render_exact_match": true,
+  "tests": {
+    "run": 33,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "failure_details": [],
+    "raw_output_bytes_discarded": 98
+  },
+  "helm_binary_sha256": "2071c8ebef6e4249b93f586ea682c9073a8aaf4cd54b9673a2693fc8eda737ee",
+  "elapsed_seconds": 2.987
+}

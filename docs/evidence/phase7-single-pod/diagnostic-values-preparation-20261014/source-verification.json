@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "implementation_pr": 102,
+  "implementation_merge_revision": "9259063a33d5a211c6c20bf47b68007a68449a28",
+  "validated_source_revision": "2340a71419b2efc9f9ab261a91d5f725fc3429b0",
+  "protected_git_objects_unchanged": {
+    "deploy/helm/virtual-room/files/phase7-tools.lock.json": true,
+    "deploy/helm/virtual-room/files/phase7-agent.properties": true,
+    "deploy/helm/virtual-room/files/phase7-collector.yaml": true,
+    "deploy/helm/virtual-room/values.yaml": true,
+    ".github/workflows/build-images.yml": true,
+    ".github/workflows/deploy-production-vm.yml": true,
+    "deploy/helm/virtual-room/templates": true
+  },
+  "backend_source_matches_published_candidate": true,
+  "new_backend_or_full_runner_tests_executed": false,
+  "existing_backend_tests": 95,
+  "existing_full_vm_tests": 167,
+  "current_targeted_vm_tests": 33,
+  "mac_test_build_load_executed": false
+}
