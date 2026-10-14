@@ -83,7 +83,7 @@ class EnvironmentTests(unittest.TestCase):
         if image is None:
             self.assertIsNone(p.diagnostic_profile('unpublished'))
             return
-        expected = {'app_sha256': profile['backend_app_jar_sha256'], 'agent_sha256': profile['java_agent_sha256'], 'request_enabled': True, 'numeric': None}
+        expected = {'app_sha256': profile['backend_app_jar_sha256'], 'agent_sha256': profile['java_agent_sha256'], 'request_enabled': True, 'numeric': profile.get('numeric')}
         self.assertEqual(p.diagnostic_profile(image), expected)
         self.assertIsNone(p.diagnostic_profile(image.split('@')[0]))
         self.assertIsNone(p.diagnostic_profile(image + 'x'))
@@ -98,6 +98,7 @@ class EnvironmentTests(unittest.TestCase):
             for name in ('phase7-tools.lock.json', 'phase7-request-profile.json'):
                 shutil.copyfile(p.ROOT / 'deploy/helm/virtual-room/files' / name, files / name)
             profile = json.loads((files / 'phase7-request-profile.json').read_text())
+            profile.pop('numeric', None)
             profile['diagnostic_image'] = None
             (files / 'phase7-request-profile.json').write_text(json.dumps(profile))
             image = 'asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-test@sha256:' + 'a' * 64

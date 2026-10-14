@@ -23,9 +23,10 @@ class HelmTracingTests(unittest.TestCase):
             path = chart / 'files/phase7-request-profile.json'
             profile = json.loads(path.read_text())
             image = 'asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-test@sha256:' + 'a' * 64
+            profile.pop('numeric', None)
             profile['diagnostic_image'] = image
             path.write_text(json.dumps(profile))
-            flags = ['--set', 'phase7Tracing.requestDiagnosticsEnabled=true', '--set', 'backend.image=' + image]
+            flags = ['--set', 'phase7Tracing.numericEnabled=false', '--set', 'phase7Tracing.requestDiagnosticsEnabled=true', '--set', 'backend.image=' + image]
             result = self.render(*flags, chart=chart)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn('name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED\n              value: "true"', result.stdout)
@@ -61,7 +62,7 @@ class HelmTracingTests(unittest.TestCase):
 
     def test_numeric_default_off_and_candidate_requires_exact_dev_mount_contract(self):
         self.assertNotIn('name: phase7-jfr',self.render(values=None).stdout)
-        self.assertNotEqual(self.render('--set','phase7Tracing.numericEnabled=true').returncode,0)
+        self.assertEqual(self.render('--set','phase7Tracing.numericEnabled=true').returncode,0)
         with tempfile.TemporaryDirectory() as directory:
             chart=Path(directory)/'chart';shutil.copytree(CHART,chart)
             path=chart/'files/phase7-request-profile.json';profile=json.loads(path.read_text())
@@ -99,7 +100,7 @@ class HelmTracingTests(unittest.TestCase):
         )
 
     def test_disabled_excludes_diagnostic_resources(self):
-        result = self.render("--set", "phase7Tracing.enabled=false", "--set", "phase7Tracing.requestDiagnosticsEnabled=false")
+        result = self.render("--set", "phase7Tracing.numericEnabled=false", "--set", "phase7Tracing.enabled=false", "--set", "phase7Tracing.requestDiagnosticsEnabled=false")
         self.assertEqual(result.returncode, 0, result.stderr)
         for diagnostic in (
             "phase7-collector",
@@ -116,6 +117,7 @@ class HelmTracingTests(unittest.TestCase):
             "phase7Tracing.enabled=true",
             "--set",
             "phase7Tracing.requestDiagnosticsEnabled=false",
+            "--set", "phase7Tracing.numericEnabled=false",
             "--set",
             "backend.image=example.invalid/backend:phase7-observe-REVIEW",
         )
@@ -136,6 +138,7 @@ class HelmTracingTests(unittest.TestCase):
             "phase7Tracing.enabled=true",
             "--set",
             "phase7Tracing.requestDiagnosticsEnabled=false",
+            "--set", "phase7Tracing.numericEnabled=false",
             "--set",
             "backend.image=example.invalid/backend:phase7-observe-REVIEW",
         ]

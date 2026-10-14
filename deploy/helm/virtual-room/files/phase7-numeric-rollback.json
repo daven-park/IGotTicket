@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "baseline_revision": "9ea77847b502a4839c5fb75a0b9bf9f1ed8a7743",
+  "files": {
+    "deploy/envs/dev/virtual-room-values.yaml": {
+      "sha256": "3a36886e01871371161f62add83808dc5598bcca87f4efbb706debe2d9c878c2",
+      "contents": "# Images are updated only after their digest/tag is built and pushed to Artifact Registry.\nfrontend:\n  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e\nbackend:\n  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6af8a77d80d7-request-ci-38269001485-1@sha256:84c094ea722344cb8b40fd2779f9626720fae6d46639957792a151f35404eb12\n  separatedProbes: true\n  cloudSqlHost: 10.92.176.3\n  redisHost: 10.92.182.11\ningress:\n  enabled: true\nmonitoring:\n  enabled: true\n  interval: 30s\n\n# Phase 7 diagnostic rollout: backend remains one Pod; production values are unchanged.\nphase7Tracing:\n  enabled: true\n  requestDiagnosticsEnabled: true\n"
+    },
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": {
+      "sha256": "9218b62f5a984b029f5a7dc6c58d4fedd6091c8ae2cea26903734f910be804f9",
+      "contents": "{\n  \"status\": \"registry-verified-pending-dev-rollout\",\n  \"diagnostic_image\": \"asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6af8a77d80d7-request-ci-38269001485-1@sha256:84c094ea722344cb8b40fd2779f9626720fae6d46639957792a151f35404eb12\",\n  \"backend_source_revision\": \"0545460602b231faebfdcb73500c627b36174337\",\n  \"backend_app_jar_sha256\": \"6c6ceb4c23be977b9f280c19e1f20dd8ffb528eeb577a2d6c16cd84c76afae05\",\n  \"java_agent_sha256\": \"bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba\",\n  \"request_diagnostics_enabled\": true,\n  \"image_source_revision\": \"6af8a77d80d7fdcb63e189a3313e685e96c13c7b\"\n}\n"
+    }
+  }
+}

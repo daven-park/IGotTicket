@@ -103,3 +103,19 @@ IP endpoint 접근을 승인한 범위로 제한한다. 앱 health/DB 권한 실
 새 values/profile/rollback 파일/helper·VM 검증·PR/push·관리 ACL/GKE/실제 runner 쓰기·계정/부하는 미실행이다.
 다음 추천 수락은 **S0 현재IP/32 관리 API 복구(기존3개 CIDR 보존) + C3-A 후보/helper 구현·기존 VM 검증·Draft values PR/push**다.
 C3-B 실제 rollout/운영 runner 교체와 C4 idle/5VU·C5 live retention·C6 용량 재시험은 별도다. 비용 상한을 다시 묻지 않는다.
+
+## 2026-10-15 후속 수락·C3-A 준비 시작
+
+사용자 “다음 진행해줘”로 앞서 제안한 S0+C3-A 구현·기존 VM 검증·Draft PR/push를 수락했다.
+S0 update는 기존3개 CIDR/displayName·기타 ACL 설정을 정확히 보존하고 현재 Mac IPv4 `/32`1개만 추가했다.
+operation DONE·실제 config 일치와 관리 API 응답을 확인했다. 임시 추가 항목 이름은
+`phase7-c3a-current-mac-20261015`이며 실제 IP/이전 config는 Git 밖 private 상태 폴더에만 보존한다.
+Terraform apply/관리 값 수정은 하지 않았다. 향후 제거는 최신 config에서 **이번 항목만** 제거하는
+별도 작업이며 기존 CIDR을 과거 snapshot 전체로 덮어쓰지 않는다.
+
+C3-A 후보 values/profile·기존 ON 복구본과 디렉터리 transaction helper를 구현했다.
+[runner 계약](../scripts/load/PHASE7_RUNNER.md#c3-a-runner-배치-준비-2026-10-15)을 따른다.
+현재 VM 검증 전이며 PASS로 기록하지 않는다. 실제 dev는 기존 production/request/tracing ON·numeric OFF,
+단일 Pod/UID 유지·restart0·Argo9ea7784 Synced/Healthy다. trace inventory 약1.9MB의 coverage는 UNKNOWN으로
+actual rollout gate를 보류한다. 최초 읽기 도구의 필드명 KeyError는 보존하고 수정 재조회했다.
+새 values 병합·실제 runner 교체·계정/부하는 아직 수행하지 않는다.
