@@ -104,5 +104,5 @@ class NumericRenderTests(unittest.TestCase):
                 profile=copy.deepcopy(baseline);profile['numeric'][key]=value;path.write_text(json.dumps(profile))
                 with self.subTest(key=key):self.assertNotEqual(self.render(chart).returncode,0)
             path.write_text(json.dumps(baseline))
-            for args in [('phase7Tracing.enabled=false',),('phase7Tracing.requestDiagnosticsEnabled=false',),('backend.replicas=2',),('backend.image='+baseline['diagnostic_image'].split('@')[0],)]:
+            for args in [('phase7Tracing.numericEnabled=false',),('phase7Tracing.enabled=false',),('phase7Tracing.requestDiagnosticsEnabled=false',),('backend.replicas=2',),('backend.image='+baseline['diagnostic_image'].split('@')[0],)]:
                 self.assertNotEqual(self.render(chart,VALUES,'--set',args[0]).returncode,0)

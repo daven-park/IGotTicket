@@ -18,6 +18,9 @@
 {{- if or (empty $profile.diagnostic_image) (ne .Values.backend.image $profile.diagnostic_image) }}
 {{- fail "Phase7 request diagnostics requires the approved published image digest" }}
 {{- end }}
+{{- if and $profile.numeric (not .Values.phase7Tracing.numericEnabled) }}
+{{- fail "Phase7 numeric image requires numeric flag; restore the complete previous ON profile for rollback" }}
+{{- end }}
 {{- end }}
 {{- if .Values.phase7Tracing.enabled }}
 {{- if ne .Release.Namespace "virtual-room-dev" }}

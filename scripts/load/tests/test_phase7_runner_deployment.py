@@ -47,6 +47,17 @@ class RunnerDeploymentTests(unittest.TestCase):
         self.assertEqual(d.inventory(backup), self.before)
         self.assertEqual(backup.stat().st_mode & 0o777, 0o700)
         self.assertEqual(len(result['files']),17)
+    def test_failure_records_fixed_code_location_time_and_worker_actual_limit(self):
+        with patch.object(d,'worker_count',return_value=2):
+            result=self.install()
+        self.assertEqual(result['worker_gates'],[{'actual':2,'limit':0}])
+        self.assertIn('observed_at',result['failure'])
+        self.assertTrue(result['failure']['locations'])
+        self.assertEqual(result['failure']['locations'][0]['file'],'deploy-phase7-runner.py')
+        def fail(point):raise ValueError('runner_PRIVATE-SENTINEL')
+        result=self.install(fail)
+        self.assertEqual(result['failure']['code'],'runner_transaction_failed')
+        self.assertNotIn('PRIVATE-SENTINEL',json.dumps(result))
     def test_partial_copy_and_rename_failure_preserve_previous_set(self):
         def fail(point):
             if point=='copy': raise OSError('PRIVATE-SENTINEL')

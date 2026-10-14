@@ -17,6 +17,26 @@ import re
 import shutil
 import stat
 import tempfile
+import traceback
+
+
+CODES = frozenset({
+    'runner_manifest_contract', 'runner_file_ownership', 'runner_directory_symlink',
+    'runner_directory_ownership', 'runner_unexpected_entry', 'runner_atomic_exchange_unavailable',
+    'runner_source_target_overlap', 'runner_lock_ownership', 'runner_busy', 'runner_worker_active',
+    'runner_source_hash_mismatch', 'runner_stage_hash_mismatch', 'runner_baseline_changed',
+    'runner_stage_changed', 'runner_installed_hash_mismatch', 'runner_rollback_identity_changed',
+    'runner_rollback_hash_mismatch', 'runner_cleanup_identity_changed',
+})
+
+
+def diagnostic(error, code=None):
+    return {'code': code or (str(error) if type(error) is ValueError and str(error) in CODES else 'runner_transaction_failed'),
+            'class': type(error).__name__, 'errno': getattr(error, 'errno', None),
+            'observed_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            'locations': [{'file': 'deploy-phase7-runner.py', 'function': frame.name, 'line': frame.lineno}
+                          for frame in traceback.extract_tb(error.__traceback__)
+                          if Path(frame.filename).name == 'deploy-phase7-runner.py']}
 
 
 def source_names():
@@ -129,7 +149,9 @@ def install(source, target, value, checkpoint=lambda _: None):
         except BlockingIOError:
             raise ValueError('runner_busy') from None
         phase = 'baseline'
-        if worker_count():
+        observed_workers = worker_count()
+        result.setdefault('worker_gates', []).append({'actual': observed_workers, 'limit': 0})
+        if observed_workers:
             raise ValueError('runner_worker_active')
         before = inventory(target)
         stage = Path(tempfile.mkdtemp(prefix='.' + target.name + '.backup-', dir=parent))
@@ -155,7 +177,9 @@ def install(source, target, value, checkpoint=lambda _: None):
             os.close(stage_fd)
         phase = 'exchange'
         checkpoint('before_exchange')
-        if worker_count():
+        observed_workers = worker_count()
+        result.setdefault('worker_gates', []).append({'actual': observed_workers, 'limit': 0})
+        if observed_workers:
             raise ValueError('runner_worker_active')
         if owned_directory(target) != old_identity or inventory(target) != before:
             raise ValueError('runner_baseline_changed')
@@ -177,8 +201,7 @@ def install(source, target, value, checkpoint=lambda _: None):
         committed = True
         result.update(passed=True, files=value['files'], backup_directory=str(stage), backup_files=before)
     except Exception as error:
-        result['failure'] = {'code': str(error) if isinstance(error, ValueError) and str(error).startswith('runner_') else 'runner_transaction_failed',
-                             'phase': phase, 'class': type(error).__name__, 'errno': getattr(error, 'errno', None)}
+        result['failure'] = dict(diagnostic(error), phase=phase)
         if swapped:
             try:
                 checkpoint('before_rollback')
@@ -191,7 +214,7 @@ def install(source, target, value, checkpoint=lambda _: None):
                 result['rollback'] = 'restored'
             except Exception as recovery:
                 result['rollback'] = 'failed'
-                result['recovery_failure'] = {'code': 'runner_rollback_failed', 'class': type(recovery).__name__}
+                result['recovery_failure'] = diagnostic(recovery, 'runner_rollback_failed')
                 result['preserved_directory'] = str(stage)
     finally:
         if stage is not None and not committed and not swapped and result['rollback'] != 'failed':
@@ -200,7 +223,7 @@ def install(source, target, value, checkpoint=lambda _: None):
                     raise ValueError('runner_cleanup_identity_changed')
                 shutil.rmtree(stage)
             except Exception as cleanup:
-                result['cleanup_failure'] = {'code': 'runner_stage_cleanup_failed', 'class': type(cleanup).__name__}
+                result['cleanup_failure'] = diagnostic(cleanup, 'runner_stage_cleanup_failed')
         result['temporary_stage_removed'] = stage is None or not stage.exists()
         os.close(fd)
     return result
@@ -221,5 +244,5 @@ if __name__ == '__main__':
     try:
         raise SystemExit(main())
     except Exception as error:
-        print(json.dumps({'passed': False, 'failure': {'code': 'runner_preparation_failed', 'class': type(error).__name__}, 'raw_output_stored': False}))
+        print(json.dumps({'passed': False, 'failure': dict(diagnostic(error, 'runner_preparation_failed'), phase='preparation'), 'raw_output_stored': False}))
         raise SystemExit(2)
