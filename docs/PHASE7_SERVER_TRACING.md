@@ -356,3 +356,11 @@ VM에서 backend 전체·Python/Helm·실제 subprocess bridge와 새 이미지/
 [고부하 전 GC/Lettuce·보관 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)은 새 관측/ACK 계약의 검토안이며
 실제 코드·dev 설정은 변경하지 않았다. JFR repository를 무조건메모리전용으로 표현하거나 flush만으로
 파일 삭제 전 내구성을 주장하지 않는다. 현재20MiB/strict reader/SDK UNKNOWN gate를 유지한다.
+
+## 2026-10-14 GC/native latency·ACK 후보 VM 검증
+
+[후보 계약](../scripts/load/PHASE7_NUMERIC_RETENTION.md)과
+[실제 검증/실패/정리 근거](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)를 따른다.
+선택 JFR 숫자·native delegate/기존 loop·60초 reader·durable ACK/VM stopped-writer 리허설까지 검증했다.
+현재 dev profile은 그대로이며 live numeric fetch/source/clock fence·전용 JFR mount와 실제 JRE image·
+동시 reclaim/불완전 journal 자동 복구는 미완료다. callback raw event/주소/args/JWT·raw JFR/OTLP를 Git에 넣지 않는다.

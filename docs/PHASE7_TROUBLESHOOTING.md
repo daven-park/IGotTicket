@@ -1291,3 +1291,20 @@ stat/dd·UID를 확인했다. guard/표본 시각을 완화하지 않고 재idle
 실제 종료 이후 표본 확인 뒤에만 recovery PASS로 기록했고 기준을 완화하거나 이전 표본 시각을 바꾸지 않았다.
 [수치·최종checks·전체로그·계정 보존](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다.
 오류0이라 FAILURE/stop 원인은 live 미관측이며 SDK loss UNKNOWN·과거1250FAIL/#96·고부하 관측 공백을 보존한다.
+
+## 2026-10-14 고부하 원인 관측 후보·rotation guard 보완
+
+**문제:** 실제1250VU의 JWT Redis timeout→503은 알지만 GC·loop·server 지연의 요청 구간 대조가 부족했고,
+기존 trace 회수는 저장량을 줄이지 않았다. code 검토/VM fixture에서 pinned Collector0.159.0의
+`-size.jsonl` backup을 기존 reader가 허용하지 않는 문제도 발견했다.
+
+**해결:** GC pause/cycle 수치·Lettuce native first/full·기존 loop probe를 기본 OFF로 준비하고,
+정제 row/60초 window·고정 오류 code·fsync/reopen ACK·source/nonce/identity fence를 추가했다.
+명명 계약은 timberjack1.4.6 소스와 실제 rotation으로 확인하고 fixed size suffix만 보완했다.
+삭제는 VM 소유 임시 writer 종료 확인 후 리허설만 제공한다.
+
+**검증:** backend102/runner·CI187·실제 GC/Redis·Boot+agent의 요청6개/6개·span48개,
+Collector backup2개/80896 durable span·active 유지/재실행/정리를 검증했다.
+[소유 Testcontainers 잔류·fixture 연결 deadline/잘못된 reader key의 원래 FAIL, 수정과 수치](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)를 보존한다.
+이는 관측·보관 도구의 VM 검증이며 실제1250VU exclusive cause/최신 profile1000VU·확장 성과는 미확정이다.
+live numeric fetch/JFR image/mount·동시 reclaim·dev 적용안 검토가 다음이다.

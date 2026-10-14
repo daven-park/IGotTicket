@@ -1,0 +1,14 @@
+{
+  "stage": "testcontainers_cleanup",
+  "raw_output_stored": false,
+  "passed": false,
+  "container_count": 2,
+  "owned_by_current_test": 2,
+  "failure_class": "RuntimeError",
+  "failure_code": "ownership_uncertain",
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}

@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-> 2026-10-14 후속 진행으로 #103 병합·develop `53fe06a` 실제 새 image/JAR·Ready/restart0·VM runner12개 source/backup·idle을 확인했다. [실행·최초 idle 미완료 진단·다음5VU 조건](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)을 따른다. 후속 [새profile VM5VU 도구 gate·정리/회복](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)까지 통과했다. [고부하 전 관측·보관 보완 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)을 작성했다. 사용자 수락 후 A→B 구현·기존 VM 검증을 시작했다. 첫 수치 관측 코드의 VM 검증은 아직 미완료이며 고부하·증량/확장은 미실행이다.
+> 2026-10-14 후속 진행으로 #103 병합·develop `53fe06a` 실제 새 image/JAR·Ready/restart0·VM runner12개 source/backup·idle을 확인했다. [실행·최초 idle 미완료 진단·다음5VU 조건](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)을 따른다. 후속 [새profile VM5VU 도구 gate·정리/회복](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)까지 통과했다. [고부하 전 관측·보관 보완 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)을 작성했다. 사용자 수락 후 A→B 수치 관측·durable ACK 후보 구현/VM 검증을 완료했다. [backend102·runner/CI187·실제 JFR/Redis/Boot+agent·rotation/정리 근거](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)를 보존한다. 다음은 C 적용안 설명·수락이며 live numeric fetch/동시 reclaim·dev 적용·고부하·확장은 미완료다.
 
 > 2026-10-14 준비 시점 기록: #102 develop 병합 `9259063` 후 [4단계 values 준비·VM 검증](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-14-4단계-values-준비vm-검증-완료)을 완료했다. [VM33개 회귀·image1경로 diff·ON rollback·live 기존 artifact](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 확인했고 [Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 생성했다. 최신 CI는 PR checks를 따른다. 실제 runner source는 아직 불일치하며 배포·runner 교체·idle/5VU·부하는 미실행이다.
 

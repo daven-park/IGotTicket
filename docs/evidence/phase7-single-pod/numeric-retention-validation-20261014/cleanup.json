@@ -1,0 +1,14 @@
+{
+  "stage": "testcontainers_cleanup",
+  "raw_output_stored": false,
+  "passed": true,
+  "container_count": 2,
+  "owned_by_current_test": 2,
+  "remaining_containers": 0,
+  "remaining_volumes": 0,
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}

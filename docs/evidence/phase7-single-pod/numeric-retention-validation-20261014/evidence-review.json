@@ -1,0 +1,21 @@
+{
+  "reviewed_files": 12,
+  "sha256": {
+    "cleanup-attempt1.json": "e733bc95eeb2bc939d3b29f28954c0198ba37f302209974b92d6e6e19c9a76f7",
+    "cleanup.json": "c7f8607191e983872c3d7c975da009d0333ff4205d8f63d9d32de5bec3f0c47b",
+    "final-cleanup.json": "84e3b57e05a6c9322632420def75145eed6e7e2290f95427cec2a9595bc6f26d",
+    "fixture-failure-diagnosis.json": "c583f99b030596d1a1b8cdea07179c809d877266929aad416b56d152ac7e9bd0",
+    "preflight.json": "4f9aa109b36e93661a5221b6fa25fa6e877fd89a147d68ba74133406ceffbfa2",
+    "validation.json": "62a3eccb8ddbcdcc3ba3c2208208c402b245a058d617750e989e8804be9b86ee",
+    "validation2.json": "552f92bf8a6aaa267822fae2ae7c33dab93a62aeac564fadb8c9550e3d5cb4d6",
+    "validation3.json": "47cd5ec03b57065f847b3861cd3a43b0bff1d27c37d4e47c61d95bc8466965da",
+    "validation4.json": "15712deae9d846d283de0f5086ec5a05530afa51dd29a1107c714191d20f02a8",
+    "validation5.json": "98ff50d5b3d12f170f65fe70c4df8575d366c62e99a5490e6f23e2faf16931d7",
+    "validation7.json": "2b78459da20851db4eaf0e436d767c6d711d7be72987dd3edd4f69ac967f30f5",
+    "scope-verification.json": "e0047be0df0b8f67d02943578c8d844a6c29255d9c5d9f6bac6f21954435bdba"
+  },
+  "review": "Structured VM numeric summaries, fixed failure classifications, public source/artifact hashes and source locations only; forbidden fields, credential patterns and nonfinite values rejected. Manual diff review and Gitleaks remain required.",
+  "raw_jfr_or_otlp_copied": false,
+  "cloud_load_executed": false,
+  "final_source_revision": "6ec10e3a7dc4265874d2c366334c83d5c7756849"
+}

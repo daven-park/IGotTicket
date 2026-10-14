@@ -1,0 +1,140 @@
+{
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "stages": {
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 1.425,
+      "discarded_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.032,
+      "discarded_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.029,
+      "discarded_bytes": 0
+    },
+    "backend_tests": {
+      "exit": 0,
+      "elapsed_seconds": 82.378,
+      "discarded_bytes": 11718
+    },
+    "fixture_compile": {
+      "exit": 0,
+      "elapsed_seconds": 2.428,
+      "discarded_bytes": 0
+    },
+    "redis_fixture_start": {
+      "exit": 0,
+      "elapsed_seconds": 0.421,
+      "discarded_bytes": 65
+    },
+    "redis_fixture_port": {
+      "exit": 0,
+      "elapsed_seconds": 0.03,
+      "discarded_bytes": 6
+    },
+    "fixture_off": {
+      "exit": 0,
+      "elapsed_seconds": 7.575,
+      "discarded_bytes": 227
+    },
+    "fixture_on": {
+      "exit": 0,
+      "elapsed_seconds": 8.543,
+      "discarded_bytes": 12867
+    },
+    "collector_retention_fixture": {
+      "exit": 1,
+      "elapsed_seconds": 6.392,
+      "discarded_bytes": 568
+    }
+  },
+  "passed": false,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_revision": "4851b236d0aeb3ecb8bedb1e447bdb3f4ca37f95",
+  "archive_sha256": "ed74a8efb99a3cfac26b06343178438b13c1f5118962e6414d572f78d6f195f1",
+  "stage": "collector_retention_fixture",
+  "python": {
+    "tests": 183,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100
+  },
+  "backend": {
+    "tests": 102,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "jar_sha256": "0911275b2156fb28c25df19aefc7b83149005a60d3b706613a9c9e4bceba4f8d",
+  "numeric_fixtures": [
+    {
+      "fixture_summary": true,
+      "enabled": false,
+      "timeout_count": 1,
+      "delegate_meter_count": 6,
+      "repository_max_bytes": 0,
+      "canary_found": false,
+      "selected_settings_only": false,
+      "cpu_ns": 2190000000,
+      "rss_bytes": 119250944,
+      "elapsed_ns": 5509709803,
+      "records": 0,
+      "raw_repository_bytes_after_close": 0,
+      "owned_repository_removed": true
+    },
+    {
+      "fixture_summary": true,
+      "enabled": true,
+      "timeout_count": 1,
+      "delegate_meter_count": 6,
+      "repository_max_bytes": 224276,
+      "canary_found": false,
+      "selected_settings_only": true,
+      "cpu_ns": 4500000000,
+      "rss_bytes": 146079744,
+      "elapsed_ns": 6487348260,
+      "pause_events": 23,
+      "cycle_events": 37,
+      "loop_max_lag_ns": 175602087,
+      "redis_first_max_ns": 494192148,
+      "producer_failure": "NONE",
+      "records": 73,
+      "raw_repository_bytes_after_close": 0,
+      "owned_repository_removed": true
+    }
+  ],
+  "fixture_source_lines": [],
+  "fixture_exception_classes": [],
+  "fixture_fixed_codes": [],
+  "fixture_python_locations": [
+    {
+      "file": "check-phase7-retention-local.py",
+      "line": 99,
+      "function": "check"
+    }
+  ],
+  "compiler_locations": [],
+  "exception_class": "RuntimeError",
+  "code": "validation_stage_failed",
+  "containers_remaining": 0,
+  "volumes_remaining": 0,
+  "owned_testcontainers_removed": 0,
+  "final_container_count": 0,
+  "final_volume_count": 0,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "finished_epoch_seconds": 1791949212.015526
+}

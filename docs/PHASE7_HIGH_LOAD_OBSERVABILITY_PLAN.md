@@ -77,7 +77,7 @@ loop 수 상한8·내부 숫자 ID·누락/지연 횟수를 검증한다. 접근
 lag에는 GC·CPU quota·다른 작업 대기가 섞일 수 있어 network/Redis 서버 원인으로 확정하지 않는다.
 native first-response/completion도 요청별 nonce 지표로 오해하지 않고 기존 요청 trace와 **시간 구간**으로 대조한다.
 
-## 예시 계약 — 아직 미구현
+## 계획 작성 당시 예시 계약
 
 다음은 허용 출력의 형태이며 실제 관측값이나 컴파일한 API 예제가 아니다.
 
@@ -180,7 +180,7 @@ VM 결과를 검토한 뒤에만 구현 PR/CI 게시·새 profile/dev values·JF
 이 문서의 API 예시/후보 budget은 아직 채택된 실행 계약이 아니다. API/물리 repository/closed writer
 검증에서 불일치하면 결과와 대안을 먼저 제시한다. 비용 금액 상한을 다시 묻지 않는다.
 
-## 이번 범위와 다음 수락
+## 계획 작성 당시 범위와 다음 수락
 
 이번에 완료하는 것은 계획/코드 대조·문서 링크/보안 검사·로컬 task commit이다. 빌드/테스트·
 새 cloud 읽기/인증·raw JFR 생성·dev 변경·계정/부하·PR/push는 이번 계획 작성에서 수행하지 않는다.
@@ -242,3 +242,19 @@ fixture 오류에서 중단했다. 원래 전체 FAIL·컨테이너/volume0·서
 close 후 `trace-<timestamp>-size.jsonl`로 rename한다. 기존 Pod adapter regex가 이 suffix를 거부하는
 문제도 코드 대조에서 발견해 fixed `size`만 허용하고 다른 임의 suffix는 계속 거부하도록 보완했다.
 실제 rotation/ACK/정리 리허설의 최종 통과는 후속 VM 재검증으로 확인한다.
+
+## 2026-10-14 A→B VM 후보 검증 완료
+
+[전체 안전 근거·실패/수정·정리·다음 경계](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)를 따른다.
+최종 source `6ec10e3` runner/CI187개·backend102개·Helm·실제 선택 JFR/Redis·Boot+agent·
+pinned rotation/ACK/소유 정리 리허설을 검증했다. backend/fixture가 바뀌지 않은 단계는 bytes 동일성을
+확인해 선행 결과를 재사용했으며 실제 실행 SHA와 최종 검증 SHA를 구분했다. 원래3회 FAIL도 보존했다.
+
+reader60초 window·개별 정제 row evidence·sticky 관측 실패·재열기 schema/고정 code를 보완했다.
+Boot 로그 tail은 전체 sequence coverage가 아니다. live fetch/source/clock fence·실제 JRE image/JFR mount,
+실행 중 Collector 동시 reclaim/불완전 crash 자동 복구는 다음 경계에서 해결할 미완료 사항이다.
+VM 검증 완료를 dev 고부하 준비 완료나 과거1250VU exclusive cause 확정으로 쓰지 않는다.
+
+소유 container/volume/worker/JFR/archive/generated directory0·service inactive를 확인하고 VM RUNNING을 유지했다.
+활성 dev profile/values/publisher candidate·실제 runner는 그대로이며 PR/push·dev 적용/계정·부하는 수행하지 않았다.
+다음은 C의 구체 적용안을 설명한 뒤 수락 범위에서 진행한다.
