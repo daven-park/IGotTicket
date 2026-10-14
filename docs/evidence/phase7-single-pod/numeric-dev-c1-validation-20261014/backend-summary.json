@@ -1,0 +1,17 @@
+{
+  "source_revision": "45ad52284aa00866adcd132918994db818511dfb",
+  "boot_jar_sha256": "5fb23b4711b9d1c6ea453188438f5c8bd55b74460b65e2cf67ffee88d89dc439",
+  "gradle_exit": 0,
+  "tests": {
+    "tests": 103,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "entrypoint_sha256": "85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596",
+  "runtime_fixture_passed": true,
+  "passed": true,
+  "runtime_validation_source_revision": "67fe7a0fec0176f7cc7531b4130e3dce697fb022",
+  "raw_output_stored": false,
+  "cloud_load_executed": false
+}
