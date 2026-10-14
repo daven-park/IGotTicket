@@ -233,3 +233,10 @@ sampled 공연GET1건의7span/파일 생성·재idle통과를 [실행·진단 �
 [실행·수치·모든 안전한 로그·한계](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다.
 실제 오류가 없어 FAILURE/stop code는 미관측이고 SDK loss는UNKNOWN이다. 다음은 GC/Lettuce 직접 관측과
 trace 저장 운영 공백을 고부하 전에 구체화하고 별도 조건을 고정하는 단계다. 새 고부하·증량/확장은 미실행이다.
+
+## 2026-10-14 고부하 전 관측·보관 후속 계획
+
+[GC·Lettuce·trace 보관 보완 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)을 현재 코드와 공식 API에 대조해 작성했다.
+다음 수락 범위는 A→B 코드·기존VM의 선택 JFR/수치 관측·durable ACK/소유closed-file 리허설·회귀/정리다.
+JFR streaming의 repository 디스크 사용·원시정보와 현재 writer의 fsync 부재를 명시했다.
+실제 dev JFR/파일 정리·게시/적용·계정/고부하는 별도 결과 검토 경계이고 이번에는 문서만 작성했다.

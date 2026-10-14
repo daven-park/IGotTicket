@@ -347,3 +347,12 @@ VM에서 backend 전체·Python/Helm·실제 subprocess bridge와 새 이미지/
 2026-10-07 새 request profile의 기존 VM 5 VU 도구 gate·부하·cleanup·회복을 통과했다. [실제 event/trace·수치·관측 한계·다음 계획](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)을 따른다. 이 도구 gate는 과거 고부하 원인 확정이나 새 profile의 1,000/1,250 VU capacity 검증이 아니다.
 
 2026-10-12 사용자 수락 범위의 source 점진 회수 구현은 [runner 계약](../scripts/load/PHASE7_RUNNER.md#incremental-trace-v1-구현-2026-10-12)을 따른다. 최종 전체cat 의존 경로를 실행 중 bounded 회수로 보완한다. 저장소 gate·과거FAIL·SDK loss UNKNOWN은 유지하며 현재 dev 이미지에는 미반영이다.
+
+## 2026-10-14 후속 계획과 실제 현재 근거
+
+점진 회수와 새 진단 image는 #102/#103 이후 실제dev에 반영했고
+[VM5VU의846요청/7283span·점진74회·정리/회복](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)을 확인했다.
+위 미반영/미검증 문구는 해당 날짜의 준비 기록이다. 최신profile1000VU와 과거1250근본원인은 아직 미확정이다.
+[고부하 전 GC/Lettuce·보관 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)은 새 관측/ACK 계약의 검토안이며
+실제 코드·dev 설정은 변경하지 않았다. JFR repository를 무조건메모리전용으로 표현하거나 flush만으로
+파일 삭제 전 내구성을 주장하지 않는다. 현재20MiB/strict reader/SDK UNKNOWN gate를 유지한다.

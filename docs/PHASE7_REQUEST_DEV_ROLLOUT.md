@@ -1,3 +1,5 @@
+> 2026-10-14 후속 [고부하 전 GC/Lettuce·trace 보관 보완 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)을 작성했다. 다음은 수락한 A→B VM 구현/검증이며, 이번 작성에서 새 코드·dev 변경·부하는 수행하지 않았다.
+
 > 2026-10-14 후속 새profile VM5VU tool gate·정리/회복·trace 회수를 통과했다. [실제 실행·모든 안전한 진단 로그·한계](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다. 다음은 고부하 전 직접 관측/저장 공백 검토이며 고부하·증량/확장은 미실행이다.
 
 > 2026-10-14 후속 실제 적용: #103 merge·develop53fe06a 새 artifact·VM runner/idle을 확인했다. [새 반영·idle 진단·5VU 준비 근거](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)를 따른다. 아래 과거 미배포/실패 기록은 당시 상태다.
