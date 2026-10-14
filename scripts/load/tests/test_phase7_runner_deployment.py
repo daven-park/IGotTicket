@@ -40,6 +40,7 @@ class RunnerDeploymentTests(unittest.TestCase):
         self.assertFalse(result['passed']); self.assertEqual(d.inventory(self.target), self.before)
         self.assertTrue(result['temporary_stage_removed'])
     def test_directory_exchange_retains_exact_private_backup_and_all_sources(self):
+        self.target.chmod(0o755)
         result = self.install()
         self.assertTrue(result['passed'], result)
         self.assertEqual(d.inventory(self.target), self.value['files'])
@@ -57,6 +58,36 @@ class RunnerDeploymentTests(unittest.TestCase):
         def fail(point):raise ValueError('runner_PRIVATE-SENTINEL')
         result=self.install(fail)
         self.assertEqual(result['failure']['code'],'runner_transaction_failed')
+        self.assertNotIn('PRIVATE-SENTINEL',json.dumps(result))
+    def test_successful_install_can_restore_exact_old_set_and_permissions(self):
+        self.target.chmod(0o755)
+        previous=self.install()
+        result=d.restore(self.target,previous)
+        self.assertTrue(result['passed'],result)
+        self.assertEqual(d.inventory(self.target),self.before)
+        self.assertEqual(self.target.stat().st_mode & 0o777,0o755)
+        self.assertEqual(d.inventory(Path(result['displaced_directory'])),self.value['files'])
+    def test_restore_rejects_changed_installed_set_and_active_worker(self):
+        previous=self.install()
+        with patch.object(d,'worker_count',return_value=1):
+            self.assertEqual(d.restore(self.target,previous)['failure']['code'],'runner_worker_active')
+        (self.target/d.source_names()[0]).write_text('corrupt')
+        self.assertEqual(d.restore(self.target,previous)['failure']['code'],'runner_baseline_changed')
+    def test_restore_failure_recovers_new_set_and_preserves_private_old_backup(self):
+        self.target.chmod(0o755);previous=self.install()
+        def fail(point):
+            if point=='after_restore':raise OSError('PRIVATE-SENTINEL')
+        result=d.restore(self.target,previous,fail)
+        self.assertFalse(result['passed']);self.assertEqual(result['rollback'],'restore_aborted_original_preserved')
+        self.assertEqual(d.inventory(self.target),self.value['files'])
+        self.assertEqual(Path(previous['backup_directory']).stat().st_mode & 0o777,0o700)
+    def test_restore_recovery_failure_keeps_both_sets_and_records_failure(self):
+        previous=self.install()
+        def fail(point):
+            if point in ('after_restore','before_restore_recovery'):raise OSError('PRIVATE-SENTINEL')
+        result=d.restore(self.target,previous,fail)
+        self.assertEqual(result['rollback'],'failed')
+        self.assertTrue(Path(previous['backup_directory']).exists())
         self.assertNotIn('PRIVATE-SENTINEL',json.dumps(result))
     def test_partial_copy_and_rename_failure_preserve_previous_set(self):
         def fail(point):

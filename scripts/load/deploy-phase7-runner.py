@@ -128,6 +128,7 @@ def install(source, target, value, checkpoint=lambda _: None):
     owned_directory(parent)
     owned_directory(source)
     old_identity = owned_directory(target)
+    old_mode = target.stat().st_mode & 0o777
     if source == target or source.is_relative_to(target) or target.is_relative_to(source):
         raise ValueError('runner_source_target_overlap')
     lock_path = parent / ('.' + target.name + '.deploy.lock')
@@ -142,7 +143,7 @@ def install(source, target, value, checkpoint=lambda _: None):
     phase = 'lock'
     try:
         st = os.fstat(fd)
-        if st.st_uid != os.getuid() or st.st_nlink != 1 or st.st_mode & 0o077:
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1 or st.st_mode & 0o077:
             raise ValueError('runner_lock_ownership')
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -187,6 +188,7 @@ def install(source, target, value, checkpoint=lambda _: None):
             raise ValueError('runner_stage_changed')
         exchange(stage, target)
         swapped = True
+        stage.chmod(0o700)
         checkpoint('after_exchange')
         phase = 'verify'
         if (owned_directory(target) != stage_identity or inventory(target) != value['files']
@@ -199,7 +201,8 @@ def install(source, target, value, checkpoint=lambda _: None):
         finally:
             os.close(parent_fd)
         committed = True
-        result.update(passed=True, files=value['files'], backup_directory=str(stage), backup_files=before)
+        result.update(passed=True, files=value['files'], backup_directory=str(stage), backup_files=before,
+                      installed_identity=list(stage_identity), backup_identity=list(old_identity), backup_original_mode=old_mode)
     except Exception as error:
         result['failure'] = dict(diagnostic(error), phase=phase)
         if swapped:
@@ -209,6 +212,7 @@ def install(source, target, value, checkpoint=lambda _: None):
                     raise ValueError('runner_rollback_identity_changed')
                 exchange(stage, target)
                 swapped = False
+                target.chmod(old_mode)
                 if inventory(target) != before:
                     raise ValueError('runner_rollback_hash_mismatch')
                 result['rollback'] = 'restored'
@@ -229,13 +233,90 @@ def install(source, target, value, checkpoint=lambda _: None):
     return result
 
 
+def restore(target, previous, checkpoint=lambda _: None):
+    """Restore a successful install's exact backup; never overwrite unknown state."""
+    target = Path(target).absolute()
+    backup = Path(previous['backup_directory']).absolute()
+    if (previous.get('passed') is not True or backup.parent != target.parent
+            or not backup.name.startswith('.' + target.name + '.backup-')
+            or set(previous['files']) != set(source_names())
+            or not set(previous['backup_files']) <= set(source_names())
+            or not previous['backup_files']
+            or any(not re.fullmatch('[0-9a-f]{64}', value) for value in [*previous['files'].values(), *previous['backup_files'].values()])
+            or previous['backup_original_mode'] not in (0o700, 0o750, 0o755)):
+        raise ValueError('runner_manifest_contract')
+    owned_directory(target.parent)
+    fd = os.open(target.parent / ('.' + target.name + '.deploy.lock'), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    result = {'schema_version': 1, 'observed_at': datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              'passed': False, 'rollback': 'not_needed', 'worker_started': False, 'raw_output_stored': False}
+    swapped = False
+    phase = 'restore_lock'
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != os.getuid() or st.st_nlink != 1 or st.st_mode & 0o077:
+            raise ValueError('runner_lock_ownership')
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError('runner_busy') from None
+        phase = 'restore_baseline'
+        result['worker_gates'] = [{'actual': worker_count(), 'limit': 0}]
+        if result['worker_gates'][0]['actual']:
+            raise ValueError('runner_worker_active')
+        if (list(owned_directory(target)) != previous['installed_identity'] or inventory(target) != previous['files']
+                or list(owned_directory(backup)) != previous['backup_identity'] or inventory(backup) != previous['backup_files']):
+            raise ValueError('runner_baseline_changed')
+        checkpoint('before_restore')
+        if (list(owned_directory(target)) != previous['installed_identity'] or inventory(target) != previous['files']
+                or list(owned_directory(backup)) != previous['backup_identity'] or inventory(backup) != previous['backup_files']):
+            raise ValueError('runner_baseline_changed')
+        phase = 'restore_exchange'
+        exchange(target, backup)
+        swapped = True
+        target.chmod(previous['backup_original_mode'])
+        checkpoint('after_restore')
+        if inventory(target) != previous['backup_files'] or inventory(backup) != previous['files']:
+            raise ValueError('runner_rollback_hash_mismatch')
+        parent_fd = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(parent_fd)
+        finally:
+            os.close(parent_fd)
+        result.update(passed=True, rollback='restored', restored_files=previous['backup_files'], displaced_directory=str(backup))
+    except Exception as error:
+        result['failure'] = dict(diagnostic(error), phase=phase)
+        if swapped:
+            try:
+                checkpoint('before_restore_recovery')
+                if (list(owned_directory(target)) != previous['backup_identity']
+                        or list(owned_directory(backup)) != previous['installed_identity']):
+                    raise ValueError('runner_rollback_identity_changed')
+                exchange(target, backup)
+                backup.chmod(0o700)
+                if inventory(target) != previous['files']:
+                    raise ValueError('runner_rollback_hash_mismatch')
+                result['rollback'] = 'restore_aborted_original_preserved'
+            except Exception as recovery:
+                result['rollback'] = 'failed'
+                result['recovery_failure'] = diagnostic(recovery, 'runner_rollback_failed')
+    finally:
+        os.close(fd)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', required=True)
+    parser.add_argument('--source')
     parser.add_argument('--target', required=True)
-    parser.add_argument('--manifest', required=True)
+    parser.add_argument('--manifest')
+    parser.add_argument('--restore-report')
     args = parser.parse_args()
-    result = install(args.source, args.target, json.loads(Path(args.manifest).read_text()))
+    if args.restore_report and not args.source and not args.manifest:
+        result = restore(args.target, json.loads(Path(args.restore_report).read_text()))
+    elif args.source and args.manifest and not args.restore_report:
+        result = install(args.source, args.target, json.loads(Path(args.manifest).read_text()))
+    else:
+        raise ValueError('runner_manifest_contract')
     print(json.dumps(result))
     return 0 if result['passed'] else 2
 

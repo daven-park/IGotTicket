@@ -622,3 +622,9 @@ C3-A 검증은 **VM 소유 임시 target만** 사용한다. 실제 `/home/buscha
 
 [새 dev 적용 계획](../../docs/PHASE7_NUMERIC_C3_ROLLOUT_PLAN.md)과
 [복구본](../../deploy/helm/virtual-room/files/phase7-numeric-rollback.json)은 별도 GitOps 적용 경계를 따른다.
+
+성공 뒤 C3-B의 후속 hello/runtime 검사에서 실패하면 `--target <owned-target> --restore-report <install-json>`로
+같은 helper의 복구 경로를 사용한다. 기존 source subset도 복원할 수 있다. installed/backup inode와 전체 SHA,
+worker0·exclusive lease가 모두 일치해야 하며 모르는 파일을 덮어쓰지 않는다. 이전 권한은 보존하고
+성공 backup은0700으로 좁힌다. 복원 후 새 set은 displaced directory에 보존하며 자동 삭제/worker 시작은 없다.
+이 경로도 C3-A에서는 VM 임시 target만 검증한다.
