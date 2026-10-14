@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import re
 import threading
+import traceback
 import time
 
 
@@ -19,7 +20,8 @@ reader = source_module.reader
 
 class NumericObserver:
     def __init__(self, fetch, sink, abort, source=None):
-        self.fetch, self.sink, self.abort, self.source = fetch, sink, abort, source
+        self.fetch, self.abort, self.source = fetch, abort, source
+        self.sink = lambda record: sink(dict(epoch_seconds=time.time(), **record))
         self.evidence = reader.NumericEvidence(lambda row: self.sink(dict(event='numeric_event_evidence', sample=row)))
         self.failure = None
         self.requests = {}
@@ -35,7 +37,7 @@ class NumericObserver:
         obj = cls(source.poll, sink, abort, source)
         try:
             baseline = obj.evidence.bootstrap(source.initialize())
-            sink(dict(event='numeric_baseline', **baseline))
+            obj.sink(dict(event='numeric_baseline', **baseline))
             deadline = time.monotonic()+5
             while True:
                 obj.evidence.feed(source.poll())
@@ -52,7 +54,14 @@ class NumericObserver:
     def failed(self, error):
         self.failure = self.failure or (error.code if isinstance(error, reader.NumericFailure) else 'numeric_collection_failed')
         self.abort('observation_failed')
-        try: self.sink(dict(event='numeric_observation_failed', code=self.failure, component='numeric_observer'))
+        locations=[dict(file=Path(frame.filename).name, function=frame.name, line=frame.lineno)
+            for frame in traceback.extract_tb(error.__traceback__)
+            if Path(frame.filename).name in ('phase7-numeric-source.py','collect-phase7-numeric.py','phase7-numeric-observer.py')
+            and re.fullmatch('[A-Za-z_][A-Za-z0-9_]*',frame.name)]
+        kind=type(error).__name__
+        if kind not in ('NumericFailure','OSError','TimeoutExpired','CalledProcessError','ValueError','TypeError','KeyError'):kind='Other'
+        try: self.sink(dict(event='numeric_observation_failed', code=self.failure, component='numeric_observer',
+            exception_class=kind, failure_locations=locations))
         except Exception: self.abort('diagnostic_logging_failed')
 
     def note(self, record):
@@ -74,7 +83,9 @@ class NumericObserver:
             end_ns=start*1000000+elapsed*1000 if complete else None
             if complete and end_ns>self.evidence.last_observed*1000000 and not final: continue
             if complete and not self.failure:
-                result=self.evidence.overlap(start*1000000,end_ns,server_epoch_ms)
+                try:result=self.evidence.overlap(start*1000000,end_ns,server_epoch_ms)
+                except reader.NumericFailure:
+                    if not final:raise
             self.sink(dict(event='numeric_failure_correlation',request_id=nonce,**result))
             with self.lock:self.requests.pop(nonce,None)
 

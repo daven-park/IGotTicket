@@ -93,6 +93,8 @@ class SourceTests(unittest.TestCase):
         self.assertFalse(observer.sample(2000))
         self.assertEqual(observer.failure,'numeric_eof')
         self.assertEqual(events[-1]['code'],'numeric_eof')
+        self.assertIn('epoch_seconds',events[-1])
+        self.assertEqual(events[-1]['exception_class'],'NumericFailure')
         self.assertEqual(stops,['observation_failed'])
 
     def test_follow_before_empty_snapshot_retry_replay_and_owned_process_close(self):

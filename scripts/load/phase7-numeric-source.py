@@ -153,7 +153,8 @@ class PodLogSource:
         self.closed=True
         if self.process:
             if self.process.poll() is None:
-                self.process.terminate()
+                try:self.process.terminate()
+                except ProcessLookupError:pass
                 try:self.process.wait(timeout=3)
                 except subprocess.TimeoutExpired:self.process.kill();self.process.wait(timeout=3)
             for thread in self.threads:thread.join(timeout=3)
