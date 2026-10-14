@@ -1,0 +1,104 @@
+{
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "stages": {
+    "collector_retention_fixture": {
+      "exit": 0,
+      "elapsed_seconds": 14.928,
+      "discarded_bytes": 478
+    },
+    "helm_lint": {
+      "exit": 0,
+      "elapsed_seconds": 0.079,
+      "discarded_bytes": 282
+    }
+  },
+  "passed": true,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_revision": "b6bccedbb2ed612ae3bf67e53b73ec129a19cf57",
+  "archive_sha256": "9b317808c74e40b7ab43e889781b9c686e125a8ec0e48d2f67f1021d1e4065b0",
+  "stage": "helm_lint",
+  "python": {
+    "tests": 184,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100
+  },
+  "backend_reused_unchanged_source": true,
+  "backend": {
+    "tests": 102,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "numeric_fixtures": [
+    {
+      "fixture_summary": true,
+      "enabled": false,
+      "timeout_count": 1,
+      "delegate_meter_count": 6,
+      "repository_max_bytes": 0,
+      "canary_found": false,
+      "selected_settings_only": false,
+      "cpu_ns": 2190000000,
+      "rss_bytes": 119250944,
+      "elapsed_ns": 5509709803,
+      "records": 0,
+      "raw_repository_bytes_after_close": 0,
+      "owned_repository_removed": true
+    },
+    {
+      "fixture_summary": true,
+      "enabled": true,
+      "timeout_count": 1,
+      "delegate_meter_count": 6,
+      "repository_max_bytes": 224276,
+      "canary_found": false,
+      "selected_settings_only": true,
+      "cpu_ns": 4500000000,
+      "rss_bytes": 146079744,
+      "elapsed_ns": 6487348260,
+      "pause_events": 23,
+      "cycle_events": 37,
+      "loop_max_lag_ns": 175602087,
+      "redis_first_max_ns": 494192148,
+      "producer_failure": "NONE",
+      "records": 73,
+      "raw_repository_bytes_after_close": 0,
+      "owned_repository_removed": true
+    }
+  ],
+  "jar_sha256": "0911275b2156fb28c25df19aefc7b83149005a60d3b706613a9c9e4bceba4f8d",
+  "reuse_validation_source_revision": "4851b236d0aeb3ecb8bedb1e447bdb3f4ca37f95",
+  "retention_fixture": {
+    "passed": true,
+    "collector_exit": 0,
+    "submitted_requests": 633,
+    "backup_count": 2,
+    "pinned_size_suffix_verified": true,
+    "owned_closed_bytes": 16743576,
+    "durable_spans": 80896,
+    "dry_run_deleted": 0,
+    "rehearsal_deleted": 2,
+    "replay_idempotent": true,
+    "active_preserved": true,
+    "delayed_nonce_verified": true,
+    "stream_spans": 81024,
+    "stream_coverage": true,
+    "partial_tail_bytes": 0,
+    "canary_in_safe_evidence": false,
+    "concurrent_reclaim_ready": false,
+    "raw_output_stored": false
+  },
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "finished_epoch_seconds": 1791949423.5047052
+}

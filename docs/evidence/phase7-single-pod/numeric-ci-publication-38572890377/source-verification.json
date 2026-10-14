@@ -1,0 +1,26 @@
+{
+  "source_revision": "b53f3888c0dec9d2a6557b946710bcfb56ae4ecd",
+  "develop_revision": "53fe06a33e4df7c69bf9f6d0ed4de32cd32cfa6c",
+  "vm_final_regression_source_revision": "41c7905ee916006f38c34c0c2059fd9dbafaec9a",
+  "vm_reviewed_backend_source_revision": "45ad52284aa00866adcd132918994db818511dfb",
+  "vm_validated_tree_equal": {
+    "backend": true,
+    "scripts/load": true,
+    "scripts/ci": true,
+    "deploy/helm/virtual-room": true,
+    ".github/workflows": true
+  },
+  "backend_tree_equal": true,
+  "active_profile_values_workflows_unchanged": {
+    "deploy/envs/dev/virtual-room-values.yaml": true,
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": true,
+    "deploy/helm/virtual-room/files/phase7-tools.lock.json": true,
+    ".github/workflows/build-images.yml": true,
+    ".github/workflows/phase7-diagnostic-image.yml": true
+  },
+  "candidate_sha256": "3fd50cf43fe881f3dfab5cedfb9e0f6c9af1b5e12c3b0fd100b8ad6bdc9f49b9",
+  "vm_backend_tests": 103,
+  "vm_runner_ci_tests": 201,
+  "mac_build_test_load_executed": false,
+  "passed": true
+}

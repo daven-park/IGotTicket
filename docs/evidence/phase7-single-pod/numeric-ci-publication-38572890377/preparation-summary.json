@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-14T13:34:39.102536+00:00",
+  "passed": true,
+  "pushed": false,
+  "push_attempted": false,
+  "registry_digest": null,
+  "stage": "prepare",
+  "failure_code": null,
+  "source_revision": "b53f3888c0dec9d2a6557b946710bcfb56ae4ecd",
+  "backend_source_revision": "45ad52284aa00866adcd132918994db818511dfb",
+  "candidate_sha256": "3fd50cf43fe881f3dfab5cedfb9e0f6c9af1b5e12c3b0fd100b8ad6bdc9f49b9",
+  "backend_app_jar_sha256": "5fb23b4711b9d1c6ea453188438f5c8bd55b74460b65e2cf67ffee88d89dc439",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "numeric": {
+    "schema_version": 2,
+    "enabled": true,
+    "repository": "/var/lib/phase7-jfr/repository",
+    "spring_profile": "dev",
+    "entrypoint_sha256": "85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596"
+  },
+  "source_verified": true,
+  "prepared": true,
+  "finished_at": "2026-10-14T13:35:50.402133+00:00",
+  "elapsed_seconds": 71.3
+}

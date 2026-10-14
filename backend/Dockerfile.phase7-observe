@@ -4,13 +4,20 @@ ARG BACKEND_BASE_IMAGE
 FROM ${BACKEND_BASE_IMAGE}
 ARG APP_JAR_SHA256
 ARG OTEL_AGENT_SHA256
+ARG ENTRYPOINT_SHA256
 ARG SOURCE_REVISION
 COPY app.jar /app/app.jar
 COPY opentelemetry-javaagent.jar /opt/phase7/opentelemetry-javaagent.jar
+COPY entrypoint.sh /opt/phase7/entrypoint.sh
+RUN chmod 755 /opt/phase7/entrypoint.sh
 RUN test "${#APP_JAR_SHA256}" = 64 && test "${#OTEL_AGENT_SHA256}" = 64 \
+    && test "${#ENTRYPOINT_SHA256}" = 64 \
     && test "${#SOURCE_REVISION}" = 40 \
-    && printf '%s  /app/app.jar\n%s  /opt/phase7/opentelemetry-javaagent.jar\n' \
-        "$APP_JAR_SHA256" "$OTEL_AGENT_SHA256" | sha256sum -c -
+    && printf '%s  /app/app.jar\n%s  /opt/phase7/opentelemetry-javaagent.jar\n%s  /opt/phase7/entrypoint.sh\n' \
+        "$APP_JAR_SHA256" "$OTEL_AGENT_SHA256" "$ENTRYPOINT_SHA256" | sha256sum -c -
 LABEL org.opencontainers.image.revision="$SOURCE_REVISION" \
       io.virtual-room.phase7.app-sha256="$APP_JAR_SHA256" \
+      io.virtual-room.phase7.entrypoint-sha256="$ENTRYPOINT_SHA256" \
       io.virtual-room.phase7.agent-sha256="$OTEL_AGENT_SHA256"
+
+ENTRYPOINT ["/opt/phase7/entrypoint.sh"]

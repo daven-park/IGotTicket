@@ -91,6 +91,9 @@ class StreamTests(unittest.TestCase):
         old = line(nonce='d' * 32)
         source.data['1:1'] = old[:-40]
         obj, source, events = stream(source)
+        readiness = obj.retention_readiness()
+        self.assertFalse(readiness['durable_ack'])
+        self.assertEqual(readiness['baseline_skipped_bytes'], len(old)-40)
         source.data['1:1'] += old[-40:] + roles()
         result = obj.poll(final=True)
         self.assertEqual(result['spans'], 4)
@@ -190,6 +193,16 @@ class StreamTests(unittest.TestCase):
         source.data['1:1'] = line()
         obj.sink = lambda event: (_ for _ in ()).throw(OSError('PRIVATE-SENTINEL'))
         with self.assertRaisesRegex(s.TraceStreamFailure, 'logging'): obj.poll()
+
+    def test_pinned_timberjack_size_name_and_unknown_reason_rejection(self):
+        adapter = s.PodFiles('context', 'virtual-room-dev', 'backend')
+        name = 'trace-2026-10-14T03-00-00.000-size.jsonl'
+        pod = json.dumps({'metadata': {'uid': UID}}).encode()
+        with patch.object(adapter, 'command', side_effect=[pod, ('/var/lib/phase7-traces/'+name+' 1:2 4\n').encode()]):
+            uid, files = adapter.inventory(4)
+        self.assertEqual(files[0]['name'], name)
+        self.assertEqual(uid, UID)
+        self.assertIsNone(s.TRACE_NAME.fullmatch(name.replace('-size', '-PRIVATE')))
 
     def test_pod_adapter_bounded_aligned_read_and_identity_race(self):
         adapter = s.PodFiles('context', 'virtual-room-dev', 'backend')

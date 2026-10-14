@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -17,7 +18,7 @@ SPEC.loader.exec_module(p)
 ENV = {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
        'GITHUB_REPOSITORY': 'daven-park/virtual_room_test', 'GITHUB_REF': 'refs/heads/daven-park/phase7-single-pod-capacity',
        'PHASE7_PUBLICATION_APPROVED': 'true', 'GITHUB_SHA': 'a' * 40, 'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
-PROFILE = {'candidate_sha256': '1' * 64, 'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64}
+PROFILE = {'candidate_sha256': '1' * 64, 'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64, 'numeric':dict(schema_version=2,enabled=True,repository=p.numeric.REPOSITORY,spring_profile='dev',entrypoint_sha256='9'*64)}
 
 
 class PublicationTests(unittest.TestCase):
@@ -49,14 +50,30 @@ class PublicationTests(unittest.TestCase):
         with patch.object(p.platform, 'system', return_value='Darwin'), self.assertRaisesRegex(ValueError, 'publication_platform_rejected'):
             p.contract(ENV)
 
+    def test_exact_entrypoint_and_script_hash_are_required_in_pulled_image(self):
+        image_id='sha256:'+'e'*64
+        inspected=dict(Id=image_id,Os='linux',Architecture='amd64',Config={'Entrypoint':[p.numeric.ENTRYPOINT],'Labels':{
+            'org.opencontainers.image.revision':ENV['GITHUB_SHA'],
+            'io.virtual-room.phase7.app-sha256':PROFILE['backend_app_jar_sha256'],
+            'io.virtual-room.phase7.agent-sha256':PROFILE['java_agent_sha256'],
+            'io.virtual-room.phase7.entrypoint-sha256':PROFILE['numeric']['entrypoint_sha256']}})
+        lines=PROFILE['backend_app_jar_sha256']+'  /app/app.jar\n'+PROFILE['java_agent_sha256']+'  /opt/phase7/opentelemetry-javaagent.jar\n'+PROFILE['numeric']['entrypoint_sha256']+'  '+p.numeric.ENTRYPOINT+'\n'
+        def docker(*args):return json.dumps([inspected]) if args[0]=='image' else lines
+        self.assertEqual(p.verify('fixture',image_id,ENV['GITHUB_SHA'],PROFILE,docker),inspected)
+        inspected['Config']['Entrypoint']=['java','-jar','/app/app.jar']
+        with self.assertRaisesRegex(ValueError,'image_contract_mismatch'):p.verify('fixture',image_id,ENV['GITHUB_SHA'],PROFILE,docker)
+        inspected['Config']['Entrypoint']=[p.numeric.ENTRYPOINT]
+        lines=lines.replace(PROFILE['numeric']['entrypoint_sha256'],'0'*64)
+        with self.assertRaisesRegex(ValueError,'embedded_checksum_mismatch'):p.verify('fixture',image_id,ENV['GITHUB_SHA'],PROFILE,docker)
+
     def fixture(self, work):
         result = {'candidate_sha256': PROFILE['candidate_sha256'], 'source_revision': ENV['GITHUB_SHA'], 'backend_source_revision': PROFILE['backend_source_revision'],
                   'backend_app_jar_sha256': PROFILE['backend_app_jar_sha256'], 'java_agent_sha256': PROFILE['java_agent_sha256'],
-                  'source_verified': True, 'prepared': True, 'passed': True, 'PRIVATE-FIELD': 'PRIVATE-SENTINEL'}
+                  'numeric':PROFILE['numeric'], 'source_verified': True, 'prepared': True, 'passed': True, 'PRIVATE-FIELD': 'PRIVATE-SENTINEL'}
         (work / 'preparation-summary.json').write_text(json.dumps(result))
 
     def check_publish(self, work, report, command, manifest):
-        with patch.object(p, 'contract', return_value=(PROFILE, {})), patch.object(p.image, 'sha', side_effect=[PROFILE['backend_app_jar_sha256'], PROFILE['java_agent_sha256']]), patch.object(p, 'command', side_effect=command), patch.object(p, 'manifest', side_effect=manifest), patch.object(p.image, 'build', return_value={'local_tag': 'phase7-local:test', 'local_image_id': 'sha256:' + 'e' * 64}), patch.object(p, 'verify', return_value={'RepoDigests': [p.HOST + '/' + p.REPO + '@sha256:' + 'f' * 64]}):
+        with patch.object(p, 'contract', return_value=(PROFILE, {})), patch.object(p.image, 'sha', side_effect=[PROFILE['backend_app_jar_sha256'], PROFILE['java_agent_sha256'], PROFILE['numeric']['entrypoint_sha256']]), patch.object(p, 'command', side_effect=command), patch.object(p, 'manifest', side_effect=manifest), patch.object(p.image, 'build', return_value={'local_tag': 'phase7-local:test', 'local_image_id': 'sha256:' + 'e' * 64}), patch.object(p, 'verify', return_value={'RepoDigests': [p.HOST + '/' + p.REPO + '@sha256:' + 'f' * 64]}):
             p.publish(work, ENV, report)
 
     @contextlib.contextmanager
@@ -89,7 +106,7 @@ class PublicationTests(unittest.TestCase):
     def test_invalid_unreviewed_or_extra_candidate_fields_stop_before_commands(self):
         for change in ({'schema_version': True}, {'status': 'unreviewed'}, {'backend_source_revision': 'PRIVATE'},
                        {'backend_app_jar_sha256': None}, {'java_agent_sha256': '0' * 64},
-                       {'validation_evidence': '../PRIVATE'}, {'diagnostic_image': 'PRIVATE'}):
+                       {'validation_evidence': '../PRIVATE'}, {'numeric':None}, {'numeric':{'enabled':True}}, {'diagnostic_image': 'PRIVATE'}):
             with self.candidate_fixture() as (root, candidate, evidence, lock):
                 (root / p.CANDIDATE_PATH).write_text(json.dumps({**candidate, **change}))
                 with patch.object(p, 'command') as command, self.assertRaisesRegex(ValueError, 'candidate_rejected'):
@@ -97,7 +114,7 @@ class PublicationTests(unittest.TestCase):
                 command.assert_not_called()
 
     def test_failed_skipped_or_mismatched_vm_evidence_is_not_reviewed(self):
-        for change in ({'passed': False}, {'gradle_exit': False}, {'source_revision': '0' * 40},
+        for change in ({'passed': False}, {'runtime_fixture_passed':False}, {'entrypoint_sha256':'0'*64}, {'gradle_exit': False}, {'source_revision': '0' * 40},
                        {'boot_jar_sha256': '0' * 64}, {'tests': {'tests': 1, 'failures': 0, 'errors': 0, 'skipped': 1}},
                        {'tests': {'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}}):
             with self.candidate_fixture() as (root, candidate, evidence, lock):

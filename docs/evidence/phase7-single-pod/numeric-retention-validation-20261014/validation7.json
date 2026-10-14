@@ -1,0 +1,235 @@
+{
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "stages": {
+    "collector_retention_fixture": {
+      "exit": 0,
+      "elapsed_seconds": 18.113,
+      "discarded_bytes": 478
+    },
+    "helm_lint": {
+      "exit": 0,
+      "elapsed_seconds": 0.085,
+      "discarded_bytes": 282
+    }
+  },
+  "passed": true,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_revision": "6ec10e3a7dc4265874d2c366334c83d5c7756849",
+  "archive_sha256": "3317b4016f53568c7322109126e6e4eba90faad1376cab9a54fc11ce6e79cca8",
+  "stage": "helm_lint",
+  "python": {
+    "tests": 187,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100
+  },
+  "backend_reused_unchanged_source": true,
+  "backend": {
+    "tests": 102,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "numeric_fixtures": [
+    {
+      "fixture_summary": true,
+      "enabled": false,
+      "timeout_count": 1,
+      "delegate_meter_count": 6,
+      "repository_max_bytes": 0,
+      "canary_found": false,
+      "selected_settings_only": false,
+      "cpu_ns": 2190000000,
+      "rss_bytes": 119250944,
+      "elapsed_ns": 5509709803,
+      "records": 0,
+      "raw_repository_bytes_after_close": 0,
+      "owned_repository_removed": true
+    },
+    {
+      "fixture_summary": true,
+      "enabled": true,
+      "timeout_count": 1,
+      "delegate_meter_count": 6,
+      "repository_max_bytes": 224276,
+      "canary_found": false,
+      "selected_settings_only": true,
+      "cpu_ns": 4500000000,
+      "rss_bytes": 146079744,
+      "elapsed_ns": 6487348260,
+      "pause_events": 23,
+      "cycle_events": 37,
+      "loop_max_lag_ns": 175602087,
+      "redis_first_max_ns": 494192148,
+      "producer_failure": "NONE",
+      "records": 73,
+      "raw_repository_bytes_after_close": 0,
+      "owned_repository_removed": true
+    }
+  ],
+  "jar_sha256": "0911275b2156fb28c25df19aefc7b83149005a60d3b706613a9c9e4bceba4f8d",
+  "reuse_validation_source_revision": "4851b236d0aeb3ecb8bedb1e447bdb3f4ca37f95",
+  "retention_fixture": {
+    "passed": true,
+    "collector_exit": 0,
+    "submitted_requests": 633,
+    "backup_count": 2,
+    "pinned_size_suffix_verified": true,
+    "owned_closed_bytes": 16743576,
+    "durable_spans": 80896,
+    "dry_run_deleted": 0,
+    "rehearsal_deleted": 2,
+    "replay_idempotent": true,
+    "active_preserved": true,
+    "delayed_nonce_verified": true,
+    "stream_spans": 81024,
+    "stream_coverage": true,
+    "partial_tail_bytes": 0,
+    "canary_in_safe_evidence": false,
+    "concurrent_reclaim_ready": false,
+    "raw_output_stored": false
+  },
+  "boot_agent_numeric_fixture": {
+    "local_only": true,
+    "required_roles": [
+      "db.acquire",
+      "db.query",
+      "http.request",
+      "internal",
+      "redis.command"
+    ],
+    "role_max_ms": {
+      "db.query": 1181.959,
+      "db.acquire": 1220.904,
+      "redis.command": 3001.553,
+      "internal": 1228.597,
+      "http.request": 3021.45
+    },
+    "known_request_ids": 6,
+    "schemas": [
+      "https://opentelemetry.io/schemas/1.24.0",
+      "https://opentelemetry.io/schemas/1.41.0"
+    ],
+    "runtime_log_error_marker_present": true,
+    "coverage_complete": true,
+    "runtime_error_evidence": {
+      "before_pause": {
+        "observed": true,
+        "error_marker_present": false,
+        "scheduler_error_headers": 0,
+        "agent_error_headers": 0,
+        "unknown_error_headers": 0,
+        "redis_timeout_type_present": false,
+        "query_timeout_type_present": false
+      },
+      "after_pause": {
+        "observed": true,
+        "error_marker_present": true,
+        "scheduler_error_headers": 1,
+        "agent_error_headers": 0,
+        "unknown_error_headers": 0,
+        "redis_timeout_type_present": true,
+        "query_timeout_type_present": true
+      },
+      "tool_tails": [
+        {
+          "observed": true,
+          "error_marker_present": false,
+          "scheduler_error_headers": 0,
+          "agent_error_headers": 0,
+          "unknown_error_headers": 0,
+          "redis_timeout_type_present": false,
+          "query_timeout_type_present": false
+        }
+      ],
+      "limitation": "Bounded log tails and fixed type/logger markers; scheduled error timing alone is not exclusive cause proof."
+    },
+    "fixed_failure": {
+      "source": "JWT_REVOCATION",
+      "code": "REDIS_TIMEOUT",
+      "status": 503
+    },
+    "stop_cause_corroborated": true,
+    "incremental_trace": {
+      "bytes_read": 13291,
+      "poll_bytes": 5870,
+      "remaining_bytes": 0,
+      "partial_tail_bytes": 0,
+      "spans": 48,
+      "matched_spans": 48,
+      "duplicate_spans": 0,
+      "expected_requests": 6,
+      "server_traces": 6,
+      "orphan_spans": 0,
+      "coverage_complete": true,
+      "required_roles_present": true,
+      "elapsed_seconds": 0.0011,
+      "sdk_loss": "UNKNOWN",
+      "collector_deltas": {}
+    },
+    "incremental_samples": 2,
+    "recovery_session_deleted": true,
+    "request_event_coverage_complete": true,
+    "request_event_count": 6,
+    "redis_numeric_interval": {
+      "commands": {
+        "evalsha": {
+          "usec": 1922,
+          "rejected_calls": 0,
+          "calls": 22,
+          "failed_calls": 4,
+          "mean_cpu_usec_per_call": 87.36363636363636
+        },
+        "eval": {
+          "usec": 1108,
+          "rejected_calls": 0,
+          "calls": 4,
+          "failed_calls": 0,
+          "mean_cpu_usec_per_call": 277.0
+        },
+        "get": {
+          "usec": 127,
+          "rejected_calls": 0,
+          "calls": 22,
+          "failed_calls": 0,
+          "mean_cpu_usec_per_call": 5.7727272727272725
+        }
+      },
+      "error_prefix_counts": {
+        "NOSCRIPT": 4
+      },
+      "used_cpu_user_main_thread_delta": 0.07628100000000004,
+      "used_cpu_sys_delta": 0.016862000000000002,
+      "used_cpu_user_delta": 0.075548,
+      "used_cpu_sys_main_thread_delta": 0.016130000000000005,
+      "total_error_replies_delta": 4,
+      "total_commands_processed_delta": 231
+    },
+    "container_image_smoke": false,
+    "numeric_runtime": {
+      "enabled": true,
+      "validated_tail_records": 122,
+      "heartbeat_count": 33,
+      "gc_pause_count": 20,
+      "redis_window_count": 24,
+      "loop_lag_count": 26,
+      "failure_codes_present": false,
+      "full_sequence_coverage": false,
+      "limitation": "Only the bounded tail is validated; live numeric sequence/fetch readiness is a separate gate."
+    },
+    "cleanup_complete": true
+  },
+  "boot_agent_fixture_reused_unchanged_source": true,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "finished_epoch_seconds": 1791950103.743092
+}

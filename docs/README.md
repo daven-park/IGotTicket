@@ -45,6 +45,14 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [Phase 7 진단 이미지 CI 게시](PHASE7_IMAGE_PUBLICATION.md): 전용 workflow·exact artifact gate·실패/정리·digest 확인
 - [Phase 7 다음 진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md): 고정 실패 코드/stop 연결·trace 점진 회수 구현과 VM 검증 완료 범위
 - [게시 후보·로컬 이미지·VM timeout 검증](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md): 후보/활성 profile 분리, 실제 JWT503·trace·회복·로그 분류·정리
+- [숫자 로그·JRE C1 VM 검증](evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/README.md): schema2/연속 source·JRE ON/OFF·최초 FAIL/정리 보존, 최종 runner/CI201·publisher local/거부 gate PASS
+- [숫자 관측 C2 CI 게시](evidence/phase7-single-pod/numeric-ci-publication-38572890377/README.md): PR #104·run38572890377·manifest/pull/script·정리 확인, 실제 dev/runner/부하 미적용
+- [숫자 관측 dev 적용 준비 계획](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md): profile/sequence/clock/coverage 연결→VM JRE 검증→게시/values→idle/5VU→live 보관 gate→용량 재검증, C1/C2 완료·구현 PR 검토/병합 후 별도 C3 적용
+- [GC·Lettuce·durable ACK VM 검증](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md): backend102/runner187·실제 JFR/Redis/Boot+agent·rotation/정리와 원래 FAIL 보존
+- [수치 관측·durable ACK 후보 계약](../scripts/load/PHASE7_NUMERIC_RETENTION.md): 기본 OFF·정제 수치/버퍼·VM 전용 정리 경계
+- [고부하 전 GC·Lettuce·trace 보관 보완 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md): 숫자 이벤트/JFR repository·native latency/loop·durable ACK/closed backup, 다음 A→B VM 구현 범위
+- [새profile VM5VU 도구 gate](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md): 846개 요청/span7283 대조·점진 읽기·정리/종료 후 회복·보존 한계
+- [새 image 실제 반영·runner·idle](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md): #103 merge·artifact/UID·12개 source/backup·첫 trace 파일 진단·5VU 조건
 - [새 진단 values 준비·ON 복구 기준](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md): #102 병합 이후 image/profile 동시 변경·VM 검증·별도 적용 경계
 - [새 진단 후보 CI 게시·digest 검증](evidence/phase7-single-pod/ci-publication-38269001485/README.md): PR #102 실행 SHA 검사·JAR 재현·registry/pull·정리, dev 미적용
 - [새 진단 이미지·VM runner 다음 적용 계획](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md): 게시 후보/활성 profile 분리→VM 검증→PR/게시→별도 values/runner→idle/5 VU, 1~3단계 구현·VM 검증·PR/게시 완료, 실제 dev 적용은 이후 경계

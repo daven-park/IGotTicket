@@ -1,0 +1,7 @@
+{
+  "event": "failed_fixture_cleanup",
+  "candidate_count": 1,
+  "owned_directory_removed": true,
+  "exit": 0,
+  "raw_output_stored": false
+}

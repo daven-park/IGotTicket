@@ -218,3 +218,25 @@ Argo develop `9259063` Synced/Healthy와 기존 image/JAR·1 Pod·Ready/restart0
 이번에는 준비와 별도 Draft values PR만 진행하며 merge/Pod 교체·실제 runner 교체·idle/5VU·부하는 미실행이다.
 
 [Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 develop 대상으로 push/생성했다. 미병합이며 최신 CI 검토 후 적용 승인/merge 경계를 따른다.
+
+## 2026-10-14 실제 적용·runner·idle 완료
+
+후속 진행 지시로 #103을 exact head/7개 검사·현재 기존 dev gate 확인 후 병합했다. develop `53fe06a`의 실제 새 image/JAR/agent,
+Pod UID 교체·Ready/restart0·Argo/API와 VM12개 source 반영/backup·hello gate를 확인했다. 초기 trace 파일 미생성의 idle미완료와
+sampled 공연GET1건의7span/파일 생성·재idle통과를 [실행·진단 근거](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)에 기록했다.
+이제 설명된5VU 한 단계의 새 전용계정/VM 도구 gate를 준비한다. 자동 증량·고부하·확장·실제 fault/reset은 실행하지 않는다.
+
+## 2026-10-14 새 profile5VU 도구 gate 완료
+
+설명된 후속 순서의 기존VM·새5계정·5VU 한 단계가 warmup60초/측정300초·오류0·정리846/846·회복을 통과했다.
+입장846개/span7283개 대조·점진74회 읽기·final coverage/필수 역할/잔여0과 worker/JWT 정리를 확인했다.
+[실행·수치·모든 안전한 로그·한계](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다.
+실제 오류가 없어 FAILURE/stop code는 미관측이고 SDK loss는UNKNOWN이다. 다음은 GC/Lettuce 직접 관측과
+trace 저장 운영 공백을 고부하 전에 구체화하고 별도 조건을 고정하는 단계다. 새 고부하·증량/확장은 미실행이다.
+
+## 2026-10-14 고부하 전 관측·보관 후속 계획
+
+[GC·Lettuce·trace 보관 보완 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)을 현재 코드와 공식 API에 대조해 작성했다.
+다음 수락 범위는 A→B 코드·기존VM의 선택 JFR/수치 관측·durable ACK/소유closed-file 리허설·회귀/정리다.
+JFR streaming의 repository 디스크 사용·원시정보와 현재 writer의 fsync 부재를 명시했다.
+실제 dev JFR/파일 정리·게시/적용·계정/고부하는 별도 결과 검토 경계이고 이번에는 문서만 작성했다.

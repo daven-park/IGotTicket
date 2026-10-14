@@ -266,3 +266,21 @@ Tomcat200/200·긴 GC·CPU 압력은 추가 가설이며 Redis 서버 용량 부
 이력서에 추가할 수 있는 표현은 “복구 재시도에 동시성·속도·시간 budget을 적용하고 VM 회귀로
 삭제 확인·실패 보존을 검증”이다. 실제 Redis outage 회복 개선·GKE 처리량 증가·Pod 확장 성과는
 이번 mock 결과로 주장하지 않는다. [구현·VM 검증·한계](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-12-정리-재시도-제한-vm-검증-완료)를 따른다.
+
+## 2026-10-14 새 진단 구현 실제 적용·5VU 검증
+
+#102의 bounded cleanup·최초 실패 code/stop 연결·점진 trace 회수 구현과 #103의 새image/profile을 develop에
+반영하고 실제 JAR/agent·Argo/API·1 Pod/자원·VM source를 대조했다.
+[전체 실행·안전한 진단 로그·회복/정리 근거](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다.
+
+5VU·측정300초에서3,559요청·11.863req/s·API p95 25.254ms·오류0·회복PASS를 기록했다. 입장846개
+client/server/trace와7,283span을 대조했고 필수HTTP/DB/Redis 역할·최종coverage·orphan/partial tail/미회수0을 확인했다.
+점진74회 읽기의 최대2.7479초와final0.493초로 실제 읽기 budget을 확인했다. 직접SDK loss는UNKNOWN이다.
+세션846개 정리·잔여0·worker/JWT 파일 제거·PodUID/restart 유지와 실제 종료 이후Cloud SQL 표본 회복을 확인했다.
+
+이전에는 종료 후 전체 파일 회수/수동warning대조에 의존했다. 검증된artifact/source와 실제 dev를 연결하고
+실행 중 제한된 회수·정리/회복 actual/limit·최초 미완료 로그를 기록하는 운영 절차를 검증한 성과로 설명할 수 있다.
+읽기 전용sampled조회 이전의 파일 미생성은 agent sampling 선언과7span/첫파일 생성으로 조사했고
+최초idle미완료를 보존한 후재검증했다. 성능 개선율이나최신profile1000VU 성공·1250근본원인 해결로 표현하지 않는다.
+
+다음은 고부하 전GC/Lettuce직접관측·저장보관 공백 검토와 조건별단계실험, 분산안전성 후확장비교다.

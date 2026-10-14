@@ -86,4 +86,8 @@ Phase 7 실패 진단은 [로그 계약](scripts/load/PHASE7_RUNNER.md)을 따�
 Phase 7 서버 trace는 [정제·관측 계약](docs/PHASE7_SERVER_TRACING.md)을 따른다.
 원시 OTLP·agent/Collector 디버그 로그·SQL·HTTP 속성은 Git에 저장하지 않는다.
 Collector 정제 후 파일도 reader의 allowlist 검사를 통과한 nonce/시간/역할/수치형 상태만 근거로 사용한다.
-원시 JFR recording은 이번 준비에서 수집하지 않으며 별도 민감값 검토 없이 업로드하지 않는다.
+선행 준비에서는 원시 JFR recording을 수집하지 않았다. 2026-10-14 수락한
+[GC 후보 VM 검증](docs/evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)은
+VM 소유 전용 repository에서 선택한3개 이벤트의 임시 raw chunk를 생성하고 숫자만 추출했다.
+선택 event/stack OFF·canary·물리 budget을 검증하고 close/finally에서 소유 chunk를 제거한다.
+원시 JFR dump/업로드·Git/CI artifact 저장은 금지하며 실제 dev 활성화는 별도 적용 경계다.

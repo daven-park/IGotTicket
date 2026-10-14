@@ -15,9 +15,16 @@ cache = Path(os.environ["PHASE7_TOOL_CACHE"])
 prefix = os.environ.get("PHASE7_FIXTURE_PREFIX", "phase7-local-" + uuid.uuid4().hex[:8])
 if not re.fullmatch(r"phase7-local-[0-9a-f]{8}", prefix):
     raise ValueError("isolated_fixture_prefix_rejected")
+numeric_enabled = os.environ.get('PHASE7_FIXTURE_NUMERIC_ENABLED', '0') == '1'
+
 owned = []
 processes = []
 buffers = []
+numeric_observer = None
+numeric_thread = None
+numeric_finished = threading.Event()
+numeric_events = []
+numeric_stops = []
 
 
 def command(args, env=None):
@@ -182,6 +189,11 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=f"http://127.0.0.1:{otlp}/v1/traces",
             PHASE7_REQUEST_DIAGNOSTICS_ENABLED="true",
         )
+        if numeric_enabled:
+            repository = Path(d) / 'jfr'
+            repository.mkdir(mode=0o700)
+            env.update(SPRING_PROFILES_ACTIVE='phase7-fixture', PHASE7_NUMERIC_ENABLED='true',
+                       PHASE7_NUMERIC_REPOSITORY=str(repository))
         java = os.environ["PHASE7_JAVA_BIN"]
         app_command = [
                 java,
@@ -189,15 +201,23 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                 "-jar",
                 str(next((root / "backend/build/libs").glob("*.jar"))),
             ]
+        if numeric_enabled:
+            app_command.insert(1, '-XX:FlightRecorderOptions=repository=' + str(repository))
         image = os.environ.get("PHASE7_APP_IMAGE")
         if image:
             assert re.fullmatch(r"phase7-local:[0-9a-f]{12}", image), "local diagnostic image required"
             appname = prefix + "-app"
             owned.append(appname)
             env['JAVA_TOOL_OPTIONS'] = '-javaagent:/opt/phase7/opentelemetry-javaagent.jar'
+            if numeric_enabled:
+                env.update(SPRING_PROFILES_ACTIVE='dev', PHASE7_NUMERIC_REPOSITORY='/var/lib/phase7-jfr/repository',
+                    JAVA_TOOL_OPTIONS='-javaagent:/opt/phase7/opentelemetry-javaagent.jar -XX:FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository')
             env['OTEL_JAVAAGENT_CONFIGURATION_FILE'] = '/opt/phase7/config/agent.properties'
-            app_command = ['docker', 'run', '--rm', '--name', appname, '--network=host',
+            app_command = ['docker', 'run', '--rm', '--name', appname, '--network=host', '--cpus=.75', '--memory=768m',
                            '--mount', 'type=bind,source=' + str(root / 'deploy/helm/virtual-room/files/phase7-agent.properties') + ',target=/opt/phase7/config/agent.properties,readonly']
+            if numeric_enabled:
+                app_command += ['--volume', '/var/lib/phase7-jfr',
+                    '--env', 'PHASE7_NUMERIC_ENABLED', '--env', 'PHASE7_NUMERIC_REPOSITORY']
             for name in ('DB_HOST', 'DB_PORT', 'DB_USERNAME', 'DB_PASSWORD', 'REDIS_HOST', 'REDIS_PORT', 'REDIS_PASSWORD',
                          'JWT_SECRET', 'SPRING_PROFILES_ACTIVE', 'SERVER_PORT', 'SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE',
                          'SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE', 'JAVA_TOOL_OPTIONS', 'OTEL_JAVAAGENT_CONFIGURATION_FILE',
@@ -236,38 +256,53 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                     operation='enter', http_status=status, transport_trace={'request_id': trace}))
             return result
 
-        deadline = time.monotonic() + 100
+        deadline = time.monotonic() + 300
         while True:
             try:
                 if request("/actuator/health")["status"] == "UP":
                     break
             except Exception:
                 if app.poll() is not None or time.monotonic() > deadline:
-                    classes = sorted(
-                        set(
-                            __import__("re").findall(
-                                rb"[A-Za-z0-9_.]+(?:Exception|Error)",
-                                bytes(buffers[-1]),
-                            )
-                        )
-                    )
-                    indicators = {
-                        label: needle in bytes(buffers[-1])
-                        for label, needle in [
-                            ("refused", b"Connection refused"),
-                            ("auth", b"password authentication failed"),
-                            ("no-db", b"does not exist"),
-                            ("pool-wait", b"Connection is not available"),
-                            ("jdbc-missing", b"jdbcUrl"),
-                        ]
-                    }
-                    raise RuntimeError(
-                        "local backend not ready; classes="
-                        + str(classes)
-                        + "; indicators="
-                        + str(indicators)
-                    )
+                    failure=dict(event='fixture_failure',code='fixture_startup_failed',
+                        process_exit=app.poll(), startup_deadline_seconds=300,
+                        indicators={label:needle in bytes(buffers[-1]) for label,needle in [
+                            ('refused',b'Connection refused'),('auth',b'password authentication failed'),
+                            ('no_db',b'does not exist'),('pool_wait',b'Connection is not available'),('jdbc_missing',b'jdbcUrl')]})
+                    if image:
+                        state=json.loads(command(['docker','inspect',appname]))[0]
+                        failure['container']=dict(running=state['State']['Running'],oom=state['State']['OOMKilled'],
+                            restarts=state['RestartCount'],exit=state['State']['ExitCode'])
+                    print(json.dumps(failure),flush=True)
+                    raise RuntimeError('fixture_startup_failed')
                 time.sleep(0.5)
+        if numeric_enabled and image:
+            numeric_spec = importlib.util.spec_from_file_location('fixture_numeric_observer', root / 'scripts/load/phase7-numeric-observer.py')
+            numeric_module = importlib.util.module_from_spec(numeric_spec); numeric_spec.loader.exec_module(numeric_module)
+            class DockerLogSource(numeric_module.source_module.PodLogSource):
+                # Same snapshot/follow/replay/seq/clock logic; owned container replaces kubectl transport only.
+                def fence(self):
+                    value=json.loads(command(['docker','inspect',appname]))[0]
+                    state=value['State'];identity=(value['Id'],value['Image'],state['StartedAt'],value['RestartCount'])
+                    if not state['Running'] or value['RestartCount']:raise numeric_module.reader.NumericFailure('numeric_source')
+                    if self.identity is None:self.identity=identity
+                    if identity!=self.identity:raise numeric_module.reader.NumericFailure('numeric_identity_changed')
+                def follow_command(self,since):
+                    return ['docker','logs','--follow','--since='+since,appname]
+                def command(self,args):
+                    since=next((v.split('=',1)[1] for v in args if v.startswith('--since-time=')),None)
+                    result=subprocess.run(['docker','logs','--since='+since,appname],capture_output=True,check=True,timeout=3)
+                    raw=result.stdout+result.stderr
+                    if len(raw)>numeric_module.source_module.MAX_RAW:raise numeric_module.reader.NumericFailure('numeric_batch')
+                    return raw
+                def server_upper_epoch_ms(self):
+                    before=time.monotonic();raw=command(['docker','exec',appname,'/bin/date','+%s'])
+                    return int(raw)*1000+1000+int((time.monotonic()-before)*1000)
+            numeric_module.source_module.PodLogSource=DockerLogSource
+            numeric_observer=numeric_module.NumericObserver.connect('fixture','virtual-room-dev',appname,numeric_events.append,numeric_stops.append)
+            def numeric_poll():
+                while not numeric_finished.wait(.5):
+                    if not numeric_observer.sample():return
+            numeric_thread=threading.Thread(target=numeric_poll,daemon=True);numeric_thread.start()
         tokens = []
         import importlib.util
         numeric_spec = importlib.util.spec_from_file_location('fixture_redis_numeric', root / 'scripts/load/collect-phase7-redis-stats.py')
@@ -460,7 +495,44 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         redis_after = redis_numbers()
         summary['redis_numeric_interval'] = numeric_reader.interval_stats(redis_before, redis_after)
         summary['container_image_smoke'] = bool(image)
+        summary['backend_limits'] = {'cpu_cores':.75, 'memory_bytes':768*1024*1024} if image else None
+        if numeric_observer:
+            numeric_finished.set();numeric_thread.join(timeout=6)
+            numeric_observer.note(dict(event='request_server_evidence',**failure_row))
+            assert numeric_observer.sample(final=True) and not numeric_stops, 'numeric live source failed'
+            correlated=[e for e in numeric_events if e['event']=='numeric_failure_correlation']
+            assert len(correlated)==1 and correlated[0]['exclusive_cause']=='UNKNOWN', 'numeric correlation missing'
+            summary['numeric_live_source'] = dict(baseline_sequence=numeric_observer.evidence.baseline_sequence,
+                last_sequence=numeric_observer.evidence.sequence, samples=sum(e['event']=='numeric_observation_sample' for e in numeric_events),
+                source_clock_consistency_ms=numeric_observer.evidence.clock_error_ms,
+                full_sequence_after_baseline=True, coverage='UNKNOWN', exclusive_cause='UNKNOWN', failure_correlation_count=len(correlated))
+            identity=json.loads(command(['docker','inspect',appname]))[0]
+            summary['numeric_repository_mode'] = int(command(['docker','exec',appname,'stat','-c','%a','/var/lib/phase7-jfr/repository']),8)
+            assert summary['numeric_repository_mode']==0o700, 'repository mode not private'
+            assert identity['HostConfig']['NanoCpus']==750000000 and identity['HostConfig']['Memory']==768*1024*1024 and not identity['State']['OOMKilled'] and not identity['RestartCount'], 'JRE container limits or restart changed'
+            summary['numeric_jre'] = dict(uid=int(command(['docker','exec',appname,'id','-u'])), gid=int(command(['docker','exec',appname,'id','-g'])),
+                jfr_module_present='jdk.jfr@' in command(['docker','exec',appname,'java','--list-modules']), restarts=0, oom=False, entrypoint_verified=identity['Config']['Entrypoint']==['/opt/phase7/entrypoint.sh'])
+        numeric_spec = importlib.util.spec_from_file_location('fixture_numeric_reader', root / 'scripts/load/collect-phase7-numeric.py')
+        numeric_module = importlib.util.module_from_spec(numeric_spec); numeric_spec.loader.exec_module(numeric_module)
+        numeric_rows = [numeric_module.read(match[1]) for row in bytes(buffers[-1]).decode(errors='replace').splitlines()
+                        if (match := re.search(r'phase7_numeric (\{.*\})$', row))]
+        if numeric_enabled:
+            heartbeats = [row for row in numeric_rows if row['kind'] == 'heartbeat']
+            assert heartbeats and heartbeats[-1]['loop_count'] > 0 and heartbeats[-1]['jfr_flush_epoch_ms'] > 0, 'numeric runtime not ready'
+            assert any(row['kind'] == 'redis_client_window' for row in numeric_rows), 'numeric native latency missing'
+        else:
+            assert not numeric_rows, 'numeric off emitted records'
+        summary['numeric_runtime'] = dict(enabled=numeric_enabled, validated_tail_records=len(numeric_rows),
+            heartbeat_count=sum(row['kind'] == 'heartbeat' for row in numeric_rows),
+            gc_pause_count=sum(row['kind'] == 'gc_pause' for row in numeric_rows),
+            redis_window_count=sum(row['kind'] == 'redis_client_window' for row in numeric_rows),
+            loop_lag_count=sum(row['kind'] == 'event_loop_lag' for row in numeric_rows),
+            failure_codes_present=False, full_sequence_coverage=False,
+            limitation='Only the bounded tail is validated; live numeric sequence/fetch readiness is a separate gate.')
     finally:
+        numeric_finished.set()
+        if numeric_thread:numeric_thread.join(timeout=6)
+        if numeric_observer:numeric_observer.close()
         for p in reversed(processes):
             p.terminate()
             try:

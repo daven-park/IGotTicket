@@ -1,3 +1,5 @@
+> 2026-10-14 후속 현재 순서: 새image/runner VM5VU 뒤 관측/보관 후보 A→B의 구현·기존 VM 검증을 완료했다. [C 적용 준비 계획](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)의 C1 연결/JRE 검증→게시/values→idle/5VU→live 보관 gate→최신 profile 용량 재검증 순서다. 실제 dev numeric 적용·추가 고부하는 미실행이다.
+
 # Phase 7 — 단일 Pod 한계 측정 후 확장 비교
 
 > 2026-10-12 후속: 정리 재시도 제한의 로컬 구현·기존 VM 검증을 완료했다. [정책·현재 검증 범위·다음 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-12-정리-재시도-제한-vm-검증-완료)를 따른다. 실제 새 부하/배포/확장은 미실행이고 아래 마지막 dev 진단의 FAIL·미확정 원인은 보존한다.

@@ -1276,3 +1276,35 @@ raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
 현재 실제 runner에는 tracing3개 파일이 없고12개 기대 source 중3개만 일치하므로 계정/부하 전 source 반영·
 전체 handshake가 필요하다. guard를 우회하거나 기존 디렉터리를 이번에 변경하지 않았다.
 이번 준비는 실제 GKE 장애 원인 확정이나 배포/성능 개선 검증이 아니다.
+
+## 2026-10-14 새 Pod의 trace 파일 최초 미생성과 idle 진단
+
+새 image 적용 후 앱/queue/DB/Redis idle은 정상이나 sampled 요청 이전에는 파일이 없어 stat/dd gate가 미완료였다.
+agent parentbased_always_off 선언을 확인하고 읽기 전용 공연GET1건에 sampled parent를 전달하여7span·2027bytes 파일과
+stat/dd·UID를 확인했다. guard/표본 시각을 완화하지 않고 재idle을 통과했다. [최초/재점검·시작 경고·복구 근거](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)를 보존했다.
+파일 생성 확인은 lifecycle coverage/FAILURE/SDK loss의 증명이 아니며5VU 도구 gate가 뒤따른다.
+
+## 2026-10-14 새profile VM5VU 도구 gate와 종료 후 DB 표본
+
+새image/runner와 idle확인 후5VU 한 단계의846개 입장/span7283개·점진74회 회수·정리/회복을 통과했다.
+회복 중 서비스 health/잔여0·자원/연결 actual/limit은 통과했으나 DB 표본이 종료 이전이라 기다렸다.
+실제 종료 이후 표본 확인 뒤에만 recovery PASS로 기록했고 기준을 완화하거나 이전 표본 시각을 바꾸지 않았다.
+[수치·최종checks·전체로그·계정 보존](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다.
+오류0이라 FAILURE/stop 원인은 live 미관측이며 SDK loss UNKNOWN·과거1250FAIL/#96·고부하 관측 공백을 보존한다.
+
+## 2026-10-14 고부하 원인 관측 후보·rotation guard 보완
+
+**문제:** 실제1250VU의 JWT Redis timeout→503은 알지만 GC·loop·server 지연의 요청 구간 대조가 부족했고,
+기존 trace 회수는 저장량을 줄이지 않았다. code 검토/VM fixture에서 pinned Collector0.159.0의
+`-size.jsonl` backup을 기존 reader가 허용하지 않는 문제도 발견했다.
+
+**해결:** GC pause/cycle 수치·Lettuce native first/full·기존 loop probe를 기본 OFF로 준비하고,
+정제 row/60초 window·고정 오류 code·fsync/reopen ACK·source/nonce/identity fence를 추가했다.
+명명 계약은 timberjack1.4.6 소스와 실제 rotation으로 확인하고 fixed size suffix만 보완했다.
+삭제는 VM 소유 임시 writer 종료 확인 후 리허설만 제공한다.
+
+**검증:** backend102/runner·CI187·실제 GC/Redis·Boot+agent의 요청6개/6개·span48개,
+Collector backup2개/80896 durable span·active 유지/재실행/정리를 검증했다.
+[소유 Testcontainers 잔류·fixture 연결 deadline/잘못된 reader key의 원래 FAIL, 수정과 수치](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)를 보존한다.
+이는 관측·보관 도구의 VM 검증이며 실제1250VU exclusive cause/최신 profile1000VU·확장 성과는 미확정이다.
+live numeric fetch/JFR image/mount·동시 reclaim·dev 적용안 검토가 다음이다.

@@ -1,3 +1,15 @@
+{{- if .Values.phase7Tracing.numericEnabled }}
+{{- $profile := .Files.Get "files/phase7-request-profile.json" | fromJson }}
+{{- if or (not .Values.phase7Tracing.enabled) (not .Values.phase7Tracing.requestDiagnosticsEnabled) (ne .Release.Namespace "virtual-room-dev") (ne (int .Values.backend.replicas) 1) }}
+{{- fail "Phase7 numeric requires dev single Pod request diagnostics and tracing" }}
+{{- end }}
+{{- if not $profile.numeric }}
+{{- fail "Phase7 numeric requires reviewed numeric profile" }}
+{{- end }}
+{{- if or (ne (int $profile.numeric.schema_version) 2) (not $profile.numeric.enabled) (ne $profile.numeric.repository "/var/lib/phase7-jfr/repository") (ne $profile.numeric.spring_profile "dev") (not (regexMatch "^[0-9a-f]{64}$" $profile.numeric.entrypoint_sha256)) (ne .Values.backend.image $profile.diagnostic_image) }}
+{{- fail "Phase7 numeric profile contract rejected" }}
+{{- end }}
+{{- end }}
 {{- if .Values.phase7Tracing.requestDiagnosticsEnabled }}
 {{- $profile := .Files.Get "files/phase7-request-profile.json" | fromJson }}
 {{- if or (not .Values.phase7Tracing.enabled) (ne .Release.Namespace "virtual-room-dev") (ne (int .Values.backend.replicas) 1) }}

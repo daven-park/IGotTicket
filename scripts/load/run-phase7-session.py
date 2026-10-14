@@ -69,21 +69,29 @@ def write_event(file, value):
     file.flush()
 
 
+def write_durable_event(file, value):
+    """Explicit ACK boundary: flush alone never authorizes retention."""
+    write_event(file, value)
+    os.fsync(file.fileno())
+
+
 def next_stage(current, target):
     if current not in r.STAGES or target not in r.STAGES or current > target:
         raise ValueError('Invalid approved stage target')
     return None if current == target else r.STAGES[r.STAGES.index(current) + 1]
 
 
-def observer_configuration(origin, baseline, tracing_enabled=False, request_diagnostics_enabled=False, redis_stats_enabled=False):
+def observer_configuration(origin, baseline, tracing_enabled=False, request_diagnostics_enabled=False, redis_stats_enabled=False, numeric_enabled=False):
     if baseline['pod'].get('approved_tracing_configuration') and not tracing_enabled:
         raise ValueError('Approved tracing profile requires tracing observation')
     if tracing_enabled and not baseline['pod'].get('approved_tracing_configuration'):
         raise ValueError('Tracing requires the approved diagnostic image and agent configuration')
     if bool(baseline['pod'].get('request_diagnostics_enabled')) != request_diagnostics_enabled or (request_diagnostics_enabled and not tracing_enabled):
         raise ValueError('Request diagnostics observation must match approved profile')
+    if bool(baseline['pod'].get('numeric_enabled')) != numeric_enabled or (numeric_enabled and not request_diagnostics_enabled):
+        raise ValueError('Numeric observation must match approved profile and request diagnostics')
     return dict(internal_origin=origin, baseline=baseline, tracing_enabled=tracing_enabled,
-                request_diagnostics_enabled=request_diagnostics_enabled, redis_stats_enabled=redis_stats_enabled)
+                request_diagnostics_enabled=request_diagnostics_enabled, redis_stats_enabled=redis_stats_enabled, numeric_enabled=numeric_enabled)
 
 
 def finalize_evidence(observer, sink):
@@ -121,13 +129,16 @@ PREPARATION_REASONS = {
     'Dedicated account preparation failed': 'account_preparation_failed',
     'Pre-authentication failed': 'authentication_failed',
     'Tracing requires the approved diagnostic image and agent configuration': 'tracing_profile_unapproved',
+    'Numeric observation must match approved profile and request diagnostics': 'numeric_profile_mismatch',
 }
 
 
 def failure_context(error, step):
     # Source location, fixed reason and numeric diagnostics only; no exception text.
+    numeric_reader = module('session_numeric_reader', 'collect-phase7-numeric.py')
+    numeric_code = str(error) if str(error) in numeric_reader.CODES else None
     result = {'preparation_step': step,
-              'failure_code': r.diagnostics.safe_observer_code(str(error)) or PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
+              'failure_code': numeric_code or r.diagnostics.safe_observer_code(str(error)) or PREPARATION_REASONS.get(str(error), 'unclassified_failure'),
               'diagnostic': r.diagnostics.safe_diagnostic(getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error))),
               'exception_class': type(error).__name__ if type(error).__name__ in
                   {'ValueError', 'KeyError', 'TypeError', 'AttributeError', 'TimeoutExpired',
@@ -148,6 +159,7 @@ def main():
     parser.add_argument('--resume-reviewed', action='store_true', help='Resume one reviewed stage with passing predecessor evidence and a new account pool')
     parser.add_argument('--tracing-enabled', action='store_true', help='Require approved tracing profile and monitor Collector state/loss/storage')
     parser.add_argument('--request-diagnostics-enabled', action='store_true', help='Require reviewed request diagnostics profile and bounded server event coverage')
+    parser.add_argument('--numeric-enabled', action='store_true', help='Require reviewed dev JFR profile and continuous identity-fenced numeric logs')
     parser.add_argument('--redis-stats-enabled', action='store_true', help='Collect allowlisted Redis INFO numbers and interval counters')
     parser.add_argument('--remote-generator', action='store_true', help='Use the approved existing load VM; GKE observation remains local')
     parser.add_argument('--target-vus', type=int, choices=r.STAGES, default=1000,
@@ -175,6 +187,7 @@ def main():
     previous = Path(manifest['previous_recovery_evidence']) if expected != 5 else None
     active_stage = None
     diagnostic_file = None
+    observer = None
     interrupted = threading.Event()
     ledger = {'account_run_id': group, 'accounts_created': 0, 'runs': [],
               'account_pattern': 'queue-load-' + group + '-{1..N}@load.test',
@@ -183,7 +196,7 @@ def main():
               'recovery_policy_version': g.GkeObserver.recovery_policy_version,
               'cleanup_policy': dict(r.DEFAULT_CLEANUP_POLICY),
               'runner_sources_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py', 'phase7-tracing-observer.py', 'phase7-trace-stream.py', 'collect-phase7-traces.py')}}
+                  for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py', 'phase7-tracing-observer.py', 'phase7-trace-stream.py', 'collect-phase7-traces.py', 'collect-phase7-numeric.py', 'phase7-numeric-observer.py', 'phase7-numeric-source.py', 'phase7-numeric-contract.py', 'phase7-trace-retention.py')}}
     diagnostic_lock = threading.Lock()
     cause_link = module('phase7_stop_link', 'phase7-evidence-observer.py').StopCauseLink()
     def event_sink(record):
@@ -226,7 +239,11 @@ def main():
                                or a['sync'] != 'Synced' or a['health'] != 'Healthy' for a in preflight['argo'])):
                     raise ValueError('Pre-stage baseline/image gate failed')
                 preparation_step = 'tracing_profile'
-                observer_configuration(origin, preflight, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled)
+                observer_configuration(origin, preflight, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled, args.numeric_enabled)
+                if args.numeric_enabled:
+                    preparation_step = 'numeric_readiness'
+                    module('numeric_preparation', 'phase7-numeric-observer.py').prepare(
+                        g.env.CONTEXT, g.env.NAMESPACE, preflight['pod']['pod_name'], event_sink, expected=preflight['pod'])
                 preparation_step = 'signup'
                 while created < expected:
                     if interrupted.is_set():
@@ -268,11 +285,11 @@ def main():
                         previous_recovery_evidence=str(previous) if previous else None)
                     r.validate_manifest(stage_manifest, False)
                     preparation_step = 'observer_setup'
-                    observer = g.GkeObserver(observer_configuration(origin, baseline, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled),
+                    observer = g.GkeObserver(observer_configuration(origin, baseline, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled, args.numeric_enabled),
                         [json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=' * (-len(token.split('.')[1]) % 4)))['sub'] for token in tokens],
-                        manifest['concert_id'])
+                        manifest['concert_id'], numeric_sink=event_sink)
                     if observer.requests:
-                        observer.requests.sink = event_sink
+                        observer.requests.sink = lambda record: (observer.numeric.note(record) if observer.numeric else None, event_sink(record))
                     if observer.trace_stream:
                         observer.trace_stream.sink = event_sink
                     active_stage = runner_class(tokens, r.Transport(manifest['base_url']), observer,
@@ -289,6 +306,7 @@ def main():
                         lambda kind, **fields: event_sink(dict(epoch_seconds=time.time(), event=kind, **fields)),
                         active_stage.abort, 'server_burst_sample')
                     try:
+                        if observer.numeric:observer.numeric.start(active_stage.abort)
                         sampler.start()
                         preparation_step = 'stage_execution'
                         summary = active_stage.run()
@@ -298,7 +316,10 @@ def main():
                         finally:
                             finished.set()
                             progress.join(timeout=1)
-                            evidence_result = finalize_evidence(observer, event_sink)
+                            try:
+                                evidence_result = finalize_evidence(observer, event_sink)
+                            finally:
+                                observer.close()
                             linked = cause_link.note({}, final=True)
                             if linked:
                                 event_sink(linked)
@@ -351,6 +372,7 @@ def main():
                             **failure_context(error, preparation_step)))
         raise
     finally:
+        if observer:observer.close()
         if diagnostic_file:
             diagnostic_file.close()
         ledger.update(finished_at=time.time(), temporary_jwt_files_removed=True)

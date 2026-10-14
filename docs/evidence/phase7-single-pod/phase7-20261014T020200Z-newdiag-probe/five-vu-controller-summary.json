@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "started_at_utc": "2026-10-14T02:05:29.595543+00:00",
+  "finished_at_utc": "2026-10-14T02:14:43.238995+00:00",
+  "exit_code": 0,
+  "elapsed_seconds": 553.581,
+  "target_vus": 5,
+  "automatic_increase": false,
+  "raw_stdout_bytes_discarded": 0,
+  "raw_stderr_bytes_discarded": 0,
+  "raw_output_stored": false,
+  "fixed_stderr_indicators": []
+}

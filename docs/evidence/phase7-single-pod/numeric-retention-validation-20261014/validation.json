@@ -1,0 +1,60 @@
+{
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "stages": {
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 2.176,
+      "discarded_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.099,
+      "discarded_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.034,
+      "discarded_bytes": 0
+    },
+    "backend_tests": {
+      "exit": 0,
+      "elapsed_seconds": 87.137,
+      "discarded_bytes": 11715
+    },
+    "helm_lint": {
+      "exit": 0,
+      "elapsed_seconds": 0.162,
+      "discarded_bytes": 282
+    }
+  },
+  "passed": false,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "stage": "helm_lint",
+  "python": {
+    "tests": 173,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100
+  },
+  "backend": {
+    "tests": 102,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "jar_sha256": "0911275b2156fb28c25df19aefc7b83149005a60d3b706613a9c9e4bceba4f8d",
+  "containers_remaining": 3,
+  "volumes_remaining": 2,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "finished_epoch_seconds": 1791948330.9469507
+}

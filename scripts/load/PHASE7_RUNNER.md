@@ -587,3 +587,14 @@ nonce별 loss 증명이 아니고 SDK loss는 UNKNOWN이다. final request 실�
 초과·누락·역할 미확인은 수집 성공으로 바꾸지 않는다. 새 실제 부하 전 idle/5VU에서 overhead,
 실제 rotation 명명·tool/profile source SHA·safe reader·새 로그를 별도 검증해야 한다.
 VM 전체 회귀·IO/flush mock·정리는 [근거](../../docs/evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)로 확인했으며 현재 dev 이미지·기존 VM 부하 runner에는 미반영이다.
+
+
+## C1 numeric 관측 후보 연결 (2026-10-14)
+
+실행 조건·schema/sequence/clock/byte limit·GC observed union·UNKNOWN·고정 오류와 finally는
+[숫자 관측 계약](PHASE7_NUMERIC_RETENTION.md#c1-숫자-로그-연결runtime-후보-계약-2026-10-14)을 따른다.
+`run-phase7-session.py --numeric-enabled`는 검토된 numeric profile에서만 사용한다.
+tracing/request 옵션도 일치해야 하며 계정 생성 전 readiness와 stage 전 current-JVM baseline을 확인한다.
+기본 OFF이며 실제 dev/VM 설치·idle·5VU는 [C 단계별 계획](../../docs/PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)을 따른다.
+모든 숫자 로그 오류는 UTC 시각·고정 code·예외 유형·허용 source 위치·중단/정리와 연결한다.
+원시 stdout/stderr·JFR·JWT를 저장하지 않는다. Mac은 편집/Git/원격 제어·read-only 관측 예외만 유지한다.

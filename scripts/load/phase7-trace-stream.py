@@ -19,6 +19,7 @@ POLL_BYTES = 1024 * 1024
 FINAL_BYTES = 8 * 1024 * 1024
 MAX_SPANS = 300000
 MAX_REQUESTS = 100000
+TRACE_NAME = re.compile(r'trace(?:-[0-9TZ.:-]+(?:-size)?)?\.jsonl(?:\.[12])?')
 REASONS = frozenset({'trace_stream_inventory', 'trace_stream_identity_changed', 'trace_stream_truncated',
     'trace_stream_evicted_unread', 'trace_stream_chunk_limit', 'trace_stream_line_limit',
     'trace_stream_schema', 'trace_stream_duplicate_conflict', 'trace_stream_capacity',
@@ -56,7 +57,7 @@ class PodFiles:
             raise TraceStreamFailure('trace_stream_inventory')
         files = []
         for line in raw.decode('ascii').splitlines():
-            match = re.fullmatch(r'/var/lib/phase7-traces/(trace(?:-[0-9TZ.:-]+)?\.jsonl(?:\.[12])?) ([0-9]+:[0-9]+) ([0-9]+)', line)
+            match = re.fullmatch(r'/var/lib/phase7-traces/(trace(?:-[0-9TZ.:-]+(?:-size)?)?\.jsonl(?:\.[12])?) ([0-9]+:[0-9]+) ([0-9]+)', line)
             if not match:
                 raise TraceStreamFailure('trace_stream_inventory')
             files.append(dict(name=match[1], identity=match[2], size=int(match[3])))
@@ -66,7 +67,7 @@ class PodFiles:
 
     def read(self, file, offset, count, timeout):
         # Aligned dd avoids per-byte IO and bounds stdout to count + one block.
-        if (not re.fullmatch(r'trace(?:-[0-9TZ.:-]+)?\.jsonl(?:\.[12])?', file['name'])
+        if (not TRACE_NAME.fullmatch(file['name'])
                 or not 0 <= count <= CHUNK_BYTES or offset < 0):
             raise TraceStreamFailure('trace_stream_inventory')
         path = '/var/lib/phase7-traces/' + file['name']
@@ -149,11 +150,18 @@ class IncrementalTraces:
         for file in files:
             size = file['size']
             tail = self.source.read(file, size - 1, 1, 4) if size else b'\n'
-            self.cursors[file['identity']] = dict(offset=size, tail=b'', discard=tail != b'\n')
+            self.cursors[file['identity']] = dict(offset=size, tail=b'', discard=tail != b'\n', baseline_skipped_bytes=size)
         if counters is not None:
             self.counters(counters)
         if self.clock() - began > 15:
             raise TraceStreamFailure('trace_stream_budget')
+
+    def retention_readiness(self):
+        """Reader cursors are not a durable ACK; baseline-skipped ranges need a complete reread."""
+        return dict(durable_ack=False, deletion_count=0,
+            baseline_skipped_bytes=sum(state.get('baseline_skipped_bytes', 0) for state in self.cursors.values()),
+            pending_unknown_spans=sum(key[0] not in self.known for key in self.spans),
+            partial_tail_bytes=sum(len(state['tail']) for state in self.cursors.values()))
 
     def feed(self, identity, chunk):
         if not isinstance(chunk, bytes) or len(chunk) > CHUNK_BYTES:
