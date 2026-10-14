@@ -164,6 +164,6 @@ class RunnerDeploymentTests(unittest.TestCase):
         with lock.open('r+') as lease:
             fcntl.flock(lease,fcntl.LOCK_EX)
             proc=subprocess.run(['python3','-c',r.bootstrap_code(self.target)],capture_output=True,text=True)
-            self.assertNotEqual(proc.returncode,0);self.assertEqual(proc.stdout,'')
+            self.assertEqual(proc.returncode,2);self.assertEqual(json.loads(proc.stdout)['code'],'runner_busy')
         proc=subprocess.run(['python3',str(ROOT/'phase7-remote-generator.py'),'--worker'],capture_output=True,text=True,input='PRIVATE-SENTINEL')
         self.assertEqual(proc.returncode,2);self.assertEqual(proc.stdout+proc.stderr,'')

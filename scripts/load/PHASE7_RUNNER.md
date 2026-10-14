@@ -628,3 +628,7 @@ C3-A 검증은 **VM 소유 임시 target만** 사용한다. 실제 `/home/buscha
 worker0·exclusive lease가 모두 일치해야 하며 모르는 파일을 덮어쓰지 않는다. 이전 권한은 보존하고
 성공 backup은0700으로 좁힌다. 복원 후 새 set은 displaced directory에 보존하며 자동 삭제/worker 시작은 없다.
 이 경로도 C3-A에서는 VM 임시 target만 검증한다.
+
+bootstrap 잠금/소유권/읽기 실패도 hello 대신 고정 `bootstrap_failed` JSON으로 전달한다.
+부모는 `runner_busy`/`runner_lock_ownership`/`runner_bootstrap_failed`로 준비 단계에서 중단하고
+JWT stdin을 쓰지 않는다. raw traceback/stderr를 근거에 저장하지 않는다.
