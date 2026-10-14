@@ -19,6 +19,7 @@ POLL_BYTES = 1024 * 1024
 FINAL_BYTES = 8 * 1024 * 1024
 MAX_SPANS = 300000
 MAX_REQUESTS = 100000
+TRACE_NAME = re.compile(r'trace(?:-[0-9TZ.:-]+(?:-size)?)?\.jsonl(?:\.[12])?')
 REASONS = frozenset({'trace_stream_inventory', 'trace_stream_identity_changed', 'trace_stream_truncated',
     'trace_stream_evicted_unread', 'trace_stream_chunk_limit', 'trace_stream_line_limit',
     'trace_stream_schema', 'trace_stream_duplicate_conflict', 'trace_stream_capacity',
@@ -56,7 +57,7 @@ class PodFiles:
             raise TraceStreamFailure('trace_stream_inventory')
         files = []
         for line in raw.decode('ascii').splitlines():
-            match = re.fullmatch(r'/var/lib/phase7-traces/(trace(?:-[0-9TZ.:-]+)?\.jsonl(?:\.[12])?) ([0-9]+:[0-9]+) ([0-9]+)', line)
+            match = re.fullmatch(r'/var/lib/phase7-traces/(trace(?:-[0-9TZ.:-]+(?:-size)?)?\.jsonl(?:\.[12])?) ([0-9]+:[0-9]+) ([0-9]+)', line)
             if not match:
                 raise TraceStreamFailure('trace_stream_inventory')
             files.append(dict(name=match[1], identity=match[2], size=int(match[3])))
@@ -66,7 +67,7 @@ class PodFiles:
 
     def read(self, file, offset, count, timeout):
         # Aligned dd avoids per-byte IO and bounds stdout to count + one block.
-        if (not re.fullmatch(r'trace(?:-[0-9TZ.:-]+)?\.jsonl(?:\.[12])?', file['name'])
+        if (not TRACE_NAME.fullmatch(file['name'])
                 or not 0 <= count <= CHUNK_BYTES or offset < 0):
             raise TraceStreamFailure('trace_stream_inventory')
         path = '/var/lib/phase7-traces/' + file['name']

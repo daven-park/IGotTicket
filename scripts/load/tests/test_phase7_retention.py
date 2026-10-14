@@ -10,7 +10,7 @@ s = importlib.util.spec_from_file_location('retention', Path(__file__).parents[1
 r = importlib.util.module_from_spec(s); s.loader.exec_module(r)
 from test_phase7_trace_stream import roles, line, ID, UID
 SOURCE = dict(pod_uid=UID, counter_epoch=UID, source_revision='1'*40, nonce_evidence_sha256=r.digest(r.encode([ID])))
-NAME = 'trace-2026-10-14T03:00:00.000.jsonl'
+NAME = 'trace-2026-10-14T03-00-00.000-size.jsonl'
 
 
 class RetentionTests(unittest.TestCase):
@@ -24,7 +24,10 @@ class RetentionTests(unittest.TestCase):
         ack = self.ack()
         self.assertEqual(ack['span_count'],4)
         self.assertTrue(ack['files'][0]['validated_entire_file'])
-        self.assertEqual(r.dry_run(self.root,self.evidence,SOURCE)['deletion_count'],0)
+        candidate = r.dry_run(self.root,self.evidence,SOURCE)
+        self.assertEqual(candidate['deletion_count'],0)
+        self.assertFalse(candidate['closed_writer_verified'])
+        self.assertEqual(candidate['eligible_files'],0)
         self.assertTrue((self.root/NAME).exists())
         self.assertNotIn('traceId',(self.evidence/'retention-spans.json').read_text())
         self.assertEqual(r.verify_checkpoint(self.evidence,SOURCE),ack)

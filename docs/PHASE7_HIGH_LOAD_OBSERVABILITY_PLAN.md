@@ -226,3 +226,19 @@ fixture의 초기 연결 deadline100ms가 연결/초기화 단계에도 적용�
 소유 Redis readiness 확인·초기 연결2초·warmup 후 명령250ms·의도한 pause400ms로 재검증한다.
 이는 fixture만의 수정이며 dev Redis timeout/입장 정책을 변경하지 않는다.
 이번 검증 종료 container0/volume0·service inactive를 확인했다. 실제 지연/GC/rotation PASS는 아직 아니다.
+
+### 실제 GC/Redis 수치와 rotation 보완 발견
+
+`4851b23` VM backend102/runner·CI183개는 모두0실패/error/skip였다. 실제 ON fixture는 GC pause23/
+cycle37·loop max175.6ms·Redis first response max494.2ms·의도한 timeout1개와 native delegate6개를
+관측했고 선택 event만 활성·synthetic canary 없음·repository max224276B/close 후0B·소유 폴더 제거를 확인했다.
+GC/loop/Redis 지연을 fixture로 구분할 수 있다는 근거이며 1250VU 단독 원인 확정은 아니다.
+OFF 대비 CPU/RSS는 별도 안전 summary에 보존하며 cold start를 포함한 짧은 fixture 결과다.
+
+Collector 리허설은 `remaining_unread_bytes` 대신 실제 reader `remaining_bytes` 계약을 참조해야 하는
+fixture 오류에서 중단했다. 원래 전체 FAIL·컨테이너/volume0·서비스 복원을 보존한다.
+고정 Collector0.159.0 [go.mod](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.159.0/exporter/fileexporter/go.mod)는
+**timberjack1.4.6**을 사용하며 [writer](https://github.com/DeRuina/timberjack/blob/v1.4.6/timberjack.go)는
+close 후 `trace-<timestamp>-size.jsonl`로 rename한다. 기존 Pod adapter regex가 이 suffix를 거부하는
+문제도 코드 대조에서 발견해 fixed `size`만 허용하고 다른 임의 suffix는 계속 거부하도록 보완했다.
+실제 rotation/ACK/정리 리허설의 최종 통과는 후속 VM 재검증으로 확인한다.

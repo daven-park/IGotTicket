@@ -17,7 +17,7 @@ spec = importlib.util.spec_from_file_location('retention_trace_reader', Path(__f
 reader = importlib.util.module_from_spec(spec); spec.loader.exec_module(reader)
 MAX_BYTES = 16 * 1024 * 1024
 MAX_ROWS = 300000
-BACKUP = re.compile(r'trace-[0-9TZ.:-]+\.jsonl(?:\.[12])?')
+BACKUP = re.compile(r'trace-[0-9TZ.:-]+(?:-size)?\.jsonl(?:\.[12])?')
 
 
 class RetentionFailure(ValueError):

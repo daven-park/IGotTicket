@@ -88,6 +88,7 @@ def check(binary):
             # Finish pending batches then stop/await the owned writer. No concurrent unlink candidate is offered.
             time.sleep(1.3);writer.terminate();writer.wait(timeout=10)
             files=sorted(p.name for p in root.glob('trace-*.jsonl'))
+            if any(not stream.TRACE_NAME.fullmatch(name) for name in files):raise ValueError('retention_fixture_inventory')
             if len(files)!=2:raise ValueError('retention_fixture_backup_count')
             actual=[]
             for p in root.glob('trace*.jsonl'):actual.extend(retention.reader.read_spans([p]))
@@ -96,7 +97,7 @@ def check(binary):
             for nonce in actual_ids:observer.note(dict(event='http_trace',operation='enter',transport_trace={'request_id':nonce}))
             for _ in range(40):
                 result=observer.poll()
-                if not result['remaining_unread_bytes']:break
+                if not result['remaining_bytes']:break
             result=observer.poll(final=True)
             closed_ids=set()
             for name in files:closed_ids.update(row['request_id'] for row in retention.reader.read_spans([root/name]))
@@ -108,7 +109,7 @@ def check(binary):
             replay=retention.rehearse_quiescent_fixture(root,evidence,source,writer)
             safe=(evidence/'retention-spans.json').read_bytes()
             summary=dict(passed=True,collector_exit=writer.returncode,submitted_requests=requests,
-                backup_count=len(files),owned_closed_bytes=sum(f['byte_end'] for f in ack['files']),
+                backup_count=len(files),pinned_size_suffix_verified=all(name.endswith('-size.jsonl') for name in files),owned_closed_bytes=sum(f['byte_end'] for f in ack['files']),
                 durable_spans=ack['span_count'],dry_run_deleted=dry['deletion_count'],rehearsal_deleted=reclaimed['deletion_count'],
                 replay_idempotent=replay==reclaimed,active_preserved=(root/'trace.jsonl').read_bytes()==active_before,
                 delayed_nonce_verified=delay_verified,stream_spans=result['matched_spans'],stream_coverage=result['coverage_complete'],
