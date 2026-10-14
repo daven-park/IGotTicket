@@ -18,7 +18,8 @@ Mac은 편집/Git/정적 검사/기존 VM 원격 제어만 수행했다. 실제 
 
 JAR은 [backend 근거](backend-summary.json)의 `5fb23b47…`, entrypoint는 `85c3cbf5…`다.
 [게시 후보](../../../../scripts/ci/phase7-publication-candidate.json)는 이 근거를 고정하며 활성 dev profile/values/tools lock을 덮어쓰지 않았다.
-마지막 publisher/전체 회귀·고정 entrypoint 거부·owned source/artifact 제거 검증 결과는 후속에 추가한다.
+[최종 VM 검사](source3-summary.json)는 `41c7905` runner/CI201 fail/error/skip0·Helm lint·실제 local image의 publisher SHA/label/entrypoint 검사와 잘못된 profile/repository/options·mount 없음·기존 repository·symlink 거부7개를 통과했다.
+backend103/JAR와 JRE fixture 결과는 파일 동일성 검사로 재사용했다. owned VM source3개·archive/JAR 경로0·local image tag 제거·worker0·JVM/Collector0·container0/volume0·원래 서비스 inactive를 확인했다. shared tool/Gradle/Docker build cache는 보존했다.
 
 첫 ON 실패는 fixture가 service startupProbe 선언보다 짧은100초를 사용하고 root-owned private JFR
 bind directory를 일반 사용자 TemporaryDirectory로 정리한 문제다. 전용 anonymous disk volume과
@@ -34,3 +35,7 @@ timeout 요청의 응답 code와 동일한 오류 카운터가 아니다. 원시
 
 다음은 C2 게시/구현 PR 검토→C3 별도 values/runner 적용→C4 idle/5VU→C5 live trace retention gate→C6 단계별 용량 재검증이다.
 이 C1에서는 push/PR·registry 인증/게시·GKE 쓰기·실제 계정/부하·확장을 수행하지 않았다.
+
+최종 원격 검증 harness에서 cleanup loop의 변수 이름이 summary 이름을 바꿔 완료 JSON이 별도 파일명으로 저장됐다.
+완료 source SHA·PASS·owned artifact0을 확인한 뒤 안전한 완료 JSON을 원래 summary 이름으로 반영했다.
+검증 내용은 재실행/변경하지 않았으며 `summary_filename_corrected`로 이 기록 경로 보완을 표시했다.

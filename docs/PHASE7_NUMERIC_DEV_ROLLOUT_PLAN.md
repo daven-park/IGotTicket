@@ -1,11 +1,11 @@
 # Phase 7 숫자 관측 후보의 dev 적용 준비·검토 순서
 
 > 2026-10-14 사용자 후속 요청으로 작성한 **검토용 계획**이다.
-> 현재 턴은 코드/선언 대조·이 문서·진입점 갱신·정적/보안 검사·로컬 commit까지다.
-> 다음 수락은 C1 구현/기존 VM 검증으로 제안한다. 실제 PR/push·CI 게시·dev rollout·계정/부하는 뒤의 개별 경계다.
+> 작성 당시에는 코드/선언 대조와 계획·정적 검사만 수행했다. 사용자 후속 수락으로 C1 구현/기존 VM 검증을 완료했다.
+> [C1 완료 근거](evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/README.md)를 따른다. 다음 수락은 C2 게시/구현 PR 검토다. 실제 PR/push·CI 게시·dev rollout·계정/부하는 뒤의 개별 경계다.
 > 사용자가 요청한 “계획 설명 후 수락하면 구현” 순서를 따른다.
 
-## 목적·현재 사실
+## 목적·계획 작성 당시 사실
 
 실제1250VU 첫 실패의 JWT Redis timeout→503을 GC pause·클라이언트 처리·CPU/loop 대기와
 시간 구간으로 대조할 관측 경로를 마련한다. trace 보관 문제도 별도로 해결한 뒤 최신 profile의
@@ -70,7 +70,7 @@ emptyDir는 memory medium을 지정하지 않는 후보로 검증한다. memory 
 32Mi 설정을 정확한 순간별 hard cap으로 간주하지 않는다. physical monitoring/eviction·node storage 상태도 확인한다.
 기존 backend/Collector CPU·memory, DB/Redis, admission, replica/HPA와 trace20MiB 위험 gate는 그대로다.
 
-## C1. 관측 연결·적용 후보 구현과 VM 검증 — 다음 수락 제안
+## C1. 관측 연결·적용 후보 구현과 VM 검증 — 후속 수락/완료
 
 ### 코드·schema·runtime
 
@@ -179,7 +179,7 @@ C1~C5 준비/적용·도구/보관/회복 gate 후100→200→300→500→750→
 1000을 못 버티는 검증된 병목은 확장 근거가 되지만, 다중 Pod 안전성 gate 전에 replica/HPA를 늘리지 않는다.
 VU/RPS/READY·예매 성공량을 구분하고 기술 선택을 문제→수정→검증 수치로 기록한다.
 
-## 이번 완료와 다음 수락 범위
+## 계획 작성 당시 완료·수락 제안 (과거 기록)
 
 이번은 이 계획과 코드/공식 계약 대조·링크/보안 검사·로컬 문서 commit까지만 수행했다.
 최신 develop fetch 외에 VM/클라우드 조회·빌드/테스트·새 실제 부하는 수행하지 않았다.
@@ -205,3 +205,21 @@ runner/CI196 중 새 계약의 기대값2곳이 실패했고 수정했다. ON은
 300초와 fixture startup deadline을 맞추고, 전용 anonymous disk volume을 컨테이너 finally로 제거하도록 보완한다.
 첫 raw 소유 임시 경로는 owner/private mode·실행 시각·단일 JFR 경로를 확인한 뒤 정확한 경로만 정리한다.
 재검증의 startup/container/fixed failure와 cleanup 결과를 따로 남기며 첫 FAIL을 삭제하지 않는다.
+
+## C1 완료·다음 C2 수락 범위
+
+[최종 근거](evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/README.md)에 원래 FAIL과
+수정/회복·안전한 수치·artifact/source SHA를 보존했다. `45ad522` backend103 PASS와
+`67fe7a0` JRE ON/OFF·기존750m/768Mi·continuous baseline210→286·오류 요청 대조/UNKNOWN·정리 PASS,
+`41c7905` 최종 runner/CI201 fail/error/skip0·actual local image publisher 검사·entrypoint 거부7개·Helm lint PASS다.
+backend source/JAR와 fixture 동일성 확인으로 재사용한 결과는 재실행 숫자로 기록하지 않았다.
+source/archives/JAR의 owned VM 경로3개와 local image tag를 제거했고 container0/volume0·worker0·owned JVM/Collector0·
+원래 Docker/socket/containerd inactive를 확인했다. VM은 RUNNING으로 유지하며 shared tool/Gradle/Docker build cache를 보존한다.
+active dev values/profile/tools lock·실제 VM runner는 이번 변경 대상이 아니며 실제 kubectl/GKE protocol은 후속 idle gate다.
+
+다음 추천 수락은 **C2**다. 현재 브랜치를 최신 develop과 충돌/CI 계약 대조하고 구현 Draft PR/push를 준비한 뒤,
+명시된 CI 게시 경로에서 고정 candidate의 source/JAR/agent/entrypoint SHA 검증→고유 tag 게시→registry digest/pull 재검증→
+게시 근거/문서·작은 task commit→구현 PR 검토/병합 순서로 진행한다. 문서만의 별도 PR은 만들지 않는다.
+C2는 registry 쓰기/CI 실행·브랜치 push/구현 PR을 포함하므로 C1 수락에 이어 자동 실행하지 않았다.
+활성 dev values/profile·VM runner 교체와 GKE 적용(C3), idle/계정/VM5VU(C4), 실제 파일 정리(C5),
+1000VU 용량 재검증/후속 확장 판단(C6)은 후속 수락 범위다. 비용 상한을 다시 묻지 않는다.
