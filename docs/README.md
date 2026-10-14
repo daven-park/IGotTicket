@@ -42,6 +42,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 ## Phase 7 실행 기록과 남은 계획
 
 - [C3-B 실제 후속 점검·관측 중단 원인](evidence/phase7-single-pod/numeric-c3b-readiness-20261015/README.md): #106 반영·old trace 미회수·3초 follow deadline 확정·임시 RAM probe 결과
+- [C3-B follow 수정·VM227개·실제 source 검증](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md): 고정 stderr 진단·동일 source runner 적용 근거, 실제 부하 별도
 - [C3-B 잔여 수정/VM runner 계획](PHASE7_NUMERIC_C3B_EXECUTION_PLAN.md): #107 source deadline/실패 로그→VM 회귀→fix PR/runner17개 반영, 실제 부하 별도
 
 - [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md): 진단 profile 중단 원인 조사·로컬 경합 재현과 다음 실행 gate. 현재 결과와 과거 실험은 실행 기록·트러블슈팅을 따른다.

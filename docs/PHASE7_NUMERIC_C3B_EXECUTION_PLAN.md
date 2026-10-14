@@ -77,3 +77,9 @@ C3-B runner/source gate 이후 C4의idle/5VU를 별도로 준비한다.
 [#108 보존 gate](https://github.com/daven-park/virtual_room_test/issues/108)와 C5의 durable ACK/동시 reclaim·적용 전 snapshot 검토 전에는
 장시간 고부하로 진행하지 않는다. active 파일의읽기 snapshot은 삭제ACK가 아니며 Unknown/partial/미회수는 계속 기록한다.
 기존1250VU exclusive cause와 새 numeric profile1000VU capacity는 아직 미확정이다. 다중 Pod 확장은 기존 safety gate 이후다.
+
+## 2026-10-15 source 수정·회귀 완료
+
+사용자 수락 범위의 source/고정 실패 진단 수정과 기존 VM227개·Helm lint·실제 GKE6sample 읽기를 통과했다.
+[commit/archive·mock 실제 deadline/권한·finally·UNKNOWN 근거](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다.
+다음은 Draft fix PR/push와 동일 source의 실제 VM17개 교체/credential 없는 hello다.

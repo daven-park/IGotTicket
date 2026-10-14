@@ -99,3 +99,7 @@ seq1/bootstrap 연결·clock 입력·flush 관측 시각과 event coverage 구�
   `exec java`한다. 기존 파일·symlink·부정확한 옵션/profile이면 삭제나 재사용 없이 거부한다.
   이미지 app/agent/script SHA와 entrypoint를 함께 검사한다. 원시 JFR은 upload/artifact/Git 금지,
   owned VM fixture 종료 후 finally로 소유 임시 repository를 제거한다.
+
+C3-B는 follow에만 request timeout0을 적용하고 finite snapshot/fence3초·sampler4초·heartbeat5초를 유지한다.
+고정 source 실패 진단과 실제 적용 결과는 [로그 계약](PHASE7_RUNNER.md#c3-b-follow-수명실패-진단-2026-10-15)과
+[검증 근거](../../docs/evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다.

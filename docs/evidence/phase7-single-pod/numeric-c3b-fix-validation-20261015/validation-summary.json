@@ -1,0 +1,34 @@
+{
+  "source_revision": "8a2a7a29ffd76313f492498e9235f1c5bfd2a877",
+  "archive_sha256": "d63d09d8b78faa0d37e04dd483c7738325f18c93608ef886b1e7f116a452d972",
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "accounts_created": false,
+  "actual_runner_modified": false,
+  "passed": true,
+  "observed_at": "2026-10-14T23:54:50.277790+00:00",
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "stage": "helm_lint",
+  "python": {
+    "tests": 227,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100,
+    "elapsed_seconds": 31.999
+  },
+  "helm_lint_exit": 0,
+  "source_directory_removed": true,
+  "archive_removed": true,
+  "actual_runner_unchanged": true,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "finished_at": "2026-10-14T23:55:23.934415+00:00"
+}

@@ -1,0 +1,13 @@
+{
+  "reviewed_files_sha256": {
+    "vm-readonly-summary.json": "e6b695853df651b7b881b0f1c67b24092bbe07f9bf76750df0e34149445ce8e6",
+    "fixed-numeric-source-evidence.jsonl": "e75a4e6d17fa430d30f97e6cd4688ba8995dcaf1ffb4a3fc82973149c6b7adde",
+    "fixed-runtime-summary.json": "18152d974c356adb3e78a1f2afadcf4d0de76232a61805fe39167df7b9295c2d",
+    "live-preflight-summary.json": "70262b68355234a97d1cfd15eb73528da22ac8febfce4795172e41efe91477bf",
+    "live-readonly-summary.json": "7df15b477fbacdac3f8ecd485599ed26a2043779f62ca228596b8628527e1ad9",
+    "validation-summary.json": "ece160bee1be973ef1a86ac05bd6b29fa45aedec0d85667d8a009231fa8d666a"
+  },
+  "raw_logs_stored": false,
+  "credentials_stored": false,
+  "review_scope": "fixed fields, numeric rows, source hashes and UTC; original failures retained separately"
+}
