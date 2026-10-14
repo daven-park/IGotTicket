@@ -240,3 +240,11 @@ Pod trace 미회수/삭제 경계, VM source/복구본·worker0을 대조하고 
 C2 후속 PR 본문 CLI 갱신은 Projects(classic) deprecated GraphQL 오류로 실패했다.
 [REST PATCH 복구·본문 대조 근거](evidence/phase7-single-pod/numeric-ci-publication-38572890377/pr-body-update-summary.json)를
 남겼다. 이미지 게시 실패와 구분하며 최종 PR head CI/검토 후 사용자 병합 순서를 유지한다.
+
+## 2026-10-14 #104 병합·C3 구체 계획
+
+사용자 후속 요청으로 #104 develop `9ea7784` 병합과 현재 worktree fast-forward를 확인했다.
+[C3 구체 순서·S0 접근 복구/C3-A 준비·C3-B 실제 적용 경계](PHASE7_NUMERIC_C3_ROLLOUT_PLAN.md)를 정리했다.
+GKE 현재 읽기는 timeout이며 현재 egress가 authorized CIDR에 없다는 조건을 확인했다. live health/trace는 UNKNOWN이다.
+기존 VM은 worker0·실제12개/새17개 중5개 일치다. 다음 수락은 제한된 관리 API 복구와 C3-A 후보/VM 검증/Draft PR이며
+실제 rollout/runner 쓰기·계정/부하는 포함하지 않는다. 이번은 read-only 조사·계획/문서 commit이다.

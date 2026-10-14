@@ -47,7 +47,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [게시 후보·로컬 이미지·VM timeout 검증](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md): 후보/활성 profile 분리, 실제 JWT503·trace·회복·로그 분류·정리
 - [숫자 로그·JRE C1 VM 검증](evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/README.md): schema2/연속 source·JRE ON/OFF·최초 FAIL/정리 보존, 최종 runner/CI201·publisher local/거부 gate PASS
 - [숫자 관측 C2 CI 게시](evidence/phase7-single-pod/numeric-ci-publication-38572890377/README.md): PR #104·run38572890377·manifest/pull/script·정리 확인, 실제 dev/runner/부하 미적용
-- [숫자 관측 dev 적용 준비 계획](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md): profile/sequence/clock/coverage 연결→VM JRE 검증→게시/values→idle/5VU→live 보관 gate→용량 재검증, C1/C2 완료·구현 PR 검토/병합 후 별도 C3 적용
+- [C3 numeric 적용 구체 계획](PHASE7_NUMERIC_C3_ROLLOUT_PLAN.md): #104 병합·API 접근 실패 원인·VM source 점검, S0 복구/C3-A 준비/C3-B 실제 적용 분리
+- [숫자 관측 dev 적용 준비 계획](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md): profile/sequence/clock/coverage 연결→VM JRE 검증→게시/values→idle/5VU→live 보관 gate→용량 재검증, C1/C2·#104 병합 확인, C3 구체 계획/수락 경계
 - [GC·Lettuce·durable ACK VM 검증](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md): backend102/runner187·실제 JFR/Redis/Boot+agent·rotation/정리와 원래 FAIL 보존
 - [수치 관측·durable ACK 후보 계약](../scripts/load/PHASE7_NUMERIC_RETENTION.md): 기본 OFF·정제 수치/버퍼·VM 전용 정리 경계
 - [고부하 전 GC·Lettuce·trace 보관 보완 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md): 숫자 이벤트/JFR repository·native latency/loop·durable ACK/closed backup, 다음 A→B VM 구현 범위
