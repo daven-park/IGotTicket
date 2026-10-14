@@ -1,0 +1,50 @@
+{
+  "observed_at": "2026-10-14T23:28:16.333637+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_accounts_created": false,
+  "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "passed": true,
+  "entrypoint_sha256": "85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596",
+  "repository_owner_uid": 0,
+  "repository_owner_gid": 10001,
+  "repository_mode": "2700",
+  "repository_owner_only_0700_access": true,
+  "repository_setgid": true,
+  "repository_bytes": 1195671,
+  "repository_stop_limit_bytes": 16777216,
+  "jdk_jfr_module_present": true,
+  "pid1_exec_java_jar_contract": true,
+  "process_uid": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "process_gid": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "pod_fs_group": 10001,
+  "in_memory_probe_only_follow_request_timeout": "0",
+  "snapshot_and_fence_request_timeout": "3s",
+  "sample_collection_budget_seconds": 4,
+  "repository_or_deployment_changed": false,
+  "baseline_sequence": 5223,
+  "final_sequence": 5249,
+  "source_clock_consistency_ms": 2.000224000000003,
+  "numeric_ready": true,
+  "events_by_type": {
+    "numeric_event_evidence": 32,
+    "numeric_baseline": 1,
+    "numeric_observation_sample": 3
+  },
+  "numeric_baseline_coverage": "UNKNOWN",
+  "gc_coverage": "UNKNOWN",
+  "exclusive_cause": "UNKNOWN",
+  "numeric_follow_closed": true,
+  "numeric_failures": [],
+  "full_events_sha256": "8c47d3aeb91ded8af28afbdc2f8a08fe8e3f1c3196f6043dbeb8fb815fa9d620"
+}

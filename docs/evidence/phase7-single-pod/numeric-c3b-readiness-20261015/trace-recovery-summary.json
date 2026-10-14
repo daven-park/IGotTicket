@@ -1,0 +1,23 @@
+{
+  "observed_at": "2026-10-14T23:18:52.129793+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "deletion_count": 0,
+  "durable_deletion_ack": false,
+  "writer_quiescence_proven": false,
+  "passed": false,
+  "expected_previous_pod_uid": "759a96e8-86dd-48e0-a46f-dcf42c686fee",
+  "observed_current_pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "failure": {
+    "phase": "load_known_artifacts",
+    "code": "trace_stream_identity_changed",
+    "class": "TraceStreamFailure",
+    "locations": [
+      {
+        "file": "c3b-trace-recovery.py",
+        "function": "<module>",
+        "line": 12
+      }
+    ]
+  }
+}

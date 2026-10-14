@@ -1,0 +1,8 @@
+{
+  "observed_at": "2026-10-14T23:18:08.324780+00:00",
+  "previous_uid": "759a96e8-86dd-48e0-a46f-dcf42c686fee",
+  "previous_pod_found": false,
+  "previous_pod_not_found": true,
+  "exit": 1,
+  "raw_output_stored": false
+}

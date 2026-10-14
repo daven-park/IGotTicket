@@ -1,7 +1,7 @@
 # C3 숫자 관측 이미지·dev values·VM runner 적용 계획
 
 > 2026-10-14 사용자 후속 요청에 따라 작성했다. 이전에 요청한 “계획 확인 후 수락” 순서를 따른다.
-> 이번은 병합/사전 read-only 조사와 계획·문서/로컬 commit까지만 수행한다.
+> 계획 작성 당시에는 병합/사전 read-only 조사와 계획·문서/로컬 commit까지만 수행했다. 후속 현재 상태는 날짜별 완료/점검 기록을 따른다.
 > 다음 제안 범위는 S0 접근 복구와 C3-A 준비/VM 검증/Draft values PR이며 실제 적용은 C3-B 별도 경계다.
 
 ## 목적과 2026-10-14 계획 당시 기준
@@ -134,3 +134,11 @@ S0 ACL update DONE·두 앱9ea7784 Synced/Healthy·기존 Pod UID/Ready/restart0
 C3-A 완료를 C3-B 적용·C4 계정/idle/5VU·C5 live reclaim·C6 고부하 승인으로 확장하지 않는다.
 
 [Draft values PR #106](https://github.com/daven-park/virtual_room_test/pull/106)에서 후보/복구본/helper·VM 근거를 함께 검토한다. 새 Helm diff/rollback 회귀는 infrastructure CI에 연결했다. 최신 checks는 PR 기준이며 Draft/actual trace gate 보류를 유지한다.
+
+## 2026-10-15 #106 반영 발견·C3-B 관측 FAIL
+
+#106이23:08:17Z에 developd34cdeb로 병합되고23:09:26Z에 새 numeric ON Pod가 생성됐다.
+[실제 runtime·기존 trace 미회수·follow 원인](evidence/phase7-single-pod/numeric-c3b-readiness-20261015/README.md)을 따른다.
+기존 Pod는NotFound이고 이전5VU7283span은 보존됐으나probe7span 상세는 회수하지 못했다. 후속 추가 span 손실 수는UNKNOWN이다.
+현재source의3초 deadline이follow를 종료한다는 점을 같은Pod A/B로 확정했다. follow만0인 RAM probe는 통과했지만 저장소/실제 runner에는 미반영이다.
+C3-B 전체 완료로 기록하지 않으며 [잔여 수정/VM 반영 계획](PHASE7_NUMERIC_C3B_EXECUTION_PLAN.md)을 다음 기준으로 따른다.

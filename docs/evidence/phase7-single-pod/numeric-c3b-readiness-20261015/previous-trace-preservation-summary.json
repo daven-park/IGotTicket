@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-10-14T23:33:32.324878+00:00",
+  "last_previous_snapshot_span_count": 7290,
+  "preserved_load_span_count": 7283,
+  "preserved_load_nonce_count": 846,
+  "preserved_load_artifact_sha256": "2fa35a4e3e4c84cceb08e32e67a8174fcbb9d9f03cc889b88a25f98ed74e79e7",
+  "last_snapshot_unpreserved_probe_spans": 7,
+  "probe_details_available_in_reviewed_json_artifacts": false,
+  "additional_spans_after_last_snapshot": "UNKNOWN",
+  "old_emptydir_restored": false,
+  "previous_pod_uid": "759a96e8-86dd-48e0-a46f-dcf42c686fee",
+  "current_pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "old_trace_recovery_gate": "FAIL_SOURCE_REPLACED",
+  "new_capacity_test_gate": "BLOCKED",
+  "original_1250vu_exclusive_cause": "UNKNOWN"
+}
