@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-10-14T02:16:41.688533+00:00",
+  "worker_count": 0,
+  "services": {
+    "docker.service": "inactive",
+    "docker.socket": "inactive",
+    "containerd.service": "inactive"
+  },
+  "raw_output_stored": false,
+  "local_private_jwt_directory_count": 0,
+  "runner_backup_directory": "/home/buschanny/phase7-runner-backup-20261014T015043Z",
+  "backup_retained": true,
+  "vm_running_preserved": true,
+  "passed": true
+}

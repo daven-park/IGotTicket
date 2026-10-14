@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-10-14T02:16:36.724687+00:00",
+  "raw_output_stored": false,
+  "argo": [
+    {
+      "name": "echo-dev",
+      "revision": "53fe06a33e4df7c69bf9f6d0ed4de32cd32cfa6c",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "revision": "53fe06a33e4df7c69bf9f6d0ed4de32cd32cfa6c",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "backend_pod_count": 1,
+  "pod_uid": "759a96e8-86dd-48e0-a46f-dcf42c686fee",
+  "statuses": [
+    {
+      "name": "backend",
+      "ready": true,
+      "restart_count": 0,
+      "last_termination_reason": null
+    },
+    {
+      "name": "phase7-collector",
+      "ready": true,
+      "restart_count": 0,
+      "last_termination_reason": null
+    }
+  ],
+  "pod_uid_maintained": true,
+  "public_api_status": {
+    "frontend": 200,
+    "concerts": 200
+  },
+  "passed": true
+}

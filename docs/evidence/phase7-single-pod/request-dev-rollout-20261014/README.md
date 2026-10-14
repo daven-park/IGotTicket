@@ -35,8 +35,12 @@ raw metrics/로그/trace·command stderr·credentials는 저장하지 않는다.
 ## 다음5VU 도구 검증 조건
 
 사용자의 후속 진행을 직전 설명의 적용→runner/idle→5VU 순서 수락으로 해석해 [고정 manifest](five-vu-manifest.json)를 준비했다.
-현재 준비 시점에는 계정/부하는 미실행이다. 기존VM·새 전용5계정·5VU 한 단계만 수행하고 자동 증량하지 않는다.
+manifest 준비 시점에는 계정/부하가 미실행이었다. 후속 [실제5VU·회복·회수 결과](../phase7-20261014T020200Z-newdiag-probe/README.md)를 완료했다. 기존VM·새 전용5계정·5VU 한 단계만 수행하고 자동 증량하지 않는다.
 warmup60초·측정300초·정리/회복 최대300초, 기존 오류/지연·관측·OOM/restart·정합성·20MiB 저장 gate를 유지한다.
 최초 stop code/nonce·후속 corroboration·점진 trace·cleanup actual/limit·회복·worker/JWT 제거를 기록한다. 오류가 없으면 FAILURE는 미관측으로 남긴다.
 새 계정은 최소7일 보존하며 과거 계정 삭제·Redis fault/전체 reset·고부하·확장은 수행하지 않는다.
 고부하 재진입 전 GC/Lettuce 직접 관측·저장 공간 운영 공백과 과거 #96/1,250 FAIL·UNKNOWN을 보존한다.
+
+## 후속 완료
+
+[실제5VU tool gate](../phase7-20261014T020200Z-newdiag-probe/README.md)를 통과했다. 고부하·증량·확장은 수행하지 않았고 기존 FAIL/UNKNOWN을 보존한다.

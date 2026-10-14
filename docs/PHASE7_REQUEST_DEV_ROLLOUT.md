@@ -1,3 +1,5 @@
+> 2026-10-14 후속 새profile VM5VU tool gate·정리/회복·trace 회수를 통과했다. [실제 실행·모든 안전한 진단 로그·한계](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다. 다음은 고부하 전 직접 관측/저장 공백 검토이며 고부하·증량/확장은 미실행이다.
+
 > 2026-10-14 후속 실제 적용: #103 merge·develop53fe06a 새 artifact·VM runner/idle을 확인했다. [새 반영·idle 진단·5VU 준비 근거](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)를 따른다. 아래 과거 미배포/실패 기록은 당시 상태다.
 
 > 2026-10-14 후속: #102 구현 병합 확인 후 새 image/profile·기존 request ON 복구 기준과 별도 values 변경을 준비하고 VM33개·최소 diff/rollback을 검증했다. [현재 준비·다음 적용 경계](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 따른다. 실제 새 dev 배포·runner 교체·부하는 미실행이다.

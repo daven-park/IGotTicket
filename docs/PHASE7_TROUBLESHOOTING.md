@@ -1283,3 +1283,11 @@ raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
 agent parentbased_always_off 선언을 확인하고 읽기 전용 공연GET1건에 sampled parent를 전달하여7span·2027bytes 파일과
 stat/dd·UID를 확인했다. guard/표본 시각을 완화하지 않고 재idle을 통과했다. [최초/재점검·시작 경고·복구 근거](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)를 보존했다.
 파일 생성 확인은 lifecycle coverage/FAILURE/SDK loss의 증명이 아니며5VU 도구 gate가 뒤따른다.
+
+## 2026-10-14 새profile VM5VU 도구 gate와 종료 후 DB 표본
+
+새image/runner와 idle확인 후5VU 한 단계의846개 입장/span7283개·점진74회 회수·정리/회복을 통과했다.
+회복 중 서비스 health/잔여0·자원/연결 actual/limit은 통과했으나 DB 표본이 종료 이전이라 기다렸다.
+실제 종료 이후 표본 확인 뒤에만 recovery PASS로 기록했고 기준을 완화하거나 이전 표본 시각을 바꾸지 않았다.
+[수치·최종checks·전체로그·계정 보존](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다.
+오류0이라 FAILURE/stop 원인은 live 미관측이며 SDK loss UNKNOWN·과거1250FAIL/#96·고부하 관측 공백을 보존한다.

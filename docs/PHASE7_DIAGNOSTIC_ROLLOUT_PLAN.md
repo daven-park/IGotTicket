@@ -225,3 +225,11 @@ Argo develop `9259063` Synced/Healthy와 기존 image/JAR·1 Pod·Ready/restart0
 Pod UID 교체·Ready/restart0·Argo/API와 VM12개 source 반영/backup·hello gate를 확인했다. 초기 trace 파일 미생성의 idle미완료와
 sampled 공연GET1건의7span/파일 생성·재idle통과를 [실행·진단 근거](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)에 기록했다.
 이제 설명된5VU 한 단계의 새 전용계정/VM 도구 gate를 준비한다. 자동 증량·고부하·확장·실제 fault/reset은 실행하지 않는다.
+
+## 2026-10-14 새 profile5VU 도구 gate 완료
+
+설명된 후속 순서의 기존VM·새5계정·5VU 한 단계가 warmup60초/측정300초·오류0·정리846/846·회복을 통과했다.
+입장846개/span7283개 대조·점진74회 읽기·final coverage/필수 역할/잔여0과 worker/JWT 정리를 확인했다.
+[실행·수치·모든 안전한 로그·한계](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)를 따른다.
+실제 오류가 없어 FAILURE/stop code는 미관측이고 SDK loss는UNKNOWN이다. 다음은 GC/Lettuce 직접 관측과
+trace 저장 운영 공백을 고부하 전에 구체화하고 별도 조건을 고정하는 단계다. 새 고부하·증량/확장은 미실행이다.
