@@ -1,0 +1,59 @@
+# Phase 7 수치 관측·trace ACK 후보 계약
+
+현재 상태·VM 결과는 [구현 계획/기록](../../docs/PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)을 따른다.
+이 후보는 새 profile이나 실제 runner에 자동 적용되지 않는다.
+
+## GC를 보는 이유
+
+JVM pause가 요청 처리·Redis 응답 처리와 겹치는지 확인하려는 목적이다. GC cycle은 pause와 다르다.
+`jdk.GCPhasePause` 최상위 구간만 union하고 하위 pause나 GC cycle을 더하지 않는다.
+GC·CPU quota·event-loop lag·native latency가 같은 구간에서 커져도 단독 원인은 UNKNOWN이다.
+시각 오차·flush heartbeat·요청 구간 coverage가 부족하면 overlap도 UNKNOWN이다.
+현재 구현의 clock error는 입력 계약이며 요청별 시간 대조의 확정값으로 해석하지 않는다.
+
+## 후보 코드·활성화 경계
+
+- backend `global/observability/Phase7NumericConfiguration`: `phase7.numeric.enabled` 기본 OFF.
+  `dev` 또는 `phase7-fixture`에서만 생성하며 `prod`/`production`이 함께 있으면 비활성화한다.
+- 전용 빈 repository와 정확한 JVM `-XX:FlightRecorderOptions=repository=<owned-path>`가 필요하다.
+  기존 recording이 있으면 거부한다. 3개 event만 stack OFF·threshold0, retention8MiB/60초,
+  물리 repository16MiB 감시이며 열린 chunk 때문에 strict hard cap이라는 보장은 없다.
+- GC/Redis callback은 숫자 buffer/command window에만 기록한다. 8192 buffer, 초당 출력64KiB까지,
+  별도 진단 scheduler에서 `phase7_numeric {JSON}`을 출력한다. raw event/exception/주소/args는 저장하지 않는다.
+- Lettuce 기존 `ClientResources`와 recorder/NettyCustomizer를 delegate한다. 새 Netty pool/group을 만들지 않는다.
+  이미 연결된 channel의 loop8개 상한·loop당 outstanding1개를 감시한다.
+  native 완료 표본이 없는 timeout을 0ms로 기록하지 않는다. API span/INFO 의미와 구분한다.
+- [strict reader](collect-phase7-numeric.py)/[sampler adapter](phase7-numeric-observer.py)는
+  sequence·clock·heartbeat/flush5초·repository·overflow 실패를 드러낸다. reader 최대8192행·batch64KiB,
+  시각 오차 입력0~100ms·수집4초를 후보로 사용한다. 숫자 소비·삭제 실패는 고정 code이며 raw 원문은 보관하지 않는다.
+- 현재 adapter에는 live GKE fetch/flag가 없다. source UID fence·로그 byte budget·profile/repository 검토 후 별도 연결한다.
+  새로운 helper3개는 source handshake에 포함했지만 실제 VM runner 설치는 이번 구현 범위가 아니다.
+
+## durable ACK와 정리
+
+[retention helper](phase7-trace-retention.py)는 closed backup 전체를 strict reader로 다시 읽는다.
+EOF cursor/baseline skip은 ACK가 아니다. active/unknown nonce/partial/orphan/identity 변경은 거부한다.
+후보2개 backup·합계16MiB·300000 span·100000 nonce·512KiB line 상한이며 일반 파일/link1/소유 uid를 확인한다.
+source Pod UID·counter epoch·revision, inode/dev/size/mtime/ctime, 전체 byte range/content/span-key SHA를 기록한다.
+정제 evidence fsync→재열기→checkpoint atomic rename→디렉터리 fsync→재열기가 먼저다.
+fsync 실패·disk full·재열기/rename 실패를 DURABLE 성공으로 기록하지 않는다.
+
+기본 `dry_run`은 삭제0이다. mutating CLI/GKE command는 없다. 삭제 리허설 함수는 종료를 확인한
+소유 `Popen` writer와 `phase7-retention-*` private 임시 폴더만 받는다. private quarantine으로
+atomic move한 **실제 inode와 bytes**를 재확인한 뒤 unlink하고 디렉터리를 fsync한다.
+변경된 object는 삭제하지 않고 격리 상태로 남긴다. active 파일은 건드리지 않는다.
+완료 journal은 재실행 idempotent, 불완전 RECHECKED journal은 `retention_recovery_required`로 중단하고
+추가 삭제0이다. 자동 crash 복구/실행 중 Collector와 동시 reclaim은 아직 준비 완료가 아니다.
+
+session의 일반 이벤트는 기존 flush 방식이다. 새 `write_durable_event`만 명시적으로 fsync하며,
+일반 이벤트의 존재만으로 ACK를 인정하지 않는다. reader의 `retention_readiness()`도 항상 durable ACK=false다.
+
+## 검증 위치·후속 범위
+
+backend/runner 회귀, 실제 GC·owned Redis 지연/timeout·loop delay, pinned Collector rotation 및
+private 파일 리허설은 기존 `ticketing-k6-load` VM에서 수행한다. Mac은 편집·Git·정적 검사/원격 제어만 한다.
+실패·skip·cleanup 실패는 원래 기록을 보존한다. ON/OFF fixture 수치는 고부하 보증이 아니다.
+VM raw JFR chunk·OTLP·컨테이너/volume·원시 테스트 보고서는 finally에서 소유 범위만 정리한다.
+
+후속 실제 적용은 새 artifact/PR/게시·JFR mount/권한·numeric fetch/source fence·동시 reclaim protocol을
+별도 검토한 뒤 idle/5VU gate로 시작한다. 현재 dev profile/values·20MiB trace 위험 gate·1 Pod·입장 정책은 그대로다.

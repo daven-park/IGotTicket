@@ -149,11 +149,18 @@ class IncrementalTraces:
         for file in files:
             size = file['size']
             tail = self.source.read(file, size - 1, 1, 4) if size else b'\n'
-            self.cursors[file['identity']] = dict(offset=size, tail=b'', discard=tail != b'\n')
+            self.cursors[file['identity']] = dict(offset=size, tail=b'', discard=tail != b'\n', baseline_skipped_bytes=size)
         if counters is not None:
             self.counters(counters)
         if self.clock() - began > 15:
             raise TraceStreamFailure('trace_stream_budget')
+
+    def retention_readiness(self):
+        """Reader cursors are not a durable ACK; baseline-skipped ranges need a complete reread."""
+        return dict(durable_ack=False, deletion_count=0,
+            baseline_skipped_bytes=sum(state.get('baseline_skipped_bytes', 0) for state in self.cursors.values()),
+            pending_unknown_spans=sum(key[0] not in self.known for key in self.spans),
+            partial_tail_bytes=sum(len(state['tail']) for state in self.cursors.values()))
 
     def feed(self, identity, chunk):
         if not isinstance(chunk, bytes) or len(chunk) > CHUNK_BYTES:

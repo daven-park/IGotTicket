@@ -91,6 +91,9 @@ class StreamTests(unittest.TestCase):
         old = line(nonce='d' * 32)
         source.data['1:1'] = old[:-40]
         obj, source, events = stream(source)
+        readiness = obj.retention_readiness()
+        self.assertFalse(readiness['durable_ack'])
+        self.assertEqual(readiness['baseline_skipped_bytes'], len(old)-40)
         source.data['1:1'] += old[-40:] + roles()
         result = obj.poll(final=True)
         self.assertEqual(result['spans'], 4)

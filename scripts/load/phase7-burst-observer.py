@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """Numeric allowlist burst evidence; no metric labels, URLs, tokens or raw logs."""
 import math
+import importlib.util
+import traceback
 import os
 import socket
 from pathlib import Path
 import threading
 import time
+
+spec = importlib.util.spec_from_file_location('burst_diagnostics', Path(__file__).with_name('phase7-diagnostics.py'))
+diagnostics = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(diagnostics)
 
 SERVER_METRICS = frozenset({
     'jvm_gc_pause_seconds_count', 'jvm_gc_pause_seconds_sum', 'jvm_gc_pause_seconds_max',
@@ -95,10 +101,19 @@ class Sampler:
             value = self.collect()
             self.emit(self.event, sample=value, collection_seconds=round(time.monotonic() - began, 4))
             return True
-        except Exception:
+        except Exception as error:
             self.abort('observation_failed')
+            locations = [dict(file=Path(frame.filename).name, function=frame.name, line=frame.lineno)
+                for frame in traceback.extract_tb(error.__traceback__)
+                if Path(frame.filename).resolve().parent == Path(__file__).resolve().parent
+                and Path(frame.filename).name in {'phase7-burst-observer.py', 'run-phase7-session.py',
+                    'prepare-phase7-environment.py', 'phase7-gke-observer.py'}]
             try:
-                self.emit('burst_observation_failed', component=self.event)
+                self.emit('burst_observation_failed', component=self.event,
+                    diagnostic=diagnostics.safe_diagnostic(diagnostics.exception_diagnostic(error)),
+                    exception_class=type(error).__name__ if type(error) in
+                        (ValueError, KeyError, TypeError, AttributeError, RuntimeError, TimeoutError, OSError) else 'OTHER',
+                    source_locations=locations)
             except Exception:
                 self.abort('diagnostic_logging_failed')
             return False

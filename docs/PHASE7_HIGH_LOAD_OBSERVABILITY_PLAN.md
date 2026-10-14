@@ -202,3 +202,17 @@ callback은 로그 I/O를 하지 않는다. VM controller가 전용 repository�
 
 코드/회귀 초안 단계이며 컴파일·실제 JFR/Redis fixture·B 내구성/rotation 검증은 아직 미완료다.
 활성 profile/Helm/실제 runner source·dev 배포·부하를 바꾸지 않았다.
+
+## A 첫 VM 회귀와 B 후보 구현
+
+`e9fc8ad` source의 backend102개, runner/CI173개, Helm lint는 실패/error/skip0이었다.
+최초 검증 종료 시 Testcontainers3개/volume2개가 남아 **전체 완료 FAIL**을 보존한다.
+후속 조사에서 Ryuk가 종료 후 자동 제거되어2개가 남았고, org.testcontainers label·생성 시각으로
+해당 실행 소유권을 확인했다. 소유 컨테이너/volume만 정리한 재검사는 container0/volume0·
+Docker/socket/containerd inactive였다. 원래 FAIL을 소급 PASS로 바꾸지 않는다.
+
+[B 후보 계약](../scripts/load/PHASE7_NUMERIC_RETENTION.md)에 fsync/reopen·전체 파일 ACK·baseline skip 구분,
+source/identity fence·dry-run·종료한 VM writer 전용 quarantine 리허설·불완전 journal 중단을 구현했다.
+실행 중 Collector와 동시 reclaim/자동 crash 복구는 미완료이며 GKE mutation 경로를 제공하지 않는다.
+신규 helper3개를 handshake에 넣었다. 실제 VM runner는 이전 source를 유지하며 설치/부하는 이번 범위 밖이다.
+이 B 코드·실제 JFR/Redis/Collector fixture의 VM 검증은 아직 미완료다.

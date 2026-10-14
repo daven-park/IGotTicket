@@ -46,6 +46,17 @@ class SessionTests(unittest.TestCase):
                     p.write_event(file, {'forbidden': 'eyJsynthetic.fixture'})
             self.assertNotIn('forbidden', path.read_text())
 
+    def test_durable_event_fsync_is_required_and_failure_propagates(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'durable.jsonl'
+            with path.open('x') as file:
+                with patch.object(p.os, 'fsync', wraps=p.os.fsync) as sync:
+                    p.write_durable_event(file, {'event': 'trace_durable_ack', 'count': 1})
+                    sync.assert_called_once_with(file.fileno())
+                with patch.object(p.os, 'fsync', side_effect=OSError(28, 'private')):
+                    with self.assertRaises(OSError): p.write_durable_event(file, {'event': 'trace_durable_ack', 'count': 2})
+
     def test_explicit_user_cost_policy_does_not_invent_a_ceiling(self):
         manifest = dict(base_url='http://example.com', vus=5, concert_id=1, run_id='probe',
             environment='gke-dev', backend_replicas=1, hpa_enabled=False, max_runtime_seconds=660,

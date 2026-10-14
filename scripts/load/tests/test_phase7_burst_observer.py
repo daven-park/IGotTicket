@@ -32,6 +32,9 @@ class BurstTests(unittest.TestCase):
             sampler.start()
         self.assertEqual(reasons, ['observation_failed'])
         self.assertNotIn('private', json.dumps(events))
+        self.assertEqual(events[0]['exception_class'], 'ValueError')
+        self.assertEqual(events[0]['diagnostic']['category'], 'contract_error')
+        self.assertTrue(events[0]['source_locations'])
         sampler.close()
 
     def test_linux_process_interval_and_target_states_are_numeric_only(self):

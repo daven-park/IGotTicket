@@ -58,3 +58,16 @@ class NumericTests(unittest.TestCase):
         self.assertEqual(n.read(row('redis_client_window', **fields))['count'], 2)
         for change in ({'command': 'PRIVATE-CANARY'}, {'completion_sum_ns': 1}, {'first_bucket_0': 1}):
             with self.assertRaises(n.NumericFailure): n.read(row('redis_client_window', **(fields | change)))
+
+
+class NumericObserverTests(unittest.TestCase):
+    def test_fetch_failure_and_missing_observation_stop_without_raw_text(self):
+        spec = importlib.util.spec_from_file_location('numeric_observer', Path(__file__).parents[1] / 'phase7-numeric-observer.py')
+        observer = importlib.util.module_from_spec(spec); spec.loader.exec_module(observer)
+        def fail(): raise OSError(13, 'PRIVATE-CANARY')
+        for fetch in (fail, lambda: []):
+            events, stops = [], []
+            obj = observer.NumericObserver(fetch, events.append, stops.append)
+            self.assertFalse(obj.sample(1000, 1))
+            self.assertEqual(stops, ['observation_failed'])
+            self.assertNotIn('PRIVATE-CANARY', json.dumps(events))
