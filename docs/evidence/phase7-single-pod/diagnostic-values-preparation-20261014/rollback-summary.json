@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "baseline_revision": "9259063a33d5a211c6c20bf47b68007a68449a28",
+  "baseline_values_sha256": "6bc164758c0c93c15a339f4b49a6ee2107a13a61d29678591f7bf90af115e8bd",
+  "baseline_profile_sha256": "2059a27b49aa944bde82b4d979df617fbead9888915122f5dc1b5c828c4c4b70",
+  "tools_lock_sha256": "631f73cd3ed41ac9601a1e00f72584f01a08fcae01e8f22cba273e52473fe441",
+  "backend_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-f3b0566c7561-request-ci-37483356577-1@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+  "tracing_enabled": true,
+  "request_diagnostics_enabled": true,
+  "restore_paths": [
+    "deploy/helm/virtual-room/files/phase7-request-profile.json",
+    "deploy/envs/dev/virtual-room-values.yaml"
+  ],
+  "live_state_verified": false,
+  "rollback_applied": false
+}
