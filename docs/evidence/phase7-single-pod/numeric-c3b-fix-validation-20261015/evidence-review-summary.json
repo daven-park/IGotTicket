@@ -1,10 +1,17 @@
 {
   "reviewed_files_sha256": {
     "vm-readonly-summary.json": "e6b695853df651b7b881b0f1c67b24092bbe07f9bf76750df0e34149445ce8e6",
+    "fix-pr-summary.json": "1d1a67cf676fa8c8da90831f865942acdf3cae68c61887499a247374d0e8634b",
+    "live-final-readonly-summary.json": "405dd4bfca79cef1cbf8d966102ccdf97e4df2ddce0ba75525fc96859103f72f",
+    "actual-install-summary.json": "cb1dd29477e82dc96432e1e256e092d991ef2db691990da6e208b6f0f1316057",
     "fixed-numeric-source-evidence.jsonl": "e75a4e6d17fa430d30f97e6cd4688ba8995dcaf1ffb4a3fc82973149c6b7adde",
     "fixed-runtime-summary.json": "18152d974c356adb3e78a1f2afadcf4d0de76232a61805fe39167df7b9295c2d",
+    "vm-state-summary.json": "a6771426252f6ba658546a4bab3b0398f5d43e0200d1bf32e2dea944f05c2339",
+    "final-cleanup-summary.json": "dca655bc2747af9f841bed8348ba1d915993aa05e1fe6f20ca99beda4585cf12",
     "live-preflight-summary.json": "70262b68355234a97d1cfd15eb73528da22ac8febfce4795172e41efe91477bf",
     "live-readonly-summary.json": "7df15b477fbacdac3f8ecd485599ed26a2043779f62ca228596b8628527e1ad9",
+    "vm-final-readonly-summary.json": "40e7cbf5a55b9f7e4b60abbe61b86a5ed10dea500fa1ead3f2186a0378584840",
+    "actual-hello-summary.json": "6063d78937d8026728c305f683623052a7474f25b33661669fad385dece5930e",
     "validation-summary.json": "ece160bee1be973ef1a86ac05bd6b29fa45aedec0d85667d8a009231fa8d666a"
   },
   "raw_logs_stored": false,

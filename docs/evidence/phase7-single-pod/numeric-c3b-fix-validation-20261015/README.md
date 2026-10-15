@@ -29,8 +29,23 @@ SQL 지표는180초 준비 기준으로만 통과했다. 엄격한15초 gate는 
 ## 실제 VM 적용 경계
 
 [교체 전 VM](vm-readonly-summary.json)은 worker0·기존12개/inode2049:399190이다.
-Draft fix PR 준비 후 검증한 동일 revision/archive의17개 source를 atomic helper로 교체하고
-credential 없는 hello17개 SHA/EOF 종료를 검증한다. 아직 이 기록 시점에 실제 runner 교체는 미실행이다.
+[Draft fix PR #109](https://github.com/daven-park/virtual_room_test/pull/109)를 준비한 뒤
+[동일 검증 revision/archive로 실제17개 atomic 교체](actual-install-summary.json)를 완료했다.
+worker gate0/0·installed inode2049:439782·17개 SHA가 일치한다.
+이전 inode2049:399190/12개 SHA는 `/home/buschanny/.phase7-capacity-runner.backup-4fj4p7yq`에
+0700으로 보존했다. install report/manifest와 fixed helper+SOURCES AST는
+`/home/buschanny/phase7-c3b-fix-20261014T235409Z`의 private report/recovery-tool에 보존한다.
+성공 report의 `temporary_stage_removed=false`는 exchange 후 기존 backup을 의도적으로 남긴 뜻이다.
+실제 추출 stage/archive는 제거했다.
+
+[Mac controller→IAP SSH bootstrap hello](actual-hello-summary.json)는17개 SHA 모두 일치한다.
+stdin에 JWT/config를 보내지 않고 EOF로 닫아 예상exit2/실제exit2·stdout hello1행·stderr0byte로 종료했다.
+이 exit2는 부하 실패가 아니라 설정 없는 worker의 의도된 EOF 종료다. 부하 lifecycle PASS로 해석하지 않는다.
+[종료 후 실제 VM](vm-final-readonly-summary.json)은 worker0·17/17 SHA·unexpected0,
+Docker/socket/containerd inactive이며 [VM RUNNING](vm-state-summary.json)이다.
+[정리/복구 준비](final-cleanup-summary.json)는 source/archive0·backup12/SHA·install report0600·공유 Collector SHA 보존을 확인한다.
+[후속 GKE](live-final-readonly-summary.json)도 같은UID/image·두 앱 Synced/Healthy·Ready/restart0다.
+PR은 Draft/미병합이며 최신 CI 상태는 PR checks에서 확인한다.
 
 ## 보존·한계
 

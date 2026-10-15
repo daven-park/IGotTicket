@@ -82,4 +82,6 @@ C3-B runner/source gate 이후 C4의idle/5VU를 별도로 준비한다.
 
 사용자 수락 범위의 source/고정 실패 진단 수정과 기존 VM227개·Helm lint·실제 GKE6sample 읽기를 통과했다.
 [commit/archive·mock 실제 deadline/권한·finally·UNKNOWN 근거](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다.
-다음은 Draft fix PR/push와 동일 source의 실제 VM17개 교체/credential 없는 hello다.
+후속 [Draft fix PR #109](https://github.com/daven-park/virtual_room_test/pull/109)와 실제 VM17개 atomic 교체·credential 없는 hello/EOF·worker0·backup/정리까지 완료했다.
+실행 source는8a2a7a2, VM tests/배치 archive는d63d09d8…로 동일하다. 문서 commit은 별도이며17개 SHA를 계속 대조했다.
+PR 검토/병합과 C4 idle/5VU는 다음 별도 절차다. old trace 미회수 FAIL·#108·capacity UNKNOWN은 유지한다.

@@ -142,3 +142,11 @@ C3-A 완료를 C3-B 적용·C4 계정/idle/5VU·C5 live reclaim·C6 고부하 �
 기존 Pod는NotFound이고 이전5VU7283span은 보존됐으나probe7span 상세는 회수하지 못했다. 후속 추가 span 손실 수는UNKNOWN이다.
 현재source의3초 deadline이follow를 종료한다는 점을 같은Pod A/B로 확정했다. follow만0인 RAM probe는 통과했지만 저장소/실제 runner에는 미반영이다.
 C3-B 전체 완료로 기록하지 않으며 [잔여 수정/VM 반영 계획](PHASE7_NUMERIC_C3B_EXECUTION_PLAN.md)을 다음 기준으로 따른다.
+
+## 2026-10-15 후속 source/운영 runner 수정 완료
+
+사용자 후속 수락으로 [C3-B 잔여 실행](PHASE7_NUMERIC_C3B_EXECUTION_PLAN.md)의 follow 결함/고정 실패 진단,
+VM 전체 회귀·짧은 live source 대조·Draft fix PR #109·실제17개 runner/hello/worker0·backup/정리를 완료했다.
+[검증/실제 반영 근거](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다.
+앞 절의 저장소/runner 미반영은 조사 당시 상태이며 현재와 구분한다. 기존 trace 미회수 FAIL과
+#108·UNKNOWN은 보존한다. C4/C5/C6 완료나 새 부하/확장 승인으로 이월하지 않는다.

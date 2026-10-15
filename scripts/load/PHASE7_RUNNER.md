@@ -651,3 +651,7 @@ source file/function/line은 observer의 기존 허용 위치를 따른다. 명�
 
 VM 실제17개 runner 교체와 credential 없는 hello는
 [C3-B 실행 계획](../../docs/PHASE7_NUMERIC_C3B_EXECUTION_PLAN.md)을 따른다.
+
+C3-B 수락 범위의 실제17개 runner 교체·credential 없는 hello/EOF·worker0·private backup/정리는
+[실제 적용 근거](../../docs/evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)에서 확인한다.
+앞 C3-A 절의12개/미교체 상태는 준비 당시 근거다. 새 실행은 controller17개 SHA를 매번 재대조한다.
