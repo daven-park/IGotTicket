@@ -6,6 +6,9 @@
 
 ## 현재 진행 Phase
 
+2026-10-15 사용자 수락으로 [#110 request 연속 수집](PHASE7_REQUEST_EVENT_STREAM_PLAN.md) 구현·기존 VM 회귀를 시작했다. 현재 초안은 검증 전이며, Draft fix PR/push와 검증된 runner 교체가 수락 범위다. 실제 계정/부하·idle/5VU 재실행은 포함하지 않는다. 원래 C4 FAIL·#108과 capacity UNKNOWN을 유지한다.
+
+
 > 2026-10-15 수락한 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 완료했다. idle은 PASS, VM5VU·원래 회복 gate는 request event 증거 누락으로 FAIL이었다. Cloud Logging에서 누락 요청의 BEGIN/END·201을 회수해 snapshot 노출 범위 단절을 직접 원인으로 확인했다. 종료 후 같은 Pod·서비스 정상/queue0·worker0·JWT 임시 정리를 별도로 확인했으며 재시도/증량은 하지 않았다. [#110 수집 보완 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)을 다음 수락 범위로 따른다. #108과 기존1250VU 원인·새 profile capacity UNKNOWN은 유지한다.
 
 > 2026-10-15 C4 시작 당시 기록: 사용자 후속 수락으로 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 진행했다. fresh preflight와 idle gate를 통과하고 기존 VM5VU 한 번을 시작했다. 이 시작 기록 시점의 부하/회복 최종 결과는 미확정이며 새 증량은 하지 않는다.

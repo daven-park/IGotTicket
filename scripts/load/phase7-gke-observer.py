@@ -25,7 +25,8 @@ def observed_call(component, operation, timings=None):
     try:
         return operation()
     except Exception as error:
-        diagnostic = env.runner.diagnostics.exception_diagnostic(error)
+        diagnostic = env.runner.diagnostics.safe_diagnostic(getattr(error, 'diagnostic',
+            env.runner.diagnostics.exception_diagnostic(error)))
         category = ('timeout' if isinstance(error, (subprocess.TimeoutExpired, TimeoutError)) else
                     'command_failed' if isinstance(error, subprocess.CalledProcessError) else
                     'network_failed' if isinstance(error, urllib.error.URLError) else 'contract_failed')
@@ -164,7 +165,6 @@ class GkeObserver:
             if config.get('request_diagnostics_enabled'):
                 if not self.pod.get('request_diagnostics_enabled') or not config.get('tracing_enabled'):
                     raise ValueError('Request diagnostics requires approved profile and tracing')
-                self.requests = evidence.RequestEvents(env.CONTEXT, self.pod['pod_name'])
             if config.get('redis_stats_enabled'):
                 self.redis_stats = evidence.RedisStats(env.CONTEXT, self.pod['pod_name'])
         if config.get('tracing_enabled'):
@@ -184,6 +184,15 @@ class GkeObserver:
             numeric_spec = importlib.util.spec_from_file_location('numeric_observer', Path(__file__).with_name('phase7-numeric-observer.py'))
             numeric_module = importlib.util.module_from_spec(numeric_spec); numeric_spec.loader.exec_module(numeric_module)
             self.numeric = numeric_module.NumericObserver.connect(env.CONTEXT, env.NAMESPACE, self.pod['pod_name'], numeric_sink, expected=self.pod)
+
+        # Open the request tap last: later initialization errors must not leak a follow.
+        if config.get('request_diagnostics_enabled'):
+            try:
+                self.requests = observed_call('requests', lambda: evidence.RequestEvents(
+                    env.CONTEXT, self.pod['pod_name'], expected=self.pod), self.timings)
+            except Exception:
+                self.close()
+                raise
 
     def note_event(self, record):
         if self.requests:
@@ -220,7 +229,10 @@ class GkeObserver:
         return result
 
     def close(self):
-        if self.numeric:self.numeric.close()
+        try:
+            if self.requests:self.requests.close()
+        finally:
+            if self.numeric:self.numeric.close()
 
     def db_state(self):
         if (self.cloud is None or time.monotonic() - self.cloud_checked >= 30

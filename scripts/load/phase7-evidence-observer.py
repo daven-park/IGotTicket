@@ -26,20 +26,39 @@ class EvidenceFailure(ValueError):
 class RequestEvents:
     MAX_PENDING = 8192
     GRACE_SECONDS = 40
-    OVERLAP_SECONDS = 2
+    MAX_RECENT = 131072
 
-    def __init__(self, context, pod, sink=None):
+    def __init__(self, context, pod, sink=None, expected=None, source=None):
         self.context, self.pod, self.sink = context, pod, sink
         self.reader = module('request_event_reader', 'collect-phase7-request-diagnostics.py')
-        self.lock = threading.Lock()
-        self.pending = {}
+        self.lock = threading.RLock()
+        self.pending, self.server, self.recent = {}, {}, {}
         self.expected = self.arrivals = self.completions = 0
         self.failure = None
+        self.source = source or module('request_log_source', 'phase7-request-source.py').RequestLogSource(context, pod, expected)
+        if source is None:
+            try:
+                self.source.initialize()
+            except Exception as error:
+                self.failed(getattr(error, 'safe_reason', 'request_event_source'))
 
     def metrics(self):
         with self.lock:
             return dict(expected_requests=self.expected, arrivals=self.arrivals,
                         completions=self.completions, pending_requests=len(self.pending))
+
+    def failed(self, reason):
+        with self.lock:
+            self.failure = self.failure or reason
+            error = EvidenceFailure(self.failure, self.metrics())
+            self.source.fail(self.failure, 'coverage')
+            source = self.source.diagnostics()
+            source.update(buffered_requests=len(self.server), request_limit=self.MAX_PENDING,
+                          grace_seconds=self.GRACE_SECONDS,
+                          earliest_pending_age_seconds=max((max(0, time.time()-r['started'])
+                              for r in self.pending.values()), default=0))
+            error.diagnostic = dict(category='contract_error', request_source=source)
+        raise error from None
 
     def note(self, record):
         if record.get('event') not in ('http_trace', 'http_failure', 'http_expected') or record.get('operation') != 'enter':
@@ -58,9 +77,10 @@ class RequestEvents:
         elif started > now + 5 or now - started > self.GRACE_SECONDS:
             reason = 'request_event_clock_or_delay'
         with self.lock:
+            self.recent = {n: end for n, end in self.recent.items() if now-end < self.GRACE_SECONDS}
             if reason:
                 self.failure = self.failure or reason
-            elif nonce in self.pending:
+            elif nonce in self.pending or nonce in self.recent:
                 self.failure = self.failure or 'request_event_duplicate_client'
             elif len(self.pending) >= self.MAX_PENDING:
                 self.failure = self.failure or 'request_event_pending_limit'
@@ -69,56 +89,63 @@ class RequestEvents:
                 self.expected += 1
 
     def __call__(self, final=False):
-        with self.lock:
-            pending = dict(self.pending)
-            reason = self.failure
-        if reason and not final:
-            raise EvidenceFailure(reason, self.metrics())
-        if not pending:
-            if reason:
-                raise EvidenceFailure(reason, self.metrics())
-            return self.metrics()
-        since = datetime.datetime.fromtimestamp(min(row['started'] for row in pending.values()) - self.OVERLAP_SECONDS,
-                                                datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+        if self.failure and not final:
+            self.failed(self.failure)
         try:
-            result = subprocess.run(['kubectl', '--context', self.context, '--request-timeout=4s',
-                                 '-n', 'virtual-room-dev', 'logs', self.pod, '-c', 'backend',
-                                 '--since-time=' + since, '--limit-bytes=' + str(self.reader.MAX_BYTES + 1)],
-                                capture_output=True, check=True, timeout=5)
-        except (OSError, subprocess.SubprocessError) as error:
-            error.evidence_metrics = self.metrics()
-            raise
-        if len(result.stdout) >= self.reader.MAX_BYTES:
-            raise EvidenceFailure('request_event_truncation_risk', self.metrics())
-        try:
-            report = self.reader.report(result.stdout, list(pending))
-        except (ValueError, TypeError, UnicodeError):
-            raise EvidenceFailure('request_event_schema', self.metrics()) from None
-        emitted = []
-        missing = False
+            events = self.source.poll()
+        except Exception as error:
+            self.failed(getattr(error, 'safe_reason', 'request_event_source'))
+        emitted, missing = [], False
         now = time.time()
         with self.lock:
-            for row in report['requests']:
-                state = self.pending[row['request_id']]
+            self.recent = {n: end for n, end in self.recent.items() if now-end < self.GRACE_SECONDS}
+            for event in events:
+                nonce = event[0]
+                if nonce in self.recent:
+                    self.failure = self.failure or 'request_event_duplicate_conflict'
+                    break
+                if nonce not in self.server:
+                    if len(self.server) >= self.MAX_PENDING:
+                        self.failure = self.failure or 'request_event_pending_limit'
+                        break
+                    self.server[nonce] = dict(row=dict(request_id=nonce, events=[]), received=now)
+                try:
+                    self.reader.apply_event(self.server[nonce]['row'], event)
+                except (ValueError, TypeError):
+                    self.failure = self.failure or 'request_event_schema'
+                    break
+            for nonce, state in list(self.pending.items()):
+                row = dict(self.server.get(nonce, {}).get('row', dict(request_id=nonce, events=[])))
+                row.update(arrival_present='start_epoch_ms' in row, completion_present='completion' in row)
                 for field, counter in (('arrival_present', 'arrivals'), ('completion_present', 'completions')):
                     if row[field] and not state.get(field):
-                        setattr(self, counter, getattr(self, counter) + 1)
+                        setattr(self, counter, getattr(self, counter)+1)
                         state[field] = True
                 complete = row['arrival_present'] and row['completion_present']
-                if complete or final or now - pending[row['request_id']]['started'] >= self.GRACE_SECONDS:
+                if complete or final or now-state['started'] >= self.GRACE_SECONDS:
                     emitted.append(dict(event='request_server_evidence', epoch_seconds=now,
-                                        client_http_status=pending[row['request_id']]['client_status'],
-                                        client_request_started_at=pending[row['request_id']]['started'], **row))
+                        client_http_status=state['client_status'], client_request_started_at=state['started'], **row))
                     if complete:
-                        self.pending.pop(row['request_id'], None)
+                        if len(self.recent) >= self.MAX_RECENT:
+                            self.failure = self.failure or 'request_event_pending_limit'
+                        else:
+                            self.recent[nonce] = now
+                            self.pending.pop(nonce)
+                            self.server.pop(nonce, None)
                     else:
                         missing = True
+            if any(now-state['received'] >= self.GRACE_SECONDS and nonce not in self.pending
+                   for nonce, state in self.server.items()):
+                self.failure = self.failure or 'request_event_unregistered_expired'
         if self.sink:
             for row in emitted:
                 self.sink(row)
-        if missing or reason:
-            raise EvidenceFailure(reason or 'request_event_coverage_incomplete', self.metrics())
+        if missing or self.failure:
+            self.failed(self.failure or 'request_event_coverage_incomplete')
         return self.metrics()
+
+    def close(self):
+        self.source.close()
 
 
 class RedisStats:

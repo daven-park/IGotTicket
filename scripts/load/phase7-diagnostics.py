@@ -69,6 +69,8 @@ def safe_diagnostic(value):
     codes = {'permission_denied', 'dns_failed', 'tls_failed', 'connection_failed', 'timeout', 'rate_limited', 'local_resource_limit', 'stream_protocol_failed', 'remote_execution_failed'}
     if isinstance(value.get('stderr_indicators'), list):
         result['stderr_indicators'] = [code for code in value['stderr_indicators'] if isinstance(code, str) and code in codes]
+    if isinstance(value.get('request_source'), dict):
+        result['request_source'] = safe_request_source(value['request_source'])
     return result
 
 SAFE_TRACING_METRICS = (
@@ -100,7 +102,48 @@ def safe_tracing_metrics(value):
             and math.isfinite(number) and number >= 0}
 
 
+def safe_request_source(value):
+    import math
+    import re
+    if not isinstance(value, dict):
+        return {}
+    result = {'component': 'request_source'}
+    if value.get('phase') in {'fence', 'snapshot', 'follow', 'poll', 'initialize', 'coverage'}:
+        result['phase'] = value['phase']
+    stamp = value.get('failure_utc')
+    if isinstance(stamp, str) and re.fullmatch(r'[0-9T:+.Z-]{20,40}', stamp):
+        result['failure_utc'] = stamp
+    if type(value.get('process_exit_code')) is int:
+        result['process_exit_code'] = value['process_exit_code']
+    if type(value.get('owned_termination')) is bool:
+        result['owned_termination'] = value['owned_termination']
+    numbers = {'stderr_bytes', 'first_log_epoch_seconds', 'last_log_epoch_seconds', 'stdout_bytes',
+        'parsed_events', 'queued_events', 'queue_peak', 'actual', 'limit', 'line_limit_bytes',
+        'rate_limit_bytes_per_second', 'queue_limit_events', 'snapshot_limit_bytes', 'stderr_limit_bytes',
+        'follow_request_timeout_seconds', 'finite_request_timeout_seconds', 'initialize_budget_seconds',
+        'buffered_requests', 'request_limit', 'grace_seconds', 'earliest_pending_age_seconds'}
+    result.update({k: v for k, v in value.items() if k in numbers and type(v) in (int, float)
+                   and math.isfinite(v) and v >= 0})
+    classes = {'context_deadline_exceeded', 'client_timeout', 'timeout', 'forbidden', 'unauthorized',
+               'connection_refused', 'tls_error', 'unclassified'}
+    if isinstance(value.get('stderr_classes'), list):
+        result['stderr_classes'] = [v for v in value['stderr_classes'][:8] if isinstance(v, str) and v in classes]
+    result['failure_locations'] = []
+    for frame in value.get('failure_locations', [])[:12] if isinstance(value.get('failure_locations'), list) else []:
+        if (isinstance(frame, dict) and frame.get('file') == 'phase7-request-source.py'
+                and frame.get('function') in {'reject', 'command', 'fence', 'parse', 'drain_stdout',
+                    'drain_stderr', 'initialize', 'poll', 'check'}
+                and type(frame.get('line')) is int and 0 < frame['line'] < 10000):
+            result['failure_locations'].append({k: frame[k] for k in ('file', 'function', 'line')})
+    return result
+
+
 SAFE_EVIDENCE_REASONS = {
+    'request_event_source', 'request_event_timeout', 'request_event_command_failed',
+    'request_event_identity_changed', 'request_event_stderr_limit', 'request_event_line_limit',
+    'request_event_raw_limit', 'request_event_reader_overflow', 'request_event_partial_tail',
+    'request_event_eof', 'request_event_not_ready', 'request_event_collection_budget',
+    'request_event_duplicate_conflict', 'request_event_overlap_incomplete', 'request_event_unregistered_expired',
     'request_event_client_contract', 'request_event_clock_or_delay', 'request_event_duplicate_client',
     'request_event_pending_limit', 'request_event_truncation_risk', 'request_event_schema',
     'request_event_coverage_incomplete', 'redis_stats_reset', 'redis_stats_counters_missing',

@@ -47,7 +47,7 @@ class RunnerDeploymentTests(unittest.TestCase):
         backup = Path(result['backup_directory'])
         self.assertEqual(d.inventory(backup), self.before)
         self.assertEqual(backup.stat().st_mode & 0o777, 0o700)
-        self.assertEqual(len(result['files']),17)
+        self.assertEqual(len(result['files']),len(d.source_names()))
     def test_failure_records_fixed_code_location_time_and_worker_actual_limit(self):
         with patch.object(d,'worker_count',return_value=2):
             result=self.install()
