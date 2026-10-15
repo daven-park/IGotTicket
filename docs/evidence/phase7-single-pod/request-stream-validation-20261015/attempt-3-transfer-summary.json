@@ -1,0 +1,14 @@
+{
+  "command_exit": 0,
+  "records": [
+    {
+      "event": "vm_source_transfer",
+      "exit": 0,
+      "source_revision": "22d64dd87878232776344293281b3f24649e6072",
+      "archive_sha256": "912f945a2d5cc35a6a539e4677f13fd31e2c20d0d85154c8ab4e93ab76cc3fe1",
+      "raw_bytes_discarded": 0
+    }
+  ],
+  "raw_output_stored": false,
+  "stderr_discarded_bytes": 0
+}

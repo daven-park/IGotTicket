@@ -1,0 +1,35 @@
+{
+  "command_exit": 0,
+  "records": [
+    {
+      "source_revision": "8a840da8bb7fd34a3c96a8d8dda166e5744fd606",
+      "archive_sha256": "3c3fd386e38cfe7b5e35e15a6c27d4bbb06764b5ff31c1144725d976461dd2a1",
+      "raw_output_stored": false,
+      "cloud_load_executed": false,
+      "accounts_created": false,
+      "actual_runner_modified": false,
+      "passed": false,
+      "observed_at": "2026-10-15T03:07:47.261096+00:00",
+      "initial_services": [
+        "inactive",
+        "inactive",
+        "inactive"
+      ],
+      "failure": {
+        "class": "ValueError",
+        "code": "archive_checksum_mismatch"
+      },
+      "source_directory_removed": true,
+      "archive_removed": true,
+      "actual_runner_unchanged": true,
+      "final_services": [
+        "inactive",
+        "inactive",
+        "inactive"
+      ],
+      "finished_at": "2026-10-15T03:07:47.704924+00:00"
+    }
+  ],
+  "raw_output_stored": false,
+  "stderr_discarded_bytes": 0
+}
