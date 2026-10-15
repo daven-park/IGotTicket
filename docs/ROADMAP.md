@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-2026-10-15 수락한 [동일 JRE 진단 이미지·게시 후보 준비/종료 점검](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 완료했다. dev와 같은 JRE·agent의 격리 Boot+agent OFF/ON, 전체 backend/runner 회귀를 확인하고 별도 profile3 게시 후보와 JRE 검증 guard를 준비했다. 종료 후 trace metadata 조회 최초 실패의 구체 원인UNKNOWN과 재조회 성공을 구분해 보존했다. 다음은 [push/Draft fix PR 검토 범위](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md) 수락이며 게시/배포·실제 부하는 미실행이다.
+2026-10-15 수락한 [동일 JRE 진단 이미지·게시 후보 준비/종료 점검](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 완료했다. dev와 같은 JRE·agent의 격리 Boot+agent OFF/ON, 전체 backend/runner 회귀를 확인하고 별도 profile3 게시 후보와 JRE 검증 guard를 준비했다. 종료 후 trace metadata 조회 최초 실패의 구체 원인UNKNOWN과 재조회 성공을 구분해 보존했다. 후속 수락으로 push와 [Draft fix PR #113·검사](evidence/phase7-single-pod/jfr-fix-pr-113/README.md)를 진행했다. `Closes #112`/이슈 본문 연결과 병합 전 Open을 확인했으며, 다음은 PR 검토/병합 후 별도 게시·적용 계획이다. 게시/배포·실제 부하는 미실행이다.
 
 2026-10-15 수락한 [#112 JFR 보완·기존 VM 검증·종료 점검](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md)을 완료했다. 기존 설정의 초과를 재현하고 profile3 chunk 옵션·최초 실패/정상 pending prefix·독립 최종 집계를 보완했다. 실제 dev/runner·trace와 원래 C4R1 FAIL/capacity UNKNOWN은 유지한다. 다음은 [동일 JRE 이미지 검증·검토 준비 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)이며 PR/push·게시/배포·새 부하는 미실행이다.
 

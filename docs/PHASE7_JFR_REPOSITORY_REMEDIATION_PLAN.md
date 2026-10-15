@@ -88,10 +88,23 @@ JRE metadata 조회에서 JVM 환경 옵션을 제거하는 helper와 관련 VM3
 이번 수정/VM 합성 fixture를 그 용량 측정 결과로 사용하지 않는다.
 
 
-### 다음 검토 범위: push와 Draft 구현 PR (현재 미실행)
+### 제안 당시 검토 범위: push와 Draft 구현 PR
 
 - 제안 title: `fix: bound JFR repository and preserve producer failure evidence`
 - base는 최신 `develop`, head는 이 기능 브랜치다. origin/develop 최신화·충돌 확인·보안/문서 검사를 다시 적용한다.
 - PR 본문은 JFR 물리 budget 문제→profile3/최초 실패 보존→VM/동일 JRE 이미지 근거와 실제 dev 미적용을 명시한다.
   `Closes #112`로 해결 이슈를 연결한다. #108/기존 trace ACK·capacity UNKNOWN은 그대로다.
 - push/PR은 구현 검토를 위한 범위이며 사용자 수락 뒤 진행한다. merge·이미지 게시·values/Pod/runner 적용은 포함하지 않는다.
+
+### push와 Draft 구현 PR 진행 (2026-10-15 후속 수락)
+
+사용자 후속 진행 지시로 최신 `origin/develop` `9bcc68c`를 fetch하고 충돌 없음·실제 구현 diff·보안/문서 검사를 확인했다.
+구현 head `89f2690`을 push하고 [Draft fix PR #113](https://github.com/daven-park/virtual_room_test/pull/113)을 `develop` 대상으로 생성했다.
+해당 구현 head의 PR CI·보안 검사7개가 모두 PASS이며, 이 기록을 추가하는 문서 commit의 검사와 구분한다.
+PR 본문의 `Closes #112`와 이슈 본문의 실제 PR 링크를 모두 확인했다. 기본 브랜치가 `main`이므로
+develop PR의 닫기 키워드만으로 이슈 자동 종료를 기대하지 않는다. #112는 병합/해결 검증 전 Open이며 #108도 Open이다.
+[PR 검사·검토 경계 근거](evidence/phase7-single-pod/jfr-fix-pr-113/README.md)를 따른다.
+
+다음은 PR 내용·검사 결과 검토와 사용자 병합이다. 병합 후 해당 revision/검사·#112 해결 범위를 확인하고,
+새 이미지 CI 게시 계획을 별도 수락받는다. 실제 profile3/values·runner 적용 전 #108 trace 보존 gate를 확인하며,
+관측 회복 뒤 idle→VM5VU를 다시 검증한다. 새 게시·적용·부하·증량은 이번 PR 준비 범위에 포함하지 않는다.
