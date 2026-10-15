@@ -41,6 +41,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [Pod 교체 전 trace 보존 후보 계약](../scripts/load/PHASE7_TRACE_PRESERVATION.md): 0-offset 정제 snapshot·외부 receipt·실패 prefix/UNKNOWN·읽기 전용 adapter/CLI, 실제 회수는 별도
 - [JFR profile3 CI 게시·digest/JRE·종료 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md): develop7408b9c·불변 pull/내부5개 파일·정리 PASS, dev/runner 유지와 다음 #108 경계
 - [JFR 보완 병합 후 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md): CI 게시 완료·다음 #108 보존 gate 구현/VM 검증 제안, 이후 별도 values/runner·도구 gate
 - [#113 병합·#112 Closed·현재 dev/VM 점검](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md): develop7408b9c·동일 Pod/runner 보존, 새 게시/부하 미실행
