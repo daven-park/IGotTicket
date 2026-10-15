@@ -1,0 +1,9 @@
+{
+  "scope": "private orchestration and read-only diagnostics, repository runtime sources in session.json",
+  "files": {
+    "idle-controller.py": "c922fdd97de12704c07cd22862164d295f2dba3b899fdc92a90591ed6bdbb119",
+    "five-vu-controller.py": "959bffa73ef42420229606b17a387b2396012cf072a30ab0157ba69f9c45e78a",
+    "request-log-window-diagnosis.py": "18de0037bbf1d818bb2b71b113baa6548f46d3916a0127047312ab1e16ca6d26",
+    "cloud-logging-missing-request-diagnosis.py": "573bd0b798b497c73fd0e46846f15abb7f27d5005812337687d89a191de73eff"
+  }
+}

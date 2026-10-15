@@ -6,7 +6,9 @@
 
 ## 현재 진행 Phase
 
-> 2026-10-15 사용자 후속 수락으로 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 진행했다. fresh preflight와 idle gate를 통과하고 기존 VM5VU 한 번을 시작했다. 이 시작 기록 시점의 부하/회복 최종 결과는 미확정이며 새 증량은 하지 않는다.
+> 2026-10-15 수락한 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 완료했다. idle은 PASS, VM5VU·원래 회복 gate는 request event 증거 누락으로 FAIL이었다. Cloud Logging에서 누락 요청의 BEGIN/END·201을 회수해 snapshot 노출 범위 단절을 직접 원인으로 확인했다. 종료 후 같은 Pod·서비스 정상/queue0·worker0·JWT 임시 정리를 별도로 확인했으며 재시도/증량은 하지 않았다. [#110 수집 보완 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)을 다음 수락 범위로 따른다. #108과 기존1250VU 원인·새 profile capacity UNKNOWN은 유지한다.
+
+> 2026-10-15 C4 시작 당시 기록: 사용자 후속 수락으로 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 진행했다. fresh preflight와 idle gate를 통과하고 기존 VM5VU 한 번을 시작했다. 이 시작 기록 시점의 부하/회복 최종 결과는 미확정이며 새 증량은 하지 않는다.
 
 > 2026-10-15 C4 준비 당시 기록: #109의 develop `7b219dd` 병합·검사7개와 #107 해결 PR 연결/Closed를 확인했다. [C4 계획 사전 점검](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md)에서 같은 Pod/VM17개 source를 확인하고, 기본 Python의 빈CA로 발생한 관측 TLS 실패를 기존 정상CA 인터프리터로 재검증했다. [다음 idle/VM5VU 실행 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md)을 작성했다. 실제 idle/5VU·계정 생성은 미실행이며 계획 수락 뒤 진행한다. #108·기존 trace 미회수 FAIL/원인 UNKNOWN과 고부하 전 C5 gate는 유지한다.
 

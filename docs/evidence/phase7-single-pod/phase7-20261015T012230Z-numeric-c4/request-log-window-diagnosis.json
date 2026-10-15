@@ -1,0 +1,95 @@
+{
+  "observed_at": "2026-10-15T01:31:21.405194+00:00",
+  "read_only": true,
+  "raw_logs_stored": false,
+  "passed": true,
+  "logs_exit": 0,
+  "raw_bytes_read": 493699,
+  "reader_limit_bytes": 2097152,
+  "requested_since_utc": "2026-10-15T01:27:20Z",
+  "current_snapshot_earliest_epoch": 1792027725.668121,
+  "current_snapshot_latest_epoch": 1792027881.180488,
+  "missing_client_start_min": 1792027721.4087837,
+  "missing_client_start_max": 1792027724.8414,
+  "missing_nonce_report": {
+    "expected_requests": 10,
+    "arrivals": 0,
+    "completions": 0,
+    "coverage_complete": false,
+    "requests": [
+      {
+        "request_id": "39df379b32864a6e9f1384311e427431",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "4cb908cf3fe24817aade10ffbcdc9289",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "e77ab2a595114fb0bc0ee5e4add3da62",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "28ccde4c51924d67950572ad5655366a",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "25f9f3dd9ee5483ab042ed93f251ba06",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "4dcff406b9474cfc9e71a067780295b0",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "278f6ac1c99f4d909a65636d64c8fb35",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "bbcb4277a32640e9bba80e916b68ea7c",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "31b8f7ea0184481f92881bd89356ac40",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      },
+      {
+        "request_id": "3031738b36434ffa8df68a47b3e2458e",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    ],
+    "limitation": "Missing events do not prove missing server arrival; check LB rejection, log truncation, rotation and feature enablement. Filter timing excludes connector wait. RETURNED does not prove client receipt; THREW has unknown HTTP status."
+  },
+  "all_client_report_counts": {
+    "expected_requests": 296,
+    "arrivals": 100,
+    "completions": 100,
+    "coverage_complete": false
+  },
+  "all_missing_start_before_current_snapshot": true,
+  "strict_input_sha256": "b9b62a85b146fe3e8ab6c4768287b7339fbce92a4cb9d2108c6909de8bc78bbc",
+  "cluster_logging_components": [
+    "SYSTEM_COMPONENTS",
+    "WORKLOADS"
+  ]
+}

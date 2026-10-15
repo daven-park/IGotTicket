@@ -1,7 +1,7 @@
 # C4 실행 계획: idle → 기존 VM5VU 도구 gate
 
 > 2026-10-15 사용자 “다음 진행해줘”에 따라 현재 상태·실제 코드와 대조한 검토용 계획이다.
-> 사용자가 요청한 계획 설명 → 수락 → 실행 순서를 따른다. 이번은 읽기 점검·문서/로컬 commit이다.
+> 사용자가 요청한 계획 설명 → 수락 → 실행 순서를 따른다. 계획 작성 당시에는 읽기 점검·문서/로컬 commit만 수행했다. 후속 수락·실행 결과는 마지막 절을 따른다.
 
 ## 목적·현재 사실
 
@@ -108,3 +108,11 @@ C5 live retention/동시reclaim gate를 별도로 준비한다. C6 증량은 그
 [fresh preflight·idle122초 PASS·VM5VU 후속 근거](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)를 따른다.
 idlePASS 뒤 같은 조건의5VU 한 번을 시작했으며 이 시작 기록 시점의최종 부하/회복은 미확정이다.
 새 이미지/values·runner 교체·증설·전체 reset·다음VU 자동 실행은 없다.
+
+## 2026-10-15 이번 C4 실행 종료 — idle PASS / VM5VU FAIL
+
+[원래 중단·사후 회수·종료 점검](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 보존했다.
+VM5VU는 request snapshot의 log 범위 단절로10건의 BEGIN/END를 놓쳐 관측·회복 gate가 FAIL이었다.
+Cloud Logging의10/10 정상 처리 로그와 trace를 대조했지만 원래 FAIL은 유지했다.
+같은 Pod/서비스 정상·queue0·worker0·JWT 정리를 별도로 확인했고 재시도/증량은 하지 않았다.
+다음은 [#110 수집 보완 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)의 수락 범위다.

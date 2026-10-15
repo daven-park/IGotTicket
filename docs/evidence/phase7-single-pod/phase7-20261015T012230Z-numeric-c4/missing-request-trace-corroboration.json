@@ -1,0 +1,216 @@
+{
+  "missing_request_count": 10,
+  "related_span_count": 86,
+  "by_request": [
+    {
+      "request_id": "31b8f7ea0184481f92881bd89356ac40",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.query": 2,
+        "db.acquire": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027724.3893416,
+      "http_request_spans": [
+        {
+          "span_id": "bb9c074aa7e30b3b",
+          "parent_span_id": "5ee32b45242a4a82",
+          "start_unix_ns": 1792027724389341745,
+          "end_unix_ns": 1792027724412376863,
+          "duration_ms": 23.035118,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "28ccde4c51924d67950572ad5655366a",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.acquire": 1,
+        "db.query": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027722.2465343,
+      "http_request_spans": [
+        {
+          "span_id": "e484ce31815d11e2",
+          "parent_span_id": "269d74878ac94093",
+          "start_unix_ns": 1792027722246534403,
+          "end_unix_ns": 1792027722263247084,
+          "duration_ms": 16.712681,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "4cb908cf3fe24817aade10ffbcdc9289",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.query": 2,
+        "db.acquire": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027721.7975233,
+      "http_request_spans": [
+        {
+          "span_id": "1bc89641ac5a5883",
+          "parent_span_id": "c358e09d00c84136",
+          "start_unix_ns": 1792027721797523244,
+          "end_unix_ns": 1792027721812187931,
+          "duration_ms": 14.664687,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "bbcb4277a32640e9bba80e916b68ea7c",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.acquire": 1,
+        "db.query": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027724.164574,
+      "http_request_spans": [
+        {
+          "span_id": "d4c8975099e4be9c",
+          "parent_span_id": "6c8d136273cc47fe",
+          "start_unix_ns": 1792027724164573891,
+          "end_unix_ns": 1792027724211513682,
+          "duration_ms": 46.939791,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "e77ab2a595114fb0bc0ee5e4add3da62",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.acquire": 1,
+        "db.query": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027721.9725492,
+      "http_request_spans": [
+        {
+          "span_id": "f8053282b1e414d6",
+          "parent_span_id": "12b864061ccc4264",
+          "start_unix_ns": 1792027721972549238,
+          "end_unix_ns": 1792027721986692665,
+          "duration_ms": 14.143427,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "25f9f3dd9ee5483ab042ed93f251ba06",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.acquire": 1,
+        "db.query": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027722.6883118,
+      "http_request_spans": [
+        {
+          "span_id": "50391fc0d37f5581",
+          "parent_span_id": "7bcadc8d51494cf1",
+          "start_unix_ns": 1792027722688311829,
+          "end_unix_ns": 1792027722708310705,
+          "duration_ms": 19.998876,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "39df379b32864a6e9f1384311e427431",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.query": 2,
+        "db.acquire": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027721.4147587,
+      "http_request_spans": [
+        {
+          "span_id": "f502fff58e023169",
+          "parent_span_id": "76467384d5f64c7b",
+          "start_unix_ns": 1792027721414758623,
+          "end_unix_ns": 1792027721429869865,
+          "duration_ms": 15.111242,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "278f6ac1c99f4d909a65636d64c8fb35",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.query": 2,
+        "db.acquire": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027723.9402018,
+      "http_request_spans": [
+        {
+          "span_id": "5206df501415bd31",
+          "parent_span_id": "86f64929f44348f2",
+          "start_unix_ns": 1792027723940201608,
+          "end_unix_ns": 1792027723960458709,
+          "duration_ms": 20.257101,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "3031738b36434ffa8df68a47b3e2458e",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.query": 2,
+        "db.acquire": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027724.8453872,
+      "http_request_spans": [
+        {
+          "span_id": "00032b2ce0bacc74",
+          "parent_span_id": "3fd8a5ba00ba49d0",
+          "start_unix_ns": 1792027724845387193,
+          "end_unix_ns": 1792027724867280951,
+          "duration_ms": 21.893758,
+          "error": false
+        }
+      ]
+    },
+    {
+      "request_id": "4dcff406b9474cfc9e71a067780295b0",
+      "roles": {
+        "http.request": 1,
+        "redis.command": 2,
+        "db.query": 2,
+        "db.acquire": 1,
+        "internal": 3
+      },
+      "span_start_min_epoch": 1792027723.5437298,
+      "http_request_spans": [
+        {
+          "span_id": "26585a115e538063",
+          "parent_span_id": "725442c2208b475a",
+          "start_unix_ns": 1792027723543729792,
+          "end_unix_ns": 1792027723559568820,
+          "duration_ms": 15.839028,
+          "error": false
+        }
+      ]
+    }
+  ]
+}

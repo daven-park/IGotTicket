@@ -535,3 +535,13 @@ exclusive한 Redis/JVM/네트워크 원인과 과거 #96 원인은 남아 있다
 초과FAIL이다. [수치·조건·전체 근거·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 따른다.
 초기 동시 진입 결과이며 안정된 지속 capacity나 물리적 Pod다운으로 표현하지 않는다.
 사용자VM RUNNING·계정7일 보존이며 추가 고부하/배포/확장은 미실행이다.
+
+## 2026-10-15 C4 numeric profile 관측 gate — idle PASS / VM5VU FAIL
+
+[실제 실행·원래 중단·Cloud Logging 사후 회수·정리 근거](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)를 보존한다.
+같은 backend1에서 idle을 통과하고 VM5VU를 한 번 실행했다. request snapshot 노출 범위 단절로
+BEGIN/END10건이 누락돼128.135초에 관측 중단했다. 전체300초 측정은 완료하지 않았다.
+사후10건의201/서버 로그·trace를 회수했지만 원래 부하·회복 FAIL은 유지한다.
+296enter/296정리·pending/uncertain0, 종료 후 서비스 정상/worker0를 별도로 확인했다.
+이 결과는 기존 profile1000VU PASS를 삭제하지 않으며 새 numeric profile의 capacity·down 임계치·
+Pod 증설 필요를 확정하지 않는다. 다음은 [#110 수집 보완](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)이며 재부하/증량은 미실행이다.
