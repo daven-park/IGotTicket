@@ -41,6 +41,7 @@ class RequestLogSource(base.PodLogSource):
         self.stdout_bytes = self.parsed_events = self.queue_peak = 0
         self.actual = self.limit = None
         self.overlap = {}
+        self.overlap_matched = set()
         self.overlap_started = None
         self.failure_locations = []
 
@@ -100,8 +101,11 @@ class RequestLogSource(base.PodLogSource):
         finally:
             if proc:
                 if proc.poll() is None:
+                    self.owned_termination = True
                     proc.kill()
                 proc.wait(timeout=3)
+                if self.failure:
+                    self.command_exit = proc.returncode
                 proc.stdout.close()
                 proc.stderr.close()
 
@@ -164,7 +168,7 @@ class RequestLogSource(base.PodLogSource):
 
     def drain_stderr(self):
         try:
-            while not self.closed:
+            while True:
                 chunk = self.process.stderr.read1(4096)
                 if not chunk:
                     return
@@ -185,8 +189,8 @@ class RequestLogSource(base.PodLogSource):
             self.process = subprocess.Popen(self.follow_command(since), stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             for target in (self.drain_stdout, self.drain_stderr):
                 thread = threading.Thread(target=target, daemon=True)
-                self.threads.append(thread)
                 thread.start()
+                self.threads.append(thread)
             # Receipt proves a connected stream, not completeness before this connection.
             while not self.ready.wait(.02):
                 self.check()
@@ -195,12 +199,18 @@ class RequestLogSource(base.PodLogSource):
             raw = self.command(['logs', self.pod, '-c', 'backend', '--since-time=' + since,
                                 '--limit-bytes=' + str(MAX_SNAPSHOT + 1)])
             count = 0
+            snapshot_rows = {}
             for line in raw.splitlines():
                 event = self.parse(line)
                 if event:
                     count += 1
                     if count > MAX_EVENTS:
                         self.reject('request_event_reader_overflow', 'snapshot', count, MAX_EVENTS)
+                    row = snapshot_rows.setdefault(event[0], dict(request_id=event[0], events=[]))
+                    try:
+                        reader.apply_event(row, event)
+                    except (ValueError, TypeError):
+                        self.reject('request_event_schema', 'snapshot')
                     self.overlap.setdefault(event[0], collections.deque()).append(event)
             self.overlap_started = time.monotonic()
             self.fence()
@@ -229,10 +239,12 @@ class RequestLogSource(base.PodLogSource):
             expected = self.overlap.get(event[0])
             if expected:
                 if event == expected[0]:
+                    self.overlap_matched.add(event[0])
                     expected.popleft()
                     if not expected:
                         del self.overlap[event[0]]
-                elif event[1] == expected[0][1]:
+                        self.overlap_matched.discard(event[0])
+                elif event[0] in self.overlap_matched or event[1] == expected[0][1]:
                     self.reject('request_event_duplicate_conflict', 'poll')
         if self.overlap and time.monotonic() - self.overlap_started >= 40:
             self.reject('request_event_overlap_incomplete', 'poll', sum(map(len, self.overlap.values())), 0)
@@ -243,7 +255,7 @@ class RequestLogSource(base.PodLogSource):
     def diagnostics(self):
         with self.lock:
             return dict(component='request_source', phase=self.failure_phase or 'poll',
-                failure_utc=self.failure_utc, failure_locations=list(self.failure_locations), process_exit_code=self.command_exit if self.command_exit not in (None, 0)
+                failure_utc=self.failure_utc, exception_class=('EvidenceFailure' if self.failure_phase == 'coverage' else 'RequestSourceFailure'), failure_locations=list(self.failure_locations), process_exit_code=self.command_exit if self.command_exit not in (None, 0)
                     else (self.process.poll() if self.process else None),
                 owned_termination=self.owned_termination, stderr_bytes=self.stderr_bytes,
                 stderr_classes=sorted(self.stderr_classes) or (['unclassified'] if self.stderr_bytes else []),
@@ -261,3 +273,4 @@ class RequestLogSource(base.PodLogSource):
         with self.lock:
             self.pending.clear()
             self.overlap.clear()
+            self.overlap_matched.clear()

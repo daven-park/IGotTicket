@@ -110,6 +110,8 @@ def safe_request_source(value):
     result = {'component': 'request_source'}
     if value.get('phase') in {'fence', 'snapshot', 'follow', 'poll', 'initialize', 'coverage'}:
         result['phase'] = value['phase']
+    if value.get('exception_class') in {'EvidenceFailure', 'RequestSourceFailure'}:
+        result['exception_class'] = value['exception_class']
     stamp = value.get('failure_utc')
     if isinstance(stamp, str) and re.fullmatch(r'[0-9T:+.Z-]{20,40}', stamp):
         result['failure_utc'] = stamp

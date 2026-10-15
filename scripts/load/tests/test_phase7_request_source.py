@@ -139,6 +139,22 @@ class RequestSourceTests(unittest.TestCase):
         with self.assertRaisesRegex(s.RequestSourceFailure,'identity_changed'):source.initialize()
         self.assertIsNone(source.process)
 
+    def test_silent_follow_and_thread_creation_failure_clean_owned_process(self):
+        source=self.source('silent')
+        with self.assertRaisesRegex(s.RequestSourceFailure,'not_ready'):source.initialize()
+        self.assertIsNotNone(source.process.poll())
+        source=self.source()
+        original=s.threading.Thread.start
+        calls=[]
+        def start(thread):
+            calls.append(1)
+            if len(calls)==2:raise RuntimeError('PRIVATE-CANARY')
+            return original(thread)
+        with patch.object(s.threading.Thread,'start',start):
+            with self.assertRaisesRegex(s.RequestSourceFailure,'source'):source.initialize()
+        self.assertTrue(all(not t.is_alive() for t in source.threads))
+        self.assertIsNotNone(source.process.poll())
+
     def test_unknown_schema_never_preserves_raw_line(self):
         source=self.source()
         with self.assertRaisesRegex(s.RequestSourceFailure,'schema'):source.parse(b'PRIVATE phase7_request event=SECRET token=PRIVATE')
@@ -174,6 +190,25 @@ class RequestCorrelationTests(unittest.TestCase):
         source.feed(logs()+logs(nonce='b'*32))
         with self.assertRaisesRegex(e.EvidenceFailure,'pending_limit'):observer()
         self.assertEqual(len(observer.server),1)
+
+    def test_grace_missing_completion_and_normal_duplicate_client_latch(self):
+        observer,source=self.observer();observer.note(client());source.feed(logs(end=False));observer()
+        with patch.object(e.time,'time',return_value=time.time()+41):
+            with self.assertRaisesRegex(e.EvidenceFailure,'coverage_incomplete'):observer()
+        observer,source=self.observer();observer.note(client());source.feed(logs());observer()
+        observer.note(client())
+        with self.assertRaisesRegex(e.EvidenceFailure,'duplicate_client'):observer()
+
+    def test_gke_close_finally_closes_numeric_even_when_request_close_raises(self):
+        observer=g.GkeObserver.__new__(g.GkeObserver)
+        class Closing:
+            closed=False
+            def close(self):self.closed=True
+        class Failing:
+            def close(self):raise OSError('PRIVATE')
+        observer.requests=Failing();observer.numeric=Closing()
+        with self.assertRaises(OSError):observer.close()
+        self.assertTrue(observer.numeric.closed)
 
     def test_same_failure_recovery_does_not_reconnect_or_erase_first_reason(self):
         observer,source=self.observer();source.failure='request_event_eof'
