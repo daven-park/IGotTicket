@@ -1,0 +1,13 @@
+{
+  "number": 107,
+  "close_exit": 0,
+  "reason": "completed",
+  "resolved_by_pr": 109,
+  "merge_commit": "7b219dde4dd28b87b3e25a3a69248b4a1d9263dc",
+  "raw_output_stored": false,
+  "observed_at": "2026-10-15T00:42:10.947095+00:00",
+  "state": "CLOSED",
+  "url": "https://github.com/daven-park/virtual_room_test/issues/107",
+  "passed": true,
+  "resolution_link_in_issue_body": true
+}

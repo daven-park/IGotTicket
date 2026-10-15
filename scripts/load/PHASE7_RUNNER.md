@@ -655,3 +655,37 @@ VM 실제17개 runner 교체와 credential 없는 hello는
 C3-B 수락 범위의 실제17개 runner 교체·credential 없는 hello/EOF·worker0·private backup/정리는
 [실제 적용 근거](../../docs/evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)에서 확인한다.
 앞 C3-A 절의12개/미교체 상태는 준비 당시 근거다. 새 실행은 controller17개 SHA를 매번 재대조한다.
+
+## Request event continuous follow — #110 (2026-10-15)
+
+수락한 [수정 계획](../../docs/PHASE7_REQUEST_EVENT_STREAM_PLAN.md)에 따라 request 전용 source를 추가한다.
+`SOURCES`는 신규 `phase7-request-source.py`를 포함한18개이며 manifest/hello는 실제 목록 전체 SHA를 검증한다.
+기존17개 기록은 당시 설치 근거다. [242개 VM 회귀·실제18개 교체/hello·backup 근거](../../docs/evidence/phase7-single-pod/request-stream-validation-20261015/README.md)를 따른다.
+
+첫 요청 전에 Pod UID/containerID/imageID/start/restart0 fence → follow 연결의 첫 byte 확인 →
+동일 since-time snapshot → fence를 수행한다. snapshot은 겹치는 strict event의 일치를 확인하며
+coverage는 연속 follow에서만 집계한다. 이후 snapshot의 노출 범위가 이동해도 이미 읽은 BEGIN/END는
+유지한다. reconnect/Cloud Logging fallback으로 공백을 숨기지 않는다. 시작 전 범위는 UNKNOWN이다.
+일반 로그 prefix/본문은 직렬화하지 않고 RAM에서 버린다. request producer sequence는 새로 가정하지 않는다.
+
+| 예산 | 상한·실패 |
+|---|---|
+| finite API | kubectl3초·capture3초, Pod JSON256KiB/snapshot2MiB 초과 중단 |
+| follow | request-timeout0, 연결 첫 byte4초/전체 초기화10초, 자동 재연결 없음 |
+| raw/line/stderr | stdout4MiB/1초, line64KiB, stderr32KiB; 초과는 고정 코드 중단 |
+| parsed queue | 32,768event; 초과/느린 consumer는 `request_event_reader_overflow` |
+| pending/server nonce | 각각8,192개, BEGIN/attempt≤16/FAILURE/END 순서 검증 |
+| client 재등록 탐지 | 완료 nonce131,072개·40초 보관; 초과는 명시적 실패 |
+| coverage | 기존40초 유지; final 미완료도 FAIL. 서버 선도착은 bounded RAM에서 client를 기다림 |
+
+follow/snapshot 중복은 두 스트림 사이에서 대조하고, 같은 follow의 중복 BEGIN/END·상충 event는 실패한다.
+40초 내 client 등록이 없는 서버 nonce와 미대조 snapshot도 각각 실패한다. 다른 실제 enter 트래픽이
+섞이면 run coverage로 가정하지 않고 중단한다. silent/EOF/partial tail/권한/identity 변경도 성공으로 처리하지 않는다.
+constructor 실패·session finally에서 소유 follow를 종료하고 pipe/thread를 닫는다.
+
+`observer_*` 실패 JSONL의 `diagnostic.request_source`는 UTC/component/phase·고정 code/class·허용
+source file/function/line·exit/owned termination·stderr 고정 분류/byte수·첫/마지막 수신 epoch·queue peak·
+가장 오래된 pending age·actual/limit과 설정 예산만 허용한다. 수신 epoch는 CRI 로그 timestamp나
+server 발생 시각을 대신하지 않는다. argv/원문/JWT/응답 본문은 제외한다. 원래 C4 FAIL은 보존한다.
+EOF는 구체적인 관측 실패이며 stderr 근거 없이 네트워크 단절의 원인을 확정하지 않는다.
+EOF 이후 회복 poll은 동일 첫 실패를 유지하고 새 연결을 열지 않는다.

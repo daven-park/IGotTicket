@@ -1,0 +1,9 @@
+{
+  "observed_at": "2026-10-15T03:18:28.350899+00:00",
+  "owned_target_follow_count": 0,
+  "owned_target_port_forward_count": 0,
+  "vm_status": "RUNNING",
+  "credentials_created": false,
+  "raw_output_stored": false,
+  "passed": true
+}

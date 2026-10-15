@@ -42,6 +42,11 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 ## Phase 7 실행 기록과 남은 계획
 
 - [C3-B 실제 후속 점검·관측 중단 원인](evidence/phase7-single-pod/numeric-c3b-readiness-20261015/README.md): #106 반영·old trace 미회수·3초 follow deadline 확정·임시 RAM probe 결과
+- [#110 request event VM 구현·회귀 근거](evidence/phase7-single-pod/request-stream-validation-20261015/README.md): 연속 수집·고정 실패 진단·최초 준비 FAIL/최종242개 회귀, 실제 부하 재시도 별도
+- [#110 request event 수집 보완 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md): snapshot 범위 단절 원인·bounded follow/VM 회귀·fix PR/runner 적용 제안, 부하 재시도 별도
+- [C4 실제 idle·VM5VU 실행 근거](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md): 동일 numeric profile의 단계별 관측·중단/정리·회복 기록
+- [C4 idle/VM5VU 실행 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md): #109 반영·정상CA controller·수락한 idle/5VU 범위와 실제 중단·후속 계획
+- [C4 준비 읽기·TLS 실패/재검증](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md): #107 해결 PR 연결/Closed·같은 Pod/runner·Python CA0 원인과 최초 FAIL/기록 한계
 - [C3-B follow 수정·VM227개·실제 source 검증](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md): 고정 stderr 진단·동일 source runner 적용 근거, 실제 부하 별도
 - [C3-B 잔여 수정/VM runner 계획](PHASE7_NUMERIC_C3B_EXECUTION_PLAN.md): #107 source deadline/실패 로그→VM 회귀→fix PR/runner17개 반영, 실제 부하 별도
 

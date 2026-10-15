@@ -1,0 +1,13 @@
+{
+  "observed_at": "2026-10-15T01:43:22.271672+00:00",
+  "read_only": true,
+  "selector_forms_checked": [
+    "pod_name",
+    "pod/pod_name"
+  ],
+  "remaining_target_follow_processes": 0,
+  "remaining_target_port_forward_processes": 0,
+  "remaining_owned_private_token_directories": 0,
+  "raw_process_arguments_stored": false,
+  "passed": true
+}

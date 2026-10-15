@@ -1,0 +1,54 @@
+{
+  "observed_at": "2026-10-15T01:36:40.083939+00:00",
+  "original_recovery_passed": false,
+  "independent_post_run_service_checks_passed": true,
+  "checks": {
+    "db_application_connections": {
+      "actual": 6,
+      "limit": 10.0,
+      "passed": true
+    },
+    "db_management_connections": {
+      "actual": 2,
+      "limit": 4,
+      "passed": true
+    },
+    "hikari_total": {
+      "actual": 6.0,
+      "limit": 10.0,
+      "passed": true
+    },
+    "hikari_idle": {
+      "actual": 5.0,
+      "limit": 10.0,
+      "passed": true
+    },
+    "same_pod": {
+      "passed": true
+    },
+    "ready_restart_oom": {
+      "passed": true
+    },
+    "app_up_queue_empty": {
+      "passed": true
+    },
+    "hikari_pending_timeouts": {
+      "passed": true
+    },
+    "post_load_sql_sample": {
+      "actual": 1792027980.0,
+      "limit": 1792027767.200377,
+      "passed": true
+    }
+  },
+  "changes_to_original_run_result": false,
+  "cloudsql_connections": 8,
+  "cloudsql_cpu": 0.0940079468830542,
+  "hikari_pending": 0.0,
+  "hikari_timeouts": 0.0,
+  "waiting": 0.0,
+  "active": 0.0,
+  "backend_memory_bytes": 564051968,
+  "backend_cpu_cores": 0.02991978928879283,
+  "vm_status": "RUNNING"
+}

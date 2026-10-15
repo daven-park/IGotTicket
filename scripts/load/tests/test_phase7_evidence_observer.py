@@ -35,68 +35,81 @@ def logs(nonce=NONCE, end=True):
     return raw.encode()
 
 
+class FakeRequestSource:
+    def __init__(self):
+        self.events, self.failure = [], None
+    def feed(self, raw):
+        self.events.extend(event for line in raw.decode().splitlines()
+                           if (event := e.module('fixture_reader', 'collect-phase7-request-diagnostics.py').parse_line(line)))
+    def poll(self):
+        if self.failure:
+            raise e.EvidenceFailure(self.failure)
+        events, self.events = self.events, []
+        return events
+    def fail(self, reason, phase='follow'):
+        self.failure = self.failure or reason
+    def diagnostics(self):
+        return dict(component='request_source', phase='follow', stderr_bytes=0)
+    def close(self):
+        pass
+
+
 class EvidenceTests(unittest.TestCase):
     def test_overlap_partial_poll_dedup_and_safe_nonce_correlation(self):
         emitted = []
-        observer = e.RequestEvents('reviewed-context', 'backend', emitted.append)
+        observer = e.RequestEvents('reviewed-context', 'backend', emitted.append, source=FakeRequestSource())
         observer.note(client())
-        replies = [subprocess.CompletedProcess([], 0, stdout=logs(end=False)),
-                   subprocess.CompletedProcess([], 0, stdout=logs())]
-        with patch.object(e.subprocess, 'run', side_effect=replies) as run:
-            first = observer()
-            self.assertEqual(first['arrivals'], 1)
-            self.assertEqual(first['completions'], 0)
-            final = observer()
-            self.assertEqual(final['arrivals'], 1)
-            self.assertEqual(final['completions'], 1)
-            self.assertEqual(observer()['pending_requests'], 0)
-            self.assertEqual(run.call_count, 2)
-            self.assertEqual(run.call_args_list[0].args[0], run.call_args_list[1].args[0])
+        observer.source.feed(logs(end=False))
+        first = observer()
+        self.assertEqual(first['arrivals'], 1)
+        self.assertEqual(first['completions'], 0)
+        observer.source.feed(logs().splitlines(keepends=True)[-1])
+        final = observer()
+        self.assertEqual(final['arrivals'], 1)
+        self.assertEqual(final['completions'], 1)
+        self.assertEqual(observer()['pending_requests'], 0)
         self.assertEqual(len(emitted), 1)
         self.assertEqual(emitted[0]['request_id'], NONCE)
         self.assertNotIn('private', json.dumps(emitted))
 
     def test_final_missing_and_rotation_risk_are_specific_not_missing_arrival_proof(self):
         emitted = []
-        observer = e.RequestEvents('context', 'backend', emitted.append)
+        observer = e.RequestEvents('context', 'backend', emitted.append, source=FakeRequestSource())
         observer.note(client())
-        with patch.object(e.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, stdout=logs(end=False))):
-            with self.assertRaises(e.EvidenceFailure) as error:
-                observer(final=True)
+        observer.source.feed(logs(end=False))
+        with self.assertRaises(e.EvidenceFailure) as error:
+            observer(final=True)
         self.assertEqual(error.exception.safe_reason, 'request_event_coverage_incomplete')
         self.assertTrue(emitted[0]['arrival_present'])
         self.assertFalse(emitted[0]['completion_present'])
-        with patch.object(e.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, stdout=b'x' * observer.reader.MAX_BYTES)):
-            with self.assertRaisesRegex(e.EvidenceFailure, 'truncation_risk'):
-                observer()
 
     def test_limit_bad_nonce_clock_and_duplicate_latch_without_unbounded_growth(self):
         for change, reason in ((dict(transport_trace={}), 'client_contract'),
                                (dict(transport_trace='PRIVATE-SENTINEL'), 'client_contract'),
                                (dict(transport_trace=dict(request_id=NONCE, request_started_at=time.time()+30)), 'clock_or_delay')):
-            observer = e.RequestEvents('context', 'backend')
+            observer = e.RequestEvents('context', 'backend', source=FakeRequestSource())
             observer.note(dict(client(), **change))
             with self.assertRaisesRegex(e.EvidenceFailure, reason): observer()
-        observer = e.RequestEvents('context', 'backend')
+        observer = e.RequestEvents('context', 'backend', source=FakeRequestSource())
         observer.MAX_PENDING = 1
         observer.note(client())
         observer.note(client(nonce='b' * 32))
         self.assertEqual(len(observer.pending), 1)
         with self.assertRaisesRegex(e.EvidenceFailure, 'pending_limit'): observer()
-        observer = e.RequestEvents('context', 'backend')
+        observer = e.RequestEvents('context', 'backend', source=FakeRequestSource())
         observer.note(client())
         observer.note(client())
         with self.assertRaisesRegex(e.EvidenceFailure, 'duplicate_client'): observer()
 
     def test_logging_timeout_keeps_pending_counts_and_numeric_contract_fails_closed(self):
         from test_phase7_runner import observation
-        observer = e.RequestEvents('context', 'backend')
+        observer = e.RequestEvents('context', 'backend', source=FakeRequestSource())
         observer.note(client())
-        with patch.object(e.subprocess, 'run', side_effect=subprocess.TimeoutExpired('PRIVATE-SENTINEL', 5)):
-            with self.assertRaises(g.ObservationFailure) as error:
-                g.observed_call('requests', observer)
+        observer.source.failure = 'request_event_timeout'
+        with self.assertRaises(g.ObservationFailure) as error:
+            g.observed_call('requests', observer)
         safe = r.safe_error(error.exception)
-        self.assertEqual(safe['code'], 'observer_requests_timeout')
+        self.assertEqual(safe['code'], 'observer_requests_request_event_timeout')
         self.assertEqual(safe['request_evidence']['pending_requests'], 1)
         self.assertNotIn('PRIVATE', json.dumps(safe))
         for field, value, code in (('request_evidence', {}, 'observer_requests_contract_failed'),

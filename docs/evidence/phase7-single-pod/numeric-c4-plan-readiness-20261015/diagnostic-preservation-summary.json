@@ -1,0 +1,10 @@
+{
+  "initial_generic_failure_preserved": true,
+  "detailed_report_path_reused_by_retry": true,
+  "detailed_failure_fixed_fields_recovered_from_tool_result": true,
+  "verified_python_result_separate_file": true,
+  "preservation_probe_failure_class": "AssertionError",
+  "preservation_probe_failed_condition": "expected_failure_report_already_replaced_by_retry",
+  "application_or_cloud_mutated": false,
+  "correction": "use distinct immutable per-attempt filenames for further probes"
+}

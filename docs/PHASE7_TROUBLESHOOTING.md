@@ -1308,3 +1308,38 @@ Collector backup2개/80896 durable span·active 유지/재실행/정리를 검�
 [소유 Testcontainers 잔류·fixture 연결 deadline/잘못된 reader key의 원래 FAIL, 수정과 수치](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)를 보존한다.
 이는 관측·보관 도구의 VM 검증이며 실제1250VU exclusive cause/최신 profile1000VU·확장 성과는 미확정이다.
 live numeric fetch/JFR image/mount·동시 reclaim·dev 적용안 검토가 다음이다.
+
+## 2026-10-15 Cloud Monitoring 사전 관측의 TLS 검증 실패
+
+문제: #109 병합 후 Argo/Pod·VM runner는 정상이었지만 환경 사전 점검이 URLError로 실패했다.
+경로별 진단으로 Cloud Monitoring HTTPS의 SSLCertVerificationError/verify code20을 확인했다.
+원인: 이번 PATH 기본 Python3.9.1은 기본 CA file 없음·trust store0이었다. 이전 세션과 PATH 선택이 달라진 이유는 미확정이다.
+조치: 기존 설치된 정상CA Python3.14.5(CA188개)를 controller 경로로 명시하고 인증서 검증을 유지했다.
+결과: 같은 Cloud SQL 지표 수집과 UP/API200·queue0·Hikari pending/timeouts0을 확인했다.
+새 부하/계정 생성·CA 설치·전역PATH 변경·IAM/DB 권한 변경은 수행하지 않았다.
+
+[최초 FAIL·원인 대조·재검증·진단 파일 재사용 기록 한계](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md)를 보존한다.
+가벼운 read-only 준비 성공을 idle/5VU/capacity PASS로 이월하지 않는다.
+후속 실행은 [C4 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md)의 수락 범위를 따른다.
+
+## 2026-10-15 C4 VM5VU: request snapshot 범위 단절로 관측 중단
+
+문제: numeric profile의 idle gate는 통과했으나, VM5VU는128.135초에
+`observer_requests_request_event_coverage_incomplete`로 중단했다. 오류율0%·부분 p95약44.13ms·
+restart/OOM0인 상태에서 request BEGIN/END10건이 누락됐다. 예정300초 측정은68.468초만 수행했다.
+
+원인 근거: 누락 요청은01:28:41.409~44.841Z에 시작했지만 현재 kubectl log의 첫 시각은
+01:28:45.668Z였다.493699bytes로2MiB 상한 미만이었고, 기존 Cloud Logging에서 같은 nonce의
+BEGIN10/END10·RETURNED201과 http.request10개/총86span을 회수했다. 직접 원인은
+주기적 snapshot의 노출 범위가 이동하는 사이 놓친 request event다. 최신 파일만 읽는
+[Kubernetes log 회전 동작](https://kubernetes.io/docs/concepts/cluster-administration/logging/#log-rotation)과 일치한다.
+node의 회전파일/inode·설정값은 직접 조회하지 않았다. backend 미처리나 Pod capacity 실패로 해석하지 않는다.
+
+복구·결과:296enter/296정리 확인·pending/uncertain0이지만 원래 증거 누락이 남아 회복 gate는FAIL이다.
+사후296/296 로그 결합으로 원래FAIL을 바꾸지 않았다. 종료 후 UP/API200·queue0·restart/OOM0·
+Cloud SQL pool/종료후표본·VM worker0/17개SHA·임시JWT 정리를 별도로 확인했다. 부하 재시도·증량은 없다.
+
+기술 선택: 실시간 관측은 identity-fenced bounded follow와 known nonce completeness로 보완하고,
+Cloud Logging은 출처·시각을 구분한 사후 회수 근거로 사용한다. grace/byte cap을 늘려 누락을 숨기지 않는다.
+[실제 전체 근거](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)와
+[bug #110/다음 구현 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)을 따른다. #108과 원래1250VU 단독 원인은 별도로 남아 있다.

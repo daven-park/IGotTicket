@@ -150,6 +150,8 @@ Argo의 single-Pod Recreate로 Pod UID/emptyDir가 바뀌므로 서비스 중단
 
 ## C4. idle → 기존 VM5VU 도구 gate
 
+#109 병합 후 현재 구체 범위·실행 위치·TLS 사전 점검·수락 조건은 [C4 실행 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md)을 따른다.
+
 실제 적용 뒤 별도 실행 조건을 확정하고 idle baseline을 수집한다. numeric source/clock·GC/native·
 sequence/collector/storage·Cloud SQL sample freshness·잔여 세션·memory/CPU를 대조한다.
 5VU는 warmup60/측정300초의 기존 lifecycle·중단/정리/회복 계약을 사용하고 자동 증량하지 않는다.

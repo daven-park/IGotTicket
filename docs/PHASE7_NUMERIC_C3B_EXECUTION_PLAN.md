@@ -85,3 +85,10 @@ C3-B runner/source gate 이후 C4의idle/5VU를 별도로 준비한다.
 후속 [Draft fix PR #109](https://github.com/daven-park/virtual_room_test/pull/109)와 실제 VM17개 atomic 교체·credential 없는 hello/EOF·worker0·backup/정리까지 완료했다.
 실행 source는8a2a7a2, VM tests/배치 archive는d63d09d8…로 동일하다. 문서 commit은 별도이며17개 SHA를 계속 대조했다.
 PR 검토/병합과 C4 idle/5VU는 다음 별도 절차다. old trace 미회수 FAIL·#108·capacity UNKNOWN은 유지한다.
+
+## 2026-10-15 #109 병합 확인 이후
+
+#109의 develop7b219dd 병합·head03d91ee 검사7개, #107 해결 PR 연결/Closed를 확인했다.
+[C4 사전 읽기·TLS 실패와 재검증](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md)과
+[다음 idle/VM5VU 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md)을 따른다. 앞의 Draft/미병합은 준비 당시 상태다.
+실제 idle/계정/5VU는 아직 실행하지 않았으며 #108/자료 손실 UNKNOWN을 유지한다.

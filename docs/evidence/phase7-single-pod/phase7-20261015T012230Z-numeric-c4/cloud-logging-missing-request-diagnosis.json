@@ -1,0 +1,174 @@
+{
+  "observed_at": "2026-10-15T01:32:33.119337+00:00",
+  "read_only": true,
+  "raw_logs_stored": false,
+  "source": "Cloud Logging existing WORKLOADS",
+  "start_utc": "2026-10-15T01:28:40Z",
+  "end_utc": "2026-10-15T01:28:46Z",
+  "missing_request_count": 10,
+  "passed": true,
+  "command_exit": 0,
+  "raw_response_bytes": 11274,
+  "entries_read": 39,
+  "strict_report": {
+    "expected_requests": 10,
+    "arrivals": 10,
+    "completions": 10,
+    "coverage_complete": true,
+    "requests": [
+      {
+        "request_id": "39df379b32864a6e9f1384311e427431",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027721415,
+        "status": 201,
+        "elapsed_us": 13937,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "4cb908cf3fe24817aade10ffbcdc9289",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027721797,
+        "status": 201,
+        "elapsed_us": 13262,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "e77ab2a595114fb0bc0ee5e4add3da62",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027721972,
+        "status": 201,
+        "elapsed_us": 13442,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "28ccde4c51924d67950572ad5655366a",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027722246,
+        "status": 201,
+        "elapsed_us": 14808,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "25f9f3dd9ee5483ab042ed93f251ba06",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027722688,
+        "status": 201,
+        "elapsed_us": 19007,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "4dcff406b9474cfc9e71a067780295b0",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027723544,
+        "status": 201,
+        "elapsed_us": 14832,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "278f6ac1c99f4d909a65636d64c8fb35",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027723940,
+        "status": 201,
+        "elapsed_us": 18614,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "bbcb4277a32640e9bba80e916b68ea7c",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027724167,
+        "status": 201,
+        "elapsed_us": 39159,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "31b8f7ea0184481f92881bd89356ac40",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027724389,
+        "status": 201,
+        "elapsed_us": 21139,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      },
+      {
+        "request_id": "3031738b36434ffa8df68a47b3e2458e",
+        "events": [
+          {
+            "event": "CREATED",
+            "attempt": 1
+          }
+        ],
+        "start_epoch_ms": 1792027724845,
+        "status": 201,
+        "elapsed_us": 19121,
+        "completion": "RETURNED",
+        "arrival_present": true,
+        "completion_present": true
+      }
+    ],
+    "limitation": "Missing events do not prove missing server arrival; check LB rejection, log truncation, rotation and feature enablement. Filter timing excludes connector wait. RETURNED does not prove client receipt; THREW has unknown HTTP status."
+  },
+  "strict_input_sha256": "be8cc120e7c5cb9eed9149a658b60fc000cbb87da3084bcb06af55a2d67d2d48",
+  "fixed_records_only": true
+}
