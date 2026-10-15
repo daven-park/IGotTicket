@@ -20,8 +20,9 @@ ROOT = Path(__file__).resolve().parents[2]
 HOST = 'asia-northeast3-docker.pkg.dev'
 REPO = 'virtual-room-504602/virtual-room/backend'
 REFS = {'refs/heads/develop', 'refs/heads/daven-park/phase7-single-pod-capacity'}
-CANDIDATE_PATH = 'scripts/ci/phase7-publication-candidate.json'
-VALIDATION_PATH = 'docs/evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/backend-summary.json'
+CANDIDATE_PATH = 'scripts/ci/phase7-jfr-publication-candidate.json'
+VALIDATION_PATH = 'docs/evidence/phase7-single-pod/jfr-image-validation-20261015/backend-summary.json'
+JRE_FILES = ('/opt/java/openjdk/release', '/opt/java/openjdk/lib/server/libjvm.so')
 SOURCE_PATHS = ('backend/src/main', 'backend/build.gradle', 'backend/settings.gradle',
                 'backend/gradlew', 'backend/gradle/wrapper', 'backend/Dockerfile.phase7-observe', 'backend/phase7-entrypoint.sh')
 SPEC = importlib.util.spec_from_file_location('phase7_image', ROOT / 'scripts/load/build-phase7-observe-image.py')
@@ -92,15 +93,23 @@ def reviewed_candidate(lock):
     if checked_numeric is None or checked_numeric['schema_version'] != 3: raise ValueError('publication_candidate_rejected')
     evidence, _ = reviewed_json(ROOT / VALIDATION_PATH)
     tests = evidence.get('tests')
+    jre_hashes = evidence.get('jre_file_sha256')
     if (evidence.get('passed') is not True or type(evidence.get('gradle_exit')) is not int or evidence['gradle_exit'] != 0
             or evidence.get('runtime_fixture_passed') is not True
+            or evidence.get('jre_match_dev') is not True
+            or type(evidence.get('numeric_schema_version')) is not int or evidence['numeric_schema_version'] != 3
+            or not isinstance(evidence.get('backend_base_image'), str)
+            or evidence['backend_base_image'] != lock.get('backend_base_image')
+            or not isinstance(jre_hashes, dict) or set(jre_hashes) != set(JRE_FILES)
+            or any(not isinstance(value, str) or not re.fullmatch('[0-9a-f]{64}', value) for value in jre_hashes.values())
             or evidence.get('entrypoint_sha256') != candidate['numeric']['entrypoint_sha256']
             or evidence.get('source_revision') != candidate['backend_source_revision']
             or evidence.get('boot_jar_sha256') != candidate['backend_app_jar_sha256']
             or not isinstance(tests, dict) or type(tests.get('tests')) is not int or tests['tests'] <= 0
             or any(type(tests.get(k)) is not int or tests[k] != 0 for k in ('failures', 'errors', 'skipped'))):
         raise ValueError('publication_candidate_evidence_rejected')
-    return dict(candidate, candidate_sha256=checksum)
+    return dict(candidate, candidate_sha256=checksum, jre_file_sha256=dict(jre_hashes),
+                backend_base_image=evidence['backend_base_image'])
 
 
 def contract(env):
@@ -154,7 +163,8 @@ def prepare(work, env):
         mismatch('publication_agent_checksum_mismatch', profile['java_agent_sha256'], hashlib.sha256(raw).hexdigest())
     agent.write_bytes(raw)
     return {'source_revision': revision, 'backend_source_revision': source, 'candidate_sha256': profile['candidate_sha256'], 'backend_app_jar_sha256': image.sha(jar),
-            'java_agent_sha256': image.sha(agent), 'numeric':profile['numeric'], 'source_verified': True, 'prepared': True}
+            'java_agent_sha256': image.sha(agent), 'numeric':profile['numeric'], 'jre_file_sha256':profile['jre_file_sha256'],
+            'backend_base_image':profile['backend_base_image'], 'source_verified': True, 'prepared': True}
 
 
 def manifest(reference, token):
@@ -180,10 +190,11 @@ def verify(ref, expected_id, revision, profile, docker):
             or inspected['Config'].get('Entrypoint') != [numeric.ENTRYPOINT]):
         raise ValueError('publication_image_contract_mismatch')
     lines = docker('run', '--rm', '--network=none', '--entrypoint=sha256sum', ref,
-                   '/app/app.jar', '/opt/phase7/opentelemetry-javaagent.jar', numeric.ENTRYPOINT).splitlines()
+                   '/app/app.jar', '/opt/phase7/opentelemetry-javaagent.jar', numeric.ENTRYPOINT, *JRE_FILES).splitlines()
     if lines != [profile['backend_app_jar_sha256'] + '  /app/app.jar',
                  profile['java_agent_sha256'] + '  /opt/phase7/opentelemetry-javaagent.jar',
-                 profile['numeric']['entrypoint_sha256'] + '  ' + numeric.ENTRYPOINT]:
+                 profile['numeric']['entrypoint_sha256'] + '  ' + numeric.ENTRYPOINT] + [
+                     profile['jre_file_sha256'][path] + '  ' + path for path in JRE_FILES]:
         raise ValueError('publication_embedded_checksum_mismatch')
     return inspected
 
@@ -197,7 +208,9 @@ def publish(work, env, report):
             or prepared.get('backend_source_revision') != profile['backend_source_revision']
             or prepared.get('backend_app_jar_sha256') != profile['backend_app_jar_sha256']
             or prepared.get('java_agent_sha256') != profile['java_agent_sha256']
-            or prepared.get('numeric') != profile['numeric']):
+            or prepared.get('numeric') != profile['numeric']
+            or prepared.get('jre_file_sha256') != profile['jre_file_sha256']
+            or prepared.get('backend_base_image') != profile['backend_base_image']):
         raise ValueError('publication_preparation_missing')
     jar = ROOT / 'backend/build/libs/backend-0.0.1-SNAPSHOT.jar'
     agent = work / 'opentelemetry-javaagent.jar'
@@ -206,7 +219,8 @@ def publish(work, env, report):
         raise ValueError('publication_prepared_checksum_mismatch')
     report.update(source_revision=env['GITHUB_SHA'], backend_source_revision=profile['backend_source_revision'], candidate_sha256=profile['candidate_sha256'],
                   backend_app_jar_sha256=profile['backend_app_jar_sha256'], java_agent_sha256=profile['java_agent_sha256'],
-                  numeric=profile['numeric'], source_verified=True, prepared=True)
+                  numeric=profile['numeric'], jre_file_sha256=profile['jre_file_sha256'],
+                  backend_base_image=profile['backend_base_image'], source_verified=True, prepared=True)
     tag = 'phase7-observe-' + env['GITHUB_SHA'][:12] + '-request-ci-' + env['GITHUB_RUN_ID'] + '-' + env['GITHUB_RUN_ATTEMPT']
     report['tag'] = HOST + '/' + REPO + ':' + tag
     checkpoint(work, report, 'authenticate')
@@ -261,7 +275,7 @@ def publish(work, env, report):
                 if immutable not in inspected.get('RepoDigests', []):
                     raise ValueError('publication_repo_digest_mismatch')
                 report.update(diagnostic_image=report['tag'] + '@' + digest, manifest_hash_verified=True,
-                              pulled_artifact_verified=True, platform='linux/amd64', passed=True, stage='complete')
+                              pulled_artifact_verified=True, jre_verified=True, platform='linux/amd64', passed=True, stage='complete')
             finally:
                 token = None
 

@@ -1,0 +1,39 @@
+{
+  "source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+  "local_image": {
+    "source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+    "local_tag": "phase7-local:acbb1a7b2b99",
+    "local_image_id": "sha256:2ec4bdbe71345a1b4de2409b730158690e9b2d4a71b9f2b41b870a33f79e9978",
+    "app_jar_sha256": "4408bd3f30e163e669e65fc3c7e53d44403978b245a63a800b5d44768ef52737",
+    "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca",
+    "entrypoint_verified": true,
+    "embedded_checksums_verified": true,
+    "registry_digest": null,
+    "pushed": false
+  },
+  "base_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "base_jre": {
+    "implementor": "Eclipse Adoptium",
+    "java_runtime_version": "21.0.12.1+1-LTS",
+    "java_version": "21.0.12.1",
+    "os_arch": "x86_64",
+    "os_name": "Linux",
+    "file_sha256": {
+      "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+      "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+    }
+  },
+  "jre_reference_matches_both_modes": true,
+  "candidate_path": "scripts/ci/phase7-jfr-publication-candidate.json",
+  "candidate_sha256": "8b4eead0886a1919d4e8a185f9604058be8988fe144e95fad1a7abd8c224ff20",
+  "historical_c1_candidate_sha256": "3fd50cf43fe881f3dfab5cedfb9e0f6c9af1b5e12c3b0fd100b8ad6bdc9f49b9",
+  "active_profile_sha256": "f413bce0394d709b97c99cb9472848a299792905eaafb89a3145dfe1338b853c",
+  "active_values_sha256": "0fb2d5684fed841449eb7ca1d40c4fa0de2dcf96fd54254f3d4d89dedec82987",
+  "pushed": false,
+  "pr_created": false,
+  "image_published": false,
+  "dev_applied": false,
+  "runtime_runner_replaced": false,
+  "actual_cloud_load_executed": false
+}

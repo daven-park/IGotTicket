@@ -1362,3 +1362,13 @@ Cloud Logging은 출처·시각을 구분한 사후 회수 근거로 사용한�
   소스/VM 검증 완료이며 실제 dev 관측 복구·1000VU 달성은 아니다. dev JRE patch/Boot+agent 검증은 후속 범위다.
 - 다음: [이미지 검증·검토 준비 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)을 따르고,
   #108의 기존 trace 보존 gate와 원래 capacity/1250VU 단독 원인 UNKNOWN은 유지한다.
+
+
+## 2026-10-15 #112 후속: 동일 JRE 이미지·게시 후보 검증
+
+소스/JFR fixture와 dev JRE patch 차이를 해소하기 위해 기존 VM에서 같은 base/agent의 격리 앱을 실행했다.
+metadata JVM의 agent/JFR 환경 옵션 상속을 제거하고 JRE 파일 SHA를 dev와 대조했다.
+OFF/ON·전체 backend/runner 회귀와 새 후보·게시 guard 결과는
+[전체 근거와 오류·정리 기록](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 따른다.
+종료 후 trace metadata 최초 조회 실패는 상세 stderr 미회수로 원인UNKNOWN이며 원래 budget 재조회 성공으로 원래 FAIL을 덮어쓰지 않는다.
+실제 dev/runner 적용·관측 회복·capacity는 이번 VM PASS와 구분한다.

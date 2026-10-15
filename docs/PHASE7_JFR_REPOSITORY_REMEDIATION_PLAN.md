@@ -66,10 +66,12 @@ Mac은 편집/Git/원격 제어/정적 검사만 사용한다. VM scope/IAM 변�
 
 ## 새 이미지 검증·검토 준비 (2026-10-15 후속 수락)
 
-사용자 후속 진행 지시로 아래1~2단계 VM 이미지 검증·게시 후보 준비를 진행한다.
+사용자 후속 진행 지시로 아래1~2단계 VM 이미지 검증·게시 후보 준비를 완료했다.
+[동일 JRE/agent·전체 backend·OFF/ON·새 후보·최초 조회 실패/종료 근거](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)를 따른다.
 3~4단계 push/PR·게시/적용은 이번 수락 범위에 포함하지 않는다.
 JRE metadata 조회에서 JVM 환경 옵션을 제거하는 helper와 관련 VM3개 검사를 통과했다.
-실제 JRE 이미지·격리 Boot+agent ON/OFF·전체 회귀는 다음 실행 결과로 구분한다.
+실제 JRE 이미지·격리 Boot+agent ON/OFF·전체 회귀도 위 근거로 확인했다.
+종료 후 trace metadata 조회 최초1회 실패의 상세 원인은UNKNOWN이며, 원래3초와8초 재조회 성공과 구분해 보존했다.
 
 1. 기존 VM에서 새 소스로 JAR를 만들고 같은 dev JRE patch/agent를 포함한 로컬 진단 이미지를 준비한다.
    격리 DB/Redis·Boot+agent의 numeric ON/OFF와 기존 회귀를 수행하고 현재20개 관측 테스트와 구분한다.
@@ -84,3 +86,12 @@ JRE metadata 조회에서 JVM 환경 옵션을 제거하는 helper와 관련 VM3
 
 최종 목적은1000VU 이상 단계 실험과1500VU까지의 중단 구간 기록이다.
 이번 수정/VM 합성 fixture를 그 용량 측정 결과로 사용하지 않는다.
+
+
+### 다음 검토 범위: push와 Draft 구현 PR (현재 미실행)
+
+- 제안 title: `fix: bound JFR repository and preserve producer failure evidence`
+- base는 최신 `develop`, head는 이 기능 브랜치다. origin/develop 최신화·충돌 확인·보안/문서 검사를 다시 적용한다.
+- PR 본문은 JFR 물리 budget 문제→profile3/최초 실패 보존→VM/동일 JRE 이미지 근거와 실제 dev 미적용을 명시한다.
+  `Closes #112`로 해결 이슈를 연결한다. #108/기존 trace ACK·capacity UNKNOWN은 그대로다.
+- push/PR은 구현 검토를 위한 범위이며 사용자 수락 뒤 진행한다. merge·이미지 게시·values/Pod/runner 적용은 포함하지 않는다.

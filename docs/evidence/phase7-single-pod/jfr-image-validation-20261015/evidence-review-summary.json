@@ -1,0 +1,70 @@
+{
+  "reviewed": true,
+  "raw_credentials_logs_otlp_jfr_stored": false,
+  "files": {
+    "README.md": {
+      "bytes": 7501,
+      "sha256": "b3a5d1e57ec3ad781ee7b9f820156e4a2ea401802cb573a5a49072ce44607820"
+    },
+    "artifact-summary.json": {
+      "bytes": 1961,
+      "sha256": "38befd7f0e6f0bcf0a352eb61488ef2da2fdf78ef786c31d17079569426b2ee3"
+    },
+    "backend-summary.json": {
+      "bytes": 1069,
+      "sha256": "4a9dafadb4f8a6ddcd1f42f5acd24b09fa0a588df40239e6c4c6b9b903a04048"
+    },
+    "candidate-regression-result.json": {
+      "bytes": 237,
+      "sha256": "987ae5035461457b6a429a3e233c7e3e26cfe68b9c2de7c7a8aa26e41b02ab79"
+    },
+    "dev-jre-summary.json": {
+      "bytes": 611,
+      "sha256": "d98396aba26f27850c8fd6bc16fbca4b3ac32613c6aa65fc5e3d46d82e195e22"
+    },
+    "dev-post-readonly-summary.json": {
+      "bytes": 2035,
+      "sha256": "cf6b4c249bb4906365c6fb7169fde154885141df9a8555107746fb61f1cd8d15"
+    },
+    "dev-readonly-summary.json": {
+      "bytes": 2243,
+      "sha256": "23cf1939287e902573f2bbab2b20d7e9332aa1245b69193cfa102d7889567807"
+    },
+    "image-validation-summary.json": {
+      "bytes": 13324,
+      "sha256": "a777237ddfd0fafbfc29ca13ecec99493d5bed93b5018dffbcba9d099b71875e"
+    },
+    "inspection-race-summary.json": {
+      "bytes": 273,
+      "sha256": "a72bdc41308627f491a8a0343a5b7a2b316557dc9a1360950cc816c0a596c828"
+    },
+    "jre-metadata-unit-result.json": {
+      "bytes": 234,
+      "sha256": "b76e81f282619fc7c5bc3fbb2f1864b9eade75bbcbd4353488d2e717431fb996"
+    },
+    "jre-numeric-off-summary.json": {
+      "bytes": 4298,
+      "sha256": "0d2c72ee4831c9c6dacdb3f5a8eade1def820938a182cae71103532a0d361a7d"
+    },
+    "jre-numeric-on-summary.json": {
+      "bytes": 4785,
+      "sha256": "6a1b838bdeab2c00787b46f7daada331eac8337fe2db472d622c81a6843de233"
+    },
+    "report-collection-summary.json": {
+      "bytes": 340,
+      "sha256": "2e59dc4bff230e6c8b13a346ec97954c593e2cf77622f6d3ec6a4cd92acbaeb2"
+    },
+    "source-verification.json": {
+      "bytes": 1115,
+      "sha256": "1b8fd52e66f1deb58f5d441b94826e100fce54586d73b0a1b9b122a58e78d6b0"
+    },
+    "trace-metadata-recheck-summary.json": {
+      "bytes": 1003,
+      "sha256": "19f2da6c97d0f676a6af96d6962f17a0d9be79aceff3d36810f6d95edffb318a"
+    },
+    "vm-final-state-summary.json": {
+      "bytes": 581,
+      "sha256": "fb31cf9e0a5272fdaa12bbfac8e214f2a242d7b0a943f4a49c8b447f13f9706a"
+    }
+  }
+}

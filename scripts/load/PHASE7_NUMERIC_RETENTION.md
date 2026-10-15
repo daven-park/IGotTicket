@@ -131,3 +131,11 @@ observer는 즉시 중단을 요청한 뒤 그 prefix만 기존 sequence/clock/s
 앱 agent/JFR 옵션을 metadata JVM에 재적용해 새 agent나 공유 repository 접근을 만드는 것을 피한다.
 앱의 numeric ON/OFF 각각에서 JRE metadata를 기록하고 dev의 읽기 전용 파일 SHA 기준과 대조한다.
 실제 dev에서는 모듈 확인 child JVM을 실행하지 않는다. 검증 helper는 실제 VM runner 설치 대상에 포함하지 않는다.
+
+
+현재 JFR 게시 후보는 `scripts/ci/phase7-jfr-publication-candidate.json`이며
+[JRE 이미지 검증 근거](../../docs/evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)를 따른다.
+publisher는 이 후보의 고정 검증 경로에서 JRE 일치/파일 SHA·numeric profile3·고정 base·JAR/entrypoint를 함께 확인한다.
+기존 C1 candidate는 과거 기록으로 남기고 자동 게시 후보로 재사용하지 않는다.
+준비 상태의 base/JRE 불일치는 인증 전 거부하고, 향후 빌드·pull image의5개 파일 SHA도 검증한다.
+VM local image ID는 registry digest나 실제 dev 적용 증거가 아니다.

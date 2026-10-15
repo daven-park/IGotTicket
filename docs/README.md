@@ -41,6 +41,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [동일 JRE 이미지·새 게시 후보 검증](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md): 격리 Boot+agent OFF/ON·JRE 파일 SHA·전체 회귀·별도 후보/게시 guard·최초 조회 실패와 종료 근거
 - [JFR 물리 repository 보완 계획](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md): #112의 저장량 gate 직접 원인·동일 JDK VM 재현/수정·실패 진단 보완, 수락한 구현/VM 검증 완료, 다음 이미지 검증 경계
 - [JFR 보완 VM 검증·최초 실패·정리 근거](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md): 기존 초과 재현·chunk 보관/소비 지연·실패 경계·소스 SHA 대조와 실제 환경 유지
 - [C4R1 실제 request+numeric idle/VM5VU](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md): #110 수정 후 수락한 재검증의 단계별 실제 결과·오류·정리/회복

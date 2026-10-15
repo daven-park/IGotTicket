@@ -1,0 +1,66 @@
+{
+  "observed_at": "2026-10-15T06:29:28.131442+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_mutation_executed": false,
+  "source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+  "applications": [
+    {
+      "name": "virtual-room-dev",
+      "target_revision": "develop",
+      "revision": "9bcc68ce3e7b0e9f97684e9fa6c35a3d719b3aa0",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "echo-dev",
+      "target_revision": "develop",
+      "revision": "9bcc68ce3e7b0e9f97684e9fa6c35a3d719b3aa0",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "pod": {
+    "name": "virtual-room-dev-backend-5f94cc5bfb-km6hl",
+    "uid": "3e39790e-aea6-40df-892c-357670a7de33",
+    "created_at": "2026-10-14T23:09:26Z",
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-b53f3888c0de-request-ci-38572890377-1@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd",
+    "image_id": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd",
+    "resources": {
+      "limits": {
+        "cpu": "750m",
+        "memory": "768Mi"
+      },
+      "requests": {
+        "cpu": "250m",
+        "memory": "512Mi"
+      }
+    },
+    "spring_profile": "dev",
+    "numeric_enabled": true,
+    "tracing_agent_only": false,
+    "statuses": [
+      {
+        "name": "backend",
+        "ready": true,
+        "restarts": 0,
+        "oom_last": false
+      },
+      {
+        "name": "phase7-collector",
+        "ready": true,
+        "restarts": 0,
+        "oom_last": false
+      }
+    ]
+  },
+  "app_jar_sha256": "5fb23b4711b9d1c6ea453188438f5c8bd55b74460b65e2cf67ffee88d89dc439",
+  "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "passed": false,
+  "failure": {
+    "code": "read_only_inspection_failed",
+    "class": "CalledProcessError",
+    "exit": null,
+    "fixed_indicators": []
+  }
+}
