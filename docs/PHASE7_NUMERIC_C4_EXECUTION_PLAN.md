@@ -101,3 +101,10 @@ VM mock/회귀는 새 코드가 필요할 때 기존VM에서만 한다. 부하 �
 C4 PASS 뒤에도 [#108](https://github.com/daven-park/virtual_room_test/issues/108)의 Pod 교체 전 자료 보존과
 C5 live retention/동시reclaim gate를 별도로 준비한다. C6 증량은 그 실제 근거 이후다.
 문서만의독립PR은 생성하지 않으며 PR 생성 시 해결 이슈 연결/병합 후Closed 확인은 [Git 규칙](GIT_RULES.md)을 따른다.
+
+## 2026-10-15 후속 수락·실행 시작
+
+사용자 “다음 진행해줘”로 위 C4 범위를 수락했다.
+[fresh preflight·idle122초 PASS·VM5VU 후속 근거](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)를 따른다.
+idlePASS 뒤 같은 조건의5VU 한 번을 시작했으며 이 시작 기록 시점의최종 부하/회복은 미확정이다.
+새 이미지/values·runner 교체·증설·전체 reset·다음VU 자동 실행은 없다.

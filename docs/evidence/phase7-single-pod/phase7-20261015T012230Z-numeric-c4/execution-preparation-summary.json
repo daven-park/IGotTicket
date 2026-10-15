@@ -1,0 +1,14 @@
+{
+  "run_id": "phase7-20261015T012230Z-numeric-c4",
+  "merge_revision": "7b219dde4dd28b87b3e25a3a69248b4a1d9263dc",
+  "source_revision": "a1280007c185822616da98d0580400a6c8635ea1",
+  "approval_reference": "2026-10-15 user accepted PHASE7_NUMERIC_C4_EXECUTION_PLAN: next proceed; idle120 then VM5VU once; no increase",
+  "python_executable": "/opt/homebrew/opt/python@3.14/bin/python3.14",
+  "python_version": "3.14.5",
+  "trust_store": {
+    "x509": 188,
+    "crl": 0,
+    "x509_ca": 188
+  },
+  "state_at_capture": "preparation before accounts/load"
+}

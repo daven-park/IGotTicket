@@ -1,0 +1,15 @@
+{
+  "files_sha256": {
+    "vm-readonly-summary.json": "50a2ade780708ac5422e1d1c519a96cec9f8807c90272164392a916af29a684b",
+    "vm-clock-summary.json": "c950f858c0d99bc5d7f1f806ea58a6e624633422a183b44f896d162f0f0d75d9",
+    "preflight-01-summary.json": "fd9abb60667de7516eb27ca45e80dc40761aea459de4656f1cec2546d381412f",
+    "idle-events.jsonl": "45cf63df277ad0237174d8bdfea14521b4cd68f6c593e0e66e64b517bcc1c13e",
+    "execution-preparation-summary.json": "8889327fdb06ac2ff790075cd3af4863144cc659252a7fd3eaa4bf741b43c6ef",
+    "idle-analysis-summary.json": "1c6a53bd964da162d4523a249bea8e046ad36a45e3ae6d4a2588266a79dfb5a2",
+    "idle-summary.json": "c6d9129c45cc9d58f0f64581a8c8d31dc3e3dcab09158afd0dd5feb5fa27fc23",
+    "live-readonly-summary.json": "da41385177452c31239b414ee95b5da2efdc153f2838d1b1d2b9436bd3aa2ab9"
+  },
+  "raw_stdout_stderr_saved": false,
+  "credentials_saved": false,
+  "scope": "reviewed numeric events and fixed environment/source/clock metadata; no token CSV or setup_data"
+}

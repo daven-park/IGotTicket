@@ -6,7 +6,9 @@
 
 ## 현재 진행 Phase
 
-> 2026-10-15 #109의 develop `7b219dd` 병합·검사7개와 #107 해결 PR 연결/Closed를 확인했다. [C4 계획 사전 점검](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md)에서 같은 Pod/VM17개 source를 확인하고, 기본 Python의 빈CA로 발생한 관측 TLS 실패를 기존 정상CA 인터프리터로 재검증했다. [다음 idle/VM5VU 실행 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md)을 작성했다. 실제 idle/5VU·계정 생성은 미실행이며 계획 수락 뒤 진행한다. #108·기존 trace 미회수 FAIL/원인 UNKNOWN과 고부하 전 C5 gate는 유지한다.
+> 2026-10-15 사용자 후속 수락으로 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 진행했다. fresh preflight와 idle gate를 통과하고 기존 VM5VU 한 번을 시작했다. 이 시작 기록 시점의 부하/회복 최종 결과는 미확정이며 새 증량은 하지 않는다.
+
+> 2026-10-15 C4 준비 당시 기록: #109의 develop `7b219dd` 병합·검사7개와 #107 해결 PR 연결/Closed를 확인했다. [C4 계획 사전 점검](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md)에서 같은 Pod/VM17개 source를 확인하고, 기본 Python의 빈CA로 발생한 관측 TLS 실패를 기존 정상CA 인터프리터로 재검증했다. [다음 idle/VM5VU 실행 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md)을 작성했다. 실제 idle/5VU·계정 생성은 미실행이며 계획 수락 뒤 진행한다. #108·기존 trace 미회수 FAIL/원인 UNKNOWN과 고부하 전 C5 gate는 유지한다.
 
 > 2026-10-15 C3-B 완료 당시 기록: 후속 수락 범위의 follow timeout/실패 진단 수정·기존 VM 회귀·실제 numeric source 읽기·runner 교체를 완료했다. [실행·최초 FAIL 보존·동일 commit/archive·backup/hello/정리 근거](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다. [Draft fix PR #109](https://github.com/daven-park/virtual_room_test/pull/109)는 미병합이다. 기존 trace 미회수 FAIL·#108과 capacity 원인 UNKNOWN을 유지하며 새 부하/증량은 미실행이다. 다음은 PR 검토/병합 뒤 C4 idle/5VU 계획 수락이며 고부하 전 C5 보존 gate를 따른다.
 

@@ -42,6 +42,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 ## Phase 7 실행 기록과 남은 계획
 
 - [C3-B 실제 후속 점검·관측 중단 원인](evidence/phase7-single-pod/numeric-c3b-readiness-20261015/README.md): #106 반영·old trace 미회수·3초 follow deadline 확정·임시 RAM probe 결과
+- [C4 실제 idle·VM5VU 실행 근거](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md): 동일 numeric profile의 단계별 관측·중단/정리·회복 기록
 - [C4 idle/VM5VU 실행 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md): #109 반영·정상CA controller 확인 이후 idle→5VU→정리/회복, 실행 수락 전
 - [C4 준비 읽기·TLS 실패/재검증](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md): #107 해결 PR 연결/Closed·같은 Pod/runner·Python CA0 원인과 최초 FAIL/기록 한계
 - [C3-B follow 수정·VM227개·실제 source 검증](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md): 고정 stderr 진단·동일 source runner 적용 근거, 실제 부하 별도
