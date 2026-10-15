@@ -55,10 +55,29 @@ Mac은 편집/Git/원격 제어/정적 검사만 사용한다. VM scope/IAM 변�
 - #108의 기존 trace durable 보존·Pod 교체 전 gate를 먼저 충족해야 새 진단 이미지 적용을 논의할 수 있다.
 - 원래 C4/C4R1 FAIL과 기존1250VU exclusive cause UNKNOWN을 보존한다. capacity 재검증·Pod/replica/HPA 확장은 별도다.
 
-## 수락 후 구현 상태 (2026-10-15)
+## 수락 후 구현·검증 완료 (2026-10-15)
 
 - 최초 producer 실패의 strict heartbeat 보존, 정상 pending prefix/후속 identity·sequence 오류 구분,
   마지막 sink 성공 sequence와 최종 request/trace/numeric의 독립 집계를 구현했다.
 - 새 producer는 JVM chunk1MiB를 요구한다. profile3에서만 새 옵션을 렌더링하고 기존 활성 profile2의
   옵션은 유지한다. 새 publisher는 profile3을 요구하며 기존 publication candidate는 새 게시 승인으로 재사용할 수 없다.
-- 재현/회귀·최초 실패·정리/실행 한계는 후속 검증 기록을 따른다. 현재 dev producer failure와 기존 runner는 그대로다.
+- 재현/회귀·물리 보관/지연 주입·최초 실패·정리/실행 한계는
+  [완료 근거](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md)를 따른다. 현재 dev producer failure와 기존 runner는 그대로다.
+
+## 다음 제안: 새 이미지 검증·검토 준비 (현재 미실행)
+
+이번 VM 소스/파일 보관 검증 뒤에는 아래 범위를 설명하고 수락받아 진행한다.
+
+1. 기존 VM에서 새 소스로 JAR를 만들고 같은 dev JRE patch/agent를 포함한 로컬 진단 이미지를 준비한다.
+   격리 DB/Redis·Boot+agent의 numeric ON/OFF와 기존 회귀를 수행하고 현재20개 관측 테스트와 구분한다.
+   Docker 서비스 시작·정지/소유 리소스 정리는 이 새 검증 범위에서 명시한다. GKE·SQL·Redis 실제 데이터는 변경하지 않는다.
+2. 새 JAR/entrypoint/이미지 소스와 위 VM 근거를 결합한 publication candidate를 따로 만든다.
+   publisher의 고정 validation 경로도 새 근거로 연결한다. 기존 C1 candidate/증거는 과거 기록으로 보존한다.
+   현재 profile2 candidate는 새 publisher에서 거부하는 것이 정상이며 profile3만 새 게시 후보가 될 수 있다.
+3. 변경 내용·한계·검사 결과를 정리하고 push/구현 PR 범위를 확인한다. 허용되면 `Closes #112`로 연결한다.
+   PR 병합만으로 현재 dev의 관측이 복구됐다고 기록하지 않는다. #108은 닫지 않는다.
+4. 이미지 CI 게시와 활성 profile3/values 적용은 그 뒤 별도 범위다. Pod 교체 전 #108 trace 보존 gate가 선행한다.
+   실제 적용·회복을 확인한 뒤 새 idle→VM5VU gate를 다시 수락받는다. 관측 PASS 이전에는 증량하지 않는다.
+
+최종 목적은1000VU 이상 단계 실험과1500VU까지의 중단 구간 기록이다.
+이번 수정/VM 합성 fixture를 그 용량 측정 결과로 사용하지 않는다.

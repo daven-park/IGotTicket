@@ -1350,3 +1350,15 @@ Cloud Logging은 출처·시각을 구분한 사후 회수 근거로 사용한�
 - 확인: [producer 최초 실패 heartbeat·파일 metadata·원래 JSONL/수치](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)를 대조해16,799,855bytes >16,777,216bytes에서 fail/close한 코드 경로를 확인했다. maxAge60초/maxSize8MiB가 실제 물리 예산을 유지하지 못했으며 정확한chunk 보관/해제 조건은 VM 재현 대상이다.
 - 처리: 자동 재시도/threshold 완화·rawJFR 수집/파일 삭제·Pod 재시작 없이 run639건 정리·임시JWT/worker0를 확인했다. 종료 후 앱/API/queue 정상과 원래FAIL을 분리했다. request639/639·trace5,522span coverage는 독립 확인했다.
 - 다음: [#112 JFR 보완 계획](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md) 수락 후 동일 JDK VM 재현·고정 예산/실패 진단 수정·회귀가 필요하다. #108/기존1250VU 원인 UNKNOWN·capacity 미확정은 유지한다.
+
+
+## 2026-10-15 #112: JFR 보관/최초 실패 보완 VM 검증
+
+- 문제: C4R1의 numeric 관측 중단을 Pod capacity 실패로 오인하지 않도록 관측기 자체의 저장량 문제를 분리했다.
+- 재현: 기존 VM의 선택3 event fixture에서 논리8MiB/60초 정책만으로16MiB 파일 합계 초과를 재현했다.
+- 조치: 작은 JVM chunk를 요구하는 producer와 profile3 계약, 기존 profile2 렌더 호환,
+  strict 실패 heartbeat/정상 pending prefix·sink 성공 sequence·독립 최종 집계를 구현했다.
+- 검증: [최초 실패·회귀·실제 JFR 보관/지연 실패·종료 근거](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md)를 따른다.
+  소스/VM 검증 완료이며 실제 dev 관측 복구·1000VU 달성은 아니다. dev JRE patch/Boot+agent 검증은 후속 범위다.
+- 다음: [이미지 검증·검토 준비 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)을 따르고,
+  #108의 기존 trace 보존 gate와 원래 capacity/1250VU 단독 원인 UNKNOWN은 유지한다.

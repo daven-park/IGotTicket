@@ -1,0 +1,23 @@
+{
+  "epoch": 1792043079.9616032,
+  "owned_probe_configuration": [
+    {
+      "pid": 287856,
+      "exit": 0,
+      "chunk_configuration": [
+        {
+          "numbers": [
+            1.0
+          ],
+          "units": [
+            "MB"
+          ],
+          "colon": true,
+          "equals": false,
+          "compact_label": false,
+          "spaced_label": true
+        }
+      ]
+    }
+  ]
+}

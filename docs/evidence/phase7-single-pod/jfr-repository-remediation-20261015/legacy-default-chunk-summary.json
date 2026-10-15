@@ -1,0 +1,77 @@
+{
+  "mode": "legacy",
+  "passed": false,
+  "logical_max_age_seconds": 60,
+  "logical_max_size_bytes": 8388608,
+  "repository_limit_bytes": 16777216,
+  "chunk_option": "default",
+  "stack_trace": false,
+  "selected_event_types": 3,
+  "raw_chunks_exported": false,
+  "fixture_sha256": "a05a10a45c8bb8c4536fd31d9b493ca92f0993a7384ffc99a8b25007302b8db4",
+  "compile_exit": 0,
+  "effective_max_chunk_size": null,
+  "configuration_read_exit": 0,
+  "exit": 0,
+  "discarded_stderr_bytes": 0,
+  "max_repository_bytes": 16814725,
+  "distinct_chunks": 2,
+  "removed_chunks": 0,
+  "owned_workspace_removed": true,
+  "samples": 745,
+  "last_samples": [
+    {
+      "elapsed_seconds": 151.834782865,
+      "epoch_ms": 1792042519787,
+      "repository_bytes": 16613129,
+      "files": [
+        {
+          "inode": 396647,
+          "bytes": 3723914,
+          "modified_epoch_ms": 1792042518819
+        },
+        {
+          "inode": 396645,
+          "bytes": 12889215,
+          "modified_epoch_ms": 1792042500761
+        }
+      ],
+      "events": 683596,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792042518830,
+      "heap_bytes": 6513224,
+      "process_cpu_ns": 84970000000
+    },
+    {
+      "elapsed_seconds": 152.038131398,
+      "epoch_ms": 1792042519990,
+      "repository_bytes": 16814725,
+      "files": [
+        {
+          "inode": 396647,
+          "bytes": 3925510,
+          "modified_epoch_ms": 1792042519823
+        },
+        {
+          "inode": 396645,
+          "bytes": 12889215,
+          "modified_epoch_ms": 1792042500761
+        }
+      ],
+      "events": 691990,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792042519831,
+      "heap_bytes": 15726312,
+      "process_cpu_ns": 85160000000
+    },
+    {
+      "closed": true,
+      "remaining_recordings": 0
+    }
+  ],
+  "conclusion": "physical_budget_exceeded_reproduced",
+  "metadata_file": "legacy-default-chunk-metadata.jsonl",
+  "metadata_sha256": "509c2a78bf78494b0437ad2eee3bafba87d6d298a31effcaa7da22ce59225df0"
+}

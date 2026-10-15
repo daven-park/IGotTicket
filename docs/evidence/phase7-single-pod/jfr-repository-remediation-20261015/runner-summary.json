@@ -1,0 +1,16 @@
+{
+  "stages": {},
+  "passed": true,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "tests": {
+    "count": 254,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_bytes": 100
+  },
+  "owned_source_removed": true,
+  "code_equivalent_commit": "5184541f445f1d4ba962e7d05996ac92094be576",
+  "validated_archive_sha256": "57f833151018236be29d1fa813a328f4be9b7d99b6fc915a1d1c059762752d0d"
+}

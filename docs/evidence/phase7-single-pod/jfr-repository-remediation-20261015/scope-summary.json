@@ -1,0 +1,16 @@
+{
+  "source_commit": "5184541f445f1d4ba962e7d05996ac92094be576",
+  "cloud_load_executed": false,
+  "new_accounts_created": 0,
+  "push_executed": false,
+  "pr_created": false,
+  "image_published": false,
+  "dev_applied": false,
+  "runtime_runner_replaced": false,
+  "replicas_changed": false,
+  "raw_chunks_exported": false,
+  "issue_112": "OPEN",
+  "issue_108": "OPEN",
+  "test_location": "existing ticketing-k6-load VM",
+  "mac_tests_or_build_executed": false
+}
