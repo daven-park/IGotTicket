@@ -1390,3 +1390,12 @@ Pod 교체 전 #108 보존 gate와 새 idle/VM5VU·용량 재검증이 남아 �
 lazy metric 미노출은0을 가정하지 않는 UNKNOWN/FAIL이며 Pod 삭제/자동 rollout 허용은 항상false다.
 [VM 최종287개·이전 검증 단계·source/정리·한계](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md)를 따른다.
 실제 GKE trace 회수/내용 검증은 미실행으로 #108을 닫지 않았다. 과거 소실 span과 현재 Pod의 보존 결과를 섞지 않는다.
+
+## 2026-10-15 #108 실제 회수 전: 관리 API 접근 gate 실패
+
+fresh Pod metadata 조회가12초 timeout으로 끝나 실제 trace 회수 전 중단했다. 독립 진단에서 GCP cluster describe는 성공/RUNNING이지만
+현재 Mac 출구 IP는 활성 관리 API 허용 목록에 없었고 TCP443도 timeout이었다. kubeconfig와 실제 endpoint 일치·proxy 없음도 확인했다.
+이는 확인된 접근 차단 조건이며 허용 목록 복구 후 성공까지 확인한 배타적 원인은 아니다. Pod 다운이나 단일 Pod 용량 실패로 해석하지 않는다.
+[최초 실패·진단 수치·미확정 범위·제한된 복구 제안](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)을 보존했다.
+관리 API와 앱 health를 구분하고, 현재 관측 실패를 과거 정상 수치로 대체하지 않는 근거다.
+실제 보존 CLI 호출/본문 회수·receipt는 없고 네트워크/Pod/runner 변경·부하는 미실행이다. 접근 복구 수락/검증과 fresh spec 재점검이 다음 순서다.

@@ -6,7 +6,9 @@
 [실행38704132391·종료 점검 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
 현재 dev/VM runner·active profile2는 유지한다. 아래2단계의 #108 보존 helper/읽기 전용 adapter·CLI 구현과 기존 VM 검증을 완료했다.
 [최종287개 회귀·source SHA·정리·현재 한계](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md)를 따른다.
-다음 제안은 아래의 fresh spec 검토·실제 읽기 전용 회수다. #108은 실제 보존 검증 전 Open이다.
+후속 수락으로 fresh spec 사전 점검을 시작했으나 [관리 API 접근 gate 실패](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)로 중단했다.
+현재 출구 IP 미허용·TCP timeout을 확인했고 실제 보존 CLI는 미실행이다. 다음은 해당 근거의 제한된 접근 복구 제안 수락/검증 후 fresh spec·실제 읽기다.
+#108은 실제 보존 검증 전 미해결이다.
 
 ## 계획 작성 당시 상태와 준비 범위
 
@@ -76,7 +78,10 @@ PR #113은 `develop` `7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc`로 병합됐다.
 5. 검증 결과·한계·구체 실제 읽기 명령/대상·복구 절차를 문서화한 뒤 GKE 읽기 회수 범위를 별도로 제시한다.
    과거 Pod에서 소실된 span과 현재 Pod의 보존 결과를 합쳐 과거 coverage PASS로 바꾸지 않는다.
 
-### 다음 수락 제안: fresh spec·실제 읽기 전용 보존
+### 수락한 읽기 범위와 재개 순서: fresh spec·실제 읽기 전용 보존
+
+최초 사전 조회는 위 접근 gate에서 중단했다. 접근 복구 제안은 별도 네트워크 변경이며 읽기 수락만으로 실행하지 않는다.
+복구 후 아래1단계부터 현재 대상을 다시 확인한다. 원래 metadata 실패를 새 성공으로 덮어쓰지 않는다.
 
 1. 새 부하 없이 현재 Pod UID/backend image·Collector containerID/시작 시각/Ready/restart·file inventory를 읽기 점검한다.
    마지막 점검 UID `3e39790e-aea6-40df-892c-357670a7de33`와 다르면 과거 spec을 재사용하지 않고 변경 원인/소실 범위를 기록한다.

@@ -1,0 +1,12 @@
+{
+  "proxy_environment_present": {
+    "HTTPS_PROXY": false,
+    "HTTP_PROXY": false,
+    "ALL_PROXY": false,
+    "https_proxy": false,
+    "http_proxy": false,
+    "all_proxy": false
+  },
+  "no_proxy_present": false,
+  "values_stored": false
+}

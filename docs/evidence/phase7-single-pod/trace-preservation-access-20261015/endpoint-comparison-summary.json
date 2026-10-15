@@ -1,0 +1,10 @@
+{
+  "observed_at_utc": "2026-10-15T14:54:33.479589+00:00",
+  "read_only": true,
+  "raw_configuration_stored": false,
+  "kubeconfig_exit_code": 0,
+  "cluster_describe_exit_code": 0,
+  "endpoint_matches_cluster": true,
+  "kubeconfig_proxy_url_present": false,
+  "insecure_skip_tls_verify": false
+}

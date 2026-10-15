@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [#108 실제 회수 사전 접근 중단](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md): 현재 출구 IP 미허용·TCP timeout, CLI 미실행과 제한된 접근 복구 제안
+
 - [#108 보존 후보·adapter VM 검증/종료 근거](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md): 최종287개·source SHA/receipt·lazy counter UNKNOWN, 실제 GKE 회수는 별도
 - [Pod 교체 전 trace 보존 후보 계약](../scripts/load/PHASE7_TRACE_PRESERVATION.md): 0-offset 정제 snapshot·외부 receipt·실패 prefix/UNKNOWN·읽기 전용 adapter/CLI, 실제 회수는 별도
 - [JFR profile3 CI 게시·digest/JRE·종료 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md): develop7408b9c·불변 pull/내부5개 파일·정리 PASS, dev/runner 유지와 다음 #108 경계
