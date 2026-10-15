@@ -3,7 +3,6 @@ import hashlib
 import importlib.util
 import io
 import json
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -18,7 +17,7 @@ SPEC.loader.exec_module(p)
 ENV = {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
        'GITHUB_REPOSITORY': 'daven-park/virtual_room_test', 'GITHUB_REF': 'refs/heads/daven-park/phase7-single-pod-capacity',
        'PHASE7_PUBLICATION_APPROVED': 'true', 'GITHUB_SHA': 'a' * 40, 'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
-PROFILE = {'candidate_sha256': '1' * 64, 'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64, 'numeric':dict(schema_version=2,enabled=True,repository=p.numeric.REPOSITORY,spring_profile='dev',entrypoint_sha256='9'*64)}
+PROFILE = {'candidate_sha256': '1' * 64, 'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64, 'numeric':dict(schema_version=3,enabled=True,repository=p.numeric.REPOSITORY,spring_profile='dev',entrypoint_sha256='9'*64)}
 
 
 class PublicationTests(unittest.TestCase):
@@ -33,7 +32,7 @@ class PublicationTests(unittest.TestCase):
 
     def test_cli_context_validation_fails_main_and_prevents_successful_skipped_parent(self):
         for ref, expected in (('refs/heads/main', 2), (ENV['GITHUB_REF'], 0)):
-            with tempfile.TemporaryDirectory() as directory:
+            with self.candidate_fixture(), tempfile.TemporaryDirectory() as directory:
                 stream = io.StringIO()
                 with patch.dict(os.environ, {**ENV, 'GITHUB_REF': ref}), patch.object(p.platform, 'system', return_value='Linux'), patch.object(p.platform, 'machine', return_value='x86_64'), patch.object(p, 'command') as command, patch('sys.argv', ['publisher', 'validate', '--work-dir', directory]), contextlib.redirect_stdout(stream):
                     self.assertEqual(p.main(), expected)
@@ -80,6 +79,7 @@ class PublicationTests(unittest.TestCase):
     def candidate_fixture(self):
         original = p.ROOT
         candidate = json.loads((original / p.CANDIDATE_PATH).read_text())
+        candidate['numeric']['schema_version']=3
         evidence = json.loads((original / p.VALIDATION_PATH).read_text())
         lock = json.loads((original / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
         with tempfile.TemporaryDirectory() as directory:
@@ -106,7 +106,7 @@ class PublicationTests(unittest.TestCase):
     def test_invalid_unreviewed_or_extra_candidate_fields_stop_before_commands(self):
         for change in ({'schema_version': True}, {'status': 'unreviewed'}, {'backend_source_revision': 'PRIVATE'},
                        {'backend_app_jar_sha256': None}, {'java_agent_sha256': '0' * 64},
-                       {'validation_evidence': '../PRIVATE'}, {'numeric':None}, {'numeric':{'enabled':True}}, {'diagnostic_image': 'PRIVATE'}):
+                       {'validation_evidence': '../PRIVATE'}, {'numeric':None}, {'numeric':{'enabled':True}}, {'numeric':dict(PROFILE['numeric'],schema_version=2)}, {'diagnostic_image': 'PRIVATE'}):
             with self.candidate_fixture() as (root, candidate, evidence, lock):
                 (root / p.CANDIDATE_PATH).write_text(json.dumps({**candidate, **change}))
                 with patch.object(p, 'command') as command, self.assertRaisesRegex(ValueError, 'candidate_rejected'):

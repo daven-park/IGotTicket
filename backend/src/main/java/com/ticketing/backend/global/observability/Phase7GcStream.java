@@ -8,6 +8,7 @@ import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Map;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -32,9 +33,8 @@ public final class Phase7GcStream implements AutoCloseable {
             if (!FlightRecorder.getFlightRecorder().getRecordings().isEmpty()) {
                 buffer.fail(Phase7NumericBuffer.Failure.JFR_SHARED); return false;
             }
-            // Reading JVM args is memory-only. Require exactly the dedicated repository option.
-            if (!ManagementFactory.getRuntimeMXBean().getInputArguments().contains(
-                    "-XX:FlightRecorderOptions=repository=" + repository)
+            // Logical retention alone does not bound physical chunks. Require the reviewed chunk cap.
+            if (!repositoryOptions(ManagementFactory.getRuntimeMXBean().getInputArguments(), repository)
                     || !Files.isDirectory(repository, LinkOption.NOFOLLOW_LINKS)
                     || Files.isSymbolicLink(repository)) {
                 buffer.fail(Phase7NumericBuffer.Failure.REPOSITORY); return false;
@@ -71,6 +71,13 @@ public final class Phase7GcStream implements AutoCloseable {
             close();
             return false;
         }
+    }
+
+    static boolean repositoryOptions(List<String> arguments, Path repository) {
+        String expected = "-XX:FlightRecorderOptions=repository=" + repository + ",maxchunksize=1m";
+        long count = arguments.stream().filter(a -> a.startsWith("-XX:FlightRecorderOptions")).count();
+        return count == 1 && arguments.contains(expected)
+                && arguments.stream().noneMatch(a -> a.startsWith("-XX:StartFlightRecording"));
     }
 
     static long epoch(java.time.Instant instant) {

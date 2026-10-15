@@ -202,7 +202,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
                 str(next((root / "backend/build/libs").glob("*.jar"))),
             ]
         if numeric_enabled:
-            app_command.insert(1, '-XX:FlightRecorderOptions=repository=' + str(repository))
+            app_command.insert(1, '-XX:FlightRecorderOptions=repository=' + str(repository) + ',maxchunksize=1m')
         image = os.environ.get("PHASE7_APP_IMAGE")
         if image:
             assert re.fullmatch(r"phase7-local:[0-9a-f]{12}", image), "local diagnostic image required"
@@ -211,7 +211,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             env['JAVA_TOOL_OPTIONS'] = '-javaagent:/opt/phase7/opentelemetry-javaagent.jar'
             if numeric_enabled:
                 env.update(SPRING_PROFILES_ACTIVE='dev', PHASE7_NUMERIC_REPOSITORY='/var/lib/phase7-jfr/repository',
-                    JAVA_TOOL_OPTIONS='-javaagent:/opt/phase7/opentelemetry-javaagent.jar -XX:FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository')
+                    JAVA_TOOL_OPTIONS='-javaagent:/opt/phase7/opentelemetry-javaagent.jar -XX:FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository,maxchunksize=1m')
             env['OTEL_JAVAAGENT_CONFIGURATION_FILE'] = '/opt/phase7/config/agent.properties'
             app_command = ['docker', 'run', '--rm', '--name', appname, '--network=host', '--cpus=.75', '--memory=768m',
                            '--mount', 'type=bind,source=' + str(root / 'deploy/helm/virtual-room/files/phase7-agent.properties') + ',target=/opt/phase7/config/agent.properties,readonly']

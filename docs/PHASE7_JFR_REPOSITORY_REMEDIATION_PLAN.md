@@ -1,7 +1,7 @@
 # 다음 제안: JFR 물리 repository 예산 유지 보완
 
-> 2026-10-15 C4R1 관측 중단 뒤 작성한 다음 구현 제안이다. 아직 수락/구현/VM 재현/게시/배포하지 않았다.
-> 현재 수락한 C4R1은 중단·정리·회복 판정과 원인 기록까지이며 새 부하를 자동 재시도하지 않는다.
+> 2026-10-15 사용자 후속 진행 지시로 구현·기존 VM 재현/검증 범위를 수락받았다.
+> 구현/검증 진행과 과거 C4R1의 FAIL을 구분한다. 게시/배포·실제 runner 교체·새 부하는 별도다.
 
 ## 문제와 확정 범위
 
@@ -54,3 +54,11 @@ Mac은 편집/Git/원격 제어/정적 검사만 사용한다. VM scope/IAM 변�
   현 scope에서 강제 reset/Pod 재시작/임의 raw 파일 삭제로 회복시키지 않는다.
 - #108의 기존 trace durable 보존·Pod 교체 전 gate를 먼저 충족해야 새 진단 이미지 적용을 논의할 수 있다.
 - 원래 C4/C4R1 FAIL과 기존1250VU exclusive cause UNKNOWN을 보존한다. capacity 재검증·Pod/replica/HPA 확장은 별도다.
+
+## 수락 후 구현 상태 (2026-10-15)
+
+- 최초 producer 실패의 strict heartbeat 보존, 정상 pending prefix/후속 identity·sequence 오류 구분,
+  마지막 sink 성공 sequence와 최종 request/trace/numeric의 독립 집계를 구현했다.
+- 새 producer는 JVM chunk1MiB를 요구한다. profile3에서만 새 옵션을 렌더링하고 기존 활성 profile2의
+  옵션은 유지한다. 새 publisher는 profile3을 요구하며 기존 publication candidate는 새 게시 승인으로 재사용할 수 없다.
+- 재현/회귀·최초 실패·정리/실행 한계는 후속 검증 기록을 따른다. 현재 dev producer failure와 기존 runner는 그대로다.

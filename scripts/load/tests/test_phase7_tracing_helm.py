@@ -66,11 +66,11 @@ class HelmTracingTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             chart=Path(directory)/'chart';shutil.copytree(CHART,chart)
             path=chart/'files/phase7-request-profile.json';profile=json.loads(path.read_text())
-            profile['numeric']=dict(schema_version=2,enabled=True,repository='/var/lib/phase7-jfr/repository',spring_profile='dev',entrypoint_sha256='a'*64)
+            profile['numeric']=dict(schema_version=3,enabled=True,repository='/var/lib/phase7-jfr/repository',spring_profile='dev',entrypoint_sha256='a'*64)
             path.write_text(json.dumps(profile))
             flags=['--set','phase7Tracing.numericEnabled=true']
             result=self.render(*flags,chart=chart);self.assertEqual(result.returncode,0,result.stderr)
-            for required in ('sizeLimit: 32Mi','mountPath: /var/lib/phase7-jfr','value: dev','FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository'):
+            for required in ('sizeLimit: 32Mi','mountPath: /var/lib/phase7-jfr','value: dev','FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository,maxchunksize=1m'):
                 self.assertIn(required,result.stdout)
             self.assertIn('mountPath: /var/lib/phase7-traces\n              readOnly: true',result.stdout)
             for extra in (['--set','backend.replicas=2'],['--set','phase7Tracing.enabled=false'],['--set','phase7Tracing.requestDiagnosticsEnabled=false']):

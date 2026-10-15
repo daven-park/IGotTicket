@@ -253,6 +253,26 @@ class FailureBoundaryTests(unittest.TestCase):
             self.assertNotIn('PRIVATE-CANARY',json.dumps(events))
         finally:observer.close()
 
+    def test_actual_follow_failure_retains_prefix_and_strips_private_log_prefix(self):
+        source=o.source_module.PodLogSource('fixture','virtual-room-dev','fixture-pod')
+        source.fence=lambda:None;source.last_sequence=20;source.last_receipt=source.clock()
+        baseline=row(seq=20);source.snapshot_seen={20:json.loads(baseline)}
+        lines=[row('event_loop_pending',seq=21,observed=1500,loop_number=1),
+               row(seq=22,observed=2000,heartbeat=2,failure='REPOSITORY',repository_bytes=16799855)]
+        payload=''.join('PRIVATE-CANARY Phase7NumericMonitor : phase7_numeric '+line+'\n' for line in lines)
+        source.process=subprocess.Popen([sys.executable,'-u','-c','import sys;sys.stdout.write(sys.argv[1]);sys.stdout.flush()',payload],
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        events=[];stops=[];observer=o.NumericObserver(source.poll,events.append,stops.append,source)
+        try:
+            observer.evidence.bootstrap(baseline);source.drain_stdout();source.process.wait(timeout=3)
+            self.assertFalse(observer.sample(2000));self.assertEqual(stops,['observation_failed'])
+            self.assertEqual(events[-1]['code'],'numeric_producer_repository')
+            self.assertEqual(events[-1]['producer_failure']['repository_bytes'],16799855)
+            self.assertEqual(events[-1]['last_preserved_sequence'],21)
+            self.assertEqual(events[-1]['sequence_gap_before_failure'],0)
+            self.assertNotIn('PRIVATE-CANARY',json.dumps(events))
+        finally:observer.close()
+
     def test_later_identity_error_cannot_hide_first_producer_failure(self):
         source,observer,events,stops=self.scenario()
         def changed():raise o.reader.NumericFailure('numeric_identity_changed')
@@ -275,3 +295,16 @@ class FailureBoundaryTests(unittest.TestCase):
             self.assertEqual(events[-1]['code'],'numeric_producer_repository')
             self.assertNotIn('PRIVATE-CANARY',json.dumps(events))
         finally:observer.close()
+
+class RepositoryContractVersionTests(unittest.TestCase):
+    def test_legacy_runtime_stays_exact_and_new_profile_requires_bounded_chunk(self):
+        profile=dict(schema_version=2,enabled=True,repository=c.REPOSITORY,spring_profile='dev',entrypoint_sha256='a'*64)
+        self.assertEqual(c.options(profile),c.LEGACY_OPTIONS)
+        self.assertNotIn('maxchunksize',c.options(profile))
+        profile['schema_version']=3
+        self.assertEqual(c.options(profile),c.OPTIONS)
+        self.assertTrue(c.options(profile).endswith(',maxchunksize=1m'))
+        self.assertEqual(c.options(None),c.AGENT_OPTIONS)
+        for bad in (True,1,4,'3'):
+            profile['schema_version']=bad
+            with self.assertRaises(ValueError):c.options(profile)

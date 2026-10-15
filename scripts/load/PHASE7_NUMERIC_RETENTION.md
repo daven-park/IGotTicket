@@ -16,9 +16,13 @@ C1은 heartbeat UTC/monotonic bracket으로 시각 일관성을 검사한다. fl
 
 - backend `global/observability/Phase7NumericConfiguration`: `phase7.numeric.enabled` 기본 OFF.
   `dev` 또는 `phase7-fixture`에서만 생성하며 `prod`/`production`이 함께 있으면 비활성화한다.
-- 전용 빈 repository와 정확한 JVM `-XX:FlightRecorderOptions=repository=<owned-path>`가 필요하다.
+- 새 producer는 전용 빈 repository와 정확한 JVM
+  `-XX:FlightRecorderOptions=repository=<owned-path>,maxchunksize=1m` 하나가 필요하다.
+  중복 FlightRecorderOptions/추가 recording 옵션은 거부한다. numeric profile3이 이 옵션을 선택한다.
+  기존 profile2의 이미지/옵션은 읽기·렌더링 호환을 유지하지만 새 producer를 legacy 옵션으로 시작할 수는 없다.
   기존 recording이 있으면 거부한다. 3개 event만 stack OFF·threshold0, retention8MiB/60초,
-  물리 repository16MiB 감시이며 열린 chunk 때문에 strict hard cap이라는 보장은 없다.
+  물리 repository16MiB 감시를 유지한다. chunk 옵션도 strict filesystem hard cap의 수학적 보장은 아니며
+  예산 초과 시 fail/close한다. [재현·보완 근거](../../docs/PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)를 따른다.
 - GC/Redis callback은 숫자 buffer/command window에만 기록한다. 8192 buffer, 초당 출력64KiB까지,
   별도 진단 scheduler에서 `phase7_numeric {JSON}`을 출력한다. raw event/exception/주소/args는 저장하지 않는다.
 - Lettuce 기존 `ClientResources`와 recorder/NettyCustomizer를 delegate한다. 새 Netty pool/group을 만들지 않는다.

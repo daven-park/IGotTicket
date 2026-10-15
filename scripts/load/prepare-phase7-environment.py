@@ -170,7 +170,7 @@ def approved_tracing_configuration(container):
     if profile is None:
         return False
     expected = {
-        'JAVA_TOOL_OPTIONS': numeric_contract.OPTIONS if profile.get('numeric') else numeric_contract.AGENT_OPTIONS,
+        'JAVA_TOOL_OPTIONS': numeric_contract.options(profile.get('numeric')),
         'OTEL_JAVAAGENT_CONFIGURATION_FILE': '/opt/phase7/config/agent.properties',
     }
     entries = container.get('env', [])

@@ -697,3 +697,10 @@ EOF 이후 회복 poll은 동일 첫 실패를 유지하고 새 연결을 열지
 실패 직전 정상 pending prefix만 보존하고 첫 producer 원인은 후속 generic recovery/close 오류로 교체하지 않는다.
 최종 evidence wrapper는 전체 FAIL과 request/trace/numeric의 독립 허용 집계를 함께 기록한다.
 배포와 실제 VM runner 교체는 [JFR 보완 계획](../../docs/PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)의 별도 범위다.
+
+물리 보관 probe `check-phase7-jfr-repository.py`와 `fixtures/Phase7JfrRepositoryProbe.java`는
+기존 VM의 private 소유 작업 폴더에서만 실행한다. heap32MiB·SerialGC·young1MiB와 선택3 event/stack OFF의
+격리된 합성 fixture이며 HTTP/GKE/DB/Redis 부하가 아니다. 60초를 넘는 idle 후 allocation burst로 chunk 경계를 만든다.
+파일명/내용 대신 inode·size/mtime 합계, flush/전달 지연·CPU/heap 수치만 출력한다.
+실험 종료/예산 초과/flush 지연/stream 오류에서 소유 stream을 닫고 finally로 임시 repository를 제거한다.
+원시 JFR dump·chunk 내용 조회/복사/CI artifact 저장은 하지 않는다. live dev에서 이 probe를 실행하지 않는다.

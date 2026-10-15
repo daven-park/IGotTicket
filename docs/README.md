@@ -41,7 +41,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
-- [JFR 물리 repository 보완 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md): #112의 저장량 gate 직접 원인·동일 JDK VM 재현/수정·실패 진단 보완, 수락 전
+- [JFR 물리 repository 보완 계획](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md): #112의 저장량 gate 직접 원인·동일 JDK VM 재현/수정·실패 진단 보완, 수락 후 구현/VM 검증
 - [C4R1 실제 request+numeric idle/VM5VU](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md): #110 수정 후 수락한 재검증의 단계별 실제 결과·오류·정리/회복
 
 - [#111 병합 후 C4 재검증 계획](PHASE7_REQUEST_C4_RECHECK_PLAN.md): request+numeric idle120초→기존VM5VU 한 번, 신규 실행 수락 전

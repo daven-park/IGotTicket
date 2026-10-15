@@ -88,6 +88,21 @@ class Phase7NumericTest {
         var buffer = new Phase7NumericBuffer(1); buffer.offer("heartbeat", row);
         assertThat(buffer.drain(1).getFirst()).containsEntry("schema_version", 2);
     }
+    @Test void repositoryRequiresOneExactBoundedJvmOption() {
+        var path = java.nio.file.Path.of("/owned/repository");
+        String expected = "-XX:FlightRecorderOptions=repository=" + path + ",maxchunksize=1m";
+        assertThat(Phase7GcStream.repositoryOptions(java.util.List.of("-Xmx32m", expected), path)).isTrue();
+        for (var args : java.util.List.of(java.util.List.<String>of(), java.util.List.of(expected, expected),
+                java.util.List.of(expected.replace(",maxchunksize=1m", "")),
+                java.util.List.of(expected.replace("1m", "12m")),
+                java.util.List.of(expected.replace("/owned/", "/other/")),
+                java.util.List.of(expected + ",stackdepth=128"),
+                java.util.List.of(expected, "-XX:StartFlightRecording=disk=false"),
+                java.util.List.of(expected, "-XX:FlightRecorderOptions=stackdepth=128"))) {
+            assertThat(Phase7GcStream.repositoryOptions(args, path)).isFalse();
+        }
+    }
+
     @Test void epochAndExactEventAllowlist() {
         assertThat(Phase7GcStream.epoch(java.time.Instant.ofEpochSecond(1, 2))).isEqualTo(1_000_000_002L);
         assertThat(Phase7GcStream.EVENTS).containsExactlyInAnyOrder("jdk.GCPhasePause", "jdk.GarbageCollection", "jdk.DataLoss");

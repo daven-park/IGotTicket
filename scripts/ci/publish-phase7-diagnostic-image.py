@@ -89,7 +89,7 @@ def reviewed_candidate(lock):
         raise ValueError('publication_candidate_rejected')
     try: checked_numeric = numeric.profile(candidate['numeric'])
     except ValueError: raise ValueError('publication_candidate_rejected') from None
-    if checked_numeric is None: raise ValueError('publication_candidate_rejected')
+    if checked_numeric is None or checked_numeric['schema_version'] != 3: raise ValueError('publication_candidate_rejected')
     evidence, _ = reviewed_json(ROOT / VALIDATION_PATH)
     tests = evidence.get('tests')
     if (evidence.get('passed') is not True or type(evidence.get('gradle_exit')) is not int or evidence['gradle_exit'] != 0
