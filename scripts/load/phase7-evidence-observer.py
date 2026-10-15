@@ -1,5 +1,5 @@
 """Bounded, opt-in request event and Redis numeric collection. Raw input is memory-only."""
-import datetime
+import collections
 import importlib.util
 import math
 from pathlib import Path
@@ -32,7 +32,7 @@ class RequestEvents:
         self.context, self.pod, self.sink = context, pod, sink
         self.reader = module('request_event_reader', 'collect-phase7-request-diagnostics.py')
         self.lock = threading.RLock()
-        self.pending, self.server, self.recent = {}, {}, {}
+        self.pending, self.server, self.recent = {}, {}, collections.OrderedDict()
         self.expected = self.arrivals = self.completions = 0
         self.failure = None
         self.source = source or module('request_log_source', 'phase7-request-source.py').RequestLogSource(context, pod, expected)
@@ -60,6 +60,10 @@ class RequestEvents:
             error.diagnostic = dict(category='contract_error', request_source=source)
         raise error from None
 
+    def trim_recent(self, now):
+        while self.recent and now-next(iter(self.recent.values())) >= self.GRACE_SECONDS:
+            self.recent.popitem(last=False)
+
     def note(self, record):
         if record.get('event') not in ('http_trace', 'http_failure', 'http_expected') or record.get('operation') != 'enter':
             return
@@ -77,7 +81,7 @@ class RequestEvents:
         elif started > now + 5 or now - started > self.GRACE_SECONDS:
             reason = 'request_event_clock_or_delay'
         with self.lock:
-            self.recent = {n: end for n, end in self.recent.items() if now-end < self.GRACE_SECONDS}
+            self.trim_recent(now)
             if reason:
                 self.failure = self.failure or reason
             elif nonce in self.pending or nonce in self.recent:
@@ -98,7 +102,7 @@ class RequestEvents:
         emitted, missing = [], False
         now = time.time()
         with self.lock:
-            self.recent = {n: end for n, end in self.recent.items() if now-end < self.GRACE_SECONDS}
+            self.trim_recent(now)
             for event in events:
                 nonce = event[0]
                 if nonce in self.recent:

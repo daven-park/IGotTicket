@@ -45,20 +45,22 @@ class RequestLogSource(base.PodLogSource):
         self.overlap_started = None
         self.failure_locations = []
 
-    def fail(self, code, phase='follow'):
-        if self.failure is None:
-            self.failure_locations = [dict(file='phase7-request-source.py', function=f.name, line=f.lineno)
-                for f in traceback.extract_stack(limit=12)
-                if Path(f.filename).name == 'phase7-request-source.py' and f.name in
-                {'reject', 'command', 'fence', 'parse', 'drain_stdout', 'drain_stderr', 'initialize', 'poll', 'check'}]
-        super().fail(code, phase)
-
-    def reject(self, code, phase='follow', actual=None, limit=None):
+    def fail(self, code, phase='follow', actual=None, limit=None):
+        locations = [dict(file=Path(f.filename).name, function=f.name, line=f.lineno)
+            for f in traceback.extract_stack(limit=12)
+            if (Path(f.filename).name == 'phase7-request-source.py' and f.name in
+                {'reject', 'command', 'fence', 'parse', 'drain_stdout', 'drain_stderr', 'initialize', 'poll', 'check'})
+            or (Path(f.filename).name == 'phase7-evidence-observer.py' and f.name in {'failed', '__call__', 'note'})]
         with self.lock:
             if self.failure is None:
+                self.failure, self.failure_phase = code, phase
+                self.failure_utc = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                self.failure_locations = locations
                 self.actual, self.limit = actual, limit
-        self.fail(code, phase)
-        raise RequestSourceFailure(code)
+
+    def reject(self, code, phase='follow', actual=None, limit=None):
+        self.fail(code, phase, actual, limit)
+        raise RequestSourceFailure(self.failure)
 
     def command(self, args):
         """Finite API calls also cap captured bytes; stderr never becomes text evidence."""

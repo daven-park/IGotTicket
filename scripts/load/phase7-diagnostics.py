@@ -132,9 +132,11 @@ def safe_request_source(value):
         result['stderr_classes'] = [v for v in value['stderr_classes'][:8] if isinstance(v, str) and v in classes]
     result['failure_locations'] = []
     for frame in value.get('failure_locations', [])[:12] if isinstance(value.get('failure_locations'), list) else []:
-        if (isinstance(frame, dict) and frame.get('file') == 'phase7-request-source.py'
+        if (isinstance(frame, dict) and ((frame.get('file') == 'phase7-request-source.py'
                 and frame.get('function') in {'reject', 'command', 'fence', 'parse', 'drain_stdout',
-                    'drain_stderr', 'initialize', 'poll', 'check'}
+                    'drain_stderr', 'initialize', 'poll', 'check'})
+                or (frame.get('file') == 'phase7-evidence-observer.py'
+                    and frame.get('function') in {'failed', '__call__', 'note'}))
                 and type(frame.get('line')) is int and 0 < frame['line'] < 10000):
             result['failure_locations'].append({k: frame[k] for k in ('file', 'function', 'line')})
     return result

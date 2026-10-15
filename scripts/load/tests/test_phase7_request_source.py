@@ -216,6 +216,16 @@ class RequestCorrelationTests(unittest.TestCase):
             with self.assertRaisesRegex(e.EvidenceFailure,'request_event_eof'):observer(final=final)
         self.assertEqual(source.failure,'request_event_eof')
 
+    def test_recent_nonce_budget_expires_without_forgetting_pending_coverage(self):
+        observer,source=self.observer();observer.MAX_RECENT=1
+        observer.note(client());source.feed(logs());observer()
+        now=time.time()
+        with patch.object(e.time,'time',return_value=now+41):
+            observer.note(client(nonce='b'*32,started=now+41))
+            source.feed(logs(nonce='b'*32));result=observer()
+        self.assertEqual(result['completions'],2)
+        self.assertEqual(len(observer.recent),1)
+
     def test_safe_diagnostics_reject_arbitrary_fields_and_locations(self):
         value=g.env.runner.diagnostics.safe_diagnostic(dict(category='contract_error',request_source=dict(
             phase='PRIVATE',failure_utc='PRIVATE',argv='PRIVATE',stderr_classes=['forbidden','PRIVATE'],
