@@ -28,7 +28,7 @@ numeric_stops = []
 
 
 def command(args, env=None):
-    r = subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    r = subprocess.run(args, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=30)
     if r.returncode:
         raise RuntimeError("local command failed: " + args[0])
     return r.stdout.decode().strip()
@@ -496,6 +496,10 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
         summary['redis_numeric_interval'] = numeric_reader.interval_stats(redis_before, redis_after)
         summary['container_image_smoke'] = bool(image)
         summary['backend_limits'] = {'cpu_cores':.75, 'memory_bytes':768*1024*1024} if image else None
+        if image:
+            jre_spec=importlib.util.spec_from_file_location('fixture_jre_runtime',root/'scripts/load/phase7-jre-runtime.py')
+            jre=importlib.util.module_from_spec(jre_spec);jre_spec.loader.exec_module(jre)
+            summary['jre_runtime']=jre.runtime_metadata(appname,command)
         if numeric_observer:
             numeric_finished.set();numeric_thread.join(timeout=6)
             numeric_observer.note(dict(event='request_server_evidence',**failure_row))
@@ -511,7 +515,7 @@ with tempfile.TemporaryDirectory(prefix="phase7-real-agent-") as d:
             assert summary['numeric_repository_mode']==0o700, 'repository mode not private'
             assert identity['HostConfig']['NanoCpus']==750000000 and identity['HostConfig']['Memory']==768*1024*1024 and not identity['State']['OOMKilled'] and not identity['RestartCount'], 'JRE container limits or restart changed'
             summary['numeric_jre'] = dict(uid=int(command(['docker','exec',appname,'id','-u'])), gid=int(command(['docker','exec',appname,'id','-g'])),
-                jfr_module_present='jdk.jfr@' in command(['docker','exec',appname,'java','--list-modules']), restarts=0, oom=False, entrypoint_verified=identity['Config']['Entrypoint']==['/opt/phase7/entrypoint.sh'])
+                jfr_module_present=summary['jre_runtime']['jfr_module_present'], restarts=0, oom=False, entrypoint_verified=identity['Config']['Entrypoint']==['/opt/phase7/entrypoint.sh'])
         numeric_spec = importlib.util.spec_from_file_location('fixture_numeric_reader', root / 'scripts/load/collect-phase7-numeric.py')
         numeric_module = importlib.util.module_from_spec(numeric_spec); numeric_spec.loader.exec_module(numeric_module)
         numeric_rows = [numeric_module.read(match[1]) for row in bytes(buffers[-1]).decode(errors='replace').splitlines()

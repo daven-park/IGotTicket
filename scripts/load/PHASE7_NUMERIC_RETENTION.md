@@ -122,3 +122,12 @@ observer는 즉시 중단을 요청한 뒤 그 prefix만 기존 sequence/clock/s
 후속 identity/sequence/close 오류는 최초 원인을 덮어쓰지 않는다. identity 검사가 실패한 prefix는 수용하지 않는다.
 `preserved_sequence`는 sink 반환까지 완료한 행이다. fsync/durable ACK 또는 전체 coverage를 뜻하지 않는다.
 누락·sink 실패는 기록하고 UNKNOWN을 유지한다. 최종 numeric FAIL이어도 request/trace의 독립 허용 집계는 남긴다.
+
+
+## JRE 이미지 검증의 metadata JVM
+
+`phase7-jre-runtime.py`는 고정 JRE release 허용 필드와 release/libjvm SHA만 추출한다.
+격리 fixture의 모듈 확인 child JVM에서는 `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`, `_JAVA_OPTIONS`를 제거한다.
+앱 agent/JFR 옵션을 metadata JVM에 재적용해 새 agent나 공유 repository 접근을 만드는 것을 피한다.
+앱의 numeric ON/OFF 각각에서 JRE metadata를 기록하고 dev의 읽기 전용 파일 SHA 기준과 대조한다.
+실제 dev에서는 모듈 확인 child JVM을 실행하지 않는다. 검증 helper는 실제 VM runner 설치 대상에 포함하지 않는다.

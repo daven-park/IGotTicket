@@ -64,9 +64,12 @@ Mac은 편집/Git/원격 제어/정적 검사만 사용한다. VM scope/IAM 변�
 - 재현/회귀·물리 보관/지연 주입·최초 실패·정리/실행 한계는
   [완료 근거](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md)를 따른다. 현재 dev producer failure와 기존 runner는 그대로다.
 
-## 다음 제안: 새 이미지 검증·검토 준비 (현재 미실행)
+## 새 이미지 검증·검토 준비 (2026-10-15 후속 수락)
 
-이번 VM 소스/파일 보관 검증 뒤에는 아래 범위를 설명하고 수락받아 진행한다.
+사용자 후속 진행 지시로 아래1~2단계 VM 이미지 검증·게시 후보 준비를 진행한다.
+3~4단계 push/PR·게시/적용은 이번 수락 범위에 포함하지 않는다.
+JRE metadata 조회에서 JVM 환경 옵션을 제거하는 helper와 관련 VM3개 검사를 통과했다.
+실제 JRE 이미지·격리 Boot+agent ON/OFF·전체 회귀는 다음 실행 결과로 구분한다.
 
 1. 기존 VM에서 새 소스로 JAR를 만들고 같은 dev JRE patch/agent를 포함한 로컬 진단 이미지를 준비한다.
    격리 DB/Redis·Boot+agent의 numeric ON/OFF와 기존 회귀를 수행하고 현재20개 관측 테스트와 구분한다.
