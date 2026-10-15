@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-10-15T04:49:14.397501+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "exit": 0,
+  "local_before_epoch_seconds": 1792039750.185965,
+  "local_after_epoch_seconds": 1792039754.39749,
+  "local_interval_seconds": 4.211524963378906,
+  "passed": true,
+  "remote_epoch_seconds": 1792039754.1477783,
+  "remote_clock_within_local_interval_5s": true
+}

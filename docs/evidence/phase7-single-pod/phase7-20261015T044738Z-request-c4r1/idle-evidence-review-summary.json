@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-10-15T04:53:31.068852+00:00",
+  "files_sha256": {
+    "controller-tls-summary.json": "b8af2c05f000cd0ee77b305bb4ed11955c4eddd206978a389cf9bc027b68f8aa",
+    "execution-metadata.json": "88d542c20c8728a0891bb20f7890ce229288c01216de63f92f0d26f1e2d54611",
+    "execution-preparation-summary.json": "552fff57912762cf9904cb2d4f034894dbcba9040f22685f7c971fcc949a236a",
+    "live-readonly-summary.json": "fd9741dc6b2c7bff8dce3923ae61a0e96f82ebe910afea79fe40209091183d95",
+    "vm-readonly-summary.json": "ed1734f29b907fdf04c6fd3eca00adf1c50d10b886bf7ea52d6c3963ba8b22f9",
+    "preflight-01-summary.json": "30e1c55b63aa3ef80400295c98628b112514287263185587de8eb333038f4db9",
+    "vm-clock-summary.json": "f09ee9693395ebd0a536c798f32b29440e90d1dcf99ae02aa16404e2cf8cc178",
+    "idle-summary.json": "0da96802392940396105a7093ef115243b0b4bfe4e4d2a058ca698081641905a",
+    "idle-analysis-summary.json": "530199f8346550cbd07a92fe41f5829a953b8a1fe581c4d8c7d68b675e1b0e19",
+    "idle-controller-summary.json": "a007d3443073ea2e854c94bb4ca82f9788ecdd4bd562a696e2f62ec5237f9e66",
+    "idle-events.jsonl": "28f0bff954a77928caf67b141b80a835a4937273d350f229324447717397eb4b"
+  },
+  "files_reviewed": 11,
+  "raw_output_stored": false,
+  "jwt_csv_or_setup_data_stored": false,
+  "idle_passed": true,
+  "five_vu_final_result": "PENDING"
+}

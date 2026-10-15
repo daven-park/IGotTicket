@@ -1,0 +1,24 @@
+{
+  "observed_at": "2026-10-15T04:51:17.547995+00:00",
+  "passed": true,
+  "idle_samples": 13,
+  "numeric_rows": 619,
+  "numeric_kinds": {
+    "heartbeat": 124,
+    "redis_client_window": 245,
+    "event_loop_lag": 246,
+    "gc_pause": 2,
+    "gc_cycle": 2
+  },
+  "failure_events": 0,
+  "all_request_metrics_zero": true,
+  "source_stderr_bytes_max": 0,
+  "source_queue_peak": 0,
+  "cpu_cores_min": 0.017388898615474865,
+  "cpu_cores_max": 0.041902523491221075,
+  "memory_bytes_min": 614690816,
+  "memory_bytes_max": 618053632,
+  "jfr_repository_bytes_max": 15961429,
+  "source_events_sha256": "28f0bff954a77928caf67b141b80a835a4937273d350f229324447717397eb4b",
+  "raw_output_stored": false
+}

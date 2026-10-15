@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-10-15T04:49:09.039604+00:00",
+  "passed": true,
+  "actual_load_or_accounts_created": false,
+  "source_count": 18,
+  "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "helper_sha256": {
+    "idle-controller.py": "d6cff5d11cbdcaf5d969a4d3204d7e1ddfc84562586733ebc1b64b9baedf2343",
+    "five-vu-controller.py": "357909e9af55685ce42606ac283026717eb55631f4dc38eb26e317d4e61bb50b",
+    "run-helper.py": "1459b9d372cab3a97de491bcf7aa1ce2fd3a3d6a97a1d86c28c7a10e22a17d68"
+  },
+  "controller_additional_source_sha256": {
+    "run-phase7-session.py": "3295fa83e50e686d1f36770f7ce6513db1d04c4b807d9d74a257aa110065208d"
+  },
+  "raw_output_stored": false
+}

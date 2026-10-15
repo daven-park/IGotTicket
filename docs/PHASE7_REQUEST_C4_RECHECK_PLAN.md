@@ -77,3 +77,8 @@ fresh preflight/18개 source → 0VU idle120초(request+numeric 연결 포함)
 비용 금액 상한은 다시 묻지 않는다. 기존 VM RUNNING을 유지하며 scope/IAM/credentials 복사를 변경하지 않는다.
 IaC apply·증설·DB/Redis reset·새 image/values·redis-fault 재생성·main production 변경·새 PR/push는 포함하지 않는다.
 문서만의 독립 PR을 만들지 않고 다음 실제 구현/검증 PR 범위와 함께 처리한다.
+
+## 2026-10-15 후속 수락·실행 시작
+
+사용자 “다음 진행해줘”로 위 실행 범위를 수락했다. [C4R1 fresh preflight·idle121.9초 PASS·기존VM5VU 후속 근거](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)를 따른다.
+이 시작 기록 시점의5VU 부하/회복 최종 결과는 미확정이며 다음 단계 자동 실행은 없다.

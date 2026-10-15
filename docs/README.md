@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [C4R1 실제 request+numeric idle/VM5VU](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md): #110 수정 후 수락한 재검증의 단계별 실제 결과·오류·정리/회복
+
 - [#111 병합 후 C4 재검증 계획](PHASE7_REQUEST_C4_RECHECK_PLAN.md): request+numeric idle120초→기존VM5VU 한 번, 신규 실행 수락 전
 - [#111 병합·#110 Closed·현재 읽기 점검](evidence/phase7-single-pod/request-c4-recheck-readiness-20261015/README.md): dev9bcc68c/VM18개 일치·API/SQL/Redis·queue0, 실제 부하 미실행
 
