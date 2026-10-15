@@ -4,7 +4,9 @@
 
 2026-10-15 후속 진행 지시로 아래1단계의 진단 이미지 CI 게시·manifest/digest/pull·내부5개 파일/JRE 검증을 완료했다.
 [실행38704132391·종료 점검 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
-현재 dev/VM runner·active profile2는 유지하며 다음은 아래2단계의 #108 보존 gate 구현/기존 VM 검증 제안이다.
+현재 dev/VM runner·active profile2는 유지한다. 아래2단계의 #108 보존 helper/읽기 전용 adapter·CLI 구현과 기존 VM 검증을 완료했다.
+[최종287개 회귀·source SHA·정리·현재 한계](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md)를 따른다.
+다음 제안은 아래의 fresh spec 검토·실제 읽기 전용 회수다. #108은 실제 보존 검증 전 Open이다.
 
 ## 계획 작성 당시 상태와 준비 범위
 
@@ -57,7 +59,7 @@ PR #113은 `develop` `7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc`로 병합됐다.
 이 gate의 구체 구현/기존 VM 검증·실제 읽기 범위는 별도 계획·수락 단계이며 #108은 Open이다.
 미회수/UNKNOWN을 숨기거나 active 파일을 truncate/delete해 적용 조건을 만들지 않는다.
 
-다음 수락 제안은 **보존 gate 코드·기존 VM 회귀/mock 검증·문서/로컬 task commit**까지다.
+수락·완료한 구현 범위는 **보존 gate 코드·기존 VM 회귀/mock 검증·문서/로컬 task commit**까지다.
 실제 GKE trace 내용 회수·Pod/runner 쓰기·게시 재시도·계정/부하는 이 구현 제안에 포함하지 않는다.
 
 1. `scripts/load/preserve-phase7-traces.py` 후보를 추가하고 기존 `phase7-trace-stream.py`의 bounded read,
@@ -73,6 +75,21 @@ PR #113은 `develop` `7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc`로 병합됐다.
    Mac에서는 편집/Git/정적 검사만 수행한다. VM Docker 시작이나 추가 cloud 권한은 기본 요구 조건으로 두지 않는다.
 5. 검증 결과·한계·구체 실제 읽기 명령/대상·복구 절차를 문서화한 뒤 GKE 읽기 회수 범위를 별도로 제시한다.
    과거 Pod에서 소실된 span과 현재 Pod의 보존 결과를 합쳐 과거 coverage PASS로 바꾸지 않는다.
+
+### 다음 수락 제안: fresh spec·실제 읽기 전용 보존
+
+1. 새 부하 없이 현재 Pod UID/backend image·Collector containerID/시작 시각/Ready/restart·file inventory를 읽기 점검한다.
+   마지막 점검 UID `3e39790e-aea6-40df-892c-357670a7de33`와 다르면 과거 spec을 재사용하지 않고 변경 원인/소실 범위를 기록한다.
+2. 같은 Pod의 각 run에서 검토한 nonce evidence를 합쳐 전체 expected_ids/canonical SHA를 만들고 actual profile/source와 대조한다.
+   일부 run의 nonce만으로 나머지 trace를 unknown이라 버리지 않는다. 실제 사전 조회에서 비밀값·원시 trace를 저장하지 않는다.
+3. [CLI 계약/예시](../scripts/load/PHASE7_TRACE_PRESERVATION.md)에 따라 새 private0700 evidence에0-offset 회수를 한 번 실행한다.
+   Mac의 기존 GKE 읽기 관측 예외를 사용하며 VM scope/IAM/credentials 복사를 하지 않는다. Mac mock/build/부하는 없다.
+4. stdout의 안전 결과/독립 receipt를 별도 fsync/reopen하고 CLI를 종료한 뒤 다시 verify한다. byte-range/hash·nonce/roles·counter/epoch·미회수 범위를 검토한다.
+   lazy counter 미노출/null은 UNKNOWN/FAIL이다. prefix를 보존해도0으로 바꾸거나 전체 gate PASS로 승격하지 않는다.
+5. 실패 시 첫 code/phase·diagnostic·prefix·미회수/UNKNOWN을 기록하고 멈춘다. 실제 trace 삭제/ACK·Pod 교체·자동 재시도는 없다.
+   실제 source/counter 보존 검증이 끝나야 #108 해결 범위와 후속 profile3/values 적용을 별도 판단한다.
+
+이 다음 제안은 읽기/정제 자료 기록만이며 PR/push·values/Pod/runner 쓰기·새 계정/부하는 포함하지 않는다.
 
 ## 3. digest 확정·보존 검증 후 별도 profile/values·runner 적용
 

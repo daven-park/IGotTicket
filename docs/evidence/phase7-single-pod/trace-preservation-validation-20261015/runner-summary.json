@@ -1,0 +1,22 @@
+{
+  "stages": {},
+  "passed": true,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "archive_sha256": "dc059107fc6f4b68bc76b001fd397fa1f904a0e176206d27779152ab8236e48a",
+  "source_sha256": {
+    "scripts/load/preserve-phase7-traces.py": "b77224f58463ee54046eb06a5bcf8c9999ea9f345ada84d39f34e5777fe442ef",
+    "scripts/load/phase7-trace-preservation-source.py": "2e2314bb6dec58bde154e812a163273b328768a53b5b8c032ccb8c6ef87812b5",
+    "scripts/load/tests/test_phase7_trace_preservation.py": "2a66ae14693d37e04b4b916bcaa10aea81df03233e665a887d029077c6613d3c",
+    "scripts/load/tests/test_phase7_trace_preservation_source.py": "8dc62a0efc8a458910be44a492477ba5996e8ee2e64a04d8283d702d42eba053",
+    "scripts/load/PHASE7_TRACE_PRESERVATION.md": "b9ff7bad5881ea57e0deb3f8e4fb56510d963acbae115bb8df423db8298dfb64"
+  },
+  "tests": {
+    "count": 287,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_bytes": 100
+  },
+  "owned_source_removed": true
+}

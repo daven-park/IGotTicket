@@ -1381,3 +1381,12 @@ JAR 재현·작은 chunk profile3 후보·동일 base/JRE 파일 SHA를 인증/�
 [실행·artifact·검사·dev/VM 보존 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
 이번 게시의 관측된 검사 실패는 없지만 실제 dev는 기존 이미지/profile2이므로 관측 복구나 고부하 성공으로 기록하지 않는다.
 Pod 교체 전 #108 보존 gate와 새 idle/VM5VU·용량 재검증이 남아 있다.
+
+## 2026-10-15 #108 후속: Pod 교체 전 trace 보존 후보 VM 검증
+
+기존 emptyDir 자료의 metadata/EOF cursor만으로 보존 완료를 주장하지 않도록0-offset 보존 helper와 읽기 전용 GKE adapter/CLI를 구현했다.
+정제 snapshot·byte/nonce/counter·Collector lifecycle·fsync/reopen/외부 manifest SHA receipt를 대조한다.
+저장 실패 뒤 남은 PASS 파일은 receipt 없이 재사용하지 않고, 첫 원인과 정상 prefix/미회수 범위·후속 sink 오류를 분리한다.
+lazy metric 미노출은0을 가정하지 않는 UNKNOWN/FAIL이며 Pod 삭제/자동 rollout 허용은 항상false다.
+[VM 최종287개·이전 검증 단계·source/정리·한계](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md)를 따른다.
+실제 GKE trace 회수/내용 검증은 미실행으로 #108을 닫지 않았다. 과거 소실 span과 현재 Pod의 보존 결과를 섞지 않는다.
