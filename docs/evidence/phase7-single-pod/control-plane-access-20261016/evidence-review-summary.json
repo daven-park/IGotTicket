@@ -1,0 +1,19 @@
+{
+  "reviewed_files": [
+    {
+      "file": "access-update-initial-summary.json",
+      "sha256": "c7ff1fa8ac30c040c766896d26b40a7f13709b17157c063ce8eb32cad265492e"
+    },
+    {
+      "file": "access-final-summary.json",
+      "sha256": "9905193eb3bf5a8cdf804143ff2141dc0a8d41add2fc2faf0d6c4757ad2cab99"
+    },
+    {
+      "file": "fresh-metadata-summary.json",
+      "sha256": "42f43a6213f23986f088d20632edcf22da17b0086e753c9935cf3b515816cab8"
+    }
+  ],
+  "raw_stderr_credentials_kubeconfig_stored": false,
+  "public_ip_or_cidrs_stored": false,
+  "allowlist_review": "fixed metadata, image and container identity, boolean status, numeric diagnostics only"
+}

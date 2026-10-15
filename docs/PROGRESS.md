@@ -1,7 +1,9 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-10-15
+> 마지막 업데이트: 2026-10-16
+
+2026-10-16 사용자 수락으로 [현재 접속 지점 `/32` 유지·관리 API 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md)를 완료했다. 기존 항목과 기타 설정 보존·operation DONE·같은 Pod/Argo 조회 성공을 확인했다. 자주 쓰는 접속 지점의 추가 항목은 유지하며 다음 IaC 전 drift 검토가 필요하다. 후속은 이미 수락한 fresh spec/전체 nonce 대조·읽기 전용 trace 보존이다. 앱 용량·원래 FAIL과 #108 보존 gate는 이번 접근 복구로 바꾸지 않는다.
 
 2026-10-15 후속 수락으로 실제 trace 보존 사전 점검을 시작했으나 [Pod metadata timeout·관리 API 접근 진단](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)에서 중단했다. 현재 출구 IP 미허용·TCP timeout을 확인했고 실제 보존 CLI/trace 본문 회수는 미실행이다. 다음은 기준 계획의 제한된 접근 복구 수락·검증 후 fresh spec 재점검이다. Pod/runner/네트워크 변경·부하는 수행하지 않았으며 #108 미해결과 기존 FAIL/capacity UNKNOWN을 유지한다.
 

@@ -6,6 +6,8 @@
 
 ## 현재 진행 Phase
 
+2026-10-16 [승인된 현재 접속 IP 유지·관리 API 접근 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md)를 완료했다. 다음 순서는 fresh spec/전체 nonce 대조 → 실제 읽기 전용 trace 보존/독립 receipt 검증이다. 추가한 `/32`는 유지하고 향후 IaC drift를 검토한다. 접근 복구만으로 #108·profile 적용·부하 gate를 통과시키지 않는다.
+
 2026-10-15 실제 trace 회수 사전 점검은 [관리 API 접근 gate 실패](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)에서 중단했다. 다음 순서는 제한된 접근 복구 수락/검증 → fresh Pod·Collector/전체 nonce spec → 실제 읽기 전용 보존/독립 receipt 검증이다. 실제 보존 CLI는 아직 미실행이며 접근 복구와 #108 gate 전 다음 profile 적용·부하로 넘어가지 않는다.
 
 2026-10-15 후속 수락으로 [#108 trace 보존 helper/읽기 전용 adapter·CLI](../scripts/load/PHASE7_TRACE_PRESERVATION.md)를 구현하고 [기존 VM 최종287개·source SHA/종료 점검](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md)을 통과했다. source/Collector lifecycle·정제 prefix/최초 실패·fsync/reopen/외부 receipt·lazy counter UNKNOWN을 분리한다. 다음은 [fresh spec 검토·실제 읽기 전용 회수 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이며 실제 GKE trace 내용 회수·Pod/runner 적용·부하는 미실행이다. #108 Open과 원래 FAIL/capacity UNKNOWN을 유지한다.
