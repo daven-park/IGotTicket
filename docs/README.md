@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [실제 trace 보존·counter UNKNOWN](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md): 정제 자료/독립 receipt 검증과 전체 FAIL 구분·최초 원인·종료/다음 VM 보완 제안
+
 - [현재 접속 지점 `/32` 유지·관리 API 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md): 기존 ACL 보존·동일 Pod/Argo 조회 성공·장소 사용 선호와 IaC drift 경계
 
 - [#108 실제 회수 사전 접근 중단](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md): 현재 출구 IP 미허용·TCP timeout, CLI 미실행과 제한된 접근 복구 제안

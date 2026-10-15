@@ -1399,3 +1399,14 @@ fresh Pod metadata 조회가12초 timeout으로 끝나 실제 trace 회수 전 �
 [최초 실패·진단 수치·미확정 범위·제한된 복구 제안](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)을 보존했다.
 관리 API와 앱 health를 구분하고, 현재 관측 실패를 과거 정상 수치로 대체하지 않는 근거다.
 실제 보존 CLI 호출/본문 회수·receipt는 없고 네트워크/Pod/runner 변경·부하는 미실행이다. 접근 복구 수락/검증과 fresh spec 재점검이 다음 순서다.
+
+## 2026-10-16 #108 실제 보존: exporter 실패 metric 미노출
+
+사용자 수락으로 현재 `/32`를 추가·유지한 뒤 같은 endpoint의 TCP/Pod/Argo 조회가 성공해 관리 API 접근 복구를 확인했다.
+같은 Pod의 전체 known935nonce를 고정하고 trace2,096,082bytes를 한 번 읽어8,066span을 정제 보존했다.
+전체 byte/nonce/role·accepted=sent=8,066과 정제 파일/외부 receipt의 별도 프로세스 검증은 통과했다.
+그러나 exporter send failed 누적 지표가 없어서 필수6개 counter 대조는 `preservation_counter_unknown`으로 중단했다.
+[실제 자료·최초 FAIL·source 검토·종료/다음 보완 제안](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 따른다.
+같은 버전 exporterhelper는 양수 실패 항목에서만 해당 counter를 기록한다. 미노출과 일치하는 구현 조건을 찾았지만
+VM 런타임 재현·다른 미노출 원인 배제 전 failed=0을 주장하지 않는다. 관측 계약의 미확정을 Pod 처리 한계로 해석하지 않는다.
+정제 자료 검증 PASS와 전체 gate FAIL을 분리하고 #108·원래 C4/C4R1 FAIL·capacity UNKNOWN을 유지했다.
