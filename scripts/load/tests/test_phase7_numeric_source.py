@@ -214,3 +214,64 @@ class SourceTests(unittest.TestCase):
             self.assertFalse(c.environment(entries+[extra],True))
         self.assertFalse(c.environment(entries,False))
         self.assertTrue(c.environment([],False))
+
+class FailureBoundaryTests(unittest.TestCase):
+    def scenario(self, gap=False):
+        source=o.source_module.PodLogSource('fixture','virtual-room-dev','fixture-pod')
+        source.fence=lambda:None;source.last_sequence=20;source.last_receipt=source.clock()
+        baseline=row(seq=20);source.snapshot_seen={20:json.loads(baseline)}
+        source.append(json.loads(row('event_loop_pending',seq=21,observed=1500,loop_number=1)))
+        if gap:source.append(json.loads(row('event_loop_pending',seq=23,observed=1500,loop_number=1)))
+        try:o.reader.read(row(seq=24 if gap else 22,observed=2000,heartbeat=2,failure='REPOSITORY',repository_bytes=16799855))
+        except o.reader.NumericFailure as error:source.fail(error.code,error=error)
+        events=[];stops=[];observer=o.NumericObserver(source.poll,events.append,stops.append,source)
+        observer.evidence.bootstrap(baseline)
+        return source,observer,events,stops
+
+    def test_valid_pending_prefix_survives_first_producer_failure(self):
+        source,observer,events,stops=self.scenario()
+        try:
+            self.assertFalse(observer.sample(2000))
+            self.assertEqual(stops,['observation_failed'])
+            failure=events[-1];self.assertEqual(failure['code'],'numeric_producer_repository')
+            self.assertEqual(observer.evidence.sequence,21)
+            self.assertEqual(failure['sequence_gap_before_failure'],0)
+            self.assertEqual(failure['producer_failure']['repository_bytes'],16799855)
+            self.assertTrue(failure['source_diagnostics']['failure_utc'])
+            source.fail('numeric_eof');self.assertEqual(source.failure,'numeric_producer_repository')
+            self.assertFalse(observer.sample(2000,final=True))
+            self.assertEqual(len([e for e in events if e['event']=='numeric_observation_failed']),1)
+        finally:observer.close()
+
+    def test_prefix_gap_stays_unknown_and_does_not_mask_first_cause(self):
+        source,observer,events,stops=self.scenario(gap=True)
+        try:
+            self.assertFalse(observer.sample(2000));self.assertEqual(observer.evidence.sequence,21)
+            self.assertEqual(events[-1]['code'],'numeric_producer_repository')
+            self.assertEqual(events[-1]['sequence_gap_before_failure'],2)
+            self.assertEqual(events[-1]['pending_validation_failure'],'numeric_sequence_gap')
+            self.assertNotIn('PRIVATE-CANARY',json.dumps(events))
+        finally:observer.close()
+
+    def test_later_identity_error_cannot_hide_first_producer_failure(self):
+        source,observer,events,stops=self.scenario()
+        def changed():raise o.reader.NumericFailure('numeric_identity_changed')
+        source.fence=changed
+        try:
+            self.assertFalse(observer.sample(2000))
+            self.assertEqual(events[-1]['code'],'numeric_producer_repository')
+            self.assertEqual(events[-1]['pending_validation_failure'],'numeric_identity_changed')
+            self.assertEqual(events[-1]['last_preserved_sequence'],20)
+        finally:observer.close()
+
+    def test_sink_failure_during_salvage_does_not_report_pass_or_mask_cause(self):
+        source,observer,events,stops=self.scenario()
+        observer.evidence.sink=lambda value:(_ for _ in ()).throw(OSError('PRIVATE-CANARY'))
+        try:
+            self.assertFalse(observer.sample(2000))
+            self.assertEqual(events[-2]['code'],'numeric_logging')
+            self.assertEqual(events[-1]['last_preserved_sequence'],20)
+            self.assertEqual(events[-1]['sequence_gap_before_failure'],1)
+            self.assertEqual(events[-1]['code'],'numeric_producer_repository')
+            self.assertNotIn('PRIVATE-CANARY',json.dumps(events))
+        finally:observer.close()

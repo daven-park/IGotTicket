@@ -103,3 +103,18 @@ seq1/bootstrap 연결·clock 입력·flush 관측 시각과 event coverage 구�
 C3-B는 follow에만 request timeout0을 적용하고 finite snapshot/fence3초·sampler4초·heartbeat5초를 유지한다.
 고정 source 실패 진단과 실제 적용 결과는 [로그 계약](PHASE7_RUNNER.md#c3-b-follow-수명실패-진단-2026-10-15)과
 [검증 근거](../../docs/evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다.
+
+## Producer 실패 경계 보존
+
+strict reader는 schema/중복 key/숫자 범위/enum/clock을 모두 검사한 실패 heartbeat만
+`NumericFailure.producer_failure`로 전달한다. 실패 행은 정상 `numeric_event_evidence`/window에 넣지 않는다.
+`numeric_observation_failed`는 이 실패 heartbeat와 `repository_limit_bytes`, 마지막 sink 성공 sequence,
+실패 heartbeat 앞의 미보존 sequence 수, pending 검증의 후속 고정 실패코드를 기록한다.
+source의 최초 수신 UTC와 heartbeat의 JVM UTC는 서로 다른 clock domain이다.
+수치가 없거나 행이 잘못되었으면 producer 상세는 null이며 추측으로 채우지 않는다.
+
+source는 감지한 최초 실패코드를 유지하고 정상 pending prefix를 제한된 batch로 전달한다.
+observer는 즉시 중단을 요청한 뒤 그 prefix만 기존 sequence/clock/sink 검증으로 보존한다.
+후속 identity/sequence/close 오류는 최초 원인을 덮어쓰지 않는다. identity 검사가 실패한 prefix는 수용하지 않는다.
+`preserved_sequence`는 sink 반환까지 완료한 행이다. fsync/durable ACK 또는 전체 coverage를 뜻하지 않는다.
+누락·sink 실패는 기록하고 UNKNOWN을 유지한다. 최종 numeric FAIL이어도 request/trace의 독립 허용 집계는 남긴다.

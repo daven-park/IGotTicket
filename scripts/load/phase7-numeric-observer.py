@@ -51,9 +51,9 @@ class NumericObserver:
             obj.close()
             raise reader.NumericFailure(obj.failure) from None
 
-    def failed(self, error):
+    def failed(self, error, stopped=False):
         self.failure = self.failure or (error.code if isinstance(error, reader.NumericFailure) else 'numeric_collection_failed')
-        self.abort('observation_failed')
+        if not stopped:self.abort('observation_failed')
         locations=[dict(file=Path(frame.filename).name, function=frame.name, line=frame.lineno)
             for frame in traceback.extract_tb(error.__traceback__)
             if Path(frame.filename).name in ('phase7-numeric-source.py','collect-phase7-numeric.py','phase7-numeric-observer.py')
@@ -64,8 +64,12 @@ class NumericObserver:
         if isinstance(self.source,source_module.PodLogSource):
             self.source.fail(self.failure,'sample')
             source_diagnostics=self.source.diagnostics()
+        producer_failure=getattr(error,'producer_failure',None)
+        if producer_failure is None:producer_failure=source_diagnostics.get('producer_failure')
         try: self.sink(dict(event='numeric_observation_failed', code=self.failure, component='numeric_observer',
-            exception_class=kind, failure_locations=locations,source_diagnostics=source_diagnostics))
+            exception_class=kind, failure_locations=locations,source_diagnostics=source_diagnostics,
+            producer_failure=producer_failure,pending_validation_failure=getattr(error,'prefix_failure',None),last_preserved_sequence=self.evidence.preserved_sequence,
+            sequence_gap_before_failure=(max(0,producer_failure['seq']-self.evidence.preserved_sequence-1) if producer_failure else None)))
         except Exception: self.abort('diagnostic_logging_failed')
 
     def note(self, record):
@@ -121,7 +125,16 @@ class NumericObserver:
                 source_clock_consistency_ms=self.evidence.clock_error_ms, exclusive_cause='UNKNOWN'))
             return True
         except Exception as error:
-            self.failed(error)
+            # Stop promptly, then retain only the validated pre-failure prefix.
+            self.abort('observation_failed')
+            prefix_failure=None
+            try:self.evidence.feed(getattr(error,'pending_lines',()))
+            except reader.NumericFailure as prefix_error:prefix_failure=prefix_error.code
+            if prefix_failure:
+                try:self.sink(dict(event='numeric_pending_prefix_failed',code=prefix_failure,
+                    last_preserved_sequence=self.evidence.preserved_sequence))
+                except Exception:self.abort('diagnostic_logging_failed')
+            self.failed(error,stopped=True)
             return False
 
     def close(self):

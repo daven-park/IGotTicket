@@ -222,7 +222,8 @@ class GkeObserver:
         if getattr(self, 'numeric', None):
             if not self.numeric.sample(final=True):
                 failure = failure or ValueError('observer_numeric_contract_failed')
-            result['numeric_evidence'] = dict(sequence=self.numeric.evidence.sequence, failure=self.numeric.failure, exclusive_cause='UNKNOWN')
+            result['numeric_evidence'] = dict(sequence=self.numeric.evidence.sequence, preserved_sequence=self.numeric.evidence.preserved_sequence,
+                failure=self.numeric.failure, exclusive_cause='UNKNOWN')
         if failure:
             failure.final_evidence = result
             raise failure

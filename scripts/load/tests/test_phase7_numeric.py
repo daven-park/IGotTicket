@@ -94,3 +94,17 @@ class NumericRetentionWindowTests(unittest.TestCase):
             e.feed([row('event_loop_pending',8193,1000,loop_number=1)])
         e=n.NumericEvidence(lambda value: (_ for _ in ()).throw(OSError(28,'PRIVATE-CANARY')))
         with self.assertRaisesRegex(n.NumericFailure,'logging'):e.feed([row()])
+
+class ProducerFailureEvidenceTests(unittest.TestCase):
+    def test_failed_heartbeat_is_strict_and_never_normal_evidence(self):
+        emitted=[];e=n.NumericEvidence(emitted.append);e.bootstrap(row())
+        with self.assertRaises(n.NumericFailure) as caught:
+            e.feed([row(seq=2,observed=2000,heartbeat=2,failure='REPOSITORY',repository_bytes=16799855)])
+        self.assertEqual(caught.exception.code,'numeric_producer_repository')
+        self.assertEqual(caught.exception.producer_failure['repository_bytes'],16799855)
+        self.assertEqual(caught.exception.producer_failure['repository_limit_bytes'],16777216)
+        self.assertEqual(e.sequence,1);self.assertEqual(len(emitted),1)
+        for changed in ({'private':'PRIVATE-CANARY'},{'repository_bytes':True},{'failure':'PRIVATE-CANARY'},
+                        {'clock_after_ns':0},{'queued_records':8193}):
+            with self.assertRaises(n.NumericFailure) as invalid:n.read(row(failure='REPOSITORY',**changed) if 'failure' not in changed else row(**changed))
+            self.assertIsNone(invalid.exception.producer_failure)

@@ -260,3 +260,20 @@ def safe_runtime_log_markers(raw):
     result['redis_timeout_type_present'] = b'io.lettuce.core.RedisCommandTimeoutException:' in raw
     result['query_timeout_type_present'] = b'org.springframework.dao.QueryTimeoutException:' in raw
     return result
+
+
+def safe_numeric_metrics(value):
+    """Independent final status, with fixed codes only; never arbitrary exception text."""
+    if not isinstance(value,dict) or type(value.get('sequence')) is not int or not 0 <= value['sequence'] <= 2**63-1:
+        return {}
+    import importlib.util
+    from pathlib import Path
+    spec=importlib.util.spec_from_file_location('final_numeric_reader',Path(__file__).with_name('collect-phase7-numeric.py'))
+    reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
+    failure=value.get('failure')
+    if failure is not None and (not isinstance(failure,str) or failure not in reader.CODES):return {}
+    if value.get('exclusive_cause')!='UNKNOWN':return {}
+    result=dict(sequence=value['sequence'],failure=failure,exclusive_cause='UNKNOWN')
+    preserved=value.get('preserved_sequence')
+    if type(preserved) is int and 0 <= preserved <= value['sequence']:result['preserved_sequence']=preserved
+    return result

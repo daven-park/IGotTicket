@@ -689,3 +689,11 @@ source file/function/line·exit/owned termination·stderr 고정 분류/byte수�
 server 발생 시각을 대신하지 않는다. argv/원문/JWT/응답 본문은 제외한다. 원래 C4 FAIL은 보존한다.
 EOF는 구체적인 관측 실패이며 stderr 근거 없이 네트워크 단절의 원인을 확정하지 않는다.
 EOF 이후 회복 poll은 동일 첫 실패를 유지하고 새 연결을 열지 않는다.
+
+## JFR producer 최초 실패 보존 보완 (2026-10-15)
+
+계약은 [수치 관측·실패 경계](PHASE7_NUMERIC_RETENTION.md#producer-실패-경계-보존)를 따른다.
+최초 실패 heartbeat의 저장량 actual/limit·seq/JVM 시각·source 수신 UTC를 남긴다.
+실패 직전 정상 pending prefix만 보존하고 첫 producer 원인은 후속 generic recovery/close 오류로 교체하지 않는다.
+최종 evidence wrapper는 전체 FAIL과 request/trace/numeric의 독립 허용 집계를 함께 기록한다.
+배포와 실제 VM runner 교체는 [JFR 보완 계획](../../docs/PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)의 별도 범위다.

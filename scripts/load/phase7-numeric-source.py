@@ -44,12 +44,13 @@ class PodLogSource:
         self.expected=expected
         self.snapshot_seen={};self.last_sequence=0;self.last_receipt=None;self.stderr_bytes=0
         self.stderr_classes=set();self.stderr_tail=b'';self.owned_termination=False
-        self.failure_phase=None;self.failure_utc=None;self.command_exit=None
+        self.failure_phase=None;self.failure_utc=None;self.command_exit=None;self.producer_failure=None
 
-    def fail(self, code, phase='follow'):
+    def fail(self, code, phase='follow', error=None):
         with self.lock:
             if self.failure is None:
                 self.failure=code;self.failure_phase=phase
+                self.producer_failure=getattr(error, 'producer_failure', None)
                 self.failure_utc=datetime.datetime.now(datetime.timezone.utc).isoformat()
 
     def classify_stderr(self, data):
@@ -67,7 +68,7 @@ class PodLogSource:
                 if thread is not threading.current_thread():thread.join(timeout=.05)
         with self.lock:
             return dict(component='numeric_source',phase=self.failure_phase or 'follow',
-                failure_utc=self.failure_utc,process_exit_code=self.command_exit if self.command_exit is not None
+                failure_utc=self.failure_utc,producer_failure=self.producer_failure,process_exit_code=self.command_exit if self.command_exit is not None
                     else (self.process.poll() if self.process else None),
                 owned_termination=self.owned_termination,stderr_bytes=self.stderr_bytes,
                 stderr_classes=sorted(self.stderr_classes) or (['unclassified'] if self.stderr_bytes else []),
@@ -125,7 +126,7 @@ class PodLogSource:
                     if value is not None:self.append(value)
                 if len(tail)>MAX_LINE:self.fail('numeric_size');return
         except Exception as error:
-            if not self.closed:self.fail(error.code if isinstance(error,reader.NumericFailure) else 'numeric_source')
+            if not self.closed:self.fail(error.code if isinstance(error,reader.NumericFailure) else 'numeric_source',error=error)
 
     def drain_stderr(self):
         try:
@@ -167,29 +168,41 @@ class PodLogSource:
             if self.clock()-began>4:raise reader.NumericFailure('numeric_collection_budget')
             return json.dumps(baseline)
         except Exception as error:
-            self.fail(error.code if isinstance(error,reader.NumericFailure) else 'numeric_source','initialize')
+            self.fail(error.code if isinstance(error,reader.NumericFailure) else 'numeric_source','initialize',error=error)
             self.close();raise
 
     def poll(self):
-        self.fence()
-        if self.failure:raise reader.NumericFailure(self.failure)
-        if self.last_receipt is None or self.clock()-self.last_receipt>5:raise reader.NumericFailure('numeric_not_ready')
-        with self.lock:pending=list(self.pending);self.pending.clear()
+        # Preserve the valid prefix before a sticky source failure without allowing PASS.
         result=[];size=0
-        for value in pending:
-            seq=value['seq']
-            if seq<=self.last_sequence:
-                known=self.snapshot_seen.get(seq)
-                if known is not None and known!=value:raise reader.NumericFailure('numeric_duplicate_conflict')
-                if seq>min(self.snapshot_seen,default=seq) and known is None:raise reader.NumericFailure('numeric_sequence_gap')
-                continue
-            if seq!=self.last_sequence+1:raise reader.NumericFailure('numeric_sequence_gap')
-            text=json.dumps(value);size+=len(text.encode())
-            if len(result)==512 or size>64*1024:raise reader.NumericFailure('numeric_batch')
-            result.append(text);self.last_sequence=seq;self.last_receipt=self.clock();self.snapshot_seen[seq]=value
-            if len(self.snapshot_seen)>8192:del self.snapshot_seen[min(self.snapshot_seen)]
-        self.fence()
-        return result
+        try:
+            self.fence()
+            with self.lock:pending=list(self.pending);self.pending.clear()
+            if not self.failure and (self.last_receipt is None or self.clock()-self.last_receipt>5):
+                raise reader.NumericFailure('numeric_not_ready')
+            for value in pending:
+                seq=value['seq']
+                if seq<=self.last_sequence:
+                    known=self.snapshot_seen.get(seq)
+                    if known is not None and known!=value:raise reader.NumericFailure('numeric_duplicate_conflict')
+                    if seq>min(self.snapshot_seen,default=seq) and known is None:raise reader.NumericFailure('numeric_sequence_gap')
+                    continue
+                if seq!=self.last_sequence+1:raise reader.NumericFailure('numeric_sequence_gap')
+                text=json.dumps(value);size+=len(text.encode())
+                if len(result)==512 or size>64*1024:raise reader.NumericFailure('numeric_batch')
+                result.append(text);self.last_sequence=seq;self.last_receipt=self.clock();self.snapshot_seen[seq]=value
+                if len(self.snapshot_seen)>8192:del self.snapshot_seen[min(self.snapshot_seen)]
+            self.fence()
+            if self.failure:raise reader.NumericFailure(self.failure)
+            return result
+        except reader.NumericFailure as error:
+            if self.failure:
+                # First source cause outranks follow-up sequence/close failures.
+                prefix_failure=error.code if error.code!=self.failure else None
+                error=reader.NumericFailure(self.failure)
+                error.prefix_failure=prefix_failure
+                error.producer_failure=self.producer_failure
+            error.pending_lines=tuple(result)
+            raise error from None
 
     def server_upper_epoch_ms(self):
         began=self.clock();raw=self.command(['exec',self.pod,'-c','backend','--','/bin/date','+%s'])

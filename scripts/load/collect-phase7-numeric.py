@@ -4,6 +4,7 @@ import math
 
 FAILURES = frozenset({'NONE', 'OVERFLOW', 'INVALID_SAMPLE', 'JFR_UNAVAILABLE', 'JFR_SHARED',
     'JFR_STREAM', 'JFR_CLOSED', 'JFR_DATA_LOSS', 'REPOSITORY', 'LOOP_LIMIT', 'LOOP_REJECTED', 'OUTPUT'})
+REPOSITORY_LIMIT_BYTES = 16 * 1024 * 1024
 WINDOW_MS = 60000
 COMMANDS = frozenset({'GET', 'HGET', 'HGETALL', 'HSET', 'ZRANK', 'EVAL', 'EVALSHA', 'EVAL_RO', 'EVALSHA_RO', 'OTHER'})
 COMMON = {'schema_version', 'kind', 'seq', 'observed_epoch_ms'}
@@ -28,6 +29,9 @@ CODES = frozenset(('numeric_batch', 'numeric_buckets', 'numeric_clock', 'numeric
 class NumericFailure(ValueError):
     def __init__(self, code):
         self.code = code if isinstance(code,str) and code in CODES else "numeric_schema"
+        self.producer_failure = None
+        self.pending_lines = ()
+        self.prefix_failure = None
         super().__init__(self.code)
 
 
@@ -78,8 +82,12 @@ def read(line):
                 or row['clock_epoch_ms'] > row['observed_epoch_ms']): raise NumericFailure('numeric_clock')
         if not isinstance(row['failure'], str) or row['failure'] not in FAILURES or row['loop_count'] > 8 or row['queued_records'] > 8192:
             raise NumericFailure('numeric_schema')
-        if row['failure'] != 'NONE': raise NumericFailure('numeric_producer_' + row['failure'].lower())
-        if row['repository_bytes'] > 16 * 1024 * 1024: raise NumericFailure('numeric_repository')
+        if row['failure'] != 'NONE' or row['repository_bytes'] > REPOSITORY_LIMIT_BYTES:
+            error = NumericFailure('numeric_producer_' + row['failure'].lower() if row['failure'] != 'NONE' else 'numeric_repository')
+            # Attach only after the full strict schema/enum/numeric/clock validation above.
+            # This remains a failed row: never feed it into normal evidence.
+            error.producer_failure = dict(row, repository_limit_bytes=REPOSITORY_LIMIT_BYTES)
+            raise error
     if kind == 'jfr_data_loss': raise NumericFailure('numeric_data_loss')
     return row
 
@@ -94,6 +102,7 @@ class NumericEvidence:
         self.clock_error_ms = None
         self.jvm_start = None
         self.baseline_sequence = 0
+        self.preserved_sequence = 0
 
     def bootstrap(self, heartbeat):
         row = read(heartbeat)
@@ -136,6 +145,7 @@ class NumericEvidence:
             if self.sink:
                 try: self.sink(dict(row))
                 except Exception: raise NumericFailure('numeric_logging') from None
+            self.preserved_sequence = row['seq']
 
     def ready(self, server_epoch_ms, clock_error_ms=None):
         if clock_error_ms is None: clock_error_ms = self.clock_error_ms
