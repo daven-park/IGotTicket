@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-10-15T03:43:32.390838+00:00",
+  "resolved_issue": {
+    "number": 110,
+    "state": "CLOSED",
+    "stateReason": "COMPLETED",
+    "url": "https://github.com/daven-park/virtual_room_test/issues/110"
+  },
+  "unresolved_issue_preserved": {
+    "number": 108,
+    "state": "OPEN",
+    "url": "https://github.com/daven-park/virtual_room_test/issues/108"
+  },
+  "fix_pr": 111,
+  "merge_revision": "9bcc68ce3e7b0e9f97684e9fa6c35a3d719b3aa0",
+  "ci_checks_passed": 7,
+  "vm_source_count": 18,
+  "vm_hashes_match_merged_source": true,
+  "actual_load_recheck_executed": false
+}

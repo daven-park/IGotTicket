@@ -1,0 +1,71 @@
+{
+  "observed_at": "2026-10-15T03:43:28.687074+00:00",
+  "pr": {
+    "baseRefName": "develop",
+    "headRefOid": "7c23c81e274a8499aac63cdceb28c9c2766c6b51",
+    "isDraft": false,
+    "mergeCommit": {
+      "oid": "9bcc68ce3e7b0e9f97684e9fa6c35a3d719b3aa0"
+    },
+    "mergedAt": "2026-10-15T03:35:22Z",
+    "number": 111,
+    "state": "MERGED",
+    "url": "https://github.com/daven-park/virtual_room_test/pull/111"
+  },
+  "checks": [
+    {
+      "link": "https://github.com/daven-park/virtual_room_test/actions/runs/38675729038/job/116228772799",
+      "name": "Backend test and image build",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/daven-park/virtual_room_test/actions/runs/38675729188/job/116228773345",
+      "name": "documents",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/daven-park/virtual_room_test/actions/runs/38675729038/job/116228772481",
+      "name": "Frontend build and image build",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/daven-park/virtual_room_test/actions/runs/38675729188/job/116228773466",
+      "name": "phase7-runner",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/daven-park/virtual_room_test/actions/runs/38675729188/job/116228773465",
+      "name": "secrets",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://github.com/daven-park/virtual_room_test/actions/runs/38675729188/job/116228773154",
+      "name": "infrastructure",
+      "state": "SUCCESS"
+    },
+    {
+      "link": "https://dashboard.gitguardian.com",
+      "name": "GitGuardian Security Checks",
+      "state": "SUCCESS"
+    }
+  ],
+  "source_files_same_as_vm": true,
+  "tested_implementation_review": {
+    "observed_at": "2026-10-15T03:19:05.820766+00:00",
+    "source_revision": "22d64dd87878232776344293281b3f24649e6072",
+    "archive_sha256": "912f945a2d5cc35a6a539e4677f13fd31e2c20d0d85154c8ab4e93ab76cc3fe1",
+    "source_count": 18,
+    "validation_passed": true,
+    "install_passed": true,
+    "runtime_manifest_matches_tested_git_files": true,
+    "same_tested_archive_installed": true,
+    "hello_all_hashes_match": true,
+    "backup_all_hashes_match_initial": true,
+    "old_directory_identity_preserved": true,
+    "raw_output_stored": false,
+    "cloud_load_executed": false,
+    "accounts_created": false,
+    "passed": true
+  },
+  "raw_output_stored": false
+}
