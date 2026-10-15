@@ -60,8 +60,12 @@ class NumericObserver:
             and re.fullmatch('[A-Za-z_][A-Za-z0-9_]*',frame.name)]
         kind=type(error).__name__
         if kind not in ('NumericFailure','OSError','TimeoutExpired','CalledProcessError','ValueError','TypeError','KeyError'):kind='Other'
+        source_diagnostics={}
+        if isinstance(self.source,source_module.PodLogSource):
+            self.source.fail(self.failure,'sample')
+            source_diagnostics=self.source.diagnostics()
         try: self.sink(dict(event='numeric_observation_failed', code=self.failure, component='numeric_observer',
-            exception_class=kind, failure_locations=locations))
+            exception_class=kind, failure_locations=locations,source_diagnostics=source_diagnostics))
         except Exception: self.abort('diagnostic_logging_failed')
 
     def note(self, record):

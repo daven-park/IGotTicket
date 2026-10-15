@@ -632,3 +632,26 @@ worker0·exclusive lease가 모두 일치해야 하며 모르는 파일을 덮�
 bootstrap 잠금/소유권/읽기 실패도 hello 대신 고정 `bootstrap_failed` JSON으로 전달한다.
 부모는 `runner_busy`/`runner_lock_ownership`/`runner_bootstrap_failed`로 준비 단계에서 중단하고
 JWT stdin을 쓰지 않는다. raw traceback/stderr를 근거에 저장하지 않는다.
+
+## C3-B follow 수명·실패 진단 (2026-10-15)
+
+`phase7-numeric-source.py`는 follow에만 `--request-timeout=0`을 적용한다.
+snapshot/fence/서버 시계 요청은 kubectl3초·subprocess3초, sampler4초, heartbeat/flush5초를 유지한다.
+진짜 EOF·권한 오류·identity 변경·sequence gap은 sticky FAIL이며 자동 reconnect하지 않는다.
+
+`numeric_observation_failed.source_diagnostics`는 source 구성요소·phase(follow/fence/clock/snapshot/initialize/sample),
+최초 failure UTC·process 종료코드(미종료/미확인은null)·소유 terminate 여부·stderr byte 수,
+고정 분류와 follow/snapshot timeout·sample/heartbeat/stderr 한계를 기록한다.
+stderr 분류는 `context_deadline_exceeded`, `client_timeout`, `timeout`, `forbidden`,
+`unauthorized`, `connection_refused`, `tls_error`, `unclassified`만 출력한다. 분류는 원인 확정 자체가 아니며
+동시에 여러 값이 가능하다. raw stderr는32KiB 한계·64byte 분류 suffix로 RAM에서만 처리하고 close에서 suffix를 제거한다.
+EOF/stderr thread의 경합은 thread별50ms만 기다리며 fail을 성공으로 바꾸지 않는다.
+source file/function/line은 observer의 기존 허용 위치를 따른다. 명령 인자·원문·JWT는 포함하지 않는다.
+소유 finally 종료는 자연 EOF와 구분하며 최초 실패코드를 후속 cleanup 오류로 덮어쓰지 않는다.
+
+VM 실제17개 runner 교체와 credential 없는 hello는
+[C3-B 실행 계획](../../docs/PHASE7_NUMERIC_C3B_EXECUTION_PLAN.md)을 따른다.
+
+C3-B 수락 범위의 실제17개 runner 교체·credential 없는 hello/EOF·worker0·private backup/정리는
+[실제 적용 근거](../../docs/evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)에서 확인한다.
+앞 C3-A 절의12개/미교체 상태는 준비 당시 근거다. 새 실행은 controller17개 SHA를 매번 재대조한다.

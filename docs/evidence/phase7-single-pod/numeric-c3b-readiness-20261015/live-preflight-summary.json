@@ -1,0 +1,110 @@
+{
+  "observed_at": "2026-10-14T23:16:57.628988+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_accounts_created": false,
+  "argo": [
+    {
+      "name": "echo-dev",
+      "target": "develop",
+      "revision": "d34cdeb65f967d7229fb20fadb43b2b91f225aad",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "target": "develop",
+      "revision": "d34cdeb65f967d7229fb20fadb43b2b91f225aad",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "admission_policy": {
+    "max-concurrent": 50,
+    "admit-rate-per-second": 5,
+    "token-ttl-seconds": 300,
+    "waiting-ttl-seconds": 900,
+    "ready-ttl-seconds": 300
+  },
+  "app": {
+    "observed_at": 1792019827.886852,
+    "health_up": true,
+    "hikari_active": 1.0,
+    "hikari_idle": 5.0,
+    "hikari_total": 6.0,
+    "hikari_max": 10.0,
+    "hikari_min": 5.0,
+    "hikari_pending": 0.0,
+    "hikari_timeouts": 0.0,
+    "waiting": 0.0,
+    "active": 0.0,
+    "redis_command_seconds_sum": 4.5206251250000005,
+    "redis_command_count": 3383.0
+  },
+  "db_spec": {
+    "databaseVersion": "POSTGRES_16",
+    "name": "virtual-room-dev-postgres",
+    "settings": {
+      "availabilityType": "ZONAL",
+      "dataDiskSizeGb": "10",
+      "tier": "db-f1-micro"
+    },
+    "state": "RUNNABLE"
+  },
+  "redis_spec": {
+    "memorySizeGb": 1,
+    "name": "projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis",
+    "redisVersion": "REDIS_7_2",
+    "state": "READY",
+    "tier": "BASIC"
+  },
+  "db_cpu": {
+    "value": 0.08015345031047522,
+    "observed_at": 1792019700.0,
+    "age_seconds": 128.2266080379486,
+    "series_count": 1
+  },
+  "db_connections": {
+    "value": 8,
+    "observed_at": 1792019760.0,
+    "age_seconds": 68.22686219215393,
+    "series_count": 4,
+    "by_database": {
+      "cloudsqladmin": {
+        "value": 2,
+        "observed_at": 1792019760.0,
+        "age_seconds": 68.22687888145447,
+        "series_count": 1
+      },
+      "postgres": {
+        "value": 0,
+        "observed_at": 1792019760.0,
+        "age_seconds": 68.22688794136047,
+        "series_count": 1
+      },
+      "template1": {
+        "value": 0,
+        "observed_at": 1792019760.0,
+        "age_seconds": 68.22689509391785,
+        "series_count": 1
+      },
+      "ticketing": {
+        "value": 6,
+        "observed_at": 1792019760.0,
+        "age_seconds": 68.22690105438232,
+        "series_count": 1
+      }
+    }
+  },
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "sql_freshness_limit_seconds": 180,
+  "sql_fresh": true,
+  "queue_empty": true,
+  "public_api_statuses": {
+    "frontend": 200,
+    "concert": 200
+  },
+  "passed": true
+}

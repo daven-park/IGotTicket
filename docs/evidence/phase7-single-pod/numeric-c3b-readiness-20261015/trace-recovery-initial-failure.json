@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-10-14T23:16:58.808972+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "deletion_count": 0,
+  "durable_deletion_ack": false,
+  "writer_quiescence_proven": false,
+  "passed": false,
+  "failure": {
+    "phase": "after_snapshot",
+    "code": "trace_recovery_preparation_failed",
+    "class": "KeyError",
+    "locations": [
+      {
+        "file": "c3b-trace-recovery.py",
+        "function": "<module>",
+        "line": 37
+      }
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "observed_at": "2026-10-14T23:26:26.526862+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_accounts_created": false,
+  "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "cases": [
+    {
+      "request_timeout": "3s",
+      "elapsed_seconds": 3.375,
+      "exit": 1,
+      "owner_terminated_after_six_seconds": false,
+      "natural_eof": true,
+      "numeric_rows": 20,
+      "first_sequence": 4652,
+      "last_sequence": 4671,
+      "stderr_bytes": 93,
+      "fixed_stderr_indicators": [
+        "context_deadline_exceeded",
+        "client_timeout",
+        "timeout"
+      ]
+    },
+    {
+      "request_timeout": "0",
+      "elapsed_seconds": 6.009,
+      "exit": 1,
+      "owner_terminated_after_six_seconds": true,
+      "natural_eof": false,
+      "numeric_rows": 35,
+      "first_sequence": 4667,
+      "last_sequence": 4701,
+      "stderr_bytes": 0,
+      "fixed_stderr_indicators": []
+    }
+  ],
+  "cause_confirmed": true,
+  "passed": true,
+  "all_owned_follow_processes_closed": true
+}

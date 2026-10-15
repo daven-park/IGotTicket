@@ -1,0 +1,14 @@
+{
+  "observed_at": "2026-10-14T23:06:11.415580+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_mutation_executed": false,
+  "source_revision": "56a2b20b1910c92c91febee2328923fb2a0afbb5",
+  "passed": false,
+  "failure": {
+    "code": "read_only_inspection_failed",
+    "class": "TimeoutExpired",
+    "exit": null,
+    "fixed_indicators": []
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "observed_at": "2026-10-14T23:19:52.288452+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_accounts_created": false,
+  "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "passed": false,
+  "entrypoint_sha256": "85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596",
+  "repository_owner_uid": 0,
+  "repository_owner_gid": 10001,
+  "repository_mode": "2700",
+  "failure": {
+    "phase": "artifact_and_jre",
+    "code": "runtime_contract_failed",
+    "class": "AssertionError",
+    "locations": [
+      {
+        "file": "c3b-runtime-read.py",
+        "function": "<module>",
+        "line": 15
+      }
+    ]
+  },
+  "numeric_failures": [],
+  "full_events_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+}

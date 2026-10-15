@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import threading
 import time
 import unittest
 from unittest.mock import patch
@@ -19,6 +20,88 @@ c=module('numeric_contract_test','phase7-numeric-contract.py')
 
 
 class SourceTests(unittest.TestCase):
+    def test_follow_timeout_separated_from_snapshot_and_fence(self):
+        source=self.source()
+        args=source.follow_command('fixture-time')
+        self.assertIn('--request-timeout=0',args)
+        self.assertNotIn('--request-timeout=3s',args)
+        self.assertIn('--follow',args)
+        self.assertIn('--request-timeout=3s',source.prefix)
+        with patch.object(s.subprocess,'run') as run:
+            run.return_value.stdout=b'fixture'
+            source.command(['get','pod','fixture-pod'])
+            self.assertEqual(run.call_args.kwargs['timeout'],3)
+            self.assertIn('--request-timeout=3s',run.call_args.args[0])
+
+    def test_mock_kubectl_three_second_eof_versus_unbounded_follow_cleanup(self):
+        # Actual child lifetime reproduces the client deadline; no HTTP or cloud traffic.
+        code="import sys,time;limit=float(sys.argv[1]);start=time.monotonic();seq=20\nwhile limit==0 or time.monotonic()-start<limit:\n print('Phase7NumericMonitor : phase7_numeric '+sys.argv[2].replace('SEQ',str(seq)),flush=True);seq+=1;time.sleep(.1)\nprint('context deadline exceeded PRIVATE-CANARY',file=sys.stderr,flush=True);sys.exit(1)"
+        encoded=row(seq=20).replace('"seq": 20','"seq": SEQ')
+        self.assertIn('SEQ',encoded)
+        process=subprocess.Popen([sys.executable,'-u','-c',code,'3',encoded],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        started=time.monotonic()
+        stdout,stderr=process.communicate(timeout=6)
+        self.assertGreaterEqual(time.monotonic()-started,3)
+        self.assertEqual(process.returncode,1)
+        self.assertIn(b'context deadline exceeded',stderr)
+        self.assertGreater(len(stdout.splitlines()),20)
+        source=self.source();original=subprocess.Popen
+        def mock_kubectl(args,**kwargs):
+            limit=next(arg.split('=',1)[1].removesuffix('s') for arg in args if arg.startswith('--request-timeout='))
+            return original([sys.executable,'-u','-c',code,limit,encoded],**kwargs)
+        source.command=lambda args:('Phase7NumericMonitor : phase7_numeric '+row(seq=20)+'\n').encode()
+        try:
+            with patch.object(s.subprocess,'Popen',side_effect=mock_kubectl):source.initialize()
+            started=time.monotonic();values=[]
+            while time.monotonic()-started<3.5:
+                values.extend(source.poll());time.sleep(.05)
+            self.assertIsNone(source.process.poll())
+            self.assertIsNone(source.failure)
+            self.assertGreater(len(values),25)
+        finally:source.close()
+        self.assertTrue(source.diagnostics()['owned_termination'])
+        self.assertIsNotNone(source.process.poll())
+        self.assertTrue(all(not thread.is_alive() for thread in source.threads))
+
+    def test_genuine_eof_permission_and_stderr_are_fixed_and_private(self):
+        source=o.source_module.PodLogSource('fixture','virtual-room-dev','fixture-pod')
+        source.fence=lambda:None;source.last_receipt=source.clock()
+        source.process=subprocess.Popen([sys.executable,'-u','-c',
+            "import sys;print('Forbidden PRIVATE-CANARY',file=sys.stderr,flush=True);sys.exit(7)"],
+            stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        for target in (source.drain_stdout,source.drain_stderr):
+            thread=threading.Thread(target=target);thread.start();source.threads.append(thread)
+        source.process.wait(timeout=3)
+        for thread in source.threads:thread.join(timeout=1)
+        events=[];observer=o.NumericObserver(source.poll,events.append,lambda code:None,source)
+        try:
+            self.assertFalse(observer.sample(2000))
+            diagnostic=events[-1]['source_diagnostics']
+            self.assertEqual(events[-1]['code'],'numeric_eof')
+            self.assertEqual(diagnostic['process_exit_code'],7)
+            self.assertEqual(diagnostic['stderr_classes'],['forbidden'])
+            self.assertFalse(diagnostic['owned_termination'])
+            self.assertTrue(diagnostic['failure_utc'].endswith('+00:00'))
+            self.assertNotIn('PRIVATE-CANARY',json.dumps(events))
+            source.fail('numeric_raw_limit')
+            self.assertEqual(source.failure,'numeric_eof')
+        finally:observer.close()
+        self.assertEqual(source.stderr_tail,b'')
+
+    def test_snapshot_timeout_and_bounded_split_stderr_classification(self):
+        source=self.source()
+        with patch.object(s.subprocess,'run',side_effect=subprocess.CalledProcessError(4,['private'],stderr=b'Unauthorized PRIVATE-CANARY')):
+            with self.assertRaises(s.reader.NumericFailure):source.command(['logs','fixture-pod'])
+        source.classify_stderr(b'context dead');source.classify_stderr(b'line exceeded Client.Timeout')
+        diagnostic=source.diagnostics()
+        self.assertEqual(diagnostic['phase'],'snapshot')
+        self.assertEqual(diagnostic['process_exit_code'],4)
+        self.assertIn('unauthorized',diagnostic['stderr_classes'])
+        self.assertIn('context_deadline_exceeded',diagnostic['stderr_classes'])
+        self.assertNotIn('PRIVATE-CANARY',json.dumps(diagnostic))
+        source.classify_stderr(b'X'*(s.MAX_STDERR+1))
+        self.assertLessEqual(len(source.stderr_tail),64)
+
     def source(self):
         source=s.PodLogSource('fixture','virtual-room-dev','fixture-pod')
         source.fence=lambda:None

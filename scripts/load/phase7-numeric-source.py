@@ -1,5 +1,6 @@
 """Read-only, identity-fenced bounded snapshot/follow tap. Raw logs live only in memory."""
 import collections
+import datetime
 import importlib.util
 import json
 import re
@@ -13,6 +14,16 @@ reader=importlib.util.module_from_spec(spec);spec.loader.exec_module(reader)
 MAX_RAW=256*1024
 MAX_LINE=64*1024
 MAX_PENDING=8192
+MAX_STDERR=32*1024
+STDERR_CLASSES={
+    'context_deadline_exceeded': b'context deadline exceeded',
+    'client_timeout': b'client.timeout',
+    'timeout': b'timeout',
+    'forbidden': b'forbidden',
+    'unauthorized': b'unauthorized',
+    'connection_refused': b'connection refused',
+    'tls_error': b'x509:',
+}
 NUMERIC=re.compile(rb'^.*\bPhase7NumericMonitor\s*:\s*phase7_numeric (\{.*\})$')
 
 
@@ -32,10 +43,45 @@ class PodLogSource:
         self.process=None;self.threads=[];self.failure=None;self.identity=None;self.closed=False
         self.expected=expected
         self.snapshot_seen={};self.last_sequence=0;self.last_receipt=None;self.stderr_bytes=0
+        self.stderr_classes=set();self.stderr_tail=b'';self.owned_termination=False
+        self.failure_phase=None;self.failure_utc=None;self.command_exit=None
+
+    def fail(self, code, phase='follow'):
+        with self.lock:
+            if self.failure is None:
+                self.failure=code;self.failure_phase=phase
+                self.failure_utc=datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+    def classify_stderr(self, data):
+        # A bounded suffix handles keywords split across reads. It never leaves memory.
+        with self.lock:
+            self.stderr_bytes+=len(data)
+            selected=(self.stderr_tail+data[:MAX_STDERR]).lower()
+            self.stderr_classes.update(key for key,pattern in STDERR_CLASSES.items() if pattern in selected)
+            self.stderr_tail=selected[-64:]
+
+    def diagnostics(self):
+        # EOF and stderr drain race; allow a small bounded drain without hiding failure.
+        if self.failure and self.process:
+            for thread in self.threads:
+                if thread is not threading.current_thread():thread.join(timeout=.05)
+        with self.lock:
+            return dict(component='numeric_source',phase=self.failure_phase or 'follow',
+                failure_utc=self.failure_utc,process_exit_code=self.command_exit if self.command_exit is not None
+                    else (self.process.poll() if self.process else None),
+                owned_termination=self.owned_termination,stderr_bytes=self.stderr_bytes,
+                stderr_classes=sorted(self.stderr_classes) or (['unclassified'] if self.stderr_bytes else []),
+                follow_request_timeout_seconds=0,snapshot_request_timeout_seconds=3,
+                sample_budget_seconds=4,heartbeat_limit_seconds=5,stderr_limit_bytes=MAX_STDERR)
 
     def command(self,args):
         try:return subprocess.run(self.prefix+args,capture_output=True,check=True,timeout=3).stdout
-        except Exception:raise reader.NumericFailure('numeric_source') from None
+        except Exception as error:
+            self.command_exit=error.returncode if isinstance(error,subprocess.CalledProcessError) else None
+            data=getattr(error,'stderr',None)
+            if isinstance(data,bytes):self.classify_stderr(data)
+            self.fail('numeric_source','fence' if args[:1]==['get'] else ('clock' if args[:1]==['exec'] else 'snapshot'))
+            raise reader.NumericFailure('numeric_source') from None
 
     def fence(self):
         raw=self.command(['get','pod',self.pod,'-o','json'])
@@ -55,10 +101,11 @@ class PodLogSource:
 
     def append(self,value):
         with self.lock:
-            if len(self.pending)>=MAX_PENDING:self.failure='numeric_reader_overflow'
-            else:
+            overflow=len(self.pending)>=MAX_PENDING
+            if not overflow:
                 self.pending.append(value)
                 self.last_receipt=self.clock()
+        if overflow:self.fail('numeric_reader_overflow')
 
     def drain_stdout(self):
         tail=b'';window=self.clock();amount=0
@@ -66,37 +113,37 @@ class PodLogSource:
             while not self.closed:
                 chunk=self.process.stdout.read1(4096)
                 if not chunk:
-                    if not self.closed:self.failure='numeric_eof'
+                    if not self.closed:self.fail('numeric_eof')
                     return
                 now=self.clock()
                 if now-window>=1:window=now;amount=0
                 amount+=len(chunk)
-                if amount>4*1024*1024:self.failure='numeric_raw_limit';return
+                if amount>4*1024*1024:self.fail('numeric_raw_limit');return
                 tail+=chunk
                 while b'\n' in tail:
                     raw,tail=tail.split(b'\n',1);value=row(raw)
                     if value is not None:self.append(value)
-                if len(tail)>MAX_LINE:self.failure='numeric_size';return
+                if len(tail)>MAX_LINE:self.fail('numeric_size');return
         except Exception as error:
-            self.failure=error.code if isinstance(error,reader.NumericFailure) else 'numeric_source'
+            if not self.closed:self.fail(error.code if isinstance(error,reader.NumericFailure) else 'numeric_source')
 
     def drain_stderr(self):
         try:
             while True:
-                data=self.process.stderr.read(4096)
+                data=self.process.stderr.read1(4096)
                 if not data:return
-                self.stderr_bytes+=len(data)
-                if self.stderr_bytes>32*1024:self.failure='numeric_source';return
+                self.classify_stderr(data)
+                if self.stderr_bytes>MAX_STDERR:self.fail('numeric_source');return
         except Exception:
-            if not self.closed:self.failure='numeric_source'
+            if not self.closed:self.fail('numeric_source')
 
     def follow_command(self, since):
-        return self.prefix+['logs',self.pod,'-c','backend','--follow','--since-time='+since]
+        return [('--request-timeout=0' if arg=='--request-timeout=3s' else arg) for arg in self.prefix]+[
+            'logs',self.pod,'-c','backend','--follow','--since-time='+since]
 
     def initialize(self):
         began=self.clock();self.fence()
         # Follow before snapshot. Starting at now is explicit: no claim about earlier log coverage.
-        import datetime
         since=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
         try:
             self.process=subprocess.Popen(self.follow_command(since),
@@ -119,7 +166,8 @@ class PodLogSource:
             self.fence()
             if self.clock()-began>4:raise reader.NumericFailure('numeric_collection_budget')
             return json.dumps(baseline)
-        except Exception:
+        except Exception as error:
+            self.fail(error.code if isinstance(error,reader.NumericFailure) else 'numeric_source','initialize')
             self.close();raise
 
     def poll(self):
@@ -153,9 +201,11 @@ class PodLogSource:
         self.closed=True
         if self.process:
             if self.process.poll() is None:
+                self.owned_termination=True
                 try:self.process.terminate()
                 except ProcessLookupError:pass
                 try:self.process.wait(timeout=3)
                 except subprocess.TimeoutExpired:self.process.kill();self.process.wait(timeout=3)
             for thread in self.threads:thread.join(timeout=3)
             for stream in (self.process.stdout,self.process.stderr):stream.close()
+        self.stderr_tail=b''

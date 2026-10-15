@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-10-15T00:00:07.965055+00:00",
+  "worker_count": 0,
+  "backup_source_count": 12,
+  "backup_hashes_match": true,
+  "backup_private_0700": true,
+  "installed_source_count": 17,
+  "installed_hashes_match": true,
+  "source_archive_remaining": false,
+  "install_report_private_0600": true,
+  "recovery_tool_retained": true,
+  "shared_collector_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+  "shared_cache_preserved": true,
+  "raw_output_stored": false,
+  "passed": true
+}

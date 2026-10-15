@@ -1,0 +1,12 @@
+{
+  "headRefOid": "56a2b20b1910c92c91febee2328923fb2a0afbb5",
+  "isDraft": false,
+  "mergeCommit": {
+    "oid": "d34cdeb65f967d7229fb20fadb43b2b91f225aad"
+  },
+  "mergedAt": "2026-10-14T23:08:17Z",
+  "number": 106,
+  "state": "MERGED",
+  "url": "https://github.com/daven-park/virtual_room_test/pull/106",
+  "observed_at": "2026-10-14T23:18:07.872665+00:00"
+}
