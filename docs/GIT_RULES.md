@@ -86,11 +86,12 @@ main에 코드가 존재하더라도 운영에서 아직 노출하면 안 되는
 - **함수/로직 단위로 짧게** 커밋 (한 커밋에 여러 기능 묶지 않기)
 - 형식: `type: 설명`
 - 이슈 완료 처리는 이슈 번호 기반으로 자동화한다.
-  - 커밋 메시지/PR 본문에 `Closes #이슈번호`, `Fixes #이슈번호`, `Resolves #이슈번호` 중 하나를 반드시 포함
-  - 여러 이슈를 함께 처리할 경우 각각 번호를 명시
-    - 예: `Closes #12, Fixes #14`
-  - 자동 완료는 **PR이 main에 merge될 때** 실행됨
-  - merge 전 즉시 완료가 필요하면 `gh issue close <번호>`로 수동 처리
+  - PR 생성 시 해결한 이슈마다 **PR 본문**에 `Closes #이슈번호`, `Fixes #이슈번호`, `Resolves #이슈번호`를 명시한다. 커밋 메시지만으로 대체하지 않는다.
+  - 여러 이슈는 각각 닫기 키워드를 붙인다. 예: `Closes #12, Fixes #14`.
+  - 기본 브랜치는 현재 `main`이다. 기본 브랜치가 아닌 `develop` 대상 PR은 닫기 키워드만으로 Development 연결/자동 종료가 되지 않는다. [GitHub 공식 동작](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)을 따른다.
+  - develop PR에서도 해결 이슈 번호를 본문에 적고, 이슈 본문의 해결 PR 또는 Development에 실제 PR을 연결한다.
+  - **병합 후** 해당 head의 검사·해결 범위와 이슈 state를 확인한다. 해결이 검증됐는데 열려 있으면 `gh issue close <번호> --reason completed`로 닫고 Closed를 재조회한다. 사용자의 2026-10-15 후속 요청에 따른 기본 절차다.
+  - 미해결/부분 해결·별도 후속 범위는 닫기 키워드에서 제외하고 열린 이슈로 보존한다. 이슈를 삭제하지 않는다.
 
 | 타입 | 용도 |
 |------|------|
