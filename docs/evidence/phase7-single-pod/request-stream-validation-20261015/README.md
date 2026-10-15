@@ -43,10 +43,32 @@ JAR/agent SHA 유지·Ready/restart0/OOM0를 확인했다. trace 파일663,926by
 inode `2049:439782`, docker/docker.socket/containerd inactive를 확인했다. `passed`는 worker0 점검이며
 새18개와의 SHA 불일치/신규 module 미설치는 교체 전의 예상 상태다. 최종 source 일치는 후속 적용 gate에서 확인한다.
 
-## 남은 절차와 해석 경계
+## 실제 runner 적용·종료 gate
 
-다음은 Draft fix PR `Closes #110` → 동일 검증 archive/manifest의 atomic runner 교체 →
-private backup/report·18개 hello SHA/credential 없는 EOF·worker0·소유 임시 정리 확인이다.
-PR 병합은 사용자 검토 뒤 진행한다. 실제 C4 재실행은 병합/source gate 뒤 별도 계획으로 진행한다.
+[Draft fix PR #111](https://github.com/daven-park/virtual_room_test/pull/111)을 develop 대상으로 생성하고
+본문에 `Closes #110`, [이슈 연결](fix-pr-summary.json)을 확인했다. #110은 미병합 OPEN이며 #108도 유지한다.
+[같은 검증 archive 재전송](actual-transfer-summary.json) 후 worker0/exclusive lease와 기존 전체 SHA/inode를
+대조해 [atomic runner 교체](actual-install-control-summary.json)를 수행했다. 신규 target inode는 `2049:439885`다.
+[완료 source 대조](completion-source-review-summary.json)는 최종 테스트 commit22d64dd/동일 archive/18개 manifest와
+[실제 hello18개 SHA](actual-hello-summary.json)가 모두 일치함을 확인했다. credential/config를 보내지 않고 stdin EOF로
+worker가 exit2인 예상 거부 경로로 종료했고 stderr0·hello1행이었다. HTTP 부하를 시작하지 않았다.
+
+기존17개 전체 파일/hash/inode `2049:439782`는 VM private0700 backup
+`/home/buschanny/.phase7-capacity-runner.backup-sxux06e2`에 보존했다.
+새 manifest/0600 install report/최소 recovery tool은 VM 소유 디렉터리
+`/home/buschanny/phase7-request-stream-20261015T030606Z`에 유지한다. 선행12개 backup도 유지한다.
+install report의 `temporary_stage_removed=false`는 exchange 뒤 그 디렉터리를 복구용 backup으로
+보존한 결과다. 소유 검증 source/archive 제거와 구분한다. 실제 rollback은 필요하지 않았다.
+
+[최종 정리](final-cleanup-control-summary.json)는 worker0·18개 hash 일치·17개 backup hash/0700·0600 report,
+소유 source/archive 잔여0·기존 shared Collector SHA/cache·선행 backup 보존·Docker/socket/containerd inactive를 확인했다.
+[후속 GKE 읽기 점검](post-live-readonly-summary.json)은 같은 Argo revision/Pod UID/이미지/JAR/agent·Ready/restart0와
+trace inode/663,926bytes 유지(내용 읽기/삭제 없음)를 확인했다. [제어 경로 종료 점검](controller-final-state-summary.json)은 대상 follow/port-forward0·자격 증명 생성 없음·VM RUNNING을 확인했다.
+PR 최신 head CI 결과는 [PR checks](https://github.com/daven-park/virtual_room_test/pull/111/checks)를 따른다.
+
+## 다음 절차와 해석 경계
+
+다음은 사용자 PR 검토/병합과 #110 해결 검증·Closed 재조회다. 실제 C4 idle/VM5VU 재실행은
+병합/source gate 뒤 별도 실행 계획을 설명·수락받아 진행한다. #108 live retention gate 전에는 고부하/확장으로 넘어가지 않는다.
 원래 C4 부하·회복 FAIL, 사후 Cloud Logging 회수, #108 보존 gate와 기존1250VU exclusive cause UNKNOWN은 유지한다.
 source 시작 이전/새 연결 공백은 UNKNOWN이다. 실제 node logfile/inode rotation 이력을 조사했다고 주장하지 않는다.

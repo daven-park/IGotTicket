@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-10-15T03:16:06.847853+00:00",
+  "pr": 111,
+  "url": "https://github.com/daven-park/virtual_room_test/pull/111",
+  "draft": true,
+  "base": "develop",
+  "head_sha": "cb4b4a2e693a6822ec983b84d7f45922072bcf4d",
+  "closes_110_in_pr_body": true,
+  "issue_110_state": "open",
+  "issue_110_links_pr": true,
+  "issue_108_unchanged": true
+}

@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-2026-10-15 사용자 수락으로 [#110 request 연속 수집 구현·기존 VM 회귀](evidence/phase7-single-pod/request-stream-validation-20261015/README.md)를 완료했다. 최종242개 회귀·Helm PASS이며 최초 archive 준비 FAIL도 보존했다. 다음 수락 범위인 Draft fix PR/push·동일 검증 runner 교체/hello를 진행한다. 실제 부하/계정 재실행은 미실행이고 원래 C4 FAIL·#108과 capacity UNKNOWN을 유지한다.
+2026-10-15 수락한 [#110 request 연속 수집 구현·VM 회귀/실제 runner 적용](evidence/phase7-single-pod/request-stream-validation-20261015/README.md)을 완료했다. 최종242개 회귀·Helm PASS, 동일 검증 source/archive의18개 runner atomic 교체·전체 hello SHA/credential 없는 EOF·worker0·private backup/정리를 확인했다. 최초 archive 준비 FAIL도 보존했다. [Draft fix PR #111](https://github.com/daven-park/virtual_room_test/pull/111)에 `Closes #110`을 명시하고 이슈에 연결했다. 다음은 PR 검토/병합 후 별도 C4 계획이며 실제 부하/계정 재실행은 미실행이다. 원래 C4 FAIL·#108과 capacity UNKNOWN을 유지한다.
 
 
 > 2026-10-15 수락한 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 완료했다. idle은 PASS, VM5VU·원래 회복 gate는 request event 증거 누락으로 FAIL이었다. Cloud Logging에서 누락 요청의 BEGIN/END·201을 회수해 snapshot 노출 범위 단절을 직접 원인으로 확인했다. 종료 후 같은 Pod·서비스 정상/queue0·worker0·JWT 임시 정리를 별도로 확인했으며 재시도/증량은 하지 않았다. [#110 수집 보완 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)을 다음 수락 범위로 따른다. #108과 기존1250VU 원인·새 profile capacity UNKNOWN은 유지한다.

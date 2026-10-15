@@ -1,0 +1,34 @@
+{
+  "command_exit": 0,
+  "records": [
+    {
+      "observed_at": "2026-10-15T03:17:57.541831+00:00",
+      "worker_count": 0,
+      "installed_directory_device_inode": [
+        2049,
+        439885
+      ],
+      "backup_source_count": 17,
+      "backup_hashes_match": true,
+      "backup_private_0700": true,
+      "installed_source_count": 18,
+      "installed_hashes_match": true,
+      "source_archive_remaining": false,
+      "install_report_private_0600": true,
+      "recovery_tool_retained": true,
+      "shared_collector_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+      "shared_cache_preserved": true,
+      "raw_output_stored": false,
+      "owned_source_archives_remaining": [],
+      "previous_backup_retained": true,
+      "services": [
+        "inactive",
+        "inactive",
+        "inactive"
+      ],
+      "passed": true
+    }
+  ],
+  "raw_output_stored": false,
+  "stderr_discarded_bytes": 0
+}

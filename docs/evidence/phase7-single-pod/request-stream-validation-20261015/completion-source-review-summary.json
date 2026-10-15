@@ -1,0 +1,17 @@
+{
+  "observed_at": "2026-10-15T03:19:05.820766+00:00",
+  "source_revision": "22d64dd87878232776344293281b3f24649e6072",
+  "archive_sha256": "912f945a2d5cc35a6a539e4677f13fd31e2c20d0d85154c8ab4e93ab76cc3fe1",
+  "source_count": 18,
+  "validation_passed": true,
+  "install_passed": true,
+  "runtime_manifest_matches_tested_git_files": true,
+  "same_tested_archive_installed": true,
+  "hello_all_hashes_match": true,
+  "backup_all_hashes_match_initial": true,
+  "old_directory_identity_preserved": true,
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "accounts_created": false,
+  "passed": true
+}

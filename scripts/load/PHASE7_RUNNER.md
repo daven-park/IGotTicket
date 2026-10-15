@@ -660,7 +660,7 @@ C3-B 수락 범위의 실제17개 runner 교체·credential 없는 hello/EOF·wo
 
 수락한 [수정 계획](../../docs/PHASE7_REQUEST_EVENT_STREAM_PLAN.md)에 따라 request 전용 source를 추가한다.
 `SOURCES`는 신규 `phase7-request-source.py`를 포함한18개이며 manifest/hello는 실제 목록 전체 SHA를 검증한다.
-기존17개 기록은 당시 설치 근거다. 구현 초안의 VM 검증·실제 교체 결과는 후속 근거에서 구분한다.
+기존17개 기록은 당시 설치 근거다. [242개 VM 회귀·실제18개 교체/hello·backup 근거](../../docs/evidence/phase7-single-pod/request-stream-validation-20261015/README.md)를 따른다.
 
 첫 요청 전에 Pod UID/containerID/imageID/start/restart0 fence → follow 연결의 첫 byte 확인 →
 동일 since-time snapshot → fence를 수행한다. snapshot은 겹치는 strict event의 일치를 확인하며

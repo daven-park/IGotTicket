@@ -1,6 +1,6 @@
 # 다음 수정 계획: request event 수집의 로그 범위 단절
 
-> 2026-10-15 실제 C4 중단 이후 계획이다. 사용자 후속 수락으로 구현·VM 회귀242개/Helm PASS를 완료했다.
+> 2026-10-15 실제 C4 중단 이후 계획이다. 사용자 후속 수락으로 구현·VM 회귀242개/Helm PASS·Draft PR #111·검증된18개 runner 적용/hello를 완료했다.
 > [실행 근거·최초 FAIL·다음 적용 절차](evidence/phase7-single-pod/request-stream-validation-20261015/README.md)를 따른다. 원래 실패 run은 재시도하지 않았다.
 
 ## 문제·원인·기술 선택
@@ -21,7 +21,7 @@ Cloud Logging은 기존 managed 로그로 누락 증거를 사후 회수하는 �
 실제 코드의 parser/레코드·resource budget을 재검토해 결정하며 raw 로그는 RAM에서만 처리한다.
 
 ```python
-# 개념 예시. 아직 새 구현은 적용하지 않았다.
+# 개념 예시. 실제 구현·검증·적용은 아래 실행 근거를 따른다.
 start_owned_request_follow()  # Pod/container/image/start identity 고정
 register_expected_client_nonce(nonce)
 match_validated_begin_end(nonce)  # 중복 일치·순서·40초 coverage 검증
