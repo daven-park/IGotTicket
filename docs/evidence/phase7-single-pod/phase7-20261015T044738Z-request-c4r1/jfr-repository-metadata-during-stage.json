@@ -1,0 +1,25 @@
+{
+  "observed_at": "2026-10-15T04:56:27.451829+00:00",
+  "probe_started_epoch_seconds": 1792040186.6650162,
+  "probe_ended_epoch_seconds": 1792040187.4523158,
+  "read_only": true,
+  "file_contents_read": false,
+  "raw_output_stored": false,
+  "command_exit": 0,
+  "rows": [
+    {
+      "inode": 659075,
+      "bytes": 12601617,
+      "modified_epoch_seconds": 1792035544,
+      "category": "jfr_chunk"
+    },
+    {
+      "inode": 664106,
+      "bytes": 4024585,
+      "modified_epoch_seconds": 1792040186,
+      "category": "jfr_chunk"
+    }
+  ],
+  "passed": true,
+  "total_file_bytes": 16626202
+}

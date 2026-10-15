@@ -1,7 +1,7 @@
 # #110 수정 후 C4 재검증 계획 — idle → 기존 VM5VU
 
 > 2026-10-15 후속 점검·검토용 계획이다. 사용자가 요청한 계획 설명 → 수락 → 실행 순서를 따른다.
-> 이번에는 실제 idle/부하·계정 생성 없이 준비 상태와 실행 조건을 기록했다.
+> 계획 작성 시에는 읽기 점검/실행 조건만 기록했다. 후속 사용자 수락·실행 종료 결과는 마지막 절을 따른다.
 
 ## 목적과 확인한 현재 사실
 
@@ -82,3 +82,9 @@ IaC apply·증설·DB/Redis reset·새 image/values·redis-fault 재생성·main
 
 사용자 “다음 진행해줘”로 위 실행 범위를 수락했다. [C4R1 fresh preflight·idle121.9초 PASS·기존VM5VU 후속 근거](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)를 따른다.
 이 시작 기록 시점의5VU 부하/회복 최종 결과는 미확정이며 다음 단계 자동 실행은 없다.
+
+## 2026-10-15 C4R1 종료 — idle PASS / VM5VU 관측 중단
+
+[원래 FAIL·직접 원인·별도 종료 후 상태](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)를 보존했다.
+새 request 수집639/639·trace639nonce coverage를 확인했으나 JFR 물리16MiB 한도 초과로 numeric producer가 실패해 전체 부하/회복은FAIL이었다.
+다음은 [#112 JFR 보완 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)의 수락이며 새 실행/배포·확장은 하지 않는다.

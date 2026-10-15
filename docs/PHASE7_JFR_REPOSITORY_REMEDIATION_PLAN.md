@@ -1,0 +1,56 @@
+# 다음 제안: JFR 물리 repository 예산 유지 보완
+
+> 2026-10-15 C4R1 관측 중단 뒤 작성한 다음 구현 제안이다. 아직 수락/구현/VM 재현/게시/배포하지 않았다.
+> 현재 수락한 C4R1은 중단·정리·회복 판정과 원인 기록까지이며 새 부하를 자동 재시도하지 않는다.
+
+## 문제와 확정 범위
+
+[C4R1 실행·producer/파일 metadata 근거](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)를 따른다.
+JFR repository가16,799,855bytes로16MiB(16,777,216bytes)를22,639bytes 초과했다.
+`Phase7GcStream.repositoryBytes()`의 `REPOSITORY` fail/close → numeric reader의
+`numeric_producer_repository` → `observation_failed` 부하 중단이 직접 원인이다.
+이 저장량 gate를 완화하거나 앱 health 정상만으로 관측 PASS로 바꾸지 않는다.
+
+소스는 RecordingStream에 maxAge60초/maxSize8MiB를 설정하지만, 실제16MiB 물리 예산을 유지하지 못했다.
+측정 중 파일 metadata는 약12.60MB의 기존 chunk와 약4.02MB의 갱신 중 chunk가 함께 남았음을 보였다.
+[RecordingStream API](https://docs.oracle.com/en/java/javase/21/docs/api/jdk.jfr/jdk/jfr/consumer/RecordingStream.html#setMaxSize(long))는
+chunk 단위 보관 제어를 설명한다. [Java21 JFR 옵션](https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html#advanced-runtime-options-for-java)의
+`maxchunksize` 기본값은12MB다. 이는 설정 불일치 가설의 근거이며 실제 JVM의 유효 chunk 설정/해제 조건을
+VM에서 재현하기 전까지 단독 JDK 원인·정확한 해결값을 확정하지 않는다.
+
+## 제안 범위·구현 순서
+
+1. **기존VM에서 재현**: 동일 JDK21/가능하면 실제 dev와 같은 patch·JRE 구성으로 소유 전용 repository를 사용한다.
+   현재 maxAge/maxSize·선택3개 event/stack OFF를 유지해 저속 idle과 event burst를 각각 확인한다.
+   최소2개 chunk/경계의 생성·소비·보관/해제 시각과 물리 합계, flush/clock·consumer 지연·CPU/memory를 숫자로 기록한다.
+   실제 dev의 새 recording/강제 rotation/JFR dump·Pod 재시작은 하지 않는다.
+2. **원인 분리**: 논리 보관 한도와 실제 repository 파일을 구분한다. 과거 chunk/active chunk·reader가 보유한 파일,
+   소비 지연·maxAge/maxSize·JDK 유효 maxchunksize의 관계를 같은 VM fixture에서 비교한다.
+   원시 chunk는 VM 소유 임시 공간에서만 생성하고 내용/stack·원시 JFR를 Git/CI artifact나 Mac으로 복사하지 않는다.
+   안전한 숫자/파일 metadata만 추출하며 finally에서 소유 recording/stream/repository를 닫고 정리한다.
+3. **예산을 유지하는 후보 수정**: 작은 명시적 `maxchunksize`(예:1MiB)를 후보로 검증하되 실제 chunk/동시 보관 여유를 측정해 고른다.
+   maxAge/maxSize와16MiB 물리 예산을 함께 검증한다. 보관된 파일을 임의 삭제하는 방식은 쓰지 않는다.
+   현재 `Phase7GcStream.start()`는 repository JVM argument를 문자열 전체로 검사하므로 옵션을 추가하면
+   entrypoint·JVM argument 검증·publisher/profile/Helm guard 계약을 함께 대조한다. 관측 OFF/default 동작도 보존한다.
+4. **실패 진단 강화**: 상한을 넘은 최초 안전 heartbeat의 failure enum·repository actual/limit·seq/JVM/수신 시각을
+   즉시 보존하도록 strict reader/source/observer 경계를 검토한다. 현재 C4R1은 원래 gate를 유지한 채 사후 strict heartbeat를 별도 회수했다.
+   실패 row를 정상 sample로 변환하지 않는다. 첫 원인과 후속 generic recovery 오류·source close를 구분한다.
+   실패 감지 시 아직 보존하지 않은 정상 pending row/seq gap과 request/trace/numeric의 독립 최종 결과도 보존하는 경계를 검토한다.
+5. **VM 회귀·현실적인 장시간 검증**: 기존 backend/runner 관련 회귀와 실제 filesystem/동일 JDK soak를 수행한다.
+   저속·burst·소비 지연·chunk 경계·예산 초과·의도적 close·새 옵션/중복/잘못된 경로·OFF 및 비밀 canary를 확인한다.
+   짧은 mock PASS만으로 장시간 물리 예산이 보장된다고 기록하지 않는다. 처음 FAIL과 재검증 조건을 모두 보존한다.
+6. **검토 가능한 결과 기록**: 코드/테스트·안전한 수치·원인/UNKNOWN·작은 task commit과 PROGRESS/ROADMAP을 갱신한다.
+   PR/push·이미지 게시·values/Pod 적용과 실제 idle/5VU 재실행은 검증 결과를 제시한 뒤 별도 범위로 진행한다.
+
+변경 후보는 `Phase7GcStream.java`, 진단 entrypoint/계약·관련 backend test,
+`collect-phase7-numeric.py`/numeric source·observer 및 관련 runner test다. 실제 diff는 재현 결과로 최소화한다.
+Mac은 편집/Git/원격 제어/정적 검사만 사용한다. VM scope/IAM 변경·credentials 복사·새 인프라는 없다.
+
+## 완료 기준·뒤따르는 별도 gate
+
+- 실제 VM filesystem에서 고정16MiB 예산과 heartbeat/flush·sequence/clock을 함께 유지하는 근거가 있어야 한다.
+- 실패 주입에서는 최초 producer 원인이 안전한 event로 남고 중단/close/정리가 성공해야 한다.
+- 현재 dev의 JFR producer failure는 sticky다. 파일이0bytes가 된 것만으로 복구로 간주하지 않는다.
+  현 scope에서 강제 reset/Pod 재시작/임의 raw 파일 삭제로 회복시키지 않는다.
+- #108의 기존 trace durable 보존·Pod 교체 전 gate를 먼저 충족해야 새 진단 이미지 적용을 논의할 수 있다.
+- 원래 C4/C4R1 FAIL과 기존1250VU exclusive cause UNKNOWN을 보존한다. capacity 재검증·Pod/replica/HPA 확장은 별도다.

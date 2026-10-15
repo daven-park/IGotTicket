@@ -1,0 +1,78 @@
+{
+  "observed_at": "2026-10-15T04:59:24.018289+00:00",
+  "root_cause_confirmed": true,
+  "direct_cause": "jfr_physical_repository_limit_exceeded",
+  "last_valid_heartbeat": {
+    "queued_records": 5,
+    "repository_bytes": 16771507,
+    "clock_after_ns": 20817724375587,
+    "jvm_start_epoch_ms": 1792019372874,
+    "seq": 104641,
+    "schema_version": 2,
+    "clock_epoch_ms": 1792040244326,
+    "loop_count": 2,
+    "failure": "NONE",
+    "clock_before_ns": 20817724375469,
+    "jfr_flush_epoch_ms": 1792040244045,
+    "heartbeat": 20791,
+    "observed_epoch_ms": 1792040244326,
+    "kind": "heartbeat"
+  },
+  "first_failure_heartbeat": {
+    "queued_records": 7,
+    "repository_bytes": 16799855,
+    "clock_after_ns": 20818776703674,
+    "jvm_start_epoch_ms": 1792019372874,
+    "seq": 104649,
+    "schema_version": 2,
+    "clock_epoch_ms": 1792040245378,
+    "loop_count": 2,
+    "failure": "REPOSITORY",
+    "clock_before_ns": 20818776703581,
+    "jfr_flush_epoch_ms": 1792040245048,
+    "heartbeat": 20792,
+    "observed_epoch_ms": 1792040245378,
+    "kind": "heartbeat"
+  },
+  "repository_limit_bytes": 16777216,
+  "excess_bytes": 22639,
+  "during_stage_metadata": {
+    "observed_at": "2026-10-15T04:56:27.451829+00:00",
+    "probe_started_epoch_seconds": 1792040186.6650162,
+    "probe_ended_epoch_seconds": 1792040187.4523158,
+    "read_only": true,
+    "file_contents_read": false,
+    "raw_output_stored": false,
+    "command_exit": 0,
+    "rows": [
+      {
+        "inode": 659075,
+        "bytes": 12601617,
+        "modified_epoch_seconds": 1792035544,
+        "category": "jfr_chunk"
+      },
+      {
+        "inode": 664106,
+        "bytes": 4024585,
+        "modified_epoch_seconds": 1792040186,
+        "category": "jfr_chunk"
+      }
+    ],
+    "passed": true,
+    "total_file_bytes": 16626202
+  },
+  "numeric_failure_code": "numeric_producer_repository",
+  "source_failure_utc": "2026-10-15T04:57:25.293921+00:00",
+  "first_stop_elapsed_seconds": 273.498,
+  "stop_reason": "observation_failed",
+  "request_evidence_count_so_far": 639,
+  "raw_output_stored": false,
+  "backend_source_last_change": "e9fc8ad",
+  "backend_source_unchanged_since_image_source_b53f3888c0de": true,
+  "logical_recording_max_bytes": 8388608,
+  "logical_max_age_seconds": 60,
+  "physical_chunk_retention_exclusive_mechanism": "UNKNOWN; requires same-JDK VM reproduction",
+  "jvm_gc_itself_stopped": false,
+  "gc_observation_stream_closed": true,
+  "automatic_load_retry": false
+}

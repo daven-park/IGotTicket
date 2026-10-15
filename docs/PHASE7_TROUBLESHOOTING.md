@@ -1343,3 +1343,10 @@ Cloud SQL pool/종료후표본·VM worker0/17개SHA·임시JWT 정리를 별도�
 Cloud Logging은 출처·시각을 구분한 사후 회수 근거로 사용한다. grace/byte cap을 늘려 누락을 숨기지 않는다.
 [실제 전체 근거](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)와
 [bug #110/다음 구현 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)을 따른다. #108과 원래1250VU 단독 원인은 별도로 남아 있다.
+
+## 2026-10-15 C4R1: JFR 물리 repository 상한 초과
+
+- 문제: 새 request 수집을 적용한 VM5VU가 `numeric_producer_repository`→`observation_failed`로 중단했다. 원래 회복300초/최종evidence도FAIL이었다.
+- 확인: [producer 최초 실패 heartbeat·파일 metadata·원래 JSONL/수치](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)를 대조해16,799,855bytes >16,777,216bytes에서 fail/close한 코드 경로를 확인했다. maxAge60초/maxSize8MiB가 실제 물리 예산을 유지하지 못했으며 정확한chunk 보관/해제 조건은 VM 재현 대상이다.
+- 처리: 자동 재시도/threshold 완화·rawJFR 수집/파일 삭제·Pod 재시작 없이 run639건 정리·임시JWT/worker0를 확인했다. 종료 후 앱/API/queue 정상과 원래FAIL을 분리했다. request639/639·trace5,522span coverage는 독립 확인했다.
+- 다음: [#112 JFR 보완 계획](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md) 수락 후 동일 JDK VM 재현·고정 예산/실패 진단 수정·회귀가 필요하다. #108/기존1250VU 원인 UNKNOWN·capacity 미확정은 유지한다.

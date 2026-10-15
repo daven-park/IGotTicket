@@ -4,7 +4,7 @@
 > 마지막 업데이트: 2026-10-15
 
 
-2026-10-15 사용자 후속 수락으로 [C4R1 실제 재검증](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)을 시작했다. fresh preflight·request+numeric idle121.9초 PASS 뒤 기존VM5VU 한 번을 진행 중이다. 이 시작 기록 시점의5VU·회복/최종 증거 결과는 미확정이며 증량·재시도는 없다. 원래 C4 FAIL·#108과 capacity UNKNOWN을 유지한다.
+2026-10-15 수락한 [C4R1 실제 실행·원인 확정·종료 점검](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)을 완료했다. idle은PASS, VM5VU는 JFR 물리 repository 한도 초과의 numeric 관측 실패로 중단했고 원래 회복/최종 evidence는FAIL이다. request639/639·trace639nonce coverage를 별도 확인했다. 계정/세션·JWT/worker 정리와 같은Pod·서비스 정상은 종료 후 점검으로 보존했다. [#112/JFR 보완 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)이 다음 수락 범위이며 새 부하/배포·증량은 없다. #108과 capacity UNKNOWN은 유지한다.
 
 2026-10-15 #111 develop `9bcc68c` 병합·검사7개 PASS와 실제 dev/VM18개 SHA·worker0를 확인했다. #110은 해결 범위 대조 후 Closed 재조회했고 #108은 Open이다. [읽기 점검·근거](evidence/phase7-single-pod/request-c4-recheck-readiness-20261015/README.md)를 보존하고 [다음 request 수집 C4 idle/VM5VU 재검증 계획](PHASE7_REQUEST_C4_RECHECK_PLAN.md)을 작성했다. 현재는 준비/문서 commit 단계이며 실제 idle·계정/부하 재실행은 미실행이다. 계획 설명→수락→실행 순서를 유지한다.
 

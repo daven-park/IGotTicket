@@ -545,3 +545,11 @@ BEGIN/END10건이 누락돼128.135초에 관측 중단했다. 전체300초 측�
 296enter/296정리·pending/uncertain0, 종료 후 서비스 정상/worker0를 별도로 확인했다.
 이 결과는 기존 profile1000VU PASS를 삭제하지 않으며 새 numeric profile의 capacity·down 임계치·
 Pod 증설 필요를 확정하지 않는다. 다음은 [#110 수집 보완](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)이며 재부하/증량은 미실행이다.
+
+## 2026-10-15 C4R1 — request 수집 개선 확인 / JFR 저장량 gate 중단
+
+[고정 조건·idle/VM5VU·안전한 원인/정리·회복 근거](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)를 따른다.
+idle121.9초PASS 뒤 VM5VU는 측정213.875/300초에서 끝났다. 부분11.7966req/s·API p95 33.0946ms, HTTP3,180건 중429/5xx/전송 오류0이었다.
+입장639건의 BEGIN/END639/639·trace5,522span coverage를 확인했다. 직접 중단 원인은 JFR 물리 repository16,799,855bytes가16MiB를 초과한 numeric producer 실패다.
+원래 부하/회복/최종evidence FAIL과 종료 후 같은Pod·healthUP/API200·queue0·worker0를 구분한다. 최대capacity 수치로 사용하지 않는다.
+[#112 보완 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)과 #108 보존 gate 전 새 부하·확장은 보류한다.
