@@ -1,0 +1,35 @@
+{
+  "observed_at": "2026-10-15T00:43:41.374470+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_accounts_created": false,
+  "passed": false,
+  "failure": {
+    "component": "cloudsql_metrics",
+    "class": "URLError",
+    "reason_class": "SSLCertVerificationError",
+    "errno": 1,
+    "http_status": null,
+    "indicators": [
+      "tls"
+    ],
+    "locations": [
+      {
+        "file": "prepare-phase7-environment.py",
+        "function": "collect",
+        "line": 410
+      },
+      {
+        "file": "prepare-phase7-environment.py",
+        "function": "cloud_metric",
+        "line": 111
+      },
+      {
+        "file": "prepare-phase7-environment.py",
+        "function": "http",
+        "line": 50
+      }
+    ]
+  },
+  "provenance": "fixed fields transcribed from the allowlisted tool result; initial generic failure file retained"
+}

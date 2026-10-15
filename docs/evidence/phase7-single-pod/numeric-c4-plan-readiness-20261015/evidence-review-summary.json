@@ -1,0 +1,16 @@
+{
+  "files_sha256": {
+    "vm-readonly-summary.json": "9ab35461a3537b37ef98b63e22f58a57bacbd6c9c4d60f3f1bed48c30241429c",
+    "live-preflight-tls-failure.json": "4d5e8b6c4c3e9c0d3b63394735cf40146dbd197188a4fa7a00d744ad929363fb",
+    "merged-pr-summary.json": "fcb0877500d24b1043b43c685800d372d4c52dfddc948a653c59e10f889622d4",
+    "python-tls-diagnosis-summary.json": "3b52b97273e1106d3e5aba8c0fe9e7ac494acbeaf1c32abfc1f2dec5a0da0e6c",
+    "diagnostic-preservation-summary.json": "8a7146c6ab9642b401b3b6d9fe67124238437fa7c8edf7bc3588fa5df2741ffb",
+    "live-preflight-verified-python-summary.json": "c0ddc26d4b329449f80d3164eba25246501bfd42af6f34c6f0b1d5b6d76dfce1",
+    "live-readonly-summary.json": "8c7e1b6b8214ea59b8a6afd1b518c3e83ffef9323172145555259367f8ca2349",
+    "resolved-issue-summary.json": "7eadc4f7bdc4a4f9f194311a0e636233205ff532d8a9f29a786b9c673c02eec5",
+    "live-preflight-initial-failure.json": "ad5ca770a5c5ee06d390fb2b6e21726c71980ea953922d2617cbb511d5b0699f"
+  },
+  "raw_stdout_stderr_saved": false,
+  "credentials_saved": false,
+  "review": "fixed metadata/classes/errno/source locations/numeric fields; original generic failure retained; detailed TLS fixed fields transcribed from recorded tool result"
+}

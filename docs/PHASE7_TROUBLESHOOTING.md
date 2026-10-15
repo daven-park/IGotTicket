@@ -1308,3 +1308,16 @@ Collector backup2개/80896 durable span·active 유지/재실행/정리를 검�
 [소유 Testcontainers 잔류·fixture 연결 deadline/잘못된 reader key의 원래 FAIL, 수정과 수치](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)를 보존한다.
 이는 관측·보관 도구의 VM 검증이며 실제1250VU exclusive cause/최신 profile1000VU·확장 성과는 미확정이다.
 live numeric fetch/JFR image/mount·동시 reclaim·dev 적용안 검토가 다음이다.
+
+## 2026-10-15 Cloud Monitoring 사전 관측의 TLS 검증 실패
+
+문제: #109 병합 후 Argo/Pod·VM runner는 정상이었지만 환경 사전 점검이 URLError로 실패했다.
+경로별 진단으로 Cloud Monitoring HTTPS의 SSLCertVerificationError/verify code20을 확인했다.
+원인: 이번 PATH 기본 Python3.9.1은 기본 CA file 없음·trust store0이었다. 이전 세션과 PATH 선택이 달라진 이유는 미확정이다.
+조치: 기존 설치된 정상CA Python3.14.5(CA188개)를 controller 경로로 명시하고 인증서 검증을 유지했다.
+결과: 같은 Cloud SQL 지표 수집과 UP/API200·queue0·Hikari pending/timeouts0을 확인했다.
+새 부하/계정 생성·CA 설치·전역PATH 변경·IAM/DB 권한 변경은 수행하지 않았다.
+
+[최초 FAIL·원인 대조·재검증·진단 파일 재사용 기록 한계](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md)를 보존한다.
+가벼운 read-only 준비 성공을 idle/5VU/capacity PASS로 이월하지 않는다.
+후속 실행은 [C4 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md)의 수락 범위를 따른다.
