@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [JFR 보완 병합 후 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md): 다음 수락은 CI 진단 이미지 게시·digest 검증만, #108 보존 후 별도 values/runner·도구 gate
+- [#113 병합·#112 Closed·현재 dev/VM 점검](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md): develop7408b9c·동일 Pod/runner 보존, 새 게시/부하 미실행
 - [동일 JRE 이미지·새 게시 후보 검증](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md): 격리 Boot+agent OFF/ON·JRE 파일 SHA·전체 회귀·별도 후보/게시 guard·최초 조회 실패와 종료 근거
 - [JFR 보완 Draft PR #113·검사 근거](evidence/phase7-single-pod/jfr-fix-pr-113/README.md): 구현 push·#112 연결·정확한 head 검사와 병합/게시/적용 경계
 - [JFR 물리 repository 보완 계획](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md): #112의 저장량 gate 직접 원인·동일 JDK VM 재현/수정·실패 진단 보완, 수락한 구현/VM 검증 완료, 다음 이미지 검증 경계
