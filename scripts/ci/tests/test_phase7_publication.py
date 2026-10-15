@@ -3,7 +3,6 @@ import hashlib
 import importlib.util
 import io
 import json
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -18,7 +17,7 @@ SPEC.loader.exec_module(p)
 ENV = {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
        'GITHUB_REPOSITORY': 'daven-park/virtual_room_test', 'GITHUB_REF': 'refs/heads/daven-park/phase7-single-pod-capacity',
        'PHASE7_PUBLICATION_APPROVED': 'true', 'GITHUB_SHA': 'a' * 40, 'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
-PROFILE = {'candidate_sha256': '1' * 64, 'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64, 'numeric':dict(schema_version=2,enabled=True,repository=p.numeric.REPOSITORY,spring_profile='dev',entrypoint_sha256='9'*64)}
+PROFILE = {'candidate_sha256': '1' * 64, 'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64, 'jre_file_sha256':{path:'8'*64 for path in p.JRE_FILES}, 'backend_base_image':'example.invalid/base@sha256:'+'7'*64, 'numeric':dict(schema_version=3,enabled=True,repository=p.numeric.REPOSITORY,spring_profile='dev',entrypoint_sha256='9'*64)}
 
 
 class PublicationTests(unittest.TestCase):
@@ -33,7 +32,7 @@ class PublicationTests(unittest.TestCase):
 
     def test_cli_context_validation_fails_main_and_prevents_successful_skipped_parent(self):
         for ref, expected in (('refs/heads/main', 2), (ENV['GITHUB_REF'], 0)):
-            with tempfile.TemporaryDirectory() as directory:
+            with self.candidate_fixture(), tempfile.TemporaryDirectory() as directory:
                 stream = io.StringIO()
                 with patch.dict(os.environ, {**ENV, 'GITHUB_REF': ref}), patch.object(p.platform, 'system', return_value='Linux'), patch.object(p.platform, 'machine', return_value='x86_64'), patch.object(p, 'command') as command, patch('sys.argv', ['publisher', 'validate', '--work-dir', directory]), contextlib.redirect_stdout(stream):
                     self.assertEqual(p.main(), expected)
@@ -57,19 +56,21 @@ class PublicationTests(unittest.TestCase):
             'io.virtual-room.phase7.app-sha256':PROFILE['backend_app_jar_sha256'],
             'io.virtual-room.phase7.agent-sha256':PROFILE['java_agent_sha256'],
             'io.virtual-room.phase7.entrypoint-sha256':PROFILE['numeric']['entrypoint_sha256']}})
-        lines=PROFILE['backend_app_jar_sha256']+'  /app/app.jar\n'+PROFILE['java_agent_sha256']+'  /opt/phase7/opentelemetry-javaagent.jar\n'+PROFILE['numeric']['entrypoint_sha256']+'  '+p.numeric.ENTRYPOINT+'\n'
+        lines=PROFILE['backend_app_jar_sha256']+'  /app/app.jar\n'+PROFILE['java_agent_sha256']+'  /opt/phase7/opentelemetry-javaagent.jar\n'+PROFILE['numeric']['entrypoint_sha256']+'  '+p.numeric.ENTRYPOINT+'\n'+''.join(PROFILE['jre_file_sha256'][path]+'  '+path+'\n' for path in p.JRE_FILES)
         def docker(*args):return json.dumps([inspected]) if args[0]=='image' else lines
         self.assertEqual(p.verify('fixture',image_id,ENV['GITHUB_SHA'],PROFILE,docker),inspected)
         inspected['Config']['Entrypoint']=['java','-jar','/app/app.jar']
         with self.assertRaisesRegex(ValueError,'image_contract_mismatch'):p.verify('fixture',image_id,ENV['GITHUB_SHA'],PROFILE,docker)
         inspected['Config']['Entrypoint']=[p.numeric.ENTRYPOINT]
-        lines=lines.replace(PROFILE['numeric']['entrypoint_sha256'],'0'*64)
-        with self.assertRaisesRegex(ValueError,'embedded_checksum_mismatch'):p.verify('fixture',image_id,ENV['GITHUB_SHA'],PROFILE,docker)
+        original_lines=lines
+        for checksum in (PROFILE['numeric']['entrypoint_sha256'],PROFILE['jre_file_sha256'][p.JRE_FILES[0]]):
+            lines=original_lines.replace(checksum,'0'*64)
+            with self.assertRaisesRegex(ValueError,'embedded_checksum_mismatch'):p.verify('fixture',image_id,ENV['GITHUB_SHA'],PROFILE,docker)
 
     def fixture(self, work):
         result = {'candidate_sha256': PROFILE['candidate_sha256'], 'source_revision': ENV['GITHUB_SHA'], 'backend_source_revision': PROFILE['backend_source_revision'],
                   'backend_app_jar_sha256': PROFILE['backend_app_jar_sha256'], 'java_agent_sha256': PROFILE['java_agent_sha256'],
-                  'numeric':PROFILE['numeric'], 'source_verified': True, 'prepared': True, 'passed': True, 'PRIVATE-FIELD': 'PRIVATE-SENTINEL'}
+                  'numeric':PROFILE['numeric'], 'jre_file_sha256':PROFILE['jre_file_sha256'], 'backend_base_image':PROFILE['backend_base_image'], 'source_verified': True, 'prepared': True, 'passed': True, 'PRIVATE-FIELD': 'PRIVATE-SENTINEL'}
         (work / 'preparation-summary.json').write_text(json.dumps(result))
 
     def check_publish(self, work, report, command, manifest):
@@ -80,6 +81,7 @@ class PublicationTests(unittest.TestCase):
     def candidate_fixture(self):
         original = p.ROOT
         candidate = json.loads((original / p.CANDIDATE_PATH).read_text())
+        candidate['numeric']['schema_version']=3
         evidence = json.loads((original / p.VALIDATION_PATH).read_text())
         lock = json.loads((original / 'deploy/helm/virtual-room/files/phase7-tools.lock.json').read_text())
         with tempfile.TemporaryDirectory() as directory:
@@ -91,6 +93,15 @@ class PublicationTests(unittest.TestCase):
                 path.write_text(json.dumps(value))
             with patch.object(p, 'ROOT', root), patch.object(p.platform, 'system', return_value='Linux'), patch.object(p.platform, 'machine', return_value='x86_64'):
                 yield root, candidate, evidence, lock
+
+    def test_preparation_jre_or_base_mismatch_stops_before_authentication(self):
+        for field,value in (('jre_file_sha256',{}),('backend_base_image','PRIVATE-CANARY')):
+            with tempfile.TemporaryDirectory() as directory:
+                work=Path(directory);self.fixture(work)
+                path=work/'preparation-summary.json';prepared=json.loads(path.read_text());prepared[field]=value;path.write_text(json.dumps(prepared))
+                with patch.object(p,'contract',return_value=(PROFILE,{})),patch.object(p,'command') as command:
+                    with self.assertRaisesRegex(ValueError,'publication_preparation_missing'):p.publish(work,ENV,{})
+                    command.assert_not_called()
 
     def test_candidate_is_independent_of_active_profile_and_checked_evidence(self):
         with self.candidate_fixture() as (root, candidate, evidence, lock):
@@ -106,7 +117,7 @@ class PublicationTests(unittest.TestCase):
     def test_invalid_unreviewed_or_extra_candidate_fields_stop_before_commands(self):
         for change in ({'schema_version': True}, {'status': 'unreviewed'}, {'backend_source_revision': 'PRIVATE'},
                        {'backend_app_jar_sha256': None}, {'java_agent_sha256': '0' * 64},
-                       {'validation_evidence': '../PRIVATE'}, {'numeric':None}, {'numeric':{'enabled':True}}, {'diagnostic_image': 'PRIVATE'}):
+                       {'validation_evidence': '../PRIVATE'}, {'numeric':None}, {'numeric':{'enabled':True}}, {'numeric':dict(PROFILE['numeric'],schema_version=2)}, {'diagnostic_image': 'PRIVATE'}):
             with self.candidate_fixture() as (root, candidate, evidence, lock):
                 (root / p.CANDIDATE_PATH).write_text(json.dumps({**candidate, **change}))
                 with patch.object(p, 'command') as command, self.assertRaisesRegex(ValueError, 'candidate_rejected'):
@@ -114,7 +125,7 @@ class PublicationTests(unittest.TestCase):
                 command.assert_not_called()
 
     def test_failed_skipped_or_mismatched_vm_evidence_is_not_reviewed(self):
-        for change in ({'passed': False}, {'runtime_fixture_passed':False}, {'entrypoint_sha256':'0'*64}, {'gradle_exit': False}, {'source_revision': '0' * 40},
+        for change in ({'passed': False}, {'runtime_fixture_passed':False}, {'jre_match_dev':False}, {'numeric_schema_version':2}, {'numeric_schema_version':True}, {'backend_base_image':'wrong'}, {'jre_file_sha256':{}}, {'jre_file_sha256':{path:'PRIVATE-CANARY' for path in p.JRE_FILES}}, {'entrypoint_sha256':'0'*64}, {'gradle_exit': False}, {'source_revision': '0' * 40},
                        {'boot_jar_sha256': '0' * 64}, {'tests': {'tests': 1, 'failures': 0, 'errors': 0, 'skipped': 1}},
                        {'tests': {'tests': 0, 'failures': 0, 'errors': 0, 'skipped': 0}}):
             with self.candidate_fixture() as (root, candidate, evidence, lock):

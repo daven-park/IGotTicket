@@ -1,0 +1,13 @@
+{
+  "started_at": "2026-10-15T04:52:13.658403+00:00",
+  "target_vus": 5,
+  "automatic_increase": false,
+  "raw_output_stored": false,
+  "stdout_bytes_discarded": 0,
+  "stderr_bytes_discarded": 0,
+  "passed": false,
+  "exit_code": 1,
+  "finished_at": "2026-10-15T05:02:35.721739+00:00",
+  "elapsed_seconds": 622.0770401669979,
+  "fixed_stderr_indicators": []
+}

@@ -1,0 +1,83 @@
+{
+  "observed_at": "2026-10-15T04:51:16.650198+00:00",
+  "helper": "idle-controller.py",
+  "exit": 0,
+  "records": [
+    {
+      "event": "idle_started",
+      "planned_seconds": 120
+    },
+    {
+      "event": "idle_progress",
+      "samples": 3,
+      "elapsed_seconds": 20.97,
+      "numeric_sequence": 102001
+    },
+    {
+      "event": "idle_progress",
+      "samples": 6,
+      "elapsed_seconds": 51.24,
+      "numeric_sequence": 102151
+    },
+    {
+      "event": "idle_progress",
+      "samples": 9,
+      "elapsed_seconds": 81.85,
+      "numeric_sequence": 102306
+    },
+    {
+      "event": "idle_progress",
+      "samples": 12,
+      "elapsed_seconds": 111.06,
+      "numeric_sequence": 102454
+    },
+    {
+      "started_at": "2026-10-15T04:49:09.205017+00:00",
+      "passed": true,
+      "duration_limit_seconds": 120,
+      "read_only": true,
+      "accounts_created": 0,
+      "queue_lifecycle_started": false,
+      "source_revision": "ddc1a919e36543fbf63c2a575e8fd5f9e39786f5",
+      "raw_output_stored": false,
+      "gc_coverage": "UNKNOWN",
+      "exclusive_cause": "UNKNOWN",
+      "baseline_sequence": 101896,
+      "elapsed_seconds": 121.89989895799954,
+      "samples": 13,
+      "baseline_pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+      "final_sequence": 102509,
+      "cloudsql_sample_times": [
+        1792039620.0,
+        1792039680.0,
+        1792039680.0,
+        1792039740.0
+      ],
+      "request_final_metrics": {
+        "expected_requests": 0,
+        "arrivals": 0,
+        "completions": 0,
+        "pending_requests": 0
+      },
+      "request_follow_closed": true,
+      "request_threads_closed": true,
+      "numeric_follow_closed": true,
+      "numeric_sampler_closed": true,
+      "numeric_failure": null,
+      "owned_port_forward_context_closed": true,
+      "finished_at": "2026-10-15T04:51:16.630542+00:00",
+      "events_by_type": {
+        "numeric_event_evidence": 619,
+        "numeric_baseline": 1,
+        "idle_started": 1,
+        "numeric_observation_sample": 67,
+        "idle_sample": 13
+      },
+      "collected_samples": 13,
+      "observed_duration_seconds": 122.13757112500025
+    }
+  ],
+  "raw_output_stored": false,
+  "stderr_discarded_bytes": 0,
+  "stdout_nonjson_discarded_bytes": 0
+}

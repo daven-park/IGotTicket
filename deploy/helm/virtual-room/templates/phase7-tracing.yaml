@@ -6,7 +6,7 @@
 {{- if not $profile.numeric }}
 {{- fail "Phase7 numeric requires reviewed numeric profile" }}
 {{- end }}
-{{- if or (ne (int $profile.numeric.schema_version) 2) (not $profile.numeric.enabled) (ne $profile.numeric.repository "/var/lib/phase7-jfr/repository") (ne $profile.numeric.spring_profile "dev") (not (regexMatch "^[0-9a-f]{64}$" $profile.numeric.entrypoint_sha256)) (ne .Values.backend.image $profile.diagnostic_image) }}
+{{- if or (ne (len $profile.numeric) 5) (not (kindIs "float64" $profile.numeric.schema_version)) (not (has (toString $profile.numeric.schema_version) (list "2" "3"))) (not $profile.numeric.enabled) (ne $profile.numeric.repository "/var/lib/phase7-jfr/repository") (ne $profile.numeric.spring_profile "dev") (not (regexMatch "^[0-9a-f]{64}$" $profile.numeric.entrypoint_sha256)) (ne .Values.backend.image $profile.diagnostic_image) }}
 {{- fail "Phase7 numeric profile contract rejected" }}
 {{- end }}
 {{- end }}

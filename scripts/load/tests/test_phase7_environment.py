@@ -13,7 +13,7 @@ SPEC.loader.exec_module(p)
 
 class EnvironmentTests(unittest.TestCase):
     def test_numeric_requires_fixed_dev_options_and_private_backend_only_disk_mount(self):
-        numeric=dict(schema_version=2,enabled=True,repository=p.numeric_contract.REPOSITORY,spring_profile='dev',entrypoint_sha256='a'*64)
+        numeric=dict(schema_version=3,enabled=True,repository=p.numeric_contract.REPOSITORY,spring_profile='dev',entrypoint_sha256='a'*64)
         profile=dict(app_sha256='b'*64,agent_sha256='c'*64,request_enabled=True,numeric=numeric)
         container=dict(name='backend',image='fixture',resources={},env=[dict(name=key,value=value) for key,value in {
             'JAVA_TOOL_OPTIONS':p.numeric_contract.OPTIONS,'OTEL_JAVAAGENT_CONFIGURATION_FILE':'/opt/phase7/config/agent.properties',

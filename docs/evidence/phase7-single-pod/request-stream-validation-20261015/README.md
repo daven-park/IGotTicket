@@ -1,5 +1,7 @@
 # Request event continuous follow — #110 VM 검증
 
+> 후속 병합 상태: [#111 develop9bcc68c/실제 재점검·#110 Closed](../request-c4-recheck-readiness-20261015/README.md)를 확인했다. 아래 Draft/OPEN은 적용 당시 기록이다.
+
 2026-10-15 사용자가 [수정 계획](../../../PHASE7_REQUEST_EVENT_STREAM_PLAN.md)을 수락해 구현·기존 VM 회귀를 수행했다.
 수락 범위는 실제 수정/Draft PR/push/동일 검증 runner 교체·credential 없는 hello까지다.
 실제 새 계정·부하/idle·5VU 재실행은 포함하지 않는다. 이번 단계의 마지막 상태는 아래 후속 적용 기록을 따른다.

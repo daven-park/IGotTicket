@@ -88,7 +88,7 @@ class NumericRenderTests(unittest.TestCase):
             # Normalize only the intended image/profile/JVM/numeric-env/mount/volume edits.
             actual=after[changed[0]].replace(new_profile['diagnostic_image'],old_profile['diagnostic_image'])
             actual=actual.replace('value: dev\n','value: production\n')
-            actual=actual.replace(p.numeric_contract.OPTIONS,p.numeric_contract.AGENT_OPTIONS)
+            actual=actual.replace(p.numeric_contract.options(new_profile['numeric']),p.numeric_contract.AGENT_OPTIONS)
             actual=actual.replace('            - name: PHASE7_NUMERIC_ENABLED\n              value: "true"\n            - name: PHASE7_NUMERIC_REPOSITORY\n              value: /var/lib/phase7-jfr/repository\n','')
             actual=actual.replace('            - name: phase7-jfr\n              mountPath: /var/lib/phase7-jfr\n','')
             actual=actual.replace('        - name: phase7-jfr\n          emptyDir:\n            sizeLimit: 32Mi\n','')
@@ -96,11 +96,23 @@ class NumericRenderTests(unittest.TestCase):
             # Exact previous template is also pinned to the repository baseline content hash.
             self.assertEqual(hashlib.sha256(values.read_bytes()).hexdigest(),rollback['files']['deploy/envs/dev/virtual-room-values.yaml']['sha256'])
             again=self.render(chart,values);self.assertEqual(again.stdout,old.stdout)
+    def test_bounded_profile_changes_only_the_exact_jvm_option(self):
+        baseline=self.render();self.assertEqual(baseline.returncode,0)
+        self.assertIn(p.numeric_contract.LEGACY_OPTIONS,baseline.stdout)
+        self.assertNotIn(',maxchunksize=',baseline.stdout)
+        with tempfile.TemporaryDirectory() as directory:
+            chart=Path(directory)/'chart';shutil.copytree(CHART,chart)
+            profile=json.loads(PROFILE.read_text());profile['numeric']['schema_version']=3
+            (chart/'files/phase7-request-profile.json').write_text(json.dumps(profile))
+            bounded=self.render(chart);self.assertEqual(bounded.returncode,0,bounded.stderr)
+            self.assertIn(p.numeric_contract.OPTIONS,bounded.stdout)
+            self.assertEqual(bounded.stdout.replace(p.numeric_contract.OPTIONS,p.numeric_contract.LEGACY_OPTIONS),baseline.stdout)
+
     def test_bad_numeric_contracts_and_digest_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             chart=Path(directory)/'chart';shutil.copytree(CHART,chart)
             path=chart/'files/phase7-request-profile.json';baseline=json.loads(PROFILE.read_text())
-            for key,value in [('repository','/tmp/public'),('schema_version',1),('spring_profile','production'),('enabled',False),('entrypoint_sha256','bad')]:
+            for key,value in [('repository','/tmp/public'),('schema_version',1),('schema_version','3'),('schema_version',2.5),('schema_version',True),('extra','PRIVATE-CANARY'),('spring_profile','production'),('enabled',False),('entrypoint_sha256','bad')]:
                 profile=copy.deepcopy(baseline);profile['numeric'][key]=value;path.write_text(json.dumps(profile))
                 with self.subTest(key=key):self.assertNotEqual(self.render(chart).returncode,0)
             path.write_text(json.dumps(baseline))

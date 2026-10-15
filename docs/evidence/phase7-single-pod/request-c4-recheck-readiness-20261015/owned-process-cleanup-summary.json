@@ -1,0 +1,9 @@
+{
+  "observed_at": "2026-10-15T03:47:21.918456+00:00",
+  "target_follow_count": 0,
+  "target_port_forward_count": 0,
+  "actual_idle_or_load_executed": false,
+  "accounts_created": 0,
+  "raw_output_stored": false,
+  "passed": true
+}

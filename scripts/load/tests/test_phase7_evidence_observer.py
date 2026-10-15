@@ -145,6 +145,22 @@ class EvidenceTests(unittest.TestCase):
         self.assertTrue(result['diagnostic_logging_failed'])
         self.assertNotIn('PRIVATE', json.dumps(result))
 
+    def test_numeric_final_failure_preserves_independent_request_trace_counts(self):
+        class Observer:
+            def finish_evidence(self):
+                error=g.ObservationFailure('observer_numeric_contract_failed')
+                error.final_evidence=dict(expected_requests=639,arrivals=639,completions=639,pending_requests=0,
+                    private='PRIVATE-CANARY',trace_evidence=dict(expected_requests=639,coverage_complete=True,private='PRIVATE-CANARY'),
+                    numeric_evidence=dict(sequence=104641,failure='numeric_producer_repository',exclusive_cause='UNKNOWN',private='PRIVATE-CANARY'))
+                raise error
+        events=[];result=s.finalize_evidence(Observer(),events.append)
+        self.assertFalse(result['passed'])
+        self.assertEqual(result['request_evidence']['expected_requests'],639)
+        self.assertEqual(result['trace_evidence']['expected_requests'],639)
+        self.assertEqual(result['numeric_evidence']['failure'],'numeric_producer_repository')
+        self.assertNotIn('PRIVATE-CANARY',json.dumps(events))
+        self.assertEqual(d.safe_numeric_metrics(dict(sequence=1,failure='PRIVATE-CANARY',exclusive_cause='UNKNOWN')), {})
+
     def test_request_flag_must_match_runtime_and_collector(self):
         baseline = {'pod': {'approved_tracing_configuration': True, 'request_diagnostics_enabled': True}}
         self.assertTrue(s.observer_configuration('origin', baseline, True, True, True)['redis_stats_enabled'])

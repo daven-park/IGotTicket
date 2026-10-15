@@ -104,8 +104,11 @@ def finalize_evidence(observer, sink):
         result = dict(passed=False, code=r.diagnostics.safe_observer_code(str(error)) or 'observer_requests_contract_failed',
                       diagnostic=r.diagnostics.safe_diagnostic(getattr(error, 'diagnostic', r.diagnostics.exception_diagnostic(error))),
                       request_evidence=r.diagnostics.safe_request_metrics(getattr(error, 'evidence_metrics', None)))
-        result['trace_evidence'] = r.diagnostics.safe_trace_stream_metrics(
-            getattr(error, 'final_evidence', {}).get('trace_evidence'))
+        final=getattr(error,'final_evidence',{})
+        if not isinstance(final,dict):final={}
+        result['request_evidence'] = r.diagnostics.safe_request_metrics(final) or result['request_evidence']
+        result['trace_evidence'] = r.diagnostics.safe_trace_stream_metrics(final.get('trace_evidence'))
+        result['numeric_evidence'] = r.diagnostics.safe_numeric_metrics(final.get('numeric_evidence'))
         try:
             sink(dict(event='evidence_collection_failed', epoch_seconds=time.time(), **result))
         except Exception:

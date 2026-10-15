@@ -126,7 +126,15 @@ spec:
           {{- end }}
           {{- if .Values.phase7Tracing.enabled }}
             - name: JAVA_TOOL_OPTIONS
-              value: {{ ternary "-javaagent:/opt/phase7/opentelemetry-javaagent.jar -XX:FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository" "-javaagent:/opt/phase7/opentelemetry-javaagent.jar" .Values.phase7Tracing.numericEnabled | quote }}
+              {{- $numericOptions := "-javaagent:/opt/phase7/opentelemetry-javaagent.jar" }}
+              {{- if .Values.phase7Tracing.numericEnabled }}
+              {{- $numericProfile := (.Files.Get "files/phase7-request-profile.json" | fromJson).numeric }}
+              {{- $numericOptions = printf "%s -XX:FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository" $numericOptions }}
+              {{- if eq (int $numericProfile.schema_version) 3 }}
+              {{- $numericOptions = printf "%s,maxchunksize=1m" $numericOptions }}
+              {{- end }}
+              {{- end }}
+              value: {{ $numericOptions | quote }}
             - name: OTEL_JAVAAGENT_CONFIGURATION_FILE
               value: /opt/phase7/config/agent.properties
             - name: SERVER_TOMCAT_MBEANREGISTRY_ENABLED

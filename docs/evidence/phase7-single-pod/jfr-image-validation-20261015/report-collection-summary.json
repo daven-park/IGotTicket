@@ -1,0 +1,10 @@
+{
+  "initial_collection_failed": true,
+  "class": "FileNotFoundError",
+  "source_file": "inspection-race-summary.json",
+  "missing_location": "Mac private report directory",
+  "original_location": "VM owned validation directory",
+  "transferred_after_failure": true,
+  "application_validation_failed": false,
+  "raw_output_stored": false
+}

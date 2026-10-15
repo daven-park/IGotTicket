@@ -1,0 +1,13 @@
+{
+  "observed_at": "2026-10-15T03:45:51.663403+00:00",
+  "request_diagnostics_enabled": true,
+  "numeric_enabled": true,
+  "approved_tracing_configuration": true,
+  "all_vm_sources_match_merged_revision": true,
+  "worker_count": 0,
+  "actual_idle_or_load_executed": false,
+  "accounts_created": 0,
+  "runtime_source_changed": false,
+  "raw_output_stored": false,
+  "passed": true
+}

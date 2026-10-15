@@ -67,3 +67,8 @@ backend/JAR/image/values·Pod/replica/HPA·IaC/DB/Redis·새 저장소는 변경
 원래 C4 부하/회복 FAIL·기존1250VU exclusive cause UNKNOWN은 유지한다.
 #108·C5 live Collector retention/동시 reclaim·Pod 교체 전 보존은 별도로 필요하다.
 그 실제 gate 전에는100~1500VU나 replica/HPA 확장으로 넘어가지 않는다.
+
+## 2026-10-15 후속 병합 확인
+
+#111은 develop9bcc68c에 병합됐다. [7개 검사·실제 dev/VM18개·#110 Closed 근거](evidence/phase7-single-pod/request-c4-recheck-readiness-20261015/README.md)를 확인했다.
+다음은 [request 수집 C4 재검증 계획](PHASE7_REQUEST_C4_RECHECK_PLAN.md) 설명·수락이며 실제 새 부하는 아직 미실행이다.

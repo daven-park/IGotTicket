@@ -1,0 +1,276 @@
+{
+  "stages": {},
+  "passed": true,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "stage": "complete",
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "tests": {
+    "count": 252,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_bytes": 100
+  },
+  "backend": {
+    "exit": 0,
+    "discarded_bytes": 3169,
+    "tests": 20,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "active_render": {
+    "head_sha256": "f2d3c2a01a68c944a2c3190a52f4bfbe8c9a40f0b9f23224254ae8157d958762",
+    "candidate_sha256": "f2d3c2a01a68c944a2c3190a52f4bfbe8c9a40f0b9f23224254ae8157d958762"
+  },
+  "production_probe": [
+    {
+      "mode": "start",
+      "option_kind": "bounded",
+      "exit": 0,
+      "passed": true,
+      "discarded_stderr_bytes": 0,
+      "last_row": {
+        "closed": true,
+        "remaining_recordings": 0,
+        "failure": "NONE",
+        "max_repository_bytes": 0,
+        "drained": 0
+      }
+    },
+    {
+      "mode": "start",
+      "option_kind": "legacy",
+      "exit": 0,
+      "passed": true,
+      "discarded_stderr_bytes": 0,
+      "last_row": {
+        "closed": true,
+        "remaining_recordings": 0,
+        "failure": "REPOSITORY",
+        "max_repository_bytes": 0,
+        "drained": 0
+      }
+    },
+    {
+      "mode": "start",
+      "option_kind": "duplicate",
+      "exit": 0,
+      "passed": true,
+      "discarded_stderr_bytes": 0,
+      "last_row": {
+        "closed": true,
+        "remaining_recordings": 0,
+        "failure": "REPOSITORY",
+        "max_repository_bytes": 0,
+        "drained": 0
+      }
+    },
+    {
+      "mode": "overflow",
+      "option_kind": "bounded",
+      "exit": 0,
+      "passed": true,
+      "discarded_stderr_bytes": 0,
+      "last_row": {
+        "closed": true,
+        "remaining_recordings": 0,
+        "failure": "REPOSITORY",
+        "max_repository_bytes": 17938401,
+        "drained": 100
+      }
+    },
+    {
+      "mode": "soak",
+      "option_kind": "bounded",
+      "exit": 0,
+      "passed": true,
+      "discarded_stderr_bytes": 0,
+      "last_row": {
+        "closed": true,
+        "remaining_recordings": 0,
+        "failure": "NONE",
+        "max_repository_bytes": 479639,
+        "drained": 15646
+      }
+    }
+  ],
+  "bounded_soak": {
+    "mode": "bounded",
+    "passed": true,
+    "logical_max_age_seconds": 60,
+    "logical_max_size_bytes": 8388608,
+    "repository_limit_bytes": 16777216,
+    "chunk_option": "1m",
+    "stack_trace": false,
+    "selected_event_types": 3,
+    "raw_chunks_exported": false,
+    "fixture_sha256": "c13a0bb95af641fe10661e39904adbe081bdb73e6261b5a9e62c7f9ea86c4e15",
+    "compile_exit": 0,
+    "effective_max_chunk_size": "1.0 MB",
+    "configuration_read_exit": 0,
+    "exit": 0,
+    "discarded_stderr_bytes": 0,
+    "jdk_version": "21.0.12",
+    "max_repository_bytes": 9036919,
+    "stop_reason": "duration_complete",
+    "distinct_chunks": 13,
+    "removed_chunks": 7,
+    "owned_workspace_removed": true,
+    "metadata_file": "bounded-soak-metadata.jsonl",
+    "metadata_sha256": "b2832d7f6bd16694f9bc65e61d8ba2615f438f22588cbe538081f4b94f3e3208",
+    "samples": 2934,
+    "first_sample": {
+      "elapsed_seconds": 0.787535956,
+      "epoch_ms": 1792042903055,
+      "repository_bytes": 7937,
+      "files": [
+        {
+          "inode": 528094,
+          "bytes": 7937,
+          "modified_epoch_ms": 1792042902965
+        }
+      ],
+      "events": 0,
+      "max_event_delivery_lag_ns": 0,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 0,
+      "heap_bytes": 9350704,
+      "process_cpu_ns": 1760000000
+    },
+    "last_sample": {
+      "elapsed_seconds": 599.950175628,
+      "epoch_ms": 1792043502217,
+      "repository_bytes": 7772497,
+      "files": [
+        {
+          "inode": 528099,
+          "bytes": 1413015,
+          "modified_epoch_ms": 1792043474146
+        },
+        {
+          "inode": 528095,
+          "bytes": 1334322,
+          "modified_epoch_ms": 1792043500201
+        },
+        {
+          "inode": 528094,
+          "bytes": 1411667,
+          "modified_epoch_ms": 1792043483167
+        },
+        {
+          "inode": 528098,
+          "bytes": 1520886,
+          "modified_epoch_ms": 1792043466129
+        },
+        {
+          "inode": 528100,
+          "bytes": 1591335,
+          "modified_epoch_ms": 1792043493188
+        },
+        {
+          "inode": 528097,
+          "bytes": 501272,
+          "modified_epoch_ms": 1792043502205
+        }
+      ],
+      "events": 4185372,
+      "max_event_delivery_lag_ns": 1309927938,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043502215,
+      "heap_bytes": 20628200,
+      "process_cpu_ns": 502160000000
+    },
+    "max_file_bytes": 1608325,
+    "max_heap_bytes": 33350112,
+    "max_flush_delay_after_startup_ms": 1947,
+    "inode_count_semantics": "distinct inode lower bound; reuse can hide additional file generations",
+    "physical_headroom_bytes": 7740297
+  },
+  "delayed_consumer": {
+    "mode": "bounded",
+    "passed": false,
+    "logical_max_age_seconds": 60,
+    "logical_max_size_bytes": 8388608,
+    "repository_limit_bytes": 16777216,
+    "chunk_option": "1m",
+    "stack_trace": false,
+    "selected_event_types": 3,
+    "raw_chunks_exported": false,
+    "fixture_sha256": "c13a0bb95af641fe10661e39904adbe081bdb73e6261b5a9e62c7f9ea86c4e15",
+    "compile_exit": 0,
+    "effective_max_chunk_size": "1.0 MB",
+    "configuration_read_exit": 0,
+    "exit": 0,
+    "discarded_stderr_bytes": 0,
+    "jdk_version": "21.0.12",
+    "max_repository_bytes": 571757,
+    "stop_reason": "flush_stale",
+    "distinct_chunks": 1,
+    "removed_chunks": 0,
+    "owned_workspace_removed": true,
+    "metadata_file": "delayed-consumer-metadata.jsonl",
+    "metadata_sha256": "3a732ed02b5204a3175b49d889ccbd132e71e0d19b932d08c7f8690f6af46f70",
+    "samples": 20,
+    "first_sample": {
+      "elapsed_seconds": 1.172478315,
+      "epoch_ms": 1792043505623,
+      "repository_bytes": 7937,
+      "files": [
+        {
+          "inode": 440390,
+          "bytes": 7937,
+          "modified_epoch_ms": 1792043505353
+        }
+      ],
+      "events": 0,
+      "max_event_delivery_lag_ns": 0,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 0,
+      "heap_bytes": 25808800,
+      "process_cpu_ns": 2380000000
+    },
+    "last_sample": {
+      "elapsed_seconds": 5.13931067,
+      "epoch_ms": 1792043509590,
+      "repository_bytes": 571757,
+      "files": [
+        {
+          "inode": 440390,
+          "bytes": 571757,
+          "modified_epoch_ms": 1792043509162
+        }
+      ],
+      "events": 980,
+      "max_event_delivery_lag_ns": 3804893868,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 0,
+      "heap_bytes": 12629296,
+      "process_cpu_ns": 6510000000
+    },
+    "max_file_bytes": 571757,
+    "max_heap_bytes": 25808800,
+    "max_flush_delay_after_startup_ms": 1792043509590,
+    "inode_count_semantics": "distinct inode lower bound; reuse can hide additional file generations",
+    "physical_headroom_bytes": 16205459
+  },
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "runtime_runner_unchanged": true,
+  "owned_source_removed": true,
+  "production_metadata_sha256": "e861acce9c8f3a93a59fb6eca48b89e71a2f86f344703d094e546a39bc7c57b7",
+  "code_equivalent_commit": "5184541f445f1d4ba962e7d05996ac92094be576",
+  "validated_archive_sha256": "4146e2711b5f2146843ef102783e7cf24ecf9a21c3c353d49d809313ae252eeb"
+}

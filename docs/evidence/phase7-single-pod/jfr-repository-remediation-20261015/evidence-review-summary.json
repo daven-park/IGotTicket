@@ -1,0 +1,92 @@
+{
+  "raw_chunks_or_credentials_stored": false,
+  "metadata_only": true,
+  "source_commit": "5184541f445f1d4ba962e7d05996ac92094be576",
+  "files": {
+    "README.md": {
+      "bytes": 8628,
+      "sha256": "feb59da7b91038a9436836c04150e29be2eb1620b622fb4a70c952c6de7940c0"
+    },
+    "backend-summary.json": {
+      "bytes": 340,
+      "sha256": "ad5c36c73459551c7f2dd7619d1770dfb9b0c4ba8cb7b5547987479d4dbc3ef5"
+    },
+    "bounded-soak-metadata.jsonl": {
+      "bytes": 1818785,
+      "sha256": "b2832d7f6bd16694f9bc65e61d8ba2615f438f22588cbe538081f4b94f3e3208"
+    },
+    "bounded-soak-summary.json": {
+      "bytes": 2529,
+      "sha256": "fc0c234a077d594c72913610e28f6b97739e216fa5a7c02776447c404d69c810"
+    },
+    "cleanup-summary.json": {
+      "bytes": 757,
+      "sha256": "d88b9aac46b5117f36ee61bf6abd58f1d32369eb3442cc73b96bc422c8b5e2f7"
+    },
+    "default-configuration-result.json": {
+      "bytes": 7464,
+      "sha256": "70b8493538ce5b3d9c386a7e1c6894e50a8c727c29c55b1415c6a30c901737cc"
+    },
+    "delayed-consumer-metadata.jsonl": {
+      "bytes": 6253,
+      "sha256": "3a732ed02b5204a3175b49d889ccbd132e71e0d19b932d08c7f8690f6af46f70"
+    },
+    "delayed-consumer-summary.json": {
+      "bytes": 1957,
+      "sha256": "e2f701f2058d2f9507d1cc377e6fa8b6f04aac07d269722dcfc1ce113ef5c56b"
+    },
+    "dev-readonly-summary.json": {
+      "bytes": 2243,
+      "sha256": "2a4b9c5ed81018883771a1d0cb71fc5e4bc4592f76845517b4b214dc82718fa7"
+    },
+    "initial-attempts.json": {
+      "bytes": 4138,
+      "sha256": "9cd98d805c8a7965e424a25a048e6259db324f2ea9348f7279cd3b789510a237"
+    },
+    "legacy-default-chunk-metadata.jsonl": {
+      "bytes": 222990,
+      "sha256": "509c2a78bf78494b0437ad2eee3bafba87d6d298a31effcaa7da22ce59225df0"
+    },
+    "legacy-default-chunk-summary.json": {
+      "bytes": 2051,
+      "sha256": "939ce990e104d8e1716015b81852a887ba6c1a05dbdfaba3387ea0730c361bf1"
+    },
+    "legacy-full-gc-metadata.jsonl": {
+      "bytes": 194462,
+      "sha256": "99e753f6d9347417f161008bb637fc9d89638c390891c76c5d5b725ab9c04c1e"
+    },
+    "legacy-full-gc-summary.json": {
+      "bytes": 1665,
+      "sha256": "f28be4757644b2ccc0f069597ee447f207e3ea426924f08e5c5dc85d6becf351"
+    },
+    "owned-jfr-configuration.json": {
+      "bytes": 401,
+      "sha256": "05eb0ecd52fe5c591e5861c5e09693103f49c4211dc600eab07ffdcfa37ff2ae"
+    },
+    "production-probe-metadata.jsonl": {
+      "bytes": 94961,
+      "sha256": "e861acce9c8f3a93a59fb6eca48b89e71a2f86f344703d094e546a39bc7c57b7"
+    },
+    "runner-summary.json": {
+      "bytes": 407,
+      "sha256": "1464c09637141063e53bcabd464a3f7d0c092904d78e3ab764ae8bf31a69c8fa"
+    },
+    "scope-summary.json": {
+      "bytes": 463,
+      "sha256": "c3083fe885e2961122f90d899a1a1aa67529a060ecf4fd2a24dc7ba0bf772bc3"
+    },
+    "source-verification.json": {
+      "bytes": 4036,
+      "sha256": "04d993dba7d13d6543f2744e2fb419bc801f9f618b41288c305b1ab292b920a3"
+    },
+    "validation-summary.json": {
+      "bytes": 7531,
+      "sha256": "267b6451f007428317de5e3c068638946792b59605125017041f38c9a90ec415"
+    },
+    "vm-final-state-summary.json": {
+      "bytes": 581,
+      "sha256": "25d135c24ac989b64a5123f6582c1bafe3db56f39ac359305b7ca37801201c28"
+    }
+  },
+  "reviewed": true
+}

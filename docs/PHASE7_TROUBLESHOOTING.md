@@ -1343,3 +1343,32 @@ Cloud SQL pool/종료후표본·VM worker0/17개SHA·임시JWT 정리를 별도�
 Cloud Logging은 출처·시각을 구분한 사후 회수 근거로 사용한다. grace/byte cap을 늘려 누락을 숨기지 않는다.
 [실제 전체 근거](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)와
 [bug #110/다음 구현 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)을 따른다. #108과 원래1250VU 단독 원인은 별도로 남아 있다.
+
+## 2026-10-15 C4R1: JFR 물리 repository 상한 초과
+
+- 문제: 새 request 수집을 적용한 VM5VU가 `numeric_producer_repository`→`observation_failed`로 중단했다. 원래 회복300초/최종evidence도FAIL이었다.
+- 확인: [producer 최초 실패 heartbeat·파일 metadata·원래 JSONL/수치](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)를 대조해16,799,855bytes >16,777,216bytes에서 fail/close한 코드 경로를 확인했다. maxAge60초/maxSize8MiB가 실제 물리 예산을 유지하지 못했으며 정확한chunk 보관/해제 조건은 VM 재현 대상이다.
+- 처리: 자동 재시도/threshold 완화·rawJFR 수집/파일 삭제·Pod 재시작 없이 run639건 정리·임시JWT/worker0를 확인했다. 종료 후 앱/API/queue 정상과 원래FAIL을 분리했다. request639/639·trace5,522span coverage는 독립 확인했다.
+- 다음: [#112 JFR 보완 계획](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md) 수락 후 동일 JDK VM 재현·고정 예산/실패 진단 수정·회귀가 필요하다. #108/기존1250VU 원인 UNKNOWN·capacity 미확정은 유지한다.
+
+
+## 2026-10-15 #112: JFR 보관/최초 실패 보완 VM 검증
+
+- 문제: C4R1의 numeric 관측 중단을 Pod capacity 실패로 오인하지 않도록 관측기 자체의 저장량 문제를 분리했다.
+- 재현: 기존 VM의 선택3 event fixture에서 논리8MiB/60초 정책만으로16MiB 파일 합계 초과를 재현했다.
+- 조치: 작은 JVM chunk를 요구하는 producer와 profile3 계약, 기존 profile2 렌더 호환,
+  strict 실패 heartbeat/정상 pending prefix·sink 성공 sequence·독립 최종 집계를 구현했다.
+- 검증: [최초 실패·회귀·실제 JFR 보관/지연 실패·종료 근거](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md)를 따른다.
+  소스/VM 검증 완료이며 실제 dev 관측 복구·1000VU 달성은 아니다. dev JRE patch/Boot+agent 검증은 후속 범위다.
+- 다음: [이미지 검증·검토 준비 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)을 따르고,
+  #108의 기존 trace 보존 gate와 원래 capacity/1250VU 단독 원인 UNKNOWN은 유지한다.
+
+
+## 2026-10-15 #112 후속: 동일 JRE 이미지·게시 후보 검증
+
+소스/JFR fixture와 dev JRE patch 차이를 해소하기 위해 기존 VM에서 같은 base/agent의 격리 앱을 실행했다.
+metadata JVM의 agent/JFR 환경 옵션 상속을 제거하고 JRE 파일 SHA를 dev와 대조했다.
+OFF/ON·전체 backend/runner 회귀와 새 후보·게시 guard 결과는
+[전체 근거와 오류·정리 기록](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 따른다.
+종료 후 trace metadata 최초 조회 실패는 상세 stderr 미회수로 원인UNKNOWN이며 원래 budget 재조회 성공으로 원래 FAIL을 덮어쓰지 않는다.
+실제 dev/runner 적용·관측 회복·capacity는 이번 VM PASS와 구분한다.

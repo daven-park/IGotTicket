@@ -1,0 +1,12 @@
+{
+  "exit": 0,
+  "discarded_bytes": 3169,
+  "tests": 20,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "code_equivalent_commit": "5184541f445f1d4ba962e7d05996ac92094be576",
+  "validated_archive_sha256": "4146e2711b5f2146843ef102783e7cf24ecf9a21c3c353d49d809313ae252eeb",
+  "full_backend_suite_run": false,
+  "boot_jar_created": false
+}

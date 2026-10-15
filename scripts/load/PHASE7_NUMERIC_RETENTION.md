@@ -16,9 +16,13 @@ C1은 heartbeat UTC/monotonic bracket으로 시각 일관성을 검사한다. fl
 
 - backend `global/observability/Phase7NumericConfiguration`: `phase7.numeric.enabled` 기본 OFF.
   `dev` 또는 `phase7-fixture`에서만 생성하며 `prod`/`production`이 함께 있으면 비활성화한다.
-- 전용 빈 repository와 정확한 JVM `-XX:FlightRecorderOptions=repository=<owned-path>`가 필요하다.
+- 새 producer는 전용 빈 repository와 정확한 JVM
+  `-XX:FlightRecorderOptions=repository=<owned-path>,maxchunksize=1m` 하나가 필요하다.
+  중복 FlightRecorderOptions/추가 recording 옵션은 거부한다. numeric profile3이 이 옵션을 선택한다.
+  기존 profile2의 이미지/옵션은 읽기·렌더링 호환을 유지하지만 새 producer를 legacy 옵션으로 시작할 수는 없다.
   기존 recording이 있으면 거부한다. 3개 event만 stack OFF·threshold0, retention8MiB/60초,
-  물리 repository16MiB 감시이며 열린 chunk 때문에 strict hard cap이라는 보장은 없다.
+  물리 repository16MiB 감시를 유지한다. chunk 옵션도 strict filesystem hard cap의 수학적 보장은 아니며
+  예산 초과 시 fail/close한다. [재현·보완 근거](../../docs/PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)를 따른다.
 - GC/Redis callback은 숫자 buffer/command window에만 기록한다. 8192 buffer, 초당 출력64KiB까지,
   별도 진단 scheduler에서 `phase7_numeric {JSON}`을 출력한다. raw event/exception/주소/args는 저장하지 않는다.
 - Lettuce 기존 `ClientResources`와 recorder/NettyCustomizer를 delegate한다. 새 Netty pool/group을 만들지 않는다.
@@ -103,3 +107,35 @@ seq1/bootstrap 연결·clock 입력·flush 관측 시각과 event coverage 구�
 C3-B는 follow에만 request timeout0을 적용하고 finite snapshot/fence3초·sampler4초·heartbeat5초를 유지한다.
 고정 source 실패 진단과 실제 적용 결과는 [로그 계약](PHASE7_RUNNER.md#c3-b-follow-수명실패-진단-2026-10-15)과
 [검증 근거](../../docs/evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다.
+
+## Producer 실패 경계 보존
+
+strict reader는 schema/중복 key/숫자 범위/enum/clock을 모두 검사한 실패 heartbeat만
+`NumericFailure.producer_failure`로 전달한다. 실패 행은 정상 `numeric_event_evidence`/window에 넣지 않는다.
+`numeric_observation_failed`는 이 실패 heartbeat와 `repository_limit_bytes`, 마지막 sink 성공 sequence,
+실패 heartbeat 앞의 미보존 sequence 수, pending 검증의 후속 고정 실패코드를 기록한다.
+source의 최초 수신 UTC와 heartbeat의 JVM UTC는 서로 다른 clock domain이다.
+수치가 없거나 행이 잘못되었으면 producer 상세는 null이며 추측으로 채우지 않는다.
+
+source는 감지한 최초 실패코드를 유지하고 정상 pending prefix를 제한된 batch로 전달한다.
+observer는 즉시 중단을 요청한 뒤 그 prefix만 기존 sequence/clock/sink 검증으로 보존한다.
+후속 identity/sequence/close 오류는 최초 원인을 덮어쓰지 않는다. identity 검사가 실패한 prefix는 수용하지 않는다.
+`preserved_sequence`는 sink 반환까지 완료한 행이다. fsync/durable ACK 또는 전체 coverage를 뜻하지 않는다.
+누락·sink 실패는 기록하고 UNKNOWN을 유지한다. 최종 numeric FAIL이어도 request/trace의 독립 허용 집계는 남긴다.
+
+
+## JRE 이미지 검증의 metadata JVM
+
+`phase7-jre-runtime.py`는 고정 JRE release 허용 필드와 release/libjvm SHA만 추출한다.
+격리 fixture의 모듈 확인 child JVM에서는 `JAVA_TOOL_OPTIONS`, `JDK_JAVA_OPTIONS`, `_JAVA_OPTIONS`를 제거한다.
+앱 agent/JFR 옵션을 metadata JVM에 재적용해 새 agent나 공유 repository 접근을 만드는 것을 피한다.
+앱의 numeric ON/OFF 각각에서 JRE metadata를 기록하고 dev의 읽기 전용 파일 SHA 기준과 대조한다.
+실제 dev에서는 모듈 확인 child JVM을 실행하지 않는다. 검증 helper는 실제 VM runner 설치 대상에 포함하지 않는다.
+
+
+현재 JFR 게시 후보는 `scripts/ci/phase7-jfr-publication-candidate.json`이며
+[JRE 이미지 검증 근거](../../docs/evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)를 따른다.
+publisher는 이 후보의 고정 검증 경로에서 JRE 일치/파일 SHA·numeric profile3·고정 base·JAR/entrypoint를 함께 확인한다.
+기존 C1 candidate는 과거 기록으로 남기고 자동 게시 후보로 재사용하지 않는다.
+준비 상태의 base/JRE 불일치는 인증 전 거부하고, 향후 빌드·pull image의5개 파일 SHA도 검증한다.
+VM local image ID는 registry digest나 실제 dev 적용 증거가 아니다.

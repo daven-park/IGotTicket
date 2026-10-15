@@ -41,6 +41,15 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [동일 JRE 이미지·새 게시 후보 검증](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md): 격리 Boot+agent OFF/ON·JRE 파일 SHA·전체 회귀·별도 후보/게시 guard·최초 조회 실패와 종료 근거
+- [JFR 보완 Draft PR #113·검사 근거](evidence/phase7-single-pod/jfr-fix-pr-113/README.md): 구현 push·#112 연결·정확한 head 검사와 병합/게시/적용 경계
+- [JFR 물리 repository 보완 계획](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md): #112의 저장량 gate 직접 원인·동일 JDK VM 재현/수정·실패 진단 보완, 수락한 구현/VM 검증 완료, 다음 이미지 검증 경계
+- [JFR 보완 VM 검증·최초 실패·정리 근거](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md): 기존 초과 재현·chunk 보관/소비 지연·실패 경계·소스 SHA 대조와 실제 환경 유지
+- [C4R1 실제 request+numeric idle/VM5VU](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md): #110 수정 후 수락한 재검증의 단계별 실제 결과·오류·정리/회복
+
+- [#111 병합 후 C4 재검증 계획](PHASE7_REQUEST_C4_RECHECK_PLAN.md): request+numeric idle120초→기존VM5VU 한 번, 신규 실행 수락 전
+- [#111 병합·#110 Closed·현재 읽기 점검](evidence/phase7-single-pod/request-c4-recheck-readiness-20261015/README.md): dev9bcc68c/VM18개 일치·API/SQL/Redis·queue0, 실제 부하 미실행
+
 - [C3-B 실제 후속 점검·관측 중단 원인](evidence/phase7-single-pod/numeric-c3b-readiness-20261015/README.md): #106 반영·old trace 미회수·3초 follow deadline 확정·임시 RAM probe 결과
 - [#110 request event VM 구현·회귀 근거](evidence/phase7-single-pod/request-stream-validation-20261015/README.md): 연속 수집·고정 실패 진단·최초 준비 FAIL/최종242개 회귀, 실제 부하 재시도 별도
 - [#110 request event 수집 보완 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md): snapshot 범위 단절 원인·bounded follow/VM 회귀·fix PR/runner 적용 제안, 부하 재시도 별도
