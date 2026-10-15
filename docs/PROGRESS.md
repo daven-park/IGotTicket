@@ -3,6 +3,8 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-15
 
+2026-10-15 후속 수락으로 [profile3 진단 이미지 CI 게시·digest/JRE·종료 검증](evidence/phase7-single-pod/ci-publication-38704132391/README.md)을 완료했다. 실제 CI JAR 재현·tag/manifest·immutable pull/내부5개 파일·정리를 통과했고 현재 dev/VM runner·trace metadata는 유지했다. 다음은 [#108 보존 gate 코드·기존 VM 검증 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이며 실제 trace 회수/Pod/runner 적용·새 계정/부하는 미실행이다. #112 Closed·#108 Open과 원래 FAIL/capacity UNKNOWN을 보존한다.
+
 2026-10-15 #113의 develop `7408b9c` 병합·검사7개/후보 소스 동일성을 확인하고 #112를 해결 범위 대조 후 Closed로 재조회했다. [현재 dev/VM 읽기 점검](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md)에서 같은 Pod/기존 이미지·runner/worker0를 확인했다. [다음 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)을 작성했으며 다음 수락 범위는 진단 이미지 CI 게시·digest 검증만이다. 실제 새 진단 게시/적용·계정/부하·증량은 미실행이고 #108 보존 gate와 원래 FAIL/capacity UNKNOWN을 유지한다.
 
 

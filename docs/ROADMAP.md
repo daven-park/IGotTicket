@@ -6,6 +6,8 @@
 
 ## 현재 진행 Phase
 
+2026-10-15 후속 수락으로 [profile3 진단 이미지 CI 게시·digest/JRE·종료 검증](evidence/phase7-single-pod/ci-publication-38704132391/README.md)을 완료했다. 실제 CI JAR 재현·tag/manifest·immutable pull/내부5개 파일·정리를 통과했고 현재 dev/VM runner·trace metadata는 유지했다. 다음은 [#108 보존 gate 코드·기존 VM 검증 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이며 실제 trace 회수/Pod/runner 적용·새 계정/부하는 미실행이다. #112 Closed·#108 Open과 원래 FAIL/capacity UNKNOWN을 보존한다.
+
 2026-10-15 #113의 develop `7408b9c` 병합·검사7개/후보 소스 동일성을 확인하고 #112를 해결 범위 대조 후 Closed로 재조회했다. [현재 dev/VM 읽기 점검](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md)에서 같은 Pod/기존 이미지·runner/worker0를 확인했다. [다음 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)을 작성했으며 다음 수락 범위는 진단 이미지 CI 게시·digest 검증만이다. 실제 새 진단 게시/적용·계정/부하·증량은 미실행이고 #108 보존 gate와 원래 FAIL/capacity UNKNOWN을 유지한다.
 
 2026-10-15 수락한 [동일 JRE 진단 이미지·게시 후보 준비/종료 점검](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 완료했다. dev와 같은 JRE·agent의 격리 Boot+agent OFF/ON, 전체 backend/runner 회귀를 확인하고 별도 profile3 게시 후보와 JRE 검증 guard를 준비했다. 종료 후 trace metadata 조회 최초 실패의 구체 원인UNKNOWN과 재조회 성공을 구분해 보존했다. 후속 수락으로 push와 [Draft fix PR #113·검사](evidence/phase7-single-pod/jfr-fix-pr-113/README.md)를 진행했다. `Closes #112`/이슈 본문 연결과 병합 전 Open을 확인했으며, 다음은 PR 검토/병합 후 별도 게시·적용 계획이다. 게시/배포·실제 부하는 미실행이다.

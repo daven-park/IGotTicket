@@ -1372,3 +1372,12 @@ OFF/ON·전체 backend/runner 회귀와 새 후보·게시 guard 결과는
 [전체 근거와 오류·정리 기록](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 따른다.
 종료 후 trace metadata 최초 조회 실패는 상세 stderr 미회수로 원인UNKNOWN이며 원래 budget 재조회 성공으로 원래 FAIL을 덮어쓰지 않는다.
 실제 dev/runner 적용·관측 회복·capacity는 이번 VM PASS와 구분한다.
+
+## 2026-10-15 #112 후속: profile3 이미지 CI 게시 검증
+
+JFR 보완을 dev와 같은 JRE/agent의 실제 배포 후보로 연결하기 위해 #113 병합 source에서 전용 CI 게시를 실행했다.
+JAR 재현·작은 chunk profile3 후보·동일 base/JRE 파일 SHA를 인증/게시 경계에서 대조하고,
+새 registry tag/digest의 manifest·immutable pull·내부5개 파일과 정리를 통과했다.
+[실행·artifact·검사·dev/VM 보존 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
+이번 게시의 관측된 검사 실패는 없지만 실제 dev는 기존 이미지/profile2이므로 관측 복구나 고부하 성공으로 기록하지 않는다.
+Pod 교체 전 #108 보존 gate와 새 idle/VM5VU·용량 재검증이 남아 있다.

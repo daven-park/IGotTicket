@@ -75,9 +75,17 @@ SHA/label/platform과 인증 정리를 통과했다. [새 게시 근거](evidenc
 현재 active profile/values는 이전 이미지이며 새 후보 digest의 적용은 별도 values 경계다. 이전 게시·실패
 근거와 후보의 pending 계약은 보존한다. pending은 후보의 계약 값으로, 이 CI 게시 결과는 별도 근거로 확정했다.
 
-## 2026-10-15 JFR 보완 병합 후 다음 게시 준비
+## 2026-10-15 JFR 보완 병합 후 게시 준비 당시
 
 #113의 병합·검사/소스 대조와 #112 Closed를 확인했다. 현재 publisher는 위 profile3 후보와
 `jfr-image-validation-20261015/backend-summary.json`을 사용한다. 실제 dispatch와 새 digest 확정은 아직 수행하지 않았다.
 [다음 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)과
 [현재 읽기 점검 근거](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md)를 따른다.
+
+## 2026-10-15 profile3 진단 이미지 게시 완료
+
+후속 수락으로 develop `7408b9c`의 [CI 실행38704132391](https://github.com/daven-park/virtual_room_test/actions/runs/38704132391)을 완료했다.
+후보/source·CI JAR 재현·태그404·manifest/config digest·immutable pull·내부 JAR/agent/entrypoint/JRE SHA와 정리를 통과했다.
+[새 tag@digest·검사/정리·dev/VM 보존 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
+기존 candidate의 pending 계약과 active profile2/values는 보존했다. 다음은 #108의 Pod 교체 전 trace 보존 gate이며
+실제 profile3 적용·관측 회복/idle·VM5VU·capacity 재측정은 후속 범위다.

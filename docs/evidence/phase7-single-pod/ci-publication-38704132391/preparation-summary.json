@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-15T08:13:42.634062+00:00",
+  "passed": true,
+  "pushed": false,
+  "push_attempted": false,
+  "registry_digest": null,
+  "stage": "prepare",
+  "failure_code": null,
+  "source_revision": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+  "backend_source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+  "candidate_sha256": "8b4eead0886a1919d4e8a185f9604058be8988fe144e95fad1a7abd8c224ff20",
+  "backend_app_jar_sha256": "4408bd3f30e163e669e65fc3c7e53d44403978b245a63a800b5d44768ef52737",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "numeric": {
+    "schema_version": 3,
+    "enabled": true,
+    "repository": "/var/lib/phase7-jfr/repository",
+    "spring_profile": "dev",
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca"
+  },
+  "jre_file_sha256": {
+    "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+    "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+  },
+  "backend_base_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "source_verified": true,
+  "prepared": true,
+  "finished_at": "2026-10-15T08:14:35.122872+00:00",
+  "elapsed_seconds": 52.489
+}

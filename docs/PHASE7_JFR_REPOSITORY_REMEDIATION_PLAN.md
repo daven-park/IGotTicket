@@ -117,3 +117,10 @@ develop PR의 닫기 키워드만으로 이슈 자동 종료를 기대하지 않
 일반 build/push 성공은 새 profile3 진단 게시가 아니며 현재 Pod/기존 이미지/runner와 trace metadata는 유지됐다.
 다음 구체 수락은 [진단 이미지 CI 게시·digest 검증](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이다.
 이번은 계획/문서 commit까지이며 실제 dispatch·적용·부하는 수행하지 않았다.
+
+### profile3 진단 이미지 CI 게시 완료 (2026-10-15 후속 수락)
+
+사용자 후속 진행 지시로 [게시 실행38704132391·digest/JRE 검증·종료 점검](evidence/phase7-single-pod/ci-publication-38704132391/README.md)을 완료했다.
+dev/VM runner·기존 trace metadata와 active profile2는 유지했다. #112 Closed는 코드 해결 범위이며 실제 producer 회복 판정이 아니다.
+다음은 [#108 보존 gate 코드·기존 VM 검증 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이다.
+원래 C4/C4R1 FAIL·capacity/1250VU 단독 원인UNKNOWN과 #108 Open을 유지한다.

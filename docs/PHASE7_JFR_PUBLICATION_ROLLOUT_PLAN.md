@@ -1,6 +1,12 @@
 # JFR 보완 병합 후 게시·보존·적용 순서
 
-## 현재 상태와 이번 준비 범위
+## 현재 상태
+
+2026-10-15 후속 진행 지시로 아래1단계의 진단 이미지 CI 게시·manifest/digest/pull·내부5개 파일/JRE 검증을 완료했다.
+[실행38704132391·종료 점검 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
+현재 dev/VM runner·active profile2는 유지하며 다음은 아래2단계의 #108 보존 gate 구현/기존 VM 검증 제안이다.
+
+## 계획 작성 당시 상태와 준비 범위
 
 PR #113은 `develop` `7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc`로 병합됐다.
 해당 PR head의 검사7개·병합 tree/후보 source 동일성·#112 Closed와 실제 dev/VM 읽기 점검을 확인했다.
@@ -12,7 +18,9 @@ PR #113은 `develop` `7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc`로 병합됐다.
 따라서 실제 publisher는 앱/agent/entrypoint뿐 아니라 JRE 파일 SHA까지 검사한다.
 게시가 성공해도 현재 Pod는 values 변경 전까지 기존 이미지를 사용한다.
 
-## 1. 다음 수락 범위: 진단 이미지 CI 게시·digest 검증만
+## 1. 수락·완료한 범위: 진단 이미지 CI 게시·digest 검증만
+
+아래는 실행한 절차를 보존한 기록이며 자동 재실행 지시가 아니다.
 
 1. 실행 직전 `origin/develop`과 PR/source/candidate/검증 근거를 다시 대조한다.
    기준 revision은 위 병합 SHA다. 대상이 달라지면 새 revision을 검토해 계획을 갱신하고 기존 수락을 임의 재사용하지 않는다.
@@ -48,6 +56,23 @@ PR #113은 `develop` `7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc`로 병합됐다.
 현재 retention 도구의 unlink는 **writer가 종료된 소유 VM fixture** 전용이다. GKE live reclaim 구현으로 취급하지 않는다.
 이 gate의 구체 구현/기존 VM 검증·실제 읽기 범위는 별도 계획·수락 단계이며 #108은 Open이다.
 미회수/UNKNOWN을 숨기거나 active 파일을 truncate/delete해 적용 조건을 만들지 않는다.
+
+다음 수락 제안은 **보존 gate 코드·기존 VM 회귀/mock 검증·문서/로컬 task commit**까지다.
+실제 GKE trace 내용 회수·Pod/runner 쓰기·게시 재시도·계정/부하는 이 구현 제안에 포함하지 않는다.
+
+1. `scripts/load/preserve-phase7-traces.py` 후보를 추가하고 기존 `phase7-trace-stream.py`의 bounded read,
+   `collect-phase7-traces.py`의 strict schema와 `phase7-trace-retention.py`의 fsync/reopen 경계를 재사용한다.
+   현재 EOF baseline skip과 달리0-offset부터 pinned byte-range를 확인하며 원문은 메모리에만 둔다.
+2. Pod UID/inode·파일 집합/size·source revision·known nonce 근거/counter epoch를 고정한다.
+   rotation/truncation/증가·partial tail·중복/미등록 nonce·coverage/roles·counter 불일치를 구체 코드로 중단하고
+   첫 실패와 안전 prefix·미회수 byte/nonce 범위를 기록한다. 파일이 같다는 이유만으로 PASS하지 않는다.
+3. 엄격히 정제한 자료만 소유 private evidence에 fsync/reopen/hash로 확인하고 최종 manifest를 만든다.
+   trace/counter의 원자적 snapshot을 얻지 못한 범위는 UNKNOWN으로 남긴다. 실제 trace 파일 unlink/ACK는 구현하지 않는다.
+4. 기존 VM에서 새 테스트 `test_phase7_trace_preservation.py`와 관련 runner 회귀를 실행한다.
+   source 변경/회전/partial·손상/비밀 canary·정합성 실패·disk/sink/reopen 실패와 bounded 시간/메모리·finally 정리를 검증한다.
+   Mac에서는 편집/Git/정적 검사만 수행한다. VM Docker 시작이나 추가 cloud 권한은 기본 요구 조건으로 두지 않는다.
+5. 검증 결과·한계·구체 실제 읽기 명령/대상·복구 절차를 문서화한 뒤 GKE 읽기 회수 범위를 별도로 제시한다.
+   과거 Pod에서 소실된 span과 현재 Pod의 보존 결과를 합쳐 과거 coverage PASS로 바꾸지 않는다.
 
 ## 3. digest 확정·보존 검증 후 별도 profile/values·runner 적용
 
