@@ -12,21 +12,40 @@ on:
         type: boolean
         required: false
         default: false
+      phase7_guard:
+        description: 'Build/verify standalone Phase7 preservation guard only'
+        type: boolean
+        default: false
+      phase7_guard_revision:
+        description: 'Exact reviewed guard checkout SHA (40 hex)'
+        type: string
+        default: ''
+      phase7_guard_publish:
+        description: 'Publish the reviewed guard after build/verification'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: build-images-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic && '-phase7-diagnostic' || '' }}
-  cancel-in-progress: true
+  group: build-images-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic && '-phase7-diagnostic' || '' }}${{ github.event_name == 'workflow_dispatch' && (inputs.phase7_guard || inputs.phase7_guard_publish) && '-phase7-guard' || '' }}
+  cancel-in-progress: ${{ !inputs.phase7_guard && !inputs.phase7_guard_publish }}
 
 env:
   IMAGE_PREFIX: ${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}
 
 jobs:
+  phase7-input-conflict:
+    if: ${{ github.event_name == 'workflow_dispatch' && ((inputs.phase7_guard && inputs.phase7_diagnostic) || (inputs.phase7_guard_publish && !inputs.phase7_guard)) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo 'Select exactly one Phase7 image path; guard publish requires guard mode' >&2
+          exit 2
   changes:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.phase7_diagnostic }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.phase7_diagnostic && !inputs.phase7_guard && !inputs.phase7_guard_publish) }}
     name: Detect deploy-relevant changes
     runs-on: ubuntu-latest
     outputs:
@@ -202,8 +221,18 @@ jobs:
   # deploy-dev-vm.yml remains for explicit manual baseline experiments.
 
   phase7-diagnostic:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic && !inputs.phase7_guard && !inputs.phase7_guard_publish }}
     uses: ./.github/workflows/phase7-diagnostic-image.yml
+    permissions:
+      contents: read
+      id-token: write
+
+  phase7-guard:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.phase7_guard && !inputs.phase7_diagnostic }}
+    uses: ./.github/workflows/phase7-guard-image.yml
+    with:
+      expected_revision: ${{ inputs.phase7_guard_revision }}
+      publish: ${{ inputs.phase7_guard_publish }}
     permissions:
       contents: read
       id-token: write

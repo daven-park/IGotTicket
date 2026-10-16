@@ -3,6 +3,8 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-16
 
+2026-10-16 수락한 [guard CI 게시 경로 준비](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md)를 완료했다. 기존 dispatcher에 전용 수동 선택·기본 게시 OFF·잘못된 입력/정확한 source/VM 근거의 인증 전 검사를 추가했다. VM 전체327개·actionlint/Helm lint·기존 앱3개 job 본문 대조를 통과했다. 실제 CI dispatch/인증/push·PR·registry 게시·권한/Argo/Pod/runner 적용·부하는 미실행이다. 다음 제안은 구현 push/Draft PR·게시 OFF CI 검증 범위 확인이며 #108의 실제 강제 확인과 원래 FAIL/capacity UNKNOWN은 유지한다.
+
 2026-10-16 후속 수락의 [guard 실행 이미지 VM build/smoke](../scripts/load/rollout-guard-image/README.md)를 완료했다. 불변 입력·모듈9개/native kubectl SHA·비root/read-only 및 synthetic 정상/차단7개를 통과했다. 소유 tag/context 정리·Docker 재중지를 확인했고 active profile/values·runner는 유지한다. 이 commit 단계에서 실제 CI 게시/권한/GKE 적용·계정/부하는 미실행이며 다음은 게시 경로/회귀 근거 정리다. #108의 실제 강제 gate는 남아 있다.
 
 2026-10-16 후속 수락으로 [보존 영수증 guard·Argo PreSync/CI·profile3/rollback 후보](../scripts/load/PHASE7_ROLLOUT_GUARD.md)를 구현했다. [기존 VM 최종319개·최초 실패·source/종료 근거](evidence/phase7-single-pod/rollout-guard-validation-20261016/README.md)에서 회귀/mock HTTP·receipt 재열기·Helm lint와 기본 OFF의 기존 렌더링 대조를 통과했다. 최초 테스트/실행기 준비 실패는 별도 보존한다. 활성 profile2/values·기존 runner는 유지하며 실제 guard 이미지 build/게시·AppProject/RBAC/Argo 적용·부하는 미실행이다. 다음은 동일 VM의 guard runtime 이미지 검증/게시 경로 준비 제안이며 실제 강제 확인 전 #108은 Open이다.

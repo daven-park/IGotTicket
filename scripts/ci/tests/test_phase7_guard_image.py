@@ -1,0 +1,87 @@
+import copy
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+import urllib.error
+
+ROOT=Path(__file__).resolve().parents[3]
+spec=importlib.util.spec_from_file_location('guard_image_publication_test',ROOT/'scripts/ci/publish-phase7-guard-image.py')
+p=importlib.util.module_from_spec(spec);spec.loader.exec_module(p)
+ENV=dict(GITHUB_ACTIONS='true',GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REPOSITORY='daven-park/virtual_room_test',
+    GITHUB_REF='refs/heads/develop',GITHUB_SHA='a'*40,EXPECTED_REVISION='a'*40,GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',PHASE7_GUARD_APPROVED='true',GCP_PROJECT_ID='virtual-room-504602')
+
+
+class GuardImageTests(unittest.TestCase):
+    def test_immutable_input_and_source_manifest_match_actual_candidate(self):
+        candidate,lock,checksum=p.image.candidate()
+        self.assertEqual(set(candidate['source_sha256']),set(p.image.SOURCES));self.assertEqual(lock['platform'],'linux/amd64')
+        self.assertEqual(len(checksum),64);self.assertIn('@sha256:',lock['python_image']);self.assertIn('@sha256:',lock['kubectl_image'])
+    def test_changed_source_and_mutable_inputs_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            for n in (*p.image.SOURCES,p.image.CANDIDATE):
+                dest=root/n;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/n,dest)
+            path=root/p.image.DOCKERFILE;original=path.read_bytes();path.write_bytes(original+b'\n')
+            with self.assertRaisesRegex(ValueError,'source_mismatch'):p.image.candidate(root)
+            path.write_bytes(original);lock=root/p.image.LOCK;value=json.loads(lock.read_bytes());value['python_image']='python:latest';lock.write_text(json.dumps(value))
+            candidate=root/p.image.CANDIDATE;value=json.loads(candidate.read_bytes());value['source_sha256'][p.image.LOCK]=p.image.sha(lock.read_bytes());candidate.write_text(json.dumps(value))
+            with self.assertRaisesRegex(ValueError,'inputs'):p.image.candidate(root)
+    def test_context_denies_main_automatic_foreign_or_unreviewed_revision_before_commands(self):
+        for key,value in (('GITHUB_REF','refs/heads/main'),('GITHUB_EVENT_NAME','push'),('GITHUB_EVENT_NAME','pull_request'),
+                          ('GITHUB_REPOSITORY','other/repo'),('EXPECTED_REVISION','b'*40),('GITHUB_RUN_ATTEMPT','0'),
+                          ('PHASE7_GUARD_APPROVED','false'),('GCP_PROJECT_ID','other-project')):
+            with self.subTest(key=key),patch.object(p.registry,'command') as command:
+                with self.assertRaises(ValueError):p.context(dict(ENV,**{key:value}),publishing=True)
+                command.assert_not_called()
+    def test_context_reopens_reviewed_vm_smoke_and_rejects_missing_case_or_failure(self):
+        profile,lock,checksum=p.image.candidate();proof=p.image.reviewed(ROOT/p.image.EVIDENCE)
+        with patch.object(p.registry,'command',return_value='a'*40):self.assertEqual(p.context(ENV)[2],checksum)
+        for mutate in (lambda v:v.update(passed=False),lambda v:v['smoke'].pop(),lambda v:v.update(candidate_sha256='0'*64),lambda v:v.update(local_image_retained=True),lambda v:v['runtime_probe'].update(uid=0),lambda v:v['smoke'][1].update(code=None)):
+            value=copy.deepcopy(proof);mutate(value)
+            with patch.object(p.registry,'command',return_value='a'*40),patch.object(p.image,'candidate',return_value=(profile,lock,checksum)),patch.object(p.image,'reviewed',return_value=value):
+                with self.assertRaisesRegex(ValueError,'vm_evidence'):p.context(ENV)
+    def test_docker_run_has_bounded_isolated_security_flags_and_owned_timeout_cleanup(self):
+        calls=[]
+        def docker(env,*args,**kw):
+            calls.append(args)
+            if args[0]=='run':raise subprocess.TimeoutExpired(['fixed'],1,stderr=b'PRIVATE-CANARY')
+            if args[:2]==('container','inspect'):return subprocess.CompletedProcess([],0,json.dumps([{'Config':{'Labels':{'phase7.guard.owner':'a'*16}}}]).encode(),b'')
+            return subprocess.CompletedProcess([],0,b'',b'')
+        with patch.object(p.image,'docker',side_effect=docker),self.assertRaises(subprocess.TimeoutExpired):p.image.run({},'image','a'*16,0,['fixed'])
+        for flag in ('--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges','--pids-limit=64'):self.assertIn(flag,calls[0])
+        self.assertTrue(any(args[:2]==('rm','-f') for args in calls))
+    def test_cleanup_rejects_arbitrary_reference_before_docker(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work=Path(directory);(work/'preparation-summary.json').write_text(json.dumps(dict(local_tag='unowned',candidate_sha256='0'*64)))
+            with patch.object(p.image,'docker') as docker,self.assertRaisesRegex(ValueError,'cleanup_reference'):p.cleanup(work)
+            docker.assert_not_called()
+    def publication(self,work,*,mismatch=False):
+        profile,lock,checksum=p.image.candidate();local='phase7-guard-local:'+'a'*16;image_id='sha256:'+'b'*64;digest='sha256:'+'c'*64
+        prepared=dict(passed=True,source_revision=ENV['GITHUB_SHA'],candidate_sha256=checksum,source_sha256=profile['source_sha256'],inputs=lock,local_image_retained=True,local_tag=local,local_image_id=image_id)
+        (work/'preparation-summary.json').write_text(json.dumps(prepared))
+        immutable=p.registry.HOST+'/'+p.registry.REPO+'@'+digest;data=dict(config=dict(digest='sha256:'+'d'*64 if mismatch else image_id))
+        report=dict(passed=False,pushed=False,push_attempted=False);commands=[]
+        def command(stage,args,**kw):commands.append((stage,args,kw));return 'PRIVATE-CANARY' if stage=='authenticate' else ''
+        with patch.object(p,'context',return_value=(profile,lock,checksum)),patch.object(p.registry,'command',side_effect=command),patch.object(p.registry,'manifest',side_effect=[urllib.error.HTTPError('fixed',404,'fixed',{},None),(digest,data),(digest,data)]),patch.object(p.image,'inspect',return_value={'Id':image_id,'RepoDigests':[immutable]}),patch.object(p.image,'verify_image',return_value={'passed':True}),patch.object(p.image,'docker',return_value=subprocess.CompletedProcess([],1,b'',b'')):
+            if mismatch:
+                with self.assertRaisesRegex(ValueError,'registry_config'):p.publish(work,ENV,report)
+            else:p.publish(work,ENV,report)
+        return report,commands
+    def test_publication_verifies_manifest_and_pull_without_token_in_argv_or_summary(self):
+        with tempfile.TemporaryDirectory() as directory:report,commands=self.publication(Path(directory))
+        self.assertTrue(report['passed']);self.assertTrue(report['pushed']);self.assertTrue(report['pulled_artifact_verified']);self.assertTrue(report['temporary_registry_config_removed'])
+        self.assertNotIn('PRIVATE-CANARY',json.dumps(report));self.assertTrue(all('PRIVATE-CANARY' not in ' '.join(args) for _,args,_ in commands))
+        self.assertEqual(next(kw['stdin'] for stage,_,kw in commands if stage=='login'),'PRIVATE-CANARY\n')
+    def test_failure_after_push_retains_push_state_and_private_auth_cleanup(self):
+        with tempfile.TemporaryDirectory() as directory:report,_=self.publication(Path(directory),mismatch=True)
+        self.assertFalse(report['passed']);self.assertTrue(report['pushed']);self.assertTrue(report['push_attempted']);self.assertTrue(report['temporary_registry_config_removed'])
+        self.assertEqual(report['stage'],'registry_manifest')
+
+
+if __name__=='__main__':unittest.main()

@@ -1,6 +1,8 @@
 # Phase 7 배포 전 보존 영수증 guard 후보
 
-2026-10-16 구현 준비 범위다. 실제 dev 활성화·RBAC/Argo 변경·guard 이미지 빌드/게시·부하는 하지 않았다.
+2026-10-16 초기 구현 준비 당시에는 dev 활성화·RBAC/Argo 변경·guard 이미지 빌드/게시·부하를 하지 않았다.
+후속 수락으로 [guard 실행 이미지 VM build/smoke·CI 게시 경로 준비](../../docs/PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md)를 진행했다.
+실제 게시/권한/Argo/Pod 적용·부하는 별도 gate다.
 활성 profile2/values와 기존 VM runner는 유지한다. VM 검증 근거는 [진행 현황](../../docs/PROGRESS.md)을 따른다.
 #108은 실제 강제 경로의 적용·실패 차단 확인 전까지 Open이다.
 
@@ -73,7 +75,8 @@ rollback에도 교체될 새 Pod의 **새** 보존 receipt/binding이 필요하�
 1. [Dockerfile 후보](rollout-guard-image/Dockerfile)의 Python/kubectl linux/amd64 불변 입력을 검토한다.
    기본 mutable base는 없으며 build args 두 개가 필수다. 실제 GKE와 kubectl version skew를 먼저 확인한다.
    기존 VM 격리 build/비root·read-only FS smoke·모듈 SHA 및 kubectl 진입점을 검증한 뒤 CI 게시 경로/불변 digest를 준비한다.
-   이번 VM unit/mock/Helm 검증은 **이 이미지 build·실제 Kubernetes transport 검증을 포함하지 않는다**.
+   앞선 VM unit/mock/Helm 검증은 이미지 build를 포함하지 않았고, 후속 실제 이미지 검증은 위 게시 계획을 따른다.
+   실제 Kubernetes transport는 여전히 미검증이다.
 2. 구현 PR/필수 CI 검토·병합을 진행한다. 이번 작업에서는 push/PR을 만들지 않았다.
    #108은 미완료 부분을 설명하고 실제 검증 전 닫기 키워드를 사용하지 않는다.
 3. 별도 수락 범위에서 AppProject/Application/최소 RBAC와 관측용 guard를 준비한다.
