@@ -16,7 +16,7 @@
   "actual_gke_auth_exec_and_argo_gate": "NOT_RUN",
   "new_registry_publication": "NOT_RUN",
   "new_push_or_pr": "NOT_RUN",
-  "source_implementation_commit": "PENDING",
+  "source_implementation_commit": "d5c08dc6cac36885d5d66abefe3aa9e0292afdf8",
   "same_pod_argo_runner_backups_preserved": true,
   "capacity": "UNKNOWN",
   "issue_116": "OPEN",
@@ -32,6 +32,17 @@
     "history_commits": 355,
     "whitespace_passed": true,
     "risk_pattern_matches": 0,
+    "new_head_ci_and_gitguardian": "NOT_RUN_UNPUSHED"
+  },
+  "git_blob_and_vm_non_document_bytes_match": true,
+  "git_blob_match_count": 302,
+  "final_document_checks": {
+    "document_links": 1609,
+    "link_failures": 0,
+    "staged_scan_passed": true,
+    "history_scan_passed": true,
+    "history_commits": 356,
+    "whitespace_passed": true,
     "new_head_ci_and_gitguardian": "NOT_RUN_UNPUSHED"
   }
 }

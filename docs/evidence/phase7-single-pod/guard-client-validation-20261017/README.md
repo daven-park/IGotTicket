@@ -50,3 +50,5 @@ Docker/docker.socket/containerd inactive를 확인했다. 실제 GKE에는 읽�
 그 뒤 별도 새 이미지 게시/digest·후보/관측기 publication proof 갱신·UID→fresh 실제 gate/복구를 확인해야 한다.
 현재 #116/#108은 Open이며 실제 GKE 인증/RBAC·WebSocket/SPDY exec·Argo 성공/단일 Pod 용량을 이 VM 결과로 대신하지 않는다.
 기존 FAIL·SDK loss/capacity UNKNOWN을 유지한다.
+
+[구현 source/Git blob 대조](source-verification-summary.json)와 [#116 진행 기록/Open 재조회](issue-progress-summary.json)를 보존했다.
