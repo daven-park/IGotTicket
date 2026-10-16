@@ -2,7 +2,9 @@
 
 2026-10-16 초기 구현 준비 당시에는 dev 활성화·RBAC/Argo 변경·guard 이미지 빌드/게시·부하를 하지 않았다.
 후속 수락으로 [guard 실행 이미지 VM build/smoke·CI 게시 경로 준비](../../docs/PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md)를 진행했다.
-실제 게시/권한/Argo/Pod 적용·부하는 별도 gate다.
+그 준비 단계에서 실제 게시/권한/Argo/Pod 적용·부하는 별도 gate로 남겼다.
+이후 [전용 CI 게시·불변 pull 검증](../../docs/evidence/phase7-single-pod/guard-ci-publication-38856163077/README.md)을 완료했다.
+현재 실제 Kubernetes transport·권한/Argo/Pod 적용·부하는 미검증이며 다음 준비는 위 게시 계획을 따른다.
 활성 profile2/values와 기존 VM runner는 유지한다. VM 검증 근거는 [진행 현황](../../docs/PROGRESS.md)을 따른다.
 #108은 실제 강제 경로의 적용·실패 차단 확인 전까지 Open이다.
 

@@ -6,6 +6,8 @@
 
 ## 현재 진행 Phase
 
+2026-10-16 [#114 병합·guard 전용 이미지 게시/불변 pull](evidence/phase7-single-pod/guard-ci-publication-38856163077/README.md)을 완료했다. 다음은 [현재 profile2 target의 검증 후보·안전 수집기/VM 준비](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md#게시-이후-실제-gate-전-준비) → 별도 권한/실제 Argo 차단 gate → fresh 보존/profile3 적용 → runner/idle/VM5VU다. 실제 GKE/runner 적용·부하는 미실행이고 #108 Open·원래 FAIL/capacity UNKNOWN은 유지한다.
+
 2026-10-16 [Draft PR #114·구현 필수7개/게시 OFF CI](evidence/phase7-single-pod/guard-ci-pr-114/README.md)를 완료했다. 다음은 PR 검토/병합 → 별도 guard 이미지 실제 게시·불변 pull → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용 → runner/idle/VM5VU다. auth/publish와 일반 앱 job은 skipped이고 #108은 부분 구현/Open이다. CI 성공을 실제 rollout/부하 gate로 사용하지 않는다.
 
 2026-10-16 [전용 guard CI 게시 경로·수동 입력/인증 전 gate](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md)와 [VM327개·이미지 smoke7개/정리·기존 앱 job 대조](evidence/phase7-single-pod/guard-image-validation-20261016/README.md)를 통과했다. 다음은 구현 push/PR 범위 확인 → 게시 OFF CI 검증 → 별도 게시/불변 pull → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용이다. 실제 CI/게시·GKE 적용·부하는 미실행이며 #108은 미해결로 유지한다.

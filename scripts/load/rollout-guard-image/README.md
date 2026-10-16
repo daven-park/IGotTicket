@@ -25,6 +25,8 @@ root 소유 ConfigMap 형태의 symlink fixture에서 정상/만료/UID 변경/�
 
 fixture는 synthetic4span과 fake kubectl를 별도 폐기용 파생 이미지에만 넣는다.
 native kubectl의 client version/바이너리 검증과 실제 Kubernetes 인증/transport/RBAC 검증을 구분한다.
-기록한 `local_image_id`는 registry manifest digest가 아니다. 현재 registry 게시·GKE 적용·계정/부하는 미실행이다.
+기록한 `local_image_id`는 registry manifest digest가 아니다. VM 검증 당시 registry 게시·GKE 적용·계정/부하는 미실행이었다.
+후속 [전용 CI 게시·manifest/config·불변 pull 근거](../../../docs/evidence/phase7-single-pod/guard-ci-publication-38856163077/README.md)로
+실제 `tag@digest`를 확정했다. 실제 GKE/권한/Argo·계정/부하는 여전히 별도 gate다.
 소유 이미지 tag/private 디렉터리를 정리하며 공유 base/cache는 prune하지 않는다.
 실행 실패의 stage·고정 code/diagnostic을 남기고 source/fixture 재실행이나 실제 게시로 자동 진행하지 않는다.
