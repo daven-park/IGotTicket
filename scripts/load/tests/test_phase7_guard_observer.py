@@ -188,6 +188,14 @@ class ObserverTests(unittest.TestCase):
     def test_guard_failure_codes_cover_the_published_preservation_contract(self):
         import test_phase7_rollout_guard as fixture
         self.assertTrue({'preservation_'+c for c in fixture.g.p.CODES} <= o.GUARD_CODES)
+        self.assertTrue({'rollout_guard_'+c for c in fixture.g.CODES} <= o.GUARD_CODES)
+    def test_client_preflight_failure_is_preserved_without_endpoint_or_token_values(self):
+        k=Kube();value=json.loads(guard_log());value.update(code='rollout_guard_client_config',phase='source',client=dict(
+            mode='PRIVATE-CANARY',endpoint_valid=False,token_readable=False,reason='invalid_service_endpoint',host=CANARY,token=CANARY))
+        k.log_raw=json.dumps(value).encode();result=self.run_capture(k)
+        self.assertEqual(result['first_failure'],'rollout_guard_client_config')
+        self.assertEqual(result['guard']['client']['reason'],'invalid_service_endpoint')
+        self.assertEqual(result['guard']['client']['mode'],'explicit_projected_refs');self.assertNotIn(CANARY,json.dumps(result))
     def test_cli_failure_preserves_partial_classification_without_success_flag_or_messages(self):
         k=Kube();b=base(k);k.log_raw=CANARY.encode()
         with tempfile.TemporaryDirectory() as directory:

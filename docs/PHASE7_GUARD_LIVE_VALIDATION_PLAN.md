@@ -1,5 +1,8 @@
 # Phase 7 — profile2 실제 Argo guard 검증 계획
 
+2026-10-17 후속 수락의 [#116 client 보완·기존 VM 회귀/새 이미지 후보 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다.
+아래 보완 제안의 구현/VM 범위를 진행한 결과다. 다음은 push/Draft PR·head/게시 OFF CI 검토이며 실제 UID/정상 재실행은 미실행이다.
+
 2026-10-17 후속 실행은 [missing/stale 실제 차단·UID 접속 실패·복구/VM 원인 재현](evidence/phase7-single-pod/guard-live-execution-20261017/README.md)에서 중단했다.
 정상 fresh case는 미실행이며 #108과 [#116 client 결함](https://github.com/daven-park/virtual_room_test/issues/116)은 Open이다.
 아래 최초 계획의 현재/미실행 표현은 준비 당시 기준이다. 현재 다음 제안은 마지막 client 보완 절이다.

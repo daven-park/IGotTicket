@@ -1,5 +1,9 @@
 # Phase 7 보존 guard 이미지 검증·게시 경로
 
+2026-10-17 [#116 client 설정·native TLS/새 이미지 후보 VM 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다.
+현재 builder/publisher는 native15개·기존 smoke7개와 source13개/소유 network 정리를 인증 전에 요구한다.
+다음은 구현 push/Draft PR·head/게시 OFF CI 범위 검토다. 기존 게시 tag/digest·active values·실제 Argo/runner는 유지한다.
+
 2026-10-17 [실제 guard 차단 검증](evidence/phase7-single-pod/guard-live-execution-20261017/README.md)은 missing/stale 확인 뒤 UID source 접속 FAIL로 중단했고 원래 환경을 복구했다. [#116 client 보완/새 native VM 검증 제안](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완)이 다음이며 기존 이미지/게시 검증을 수정된 source의 성공 근거로 재사용하지 않는다. 새 게시·정상 gate·부하는 미실행이다.
 
 2026-10-16 [#115 병합 후 읽기 점검과 적용/복구 patch 준비](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)를 완료했다. 다음 검토 범위는 [실제 guard 실행 계획](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md)이며 Project/한 Pod exec·Application/전체 Sync·fresh 보존·실패 회수/복구를 구체화했다. 아직 적용하지 않았고 #108은 Open이다.

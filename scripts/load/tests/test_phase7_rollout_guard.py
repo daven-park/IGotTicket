@@ -1,4 +1,5 @@
 import copy
+import contextlib
 import datetime
 import importlib.util
 import json
@@ -20,6 +21,108 @@ spec = importlib.util.spec_from_file_location('rollout_guard_test', ROOT/'script
 g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
 NOW = 1792116000
 TARGET = 'a'*64
+
+
+@contextlib.contextmanager
+def client_fixture(root):
+    service=root/'serviceaccount';service.mkdir(mode=0o700)
+    for name,value in [('token','PRIVATE-CLIENT-TOKEN-CANARY'),('ca.crt','synthetic-ca'),('namespace','virtual-room-dev')]:
+        path=service/name;path.write_text(value);path.chmod(0o400)
+    scratch=root/'scratch';scratch.mkdir(mode=0o700)
+    with patch.object(g,'SERVICE_ACCOUNT_DIR',service),patch.object(g,'CLIENT_SCRATCH',scratch),patch.dict(os.environ,KUBERNETES_SERVICE_HOST='10.96.0.1',KUBERNETES_SERVICE_PORT='443'):
+        yield service,scratch
+
+
+class InClusterClientTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+    def tearDown(self):self.temp.cleanup()
+    def source(self):return g.InClusterSource(g.adapter.CONTEXT,'reviewed-pod',SPEC,PROFILE,COLLECTOR)
+    def test_config_contains_only_projected_references_and_private_reopened_bytes(self):
+        with client_fixture(self.root) as (service,scratch):
+            state={}
+            with g.projected_client(state) as path:
+                value=json.loads(path.read_text())
+                self.assertEqual(value['users'][0]['user'],{'tokenFile':str(service/'token')})
+                self.assertEqual(value['clusters'][0]['cluster'],{'server':'https://10.96.0.1:443','certificate-authority':str(service/'ca.crt')})
+                self.assertEqual(path.stat().st_mode&0o777,0o600);self.assertEqual(path.parent.stat().st_mode&0o777,0o700)
+                self.assertNotIn('PRIVATE-CLIENT-TOKEN-CANARY',path.read_text());self.assertTrue(state['config_verified'])
+            self.assertTrue(state['config_removed']);self.assertEqual(list(scratch.iterdir()),[])
+    def test_missing_environment_and_unsafe_endpoint_fail_before_subprocess(self):
+        source=self.source()
+        with client_fixture(self.root),patch.object(g.subprocess,'run') as run:
+            for value in ('','127.0.0.1','::1','::ffff:127.0.0.1','0.0.0.0','224.0.0.1','169.254.169.254','https://10.0.0.1','api.invalid','10.0.0.1\n'):
+                with patch.dict(os.environ,KUBERNETES_SERVICE_HOST=value),self.assertRaises(g.GuardFailure):source.command(['get','pod','reviewed-pod'],3)
+            for value in ('','0','65536','443/private',' 443'):
+                with patch.dict(os.environ,KUBERNETES_SERVICE_PORT=value),self.assertRaises(g.GuardFailure):source.command(['get','pod','reviewed-pod'],3)
+            run.assert_not_called()
+    def test_ipv6_endpoint_brackets_and_caller_kubeconfig_ignored(self):
+        with client_fixture(self.root),patch.dict(os.environ,KUBERNETES_SERVICE_HOST='fd00::1',KUBECONFIG='PRIVATE-CANARY',KUBERNETES_MASTER='PRIVATE-CANARY'):
+            with g.projected_client({}) as path:self.assertEqual(json.loads(path.read_text())['clusters'][0]['cluster']['server'],'https://[fd00::1]:443')
+    def test_missing_unsafe_or_unreadable_projected_files_are_named_without_values(self):
+        with client_fixture(self.root) as (service,scratch),patch.object(g.subprocess,'run') as run:
+            for filename in ('token','ca.crt','namespace'):
+                path=service/filename;original=path.read_bytes();path.unlink();state={}
+                with self.assertRaises(g.GuardFailure):
+                    with g.projected_client(state):pass
+                self.assertEqual(state['reason'],'service_account_'+filename)
+                self.assertEqual(state['file_error'],'missing')
+                path.write_bytes(original);path.chmod(0o666);state={}
+                with self.assertRaises(g.GuardFailure):
+                    with g.projected_client(state):pass
+                self.assertEqual(state['file_error'],'writable')
+                path.chmod(0o400)
+            self.assertEqual(list(scratch.iterdir()),[]);run.assert_not_called()
+    def test_wrong_namespace_is_refused_before_client_file_creation(self):
+        with client_fixture(self.root) as (service,scratch):
+            path=service/'namespace';path.chmod(0o600);path.write_text('foreign');state={}
+            with self.assertRaises(g.GuardFailure):
+                with g.projected_client(state):pass
+            self.assertEqual(state['reason'],'service_account_namespace');self.assertEqual(list(scratch.iterdir()),[])
+    def test_projected_fifo_is_rejected_without_blocking(self):
+        with client_fixture(self.root) as (service,scratch):
+            path=service/'token';path.unlink();os.mkfifo(path,0o400);state={}
+            with self.assertRaises(g.GuardFailure):
+                with g.projected_client(state):pass
+            self.assertEqual(state['file_error'],'not_regular');self.assertEqual(list(scratch.iterdir()),[])
+    def test_fsync_failure_cleans_owned_scratch_and_exposes_only_fixed_reason(self):
+        with client_fixture(self.root) as (_,scratch),patch.object(g.os,'fsync',side_effect=OSError('PRIVATE-CANARY')):
+            state={}
+            with self.assertRaises(g.GuardFailure):
+                with g.projected_client(state):pass
+            self.assertEqual(state['reason'],'config_write');self.assertTrue(state['config_removed']);self.assertEqual(list(scratch.iterdir()),[])
+    def test_reopen_symlink_is_refused_and_target_preserved(self):
+        foreign=self.root/'foreign';foreign.write_text('PRIVATE-CANARY');original=g.os.fsync
+        def tamper(descriptor):
+            original(descriptor)
+            path=next(g.CLIENT_SCRATCH.glob('phase7-kubeclient-*/config.json'));path.unlink();path.symlink_to(foreign)
+        with client_fixture(self.root) as (_,scratch),patch.object(g.os,'fsync',side_effect=tamper):
+            state={}
+            with self.assertRaises(g.GuardFailure):
+                with g.projected_client(state):pass
+            self.assertEqual(state['reason'],'config_verify');self.assertEqual(foreign.read_text(),'PRIVATE-CANARY');self.assertEqual(list(scratch.iterdir()),[])
+    def test_process_timeout_is_bounded_and_config_removed_after_failure(self):
+        source=self.source()
+        with client_fixture(self.root) as (_,scratch),patch.object(g.subprocess,'run',side_effect=subprocess.TimeoutExpired(['PRIVATE'],1,stderr=b'PRIVATE-CANARY')) as run:
+            with self.assertRaises(subprocess.TimeoutExpired):source.command(['get','pod','reviewed-pod'],30)
+            self.assertLessEqual(run.call_args.kwargs['timeout'],10);self.assertTrue(source.client_diagnostic['config_removed']);self.assertEqual(list(scratch.iterdir()),[])
+    def test_elapsed_setup_consumes_command_budget(self):
+        source=self.source()
+        with client_fixture(self.root),patch.object(g.time,'monotonic',side_effect=[0,10]),patch.object(g.subprocess,'run') as run:
+            with self.assertRaisesRegex(g.GuardFailure,'budget'):source.command(['get','pod','reviewed-pod'],3)
+            run.assert_not_called();self.assertTrue(source.client_diagnostic['config_removed'])
+    def test_cleanup_failure_keeps_first_command_error_and_cleanup_indicator(self):
+        source=self.source();error=subprocess.CalledProcessError(1,['PRIVATE'],stderr=b'Forbidden PRIVATE-CANARY')
+        with client_fixture(self.root),patch.object(g.subprocess,'run',side_effect=error),patch.object(g.shutil,'rmtree',side_effect=OSError('PRIVATE-CANARY')):
+            with self.assertRaises(subprocess.CalledProcessError) as caught:source.command(['get','pod','reviewed-pod'],3)
+            self.assertIs(caught.exception,error);self.assertTrue(source.client_diagnostic['cleanup_failed'])
+        for path in (self.root/'scratch').iterdir():shutil.rmtree(path)
+    def test_safe_diagnostics_project_client_and_loopback_without_private_data(self):
+        diagnostic=g.p.diagnostics.exception_diagnostic(subprocess.CalledProcessError(1,['PRIVATE-CANARY'],stderr=b'Get http://localhost:8080 connection refused PRIVATE-CANARY'))
+        self.assertIn('api_loopback_fallback',g.p.diagnostics.safe_diagnostic(diagnostic)['stderr_indicators'])
+        value=g.p.diagnostics.safe_guard_client(dict(token='PRIVATE-CANARY',endpoint_valid=True,reason='PRIVATE-CANARY'))
+        self.assertEqual(value['reason'],'UNKNOWN');self.assertNotIn('PRIVATE-CANARY',json.dumps(value)+json.dumps(diagnostic))
+        self.assertEqual(g.p.diagnostics.safe_guard_client(dict(reason={},file_error=[]))['file_error'],'UNKNOWN')
 
 
 class GuardTests(unittest.TestCase):
@@ -122,10 +225,11 @@ class GuardTests(unittest.TestCase):
         with self.assertRaises(g.GuardFailure):g.read_binding(link)
     def test_incluster_adapter_uses_only_fixed_namespace_no_context_or_credentials(self):
         source=g.InClusterSource(g.adapter.CONTEXT,'reviewed-pod',SPEC,PROFILE,COLLECTOR)
-        with patch.object(g.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'{}',b'')) as call:
+        with client_fixture(self.root),patch.object(g.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'{}',b'')) as call:
             source.command(['get','pod','reviewed-pod','-o','json'],3)
-        args=call.call_args.args[0];self.assertEqual(args[:4],['kubectl','--request-timeout=3s','-n','virtual-room-dev'])
+        args=call.call_args.args[0];self.assertEqual(args[0:2],['kubectl','--kubeconfig']);self.assertEqual(args[3:6],['--request-timeout=3s','-n','virtual-room-dev'])
         self.assertNotIn('--context',args);self.assertTrue(call.call_args.kwargs['capture_output'])
+        self.assertTrue(source.client_diagnostic['config_removed'])
     def test_mock_http_api_through_fake_kubectl_checks_real_adapter_and_final_hash(self):
         # This is a command/HTTP fixture, not a real Kubernetes authentication/SPDY test.
         raw=self.source.raw; calls=[]
@@ -142,9 +246,9 @@ class GuardTests(unittest.TestCase):
             def log_message(self,*args):pass
         server=ThreadingHTTPServer(('127.0.0.1',0),Handler);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
         executable=self.root/'kubectl'
-        executable.write_text('#!'+os.sys.executable+'\nimport sys,json,urllib.request\na=sys.argv[1:]\nassert a[:3]==["--request-timeout=3s","-n","virtual-room-dev"]\nr=urllib.request.Request("http://127.0.0.1:'+str(server.server_port)+'",data=json.dumps(a[3:]).encode())\nsys.stdout.buffer.write(urllib.request.urlopen(r,timeout=3).read())\n');executable.chmod(0o700)
+        executable.write_text('#!'+os.sys.executable+'\nimport sys,json,urllib.request\na=sys.argv[1:]\nassert a[0]=="--kubeconfig"\nassert a[2:5]==["--request-timeout=3s","-n","virtual-room-dev"]\nr=urllib.request.Request("http://127.0.0.1:'+str(server.server_port)+'",data=json.dumps(a[5:]).encode())\nsys.stdout.buffer.write(urllib.request.urlopen(r,timeout=3).read())\n');executable.chmod(0o700)
         try:
-            with patch.dict(os.environ,PATH=str(self.root)+os.pathsep+os.environ['PATH']):
+            with client_fixture(self.root),patch.dict(os.environ,PATH=str(self.root)+os.pathsep+os.environ['PATH']):
                 result=g.guard(self.binding,TARGET,wall=lambda:NOW+2)
             self.assertTrue(result['passed'],result);self.assertTrue(calls)
             self.assertTrue(all(c[0] in ('get','exec') for c in calls))

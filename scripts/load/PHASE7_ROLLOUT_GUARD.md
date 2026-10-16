@@ -1,5 +1,9 @@
 # Phase 7 배포 전 보존 영수증 guard 후보
 
+2026-10-17 #116의 명시 client 설정·안전 진단/native 회귀와 새 이미지 후보를 구현했다.
+[기존 VM 검증·초기 build 실패·종료 근거](../../docs/evidence/phase7-single-pod/guard-client-validation-20261017/README.md)를 따른다.
+실제 CI 게시·새 guard 적용·UID/정상 case 재실행은 아직 수행하지 않았다. 아래 최초 계획/실패 기록과 구분한다.
+
 2026-10-17 [실제 guard 검증](../../docs/evidence/phase7-single-pod/guard-live-execution-20261017/README.md)은 missing/stale 예상 차단 후
 UID source 접속 오류로 중단했다. 권한/App/소유 객체는 복구했고 정상 fresh case는 미실행이다.
 현재 다음은 [#116 client 보완·native VM 회귀 제안](../../docs/PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완)이며
@@ -100,8 +104,42 @@ rollback에도 교체될 새 Pod의 **새** 보존 receipt/binding이 필요하�
 
 ## 실패 기록과 남은 한계
 
-`rollout_guard_input/receipt/expired/target/source/changed/budget` 또는 재사용한 `preservation_*` 고정 code,
+`rollout_guard_input/receipt/expired/target/source/changed/budget/client_config` 또는 재사용한 `preservation_*` 고정 code,
 phase·elapsed·안전 diagnostic만 출력한다. 원시 stderr/명령 인자/HTTP body/환경변수는 출력하지 않는다.
+
+## 명시적 in-cluster client 계약 — #116
+
+`--request-timeout`이 client-go의 기본 설정 판정을 바꿔 localhost로 향한 문제를 막기 위해,
+[InClusterSource](phase7-rollout-guard.py)는 매 명령에 private 임시 kubeconfig를 명시한다.
+내용에는 검증한 service IP/port와 고정 namespace, projected tokenFile/CA **파일 경로 참조만** 넣는다.
+토큰 내용·local kubeconfig/ADC를 읽어 복사하거나 인자·설정·로그에 넣지 않는다.
+
+```python
+# 실제 구현은 file metadata·환경 검사, private fsync/reopen, finally 정리를 포함한다.
+with projected_client(safe_state) as config:
+    subprocess.run(["kubectl", "--kubeconfig", str(config), "--request-timeout=3s",
+                    "-n", "virtual-room-dev", *fixed_read_args],
+                   capture_output=True, check=True, timeout=min(10, remaining_budget))
+```
+
+1. service host는 IP로 검사하고 loopback/unspecified/multicast/link-local을 거부한다. port·namespace도 검증한다.
+2. 고정 ServiceAccount token/CA/namespace 파일은 atomic-writer symlink를 허용한다.
+   비차단 open 뒤 정규 파일·owner·쓰기 권한·크기/가독성을 검사하며 token 값은 읽거나 저장하지 않는다.
+   namespace만 고정 값과 비교한다. FIFO·파일 없음·권한/metadata 오류는 API 호출 전 중단한다.
+3. 전용0700 임시 디렉터리의0600 config를 exclusive/no-follow로 작성·fsync하고 재열어 byte/owner/mode/link를 검사한다.
+   CLI의 명시 `--kubeconfig`가 외부 KUBECONFIG/current-context 기본값을 대신한다. 파일에는 tokenFile 참조만 있다.
+4. request3초·프로세스 최대10초와 호출자의 남은 budget을 함께 적용한다. 설정 준비 시간도 그 budget에 포함한다.
+   전체 guard90초/Job120초는 유지한다. 정상·명령 오류·timeout 모두 finally에서 소유 config를 제거한다.
+   정리 오류가 뒤따라도 첫 명령 오류를 바꾸지 않고 `cleanup_failed`를 추가한다.
+5. `client`에는 고정 mode와 endpoint/token/CA/namespace/config 검사·정리 bool, fixed reason/file_error·errno만 남긴다.
+   token·host·port·파일 내용·실제 경로/argv·원시 stderr는 저장하지 않는다. 생성 전 실패에서는 config 관련 bool이 false여도
+   남은 파일이 있다는 뜻은 아니다. unknown 필드는 버리고 unknown reason은 UNKNOWN으로 남긴다.
+6. 환경/파일/설정 단계 실패는 `rollout_guard_client_config`다. 명령 실패는 기존 source code와 TLS/권한/timeout 등의
+   고정 diagnostic을 보존하며 localhost:8080 지표는 `api_loopback_fallback`으로 값 없이 분류한다.
+   [관측기](PHASE7_GUARD_CHECK.md)도 새 code/client allowlist만 회수한다.
+
+검증 순서는 기존 VM의 focused/전체 회귀 → 이미지 runtime/native TLS mock/기존 smoke → 종료 상태 대조다.
+native mock 성공은 실제 GKE 인증/RBAC·WebSocket/SPDY exec의 성공을 증명하지 않는다.
 이미지 pull·스케줄링·RBAC·deadline 실패처럼 Python이 시작 못한 경우에는 Argo operation phase와 Job/Pod의
 허용한 reason/exit·시각·Ready/restart·image SHA를 별도 안전 요약으로 회수한다. raw describe/event/log dump를 저장하지 않는다.
 첫 실패/원인 미확정을 남기며 자동 retry/다음 부하로 넘어가지 않는다.

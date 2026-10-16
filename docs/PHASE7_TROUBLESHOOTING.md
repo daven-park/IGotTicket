@@ -1461,3 +1461,10 @@ native kubectl/TLS mock API 회귀를 기존 VM에 추가하는 것이다. 아�
 [버그 #116](https://github.com/daven-park/virtual_room_test/issues/116),
 [다음 구현 범위](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완)를 따른다.
 #116/#108 Open·원래 C4/C4R1 FAIL·1250VU 단독 원인/capacity UNKNOWN을 유지한다.
+
+2026-10-17 후속 수락으로 [명시 client 설정·safe client/error 분류·native 회귀와 새 이미지 후보 VM 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다.
+projected tokenFile/CA 참조만 담은 private kubeconfig를 CLI에 명시해 endpoint 선택을 고정하면서 제한 시간을 유지했다.
+격리 TLS mock의 실제 native GET·token 교체·TLS/403·timeout·canary 비노출·정리15개와 기존 smoke7개,
+집중54개/전체364개 회귀가 통과했다. 최초 build는 private umask가 source 복사본에도 적용돼 runtime probe 읽기 권한으로 실패했고,
+검토 source의0444 명시/회귀로 보완한 뒤 재빌드했다. 최초 FAIL은 보존했다.
+현재 결과는 로컬 코드·기존 VM/새 이미지 후보 검증까지다. 실제 게시/UID·정상 재실행은 미실행이고 #116/#108 Open을 유지한다.

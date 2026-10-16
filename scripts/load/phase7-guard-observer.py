@@ -24,7 +24,7 @@ diagnostics = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(d
 REASONS = frozenset(('Completed', 'Error', 'OOMKilled', 'DeadlineExceeded', 'BackoffLimitExceeded',
     'ErrImagePull', 'ImagePullBackOff', 'InvalidImageName', 'CrashLoopBackOff', 'CreateContainerConfigError',
     'CreateContainerError', 'RunContainerError', 'ContainerCreating', 'PodInitializing', 'Unschedulable', 'Evicted'))
-GUARD_CODES = frozenset('rollout_guard_' + x for x in ('input', 'receipt', 'expired', 'target', 'source', 'changed', 'budget')) | frozenset(
+GUARD_CODES = frozenset('rollout_guard_' + x for x in ('input', 'receipt', 'expired', 'target', 'source', 'changed', 'budget', 'client_config')) | frozenset(
     'preservation_' + x for x in 'input destination snapshot identity_changed inventory_changed counters_changed counter_unknown counter_mismatch metrics_missing metrics_invalid read size line schema unknown_nonce duplicate duplicate_conflict capacity partial_tail coverage roles budget evidence_write evidence_verify'.split())
 
 
@@ -184,6 +184,7 @@ def guard_log(raw):
     result = dict(passed=value['passed'], code=code,
         phase=choice(value.get('phase'), {'binding', 'source', 'fence', 'read', 'final_fence', 'complete'}),
         diagnostic=diagnostics.safe_diagnostic(value['diagnostic']) if isinstance(value.get('diagnostic'), dict) else None)
+    if isinstance(value.get('client'), dict): result['client'] = diagnostics.safe_guard_client(value['client'])
     if value['passed']:
         result['target_sha256'] = checked(value.get('target_sha256'), '[0-9a-f]{64}', 'log_invalid')
         result['bytes_read'] = number(value.get('bytes_read'))

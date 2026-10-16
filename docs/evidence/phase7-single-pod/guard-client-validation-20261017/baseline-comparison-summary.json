@@ -1,0 +1,17 @@
+{
+  "observed_at": "2026-10-16T23:51:08.724937+00:00",
+  "passed": true,
+  "checks": {
+    "backend": true,
+    "deployment": true,
+    "applications": true,
+    "argo_image": true,
+    "project_spec_sha256": true,
+    "project_guard_kinds_allowed": true,
+    "network_policies": true,
+    "guard_image": true,
+    "target_sha256": true
+  },
+  "gke_write": false,
+  "load_started": false
+}
