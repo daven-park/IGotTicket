@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "baseline_revision": "1d6ddd521227ccc38020f097595e8a69e5b45721",
+  "files": {
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": {
+      "sha256": "f413bce0394d709b97c99cb9472848a299792905eaafb89a3145dfe1338b853c",
+      "contents": "{\n  \"diagnostic_image\": \"asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-b53f3888c0de-request-ci-38572890377-1@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd\",\n  \"backend_source_revision\": \"45ad52284aa00866adcd132918994db818511dfb\",\n  \"backend_app_jar_sha256\": \"5fb23b4711b9d1c6ea453188438f5c8bd55b74460b65e2cf67ffee88d89dc439\",\n  \"java_agent_sha256\": \"bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba\",\n  \"numeric\": {\n    \"schema_version\": 2,\n    \"enabled\": true,\n    \"repository\": \"/var/lib/phase7-jfr/repository\",\n    \"spring_profile\": \"dev\",\n    \"entrypoint_sha256\": \"85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596\"\n  },\n  \"status\": \"registry-verified-pending-dev-rollout\",\n  \"request_diagnostics_enabled\": true,\n  \"image_source_revision\": \"b53f3888c0dec9d2a6557b946710bcfb56ae4ecd\"\n}\n"
+    },
+    "deploy/envs/dev/virtual-room-values.yaml": {
+      "sha256": "0fb2d5684fed841449eb7ca1d40c4fa0de2dcf96fd54254f3d4d89dedec82987",
+      "contents": "# Images are updated only after their digest/tag is built and pushed to Artifact Registry.\nfrontend:\n  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e\nbackend:\n  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-b53f3888c0de-request-ci-38572890377-1@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd\n  separatedProbes: true\n  cloudSqlHost: 10.92.176.3\n  redisHost: 10.92.182.11\ningress:\n  enabled: true\nmonitoring:\n  enabled: true\n  interval: 30s\n\n# Phase 7 diagnostic rollout: backend remains one Pod; production values are unchanged.\nphase7Tracing:\n  enabled: true\n  requestDiagnosticsEnabled: true\n  numericEnabled: true\n"
+    }
+  },
+  "requires_new_preservation_binding": true,
+  "automatic_apply": false
+}

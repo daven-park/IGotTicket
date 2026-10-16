@@ -1,0 +1,25 @@
+# Images are updated only after their digest/tag is built and pushed to Artifact Registry.
+frontend:
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e
+backend:
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-b53f3888c0de-request-ci-38572890377-1@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd
+  separatedProbes: true
+  cloudSqlHost: 10.92.176.3
+  redisHost: 10.92.182.11
+ingress:
+  enabled: true
+monitoring:
+  enabled: true
+  interval: 30s
+
+# Phase 7 diagnostic rollout: backend remains one Pod; production values are unchanged.
+phase7Tracing:
+  enabled: true
+  requestDiagnosticsEnabled: true
+  numericEnabled: true
+
+# Rollback also requires the NEW Pod snapshot; the old binding cannot authorize it.
+phase7RolloutGuard:
+  enabled: true
+  image: ""
+  bindingFile: files/phase7-rollout-binding.json

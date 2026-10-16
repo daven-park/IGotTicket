@@ -1,0 +1,16 @@
+{
+  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-7408b9cf6b26-request-ci-38704132391-1@sha256:c1dfebfd5d31f792e4cf831587cba1848db84102f62c02dade7e711531d03bd6",
+  "backend_source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+  "backend_app_jar_sha256": "4408bd3f30e163e669e65fc3c7e53d44403978b245a63a800b5d44768ef52737",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "numeric": {
+    "schema_version": 3,
+    "enabled": true,
+    "repository": "/var/lib/phase7-jfr/repository",
+    "spring_profile": "dev",
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca"
+  },
+  "status": "registry-verified-pending-dev-rollout",
+  "request_diagnostics_enabled": true,
+  "image_source_revision": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc"
+}

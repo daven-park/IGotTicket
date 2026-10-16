@@ -12,8 +12,10 @@
 첫 실제 회수는 정제 자료를 보존했으나 필수 exporter failed metric 미노출로 `preservation_counter_unknown` FAIL이었다. 해당 원본은 유지한다.
 후속 수락으로 [동일 Collector VM 재현·counter 판정 보완·최종301개/정리](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)를 완료했다.
 후속 수락으로 [fresh runtime/전체 nonce·실제 보존/독립 receipt·종료 점검](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)을 한 번 수행해 관측 snapshot PASS를 확인했다.
-다음은 해당 근거의 배포 전 보존 영수증 guard·실제 강제 경로 구현/기존 VM 검증·적용 후보 준비 제안이다.
-#108의 적용 전 강제 조건 연결은 미완료이며 profile3 적용·부하는 아직 진행하지 않는다. 원래 실제 FAIL을 소급 변경하지 않는다.
+후속 수락으로 [보존 영수증 guard/PreSync·CI·profile3/rollback 후보](../scripts/load/PHASE7_ROLLOUT_GUARD.md)를 구현했다.
+기본 OFF이며 실제 guard runtime 이미지 build/게시·AppProject/RBAC/설치 Argo 차단 검증은 남아 있다.
+다음은 동일 VM의 runtime 이미지 검증/게시 경로 준비 제안이며 실제 활성화 전 #108은 Open이다.
+profile3 적용·부하는 진행하지 않았고 원래 실제 FAIL을 소급 변경하지 않는다.
 
 ## 계획 작성 당시 상태와 준비 범위
 

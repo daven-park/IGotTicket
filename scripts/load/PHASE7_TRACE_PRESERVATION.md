@@ -124,3 +124,9 @@ metrics는1MiB로 제한하고 uptime·정수 counter를 검사한다. missing c
 실제 읽기 수락 전 collector lifecycle spec과 전체 known nonce 목록을 구성·검토하고, lazy counter UNKNOWN을
 어떻게 판정할지 명시해야 한다. argv에는 JWT/계정 자격 증명이 없다. 출력은 안전 JSON이므로 호출자가
 receipt 포함 결과를 별도로 fsync/reopen해야 한다. stdout을 읽지 않고 파일 존재만으로 완료 처리하지 않는다.
+
+## 배포 전 영수증 guard 후보 (2026-10-16)
+
+[PreSync·fresh receipt/target·CI·profile3/rollback 후보](PHASE7_ROLLOUT_GUARD.md)를 구현했다.
+기본 OFF이며 실제 guard 이미지 build/게시·AppProject/RBAC/Pod 적용·부하는 별도 gate다.
+보존 snapshot PASS와 실제 rollout 강제/원자성 보장을 구분한다. #108은 Open으로 유지한다.

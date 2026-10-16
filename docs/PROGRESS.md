@@ -3,6 +3,8 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-16
 
+2026-10-16 후속 수락으로 [보존 영수증 guard·Argo PreSync/CI·profile3/rollback 후보](../scripts/load/PHASE7_ROLLOUT_GUARD.md)를 구현했다. 기존 VM의 전체319개 회귀/mock HTTP·receipt 재열기·Helm lint와 기본 OFF의 기존 렌더링 대조를 통과했다. 최초 테스트/실행기 준비 실패는 별도 보존한다. 활성 profile2/values·기존 runner는 유지하며 실제 guard 이미지 build/게시·AppProject/RBAC/Argo 적용·부하는 미실행이다. 다음은 동일 VM의 guard runtime 이미지 검증/게시 경로 준비 제안이며 실제 강제 확인 전 #108은 Open이다.
+
 2026-10-16 후속 수락으로 [수정 계약의 실제 trace 보존·독립 receipt/종료 검증](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)을 완료했다. 전체 byte·935nonce/8,066span과 조건부 counter 대조가 PASS이며 미회수0이다. raw failed=null과 원래 FAIL은 유지한다. snapshot PASS와 배포 강제를 분리해 #108은 Open이다. 다음은 보존 영수증을 실제 배포 진입 조건으로 연결하는 guard 구현/기존 VM 검증·후보 준비 제안이며 Pod/runner 적용·부하는 미실행이다.
 
 2026-10-16 후속 수락으로 [동일 Collector VM 재현·조건부 counter 판정 보완](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)을 완료했다. 최종301개·실제 정상/쓰기 실패/새 lifecycle 재현·원래 실제 FAIL 재열기 검증을 통과했다. raw null은 유지하고 pinned runtime/config·strict series·전체 건수 대조로 제한한다. 초기 준비/label 실패와 최종 정리·기존 runner 보존도 기록했다. 다음은 fresh spec/전체 nonce의 실제 읽기 전용 보존 제안이며 GKE 재실행·적용/부하는 미실행이다. #108 Open과 원래 FAIL/capacity UNKNOWN을 유지한다.

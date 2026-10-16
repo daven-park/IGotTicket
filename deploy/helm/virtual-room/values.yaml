@@ -33,3 +33,8 @@ phase7Tracing:
   collectorResources:
     requests: { cpu: 50m, memory: 64Mi }
     limits: { cpu: 100m, memory: 128Mi }
+phase7RolloutGuard:
+  enabled: false
+  inspectTarget: false
+  image: ""
+  bindingFile: files/phase7-rollout-binding.json

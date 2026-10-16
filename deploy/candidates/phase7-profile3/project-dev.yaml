@@ -1,0 +1,40 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: virtual-room-dev
+  namespace: argocd
+spec:
+  description: Virtual Room and echo GKE dev GitOps
+  sourceRepos:
+    - git@github.com:daven-park/virtual_room_test.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: virtual-room-demo
+    - server: https://kubernetes.default.svc
+      namespace: virtual-room-dev
+    - server: https://kubernetes.default.svc
+      namespace: virtual-room-redis-fault
+  clusterResourceWhitelist: []
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: cloud.google.com
+      kind: BackendConfig
+    - group: monitoring.googleapis.com
+      kind: PodMonitoring
+    - group: ""
+      kind: ServiceAccount
+    - group: batch
+      kind: Job
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
