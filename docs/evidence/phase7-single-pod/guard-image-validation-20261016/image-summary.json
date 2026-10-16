@@ -1,0 +1,140 @@
+{
+  "passed": true,
+  "stage": "complete",
+  "raw_output_stored": false,
+  "docker_before": {
+    "container_count": 0,
+    "restart_enabled": 0
+  },
+  "schema": 1,
+  "candidate_sha256": "74ae486dc925b7a85e571751d52076e6843ca18e42f49973232f36d7fa8627ea",
+  "source_sha256": {
+    "scripts/load/rollout-guard-image/Dockerfile": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
+    "scripts/load/rollout-guard-image/inputs.lock.json": "3c1170750eb56ce574cba317e0838cee5a900a0f1dd70dd734c819ebf8bca372",
+    "scripts/load/build-phase7-guard-image.py": "3ba9b143c912da87906a44aa646d637faa2aceac9fbf7423e95b43f07dac22fc",
+    "scripts/load/phase7-rollout-guard.py": "e2281df0494b81cf7538fa1854d6caae9dd1f1e650a510afd9d3db2e16c1dd5d",
+    "scripts/load/phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
+    "scripts/load/preserve-phase7-traces.py": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
+    "scripts/load/phase7-trace-stream.py": "f40f7317ee4a194ccb01cf76bb7aa8ea740084c4bb0dd2660aab256cfc1d13ed",
+    "scripts/load/phase7-trace-retention.py": "e533a85b574da10e754a1535a91149b3f98cd5604ccf191752bbdcca5b3c4c27",
+    "scripts/load/collect-phase7-traces.py": "ee729bdde3b55b0889e0f3020af88a32cac696c0ab0b24ba737f90b56852c000",
+    "scripts/load/phase7-tracing-observer.py": "338c9375c8d396776e9176f1665238ddc50865e15bd09a65326c90755d3b05ac",
+    "scripts/load/phase7-diagnostics.py": "35a348bb91ef90d8287db159fcb035b881d39d10b689fbbe139a8f5067c47adf",
+    "scripts/load/phase7-collector-counters.py": "59adc7b0ee3d796119d67e717dadb65c1d6c87d26aa89296398bec23004ec450"
+  },
+  "inputs": {
+    "schema": 1,
+    "platform": "linux/amd64",
+    "python_image": "docker.io/library/python@sha256:2ed6491b93cd49272ee6de2b5a38440c3448360322c089fc23e370722d74179d",
+    "kubectl_image": "registry.k8s.io/kubectl@sha256:1891ac23c7a8d63ef6f1c34fc5770c0e891aa72fb866a3456930ed4a067f5a88",
+    "kubectl_version": "v1.35.9",
+    "kubectl_binary_sha256": "3cfeaf80be482b435b0aa214aff6e0b2c312ee23c0ff20810c75517b6004c6eb"
+  },
+  "cloud_load": false,
+  "local_image_id": "sha256:966b42b85ae98804ea108c19a69938e75acd58028a70fccb1edf3808058e7206",
+  "runtime_probe": {
+    "uid": 65532,
+    "gid": 65532,
+    "python_version": "3.12.15",
+    "module_sha256": {
+      "phase7-rollout-guard.py": "e2281df0494b81cf7538fa1854d6caae9dd1f1e650a510afd9d3db2e16c1dd5d",
+      "phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
+      "preserve-phase7-traces.py": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
+      "phase7-trace-stream.py": "f40f7317ee4a194ccb01cf76bb7aa8ea740084c4bb0dd2660aab256cfc1d13ed",
+      "phase7-trace-retention.py": "e533a85b574da10e754a1535a91149b3f98cd5604ccf191752bbdcca5b3c4c27",
+      "collect-phase7-traces.py": "ee729bdde3b55b0889e0f3020af88a32cac696c0ab0b24ba737f90b56852c000",
+      "phase7-tracing-observer.py": "338c9375c8d396776e9176f1665238ddc50865e15bd09a65326c90755d3b05ac",
+      "phase7-diagnostics.py": "35a348bb91ef90d8287db159fcb035b881d39d10b689fbbe139a8f5067c47adf",
+      "phase7-collector-counters.py": "59adc7b0ee3d796119d67e717dadb65c1d6c87d26aa89296398bec23004ec450"
+    },
+    "kubectl_version": "v1.35.9",
+    "kubectl_binary_sha256": "3cfeaf80be482b435b0aa214aff6e0b2c312ee23c0ff20810c75517b6004c6eb",
+    "root_write_blocked": true,
+    "write_errno": 30,
+    "kubeconfig_empty": true,
+    "passed": true
+  },
+  "smoke": [
+    {
+      "case": "normal",
+      "passed": true,
+      "exit": 0,
+      "code": null,
+      "diagnostic": null
+    },
+    {
+      "case": "stale",
+      "passed": true,
+      "exit": 2,
+      "code": "rollout_guard_expired",
+      "diagnostic": {
+        "category": "contract_error"
+      }
+    },
+    {
+      "case": "uid",
+      "passed": true,
+      "exit": 2,
+      "code": "preservation_identity_changed",
+      "diagnostic": {
+        "category": "contract_error"
+      }
+    },
+    {
+      "case": "growth",
+      "passed": true,
+      "exit": 2,
+      "code": "rollout_guard_changed",
+      "diagnostic": {
+        "category": "contract_error"
+      }
+    },
+    {
+      "case": "content",
+      "passed": true,
+      "exit": 2,
+      "code": "rollout_guard_changed",
+      "diagnostic": {
+        "category": "contract_error"
+      }
+    },
+    {
+      "case": "denied",
+      "passed": true,
+      "exit": 2,
+      "code": "rollout_guard_source",
+      "diagnostic": {
+        "category": "command_failed",
+        "returncode": 1,
+        "stderr_bytes": 24,
+        "stderr_indicators": [
+          "permission_denied"
+        ]
+      }
+    },
+    {
+      "case": "missing",
+      "passed": true,
+      "exit": 2,
+      "code": "rollout_guard_input",
+      "diagnostic": {
+        "category": "os_error",
+        "errno": 2,
+        "errno_name": "ENOENT"
+      }
+    }
+  ],
+  "active_case": "missing",
+  "local_tag": "phase7-guard-local:6f4bd062a55840be",
+  "local_image_retained": false,
+  "private_build_directory_removed": true,
+  "archive_sha256": "259baa03984f22676babf8f0270d402ad699d7aedf6b25222743a74bc230dd0c",
+  "docker_stop_exit": 0,
+  "services_after": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_removed": true,
+  "observed_at": "2026-10-16T02:37:14.184330+00:00"
+}

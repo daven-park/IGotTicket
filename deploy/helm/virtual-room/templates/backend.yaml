@@ -1,3 +1,4 @@
+{{- define "virtual-room.backend" -}}
 apiVersion: v1
 kind: Service
 metadata:
@@ -197,3 +198,8 @@ spec:
           resources:
             {{- toYaml .Values.phase7Tracing.collectorResources | nindent 12 }}
         {{- end }}
+{{- end -}}
+{{ include "virtual-room.backend" . }}
+{{- if .Values.phase7RolloutGuard.inspectTarget }}
+# phase7-rollout-target: {{ include "virtual-room.rolloutTarget" . }}
+{{- end }}

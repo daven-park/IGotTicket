@@ -1,0 +1,231 @@
+import copy
+import datetime
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from test_phase7_trace_preservation import Source
+from test_phase7_trace_preservation_source import SPEC, PROFILE, COLLECTOR, pod
+
+ROOT = Path(__file__).resolve().parents[3]
+spec = importlib.util.spec_from_file_location('rollout_guard_test', ROOT/'scripts/load/phase7-rollout-guard.py')
+g = importlib.util.module_from_spec(spec); spec.loader.exec_module(g)
+NOW = 1792116000
+TARGET = 'a'*64
+
+
+class GuardTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix='phase7-guard-')
+        self.root = Path(self.temp.name); self.evidence = self.root/'evidence'; self.evidence.mkdir(mode=0o700)
+        self.source = Source(); self.source.identity = g.adapter.checked_spec(SPEC, PROFILE)
+        snapshot = self.source.snapshot
+        def bound(timeout):
+            change=self.source.change;self.source.change=None
+            try:value=snapshot(timeout)
+            finally:self.source.change=change
+            value['identity']=dict(self.source.identity)
+            if change:change(value,self.source.calls)
+            return value
+        self.source.snapshot = bound
+        result = g.p.preserve(self.source, self.evidence, SPEC['expected_ids'], self.source.identity)
+        self.assertTrue(result['passed'])
+        self.receipt = self.root/'receipt.json'
+        self.receipt.write_bytes(g.p.retention.encode(dict(cli_exit_code=0, cli_invocations=1, result=result,
+            load_started=False, pod_or_runner_write=False, expected_identity=self.source.identity,
+            started_at_utc=datetime.datetime.fromtimestamp(NOW, datetime.timezone.utc).isoformat())))
+        self.binding = self.prepare()
+    def tearDown(self): self.temp.cleanup()
+    def prepare(self, **extra):
+        return g.prepare(self.evidence, self.receipt, SPEC, PROFILE, COLLECTOR, 'reviewed-pod', TARGET, now=NOW+1, **extra)
+    def run_guard(self, binding=None, **extra):
+        return g.guard(self.binding if binding is None else binding, TARGET, source=self.source, wall=lambda:NOW+2, **extra)
+    def test_prepared_receipt_and_full_source_pass_without_ack_or_mutation(self):
+        before = self.source.raw; result = self.run_guard()
+        self.assertTrue(result['passed']); self.assertEqual(result['bytes_read'], len(before))
+        self.assertFalse(result['durable_ack']); self.assertFalse(result['rollout_ready']); self.assertFalse(result['atomic_source_snapshot'])
+        self.assertEqual(result['deletion_count'], 0); self.assertEqual(before, self.source.raw)
+    def test_historical_receipt_cannot_be_refreshed_and_future_or_expired_time_refuses(self):
+        for now in (NOW-1, NOW+300, NOW+86400):
+            with self.subTest(now=now), self.assertRaisesRegex(g.GuardFailure, 'expired'):
+                g.prepare(self.evidence, self.receipt, SPEC, PROFILE, COLLECTOR, 'reviewed-pod', TARGET, now=now)
+        for ttl in (0, -1, 901, True):
+            with self.subTest(ttl=ttl), self.assertRaises(g.GuardFailure): self.prepare(ttl=ttl)
+    def test_missing_unknown_fields_and_tampered_binding_fail_before_source_reads(self):
+        for change in (lambda b:b.pop('manifest_sha256'), lambda b:b.update(private='PRIVATE-CANARY'),
+                       lambda b:b.update(target_sha256='b'*64),lambda b:b['spec'].update(pod_uid='2'*36),
+                       lambda b:b.update(span_count=5),lambda b:b['files'][0].update(size=0)):
+            value=copy.deepcopy(self.binding); change(value); before=len(self.source.reads)
+            result=self.run_guard(value); self.assertFalse(result['passed']); self.assertEqual(len(self.source.reads),before)
+            self.assertNotIn('PRIVATE-CANARY',json.dumps(result))
+    def test_receipt_missing_failed_forged_or_payload_corrupted_refuses(self):
+        original=self.receipt.read_bytes(); value=json.loads(original)
+        for mutate in (lambda r:r.update(cli_exit_code=2),lambda r:r['result'].update(passed=False),
+                       lambda r:r['result'].update(manifest_sha256='b'*64),lambda r:r.update(load_started=True)):
+            changed=copy.deepcopy(value); mutate(changed); self.receipt.write_bytes(g.p.retention.encode(changed))
+            with self.assertRaises((ValueError,KeyError)): self.prepare()
+        self.receipt.write_bytes(original)
+        payload=self.evidence/'preserved-spans.json'; payload.write_bytes(payload.read_bytes()+b' ')
+        with self.assertRaises(ValueError): self.prepare()
+    def test_same_size_content_tamper_is_detected(self):
+        self.source.raw=self.source.raw.replace(b'http.request',b'xxxx.request')
+        result=self.run_guard(); self.assertFalse(result['passed']); self.assertEqual(result['code'],'rollout_guard_changed')
+    def test_file_growth_rotation_counters_epoch_and_provenance_change_refuse(self):
+        def counter(s):s['counters']['sent']+=1
+        def inode(s):s['files'][0]['identity']='1:2'
+        def growth(s):s['files'][0]['size']+=1
+        def epoch(s):s['identity']=dict(s['identity'],counter_epoch='11111111-1111-1111-1111-111111111111')
+        def unknown(s):s['counters']['failed']=None
+        for mutate in (counter,inode,growth,epoch,unknown):
+            self.source.change=lambda snapshot,calls:mutate(snapshot)
+            with self.subTest(mutation=mutate.__name__):self.assertFalse(self.run_guard()['passed'])
+        self.source.change=None
+    def test_last_fence_detects_change_and_ttl_expiry(self):
+        original=self.source.read
+        def read(*args):
+            data=original(*args); self.source.counter_count+=1; return data
+        with patch.object(self.source,'read',side_effect=read):self.assertFalse(self.run_guard()['passed'])
+        self.source.counter_count=4
+        times=iter([NOW+2,NOW+2,NOW+301])
+        result=g.guard(self.binding,TARGET,source=self.source,wall=lambda:next(times,NOW+301))
+        self.assertFalse(result['passed']);self.assertEqual(result['code'],'rollout_guard_expired')
+    def test_short_read_timeout_budget_and_private_exception_are_safe(self):
+        for error in (TimeoutError('PRIVATE-CANARY'),subprocess.CalledProcessError(1,['PRIVATE-CANARY'],stderr=b'PRIVATE-CANARY')):
+            with patch.object(self.source,'read',side_effect=error):result=self.run_guard()
+            self.assertFalse(result['passed']);self.assertNotIn('PRIVATE-CANARY',json.dumps(result))
+        with patch.object(self.source,'read',return_value=b''):self.assertFalse(self.run_guard()['passed'])
+        times=iter([0,91,91]);result=self.run_guard(clock=lambda:next(times,91))
+        self.assertEqual(result['code'],'rollout_guard_budget')
+    def test_cli_missing_and_duplicate_binding_emit_safe_failure(self):
+        for raw in (b'{"schema":1,"schema":1}',b'{"PRIVATE-CANARY":true}'):
+            path=self.root/'binding.json';path.write_bytes(raw)
+            result=subprocess.run([os.sys.executable,str(ROOT/'scripts/load/phase7-rollout-guard.py'),'check','--binding',str(path),'--target-sha256',TARGET],capture_output=True,timeout=10)
+            self.assertEqual(result.returncode,2);self.assertNotIn(b'PRIVATE-CANARY',result.stdout);self.assertEqual(result.stderr,b'')
+    def test_projected_configmap_symlink_reader_is_separate_from_private_receipt_reader(self):
+        projected=self.root/'projected';projected.mkdir();data=projected/'..2026';data.mkdir()
+        real=data/'binding.json';real.write_bytes(g.p.retention.encode(self.binding));real.chmod(0o444)
+        (projected/'..data').symlink_to('..2026',target_is_directory=True)
+        link=projected/'binding.json';link.symlink_to('..data/binding.json')
+        self.assertEqual(g.read_binding(link),self.binding)
+        with self.assertRaises(OSError):g.p.retention.safe_bytes(link)
+        real.chmod(0o666)
+        with self.assertRaises(g.GuardFailure):g.read_binding(link)
+        real.chmod(0o444);real.unlink();real.write_bytes(b'x'*262145)
+        with self.assertRaises(g.GuardFailure):g.read_binding(link)
+    def test_incluster_adapter_uses_only_fixed_namespace_no_context_or_credentials(self):
+        source=g.InClusterSource(g.adapter.CONTEXT,'reviewed-pod',SPEC,PROFILE,COLLECTOR)
+        with patch.object(g.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'{}',b'')) as call:
+            source.command(['get','pod','reviewed-pod','-o','json'],3)
+        args=call.call_args.args[0];self.assertEqual(args[:4],['kubectl','--request-timeout=3s','-n','virtual-room-dev'])
+        self.assertNotIn('--context',args);self.assertTrue(call.call_args.kwargs['capture_output'])
+    def test_mock_http_api_through_fake_kubectl_checks_real_adapter_and_final_hash(self):
+        # This is a command/HTTP fixture, not a real Kubernetes authentication/SPDY test.
+        raw=self.source.raw; calls=[]
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(handler):
+                args=json.loads(handler.rfile.read(int(handler.headers['Content-Length'])))
+                calls.append(args)
+                if args[0]=='get':out=json.dumps(pod()).encode()
+                elif args[-1]==g.adapter.METRICS_COMMAND:
+                    out=('otelcol_process_uptime 60\n'+''.join(n+' '+str(4 if k in ('accepted','sent') else 0)+'\n' for k,n in g.adapter.METRICS.items())).encode()
+                elif 'dd if=' in args[-1]:out=b'1:1 '+str(len(raw)).encode()+b'\n'+raw+b'\n1:1 '+str(len(raw)).encode()+b'\n'
+                else:out=b'/var/lib/phase7-traces/trace.jsonl 1:1 '+str(len(raw)).encode()+b'\n'
+                handler.send_response(200);handler.end_headers();handler.wfile.write(out)
+            def log_message(self,*args):pass
+        server=ThreadingHTTPServer(('127.0.0.1',0),Handler);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        executable=self.root/'kubectl'
+        executable.write_text('#!'+os.sys.executable+'\nimport sys,json,urllib.request\na=sys.argv[1:]\nassert a[:3]==["--request-timeout=3s","-n","virtual-room-dev"]\nr=urllib.request.Request("http://127.0.0.1:'+str(server.server_port)+'",data=json.dumps(a[3:]).encode())\nsys.stdout.buffer.write(urllib.request.urlopen(r,timeout=3).read())\n');executable.chmod(0o700)
+        try:
+            with patch.dict(os.environ,PATH=str(self.root)+os.pathsep+os.environ['PATH']):
+                result=g.guard(self.binding,TARGET,wall=lambda:NOW+2)
+            self.assertTrue(result['passed'],result);self.assertTrue(calls)
+            self.assertTrue(all(c[0] in ('get','exec') for c in calls))
+        finally:server.shutdown();server.server_close();thread.join(timeout=3)
+    @unittest.skipUnless(shutil.which('helm'),'helm required')
+    def test_ci_reopens_real_receipt_chain_and_rejects_forged_or_stale_binding(self):
+        spec=importlib.util.spec_from_file_location('ci_guard_receipt_test',ROOT/'scripts/ci/check-phase7-rollout.py')
+        ci=importlib.util.module_from_spec(spec);spec.loader.exec_module(ci)
+        work=self.root/'repository';chart=work/'deploy/helm/virtual-room';shutil.copytree(ROOT/'deploy/helm/virtual-room',chart)
+        values=work/'deploy/envs/dev/virtual-room-values.yaml';values.parent.mkdir(parents=True)
+        values.write_text((ROOT/'deploy/envs/dev/virtual-room-values.yaml').read_text()+'\nresources:\n  backend:\n    requests: {cpu: 250m, memory: 512Mi}\n    limits: {cpu: 800m, memory: 768Mi}\n')
+        policy=work/'scripts/ci/phase7-rollout-policy.json';policy.parent.mkdir(parents=True);shutil.copyfile(ROOT/'scripts/ci/phase7-rollout-policy.json',policy)
+        r=subprocess.run(['helm','template','virtual-room-dev',str(chart),'-n','virtual-room-dev','-f',str(values),'--set','phase7RolloutGuard.inspectTarget=true'],capture_output=True,text=True,timeout=20)
+        self.assertEqual(r.returncode,0,r.stderr);target=re.search(r'^# phase7-rollout-target: ([0-9a-f]{64})$',r.stdout,re.M)[1]
+        binding=g.prepare(self.evidence,self.receipt,SPEC,PROFILE,COLLECTOR,'reviewed-pod',target,now=NOW+1)
+        path=chart/'files/phase7-rollout-binding.json';path.write_bytes(g.p.retention.encode(binding))
+        values.write_text(values.read_text()+'\nphase7RolloutGuard:\n  enabled: true\n  image: example.test/guard@sha256:'+'c'*64+'\n')
+        evidence=work/'docs/evidence/phase7-single-pod/proof';shutil.copytree(self.evidence,evidence);shutil.copyfile(self.receipt,evidence/'controller-receipt.json')
+        self.assertEqual(ci.check(work,now=NOW+2)['mode'],'presync_candidate_verified')
+        with self.assertRaises(ValueError):ci.check(work,now=NOW+301)
+        forged=copy.deepcopy(binding);forged['files'][0]['read_content_sha256']='d'*64;path.write_bytes(g.p.retention.encode(forged))
+        with self.assertRaises(ValueError):ci.check(work,now=NOW+2)
+        path.write_bytes(g.p.retention.encode(binding));payload=evidence/'preserved-spans.json';payload.write_bytes(payload.read_bytes()+b' ')
+        with self.assertRaises(ValueError):ci.check(work,now=NOW+2)
+
+
+@unittest.skipUnless(shutil.which('helm'),'helm required')
+class HelmGuardTests(unittest.TestCase):
+    def render(self,chart,*extra):
+        return subprocess.run(['helm','template','virtual-room-dev',str(chart),'-n','virtual-room-dev','-f',str(ROOT/'deploy/envs/dev/virtual-room-values.yaml'),*extra],capture_output=True,text=True,timeout=20)
+    def test_default_off_and_legacy_ci_policy_pass(self):
+        result=self.render(ROOT/'deploy/helm/virtual-room');self.assertEqual(result.returncode,0)
+        self.assertNotIn('kind: Job',result.stdout);self.assertNotIn('kind: Role',result.stdout)
+        env=dict(os.environ,GITHUB_EVENT_NAME='fixture',PHASE7_ROLLOUT_BASE_REVISION='')
+        result=subprocess.run([os.sys.executable,str(ROOT/'scripts/ci/check-phase7-rollout.py')],capture_output=True,timeout=30,env=env)
+        self.assertEqual(result.returncode,0,result.stdout);self.assertEqual(json.loads(result.stdout)['mode'],'unchanged_legacy_target')
+    def test_candidate_unarmed_and_mutable_image_or_target_mismatch_fail_render(self):
+        with tempfile.TemporaryDirectory() as directory:
+            chart=Path(directory)/'chart';shutil.copytree(ROOT/'deploy/helm/virtual-room',chart)
+            self.assertNotEqual(self.render(chart,'--set','phase7RolloutGuard.enabled=true').returncode,0)
+            flags=['--set','phase7RolloutGuard.enabled=true','--set','phase7RolloutGuard.image=example.test/guard@sha256:'+'c'*64]
+            self.assertNotEqual(self.render(chart,*flags).returncode,0)
+            (chart/'files/phase7-rollout-binding.json').write_text(json.dumps(dict(schema=1,pod='reviewed-pod',target_sha256='0'*64)))
+            self.assertNotEqual(self.render(chart,*flags).returncode,0)
+    def test_hook_order_exact_pod_rbac_deadline_and_target_change_blocked(self):
+        with tempfile.TemporaryDirectory() as directory:
+            chart=Path(directory)/'chart';shutil.copytree(ROOT/'deploy/helm/virtual-room',chart)
+            result=self.render(chart,'--set','phase7RolloutGuard.inspectTarget=true')
+            target=re.search(r'^# phase7-rollout-target: ([0-9a-f]{64})$',result.stdout,re.M)[1]
+            (chart/'files/phase7-rollout-binding.json').write_text(json.dumps(dict(schema=1,pod='reviewed-pod',target_sha256=target)))
+            flags=['--set','phase7RolloutGuard.enabled=true','--set','phase7RolloutGuard.image=example.test/guard@sha256:'+'c'*64]
+            result=self.render(chart,*flags);self.assertEqual(result.returncode,0,result.stderr)
+            for value in ('kind: Job','kind: ServiceAccount','kind: RoleBinding','resources: [pods/exec]','resourceNames: ["reviewed-pod"]','backoffLimit: 0','activeDeadlineSeconds: 120','sync-wave: "-20"','sync-wave: "-10"','readOnlyRootFilesystem: true'):
+                self.assertIn(value,result.stdout)
+            for value in ('secrets','verbs: [list','cluster-admin','kind: ClusterRole'):self.assertNotIn(value,result.stdout)
+            self.assertNotEqual(self.render(chart,*flags,'--set','resources.backend.limits.cpu=800m').returncode,0)
+    def test_ci_grandfathering_rejects_missing_or_nonlegacy_pr_base(self):
+        spec=importlib.util.spec_from_file_location('ci_guard_test',ROOT/'scripts/ci/check-phase7-rollout.py')
+        ci=importlib.util.module_from_spec(spec);spec.loader.exec_module(ci)
+        with patch.dict(os.environ,{'GITHUB_EVENT_NAME':'pull_request','PHASE7_ROLLOUT_BASE_REVISION':''}):
+            with self.assertRaises(ValueError):ci.check()
+        original=ci.subprocess.run
+        def command(args,**kw):
+            if args[0]=='git':return subprocess.CompletedProcess(args,0,b'nonlegacy-base',b'')
+            return original(args,**kw)
+        with patch.dict(os.environ,{'GITHUB_EVENT_NAME':'pull_request','PHASE7_ROLLOUT_BASE_REVISION':'f'*40}),patch.object(ci.subprocess,'run',side_effect=command):
+            with self.assertRaises(ValueError):ci.check()
+    def test_profile3_publication_and_rollback_bytes_match_without_active_change(self):
+        candidate=ROOT/'deploy/candidates/phase7-profile3';profile=json.loads((candidate/'request-profile.json').read_bytes())
+        publication=json.loads((ROOT/'docs/evidence/phase7-single-pod/ci-publication-38704132391/publication-summary.json').read_bytes())
+        for key in ('diagnostic_image','numeric','backend_app_jar_sha256','backend_source_revision','java_agent_sha256'):self.assertEqual(profile[key],publication[key])
+        rollback=json.loads((candidate/'rollback.json').read_bytes())
+        for name,item in rollback['files'].items():
+            self.assertEqual(g.sha(item['contents'].encode()),item['sha256']);self.assertEqual((ROOT/name).read_text(),item['contents'])
+        with tempfile.TemporaryDirectory() as directory:
+            chart=Path(directory)/'chart';shutil.copytree(ROOT/'deploy/helm/virtual-room',chart)
+            shutil.copyfile(candidate/'request-profile.json',chart/'files/phase7-request-profile.json')
+            result=self.render(chart,'-f',str(candidate/'values.yaml'));self.assertNotEqual(result.returncode,0)
+            result=self.render(chart,'-f',str(candidate/'values.yaml'),'--set','phase7RolloutGuard.enabled=false')
+            self.assertEqual(result.returncode,0,result.stderr);self.assertIn(',maxchunksize=1m',result.stdout)
+            # Disabled guard in the above sandbox is a render comparison, never an apply candidate.
+
+
+if __name__=='__main__':unittest.main()

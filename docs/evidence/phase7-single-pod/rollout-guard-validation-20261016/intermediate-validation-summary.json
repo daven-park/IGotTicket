@@ -1,0 +1,28 @@
+{
+  "runs": [
+    {
+      "version": "v3",
+      "archive_sha256": "833991333bbafeb95db8917912db7ebd8aba432f2a0e00550b82de3fb6fe51e3",
+      "passed": true,
+      "tests": {
+        "count": 317,
+        "failures": 0,
+        "errors": 0,
+        "skips": 0,
+        "discarded_bytes": 100
+      }
+    },
+    {
+      "version": "v4",
+      "archive_sha256": "6fcd9cb26a4d9a4b7237ee9fa072272f7aea4311723c5e89b17b6b460afcd81f",
+      "passed": true,
+      "tests": {
+        "count": 319,
+        "failures": 0,
+        "errors": 0,
+        "skips": 0,
+        "discarded_bytes": 100
+      }
+    }
+  ]
+}

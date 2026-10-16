@@ -1,0 +1,156 @@
+{
+  "stages": {},
+  "passed": false,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "archive_sha256": "ab45eff213ad72e3bcc4e3a0d3eb6602a0b610768d73c65f1ba6e133c794ce64",
+  "source_sha256": {
+    "scripts/load/phase7-collector-counters.py": "cbdc698f5731a05fa46ef73beb56aa067bd659266027bff4ca271c25c10bdd92",
+    "scripts/load/check-phase7-counter-contract.py": "acf25ef214816ff7ff3c38ef6294e924be85ee33190b9794a0cd9dd6501956fb",
+    "scripts/load/preserve-phase7-traces.py": "f2f1485dbdce5106f2c361a0e2d8dc93aa4c3efe9a065e76d93193a39274622a",
+    "scripts/load/phase7-trace-preservation-source.py": "7859e35cd6f9ede5333d97228ade8893a8adbbc7fc31ae29c93d3c58da6bc3a2",
+    "scripts/load/tests/test_phase7_collector_counters.py": "a77684eddafac17807058c32b5339a06268768144f956d4a7c8da7459a19757e",
+    "scripts/load/tests/test_phase7_trace_preservation.py": "20c43d4ebffdf3acb524090df58d6a03dafad292ddecd1ba827b0e3308dbf7b6",
+    "scripts/load/tests/test_phase7_trace_preservation_source.py": "4cfffed26d5d933d980771eae714d2b75f0d7a45e41ca64c482ed62cd0b0afe6",
+    "scripts/load/PHASE7_TRACE_PRESERVATION.md": "d5482f056f4b88582c7f416d971650e3c061af642c72b0d27c739e6c5048efdf"
+  },
+  "errors": [
+    {
+      "test": "test_phase7_numeric_values.NumericValuesTests.test_profile_and_dev_values_match_verified_publication",
+      "class": "FileNotFoundError",
+      "locations": [
+        {
+          "file": "test_phase7_numeric_values.py",
+          "line": 24,
+          "function": "test_profile_and_dev_values_match_verified_publication"
+        }
+      ]
+    },
+    {
+      "test": "test_phase7_publication.PublicationTests.test_candidate_is_independent_of_active_profile_and_checked_evidence",
+      "class": "FileNotFoundError",
+      "locations": [
+        {
+          "file": "test_phase7_publication.py",
+          "line": 107,
+          "function": "test_candidate_is_independent_of_active_profile_and_checked_evidence"
+        },
+        {
+          "file": "test_phase7_publication.py",
+          "line": 85,
+          "function": "candidate_fixture"
+        }
+      ]
+    },
+    {
+      "test": "test_phase7_publication.PublicationTests.test_cli_context_validation_fails_main_and_prevents_successful_skipped_parent",
+      "class": "FileNotFoundError",
+      "locations": [
+        {
+          "file": "test_phase7_publication.py",
+          "line": 35,
+          "function": "test_cli_context_validation_fails_main_and_prevents_successful_skipped_parent"
+        },
+        {
+          "file": "test_phase7_publication.py",
+          "line": 85,
+          "function": "candidate_fixture"
+        }
+      ]
+    },
+    {
+      "test": "test_phase7_publication.PublicationTests.test_duplicate_fields_and_oversized_candidate_fail_without_echo",
+      "class": "FileNotFoundError",
+      "locations": [
+        {
+          "file": "test_phase7_publication.py",
+          "line": 139,
+          "function": "test_duplicate_fields_and_oversized_candidate_fail_without_echo"
+        },
+        {
+          "file": "test_phase7_publication.py",
+          "line": 85,
+          "function": "candidate_fixture"
+        }
+      ]
+    },
+    {
+      "test": "test_phase7_publication.PublicationTests.test_failed_skipped_or_mismatched_vm_evidence_is_not_reviewed",
+      "class": "FileNotFoundError",
+      "locations": [
+        {
+          "file": "test_phase7_publication.py",
+          "line": 131,
+          "function": "test_failed_skipped_or_mismatched_vm_evidence_is_not_reviewed"
+        },
+        {
+          "file": "test_phase7_publication.py",
+          "line": 85,
+          "function": "candidate_fixture"
+        }
+      ]
+    },
+    {
+      "test": "test_phase7_publication.PublicationTests.test_invalid_unreviewed_or_extra_candidate_fields_stop_before_commands",
+      "class": "FileNotFoundError",
+      "locations": [
+        {
+          "file": "test_phase7_publication.py",
+          "line": 121,
+          "function": "test_invalid_unreviewed_or_extra_candidate_fields_stop_before_commands"
+        },
+        {
+          "file": "test_phase7_publication.py",
+          "line": 85,
+          "function": "candidate_fixture"
+        }
+      ]
+    }
+  ],
+  "actual_collector_probe": {
+    "passed": false,
+    "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+    "raw_output_stored": false,
+    "cloud_load": false,
+    "experiments": [
+      {
+        "mode": "success",
+        "pid": 317672,
+        "config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+        "before": {
+          "accepted": null,
+          "sent": null,
+          "failed": null,
+          "refused": null,
+          "receiver_failed": null,
+          "filtered": null
+        },
+        "otlp_http_status": 200,
+        "passed": false,
+        "failure": {
+          "code": "fixture_io",
+          "class": "ValueError"
+        },
+        "owned_process_reaped": true,
+        "collector_exit_code": 0,
+        "stderr_bytes": 0,
+        "stderr_fixed_indicators": []
+      }
+    ],
+    "binary_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+    "failure": {
+      "code": "counter_experiment_failed",
+      "class": "RuntimeError"
+    },
+    "fixture_directory_removed": true
+  },
+  "actual_collector_probe_exit": 2,
+  "tests": {
+    "count": 300,
+    "failures": 0,
+    "errors": 6,
+    "skips": 0,
+    "discarded_bytes": 9660
+  },
+  "owned_source_removed": true
+}

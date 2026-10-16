@@ -6,6 +6,30 @@
 
 ## 현재 진행 Phase
 
+2026-10-16 [Draft PR #114·구현 필수7개/게시 OFF CI](evidence/phase7-single-pod/guard-ci-pr-114/README.md)를 완료했다. 다음은 PR 검토/병합 → 별도 guard 이미지 실제 게시·불변 pull → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용 → runner/idle/VM5VU다. auth/publish와 일반 앱 job은 skipped이고 #108은 부분 구현/Open이다. CI 성공을 실제 rollout/부하 gate로 사용하지 않는다.
+
+2026-10-16 [전용 guard CI 게시 경로·수동 입력/인증 전 gate](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md)와 [VM327개·이미지 smoke7개/정리·기존 앱 job 대조](evidence/phase7-single-pod/guard-image-validation-20261016/README.md)를 통과했다. 다음은 구현 push/PR 범위 확인 → 게시 OFF CI 검증 → 별도 게시/불변 pull → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용이다. 실제 CI/게시·GKE 적용·부하는 미실행이며 #108은 미해결로 유지한다.
+
+2026-10-16 [guard 불변 입력 이미지·기존 VM native probe/격리7개](../scripts/load/rollout-guard-image/README.md)를 통과했다. 다음은 전용 CI 게시 경로/회귀 근거 → 별도 구현 PR·게시 검증 → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용이다. 실제 게시/적용·부하는 미실행이며 #108/원래 FAIL/capacity UNKNOWN은 유지한다.
+
+2026-10-16 [fresh receipt 배포 guard·PreSync/CI·적용/rollback 후보](../scripts/load/PHASE7_ROLLOUT_GUARD.md) 구현과 [기존 VM319개·최초 실패/종료 점검·기본 OFF 대조](evidence/phase7-single-pod/rollout-guard-validation-20261016/README.md)를 통과했다. 다음은 guard runtime 이미지 VM build/smoke·게시 경로 준비 → 별도 권한/Argo 실제 차단 gate → fresh 보존/values 적용 → runner/idle/5VU 순서다. 실제 guard 활성화·profile3 적용·부하는 미실행이며 #108과 원래 FAIL/capacity UNKNOWN은 유지한다.
+
+2026-10-16 [실제 trace 보존·독립 receipt 검증 PASS](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)를 확인했다. 다음은 보존 영수증의 배포 진입 guard/실제 강제 경로 구현·기존 VM 검증 → #108 해결 범위 검토 → 별도 profile3/values·runner 적용 순서다. snapshot PASS를 자동 rollout 허용이나 원래 실패의 소급 PASS로 사용하지 않는다.
+
+2026-10-16 [counter VM 재현·판정 보완·최종301개 검증](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)을 완료했다. 다음은 fresh runtime/전체 nonce 검토 → 실제 후보 보존 한 번/독립 receipt → #108 해결 범위 검토 → 별도 profile3/values·runner 적용 순서다. VM PASS를 실제 gate나 용량 성공으로 사용하지 않으며 원래 FAIL은 유지한다.
+
+2026-10-16 [실제 trace 회수·정제 자료/독립 receipt 검증](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 완료했으나 전체 gate는 `preservation_counter_unknown` FAIL이다. 다음은 기존 VM의 동일 Collector 성공/실패 counter 재현·계약 보완 → 별도 실제 보존 재검증/#108 범위 검토 → profile3/values·runner 적용이다. FAIL을0/PASS로 바꾸거나 부하·Pod 교체로 넘어가지 않는다.
+
+2026-10-16 [승인된 현재 접속 IP 유지·관리 API 접근 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md)를 완료했다. 다음 순서는 fresh spec/전체 nonce 대조 → 실제 읽기 전용 trace 보존/독립 receipt 검증이다. 추가한 `/32`는 유지하고 향후 IaC drift를 검토한다. 접근 복구만으로 #108·profile 적용·부하 gate를 통과시키지 않는다.
+
+2026-10-15 실제 trace 회수 사전 점검은 [관리 API 접근 gate 실패](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)에서 중단했다. 다음 순서는 제한된 접근 복구 수락/검증 → fresh Pod·Collector/전체 nonce spec → 실제 읽기 전용 보존/독립 receipt 검증이다. 실제 보존 CLI는 아직 미실행이며 접근 복구와 #108 gate 전 다음 profile 적용·부하로 넘어가지 않는다.
+
+2026-10-15 후속 수락으로 [#108 trace 보존 helper/읽기 전용 adapter·CLI](../scripts/load/PHASE7_TRACE_PRESERVATION.md)를 구현하고 [기존 VM 최종287개·source SHA/종료 점검](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md)을 통과했다. source/Collector lifecycle·정제 prefix/최초 실패·fsync/reopen/외부 receipt·lazy counter UNKNOWN을 분리한다. 다음은 [fresh spec 검토·실제 읽기 전용 회수 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이며 실제 GKE trace 내용 회수·Pod/runner 적용·부하는 미실행이다. #108 Open과 원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-15 후속 수락으로 [profile3 진단 이미지 CI 게시·digest/JRE·종료 검증](evidence/phase7-single-pod/ci-publication-38704132391/README.md)을 완료했다. 실제 CI JAR 재현·tag/manifest·immutable pull/내부5개 파일·정리를 통과했고 현재 dev/VM runner·trace metadata는 유지했다. 다음은 [#108 보존 gate 코드·기존 VM 검증 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이며 실제 trace 회수/Pod/runner 적용·새 계정/부하는 미실행이다. #112 Closed·#108 Open과 원래 FAIL/capacity UNKNOWN을 보존한다.
+
+2026-10-15 #113의 develop `7408b9c` 병합·검사7개/후보 소스 동일성을 확인하고 #112를 해결 범위 대조 후 Closed로 재조회했다. [현재 dev/VM 읽기 점검](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md)에서 같은 Pod/기존 이미지·runner/worker0를 확인했다. [다음 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)을 작성했으며 다음 수락 범위는 진단 이미지 CI 게시·digest 검증만이다. 실제 새 진단 게시/적용·계정/부하·증량은 미실행이고 #108 보존 gate와 원래 FAIL/capacity UNKNOWN을 유지한다.
+
 2026-10-15 수락한 [동일 JRE 진단 이미지·게시 후보 준비/종료 점검](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 완료했다. dev와 같은 JRE·agent의 격리 Boot+agent OFF/ON, 전체 backend/runner 회귀를 확인하고 별도 profile3 게시 후보와 JRE 검증 guard를 준비했다. 종료 후 trace metadata 조회 최초 실패의 구체 원인UNKNOWN과 재조회 성공을 구분해 보존했다. 후속 수락으로 push와 [Draft fix PR #113·검사](evidence/phase7-single-pod/jfr-fix-pr-113/README.md)를 진행했다. `Closes #112`/이슈 본문 연결과 병합 전 Open을 확인했으며, 다음은 PR 검토/병합 후 별도 게시·적용 계획이다. 게시/배포·실제 부하는 미실행이다.
 
 2026-10-15 수락한 [#112 JFR 보완·기존 VM 검증·종료 점검](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md)을 완료했다. 기존 설정의 초과를 재현하고 profile3 chunk 옵션·최초 실패/정상 pending prefix·독립 최종 집계를 보완했다. 실제 dev/runner·trace와 원래 C4R1 FAIL/capacity UNKNOWN은 유지한다. 다음은 [동일 JRE 이미지 검증·검토 준비 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)이며 PR/push·게시/배포·새 부하는 미실행이다.

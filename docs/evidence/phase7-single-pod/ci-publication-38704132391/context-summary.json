@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-15T08:13:39.867169+00:00",
+  "passed": true,
+  "pushed": false,
+  "push_attempted": false,
+  "registry_digest": null,
+  "stage": "context",
+  "failure_code": null,
+  "context_validated": true,
+  "candidate_validated": true,
+  "candidate_sha256": "8b4eead0886a1919d4e8a185f9604058be8988fe144e95fad1a7abd8c224ff20",
+  "backend_source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+  "validation_evidence": "docs/evidence/phase7-single-pod/jfr-image-validation-20261015/backend-summary.json",
+  "finished_at": "2026-10-15T08:13:39.867519+00:00",
+  "elapsed_seconds": 0.0
+}

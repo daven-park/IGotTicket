@@ -1,0 +1,30 @@
+{
+  "observed_at_utc": "2026-10-16T01:45:44.719521+00:00",
+  "issue": 108,
+  "observed_state": "OPEN",
+  "current_observed_snapshot_preserved": true,
+  "independent_receipt_verified": true,
+  "automatic_rollout_guard_verified": false,
+  "apply_precondition_integration_complete": false,
+  "issue_closed": false,
+  "active_closed_backup_deletion_ack": false,
+  "source_push_or_pr_or_merge_executed": false,
+  "past_lost_spans_recovered": false,
+  "actual_live_reclaim_implemented": false,
+  "closure_reason": "read_side_snapshot_pass_only_rollout_enforcement_remains",
+  "read_only_source_lookup_miss": {
+    "path": "scripts/ci/check-phase7-numeric-values.py",
+    "code": "not_found",
+    "experiment_impact": "none"
+  },
+  "inspected_declarations": [
+    {
+      "path": "deploy/argocd/virtual-room-dev.yaml",
+      "sha256": "1e4bb07a228dedb1fb813b584f8d8bf42418ce03c2b70021d70b156bab2cd65e"
+    },
+    {
+      "path": "deploy/helm/virtual-room/templates/backend.yaml",
+      "sha256": "d96f895f72424b706621da1e42cd76384326c0adc7af9b27decabc9dd4dc7a51"
+    }
+  ]
+}

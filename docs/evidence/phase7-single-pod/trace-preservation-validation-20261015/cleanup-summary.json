@@ -1,0 +1,15 @@
+{
+  "observed_at_utc": "2026-10-15T08:52:23.301900+00:00",
+  "v1_v2_owned_vm_source_archive_workspace_removed": true,
+  "v3_owned_vm_source_archive_workspace_removed": true,
+  "unexpected_remote_entries": 0,
+  "local_owned_archives_removed": [
+    "preservation-v1.tar",
+    "preservation-v2.tar",
+    "preservation-v3.tar"
+  ],
+  "raw_test_output_stored": false,
+  "actual_gke_trace_read_or_delete_executed": false,
+  "actual_runner_install_executed": false,
+  "accounts_load_or_rollout_executed": false
+}

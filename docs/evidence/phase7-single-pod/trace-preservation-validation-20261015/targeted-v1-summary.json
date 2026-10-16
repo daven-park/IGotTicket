@@ -1,0 +1,14 @@
+{
+  "stages": {},
+  "passed": true,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "tests": {
+    "count": 21,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_bytes": 98
+  },
+  "owned_source_removed": true
+}

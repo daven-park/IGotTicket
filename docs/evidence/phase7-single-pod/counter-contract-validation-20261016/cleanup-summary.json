@@ -1,0 +1,13 @@
+{
+  "raw_output_stored": false,
+  "shared_tools_modified": false,
+  "runner_modified": false,
+  "unknown_entry_count": 0,
+  "final_report_passed": true,
+  "all_final_source_sha_match": true,
+  "binary_sha_match": true,
+  "owned_process_count": 0,
+  "owned_workspace_removed": true,
+  "entries_removed": 7,
+  "passed": true
+}

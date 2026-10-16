@@ -1,0 +1,129 @@
+{
+  "stages": {},
+  "passed": true,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "archive_sha256": "cfa53b083518f7139043b288f66b953d2618d44414bed6309b43ff03ea7bc127",
+  "source_sha256": {
+    "scripts/load/phase7-collector-counters.py": "c7a05b5173ef2ac532aff9e360473415b8beaa6ebf27bb9ba1ca9016dc5f653d",
+    "scripts/load/check-phase7-counter-contract.py": "bd485eccf9a684b582e3fe9e58c97a8ede0f050bf8c494522f9dac371d5c60e6",
+    "scripts/load/preserve-phase7-traces.py": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
+    "scripts/load/phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
+    "scripts/load/tests/test_phase7_collector_counters.py": "e17896079e37486f5516856d2e6ec884a9e42c779411c16a2bba0d6b9a807c18",
+    "scripts/load/tests/test_phase7_trace_preservation.py": "20c43d4ebffdf3acb524090df58d6a03dafad292ddecd1ba827b0e3308dbf7b6",
+    "scripts/load/tests/test_phase7_trace_preservation_source.py": "24389929664551f2ae96ed7ea5f64d4f7b949d4e0fd19c89a79aa53db7777152",
+    "scripts/load/PHASE7_TRACE_PRESERVATION.md": "d5482f056f4b88582c7f416d971650e3c061af642c72b0d27c739e6c5048efdf",
+    "scripts/load/PHASE7_RUNNER.md": "163a1a3636885528e5126c76c555cb480d654c19caaf2da7154fc2d7883e60dc"
+  },
+  "original_failure_reopen": {
+    "passed": true,
+    "original_code": "preservation_counter_unknown",
+    "original_gate_passed": false,
+    "span_count": 8066,
+    "receipt_sha256": "20daed3f346cc79e98d7918dc0111209d938611d2f64bb9e1458d9650b85ae0a"
+  },
+  "actual_collector_probe": {
+    "passed": true,
+    "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+    "raw_output_stored": false,
+    "cloud_load": false,
+    "experiments": [
+      {
+        "mode": "success",
+        "pid": 318847,
+        "config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+        "before": {
+          "accepted": null,
+          "sent": null,
+          "failed": null,
+          "refused": null,
+          "receiver_failed": null,
+          "filtered": null
+        },
+        "otlp_http_status": 200,
+        "after": {
+          "accepted": 4.0,
+          "sent": 4.0,
+          "failed": null,
+          "refused": 0.0,
+          "receiver_failed": 0.0,
+          "filtered": 0.0
+        },
+        "exported_file_bytes": 1042,
+        "passed": true,
+        "owned_process_reaped": true,
+        "collector_exit_code": 0,
+        "stderr_bytes": 0,
+        "stderr_fixed_indicators": []
+      },
+      {
+        "mode": "write_failure",
+        "pid": 318856,
+        "config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+        "before": {
+          "accepted": null,
+          "sent": null,
+          "failed": null,
+          "refused": null,
+          "receiver_failed": null,
+          "filtered": null
+        },
+        "otlp_http_status": 200,
+        "after": {
+          "accepted": 4.0,
+          "sent": 0.0,
+          "failed": 4.0,
+          "refused": 0.0,
+          "receiver_failed": 0.0,
+          "filtered": 0.0
+        },
+        "exported_file_bytes": 0,
+        "passed": true,
+        "owned_process_reaped": true,
+        "collector_exit_code": 0,
+        "stderr_bytes": 0,
+        "stderr_fixed_indicators": []
+      },
+      {
+        "mode": "restart_success",
+        "pid": 318868,
+        "config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+        "before": {
+          "accepted": null,
+          "sent": null,
+          "failed": null,
+          "refused": null,
+          "receiver_failed": null,
+          "filtered": null
+        },
+        "otlp_http_status": 200,
+        "after": {
+          "accepted": 4.0,
+          "sent": 4.0,
+          "failed": null,
+          "refused": 0.0,
+          "receiver_failed": 0.0,
+          "filtered": 0.0
+        },
+        "exported_file_bytes": 1042,
+        "passed": true,
+        "owned_process_reaped": true,
+        "collector_exit_code": 0,
+        "stderr_bytes": 0,
+        "stderr_fixed_indicators": []
+      }
+    ],
+    "binary_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+    "fixture_directory_removed": true,
+    "metrics_unavailable_after_shutdown": true
+  },
+  "actual_collector_probe_exit": 0,
+  "tests": {
+    "count": 301,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_bytes": 100
+  },
+  "owned_source_removed": true
+}

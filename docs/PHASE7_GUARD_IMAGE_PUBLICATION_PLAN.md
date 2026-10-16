@@ -1,0 +1,87 @@
+# Phase 7 보존 guard 이미지 검증·게시 경로
+
+## 용도와 이번 범위
+
+2026-10-16 후속 수락으로 [Draft PR #114·실제 게시 OFF CI·artifact/정리](evidence/phase7-single-pod/guard-ci-pr-114/README.md)를 완료했다.
+구현 SHA의 필수7개와 native/smoke7개를 통과했고 CI auth/SDK/publish는 skipped다.
+아래 준비 당시 경계와 구분하며 실제 게시·권한/GKE 적용·부하는 여전히 미실행이다.
+
+이 이미지는 **Argo PreSync에서 trace 보존 영수증을 확인하는 도구**다. backend 앱/JAR·Java agent·profile3 진단 이미지와 별개다.
+Python과 kubectl, 검토한 guard 모듈9개를 독립 이미지로 묶어 실행 환경/파일 버전 차이로 검사가 누락되는 일을 막는다.
+예를 들어 영수증은 있어도 Pod UID가 바뀌면 guard가 exit2로 끝나며, 실제 Argo 연결 후에는 Sync 전에 중단해야 한다.
+전체 guard 계약은 [보존 영수증 guard](../scripts/load/PHASE7_ROLLOUT_GUARD.md)를 따른다.
+
+앞선2026-10-16 준비 수락 범위는 **기존 VM build·실행 검증·CI 게시 경로 구현·문서/로컬 commit**이다.
+실제 registry 게시/CI dispatch·push/PR·AppProject/RBAC/Argo/Pod·runner 적용·계정/부하는 포함하지 않는다.
+기존 active profile2/values와 [profile3 후보](../deploy/candidates/phase7-profile3/)의 빈 guard image는 유지한다.
+
+## 불변 입력과 확인 순서
+
+1. Mac의 승인된 GKE 읽기 예외로 `currentMasterVersion`만 조회해 `1.35.8-gke.1439001`을 확인했다.
+   Pod/Secret/앱 상태를 새로 조회하거나 클러스터 설정을 바꾸지 않았다.
+2. 기존 VM에서 공식 public registry manifest/index의 linux/amd64 child digest·응답 SHA를 대조했다.
+   [입력 lock](../scripts/load/rollout-guard-image/inputs.lock.json)은 Python3.12와 kubectl1.35의 불변 child digest를 저장한다.
+   tag는 탐색에만 사용했고 실제 build는 digest만 사용한다. kubectl 바이너리는 공식 release checksum과도 대조한다.
+3. [builder](../scripts/load/build-phase7-guard-image.py)는 Dockerfile·lock·builder·모듈9개 SHA를
+   [게시 후보](../scripts/ci/phase7-guard-publication-candidate.json)와 먼저 대조한다. 소스가 바뀌면 새 검증 없이는 통과하지 않는다.
+   private 최소 context에는 Dockerfile와 모듈9개만 복사한다. Git·credential·실제 trace·앱 JAR를 이미지에 넣지 않는다.
+4. Docker 시작 전 VM worker0·기존 runner/backup, 기존 container0·자동 재시작 정책0을 확인했다.
+   이번에 시작한 daemon만 종료하며 기존 runner를 교체하거나 알 수 없는 container/image를 삭제하지 않는다.
+5. build 후 linux/amd64·entrypoint·사용자·candidate label·모듈 SHA·Python/kubectl 버전/바이너리 SHA를 검증한다.
+   native kubectl의 `version --client`는 네트워크 없이 실제 바이너리로 실행한다.
+
+client/server는 같은 minor다. 실제 적용 직전 버전을 다시 대조해야 하며,
+[Kubernetes 공식 skew 규칙](https://kubernetes.io/releases/version-skew-policy/#kubectl)을 따른다.
+digest 고정의 취지는 [Docker 공식 build 지침](https://docs.docker.com/build/building/best-practices/#pin-base-image-versions),
+Python 기반은 [공식 Python image 소스](https://github.com/docker-library/python/blob/master/3.12/slim-bookworm/Dockerfile)를 참고했다.
+
+## 실제 VM 실행 검증과 한계
+
+실제 빌드의 Python은3.12.15, kubectl은v1.35.9였다. uid/gid65532·read-only rootfs에서 root 쓰기가 `EROFS`로 차단됐다.
+network none·capability drop·no-new-privileges·pids/memory/CPU/tmpfs 제한을 사용했다.
+
+동일 이미지에서 파생한 **폐기용 fixture 이미지**에 root 소유 ConfigMap 형태의 symlink/읽기 전용 synthetic 자료와 fake kubectl만 추가했다.
+정상, 만료, UID 변경, 파일 증가, 같은 크기 변조, 권한 거부, 영수증 파일 부재의7개 진입점 검증을 수행했다.
+정상 exit0, 나머지 exit2와 고정 code가 모두 예상과 같았다. 권한 거부의 원문 canary는 출력하지 않고 고정 분류만 남겼다.
+실제 게시할 이미지에는 fixture/fake kubectl가 들어가지 않는다.
+
+검증 대상은 Docker 이미지와 CLI 경계다. fake kubectl가 실제 Kubernetes 인증·WebSocket/SPDY·RBAC나 Argo hook을 대체하지 않는다.
+마지막 fence 이후 writer 경쟁·SDK loss·capacity UNKNOWN도 그대로다. guard PASS는 부하/무손실/배포 성공이 아니다.
+소유 fixture/guard tag·private context를 정리하고 Docker/docker.socket/containerd를 중지했다.
+public base/build cache는 공유 자료라 prune하지 않았다. 이 정리는 전체 Docker 저장공간0을 뜻하지 않는다.
+
+## 준비한 CI 경로
+
+[기존 dispatcher](../.github/workflows/build-images.yml)의 수동 guard 입력으로 [전용 reusable workflow](../.github/workflows/phase7-guard-image.yml)를 호출한다.
+기존 앱 metadata/backend/frontend job 본문은 유지한다. guard 선택 시 일반 앱 경로를 건너뛰고, diagnostic 동시 선택/guard 없는 publish 입력은 실패한다.
+기본 `phase7_guard_publish=false`는 인증/게시 없이 재빌드·검증한다. 같은 guard 실행을 자동 취소하지 않아 push 중간 취소를 피한다.
+이 구조는 기존 diagnostic dispatcher 패턴과 [GitHub reusable workflow 규칙](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows)을 따른다.
+
+[전용 publisher](../scripts/ci/publish-phase7-guard-image.py)는 다음 순서를 강제한다.
+
+1. event/repository·허용 ref(develop 또는 현재 작업 branch)·40hex expected revision=실제 checkout·Linux/amd64를 검사한다.
+   main/자동 push/PR/다른 source를 거부한다. 게시 모드에서는 명시적 publish 입력과 기존 프로젝트도 인증 전에 확인한다.
+2. 입력/소스 SHA와 Git에 보존한 VM build·runtime·7개 smoke 결과를 재검증한다.
+3. CI에서도 동일 입력/소스로 다시 build/smoke한다. VM image ID와 CI image ID의 바이트 재현성을 가정하지 않고
+   모듈/입력 SHA·runtime 계약의 일치와 실제 게시 image ID↔registry config digest를 검증한다.
+4. `publish=true`인 경우에만 **기존 CI WIF identity**를 사용한다. VM scope/IAM 확대·로컬 cloud credential 복사는 없다.
+   token은 메모리와 password-stdin으로만 전달하고 Docker auth는 별도 private 디렉터리에서 finally 제거한다.
+5. 기존 GAR backend repository에 `phase7-preservation-guard-<source12>-ci-<run>-<attempt>` 전용 tag가404인지 확인한다.
+   backend 최신 tag를 변경하지 않는다. push 뒤 tag/digest manifest와 config digest·불변 pull·native probe를 대조한다.
+6. context/preparation/publication/cleanup/workflow 단계의 안전 summary만 artifact로 보관한다.
+   실패 뒤 `push_attempted/pushed`를 지우지 않는다. 실제 push 후 실패하면 registry 상태를 별도로 확인하고 자동 재시도/삭제하지 않는다.
+
+## 이후 수락할 실행 순서
+
+아래는 **후속 제안**이며 이번 작업에서 실행하지 않았다.
+
+1. 구현/VM 근거를 검토한 뒤 push·구현 PR 범위를 확인한다. #108은 실제 강제 검증 전 닫기 키워드로 종료하지 않는다.
+2. 실제 dispatch할 revision의 필수 CI·후보 소스 동일성을 확인한다. 수락 후 기존 dispatcher에
+   `phase7_guard=true`, `phase7_guard_revision=<정확한 SHA>`, `phase7_guard_publish=false`를 전달해 검증한다.
+   기존 dispatch entry의 실제 API/branch 파일 상태를 먼저 확인하며 main 실행/production 경로로 우회하지 않는다.
+3. 별도 게시 수락 후 같은 소스의 전용 tag push·manifest/config·pull 검증을 한 번 수행하고 `guard_image=tag@digest`를 기록한다.
+4. 별도 권한/Argo 적용 범위를 제시한다. 기존 profile2 target에서 missing/stale/UID gate가 실제 full sync를 차단하고
+   기존 Pod를 유지하는지 먼저 검증한다. fresh receipt/TTL 조건이 없는 profile3 values를 병합하지 않는다.
+5. 이후 fresh 보존→profile3 적용→runner/idle/VM5VU 순서를 따른다. 고부하·replica/HPA 증가로 바로 넘어가지 않는다.
+
+최종 수치·source/입력·실패/종료 근거는 [진행 현황](PROGRESS.md)의 이번 실행 기록을 따른다.

@@ -56,6 +56,11 @@ kubectl --context=gke_virtual-room-504602_asia-northeast3-a_virtual-room-dev get
 echo 및 실제 앱 배포 검증은 완료 기록에 있으며, 새 환경은 배포 후 별도 검증한다.
 admin public IP가 바뀌면 admin_cidrs를 수정하고 Terraform apply한다.
 
+2026-10-16 사용자가 자주 사용하는 접속 지점의 현재 `/32` 유지를 수락해 관리 API의 기존 항목을 보존한 직접 변경을 완료했다.
+[실제 변경·접속 검증·유지/rollback 경계](../../../docs/evidence/phase7-single-pod/control-plane-access-20261016/README.md)를 따른다.
+실제 tfvars/apply는 이번에 변경·실행하지 않았다. 이후 IaC 변경 전 `admin_cidrs`와 승인된 실제 ACL의 drift를 검토해야 하며,
+이 문서가 apply 실행 지시는 아니다. IP 변경 시 현재 출구 IP를 다시 확인하고 넓은 CIDR로 대체하지 않는다.
+
 ## 정리
 
 앱이 만든 Ingress/LoadBalancer Service 등을 먼저 제거하고 cloud LB 정리 완료를 확인한다.

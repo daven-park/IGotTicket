@@ -1,0 +1,26 @@
+{
+  "reference_lookup_misses": [
+    {
+      "requested": "deploy/argocd/virtual-room-dev-project.yaml",
+      "resolved": "deploy/argocd/project-dev.yaml"
+    },
+    {
+      "requested": ".github/workflows/ci.yml",
+      "resolved": ".github/workflows/repository-checks.yml"
+    },
+    {
+      "requested": "scripts/load/prepare-phase7-numeric-values.py",
+      "resolved": "scripts/load/tests/test_phase7_numeric_values.py"
+    }
+  ],
+  "unmatched_numeric_glob": true,
+  "documentation_patch_anchor_missing": true,
+  "evidence_summary_reader_error": {
+    "category": "JSONDecodeError",
+    "cause": "last_line_only_reader_applied_to_pretty_json",
+    "resolution": "decode_complete_document_before_jsonl_fallback",
+    "test_results_changed": false
+  },
+  "all_recovered": true,
+  "raw_output_stored": false
+}

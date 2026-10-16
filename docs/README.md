@@ -41,6 +41,29 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [Draft PR #114·실제 게시 OFF CI 근거](evidence/phase7-single-pod/guard-ci-pr-114/README.md): 구현 SHA/필수7개·native/smoke7개·인증/게시 skipped·cleanup, #108 Open
+
+- [guard 이미지/게시 준비 VM 검증·종료 근거](evidence/phase7-single-pod/guard-image-validation-20261016/README.md): native/격리7개·전체327개·workflow/Helm·source/정리, 실제 게시/Argo 검증은 별도
+- [guard CI 게시 경로·후속 실행 계획](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md): 기존 수동 dispatcher의 전용 선택·인증 전 SHA/VM 근거 검사·기본 게시 OFF, 실제 게시/적용은 별도
+- [보존 guard 실행 이미지](../scripts/load/rollout-guard-image/README.md): 불변 입력·기존 VM 실제 build/native probe·정상/차단7개, 게시/실제 GKE 검증은 별도
+
+- [배포 guard 후보 VM 검증·최초 실패/종료 근거](evidence/phase7-single-pod/rollout-guard-validation-20261016/README.md): 최종319개·OFF 렌더링 대조·실제 활성화 전 gate
+- [배포 전 보존 영수증 guard 후보](../scripts/load/PHASE7_ROLLOUT_GUARD.md): fresh receipt/target·PreSync/최소 RBAC·CI 검사·profile3/rollback 후보와 실제 적용 전 gate
+- [수정 계약의 실제 trace 보존 PASS·독립 receipt/종료 근거](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md): 전체935nonce/8,066span·원래 FAIL 보존·#108 배포 강제와 다음 guard 경계
+
+- [동일 Collector counter 재현·판정 보완/종료 근거](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md): 정상/쓰기 실패/새 lifecycle·최종301개·초기 FAIL과 원래 실제 FAIL 보존, 다음 실제 읽기 범위
+
+- [실제 trace 보존·counter UNKNOWN](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md): 정제 자료/독립 receipt 검증과 전체 FAIL 구분·최초 원인·종료/다음 VM 보완 제안
+
+- [현재 접속 지점 `/32` 유지·관리 API 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md): 기존 ACL 보존·동일 Pod/Argo 조회 성공·장소 사용 선호와 IaC drift 경계
+
+- [#108 실제 회수 사전 접근 중단](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md): 현재 출구 IP 미허용·TCP timeout, CLI 미실행과 제한된 접근 복구 제안
+
+- [#108 보존 후보·adapter VM 검증/종료 근거](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md): 최종287개·source SHA/receipt·lazy counter UNKNOWN, 실제 GKE 회수는 별도
+- [Pod 교체 전 trace 보존 후보 계약](../scripts/load/PHASE7_TRACE_PRESERVATION.md): 0-offset 정제 snapshot·외부 receipt·실패 prefix/UNKNOWN·읽기 전용 adapter/CLI, 실제 회수는 별도
+- [JFR profile3 CI 게시·digest/JRE·종료 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md): develop7408b9c·불변 pull/내부5개 파일·정리 PASS, dev/runner 유지와 다음 #108 경계
+- [JFR 보완 병합 후 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md): CI 게시 완료·다음 #108 보존 gate 구현/VM 검증 제안, 이후 별도 values/runner·도구 gate
+- [#113 병합·#112 Closed·현재 dev/VM 점검](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md): develop7408b9c·동일 Pod/runner 보존, 새 게시/부하 미실행
 - [동일 JRE 이미지·새 게시 후보 검증](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md): 격리 Boot+agent OFF/ON·JRE 파일 SHA·전체 회귀·별도 후보/게시 guard·최초 조회 실패와 종료 근거
 - [JFR 보완 Draft PR #113·검사 근거](evidence/phase7-single-pod/jfr-fix-pr-113/README.md): 구현 push·#112 연결·정확한 head 검사와 병합/게시/적용 경계
 - [JFR 물리 repository 보완 계획](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md): #112의 저장량 gate 직접 원인·동일 JDK VM 재현/수정·실패 진단 보완, 수락한 구현/VM 검증 완료, 다음 이미지 검증 경계

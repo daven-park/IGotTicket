@@ -1,0 +1,17 @@
+{
+  "observed_at_utc": "2026-10-15T22:33:07.597273+00:00",
+  "network_rule_changed": true,
+  "raw_output_stored": false,
+  "credentials_stored": false,
+  "retain_for_frequent_location": true,
+  "changed_fields": [
+    "masterAuthorizedNetworksConfig.cidrBlocks"
+  ],
+  "before_count": 4,
+  "current_egress_already_authorized": false,
+  "update_attempted": true,
+  "update_accepted": true,
+  "operation_status": "RUNNING",
+  "existing_entries_preserved_in_request": true,
+  "passed": true
+}

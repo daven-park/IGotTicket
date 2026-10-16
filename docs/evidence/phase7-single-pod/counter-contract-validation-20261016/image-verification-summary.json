@@ -1,0 +1,63 @@
+{
+  "observed_at_utc": "2026-10-16T00:30:58.345128+00:00",
+  "stages": [
+    {
+      "stage": "docker_start",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 0
+    },
+    {
+      "stage": "immutable_pull",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 794
+    },
+    {
+      "stage": "inspect_image",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 2625
+    },
+    {
+      "stage": "create_owned_container",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 65
+    },
+    {
+      "stage": "extract_binary",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 0
+    },
+    {
+      "stage": "binary_version",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 32
+    }
+  ],
+  "raw_output_stored": false,
+  "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+  "cloud_load": false,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "image_digest_verified": true,
+  "architecture": "amd64",
+  "image_id": "sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+  "binary_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+  "version_0_159_0_verified": true,
+  "shared_binary_matches": true,
+  "passed": true,
+  "owned_container_removed": true,
+  "service_stop_exit": 0,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}

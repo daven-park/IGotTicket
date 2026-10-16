@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-15T08:15:08.631496+00:00",
+  "passed": true,
+  "pushed": true,
+  "push_attempted": true,
+  "registry_digest": "sha256:c1dfebfd5d31f792e4cf831587cba1848db84102f62c02dade7e711531d03bd6",
+  "stage": "complete",
+  "failure_code": null,
+  "source_revision": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+  "backend_source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+  "candidate_sha256": "8b4eead0886a1919d4e8a185f9604058be8988fe144e95fad1a7abd8c224ff20",
+  "backend_app_jar_sha256": "4408bd3f30e163e669e65fc3c7e53d44403978b245a63a800b5d44768ef52737",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "numeric": {
+    "schema_version": 3,
+    "enabled": true,
+    "repository": "/var/lib/phase7-jfr/repository",
+    "spring_profile": "dev",
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca"
+  },
+  "jre_file_sha256": {
+    "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+    "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+  },
+  "backend_base_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "source_verified": true,
+  "prepared": true,
+  "tag": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-7408b9cf6b26-request-ci-38704132391-1",
+  "tag_preflight_http_status": 404,
+  "local_image_id": "sha256:3f2fcf8e43a82428c71163192f0e8e05a1019f53c71ca3dd8695a9df14754f38",
+  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-7408b9cf6b26-request-ci-38704132391-1@sha256:c1dfebfd5d31f792e4cf831587cba1848db84102f62c02dade7e711531d03bd6",
+  "manifest_hash_verified": true,
+  "pulled_artifact_verified": true,
+  "jre_verified": true,
+  "platform": "linux/amd64",
+  "temporary_registry_config_removed": true,
+  "finished_at": "2026-10-15T08:15:51.942182+00:00",
+  "elapsed_seconds": 43.311
+}

@@ -33,6 +33,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: '1.15.3'
@@ -42,4 +44,8 @@ jobs:
           version: 'v3.18.3'
       - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_tracing_helm.py -v
       - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_numeric_values.py -v
+      - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_rollout_guard.py -v
+      - run: python3 scripts/ci/check-phase7-rollout.py
+        env:
+          PHASE7_ROLLOUT_BASE_REVISION: ${{ github.event.pull_request.base.sha }}
       - run: bash scripts/ci/check-infra.sh

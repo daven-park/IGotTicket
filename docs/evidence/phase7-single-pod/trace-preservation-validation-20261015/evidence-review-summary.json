@@ -1,0 +1,43 @@
+{
+  "reviewed": true,
+  "raw_credentials_stderr_otlp_jfr_test_logs_stored": false,
+  "actual_gke_trace_contents_read": false,
+  "files": {
+    "README.md": {
+      "bytes": 5514,
+      "sha256": "3a930c9bbb19b6ecf15ecb899a795b73fbed107d3ce87aa29995e9947219200a"
+    },
+    "cleanup-summary.json": {
+      "bytes": 507,
+      "sha256": "3219c61ea81d114a7eb1bca5a579f787cd1036582d4368d7dbaca712c6f84f14"
+    },
+    "full-v2-summary.json": {
+      "bytes": 709,
+      "sha256": "5a6b6b04bdabbb19f6c24817bfa7fee4a6d023ebdcef9ad4199afb4cdcea0da9"
+    },
+    "initial-attempts.json": {
+      "bytes": 971,
+      "sha256": "c782edbb6831da9558b64f8376c1e7cff989853a74b0921a963b0247df3fbdff"
+    },
+    "runner-summary.json": {
+      "bytes": 968,
+      "sha256": "f0e9abe23aee01d7d5684bdf903639056898a2d74059140304d1e362d2509643"
+    },
+    "source-verification.json": {
+      "bytes": 1120,
+      "sha256": "d3643e28f13baf0e60c9fe16376643f3d8f35fdb37d06e103f044fc21af6e32e"
+    },
+    "targeted-v1-summary.json": {
+      "bytes": 235,
+      "sha256": "737295da91bd96452936ebda6c5acca0b37a5577303dcadecd39accce516d620"
+    },
+    "vm-mid-state-summary.json": {
+      "bytes": 581,
+      "sha256": "98be45a5bb3588a5f2cef4b97f29c4feeef25177e0fbf2a96f6bd288f00de440"
+    },
+    "vm-post-state-summary.json": {
+      "bytes": 581,
+      "sha256": "16a48cdfae1af01e8cdf6acd068f9d1c84e62df7f54ba4d4cacceabd38a7d439"
+    }
+  }
+}

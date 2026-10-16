@@ -1,0 +1,55 @@
+{
+  "passed": true,
+  "series_shape": {
+    "otelcol_processor_filter_spans_filtered": {
+      "label_keys": [
+        "filter"
+      ],
+      "known_component_labels": {
+        "filter": "filter/privacy"
+      },
+      "numeric_value": 0.0
+    },
+    "otelcol_receiver_accepted_spans": {
+      "label_keys": [
+        "receiver",
+        "transport"
+      ],
+      "known_component_labels": {
+        "receiver": "otlp"
+      },
+      "numeric_value": 4.0
+    },
+    "otelcol_receiver_failed_spans": {
+      "label_keys": [
+        "receiver",
+        "transport"
+      ],
+      "known_component_labels": {
+        "receiver": "otlp"
+      },
+      "numeric_value": 0.0
+    },
+    "otelcol_receiver_refused_spans": {
+      "label_keys": [
+        "receiver",
+        "transport"
+      ],
+      "known_component_labels": {
+        "receiver": "otlp"
+      },
+      "numeric_value": 0.0
+    },
+    "otelcol_exporter_sent_spans": {
+      "label_keys": [
+        "exporter"
+      ],
+      "known_component_labels": {
+        "exporter": "file/safe"
+      },
+      "numeric_value": 4.0
+    }
+  },
+  "raw_output_stored": false,
+  "owned_process_reaped": true
+}

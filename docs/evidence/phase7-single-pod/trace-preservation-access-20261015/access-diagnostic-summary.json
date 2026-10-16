@@ -1,0 +1,43 @@
+{
+  "observed_at_utc": "2026-10-15T14:53:43.713041+00:00",
+  "network": {
+    "kubeconfig_endpoint_lookup": {
+      "exit_code": 0,
+      "elapsed_seconds": 0.038,
+      "stderr_bytes": 0,
+      "timeout_indicator": false,
+      "permission_denied_indicator": false,
+      "authentication_indicator": false
+    },
+    "no_kubeconfig_or_credentials_stored": true,
+    "tcp_443": {
+      "connected": false,
+      "code": "tcp_timeout",
+      "elapsed_seconds": 5.007,
+      "errno": null
+    },
+    "endpoint_type": "ip_address"
+  },
+  "cloud": {
+    "cluster_describe": {
+      "exit_code": 0,
+      "elapsed_seconds": 0.808,
+      "stderr_bytes": 0,
+      "timeout_indicator": false,
+      "permission_denied_indicator": false,
+      "authentication_indicator": false
+    },
+    "network_configuration_changed": false,
+    "cluster_status": "RUNNING",
+    "authorized_networks_enabled": true,
+    "authorized_networks_count": 4,
+    "private_endpoint_enabled": false,
+    "current_egress_lookup": "success",
+    "current_egress_authorized": false,
+    "public_ip_stored": false
+  },
+  "raw_output_stored": false,
+  "read_only": true,
+  "trace_content_read": false,
+  "retry_of_preservation_cli": false
+}

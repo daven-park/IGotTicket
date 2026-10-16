@@ -108,3 +108,19 @@ develop PR의 닫기 키워드만으로 이슈 자동 종료를 기대하지 않
 다음은 PR 내용·검사 결과 검토와 사용자 병합이다. 병합 후 해당 revision/검사·#112 해결 범위를 확인하고,
 새 이미지 CI 게시 계획을 별도 수락받는다. 실제 profile3/values·runner 적용 전 #108 trace 보존 gate를 확인하며,
 관측 회복 뒤 idle→VM5VU를 다시 검증한다. 새 게시·적용·부하·증량은 이번 PR 준비 범위에 포함하지 않는다.
+
+### #113 병합 후 점검·다음 게시 계획 (2026-10-15)
+
+사용자 후속 진행 지시로 develop `7408b9c` 병합·해당 PR head 검사7개·후보/source 동일성을 확인했다.
+#112는 해결 범위 검증 후 Closed로 재조회했고 #108은 Open이다.
+[현재 dev/VM·일반 merge push workflow 근거](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md)를 보존했다.
+일반 build/push 성공은 새 profile3 진단 게시가 아니며 현재 Pod/기존 이미지/runner와 trace metadata는 유지됐다.
+다음 구체 수락은 [진단 이미지 CI 게시·digest 검증](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이다.
+이번은 계획/문서 commit까지이며 실제 dispatch·적용·부하는 수행하지 않았다.
+
+### profile3 진단 이미지 CI 게시 완료 (2026-10-15 후속 수락)
+
+사용자 후속 진행 지시로 [게시 실행38704132391·digest/JRE 검증·종료 점검](evidence/phase7-single-pod/ci-publication-38704132391/README.md)을 완료했다.
+dev/VM runner·기존 trace metadata와 active profile2는 유지했다. #112 Closed는 코드 해결 범위이며 실제 producer 회복 판정이 아니다.
+다음은 [#108 보존 gate 코드·기존 VM 검증 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이다.
+원래 C4/C4R1 FAIL·capacity/1250VU 단독 원인UNKNOWN과 #108 Open을 유지한다.

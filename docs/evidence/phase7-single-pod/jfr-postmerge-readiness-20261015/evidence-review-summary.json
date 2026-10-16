@@ -1,0 +1,33 @@
+{
+  "reviewed": true,
+  "scope": "fixed_fields_public_revision_hash_numeric_status_only",
+  "raw_credentials_logs_otlp_jfr_stored": false,
+  "trace_contents_read_or_deleted": false,
+  "new_publication_rollout_or_load_executed": false,
+  "files": {
+    "README.md": {
+      "bytes": 3960,
+      "sha256": "6ae4232f63d460a69cdb6ffa2411495b8021d5db7278d0320000d7b523507683"
+    },
+    "candidate-source-summary.json": {
+      "bytes": 769,
+      "sha256": "dce6dabe1e262dc471285fd411d1305264698a3f030e4c1f44e3058a347b2f9e"
+    },
+    "dev-readonly-summary.json": {
+      "bytes": 2243,
+      "sha256": "8b9943eecc1e8909db7c26164977f2d3f18118475f147a8eddd59ae85959ef2f"
+    },
+    "merge-push-workflow-summary.json": {
+      "bytes": 1402,
+      "sha256": "d5a947d9d756e2a5b161fe7e0019c6fb5105e31577fb43b2c2ae9ebd5a2f7344"
+    },
+    "merged-pr-issue-summary.json": {
+      "bytes": 2391,
+      "sha256": "ced214ac2dc77755aba7602b0064c3be3f2126629227801433b4afa93cdafec8"
+    },
+    "vm-final-state-summary.json": {
+      "bytes": 581,
+      "sha256": "6a03da9a342c26b20abbaf4d5b850cf2c96853b44bcb25baa97a4fb3dd40ea62"
+    }
+  }
+}

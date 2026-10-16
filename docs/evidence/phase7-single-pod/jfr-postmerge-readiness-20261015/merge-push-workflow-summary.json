@@ -1,0 +1,41 @@
+{
+  "conclusion": "success",
+  "databaseId": 38697743415,
+  "event": "push",
+  "headSha": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+  "jobs": [
+    {
+      "name": "Detect deploy-relevant changes",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38697743415/job/116298223827"
+    },
+    {
+      "name": "phase7-diagnostic",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38697743415/job/116298225018"
+    },
+    {
+      "name": "Compute image metadata",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38697743415/job/116298316838"
+    },
+    {
+      "name": "Build and push frontend image",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38697743415/job/116298359116"
+    },
+    {
+      "name": "Build and push backend image",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38697743415/job/116298359289"
+    }
+  ],
+  "name": "Build and Push Images",
+  "status": "completed",
+  "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38697743415"
+}

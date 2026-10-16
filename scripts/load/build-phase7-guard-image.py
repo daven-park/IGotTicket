@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Build/smoke the standalone guard on Linux; no cloud authentication or publication."""
+import argparse
+import datetime
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import tempfile
+import time
+import uuid
+
+ROOT = Path(__file__).resolve().parents[2]
+MODULES = ('phase7-rollout-guard.py', 'phase7-trace-preservation-source.py', 'preserve-phase7-traces.py',
+           'phase7-trace-stream.py', 'phase7-trace-retention.py', 'collect-phase7-traces.py',
+           'phase7-tracing-observer.py', 'phase7-diagnostics.py', 'phase7-collector-counters.py')
+DOCKERFILE = 'scripts/load/rollout-guard-image/Dockerfile'
+LOCK = 'scripts/load/rollout-guard-image/inputs.lock.json'
+CANDIDATE = 'scripts/ci/phase7-guard-publication-candidate.json'
+SOURCES = (DOCKERFILE, LOCK, 'scripts/load/build-phase7-guard-image.py') + tuple('scripts/load/'+n for n in MODULES)
+EVIDENCE = 'docs/evidence/phase7-single-pod/guard-image-validation-20261016/image-summary.json'
+spec = importlib.util.spec_from_file_location('image_guard', ROOT/'scripts/load/phase7-rollout-guard.py')
+guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
+
+
+def fail(code):
+    raise ValueError('guard_image_'+code)
+
+
+def sha(raw): return hashlib.sha256(raw).hexdigest()
+
+
+def reviewed(path):
+    return guard.adapter.read_json(path, 65536)
+
+
+def candidate(root=ROOT):
+    value = reviewed(root/CANDIDATE); lock = reviewed(root/LOCK)
+    if (set(value) != {'schema', 'status', 'source_sha256', 'validation_evidence'} or type(value['schema']) is not int
+            or value['schema'] != 1 or value['status'] != 'reviewed-inputs-pending-publication'
+            or value['validation_evidence'] != EVIDENCE or set(value['source_sha256']) != set(SOURCES)):
+        fail('candidate')
+    actual = {n:sha(guard.p.retention.safe_bytes(root/n)) for n in SOURCES}
+    if actual != value['source_sha256']: fail('source_mismatch')
+    if (set(lock) != {'schema','platform','python_image','kubectl_image','kubectl_version','kubectl_binary_sha256'}
+            or type(lock['schema']) is not int or lock['schema'] != 1 or lock['platform'] != 'linux/amd64'
+            or not re.fullmatch(r'docker.io/library/python@sha256:[0-9a-f]{64}',lock['python_image'])
+            or not re.fullmatch(r'registry.k8s.io/kubectl@sha256:[0-9a-f]{64}',lock['kubectl_image'])
+            or not re.fullmatch(r'v1\.35\.[0-9]+',lock['kubectl_version'])
+            or not re.fullmatch('[0-9a-f]{64}',lock['kubectl_binary_sha256'])): fail('inputs')
+    return value, lock, sha(guard.p.retention.safe_bytes(root/CANDIDATE))
+
+
+def command(args, *, timeout=60, env=None, stdin=None, check=True):
+    response = subprocess.run(args,input=stdin,capture_output=True,timeout=timeout,env=env)
+    if check and response.returncode:
+        raise subprocess.CalledProcessError(response.returncode,args,output=response.stdout,stderr=response.stderr)
+    return response
+
+
+def docker(env, *args, **kw): return command(['docker',*args],env=env,**kw)
+
+
+def inspect(env, reference):
+    return json.loads(docker(env,'image','inspect',reference).stdout)[0]
+
+
+PROBE = '''import os,json,hashlib,subprocess,sys,errno
+from pathlib import Path
+expected=json.loads(sys.argv[1]);lock=json.loads(sys.argv[2])
+actual={n:hashlib.sha256((Path('/opt/guard')/n).read_bytes()).hexdigest() for n in expected}
+client=json.loads(subprocess.run(['kubectl','version','--client','-o','json'],capture_output=True,check=True,timeout=5).stdout)['clientVersion']['gitVersion']
+try:Path('/opt/guard/.write-probe').write_bytes(b'x');blocked=False;number=None
+except OSError as e:blocked=True;number=e.errno
+r=dict(uid=os.getuid(),gid=os.getgid(),python_version='.'.join(map(str,sys.version_info[:3])),module_sha256=actual,kubectl_version=client,kubectl_binary_sha256=hashlib.sha256(Path('/usr/local/bin/kubectl').read_bytes()).hexdigest(),root_write_blocked=blocked,write_errno=number,kubeconfig_empty=os.environ.get('KUBECONFIG')=='/dev/null')
+r['passed']=r['uid']==65532 and r['gid']==65532 and sys.version_info[:2]==(3,12) and actual==expected and client==lock['kubectl_version'] and r['kubectl_binary_sha256']==lock['kubectl_binary_sha256'] and blocked and number==errno.EROFS and r['kubeconfig_empty']
+print(json.dumps(r));raise SystemExit(0 if r['passed'] else 1)
+'''
+
+
+def run(env, image, owner, index, args, *, entrypoint=None, extra=()):
+    name = 'phase7-guard-'+owner+'-'+str(index)
+    flags = ['run','--rm','--name',name,'--label','phase7.guard.owner='+owner,
+             '--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges',
+             '--pids-limit=64','--memory=192m','--cpus=0.5','--tmpfs','/tmp:rw,noexec,nosuid,size=8m,mode=1777']
+    if entrypoint: flags += ['--entrypoint',entrypoint]
+    try:
+        return docker(env,*flags,*extra,image,*args,timeout=45,check=False)
+    finally:
+        found=docker(env,'container','inspect',name,check=False)
+        if found.returncode==0:
+            value=json.loads(found.stdout)[0]
+            if value['Config'].get('Labels',{}).get('phase7.guard.owner')!=owner:fail('container_ownership')
+            docker(env,'rm','-f',name)
+
+
+def verify_image(env, image, profile, lock, checksum, owner, index=0):
+    value=inspect(env,image)
+    if (value['Os']!='linux' or value['Architecture']!='amd64'
+            or value['Config'].get('User')!='65532:65532'
+            or value['Config'].get('Entrypoint')!=['python3','/opt/guard/phase7-rollout-guard.py']
+            or value['Config'].get('Labels',{}).get('io.virtual-room.guard.candidate')!=checksum):fail('image_contract')
+    modules={n:profile['source_sha256']['scripts/load/'+n] for n in MODULES}
+    response=run(env,image,owner,index,['-c',PROBE,json.dumps(modules),json.dumps(lock)],entrypoint='python3')
+    if response.returncode or response.stderr:raise subprocess.CalledProcessError(response.returncode or 1,['fixed_probe'],output=response.stdout,stderr=response.stderr)
+    result=json.loads(response.stdout)
+    if result.get('passed') is not True:fail('runtime_probe')
+    return result
+
+
+def fixture(directory):
+    """Synthetic four-span source only. Never read real GKE traces or credentials."""
+    nonce='a'*32;uid='12345678-1234-1234-1234-123456789abc'
+    raw=b''
+    for index,role in enumerate(('http.request','db.acquire','db.query','redis.command')):
+        span=dict(traceId=nonce,spanId=('%016x'%(index+1)),name=role,startTimeUnixNano='1000000',endTimeUnixNano='3000000',status={})
+        if index:span['parentSpanId']='0000000000000001'
+        raw+=(json.dumps({'resourceSpans':[{'resource':{},'scopeSpans':[{'scope':{'name':'diagnostic'},'spans':[span]}]}]})+'\n').encode()
+    spec=dict(pod_uid=uid,collector_container_id='containerd://'+'3'*64,collector_started_at='2026-10-15T00:00:00Z',
+              expected_ids=[nonce],nonce_evidence_sha256=sha(guard.p.retention.encode([nonce])))
+    profile=dict(diagnostic_image='example.invalid/backend@sha256:'+'4'*64,image_source_revision='5'*40)
+    collector=guard.p.counter_contract.IMAGE;identity=guard.adapter.checked_spec(spec,profile)
+    snapshot=dict(identity=identity,files=[dict(name='trace.jsonl',identity='1:1',size=len(raw))],
+                  counters=dict(accepted=4,sent=4,refused=0,failed=0,receiver_failed=0,filtered=0))
+    class Source:
+        def snapshot(self,timeout):return snapshot
+        def read(self,file,offset,count,timeout):return raw[offset:offset+count]
+    evidence=directory/'evidence';evidence.mkdir(mode=0o700)
+    result=guard.p.preserve(Source(),evidence,[nonce],identity)
+    if result['passed'] is not True:fail('fixture')
+    start=datetime.datetime.now(datetime.timezone.utc).isoformat();receipt=directory/'receipt.json'
+    receipt.write_bytes(guard.p.retention.encode(dict(cli_exit_code=0,cli_invocations=1,result=result,load_started=False,pod_or_runner_write=False,expected_identity=identity,started_at_utc=start)))
+    binding=guard.prepare(evidence,receipt,spec,profile,collector,'reviewed-pod','a'*64,ttl=900)
+    files=directory/'files';files.mkdir();data=files/'..2026';data.mkdir()
+    (data/'binding.json').write_bytes(guard.p.retention.encode(binding))
+    (files/'..data').symlink_to('..2026',target_is_directory=True);(files/'binding.json').symlink_to('..data/binding.json')
+    stale=dict(binding,observed_at='2026-01-01T00:00:00Z',expires_at='2026-01-01T00:05:00Z')
+    (files/'stale.json').write_bytes(guard.p.retention.encode(stale))
+    pod=dict(metadata=dict(uid=uid),spec=dict(containers=[dict(name='backend',image=profile['diagnostic_image']),dict(name='phase7-collector',image=collector)]),
+        status=dict(containerStatuses=[dict(name=n,ready=True,restartCount=0,lastState={},containerID=spec['collector_container_id'] if n=='phase7-collector' else 'containerd://'+'6'*64,state=dict(running=dict(startedAt=spec['collector_started_at']))) for n in ('backend','phase7-collector')]))
+    (files/'source.json').write_text(json.dumps(dict(pod=pod,raw=raw.decode(),metrics_command=guard.adapter.METRICS_COMMAND,
+        metrics='otelcol_process_uptime 60\n'+''.join(n+' '+str(snapshot['counters'][k])+'\n' for k,n in guard.adapter.METRICS.items()))))
+    (files/'kubectl').write_text('''#!/usr/local/bin/python3
+import json,sys,os,re
+from pathlib import Path
+d=json.loads(Path('/fixture/source.json').read_text());args=sys.argv[1:];mode=os.environ.get('GUARD_FIXTURE_MODE','normal')
+assert args[:3]==['--request-timeout=3s','-n','virtual-room-dev'];a=args[3:];raw=d['raw'].encode()
+if mode=='denied':sys.stderr.write('Forbidden PRIVATE-CANARY');sys.exit(1)
+if a[0]=='get':
+ if mode=='uid':d['pod']['metadata']['uid']='11111111-1111-1111-1111-111111111111'
+ out=json.dumps(d['pod']).encode()
+elif a[-1]==d['metrics_command']:out=d['metrics'].encode()
+elif 'dd if=' in a[-1]:
+ skip=int(re.search(r'skip=([0-9]+)',a[-1])[1]);count=int(re.search(r'count=([0-9]+)',a[-1])[1])
+ if mode=='content':raw=raw.replace(b'http.request',b'xxxx.request')
+ meta=b'1:1 '+str(len(raw)).encode();out=meta+b'\\n'+raw[skip*4096:(skip+count)*4096]+b'\\n'+meta+b'\\n'
+else:out=b'/var/lib/phase7-traces/trace.jsonl 1:1 '+str(len(raw)+(1 if mode=='growth' else 0)).encode()+b'\\n'
+sys.stdout.buffer.write(out)
+''');(files/'kubectl').chmod(0o555)
+    for path in files.rglob('*'):
+        if path.is_file() and not path.is_symlink() and path.name!='kubectl':path.chmod(0o444)
+    return files
+
+
+def build(work, *, keep=False, root=ROOT):
+    if platform.system()!='Linux' or platform.machine()!='x86_64':fail('platform')
+    profile,lock,checksum=candidate(root);owner=uuid.uuid4().hex[:16]
+    tag='phase7-guard-local:'+owner;test_tag='phase7-guard-fixture:'+owner
+    report=dict(schema=1,passed=False,candidate_sha256=checksum,source_sha256=profile['source_sha256'],
+                inputs=lock,cloud_load=False,raw_output_stored=False,stage='build')
+    with tempfile.TemporaryDirectory(prefix='phase7-guard-build-',dir=work) as tmp:
+        private=Path(tmp);config=private/'docker';config.mkdir(mode=0o700);env=dict(os.environ,DOCKER_CONFIG=str(config))
+        built=False;fixture_built=False
+        try:
+            context=private/'context';context.mkdir()
+            for n in (DOCKERFILE,)+tuple('scripts/load/'+n for n in MODULES):
+                path=context/n;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/n,path)
+            docker(env,'build','--platform=linux/amd64','--network=none','--pull','--label','io.virtual-room.guard.candidate='+checksum,
+                '--build-arg','KUBECTL_IMAGE='+lock['kubectl_image'],'--build-arg','PYTHON_IMAGE='+lock['python_image'],
+                '-t',tag,'-f',str(context/DOCKERFILE),str(context),timeout=360)
+            built=True;report.update(stage='runtime_probe',local_image_id=inspect(env,tag)['Id'])
+            report['runtime_probe']=verify_image(env,tag,profile,lock,checksum,owner)
+            report['stage']='fixture_smoke';fixture_context=private/'fixture';fixture_context.mkdir()
+            files=fixture(fixture_context)
+            (fixture_context/'Dockerfile').write_text('FROM '+tag+'\nCOPY files/ /fixture/\n')
+            docker(env,'build','--network=none','--label','io.virtual-room.guard.candidate='+checksum,'-t',test_tag,str(fixture_context),timeout=120)
+            fixture_built=True;smokes=[]
+            report['smoke']=smokes
+            cases=(('normal',None,0),('stale','rollout_guard_expired',2),('uid','preservation_identity_changed',2),
+                   ('growth','rollout_guard_changed',2),('content','rollout_guard_changed',2),('denied','rollout_guard_source',2),('missing','rollout_guard_input',2))
+            for index,(mode,code,exit_code) in enumerate(cases,1):
+                report['active_case']=mode
+                name='stale.json' if mode=='stale' else 'absent.json' if mode=='missing' else 'binding.json'
+                result=run(env,test_tag,owner,index,['check','--binding','/fixture/'+name,'--target-sha256','a'*64],
+                    extra=('--env','PATH=/fixture:/usr/local/bin:/usr/bin:/bin','--env','GUARD_FIXTURE_MODE='+mode))
+                if result.stderr or b'PRIVATE-CANARY' in result.stdout or len(result.stdout)>65536:fail('unsafe_output')
+                value=json.loads(result.stdout)
+                passed=result.returncode==exit_code and value.get('passed') is (exit_code==0) and value.get('code')==code
+                safe_codes={None}|{'rollout_guard_'+c for c in guard.CODES}|{'preservation_'+c for c in guard.p.CODES}
+                smokes.append(dict(case=mode,passed=passed,exit=result.returncode,code=value.get('code') if value.get('code') in safe_codes else 'invalid_code',diagnostic=guard.p.diagnostics.safe_diagnostic(value.get('diagnostic')) if value.get('diagnostic') else None))
+                if not passed:fail('smoke')
+            report.update(passed=True,stage='complete',smoke=smokes,local_tag=tag)
+        except Exception as error:
+            report.update(failure_code=str(error) if isinstance(error,ValueError) and re.fullmatch('guard_image_[a-z_]+',str(error)) else 'guard_image_command',
+                diagnostic=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(error)))
+        finally:
+            # Remove only this invocation's image tags. Base/cache images are shared and retained.
+            for reference,exists in ((test_tag,fixture_built),(tag,built and (not keep or not report['passed']))):
+                if exists:
+                    try:
+                        if inspect(env,reference)['Config'].get('Labels',{}).get('io.virtual-room.guard.candidate')!=checksum:fail('image_ownership')
+                        docker(env,'image','rm',reference)
+                    except Exception:
+                        report.update(passed=False,cleanup_failed=True)
+            report['local_image_retained']=keep and report['passed']
+    report['private_build_directory_removed']=not private.exists()
+    return report
+
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--work-dir',type=Path,required=True);args=parser.parse_args()
+    args.work_dir.mkdir(mode=0o700,parents=True,exist_ok=True)
+    try:report=build(args.work_dir)
+    except Exception as error:report=dict(passed=False,failure_code='guard_image_input',diagnostic=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(error)))
+    print(json.dumps(report));return 0 if report['passed'] else 2
+
+
+if __name__=='__main__':raise SystemExit(main())

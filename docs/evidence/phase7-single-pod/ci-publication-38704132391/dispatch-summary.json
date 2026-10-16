@@ -1,0 +1,12 @@
+{
+  "requested_at_utc": "2026-10-15T08:13:24.055556+00:00",
+  "ref": "develop",
+  "expected_revision": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+  "diagnostic_input": true,
+  "dispatch_attempted": true,
+  "dispatch_accepted": true,
+  "raw_output_stored": false,
+  "command_exit": 0,
+  "stderr_bytes": 0,
+  "fixed_indicators": []
+}

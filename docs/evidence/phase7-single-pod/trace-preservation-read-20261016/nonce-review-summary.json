@@ -1,0 +1,47 @@
+{
+  "observed_at_utc": "2026-10-15T22:34:47.959890+00:00",
+  "known_nonce_count": 935,
+  "nonce_evidence_sha256": "81315505a7bcc3f67aa02090297cab3539be46f4623f0e4a2e5da5c1c324a68c",
+  "sources": [
+    {
+      "run_id": "phase7-20261015T012230Z-numeric-c4",
+      "diagnostics_path": "docs/evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/5-diagnostics.jsonl",
+      "diagnostics_sha256": "1fd536e6baae4605cd25a081dcf0f9d34548c596d2690e94ce9ac5c94429e545",
+      "pod_baseline_path": "docs/evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/5-baseline.json",
+      "pod_baseline_sha256": "be10e884b04c24ddc15c8defb0397e4f5d556211d3c803ab819c7d07a525a731",
+      "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+      "client_nonces": 296,
+      "prior_trace_nonces": 296,
+      "prior_trace_spans": 2544,
+      "client_trace_nonce_sets_equal": true,
+      "operations": {
+        "enter": 296
+      }
+    },
+    {
+      "run_id": "phase7-20261015T044738Z-request-c4r1",
+      "diagnostics_path": "docs/evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/5-diagnostics.jsonl",
+      "diagnostics_sha256": "8df9d08f3ae7112b0b69a0e3d9b4bbf7f40e700177579a81a59a82cd0910f5c0",
+      "pod_baseline_path": "docs/evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/5-baseline.json",
+      "pod_baseline_sha256": "c492a7d4ceb2bb53f855f8715ddf2596fb86083b1c1513606699286f0bddb226",
+      "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+      "client_nonces": 639,
+      "prior_trace_nonces": 639,
+      "prior_trace_spans": 5522,
+      "client_trace_nonce_sets_equal": true,
+      "operations": {
+        "enter": 639
+      }
+    }
+  ],
+  "initial_empty_trace_evidence": {
+    "path": "docs/evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/live-readonly-summary.json",
+    "sha256": "da41385177452c31239b414ee95b5da2efdc153f2838d1b1d2b9436bd3aa2ab9",
+    "same_pod": true,
+    "total_bytes": 0
+  },
+  "nonce_source": "client_http_trace_request_ids_from_all_two_recorded_runs_since_empty_inventory",
+  "prior_run_failures_unchanged": true,
+  "tested_source_sha_match": true,
+  "scope_limit": "unknown nonces in actual source will fail; source content not used to mint expected IDs"
+}

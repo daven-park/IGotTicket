@@ -1372,3 +1372,63 @@ OFF/ON·전체 backend/runner 회귀와 새 후보·게시 guard 결과는
 [전체 근거와 오류·정리 기록](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 따른다.
 종료 후 trace metadata 최초 조회 실패는 상세 stderr 미회수로 원인UNKNOWN이며 원래 budget 재조회 성공으로 원래 FAIL을 덮어쓰지 않는다.
 실제 dev/runner 적용·관측 회복·capacity는 이번 VM PASS와 구분한다.
+
+## 2026-10-15 #112 후속: profile3 이미지 CI 게시 검증
+
+JFR 보완을 dev와 같은 JRE/agent의 실제 배포 후보로 연결하기 위해 #113 병합 source에서 전용 CI 게시를 실행했다.
+JAR 재현·작은 chunk profile3 후보·동일 base/JRE 파일 SHA를 인증/게시 경계에서 대조하고,
+새 registry tag/digest의 manifest·immutable pull·내부5개 파일과 정리를 통과했다.
+[실행·artifact·검사·dev/VM 보존 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
+이번 게시의 관측된 검사 실패는 없지만 실제 dev는 기존 이미지/profile2이므로 관측 복구나 고부하 성공으로 기록하지 않는다.
+Pod 교체 전 #108 보존 gate와 새 idle/VM5VU·용량 재검증이 남아 있다.
+
+## 2026-10-15 #108 후속: Pod 교체 전 trace 보존 후보 VM 검증
+
+기존 emptyDir 자료의 metadata/EOF cursor만으로 보존 완료를 주장하지 않도록0-offset 보존 helper와 읽기 전용 GKE adapter/CLI를 구현했다.
+정제 snapshot·byte/nonce/counter·Collector lifecycle·fsync/reopen/외부 manifest SHA receipt를 대조한다.
+저장 실패 뒤 남은 PASS 파일은 receipt 없이 재사용하지 않고, 첫 원인과 정상 prefix/미회수 범위·후속 sink 오류를 분리한다.
+lazy metric 미노출은0을 가정하지 않는 UNKNOWN/FAIL이며 Pod 삭제/자동 rollout 허용은 항상false다.
+[VM 최종287개·이전 검증 단계·source/정리·한계](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md)를 따른다.
+실제 GKE trace 회수/내용 검증은 미실행으로 #108을 닫지 않았다. 과거 소실 span과 현재 Pod의 보존 결과를 섞지 않는다.
+
+## 2026-10-15 #108 실제 회수 전: 관리 API 접근 gate 실패
+
+fresh Pod metadata 조회가12초 timeout으로 끝나 실제 trace 회수 전 중단했다. 독립 진단에서 GCP cluster describe는 성공/RUNNING이지만
+현재 Mac 출구 IP는 활성 관리 API 허용 목록에 없었고 TCP443도 timeout이었다. kubeconfig와 실제 endpoint 일치·proxy 없음도 확인했다.
+이는 확인된 접근 차단 조건이며 허용 목록 복구 후 성공까지 확인한 배타적 원인은 아니다. Pod 다운이나 단일 Pod 용량 실패로 해석하지 않는다.
+[최초 실패·진단 수치·미확정 범위·제한된 복구 제안](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)을 보존했다.
+관리 API와 앱 health를 구분하고, 현재 관측 실패를 과거 정상 수치로 대체하지 않는 근거다.
+실제 보존 CLI 호출/본문 회수·receipt는 없고 네트워크/Pod/runner 변경·부하는 미실행이다. 접근 복구 수락/검증과 fresh spec 재점검이 다음 순서다.
+
+## 2026-10-16 #108 실제 보존: exporter 실패 metric 미노출
+
+사용자 수락으로 현재 `/32`를 추가·유지한 뒤 같은 endpoint의 TCP/Pod/Argo 조회가 성공해 관리 API 접근 복구를 확인했다.
+같은 Pod의 전체 known935nonce를 고정하고 trace2,096,082bytes를 한 번 읽어8,066span을 정제 보존했다.
+전체 byte/nonce/role·accepted=sent=8,066과 정제 파일/외부 receipt의 별도 프로세스 검증은 통과했다.
+그러나 exporter send failed 누적 지표가 없어서 필수6개 counter 대조는 `preservation_counter_unknown`으로 중단했다.
+[실제 자료·최초 FAIL·source 검토·종료/다음 보완 제안](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 따른다.
+같은 버전 exporterhelper는 양수 실패 항목에서만 해당 counter를 기록한다. 미노출과 일치하는 구현 조건을 찾았지만
+VM 런타임 재현·다른 미노출 원인 배제 전 failed=0을 주장하지 않는다. 관측 계약의 미확정을 Pod 처리 한계로 해석하지 않는다.
+정제 자료 검증 PASS와 전체 gate FAIL을 분리하고 #108·원래 C4/C4R1 FAIL·capacity UNKNOWN을 유지했다.
+
+## 2026-10-16 #108 후속: 같은 Collector의 조건부 metric 재현·판정 보완
+
+고정 digest에서 추출한 binary로 기존 VM에서 정상 저장·`/dev/full` 쓰기 실패·새 프로세스를 비교했다.
+정상은 accepted/sent4/4·failed 미노출, 실패는4/0·failed4였고 둘 다 OTLP200이었다.
+필수 counter의 존재를 모든 시점에 요구하던 판정과 조건부 series의 차이를 재현했으며 실제 미노출을 Pod 한계로 해석하지 않았다.
+raw failed=null은 유지하고 image/config·args/env/mount·실제 config SHA·strict series와 전체 span 건수를 대조하는 경우만 조건부 판정을 추가했다.
+다른 누락/양수 실패/변경/불일치는 FAIL이다. 기존 실제 FAIL을 새 코드로 검증해도 원래 FAIL로 남았다.
+[최종301개·초기 archive/label 실패·실제 probe/정리·다음 읽기 제안](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)을 따른다.
+첫 strict 구현은 실제 `filter` label을 `processor`로 가정해 실패했다. 이를 고치고 오류 분류를 추가했으며,
+누락했던 테스트 근거2개도 archive에 포함해 기존 회귀를 완화하지 않고 통과했다.
+실제 GKE 재실행·Pod/runner 적용/부하는 아직 수행하지 않았다. #108 Open·원래 C4/C4R1 FAIL·capacity UNKNOWN을 유지한다.
+
+## 2026-10-16 #108 후속: 수정 계약의 실제 보존 PASS·배포 강제는 별도
+
+fresh metadata에서 같은 Pod/Collector runtime·config와 전체935nonce를 다시 고정한 뒤 후보 CLI를 한 번 실행했다.
+전체2,096,082bytes·8,066span/935nonce·필수 role/parent·accepted=sent와 pinned conditional-series 대조가 PASS였다.
+failed=null을 유지하고 외부 receipt fsync/reopen·다른 프로세스 verify 및 종료 상태 보존도 확인했다.
+[실제 자료·원래 FAIL 비교·#108 범위 검토](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)를 따른다.
+이전 실제 FAIL과 이번 source 내용/정제 행은 같았다. 달라진 것은 검증한 지표 의미를 적용한 새 실행의 판정이며 과거 FAIL을 덮어쓰지 않았다.
+Argo automated sync·Recreate는 유지됐고 영수증을 실제 배포 필수 조건으로 연결하지 않았으므로 #108은 닫지 않았다.
+다음은 guard의 강제 경로·구현/기존 VM 검증과 적용 후보 준비다. 원자적 동결·SDK loss·용량 성공 또는 Pod 교체 허가로 해석하지 않는다.

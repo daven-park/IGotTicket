@@ -12,7 +12,8 @@ writer 경로를 활용하는 진단 전용 workflow를 구현한다. VM IAM/sco
 - [전용 reusable workflow](../.github/workflows/phase7-diagnostic-image.yml): Linux/amd64에서 exact JAR/agent 검사·게시·pull 검증
 - [기존 dispatcher](../.github/workflows/build-images.yml): `workflow_dispatch.phase7_diagnostic` 기본 false. true일 때 일반 build job을 생략하고 전용 경로만 호출
 - [게시 제어기](../scripts/ci/publish-phase7-diagnostic-image.py): 문맥/source/artifact/hash·중단·안전한 실패 기록
-- [게시 후보](../scripts/ci/phase7-publication-candidate.json): 검토한 앱 source·JAR/agent SHA와 VM 검증 근거. 새 후보 준비용이며 registry digest는 없음
+- [현재 JFR 보완 게시 후보](../scripts/ci/phase7-jfr-publication-candidate.json): profile3·검토한 앱 source/JAR/agent/entrypoint와 동일 dev JRE 검증 근거. registry digest는 후속 게시 결과로 확정
+- [이전 게시 후보](../scripts/ci/phase7-publication-candidate.json): 기존 C1 검증의 과거 계약. 현재 publisher의 입력으로 사용하지 않음
 - [활성 request profile](../deploy/helm/virtual-room/files/phase7-request-profile.json): dev 검증에 쓰는 승인 image·source·JAR/agent SHA
 - [tools lock](../deploy/helm/virtual-room/files/phase7-tools.lock.json): base digest·agent checksum 및 기존 rollback profile
 
@@ -31,7 +32,8 @@ revision에서 호출하므로 main 병합 없이 검증한다. [GitHub 수동 �
 5. pinned base에서 현재 검증 JAR/agent를 넣고 내부 SHA·source label·linux/amd64를 검사한다.
 6. run ID/attempt가 붙은 새 태그가 HTTP 404인지 확인하고 게시한다. 기존 태그는 덮어쓰지 않는다.
 7. registry tag와 digest의 manifest를 각각 조회해 응답 body SHA·config digest를 확인한다. immutable digest로
-   pull한 이미지의 RepoDigest·내부 JAR/agent SHA·label/platform도 대조한다. local image ID와 manifest digest를 구분한다.
+   pull한 이미지의 RepoDigest·내부 JAR/agent/entrypoint 및 JRE `release`/`lib/server/libjvm.so`의 SHA·label/platform도 대조한다.
+   pinned base와 동일 dev JRE 검증 근거를 함께 검사하며 local image ID와 manifest digest를 구분한다.
 8. 모든 검증이 통과해야 새 `diagnostic_image=tag@digest` 게시 결과를 확정한다. 활성 request profile·dev values의 변경은 별도 values 검토에서 같은 단위로 반영한다.
 9. 종료 뒤 임시 Docker 인증/agent를 정리한다. 실제 dev values/rollout, idle 관측/5 VU 도구 gate는 별도 수락 후다.
 
@@ -72,3 +74,18 @@ exact 실행 SHA에서 후보/VM 근거·CI JAR 재현·새 태그404·게시·r
 SHA/label/platform과 인증 정리를 통과했다. [새 게시 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 따른다.
 현재 active profile/values는 이전 이미지이며 새 후보 digest의 적용은 별도 values 경계다. 이전 게시·실패
 근거와 후보의 pending 계약은 보존한다. pending은 후보의 계약 값으로, 이 CI 게시 결과는 별도 근거로 확정했다.
+
+## 2026-10-15 JFR 보완 병합 후 게시 준비 당시
+
+#113의 병합·검사/소스 대조와 #112 Closed를 확인했다. 현재 publisher는 위 profile3 후보와
+`jfr-image-validation-20261015/backend-summary.json`을 사용한다. 실제 dispatch와 새 digest 확정은 아직 수행하지 않았다.
+[다음 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)과
+[현재 읽기 점검 근거](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md)를 따른다.
+
+## 2026-10-15 profile3 진단 이미지 게시 완료
+
+후속 수락으로 develop `7408b9c`의 [CI 실행38704132391](https://github.com/daven-park/virtual_room_test/actions/runs/38704132391)을 완료했다.
+후보/source·CI JAR 재현·태그404·manifest/config digest·immutable pull·내부 JAR/agent/entrypoint/JRE SHA와 정리를 통과했다.
+[새 tag@digest·검사/정리·dev/VM 보존 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
+기존 candidate의 pending 계약과 active profile2/values는 보존했다. 다음은 #108의 Pod 교체 전 trace 보존 gate이며
+실제 profile3 적용·관측 회복/idle·VM5VU·capacity 재측정은 후속 범위다.

@@ -1,0 +1,184 @@
+{
+  "databaseId": 38704132391,
+  "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38704132391",
+  "event": "workflow_dispatch",
+  "headSha": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+  "headBranch": "develop",
+  "attempt": 1,
+  "status": "completed",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "phase7-diagnostic / publish",
+      "status": "completed",
+      "conclusion": "success",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38704132391/job/116319211558",
+      "startedAt": "2026-10-15T08:13:31Z",
+      "completedAt": "2026-10-15T08:15:58Z",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:13:32Z",
+          "completedAt": "2026-10-15T08:13:37Z"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:13:37Z",
+          "completedAt": "2026-10-15T08:13:39Z"
+        },
+        {
+          "name": "Validate fixed publication candidate and VM evidence before cloud authentication",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:13:39Z",
+          "completedAt": "2026-10-15T08:13:39Z"
+        },
+        {
+          "name": "Run actions/setup-java@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:13:39Z",
+          "completedAt": "2026-10-15T08:13:40Z"
+        },
+        {
+          "name": "Run gradle/actions/setup-gradle@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:13:40Z",
+          "completedAt": "2026-10-15T08:13:42Z"
+        },
+        {
+          "name": "Verify candidate source and rebuild exact reviewed JAR",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:13:42Z",
+          "completedAt": "2026-10-15T08:14:35Z"
+        },
+        {
+          "name": "Authenticate existing CI identity",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:14:35Z",
+          "completedAt": "2026-10-15T08:14:35Z"
+        },
+        {
+          "name": "Run google-github-actions/setup-gcloud@v2",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:14:35Z",
+          "completedAt": "2026-10-15T08:14:58Z"
+        },
+        {
+          "name": "Run docker/setup-buildx-action@v3",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:14:58Z",
+          "completedAt": "2026-10-15T08:15:08Z"
+        },
+        {
+          "name": "Publish and independently verify manifest and pulled artifacts",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:08Z",
+          "completedAt": "2026-10-15T08:15:51Z"
+        },
+        {
+          "name": "Retain fixed failure stage and clean agent",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:51Z",
+          "completedAt": "2026-10-15T08:15:51Z"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:51Z",
+          "completedAt": "2026-10-15T08:15:52Z"
+        },
+        {
+          "name": "Post Run docker/setup-buildx-action@v3",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:52Z",
+          "completedAt": "2026-10-15T08:15:53Z"
+        },
+        {
+          "name": "Post Authenticate existing CI identity",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:53Z",
+          "completedAt": "2026-10-15T08:15:53Z"
+        },
+        {
+          "name": "Post Run gradle/actions/setup-gradle@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:53Z",
+          "completedAt": "2026-10-15T08:15:53Z"
+        },
+        {
+          "name": "Post Run actions/setup-java@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:53Z",
+          "completedAt": "2026-10-15T08:15:53Z"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:53Z",
+          "completedAt": "2026-10-15T08:15:53Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "startedAt": "2026-10-15T08:15:53Z",
+          "completedAt": "2026-10-15T08:15:53Z"
+        }
+      ]
+    },
+    {
+      "name": "Detect deploy-relevant changes",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38704132391/job/116319213334",
+      "startedAt": "2026-10-15T08:13:28Z",
+      "completedAt": "2026-10-15T08:13:28Z",
+      "steps": []
+    },
+    {
+      "name": "Build and push backend image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38704132391/job/116319213351",
+      "startedAt": "2026-10-15T08:13:28Z",
+      "completedAt": "2026-10-15T08:13:28Z",
+      "steps": []
+    },
+    {
+      "name": "Compute image metadata",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38704132391/job/116319213437",
+      "startedAt": "2026-10-15T08:13:28Z",
+      "completedAt": "2026-10-15T08:13:28Z",
+      "steps": []
+    },
+    {
+      "name": "Build and push frontend image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38704132391/job/116319214248",
+      "startedAt": "2026-10-15T08:13:28Z",
+      "completedAt": "2026-10-15T08:13:28Z",
+      "steps": []
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "grandfathered_target_sha256": "87b80f16790b125b94e6cd1353903c592c0e86a3643f2c9c5adbad483ce95ea7",
+  "scope": "dev backend rendered resources and exact request profile; other resources and privileged bypasses excluded",
+  "grandfathered_files": {
+    "deploy/envs/dev/virtual-room-values.yaml": "0fb2d5684fed841449eb7ca1d40c4fa0de2dcf96fd54254f3d4d89dedec82987",
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "f413bce0394d709b97c99cb9472848a299792905eaafb89a3145dfe1338b853c"
+  }
+}

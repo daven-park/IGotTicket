@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "exit": 0,
+  "started_at_utc": "2026-10-16T03:58:02.143146+00:00",
+  "expected_revision": "a1bc3a389d88b6fa1e650bcf1318c1b52b2ba5c5",
+  "inputs": {
+    "ref": "daven-park/phase7-single-pod-capacity",
+    "inputs": {
+      "phase7_diagnostic": "false",
+      "phase7_guard": "true",
+      "phase7_guard_revision": "a1bc3a389d88b6fa1e650bcf1318c1b52b2ba5c5",
+      "phase7_guard_publish": "false"
+    }
+  },
+  "pr_checks_passed": 7,
+  "raw_output_stored": false
+}
