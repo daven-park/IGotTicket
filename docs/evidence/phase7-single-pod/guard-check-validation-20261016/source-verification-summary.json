@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "passed": true,
+  "implementation_revision": "24b77d49fb28302fffdfdd09414133734c8f7707",
+  "base_revision": "aeda3a347c6ebea481127cffb6254b2798359a97",
+  "develop_revision": "dee1f979f3d8afb6216c11d40cbb1bb51c004104",
+  "final_vm_archive_sha256": "f07a4c38277920fbf26283f9023d12c1f3540f67977b23161b74d54fc8e401a8",
+  "vm_archive_files": 307,
+  "non_document_source_files_matched": 300,
+  "changed_source_digests": [
+    {
+      "sha256": "6f7cceecbfb9700290a122b129fb330b8f9168d8bf8f5860110d94e3d8c85e52",
+      "path": "deploy/candidates/phase7-guard-check/application.json",
+      "git_blob_and_vm_bytes_match": true
+    },
+    {
+      "sha256": "fd192ddde9bc888750a1ee30cafe5d299cdda28079916021ff8581c3281b646b",
+      "path": "deploy/candidates/phase7-guard-check/contract.json",
+      "git_blob_and_vm_bytes_match": true
+    },
+    {
+      "sha256": "cabd3a3f3b0f80da05115b89504a74fa5473b40ea15b2b7425e12abb60491192",
+      "path": "deploy/candidates/phase7-guard-check/project-dev.yaml",
+      "git_blob_and_vm_bytes_match": true
+    },
+    {
+      "sha256": "f827af42203a6bbee7d2d9ffefa1092c19d9587046c71c4a00d11fb57d57bde4",
+      "path": "deploy/candidates/phase7-guard-check/values.yaml",
+      "git_blob_and_vm_bytes_match": true
+    },
+    {
+      "sha256": "8e6b82f22432f4cab16732646ab2ccc1a5e1b0f89a5f0793c0c91e9fefed23fe",
+      "path": "scripts/load/phase7-guard-observer.py",
+      "git_blob_and_vm_bytes_match": true
+    },
+    {
+      "sha256": "48a9f5204a5c63a1086881e764bb33e8c8da9dbd48e86f2bfe9df7077b8b4fc4",
+      "path": "scripts/load/tests/test_phase7_guard_observer.py",
+      "git_blob_and_vm_bytes_match": true
+    }
+  ],
+  "final_focused_tests": 23,
+  "final_full_tests": 350,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "actual_baseline_and_post_comparison_passed": true,
+  "vm_runner_and_backups_preserved": true,
+  "gke_scope_iam_rbac_project_application_or_runner_write": false,
+  "new_vm_or_docker_start": false,
+  "trace_contents_or_secrets_read": false,
+  "cloud_accounts_or_load_started": false,
+  "actual_guard_job_or_argo_sync_started": false,
+  "actual_kubernetes_transport_and_argo_gate": "NOT_RUN",
+  "sdk_loss": "UNKNOWN",
+  "capacity": "UNKNOWN",
+  "issue_108": "OPEN",
+  "new_push_or_pr": "NOT_RUN",
+  "security_before_implementation_commit": {
+    "document_links": 1462,
+    "link_failures": 0,
+    "staged_scan_passed": true,
+    "history_scan_passed": true,
+    "history_commits": 347
+  },
+  "initial_feature_revision": "f7b17c57031d7c609570063acc521696d18c5892",
+  "all_five_owned_vm_source_directories_removed": true,
+  "security_before_timestamp_fix_commit": {
+    "staged_scan_passed": true,
+    "history_scan_passed": true,
+    "history_commits": 348
+  },
+  "final_vm_state_verified": true,
+  "final_documentation_checks": {
+    "document_links": 1491,
+    "link_failures": 0,
+    "staged_secret_scan_passed": true,
+    "history_secret_scan_passed": true,
+    "history_commits": 349,
+    "diff_whitespace_passed": true,
+    "new_head_ci_and_gitguardian": "NOT_RUN_UNPUSHED"
+  }
+}

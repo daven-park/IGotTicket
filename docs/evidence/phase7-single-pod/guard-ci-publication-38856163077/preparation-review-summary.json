@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "passed": true,
+  "observed_at": "2026-10-16T05:30:28.166819+00:00",
+  "revision": "dee1f979f3d8afb6216c11d40cbb1bb51c004104",
+  "pr": {
+    "headRefOid": "2cc3ebf66408bff1521eb8d97101e890e40f8004",
+    "mergeCommit": {
+      "oid": "dee1f979f3d8afb6216c11d40cbb1bb51c004104"
+    },
+    "mergedAt": "2026-10-16T04:59:29Z",
+    "state": "MERGED",
+    "statusCheckRollup": [
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-16T04:10:58Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38848950847/job/116805666486",
+        "name": "Backend test and image build",
+        "startedAt": "2026-10-16T04:07:18Z",
+        "status": "COMPLETED",
+        "workflowName": "PR CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-16T04:07:27Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38848950851/job/116805666046",
+        "name": "documents",
+        "startedAt": "2026-10-16T04:07:18Z",
+        "status": "COMPLETED",
+        "workflowName": "Repository safety checks"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-16T04:07:53Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38848950847/job/116805666692",
+        "name": "Frontend build and image build",
+        "startedAt": "2026-10-16T04:07:18Z",
+        "status": "COMPLETED",
+        "workflowName": "PR CI"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-16T04:08:03Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38848950851/job/116805666050",
+        "name": "phase7-runner",
+        "startedAt": "2026-10-16T04:07:17Z",
+        "status": "COMPLETED",
+        "workflowName": "Repository safety checks"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-16T04:09:14Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38848950851/job/116805665977",
+        "name": "secrets",
+        "startedAt": "2026-10-16T04:07:17Z",
+        "status": "COMPLETED",
+        "workflowName": "Repository safety checks"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-16T04:07:47Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38848950851/job/116805665748",
+        "name": "infrastructure",
+        "startedAt": "2026-10-16T04:07:17Z",
+        "status": "COMPLETED",
+        "workflowName": "Repository safety checks"
+      },
+      {
+        "__typename": "CheckRun",
+        "completedAt": "2026-10-16T04:07:24Z",
+        "conclusion": "SUCCESS",
+        "detailsUrl": "https://dashboard.gitguardian.com",
+        "name": "GitGuardian Security Checks",
+        "startedAt": "2026-10-16T04:07:23Z",
+        "status": "COMPLETED",
+        "workflowName": ""
+      }
+    ],
+    "url": "https://github.com/daven-park/virtual_room_test/pull/114"
+  },
+  "merge_tree_identical_to_reviewed_pr": true,
+  "merged_revision_checks": [
+    {
+      "name": "Build and push frontend image",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/daven-park/virtual_room_test/actions/runs/38853435908/job/116819594796"
+    },
+    {
+      "name": "Build and push backend image",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/daven-park/virtual_room_test/actions/runs/38853435908/job/116819594789"
+    },
+    {
+      "name": "Compute image metadata",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/daven-park/virtual_room_test/actions/runs/38853435908/job/116819566023"
+    },
+    {
+      "name": "phase7-guard",
+      "status": "completed",
+      "conclusion": "skipped",
+      "details_url": "https://github.com/daven-park/virtual_room_test/actions/runs/38853435908/job/116819523778"
+    },
+    {
+      "name": "phase7-input-conflict",
+      "status": "completed",
+      "conclusion": "skipped",
+      "details_url": "https://github.com/daven-park/virtual_room_test/actions/runs/38853435908/job/116819523601"
+    },
+    {
+      "name": "phase7-diagnostic",
+      "status": "completed",
+      "conclusion": "skipped",
+      "details_url": "https://github.com/daven-park/virtual_room_test/actions/runs/38853435908/job/116819523598"
+    },
+    {
+      "name": "Detect deploy-relevant changes",
+      "status": "completed",
+      "conclusion": "success",
+      "details_url": "https://github.com/daven-park/virtual_room_test/actions/runs/38853435908/job/116819522363"
+    }
+  ],
+  "candidate_sha256": "74ae486dc925b7a85e571751d52076e6843ca18e42f49973232f36d7fa8627ea",
+  "source_files_matched": 12,
+  "source_and_workflow_equal_successful_off_ci": true,
+  "vm_native_and_smoke_proof_passed": true,
+  "remote_sources": [
+    {
+      "path": ".github/workflows/build-images.yml",
+      "git_blob_sha": "b953c16ca2616c61fb813923c2275364f28a7247",
+      "matched": true
+    },
+    {
+      "path": ".github/workflows/phase7-guard-image.yml",
+      "git_blob_sha": "0e9fa87096f227528f8a640a72bb61a6888381f1",
+      "matched": true
+    },
+    {
+      "path": "scripts/ci/publish-phase7-guard-image.py",
+      "git_blob_sha": "4d9844a4cd54f140432ec5d32809cd5e90c724b4",
+      "matched": true
+    },
+    {
+      "path": "scripts/ci/publish-phase7-diagnostic-image.py",
+      "git_blob_sha": "942cf44de59b52abf71357806d4d0ff779d98e76",
+      "matched": true
+    },
+    {
+      "path": "scripts/ci/phase7-guard-publication-candidate.json",
+      "git_blob_sha": "9c6c199557b76ece43b567696bb844b3c0114421",
+      "matched": true
+    }
+  ],
+  "workflow_active": true,
+  "prior_inflight_manual_dispatches": 0,
+  "scope": "guard_only_registry_publication_and_immutable_pull_no_deployment",
+  "cloud_authentication_not_yet_started": true
+}

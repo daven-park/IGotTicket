@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "dispatch_invocations": 1,
+  "passed": true,
+  "exit": 0,
+  "started_at_utc": "2026-10-16T05:30:45.228222+00:00",
+  "expected_revision": "dee1f979f3d8afb6216c11d40cbb1bb51c004104",
+  "inputs": {
+    "ref": "develop",
+    "inputs": {
+      "phase7_diagnostic": "false",
+      "phase7_guard": "true",
+      "phase7_guard_revision": "dee1f979f3d8afb6216c11d40cbb1bb51c004104",
+      "phase7_guard_publish": "true"
+    }
+  },
+  "raw_output_stored": false
+}

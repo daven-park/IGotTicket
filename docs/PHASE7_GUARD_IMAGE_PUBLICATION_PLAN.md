@@ -1,10 +1,21 @@
 # Phase 7 보존 guard 이미지 검증·게시 경로
 
+2026-10-16 후속 진행으로 [Draft PR #115·구현 head CI/보안7개·부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md)을 완료했다. 다음은 리뷰/병합 확인 후 별도 불변 검증 commit·권한/Argo 적용 범위 제시다. 실제 gate/부하는 미실행이고 #108은 Open이다.
+
 ## 용도와 이번 범위
+
+2026-10-16 후속 수락으로 [현재 profile2 검증 후보·안전 관측/기존 VM 검증](evidence/phase7-single-pod/guard-check-validation-20261016/README.md)을 완료했다.
+실제 읽기에서 같은 Pod/Argo 상태를 확인하고, unarmed Application/Project/values와 실패 수집기를 준비했다.
+다음은 구현 push/Draft PR·정확한 head CI 검토 제안이며 실제 권한/Sync와 검증용 source 전환은 아직 실행하지 않았다.
+
+2026-10-16 PR #114의 develop `dee1f97` 병합을 확인하고 후속 진행 지시에 따라
+[guard 전용 이미지 게시·manifest/config·불변 pull/정리](evidence/phase7-single-pod/guard-ci-publication-38856163077/README.md)를 완료했다.
+실제 Kubernetes 인증/exec·권한/Argo 적용과 Pod/runner 변경·부하는 미실행이다.
+다음 제안은 아래 [실제 gate 전 준비](#게시-이후-실제-gate-전-준비)이며 이전 준비 시점 기록과 구분한다.
 
 2026-10-16 후속 수락으로 [Draft PR #114·실제 게시 OFF CI·artifact/정리](evidence/phase7-single-pod/guard-ci-pr-114/README.md)를 완료했다.
 구현 SHA의 필수7개와 native/smoke7개를 통과했고 CI auth/SDK/publish는 skipped다.
-아래 준비 당시 경계와 구분하며 실제 게시·권한/GKE 적용·부하는 여전히 미실행이다.
+이는 앞선 준비 시점 결과다. 실제 게시의 후속 결과는 위 실행 근거를 따른다.
 
 이 이미지는 **Argo PreSync에서 trace 보존 영수증을 확인하는 도구**다. backend 앱/JAR·Java agent·profile3 진단 이미지와 별개다.
 Python과 kubectl, 검토한 guard 모듈9개를 독립 이미지로 묶어 실행 환경/파일 버전 차이로 검사가 누락되는 일을 막는다.
@@ -73,7 +84,7 @@ public base/build cache는 공유 자료라 prune하지 않았다. 이 정리는
 
 ## 이후 수락할 실행 순서
 
-아래는 **후속 제안**이며 이번 작업에서 실행하지 않았다.
+아래는 준비 당시의 후속 제안이다. 현재1~3은 위 근거로 완료했고4~5는 미실행이다.
 
 1. 구현/VM 근거를 검토한 뒤 push·구현 PR 범위를 확인한다. #108은 실제 강제 검증 전 닫기 키워드로 종료하지 않는다.
 2. 실제 dispatch할 revision의 필수 CI·후보 소스 동일성을 확인한다. 수락 후 기존 dispatcher에
@@ -83,5 +94,37 @@ public base/build cache는 공유 자료라 prune하지 않았다. 이 정리는
 4. 별도 권한/Argo 적용 범위를 제시한다. 기존 profile2 target에서 missing/stale/UID gate가 실제 full sync를 차단하고
    기존 Pod를 유지하는지 먼저 검증한다. fresh receipt/TTL 조건이 없는 profile3 values를 병합하지 않는다.
 5. 이후 fresh 보존→profile3 적용→runner/idle/VM5VU 순서를 따른다. 고부하·replica/HPA 증가로 바로 넘어가지 않는다.
+
+## 게시 이후 실제 gate 전 준비
+
+아래 준비 제안은 후속 수락으로 [후보/수집기 구현·기존 VM 검증](../scripts/load/PHASE7_GUARD_CHECK.md)을 완료했다.
+구현 push/Draft PR·head CI 검토 후 별도 live 검증 source/권한/Argo 적용 범위를 제시한다.
+실제 AppProject/Application/RBAC/Job 적용·Argo Sync·profile3/runner·부하는 그 다음 실행 범위로 제시한다.
+게시된 guard image는 위 publication summary의 `tag@digest`를 사용하고 새 이미지를 임의로 재게시하지 않는다.
+
+1. 실제 Argo 버전·Application/Project 정책, 기존 backend Deployment/Pod/Collector identity·restart와
+   적용된 NetworkPolicy를 허용 필드로 읽어 기준을 고정한다. API 접근 실패 시 원인을 기록하고 적용하지 않는다.
+2. 현재 profile2 backend 렌더링과 request profile byte를 유지한 **활성 경로 밖의 검증 후보**를 준비한다.
+   guard만 더한 렌더링에서 backend Pod template/이미지/자원/replica와 target SHA가 같은지 VM에서 대조한다.
+   기존 profile3/rollback 후보를 그대로 활성화하지 않는다.
+3. 실제 full sync의 missing/stale/UID 실패를 재현할 후보·안전 수집기를 설계한다.
+   missing binding의 Helm render 실패와 Job 시작 후 guard 실패는 다른 단계로 기록한다.
+   음성 fixture는 활성 경로 밖에 두고, 만료/변조 자료를 CI PASS용 receipt로 사용하거나 CI를 우회해 merge하지 않는다.
+   실제 Argo 검증으로 연결할 경로·적용/되돌림 diff를 먼저 검토 가능하게 만든다.
+4. 수집기는 Argo operation phase/동기화 revision·고정 실패 분류, Job/Pod reason/exit·시각·이미지 SHA,
+   기존 backend UID/Ready/restart를 보관한다. Python 진입 전의 image pull/스케줄링/RBAC/timeout도
+   최초 실패 단계와 진단 불가 범위를 남긴다. 원시 event/describe/log·exception 메시지는 저장하지 않는다.
+   fixture에서 실패별 분류·관측 실패·정리/finally를 기존 VM으로 검증한다.
+5. 위 준비 완료 뒤 실제 적용 범위를 제시한다. 기존 Project의 네 kind 허용 추가와 Application retry0,
+   source 한 Pod 이름에 제한한 SA/Role/RoleBinding·검증 Job의 정확한 diff와 소유 객체 정리 순서를 포함한다.
+   공유 Project의 기존 destination/echo와 종료된 redis-fault 환경은 변경/재생성하지 않는다.
+   `pods/exec`는 명령 실행 권한이며 단순 읽기 권한으로 설명하지 않는다.
+6. 실제 단계에서는 fresh 보존/독립 receipt를 새로 확보하고 TTL 내에서 인증/exec와 full sync의
+   예상 차단·정상 검사를 순서대로 수행해야 한다. 각 실패의 안전 근거를 다음 hook 생성 전에 회수한다.
+   backend target과 Pod UID가 유지되지 않거나 관측이 실패하면 중단한다. selective sync는 사용하지 않는다.
+   receipt가 만료되면 새 회수로 돌아가며 TTL 확대/시각 변경으로 통과시키지 않는다.
+
+완료 기준은 후보/수집기의 VM 검증과 실제 적용할 범위·중단/되돌림 절차가 검토 가능한 상태다.
+이 준비만으로 #108을 닫거나 live gate/무손실/용량 PASS를 기록하지 않는다.
 
 최종 수치·source/입력·실패/종료 근거는 [진행 현황](PROGRESS.md)의 이번 실행 기록을 따른다.

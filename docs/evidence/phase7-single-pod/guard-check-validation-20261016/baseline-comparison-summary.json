@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "same_fields": {
+    "backend": true,
+    "deployment": true,
+    "applications": true,
+    "argo_image": true,
+    "project_spec_sha256": true,
+    "project_guard_kinds_allowed": true,
+    "network_policies": true,
+    "guard_image": true,
+    "target_sha256": true
+  },
+  "same_pod_uid": true,
+  "read_only": true,
+  "raw_output_stored": false
+}

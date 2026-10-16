@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "artifact_id": 12027685090,
+  "artifact_name": "phase7-guard-38856163077-1",
+  "artifact_zip_sha256": "77586d4daa7e949c85b12d6dd36ce4b3bfc3c8f2a4b43cb6d922f6adbd10d1ff",
+  "artifact_service_digest_matched": true,
+  "files": [
+    {
+      "name": "cleanup-summary.json",
+      "bytes": 189,
+      "sha256": "180d14ad1c53be47868230aeb934d707eced944b5d2cad405ee68041b70db754"
+    },
+    {
+      "name": "context-summary.json",
+      "bytes": 253,
+      "sha256": "3b178875c20ac42759c669123f1ccd96db7e355bd1c7ecd13e17746c06ddb577"
+    },
+    {
+      "name": "preparation-summary.json",
+      "bytes": 5140,
+      "sha256": "6055249c8f3a6950ba619942ea46313b792bf5fe1981fef0fcc2acb9471a7e6a"
+    },
+    {
+      "name": "publication-summary.json",
+      "bytes": 1019,
+      "sha256": "7689cbe798cbf5abd600eaf4e7aa73a6e04ae305219f9112b6ced029e00ed0a6"
+    },
+    {
+      "name": "workflow-summary.json",
+      "bytes": 188,
+      "sha256": "444754210c7ea45a28df8f040f4bce960649febf3fd1bcd46565cdeebc410cd5"
+    }
+  ],
+  "bounded_zip_and_json": true,
+  "duplicate_key_nonfinite_jwt_sensitive_field_canary_checks_passed": true,
+  "raw_logs_downloaded": false,
+  "raw_zip_stored": false,
+  "stored_bytes_match_received": true,
+  "observed_at": "2026-10-16T05:32:32.679259+00:00"
+}

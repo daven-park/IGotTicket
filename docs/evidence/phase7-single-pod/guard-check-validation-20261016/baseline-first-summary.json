@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "passed": false,
+  "mode": "baseline",
+  "code": "guard_observer_observation_failed",
+  "diagnostic": {
+    "category": "command_failed",
+    "returncode": 1,
+    "stderr_bytes": 65,
+    "stderr_indicators": []
+  },
+  "read_only": true,
+  "raw_output_stored": false,
+  "rollout_ready": false,
+  "partial": {}
+}

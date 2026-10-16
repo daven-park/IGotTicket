@@ -1,0 +1,51 @@
+{
+  "passed": true,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "archive_sha256": "e1b24923c403f3e6a51974f1b5636f0b773b26093a821cfe2b73fee5cb091571",
+  "helm_available": true,
+  "focused": {
+    "passed": true,
+    "count": 23,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_output_bytes": 98
+  },
+  "full": {
+    "passed": true,
+    "count": 350,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_output_bytes": 100
+  },
+  "owned_source_removed": true,
+  "changed_source_digests": [
+    {
+      "sha256": "6f7cceecbfb9700290a122b129fb330b8f9168d8bf8f5860110d94e3d8c85e52",
+      "path": "deploy/candidates/phase7-guard-check/application.json"
+    },
+    {
+      "sha256": "fd192ddde9bc888750a1ee30cafe5d299cdda28079916021ff8581c3281b646b",
+      "path": "deploy/candidates/phase7-guard-check/contract.json"
+    },
+    {
+      "sha256": "cabd3a3f3b0f80da05115b89504a74fa5473b40ea15b2b7425e12abb60491192",
+      "path": "deploy/candidates/phase7-guard-check/project-dev.yaml"
+    },
+    {
+      "sha256": "f827af42203a6bbee7d2d9ffefa1092c19d9587046c71c4a00d11fb57d57bde4",
+      "path": "deploy/candidates/phase7-guard-check/values.yaml"
+    },
+    {
+      "sha256": "1bafaee629613cc97214f289761302e9127bc1c954e3c2ff95f74072342dbf4b",
+      "path": "scripts/load/phase7-guard-observer.py"
+    },
+    {
+      "sha256": "569c25e5b2892057e53ee8b66fdb7f4bc4679749d841f070713c2b7183fa1206",
+      "path": "scripts/load/tests/test_phase7_guard_observer.py"
+    }
+  ],
+  "archive_file_count": 307
+}

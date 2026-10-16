@@ -1,0 +1,12 @@
+{
+  "passed": true,
+  "resource": "argocd-server",
+  "containers": [
+    {
+      "name": "server",
+      "image": "quay.io/argoproj/argocd:v3.5.3"
+    }
+  ],
+  "initial_failure": "container_name_assumption",
+  "raw_output_stored": false
+}

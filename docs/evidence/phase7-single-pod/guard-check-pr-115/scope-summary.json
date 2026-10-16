@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-10-16T14:13:54.463830+00:00",
+  "implementation_head": "7539d4cf2025878e10ed864c2157edc3365735e0",
+  "develop_revision": "dee1f979f3d8afb6216c11d40cbb1bb51c004104",
+  "pr_number": 115,
+  "issue_108_state": "OPEN",
+  "issue_108_pr_link_verified": true,
+  "resolution_scope": "partial_only_actual_gate_not_run",
+  "prepush_checks": {
+    "document_links": 1491,
+    "link_failures": 0,
+    "history_commits": 350,
+    "gitleaks_passed": true,
+    "whitespace_passed": true,
+    "changed_vm_sources_matched": 6
+  },
+  "actual_gke_or_vm_queries_this_pr_turn": false,
+  "gke_rbac_project_application_job_sync_or_runner_write": false,
+  "new_registry_publication": false,
+  "new_accounts_or_load": false,
+  "actual_argo_gate": "NOT_RUN",
+  "rollout_ready": false,
+  "capacity": "UNKNOWN",
+  "new_preparation_failures": 0,
+  "previous_failures_preserved_at": "docs/evidence/phase7-single-pod/guard-check-validation-20261016/README.md",
+  "raw_logs_or_responses_stored": false
+}
