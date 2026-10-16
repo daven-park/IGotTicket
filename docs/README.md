@@ -41,6 +41,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [실제 guard missing/stale 차단·UID 접속 FAIL/복구·VM A/B](evidence/phase7-single-pod/guard-live-execution-20261017/README.md): #116 timeout/in-cluster client 원인·정상 case 중단·원래 Pod/Argo/runner 유지
 - [실제 Argo guard 검증 계획](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md): 적용/복구 diff·Project/한 Pod exec 권한·누락/만료/UID/정상 판정·중단/정리, 실제 실행 전 검토 범위
 - [#115 병합 후 dev/VM 읽기 점검·검토용 patch](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md): 같은 Pod/runner 보존·실제 CRD schema, 권한/Sync 미실행
 - [profile2 guard 구현 Draft PR #115·CI/보안·부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md): 정확한 구현 head 검사7개 PASS, 실제 gate 별도

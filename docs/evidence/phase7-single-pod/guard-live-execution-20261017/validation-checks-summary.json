@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-10-16T16:47:39.086781+00:00",
+  "validation_refs_only": true,
+  "checks": [
+    {
+      "case": "stale",
+      "revision": "0e48bbd2fd0be7eaf7db02a8aa000d3fb98e216e",
+      "query_passed": true,
+      "checks": [],
+      "pr_created": false
+    },
+    {
+      "case": "uid",
+      "revision": "7f7084447b227f80f97beebdd760f2ec708d3882",
+      "query_passed": true,
+      "checks": [],
+      "pr_created": false
+    }
+  ]
+}

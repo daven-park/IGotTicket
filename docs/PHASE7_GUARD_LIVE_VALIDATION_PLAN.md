@@ -1,5 +1,9 @@
 # Phase 7 — profile2 실제 Argo guard 검증 계획
 
+2026-10-17 후속 실행은 [missing/stale 실제 차단·UID 접속 실패·복구/VM 원인 재현](evidence/phase7-single-pod/guard-live-execution-20261017/README.md)에서 중단했다.
+정상 fresh case는 미실행이며 #108과 [#116 client 결함](https://github.com/daven-park/virtual_room_test/issues/116)은 Open이다.
+아래 최초 계획의 현재/미실행 표현은 준비 당시 기준이다. 현재 다음 제안은 마지막 client 보완 절이다.
+
 ## 목적과 현재 사실
 
 PR #115는 develop `68461eb01481cc6e5f6561f76bcd9411b9de5368`에 병합됐다.
@@ -104,3 +108,34 @@ Argo 공식 [phase/wave와 hook lifecycle](https://argo-cd.readthedocs.io/en/rel
 [kubectl 전체 hook Sync 요청](https://argo-cd.readthedocs.io/en/release-3.5/user-guide/sync-kubectl/)을 대조했다.
 PreSync 실패는 Sync 적용을 막고 selective sync는 hook을 실행하지 않는다. 동일 backend 선언에서 자동 실행이
 반드시 발생한다고 가정하지 않는 것은 공식 OutOfSync 조건과 현재 후보의 차이로부터 정한 실행 절차다.
+
+## UID 실패 후 제안하는 client 보완
+
+실제 UID case의 첫 실패는 UID 불일치가 아니라 `rollout_guard_source`/source 단계의 내부 명령 접속 오류였다.
+원래 FAIL은 유지하고 다음 정상 case를 중단했다. 같은 바이너리의 격리 VM A/B로 timeout override에 따른
+localhost fallback을 재현했다. 현재는 소유 객체 정리·원래 App/Project 복구까지 끝났고 client 수정은 아직 하지 않았다.
+
+다음 구현 수락 범위는 **client 설정·안전 진단·native 회귀·기존 VM 검증과 새 이미지 후보 준비/로컬 commit**이다.
+기존 validation ref/실제 Pod·runner·이미지/active values는 유지하며 실제 재시도·게시·PR/push는 검증 결과로 이어서 제시한다.
+
+1. `InClusterSource.command()`의 Kubernetes 연결 설정을 명시한다. projected ServiceAccount의 **tokenFile/CA 경로만 참조**하는
+   임시0600 client 설정을 guard 전용 scratch에 작성하고 현재 namespace·검증한 in-cluster endpoint를 고정한다.
+   token 값을 파일/인자/로그로 복사하지 않고, 로컬 kubeconfig/ADC·VM credential도 사용하지 않는다.
+   kubeconfig 생성·fsync/reopen·finally 정리와 환경/경로/host/port 입력 검증을 포함한다.
+2. request timeout3초·상위 프로세스 timeout·guard 전체90초/Job120초를 유지한다.
+   client 설정/환경이 없거나 endpoint가 loopback이면 source 읽기 전에 명확한 고정 코드로 중단한다.
+   Secret 값 없이 파일 존재/가독성·고정된 설정 선택·TLS/권한/전송/timeout을 진단한다.
+   이번처럼 실제 endpoint 원문이 보존되지 않은 경우 UNKNOWN을 유지하며 VM 재현과 실제 관측을 나눈다.
+3. 기존 VM에서 같은 native kubectl로 가짜 SA tokenFile/CA와 격리 TLS mock API를 사용한다.
+   현재 옵션의 localhost fallback 재현, 명시 설정의 올바른 endpoint·인증 참조/응답·request/process timeout,
+   token 교체·파일 누락/권한·비정상 host/namespace·TLS/403·원시 canary 비노출·finally 정리를 검증한다.
+   기존 fake kubectl smoke는 guard 로직 검증으로 보존하고 native 설정 검증을 별도로 추가한다.
+4. 관련 guard/observer·이미지 builder·CI 후보의 source 계약과 회귀를 대조한다.
+   코드/구성 변경으로 기존 게시 source lock이 달라지므로 새 VM 근거를 얻은 뒤에만 candidate를 갱신한다.
+   기존319/327/350개 성공을 변경 소스의 재검증으로 복사하지 않는다. 테스트·build는 VM에서 수행한다.
+5. 새 이미지 runtime·native 연결 설정·기존 회귀와 cleanup/원래 runner 보존을 확인한 결과를 보고한다.
+   이후 구현 PR/정확한 head CI·새 guard 게시/digest 검증을 거친 뒤, fresh source에서 UID→정상 실제 gate를 재개한다.
+   #116은 수정/검증과 해결 범위 확인 전 닫지 않고 #108도 실제 강제 검증 완료 전 Open으로 유지한다.
+
+명시 설정의 목적은 재현된 fallback 경로를 제거하면서 제한 시간과 projected identity 사용을 유지하는 것이다.
+VM mock API 성공도 실제 GKE 인증/exec 성공이나 용량 성과를 대신하지 않는다.

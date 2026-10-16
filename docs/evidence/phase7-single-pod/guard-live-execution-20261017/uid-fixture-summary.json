@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "case": "uid",
+  "test_only": true,
+  "actual_receipt": false,
+  "receipt_hashes_are_synthetic_zeros": true,
+  "schema_and_identity_consistent": true,
+  "live_pod_changed": false,
+  "observed_at": "2026-10-16T16:40:42.038997+00:00",
+  "expires_at": "2026-10-16T16:45:42.038997+00:00",
+  "fixture_pod_uid": "00000000-0000-4000-8000-000000000001",
+  "expected_live_code": "preservation_identity_changed",
+  "expected_phase": "source"
+}

@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "observed_at": "2026-10-16T16:38:23.751915+00:00",
+  "case": "missing",
+  "revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368",
+  "source_compared_to_matched": true,
+  "reconciled_after_patch": true,
+  "binding_render_indicator": true,
+  "backend_unchanged": true,
+  "job_created": false,
+  "actual_presync_executed": false,
+  "raw_output_stored": false
+}

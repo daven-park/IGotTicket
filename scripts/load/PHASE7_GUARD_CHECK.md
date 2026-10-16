@@ -1,5 +1,9 @@
 # 현재 profile2를 유지하는 guard 검증 준비
 
+2026-10-17 [실제 missing/stale 차단·UID source 접속 FAIL/복구](../../docs/evidence/phase7-single-pod/guard-live-execution-20261017/README.md)를 관측했다.
+정상 fresh gate는 미실행이며 [#116 보완 범위](../../docs/PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완)를 따른다.
+이하의 미실행/준비 상태는 #115 병합 직후 기록이며 현재 실행 결과는 위 근거를 따른다.
+
 후속 #115 병합 뒤 [읽기 점검·정방향/역방향 patch](../../docs/evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)와
 [실제 실행 계획](../../docs/PHASE7_GUARD_LIVE_VALIDATION_PLAN.md)을 준비했다. 실제 권한/Argo gate는 여전히 미실행이다.
 

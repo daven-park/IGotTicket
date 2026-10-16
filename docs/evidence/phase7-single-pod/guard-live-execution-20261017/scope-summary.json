@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-10-16T16:49:13.137304+00:00",
+  "base_revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368",
+  "local_pre_execution_revision": "3ce3f922e2b6f00e8eb144036fd0a0ab5149e6ab",
+  "guard_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-dee1f979f3d8-ci-38856163077-1@sha256:c35940d42f0ae88d7c7ccb891adc1f9a1cd0e06cad558c6abadbb3074a5205e4",
+  "case_status": {
+    "missing": "EXPECTED_RENDER_BLOCK_VERIFIED",
+    "stale": "EXPECTED_EXPIRED_BLOCK_VERIFIED",
+    "uid": "FAIL_SOURCE_CONNECTION_BEFORE_UID_COMPARISON",
+    "fresh": "NOT_RUN_STOP_GATE"
+  },
+  "first_unexpected_failure": "rollout_guard_source",
+  "first_unexpected_failure_stage": "source",
+  "root_cause": "kubectl_request_timeout_override_skips_incluster_config",
+  "root_cause_basis": "same_pinned_binary_isolated_ab_reproduction_and_client_go_version_source",
+  "original_failed_process_endpoint_directly_recorded": false,
+  "original_raw_stderr_stored": false,
+  "recovery": "PASS",
+  "new_image_registry_publication": false,
+  "new_accounts_or_load": false,
+  "backend_or_runner_replaced": false,
+  "fresh_current_trace_contents_read": false,
+  "fresh_real_receipt_created": false,
+  "real_credentials_copied_to_vm": false,
+  "replica_hpa_iac_sql_redis_reset_or_production_change": false,
+  "validation_refs_retained": [
+    {
+      "case": "stale",
+      "ref": "validation/phase7-guard-stale-20261016T163543Z",
+      "revision": "0e48bbd2fd0be7eaf7db02a8aa000d3fb98e216e",
+      "must_not_merge_into_develop": true
+    },
+    {
+      "case": "uid",
+      "ref": "validation/phase7-guard-uid-20261016T164047Z",
+      "revision": "7f7084447b227f80f97beebdd760f2ec708d3882",
+      "must_not_merge_into_develop": true
+    }
+  ],
+  "implementation_pr_created": false,
+  "issue_116": "OPEN",
+  "issue_108": "OPEN",
+  "capacity": "UNKNOWN",
+  "full_vm_regression_suite_rerun": false,
+  "native_kubectl_isolated_cases": 2,
+  "native_mock_api_auth_success": "NOT_TESTED_NO_LISTENER_ENDPOINT_SELECTION_ONLY",
+  "raw_output_stored": false,
+  "document_and_security_checks": {
+    "document_links": 1575,
+    "link_failures": 0,
+    "staged_scan_passed": true,
+    "all_reachable_history_scan_passed": true,
+    "history_commits": 354,
+    "whitespace_passed": true,
+    "risk_pattern_review": "documentation_literal_setup_data_only",
+    "document_head_ci_and_gitguardian": "NOT_RUN_LOCAL_DOCUMENT_COMMIT"
+  }
+}

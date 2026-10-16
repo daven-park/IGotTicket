@@ -1,7 +1,9 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-10-16
+> 마지막 업데이트: 2026-10-17
+
+2026-10-17 수락한 [실제 guard 검증·중단/복구·VM 원인 재현](evidence/phase7-single-pod/guard-live-execution-20261017/README.md)을 수행했다. missing/stale은 예상 차단을 확인했지만 UID는 kubectl source 접속 실패로 FAIL, 정상 fresh는 미실행이다. 같은 native 바이너리 A/B에서 timeout override의 localhost fallback을 재현해 #116을 등록/#108에 연결했다. 원래 App/Project·소유 hook 정리·동일 Pod/Argo/runner·backup 복구는 PASS다. 다음은 [client 설정·안전 진단/native 회귀·VM 검증 후보](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완) 수락 범위이며 실제 재시도·새 이미지/프로필·부하는 진행하지 않는다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
 
 2026-10-16 [#115 병합 후 읽기 점검·적용/복구 diff](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)를 완료했다. develop 병합 tree/검사와 같은 Pod·두 앱 Synced/Healthy·VM runner/backup 보존을 확인했다. [실제 guard 검증 계획](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md)에 Project/한 Pod exec·Application/전체 Sync·실패 판정과 조건부 복구를 준비했다. 다음은 사용자 요청의 계획→수락 순서에 따른 실제 검증 범위 확인이다. 실제 권한/Sync·새 trace 회수·부하와 validation ref 생성/push는 미실행이며 #108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
 
