@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [수정 계약의 실제 trace 보존 PASS·독립 receipt/종료 근거](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md): 전체935nonce/8,066span·원래 FAIL 보존·#108 배포 강제와 다음 guard 경계
+
 - [동일 Collector counter 재현·판정 보완/종료 근거](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md): 정상/쓰기 실패/새 lifecycle·최종301개·초기 FAIL과 원래 실제 FAIL 보존, 다음 실제 읽기 범위
 
 - [실제 trace 보존·counter UNKNOWN](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md): 정제 자료/독립 receipt 검증과 전체 FAIL 구분·최초 원인·종료/다음 VM 보완 제안

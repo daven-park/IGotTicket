@@ -3,6 +3,8 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-16
 
+2026-10-16 후속 수락으로 [수정 계약의 실제 trace 보존·독립 receipt/종료 검증](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)을 완료했다. 전체 byte·935nonce/8,066span과 조건부 counter 대조가 PASS이며 미회수0이다. raw failed=null과 원래 FAIL은 유지한다. snapshot PASS와 배포 강제를 분리해 #108은 Open이다. 다음은 보존 영수증을 실제 배포 진입 조건으로 연결하는 guard 구현/기존 VM 검증·후보 준비 제안이며 Pod/runner 적용·부하는 미실행이다.
+
 2026-10-16 후속 수락으로 [동일 Collector VM 재현·조건부 counter 판정 보완](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)을 완료했다. 최종301개·실제 정상/쓰기 실패/새 lifecycle 재현·원래 실제 FAIL 재열기 검증을 통과했다. raw null은 유지하고 pinned runtime/config·strict series·전체 건수 대조로 제한한다. 초기 준비/label 실패와 최종 정리·기존 runner 보존도 기록했다. 다음은 fresh spec/전체 nonce의 실제 읽기 전용 보존 제안이며 GKE 재실행·적용/부하는 미실행이다. #108 Open과 원래 FAIL/capacity UNKNOWN을 유지한다.
 
 2026-10-16 수락한 [실제 읽기 전용 trace 보존](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 한 번 실행했다. 전체 byte/935nonce·8,066span의 정제 자료 fsync/reopen·독립 receipt verify를 통과했으나 필수 exporter failed counter 미노출로 `preservation_counter_unknown` FAIL이다. 최초 FAIL을 보존하고 실제 재시도·Pod 교체/부하로 넘어가지 않았다. 다음은 같은 image의 기존 VM counter 재현/계약 보완 제안이며 #108 미해결·원래 FAIL/capacity UNKNOWN을 유지한다.

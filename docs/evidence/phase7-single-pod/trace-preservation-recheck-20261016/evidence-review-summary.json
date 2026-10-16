@@ -1,0 +1,64 @@
+{
+  "reviewed_files": [
+    {
+      "file": "fresh-metadata-summary.json",
+      "sha256": "99f6e48de0f59385747fcf5838fb3272e0bfbfcdaa990e8df96816349901710c",
+      "bytes": 2841
+    },
+    {
+      "file": "nonce-review-summary.json",
+      "sha256": "faef5a5bf443f90066cb2ec0ae6259de3057e4bb5a235ae5e636999b3cc1535b",
+      "bytes": 1997
+    },
+    {
+      "file": "source-verification-summary.json",
+      "sha256": "6fa068248443463b02c8ba486019c8e68d5a25cd660f3d87d9c77e9a806ac5bd",
+      "bytes": 1863
+    },
+    {
+      "file": "controller-receipt.json",
+      "sha256": "113455ff172b028fe7d851175517705bc549df020c8763cb7e00184ff1ae5e15",
+      "bytes": 1861
+    },
+    {
+      "file": "preserved-spans.json",
+      "sha256": "26353e4f80337f3f4908502518f5935c10c8a28508a5678349d464de6475f6b7",
+      "bytes": 1985083
+    },
+    {
+      "file": "preservation-manifest.json",
+      "sha256": "5020a160677cad2367d411d2a36cb612d60ebf42517b1e6f6ef83b7180eef8fa",
+      "bytes": 1035
+    },
+    {
+      "file": "independent-verification-summary.json",
+      "sha256": "a4f7710cd1157ad8c0dfb5fc00e3db8a81be236928e07bb208411856f0f45847",
+      "bytes": 1601
+    },
+    {
+      "file": "post-read-summary.json",
+      "sha256": "421b4b7b6ed55fe830aefd0479a42c7a1193a8b649c48ba1a6cc5bdfa7a9a950",
+      "bytes": 964
+    },
+    {
+      "file": "issue-scope-review-summary.json",
+      "sha256": "fdbfec8ac866873d789b54ff6b2dc098196cd025a4d1a306a2652370d048a9c5",
+      "bytes": 1068
+    }
+  ],
+  "strict_span_fields": [
+    "request_id",
+    "span_id",
+    "parent_span_id",
+    "role",
+    "start_unix_ns",
+    "end_unix_ns",
+    "duration_ms",
+    "error"
+  ],
+  "controller_receipt_sha256": "113455ff172b028fe7d851175517705bc549df020c8763cb7e00184ff1ae5e15",
+  "raw_logs_otlp_jfr_or_credentials_stored": false,
+  "dangerous_pattern_matches": 0,
+  "safe_prefix_and_gate_result_independently_verified": true,
+  "previous_failure_files_overwritten": false
+}

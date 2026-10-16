@@ -1422,3 +1422,13 @@ raw failed=null은 유지하고 image/config·args/env/mount·실제 config SHA�
 첫 strict 구현은 실제 `filter` label을 `processor`로 가정해 실패했다. 이를 고치고 오류 분류를 추가했으며,
 누락했던 테스트 근거2개도 archive에 포함해 기존 회귀를 완화하지 않고 통과했다.
 실제 GKE 재실행·Pod/runner 적용/부하는 아직 수행하지 않았다. #108 Open·원래 C4/C4R1 FAIL·capacity UNKNOWN을 유지한다.
+
+## 2026-10-16 #108 후속: 수정 계약의 실제 보존 PASS·배포 강제는 별도
+
+fresh metadata에서 같은 Pod/Collector runtime·config와 전체935nonce를 다시 고정한 뒤 후보 CLI를 한 번 실행했다.
+전체2,096,082bytes·8,066span/935nonce·필수 role/parent·accepted=sent와 pinned conditional-series 대조가 PASS였다.
+failed=null을 유지하고 외부 receipt fsync/reopen·다른 프로세스 verify 및 종료 상태 보존도 확인했다.
+[실제 자료·원래 FAIL 비교·#108 범위 검토](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)를 따른다.
+이전 실제 FAIL과 이번 source 내용/정제 행은 같았다. 달라진 것은 검증한 지표 의미를 적용한 새 실행의 판정이며 과거 FAIL을 덮어쓰지 않았다.
+Argo automated sync·Recreate는 유지됐고 영수증을 실제 배포 필수 조건으로 연결하지 않았으므로 #108은 닫지 않았다.
+다음은 guard의 강제 경로·구현/기존 VM 검증과 적용 후보 준비다. 원자적 동결·SDK loss·용량 성공 또는 Pod 교체 허가로 해석하지 않는다.

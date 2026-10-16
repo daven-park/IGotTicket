@@ -6,6 +6,8 @@
 
 ## 현재 진행 Phase
 
+2026-10-16 [실제 trace 보존·독립 receipt 검증 PASS](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)를 확인했다. 다음은 보존 영수증의 배포 진입 guard/실제 강제 경로 구현·기존 VM 검증 → #108 해결 범위 검토 → 별도 profile3/values·runner 적용 순서다. snapshot PASS를 자동 rollout 허용이나 원래 실패의 소급 PASS로 사용하지 않는다.
+
 2026-10-16 [counter VM 재현·판정 보완·최종301개 검증](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)을 완료했다. 다음은 fresh runtime/전체 nonce 검토 → 실제 후보 보존 한 번/독립 receipt → #108 해결 범위 검토 → 별도 profile3/values·runner 적용 순서다. VM PASS를 실제 gate나 용량 성공으로 사용하지 않으며 원래 FAIL은 유지한다.
 
 2026-10-16 [실제 trace 회수·정제 자료/독립 receipt 검증](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 완료했으나 전체 gate는 `preservation_counter_unknown` FAIL이다. 다음은 기존 VM의 동일 Collector 성공/실패 counter 재현·계약 보완 → 별도 실제 보존 재검증/#108 범위 검토 → profile3/values·runner 적용이다. FAIL을0/PASS로 바꾸거나 부하·Pod 교체로 넘어가지 않는다.

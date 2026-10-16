@@ -9,10 +9,11 @@
 최초 fresh spec 조회의 [관리 API 접근 실패](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)를 보존했다.
 2026-10-16 사용자 수락으로 [현재 접속 IP 유지·접근 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md) 후
 [실제 trace 회수·독립 receipt 검증](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 한 번 실행했다.
-정제 자료를 보존했으나 필수 exporter failed metric 미노출로 전체 gate는 `preservation_counter_unknown` FAIL이다.
+첫 실제 회수는 정제 자료를 보존했으나 필수 exporter failed metric 미노출로 `preservation_counter_unknown` FAIL이었다. 해당 원본은 유지한다.
 후속 수락으로 [동일 Collector VM 재현·counter 판정 보완·최종301개/정리](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)를 완료했다.
-다음은 해당 근거의 fresh runtime/전체 nonce 검토·후보 CLI 실제 읽기 한 번·독립 receipt/종료 점검 제안이다.
-#108은 미해결이며 profile3 적용·부하는 아직 진행하지 않는다. 원래 실제 FAIL을 소급 변경하지 않는다.
+후속 수락으로 [fresh runtime/전체 nonce·실제 보존/독립 receipt·종료 점검](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)을 한 번 수행해 관측 snapshot PASS를 확인했다.
+다음은 해당 근거의 배포 전 보존 영수증 guard·실제 강제 경로 구현/기존 VM 검증·적용 후보 준비 제안이다.
+#108의 적용 전 강제 조건 연결은 미완료이며 profile3 적용·부하는 아직 진행하지 않는다. 원래 실제 FAIL을 소급 변경하지 않는다.
 
 ## 계획 작성 당시 상태와 준비 범위
 
