@@ -43,6 +43,13 @@ preparation의 `local_image_retained=true`는 cleanup 이전의 상태다. 최�
 native image ID는 로컬 Docker config ID이며 registry manifest digest가 아니다. 게시용 `tag@digest`는 아직 없다.
 fixture의 권한 거부는 의도한 음성 검증이며 실제 GKE/DB 권한 오류를 발견한 기록이 아니다.
 
+## PR 본문 갱신 도구 오류·복구
+
+문서 push 뒤 `gh pr edit --body-file`은 GitHub GraphQL의 Classic Projects 폐기 오류로 exit1이었다.
+권한/부하/앱 오류가 아닌 PR 편집 CLI 경로 문제이며, 같은 본문을 GitHub REST의 기존 PR PATCH로 반영했다.
+응답 본문의 정확한 일치·Draft/Open 유지로 복구를 확인했다. [분류/복구 근거](pr-update-summary.json)에
+종료 코드·고정 분류만 기록했고 원시 stderr는 저장하지 않았다.
+
 ## 결과 해석·후속 gate
 
 이번 단계에 예상 밖 CI 실패는 없었다. 기존 실제 보존 FAIL·과거 소실7span/SDK loss·capacity UNKNOWN은 유지한다.
