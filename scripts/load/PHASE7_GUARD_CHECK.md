@@ -1,5 +1,8 @@
 # 현재 profile2를 유지하는 guard 검증 준비
 
+후속 #115 병합 뒤 [읽기 점검·정방향/역방향 patch](../../docs/evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)와
+[실제 실행 계획](../../docs/PHASE7_GUARD_LIVE_VALIDATION_PLAN.md)을 준비했다. 실제 권한/Argo gate는 여전히 미실행이다.
+
 ## 목적과 이번 상태
 
 guard Python이 실행되기 전의 이미지 pull·스케줄링·권한 실패도 설명할 수 있도록

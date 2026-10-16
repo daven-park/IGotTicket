@@ -6,6 +6,8 @@
 
 ## 현재 진행 Phase
 
+2026-10-16 [#115 병합·기존 dev/VM 보존 점검과 검토용 patch](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)를 완료했다. 다음은 [실제 guard 실행 범위 수락](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md) → validation ref/새 보존·권한/Argo 차단·Pod 보존 및 복구 → #108 범위 재검토 → profile3/runner/idle/VM5VU다. 실제 권한/Sync·부하는 미실행이다.
+
 2026-10-16 [Draft PR #115·구현 head 검사7개 PASS/부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md)을 완료했다. 다음은 리뷰/병합 확인 → 별도 불변 검증 source/권한·Argo 실제 차단/Pod 보존 → fresh 보존/profile3 → runner/idle/VM5VU다. #108은 부분 해결/Open이며 실제 gate·새 부하는 미실행이다.
 
 2026-10-16 [profile2 guard 후보·안전 수집기/VM 검증](evidence/phase7-single-pod/guard-check-validation-20261016/README.md)을 완료했다. 다음은 구현 push/Draft PR·head CI → 별도 검증 commit/권한·Argo 실제 차단 → fresh 보존/profile3 적용 → runner/idle/VM5VU다. 현재 Pod/Argo/기존 runner는 유지하고 live gate·부하·#108 종료는 미실행이다.

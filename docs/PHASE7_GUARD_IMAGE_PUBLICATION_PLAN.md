@@ -1,5 +1,7 @@
 # Phase 7 보존 guard 이미지 검증·게시 경로
 
+2026-10-16 [#115 병합 후 읽기 점검과 적용/복구 patch 준비](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)를 완료했다. 다음 검토 범위는 [실제 guard 실행 계획](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md)이며 Project/한 Pod exec·Application/전체 Sync·fresh 보존·실패 회수/복구를 구체화했다. 아직 적용하지 않았고 #108은 Open이다.
+
 2026-10-16 후속 진행으로 [Draft PR #115·구현 head CI/보안7개·부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md)을 완료했다. 다음은 리뷰/병합 확인 후 별도 불변 검증 commit·권한/Argo 적용 범위 제시다. 실제 gate/부하는 미실행이고 #108은 Open이다.
 
 ## 용도와 이번 범위

@@ -1,0 +1,39 @@
+{
+  "apiVersion": "rbac.authorization.k8s.io/v1",
+  "kind": "Role",
+  "metadata": {
+    "name": "virtual-room-dev-preservation-guard",
+    "namespace": "virtual-room-dev"
+  },
+  "rules": [
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "pods"
+      ],
+      "resourceNames": [
+        "virtual-room-dev-backend-5f94cc5bfb-km6hl"
+      ],
+      "verbs": [
+        "get"
+      ]
+    },
+    {
+      "apiGroups": [
+        ""
+      ],
+      "resources": [
+        "pods/exec"
+      ],
+      "resourceNames": [
+        "virtual-room-dev-backend-5f94cc5bfb-km6hl"
+      ],
+      "verbs": [
+        "get",
+        "create"
+      ]
+    }
+  ]
+}
