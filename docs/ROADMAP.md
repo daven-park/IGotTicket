@@ -6,7 +6,7 @@
 
 ## 현재 진행 Phase
 
-2026-10-16 [전용 guard CI 게시 경로·수동 입력/인증 전 gate](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md)와 VM327개·actionlint/Helm·기존 앱 job 본문 대조를 통과했다. 다음은 구현 push/PR 범위 확인 → 게시 OFF CI 검증 → 별도 게시/불변 pull → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용이다. 실제 CI/게시·GKE 적용·부하는 미실행이며 #108은 미해결로 유지한다.
+2026-10-16 [전용 guard CI 게시 경로·수동 입력/인증 전 gate](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md)와 [VM327개·이미지 smoke7개/정리·기존 앱 job 대조](evidence/phase7-single-pod/guard-image-validation-20261016/README.md)를 통과했다. 다음은 구현 push/PR 범위 확인 → 게시 OFF CI 검증 → 별도 게시/불변 pull → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용이다. 실제 CI/게시·GKE 적용·부하는 미실행이며 #108은 미해결로 유지한다.
 
 2026-10-16 [guard 불변 입력 이미지·기존 VM native probe/격리7개](../scripts/load/rollout-guard-image/README.md)를 통과했다. 다음은 전용 CI 게시 경로/회귀 근거 → 별도 구현 PR·게시 검증 → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용이다. 실제 게시/적용·부하는 미실행이며 #108/원래 FAIL/capacity UNKNOWN은 유지한다.
 
