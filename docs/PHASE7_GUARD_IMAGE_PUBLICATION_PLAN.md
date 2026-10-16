@@ -2,12 +2,16 @@
 
 ## 용도와 이번 범위
 
+2026-10-16 후속 수락으로 [Draft PR #114·실제 게시 OFF CI·artifact/정리](evidence/phase7-single-pod/guard-ci-pr-114/README.md)를 완료했다.
+구현 SHA의 필수7개와 native/smoke7개를 통과했고 CI auth/SDK/publish는 skipped다.
+아래 준비 당시 경계와 구분하며 실제 게시·권한/GKE 적용·부하는 여전히 미실행이다.
+
 이 이미지는 **Argo PreSync에서 trace 보존 영수증을 확인하는 도구**다. backend 앱/JAR·Java agent·profile3 진단 이미지와 별개다.
 Python과 kubectl, 검토한 guard 모듈9개를 독립 이미지로 묶어 실행 환경/파일 버전 차이로 검사가 누락되는 일을 막는다.
 예를 들어 영수증은 있어도 Pod UID가 바뀌면 guard가 exit2로 끝나며, 실제 Argo 연결 후에는 Sync 전에 중단해야 한다.
 전체 guard 계약은 [보존 영수증 guard](../scripts/load/PHASE7_ROLLOUT_GUARD.md)를 따른다.
 
-2026-10-16 사용자 후속 수락 범위는 **기존 VM build·실행 검증·CI 게시 경로 구현·문서/로컬 commit**이다.
+앞선2026-10-16 준비 수락 범위는 **기존 VM build·실행 검증·CI 게시 경로 구현·문서/로컬 commit**이다.
 실제 registry 게시/CI dispatch·push/PR·AppProject/RBAC/Argo/Pod·runner 적용·계정/부하는 포함하지 않는다.
 기존 active profile2/values와 [profile3 후보](../deploy/candidates/phase7-profile3/)의 빈 guard image는 유지한다.
 

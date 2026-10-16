@@ -1,0 +1,1 @@
+{"passed": true, "first_failed_stage": null, "stages": {"context": "success", "prepare": "success", "auth": "skipped", "sdk": "skipped", "publish": "skipped"}, "raw_output_stored": false}

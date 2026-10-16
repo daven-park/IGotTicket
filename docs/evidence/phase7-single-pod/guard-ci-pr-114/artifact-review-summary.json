@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "passed": true,
+  "artifact_id": 12023629461,
+  "artifact_name": "phase7-guard-38848154516-1",
+  "zip_sha256": "39c5bb7a11d0c3200eebb07b66aac7e55ea97ab39346735b65c20996f0fbac01",
+  "files": [
+    {
+      "name": "cleanup-summary.json",
+      "bytes": 189,
+      "sha256": "854723cac55dbc71b3d17213b160ebe0f2170fa9b1708de14083f4f5560170c7"
+    },
+    {
+      "name": "context-summary.json",
+      "bytes": 253,
+      "sha256": "fd868ece7872d599ae22c458f3504176b188216b9cef8f617212db6a95624e3a"
+    },
+    {
+      "name": "preparation-summary.json",
+      "bytes": 5140,
+      "sha256": "f113c49de46fa4093d3e2c680cfe2ce4791f2243b7e458183af8960b8b5f846b"
+    },
+    {
+      "name": "workflow-summary.json",
+      "bytes": 188,
+      "sha256": "08e5e2b01b96e52500963486f1d1bf6f8b165d41e11d4cd55489d06a99b53c8d"
+    }
+  ],
+  "expected_source_sha": "a1bc3a389d88b6fa1e650bcf1318c1b52b2ba5c5",
+  "candidate_sha256": "74ae486dc925b7a85e571751d52076e6843ca18e42f49973232f36d7fa8627ea",
+  "native_image_id": "sha256:8cd7be505b9e0ee0ee91f905a9a9d4d9ab85280c583fd6af9b13619e02d2e353",
+  "source_files_matched": 12,
+  "smoke_cases_passed": 7,
+  "cloud_authentication_skipped": true,
+  "registry_publication_skipped": true,
+  "normal_app_jobs_skipped": true,
+  "owned_local_tags_removed": 1,
+  "raw_logs_downloaded": false,
+  "raw_values_stored": false,
+  "observed_at": "2026-10-16T04:00:25.156647+00:00",
+  "stored_artifact_files_match_received_sha256": true,
+  "runtime_module_sha256_matched": 9
+}

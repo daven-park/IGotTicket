@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [Draft PR #114·실제 게시 OFF CI 근거](evidence/phase7-single-pod/guard-ci-pr-114/README.md): 구현 SHA/필수7개·native/smoke7개·인증/게시 skipped·cleanup, #108 Open
+
 - [guard 이미지/게시 준비 VM 검증·종료 근거](evidence/phase7-single-pod/guard-image-validation-20261016/README.md): native/격리7개·전체327개·workflow/Helm·source/정리, 실제 게시/Argo 검증은 별도
 - [guard CI 게시 경로·후속 실행 계획](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md): 기존 수동 dispatcher의 전용 선택·인증 전 SHA/VM 근거 검사·기본 게시 OFF, 실제 게시/적용은 별도
 - [보존 guard 실행 이미지](../scripts/load/rollout-guard-image/README.md): 불변 입력·기존 VM 실제 build/native probe·정상/차단7개, 게시/실제 GKE 검증은 별도
