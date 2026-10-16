@@ -6,6 +6,8 @@
 
 ## 현재 진행 Phase
 
+2026-10-16 [counter VM 재현·판정 보완·최종301개 검증](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)을 완료했다. 다음은 fresh runtime/전체 nonce 검토 → 실제 후보 보존 한 번/독립 receipt → #108 해결 범위 검토 → 별도 profile3/values·runner 적용 순서다. VM PASS를 실제 gate나 용량 성공으로 사용하지 않으며 원래 FAIL은 유지한다.
+
 2026-10-16 [실제 trace 회수·정제 자료/독립 receipt 검증](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 완료했으나 전체 gate는 `preservation_counter_unknown` FAIL이다. 다음은 기존 VM의 동일 Collector 성공/실패 counter 재현·계약 보완 → 별도 실제 보존 재검증/#108 범위 검토 → profile3/values·runner 적용이다. FAIL을0/PASS로 바꾸거나 부하·Pod 교체로 넘어가지 않는다.
 
 2026-10-16 [승인된 현재 접속 IP 유지·관리 API 접근 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md)를 완료했다. 다음 순서는 fresh spec/전체 nonce 대조 → 실제 읽기 전용 trace 보존/독립 receipt 검증이다. 추가한 `/32`는 유지하고 향후 IaC drift를 검토한다. 접근 복구만으로 #108·profile 적용·부하 gate를 통과시키지 않는다.

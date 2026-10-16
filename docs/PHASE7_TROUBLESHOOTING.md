@@ -1410,3 +1410,15 @@ fresh Pod metadata 조회가12초 timeout으로 끝나 실제 trace 회수 전 �
 같은 버전 exporterhelper는 양수 실패 항목에서만 해당 counter를 기록한다. 미노출과 일치하는 구현 조건을 찾았지만
 VM 런타임 재현·다른 미노출 원인 배제 전 failed=0을 주장하지 않는다. 관측 계약의 미확정을 Pod 처리 한계로 해석하지 않는다.
 정제 자료 검증 PASS와 전체 gate FAIL을 분리하고 #108·원래 C4/C4R1 FAIL·capacity UNKNOWN을 유지했다.
+
+## 2026-10-16 #108 후속: 같은 Collector의 조건부 metric 재현·판정 보완
+
+고정 digest에서 추출한 binary로 기존 VM에서 정상 저장·`/dev/full` 쓰기 실패·새 프로세스를 비교했다.
+정상은 accepted/sent4/4·failed 미노출, 실패는4/0·failed4였고 둘 다 OTLP200이었다.
+필수 counter의 존재를 모든 시점에 요구하던 판정과 조건부 series의 차이를 재현했으며 실제 미노출을 Pod 한계로 해석하지 않았다.
+raw failed=null은 유지하고 image/config·args/env/mount·실제 config SHA·strict series와 전체 span 건수를 대조하는 경우만 조건부 판정을 추가했다.
+다른 누락/양수 실패/변경/불일치는 FAIL이다. 기존 실제 FAIL을 새 코드로 검증해도 원래 FAIL로 남았다.
+[최종301개·초기 archive/label 실패·실제 probe/정리·다음 읽기 제안](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)을 따른다.
+첫 strict 구현은 실제 `filter` label을 `processor`로 가정해 실패했다. 이를 고치고 오류 분류를 추가했으며,
+누락했던 테스트 근거2개도 archive에 포함해 기존 회귀를 완화하지 않고 통과했다.
+실제 GKE 재실행·Pod/runner 적용/부하는 아직 수행하지 않았다. #108 Open·원래 C4/C4R1 FAIL·capacity UNKNOWN을 유지한다.

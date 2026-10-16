@@ -10,7 +10,9 @@
 2026-10-16 사용자 수락으로 [현재 접속 IP 유지·접근 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md) 후
 [실제 trace 회수·독립 receipt 검증](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 한 번 실행했다.
 정제 자료를 보존했으나 필수 exporter failed metric 미노출로 전체 gate는 `preservation_counter_unknown` FAIL이다.
-다음은 해당 근거의 동일 Collector VM 재현·counter 계약 보완 제안이며 #108은 미해결이다. profile3 적용·부하는 아직 진행하지 않는다.
+후속 수락으로 [동일 Collector VM 재현·counter 판정 보완·최종301개/정리](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)를 완료했다.
+다음은 해당 근거의 fresh runtime/전체 nonce 검토·후보 CLI 실제 읽기 한 번·독립 receipt/종료 점검 제안이다.
+#108은 미해결이며 profile3 적용·부하는 아직 진행하지 않는다. 원래 실제 FAIL을 소급 변경하지 않는다.
 
 ## 계획 작성 당시 상태와 준비 범위
 
