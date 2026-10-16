@@ -204,6 +204,9 @@ v1/v2 단위를 검증하고 실제 조회 시각의 차이로 rate를 계산한
 
 ## 실패·중단 진단 로그 계약
 
+Pod 교체 전 Argo/guard의 Python 진입 전·후 오류 수집은 [profile2 검증 관측 계약](PHASE7_GUARD_CHECK.md)을 따른다.
+부하 runner와 별개인 읽기 전용 도구이며, 실제 권한/Argo 적용과 새 부하를 자동 시작하지 않는다.
+
 실패는 단순 `fail` 출력으로 끝내지 않는다. 정상 부하 판정과 진단 증거 수집을 분리하고,
 중단 → finally 세션 정리 → 회복 관측 → 실패 원인/미확정 사항 기록 순서를 지킨다.
 실제 세션 runner는 단계별 `<VU>-diagnostics.jsonl`을 생성하고 이벤트마다 flush한다.

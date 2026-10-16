@@ -8,6 +8,9 @@
 활성 profile2/values와 기존 VM runner는 유지한다. VM 검증 근거는 [진행 현황](../../docs/PROGRESS.md)을 따른다.
 #108은 실제 강제 경로의 적용·실패 차단 확인 전까지 Open이다.
 
+후속 [profile2 검증 후보·읽기 전용 실패 관측](PHASE7_GUARD_CHECK.md)을 구현했다.
+실제 Argo/Pod 사전·종료 읽기와 기존 VM 검증을 구분하며, 실제 권한/Sync·binding 적용은 아직 실행하지 않았다.
+
 ## 목적과 동작
 
 이전 Recreate가 소실시킨 emptyDir 자료를 반복해서 잃지 않도록, **보존한 자료와 지금 교체할 source가 같은지** 확인한다.

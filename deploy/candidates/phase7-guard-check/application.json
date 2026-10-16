@@ -1,0 +1,37 @@
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {
+    "name": "virtual-room-dev",
+    "namespace": "argocd"
+  },
+  "spec": {
+    "project": "virtual-room-dev",
+    "source": {
+      "repoURL": "git@github.com:daven-park/virtual_room_test.git",
+      "targetRevision": "REQUIRED_REVIEWED_VALIDATION_SHA",
+      "path": "deploy/helm/virtual-room",
+      "helm": {
+        "releaseName": "virtual-room-dev",
+        "valueFiles": [
+          "../../envs/dev/virtual-room-values.yaml",
+          "../../candidates/phase7-guard-check/values.yaml"
+        ]
+      }
+    },
+    "destination": {
+      "server": "https://kubernetes.default.svc",
+      "namespace": "virtual-room-dev"
+    },
+    "syncPolicy": {
+      "automated": {
+        "prune": false,
+        "selfHeal": true,
+        "allowEmpty": false
+      },
+      "retry": {
+        "limit": 0
+      }
+    }
+  }
+}
