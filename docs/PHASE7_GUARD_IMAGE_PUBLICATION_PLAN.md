@@ -1,5 +1,7 @@
 # Phase 7 보존 guard 이미지 검증·게시 경로
 
+2026-10-16 후속 진행으로 [Draft PR #115·구현 head CI/보안7개·부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md)을 완료했다. 다음은 리뷰/병합 확인 후 별도 불변 검증 commit·권한/Argo 적용 범위 제시다. 실제 gate/부하는 미실행이고 #108은 Open이다.
+
 ## 용도와 이번 범위
 
 2026-10-16 후속 수락으로 [현재 profile2 검증 후보·안전 관측/기존 VM 검증](evidence/phase7-single-pod/guard-check-validation-20261016/README.md)을 완료했다.
