@@ -198,6 +198,7 @@ class ObserverTests(unittest.TestCase):
                 code=o.main(['observe','--baseline',str(path),'--expected-revision',REVISION,'--operation-started-at',START,'--output',str(out)])
             self.assertEqual(code,2);result=json.loads(out.read_text());self.assertFalse(result['passed'])
             self.assertNotIn('passed',result['partial']);self.assertNotIn(CANARY,buffer.getvalue())
+            o.stamp(result['observed_at'])
             self.assertFalse(result['partial']['final_fence_verified'])
     def test_fixed_context_and_read_commands_and_timeout_capture_no_raw(self):
         k=o.Kubectl()

@@ -336,6 +336,7 @@ def main(argv=None):
         result = dict(schema=1, passed=False, mode=args.mode, code=error.code if isinstance(error, Failure) else 'guard_observer_observation_failed',
             diagnostic=diagnostics.safe_diagnostic(diagnostics.exception_diagnostic(error)), read_only=True,
             raw_output_stored=False, rollout_ready=False, last_read_resource=getattr(kube, 'last_read_resource', 'UNKNOWN'), partial=getattr(error, 'safe_partial', {}))
+    result.setdefault('observed_at', dt.datetime.now(dt.timezone.utc).isoformat())
     try: write(args.output, result)
     except OSError as error:
         print(json.dumps(dict(passed=False, code='guard_observer_output_failed', diagnostic=diagnostics.safe_diagnostic(diagnostics.exception_diagnostic(error)))))
