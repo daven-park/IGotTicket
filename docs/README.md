@@ -41,6 +41,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [profile2 guard 후보·관측 VM 검증/최초 실패·종료 근거](evidence/phase7-single-pod/guard-check-validation-20261016/README.md): 실제 읽기·소스/회귀·Pod/runner 보존, live 적용 별도
 - [profile2 guard 검증 후보·안전 관측 계약](../scripts/load/PHASE7_GUARD_CHECK.md): operation/Job/Pod identity·Python 전/후 실패 분류·unarmed 후보, 실제 권한/Sync는 별도
 - [guard 전용 이미지 CI 게시·불변 pull](evidence/phase7-single-pod/guard-ci-publication-38856163077/README.md): #114 병합·전용 tag/digest·source/runtime/정리, 실제 Argo gate 전 준비
 - [Draft PR #114·실제 게시 OFF CI 근거](evidence/phase7-single-pod/guard-ci-pr-114/README.md): 구현 SHA/필수7개·native/smoke7개·인증/게시 skipped·cleanup, #108 Open

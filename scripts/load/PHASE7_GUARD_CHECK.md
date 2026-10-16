@@ -58,6 +58,9 @@ missing binding이 manifest 생성부터 막으면 새 operation이 시작되지
    목록의 continuation을 거부한다. `--chunk-size`는 전체 응답 크기 제한이 아니므로 별도 크기/개수 검사도 유지한다.
    `subprocess.run`의 timeout 정리와 fsync·O_EXCL/O_NOFOLLOW 저장을 사용한다. 소유 클라우드 객체를 삭제하는 기능은 없다.
 
+CLI 결과는 성공/실패 모두 UTC `observed_at`을 기록한다. Job/Pod 시각이 없는 경우 null로 남기고
+다른 시각을 대입하지 않는다. 초기 준비 실패의 누락된 UTC는 나중에 만들어 채우지 않는다.
+
 한 번의 일관된 읽기 구간을 관측한다. source writer를 잠그지 않으며 마지막 읽기 이후 변경이나
 SDK 전송 중 데이터 손실을 방지하지 않는다. 수집기에는 자동 retry/poll/sync 기능이 없다.
 관측 실패 시 새 실행이나 다음 부하로 자동 진행하지 않고, 별도 output에 최초 실패를 보존한다.

@@ -3,6 +3,8 @@
 > 기능 구현 완료 시 이 파일을 업데이트한다.
 > 마지막 업데이트: 2026-10-16
 
+2026-10-16 후속 수락의 [profile2 guard 후보·안전 관측 구현/기존 VM 검증](evidence/phase7-single-pod/guard-check-validation-20261016/README.md)을 완료했다. 별도 unarmed Application/Project/values와 operation/Job/Pod identity·Python 전/후 실패 분류·부분 근거 보존을 준비했다. 실제 사전/종료 읽기에서 같은 Pod·Argo/설정 유지와 기존 VM runner/backup 보존을 확인했다. 최초 수집기 준비 실패는 원인/보완과 함께 기록한다. 실제 권한/Sync·Pod/runner 적용·계정/부하는 미실행이며 다음은 구현 push/Draft PR·정확한 head CI 검토 제안이다. #108 Open과 원래 FAIL/capacity UNKNOWN은 유지한다.
+
 2026-10-16 PR #114의 develop `dee1f97` 병합과 head 검사/동일 tree를 확인하고 [guard 전용 이미지 CI 게시·불변 pull/정리](evidence/phase7-single-pod/guard-ci-publication-38856163077/README.md)를 완료했다. 안전 summary5개·source/runtime/manifest/config와 인증/소유 tag 정리를 통과했다. 실제 권한/Argo/Pod/runner 적용·부하는 미실행이며 #108 Open과 원래 FAIL/capacity UNKNOWN을 유지한다. 다음 제안은 [profile2 target의 검증 후보/안전 수집기·기존 VM 검증 준비](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md#게시-이후-실제-gate-전-준비)이며 live 권한/Sync 범위는 그 결과로 제시한다.
 
 2026-10-16 후속 수락으로 [Draft PR #114·실제 게시 OFF CI/안전 artifact](evidence/phase7-single-pod/guard-ci-pr-114/README.md)를 완료했다. 구현a1bc3a3의 필수7개·수동run38848154516 native/smoke7개·source12개 대조·tag 정리를 통과했고 auth/SDK/publish·일반 앱 job은 skipped다. #108은 부분 구현으로 실제 연결/Open을 확인했다. PR은 Draft/미병합이며 실제 게시·권한/GKE/runner 적용·계정/부하는 없다. 다음은 PR 검토/병합과 별도 guard 게시/불변 pull 수락 범위이며 실제 Argo gate·원래 FAIL/capacity UNKNOWN은 유지한다.

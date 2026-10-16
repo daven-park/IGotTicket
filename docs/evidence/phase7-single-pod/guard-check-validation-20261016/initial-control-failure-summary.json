@@ -1,0 +1,8 @@
+{
+  "stage": "vm_status_shell_command",
+  "exit": 1,
+  "category": "zsh_unquoted_format_parentheses",
+  "raw_output_stored": false,
+  "cloud_command_started": false,
+  "recovery": "subprocess_argument_array"
+}

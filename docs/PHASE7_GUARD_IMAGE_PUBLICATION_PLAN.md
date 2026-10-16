@@ -2,6 +2,10 @@
 
 ## 용도와 이번 범위
 
+2026-10-16 후속 수락으로 [현재 profile2 검증 후보·안전 관측/기존 VM 검증](evidence/phase7-single-pod/guard-check-validation-20261016/README.md)을 완료했다.
+실제 읽기에서 같은 Pod/Argo 상태를 확인하고, unarmed Application/Project/values와 실패 수집기를 준비했다.
+다음은 구현 push/Draft PR·정확한 head CI 검토 제안이며 실제 권한/Sync와 검증용 source 전환은 아직 실행하지 않았다.
+
 2026-10-16 PR #114의 develop `dee1f97` 병합을 확인하고 후속 진행 지시에 따라
 [guard 전용 이미지 게시·manifest/config·불변 pull/정리](evidence/phase7-single-pod/guard-ci-publication-38856163077/README.md)를 완료했다.
 실제 Kubernetes 인증/exec·권한/Argo 적용과 Pod/runner 변경·부하는 미실행이다.
@@ -91,7 +95,8 @@ public base/build cache는 공유 자료라 prune하지 않았다. 이 정리는
 
 ## 게시 이후 실제 gate 전 준비
 
-다음 수락 제안은 **현재 profile2 target의 검증 후보/결과 수집 구현·기존 VM 검증·문서/로컬 task commit**이다.
+아래 준비 제안은 후속 수락으로 [후보/수집기 구현·기존 VM 검증](../scripts/load/PHASE7_GUARD_CHECK.md)을 완료했다.
+구현 push/Draft PR·head CI 검토 후 별도 live 검증 source/권한/Argo 적용 범위를 제시한다.
 실제 AppProject/Application/RBAC/Job 적용·Argo Sync·profile3/runner·부하는 그 다음 실행 범위로 제시한다.
 게시된 guard image는 위 publication summary의 `tag@digest`를 사용하고 새 이미지를 임의로 재게시하지 않는다.
 

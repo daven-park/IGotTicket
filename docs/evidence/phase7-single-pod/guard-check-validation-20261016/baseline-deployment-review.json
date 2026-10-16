@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "name": "virtual-room-dev-backend",
+  "replicas": 1,
+  "deployment_matches_pod_selector": false,
+  "selector_template_matches": true,
+  "raw_output_stored": false
+}
