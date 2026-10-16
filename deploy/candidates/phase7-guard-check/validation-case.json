@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "test_only": true,
+  "case": "uid",
+  "positive_receipt_verified": false,
+  "base_revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368",
+  "binding_sha256": "3713a977fcefe93b9b5dee6d36cb94c17a06fdd8f53701b98a89a3a521c68715"
+}
