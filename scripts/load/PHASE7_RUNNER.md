@@ -713,3 +713,7 @@ EOF 이후 회복 poll은 동일 첫 실패를 유지하고 새 연결을 열지
 0-offset 정제 prefix·byte/hash/nonce·counter/Collector lifecycle·fsync/reopen을 검증하고,
 독립 manifest SHA receipt 없이 디스크의 PASS 파일만 재사용하지 않는다.
 lazy counter 미노출은 UNKNOWN이며 raw 자료/파일 삭제·Pod 교체·자동 rollout을 하지 않는다.
+
+2026-10-16 후속 후보는 [pinned conditional-series 계약](PHASE7_TRACE_PRESERVATION.md#pinned-conditional-series-후보-2026-10-16)을 따른다.
+같은 image/config의 VM 성공·쓰기 실패·재시작을 대조하고, 검증한 provenance/건수 대조가 있는 failed 단독 미노출만
+별도 조건부 판정으로 기록한다. raw counter는 null을 유지하며 원래 FAIL은 바꾸지 않는다. 실제 GKE 재실행/적용은 별도다.

@@ -25,6 +25,7 @@ PROFILE=Path(__file__).resolve().parents[2]/'deploy/helm/virtual-room/files/phas
 METRICS={'accepted':'otelcol_receiver_accepted_spans','sent':'otelcol_exporter_sent_spans',
          'refused':'otelcol_receiver_refused_spans','failed':'otelcol_exporter_send_failed_spans','receiver_failed':'otelcol_receiver_failed_spans',
          'filtered':'otelcol_processor_filter_spans_filtered'}
+METRICS_COMMAND='set -o pipefail; wget -q -O - http://127.0.0.1:8888/metrics | head -c 1048577'
 
 
 def read_json(path, limit):
@@ -74,7 +75,13 @@ class PodSource(p.stream.PodFiles):
         collector=statuses['phase7-collector']
         if (collector['containerID']!=self.spec['collector_container_id']
                 or collector['state']['running']['startedAt']!=self.spec['collector_started_at']):p.reject('identity_changed')
-        return dict(backend_container_id=statuses['backend']['containerID'],backend_started_at=statuses['backend']['state']['running']['startedAt'])
+        return dict(backend_container_id=statuses['backend']['containerID'],backend_started_at=statuses['backend']['state']['running']['startedAt'],
+                    counter_runtime_supported=p.counter_contract.runtime_supported(pod))
+    def mounted_config_hash(self,timeout):
+        raw=self.command(['exec',self.pod,'-c','backend','--','sha256sum','/opt/phase7/config/collector.yaml'],timeout)
+        match=re.fullmatch(rb'([0-9a-f]{64})  /opt/phase7/config/collector.yaml\n',raw)
+        if not match:p.reject('metrics_invalid')
+        return match[1].decode()
     def snapshot(self,timeout):
         deadline=time.monotonic()+timeout
         def left():
@@ -84,18 +91,28 @@ class PodSource(p.stream.PodFiles):
         before=self.fence(left())
         uid,files=self.inventory(left())
         if uid!=self.identity['pod_uid']:p.reject('identity_changed')
-        raw=self.command(['exec',self.pod,'-c','backend','--','/bin/sh','-c','wget -q -O - http://127.0.0.1:8888/metrics | head -c 1048577'],left())
+        supported=before['counter_runtime_supported']
+        config_before=self.mounted_config_hash(left()) if supported else None
+        raw=self.command(['exec',self.pod,'-c','backend','--','/bin/sh','-c',METRICS_COMMAND],left())
         if len(raw)>1024*1024:p.reject('size')
+        if raw and not raw.endswith(b'\n'):p.reject('metrics_invalid')
         try:values=t.metrics(raw.decode())
         except t.TracingFailure as error:
             p.reject('metrics_missing' if error.safe_reason=='collector_metrics_missing' else 'metrics_invalid')
+        config_after=self.mounted_config_hash(left()) if supported else None
         if before!=self.fence(left()):p.reject('identity_changed')
+        if config_before!=config_after:p.reject('identity_changed')
         counters={}
         for key,name in METRICS.items():
             value=values.get(name)
             if value is not None and (not math.isfinite(value) or not 0<=value<=2**53 or not value.is_integer()):p.reject('snapshot')
             counters[key]=int(value) if value is not None else None
-        return dict(identity=dict(self.identity),files=files,counters=counters)
+        result=dict(identity=dict(self.identity),files=files,counters=counters)
+        if supported and config_before==p.counter_contract.CONFIG_SHA and counters['failed'] is None:
+            try:provenance=p.counter_contract.provenance(raw.decode(),counters)
+            except (ValueError,UnicodeError):p.reject('metrics_invalid')
+            if provenance is not None:result['counter_provenance']=provenance
+        return result
 
 
 def main(argv=None):

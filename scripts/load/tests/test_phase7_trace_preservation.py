@@ -167,6 +167,45 @@ class PreservationTests(unittest.TestCase):
         result=self.run_preserve();self.assert_failure(result,'counter_unknown')
         self.assertEqual(result['span_count'],4);self.assertEqual(result['unpreserved_bytes'],0)
         self.assertTrue(result['prefix_durable']);self.verify(result)
+    def test_pinned_semantics_and_full_conservation_allow_qualified_snapshot(self):
+        def change(r,n):
+            r['counters']['failed']=None;r['counter_provenance']=dict(p.counter_contract.PROVENANCE)
+        self.source.change=change
+        result=self.run_preserve();self.assertTrue(result['passed']);self.verify(result)
+        self.assertEqual(result['counter_assessment'],p.counter_contract.ASSESSMENT)
+        payload=json.loads((self.evidence/'preserved-spans.json').read_text())
+        self.assertIsNone(payload['snapshot']['counters']['failed'])
+        self.assertFalse(result['durable_ack']);self.assertFalse(result['rollout_ready'])
+    def test_proof_never_overrides_other_missing_failure_or_count_mismatch(self):
+        for updates,code in (({'refused':None},'counter_unknown'),({'filtered':1},'counter_mismatch'),({'sent':3},'counter_mismatch')):
+            with self.subTest(updates=updates),tempfile.TemporaryDirectory(dir=self.root) as d:
+                source=Source()
+                def change(r,n):
+                    r['counters'].update(failed=None,**updates);r['counter_provenance']=dict(p.counter_contract.PROVENANCE)
+                source.change=change;result=p.preserve(source,d,[ID],IDENTITY)
+                self.assert_failure(result,code)
+    def test_proof_tampering_or_disappearance_cannot_pass_reopen(self):
+        def change(r,n):
+            r['counters']['failed']=None;r['counter_provenance']=dict(p.counter_contract.PROVENANCE)
+        self.source.change=change;result=self.run_preserve()
+        payload=json.loads((self.evidence/'preserved-spans.json').read_text())
+        payload['snapshot']['counter_provenance']['collector_config_sha256']='0'*64
+        p.retention.atomic_verified(self.evidence/'preserved-spans.json',payload)
+        with self.assertRaises(p.PreservationFailure):self.verify(result)
+    def test_late_provenance_change_preserves_original_failure(self):
+        def change(r,n):
+            r['counters']['failed']=None
+            if n < 3:r['counter_provenance']=dict(p.counter_contract.PROVENANCE)
+        self.source.change=change
+        self.assert_failure(self.run_preserve(),'counters_changed')
+    def test_unreviewed_or_inconsistent_provenance_rejected_before_read(self):
+        for patch in ({'collector_config_sha256':'0'*64},{'contract':'unreviewed'},{'unexpected':True}):
+            with self.subTest(patch=patch),tempfile.TemporaryDirectory(dir=self.root) as d:
+                source=Source()
+                def change(r,n):
+                    r['counters']['failed']=None;r['counter_provenance']=dict(p.counter_contract.PROVENANCE,**patch)
+                source.change=change;result=p.preserve(source,d,[ID],IDENTITY)
+                self.assert_failure(result,'snapshot');self.assertEqual(source.reads,[])
     def test_size_capacity_line_and_budget_limits(self):
         with patch.object(p,'MAX_BYTES',10):self.assert_failure(self.run_preserve(),'snapshot')
         # Failed preflight writes a failure snapshot, so each retry uses a fresh destination.

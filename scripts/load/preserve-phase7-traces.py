@@ -25,6 +25,7 @@ retention = module('preservation_retention', 'phase7-trace-retention.py')
 stream = module('preservation_stream', 'phase7-trace-stream.py')
 reader = retention.reader
 diagnostics = module('preservation_diagnostics', 'phase7-diagnostics.py')
+counter_contract = module('preservation_counter_contract', 'phase7-collector-counters.py')
 MAX_BYTES = 16 * 1024 * 1024
 MAX_SPANS = 100000
 MAX_NONCES = 100000
@@ -68,7 +69,7 @@ def checked_ids(expected, identity):
 
 
 def checked_snapshot(value, expected):
-    if not isinstance(value, dict) or set(value) != {'identity', 'files', 'counters'}:
+    if not isinstance(value, dict) or not {'identity', 'files', 'counters'} <= set(value) or set(value)-{'identity', 'files', 'counters', 'counter_provenance'}:
         reject('snapshot')
     if checked_identity(value['identity']) != expected:
         reject('identity_changed')
@@ -92,7 +93,25 @@ def checked_snapshot(value, expected):
     if (not isinstance(counters, dict) or set(counters) != COUNTERS
             or any(v is not None and (type(v) is not int or not 0 <= v <= 2**53) for v in counters.values())):
         reject('snapshot')
-    return dict(identity=dict(expected), files=sorted(copied, key=lambda f: f['name']), counters=dict(counters))
+    result = dict(identity=dict(expected), files=sorted(copied, key=lambda f: f['name']), counters=dict(counters))
+    if 'counter_provenance' in value:
+        if value['counter_provenance'] != counter_contract.PROVENANCE or counters['failed'] is not None:
+            reject('snapshot')
+        result['counter_provenance'] = dict(value['counter_provenance'])
+    return result
+
+
+def counter_gate(snapshot, span_count):
+    counters = snapshot['counters']
+    if any(counters[k] is not None and counters[k] > 0 for k in ('refused', 'failed', 'receiver_failed', 'filtered')):
+        reject('counter_mismatch')
+    missing = {k for k, v in counters.items() if v is None}
+    conditional = missing == {'failed'} and snapshot.get('counter_provenance') == counter_contract.PROVENANCE
+    if missing and not conditional:
+        reject('counter_unknown')
+    if counters['accepted'] != counters['sent'] or counters['sent'] != span_count or span_count <= 0:
+        reject('counter_mismatch')
+    return dict(counter_contract.ASSESSMENT) if conditional else None
 
 
 def check_coverage(rows, known):
@@ -130,6 +149,7 @@ def validate_rows(rows, known):
 def compare_snapshot(current, pinned):
     if current['files'] != pinned['files']: reject('inventory_changed')
     if current['counters'] != pinned['counters']: reject('counters_changed')
+    if current.get('counter_provenance') != pinned.get('counter_provenance'): reject('counters_changed')
 
 
 def preserve(source, evidence, expected_ids, identity, *, budget=60, clock=time.monotonic):
@@ -209,11 +229,9 @@ def preserve(source, evidence, expected_ids, identity, *, budget=60, clock=time.
         if not coverage['coverage_complete']: reject('coverage')
         if not coverage['required_roles_present']: reject('roles')
         phase = 'counters'
-        counters = pinned['counters']
-        if any(counters[k] is not None and counters[k]>0 for k in ('refused','failed','receiver_failed','filtered')): reject('counter_mismatch')
-        if any(v is None for v in counters.values()): reject('counter_unknown')
-        if counters['accepted'] != counters['sent'] or counters['sent'] != len(rows):
-            reject('counter_mismatch')
+        assessment = counter_gate(pinned, len(rows))
+        if assessment is not None:
+            result['counter_assessment'] = assessment
         phase = 'fence'; compare_snapshot(snapshot(), pinned)
         remaining()
         result.update(passed=True, state='OBSERVED_STABLE_SNAPSHOT', phase='complete')
@@ -260,7 +278,7 @@ def preserve(source, evidence, expected_ids, identity, *, budget=60, clock=time.
 
 def validate_manifest(value, payload, known):
     required = set('schema passed state code phase durable_snapshot durable_ack rollout_ready deletion_count atomic_source_snapshot sdk_loss bytes_read validated_bytes pinned_bytes span_count expected_requests files unpreserved_bytes elapsed_seconds coverage payload_sha256 prefix_durable'.split())
-    if not isinstance(value, dict) or not required <= set(value) or set(value)-required-{'diagnostic'}:
+    if not isinstance(value, dict) or not required <= set(value) or set(value)-required-{'diagnostic', 'counter_assessment'}:
         reject('evidence_verify')
     if (type(value['schema']) is not int or value['schema'] != 1
             or any(type(value[k]) is not bool for k in ('passed','durable_snapshot','durable_ack','rollout_ready','atomic_source_snapshot','prefix_durable'))
@@ -278,6 +296,12 @@ def validate_manifest(value, payload, known):
     if 'diagnostic' in value and value['diagnostic'] != diagnostics.safe_diagnostic(value['diagnostic']):
         reject('evidence_verify')
     snapshot = payload['snapshot']
+    if 'counter_assessment' in value:
+        assessment = value['counter_assessment']
+        if (not isinstance(assessment,dict) or assessment.get('failed_counter_observed') is not False
+                or assessment.get('inferred_counter_values') is not False
+                or snapshot is None or assessment != counter_gate(snapshot, len(payload['spans']))):
+            reject('evidence_verify')
     pinned = snapshot['files'] if snapshot else []
     files = payload['files']
     if not isinstance(files,list) or len(files)>len(pinned): reject('evidence_verify')
@@ -328,10 +352,12 @@ def verify_evidence(evidence, expected_identity, expected_manifest_sha256):
             cov = check_coverage(payload['spans'], known); snapshot = checked_snapshot(payload['snapshot'], expected_identity)
             if (not manifest['durable_snapshot'] or manifest['code'] is not None or not cov['coverage_complete'] or not cov['required_roles_present']
                     or len(payload['files']) != len(snapshot['files']) or any(not f['validated_entire_file'] or f['validated_through_byte'] != f['size'] for f in payload['files'])
-                    or any(v is None for v in snapshot['counters'].values())
-                    or snapshot['counters']['accepted'] != len(payload['spans']) or snapshot['counters']['sent'] != len(payload['spans'])
-                    or any(snapshot['counters'][k] for k in ('refused','failed','receiver_failed','filtered'))):
+                    or value_assessment_mismatch(manifest, snapshot, len(payload['spans']))):
                 reject('evidence_verify')
         return manifest
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         reject('evidence_verify')
+
+
+def value_assessment_mismatch(manifest, snapshot, span_count):
+    return manifest.get('counter_assessment') != counter_gate(snapshot, span_count)

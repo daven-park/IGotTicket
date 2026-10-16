@@ -13,8 +13,9 @@
 writer를 원자적으로 동결한 증명이 아니며 SDK loss는 UNKNOWN이다. `durable_ack`, `rollout_ready`는 항상false,
 `deletion_count=0`이다. Pod 교체 승인이나 live 파일 reclaim 권한으로 사용하지 않는다.
 
-현재 구현은 provider API와 [읽기 전용 GKE adapter/CLI](phase7-trace-preservation-source.py)의 코드/VM mock 검증 후보다.
-실제 runtime spec·known nonce/counter 범위를 검토한 뒤 별도로 실행해야 하며 이번 구현에서는 실제 GKE trace를 읽지 않는다.
+기존 구현의 실제 회수에서는 정제 자료를 보존했지만 failed counter 미노출로 FAIL이었다.
+[실제 회수 근거](../../docs/evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)를 유지한다.
+후속 후보는 아래 pinned conditional-series 계약을 추가한다. 이 변경의 VM 검증과 실제 GKE 재실행은 구분한다.
 
 ## API와 입력의 신뢰 경계
 
@@ -29,7 +30,8 @@ if result['passed']:
 
 provider는 다음 API를 제공한다.
 
-- `snapshot(timeout)`: 정확히 `identity`, `files`, `counters`를 반환한다. 각 호출은 전달한 timeout을 지켜야 한다.
+- `snapshot(timeout)`: `identity`, `files`, `counters`와 아래에서 검증한 경우만 `counter_provenance`를 반환한다.
+  그 외 필드를 허용하지 않으며 각 호출은 전달한 timeout을 지켜야 한다.
 - `read(file, offset, count, timeout)`: 고정 파일 identity의 bytes를 최대512KiB씩 반환한다.
   [PodFiles](phase7-trace-stream.py)의 bounded reader를 향후 adapter에서 재사용할 수 있다. 현재 helper는 GKE 명령을 호출하지 않는다.
 - identity: Pod UID·counter epoch(UUID), source revision40hex, 정렬/중복 없는 known nonce 배열의 canonical JSON SHA256.
@@ -37,14 +39,39 @@ provider는 다음 API를 제공한다.
 - files: 이름/`device:inode`/size만 허용하고 최대3개·중복 이름/identity 금지, 합계16MiB·최소1byte다.
   active/closed 파일을 함께 읽되 파일 목록·size·Pod/epoch/revision을 매 chunk 전후와 저장 뒤 다시 대조한다.
 - counters: `accepted`, `sent`, `refused`, `failed`(exporter), `receiver_failed`, `filtered`의 정수 누적값이다.
-  lazy metric 미노출은 null/UNKNOWN으로 둔다. 정제 자료를 먼저 보존하고 `preservation_counter_unknown` FAIL을 기록한다.
+  lazy metric 미노출은 null로 둔다. 아래 제한된 provenance를 검증하지 못하면 `preservation_counter_unknown` FAIL이다.
   adapter는 고정 Prometheus metric 집계·미노출/null·runtime restart/epoch/source image를 대조한다.
   값을 임의0으로 채우거나 임의 UUID를 실제 counter epoch로 재사용하지 않는다.
 
-counter는 읽기 구간에서 변하지 않아야 하고 accepted=sent=고유 span 수, refused/failed/receiver_failed/filtered=0이어야 한다.
+counter와 provenance는 읽기 구간에서 변하지 않아야 하고 accepted=sent=고유 span 수, 관측한 실패/거부/필터 counter=0이어야 한다.
 동일 span 중복도 FAIL이며 충돌과 다른 코드로 구분한다. 알려지지 않은 nonce를 버리며 PASS로 만들지 않는다.
 각 nonce마다 server/parent coverage와 HTTP·DB acquire/query·Redis 역할을 모두 요구한다.
 이 수치 일치가 Collector 이전의 SDK 손실 부재나 과거 eviction 부재를 증명하지 않는다.
+
+## pinned conditional-series 후보 (2026-10-16)
+
+[counter 계약](phase7-collector-counters.py)은 Collector0.159.0의 정확한 image digest와 현재 config SHA에만 적용한다.
+같은 image의 VM 실험은 [재현 도구](check-phase7-counter-contract.py)로 정상 저장·`/dev/full` 쓰기 실패·새 프로세스의 초기화를 비교한다.
+upstream exporterhelper가 양수 실패에서만 해당 series를 기록하는 동작과 실제 재현을 결합한다.
+`failed=None`을0으로 바꾸거나 미노출 전체를 정상으로 간주하지 않는다.
+
+adapter가 다음을 모두 검증한 경우에만 `counter_provenance`를 발급한다.
+
+- 고정 image, Pod/Collector lifecycle·Ready/restart0/OOM0, backend/Collector 두 container와 debugger 부재.
+- 고정 config args·추가 command/envFrom 부재·정확한 환경변수2개·read-only 공유 config mount·checksum annotation.
+- metrics 읽기 전후 실제 공유 파일 SHA가 pinned config와 일치. 다른 config/view나 바뀐 hash에서는 provenance 없음/FAIL.
+- 완전한 bounded metrics 응답/uptime과 strict parser. component label·중복/alias·overflow·형식/정수·legacy parser 일치를 검증한다.
+- failed만 미노출이며 나머지5개 counter는 실제 관측되고 accepted/sent는 양수다. 다른 누락은 UNKNOWN이다.
+
+core는 이 provenance와 함께 accepted=sent=고유 정제 span 수, 요청별 전체 coverage/roles, 다른 실패/거부/필터0,
+모든 byte-range/hash·반복 source/provenance fence와 저장/독립 receipt 검증을 그대로 요구한다.
+이때 manifest는 `counter_assessment.mode=verified_conditional_absence`, `failed_counter_observed=false`,
+`inferred_counter_values=false`를 남긴다. payload의 raw counter는 여전히 null이다.
+이는 검증한 버전/config의 조건부 관측 판정이며 원자적 snapshot·SDK loss·모든 telemetry 손실 부재 증명이 아니다.
+새 조건의 snapshot PASS도 ACK/파일 삭제/자동 rollout은 허용하지 않는다.
+provenance가 없거나 바뀌고, 양수 실패·다른 누락·건수 불일치가 있으면 기존 실패 경계를 유지한다.
+기존 provenance 없는 FAIL 파일을 이 후보로 다시 열어 검증해도 원래 FAIL은 그대로다.
+새 실제 보존 결과는 fresh runtime/전체 nonce 검토 후 별도 빈 디렉터리에서 수락한 실행으로만 만든다.
 
 ## 보존·실패 경계
 
@@ -77,7 +104,7 @@ counter는 읽기 구간에서 변하지 않아야 하고 accepted=sent=고유 s
 
 실제 VM 검증 결과는 [현재 진행 현황](../../docs/PROGRESS.md)을 따른다. 후보의 mock PASS를 실제 GKE 회수 완료로 사용하지 않는다.
 
-## GKE 읽기 명령 준비 (이번에는 미실행)
+## GKE 읽기 명령 준비 (후속 후보의 실제 재실행은 별도)
 
 ```sh
 python3 scripts/load/phase7-trace-preservation-source.py \
@@ -87,6 +114,7 @@ python3 scripts/load/phase7-trace-preservation-source.py \
 ```
 
 CLI는 `virtual-room-dev` backend에서 get/stat/dd/고정 loopback Collector wget만 사용한다.
+조건부 counter provenance를 위해 공유 config의 고정 경로 `sha256sum` 읽기를 추가한다.
 실제 image/source는 tracked active request profile, Collector image는 tools lock에 고정한다.
 spec의 필드는 `pod_uid`, `collector_container_id`(containerd SHA), `collector_started_at`, `expected_ids`,
 `nonce_evidence_sha256`뿐이다. 민감 필드·다른 context·mutable image·잘못된 nonce hash는 실제 명령 전에 거부한다.

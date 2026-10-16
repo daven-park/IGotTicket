@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 from test_phase7_trace_preservation import ID, UID, IDENTITY
+from test_phase7_collector_counters import runtime,metrics
 
 s=importlib.util.spec_from_file_location('preservation_source',Path(__file__).parents[1]/'phase7-trace-preservation-source.py')
 a=importlib.util.module_from_spec(s);s.loader.exec_module(a)
@@ -27,7 +28,7 @@ class AdapterTests(unittest.TestCase):
         def command(args,timeout):
             commands.append(args)
             if args[0]=='get':return json.dumps(pod()).encode()
-            if args[-1].startswith('wget'):
+            if args[-1]==a.METRICS_COMMAND:
                 return ('otelcol_process_uptime 60\n'+''.join(name+' '+str(4 if key in ('accepted','sent') else 0)+'\n' for key,name in a.METRICS.items())).encode()
             return b'/var/lib/phase7-traces/trace.jsonl 1:1 10\n'
         with patch.object(source,'command',side_effect=command):snapshot=source.snapshot(10)
@@ -40,7 +41,7 @@ class AdapterTests(unittest.TestCase):
         source=self.source()
         def command(args,timeout):
             if args[0]=='get':return json.dumps(pod()).encode()
-            if args[-1].startswith('wget'):return b'otelcol_process_uptime 60\notelcol_receiver_accepted_spans 4\notelcol_exporter_sent_spans 4\n'
+            if args[-1]==a.METRICS_COMMAND:return b'otelcol_process_uptime 60\notelcol_receiver_accepted_spans 4\notelcol_exporter_sent_spans 4\n'
             return b'/var/lib/phase7-traces/trace.jsonl 1:1 10\n'
         with patch.object(source,'command',side_effect=command):result=source.snapshot(10)
         self.assertIsNone(result['counters']['failed']);self.assertEqual(result['counters']['sent'],4)
@@ -67,9 +68,58 @@ class AdapterTests(unittest.TestCase):
             source=self.source()
             def command(args,timeout):
                 if args[0]=='get':return json.dumps(pod()).encode()
-                if args[-1].startswith('wget'):return metrics
+                if args[-1]==a.METRICS_COMMAND:return metrics
                 return b'/var/lib/phase7-traces/trace.jsonl 1:1 10\n'
             with patch.object(source,'command',side_effect=command),self.assertRaises(ValueError):source.snapshot(10)
+    def test_pinned_runtime_double_hash_and_strict_metrics_attach_proof(self):
+        source=a.PodSource(a.CONTEXT,'reviewed-pod',copy.deepcopy(SPEC),PROFILE,a.p.counter_contract.IMAGE)
+        value=pod();supported=runtime();value['metadata'].update(supported['metadata'])
+        for container in value['spec']['containers']:
+            template=next(c for c in supported['spec']['containers'] if c['name']==container['name'])
+            container.update({k:v for k,v in template.items() if k!='name'})
+        calls=[]
+        def command(args,timeout):
+            calls.append(args)
+            if args[0]=='get':return json.dumps(value).encode()
+            if args[-1]==a.METRICS_COMMAND:return metrics().encode()
+            if 'sha256sum' in args:return (a.p.counter_contract.CONFIG_SHA+'  /opt/phase7/config/collector.yaml\n').encode()
+            return b'/var/lib/phase7-traces/trace.jsonl 1:1 10\n'
+        with patch.object(source,'command',side_effect=command):result=source.snapshot(10)
+        self.assertIsNone(result['counters']['failed'])
+        self.assertEqual(result['counter_provenance'],a.p.counter_contract.PROVENANCE)
+        self.assertEqual(sum('sha256sum' in c for c in calls),2)
+        def wrong(args,timeout):
+            if 'sha256sum' in args:return ('0'*64+'  /opt/phase7/config/collector.yaml\n').encode()
+            return command(args,timeout)
+        with patch.object(source,'command',side_effect=wrong):result=source.snapshot(10)
+        self.assertNotIn('counter_provenance',result)
+        hashes=iter([a.p.counter_contract.CONFIG_SHA,'0'*64])
+        def changed(args,timeout):
+            if 'sha256sum' in args:return (next(hashes)+'  /opt/phase7/config/collector.yaml\n').encode()
+            return command(args,timeout)
+        with patch.object(source,'command',side_effect=changed),self.assertRaisesRegex(a.p.PreservationFailure,'identity_changed'):
+            source.snapshot(10)
+        for raw in (metrics().replace('filter="filter/privacy"','processor="filter/privacy"'),
+                    metrics()+'otelcol_exporter_send_failed_spans{exporter="file/safe"} NaN\n'):
+            def invalid(args,timeout):
+                return raw.encode() if args[-1]==a.METRICS_COMMAND else command(args,timeout)
+            with patch.object(source,'command',side_effect=invalid),self.assertRaisesRegex(a.p.PreservationFailure,'metrics_invalid'):
+                source.snapshot(10)
+    def test_truncated_response_and_failed_pipeline_do_not_prove_absence(self):
+        import subprocess
+        source=self.source()
+        def command(args,timeout):
+            if args[0]=='get':return json.dumps(pod()).encode()
+            if args[-1]==a.METRICS_COMMAND:return metrics().rstrip().encode()
+            return b'/var/lib/phase7-traces/trace.jsonl 1:1 10\n'
+        with patch.object(source,'command',side_effect=command),self.assertRaisesRegex(a.p.PreservationFailure,'metrics_invalid'):
+            source.snapshot(10)
+        self.assertTrue(a.METRICS_COMMAND.startswith('set -o pipefail;'))
+        def failed(args,timeout):
+            if args[-1]==a.METRICS_COMMAND:raise subprocess.CalledProcessError(1,['fixed'],stderr=b'PRIVATE-CANARY')
+            return command(args,timeout)
+        with patch.object(source,'command',side_effect=failed),self.assertRaises(subprocess.CalledProcessError):
+            source.snapshot(10)
 
 
 if __name__=='__main__':unittest.main()
