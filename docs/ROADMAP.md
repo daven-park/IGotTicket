@@ -6,6 +6,8 @@
 
 ## 현재 진행 Phase
 
+2026-10-16 [guard 불변 입력 이미지·기존 VM native probe/격리7개](../scripts/load/rollout-guard-image/README.md)를 통과했다. 다음은 전용 CI 게시 경로/회귀 근거 → 별도 구현 PR·게시 검증 → 권한/Argo 실제 차단 gate → fresh 보존/profile3 적용이다. 실제 게시/적용·부하는 미실행이며 #108/원래 FAIL/capacity UNKNOWN은 유지한다.
+
 2026-10-16 [fresh receipt 배포 guard·PreSync/CI·적용/rollback 후보](../scripts/load/PHASE7_ROLLOUT_GUARD.md) 구현과 [기존 VM319개·최초 실패/종료 점검·기본 OFF 대조](evidence/phase7-single-pod/rollout-guard-validation-20261016/README.md)를 통과했다. 다음은 guard runtime 이미지 VM build/smoke·게시 경로 준비 → 별도 권한/Argo 실제 차단 gate → fresh 보존/values 적용 → runner/idle/5VU 순서다. 실제 guard 활성화·profile3 적용·부하는 미실행이며 #108과 원래 FAIL/capacity UNKNOWN은 유지한다.
 
 2026-10-16 [실제 trace 보존·독립 receipt 검증 PASS](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)를 확인했다. 다음은 보존 영수증의 배포 진입 guard/실제 강제 경로 구현·기존 VM 검증 → #108 해결 범위 검토 → 별도 profile3/values·runner 적용 순서다. snapshot PASS를 자동 rollout 허용이나 원래 실패의 소급 PASS로 사용하지 않는다.
