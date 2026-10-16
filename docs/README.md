@@ -41,6 +41,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [배포 guard 후보 VM 검증·최초 실패/종료 근거](evidence/phase7-single-pod/rollout-guard-validation-20261016/README.md): 최종319개·OFF 렌더링 대조·실제 활성화 전 gate
 - [배포 전 보존 영수증 guard 후보](../scripts/load/PHASE7_ROLLOUT_GUARD.md): fresh receipt/target·PreSync/최소 RBAC·CI 검사·profile3/rollback 후보와 실제 적용 전 gate
 - [수정 계약의 실제 trace 보존 PASS·독립 receipt/종료 근거](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md): 전체935nonce/8,066span·원래 FAIL 보존·#108 배포 강제와 다음 guard 경계
 

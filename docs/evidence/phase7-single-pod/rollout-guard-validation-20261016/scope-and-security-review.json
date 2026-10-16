@@ -1,0 +1,29 @@
+{
+  "implementation_revision": "bbe5daf054399f964e493d14d33747336ddbe1b7",
+  "staged_secret_scan_passed": true,
+  "history_secret_scan_passed": true,
+  "history_commits_scanned": 339,
+  "document_file_links_checked": 1356,
+  "document_link_failures": 0,
+  "filename_only_risk_pattern_review": "changed runner documentation contains existing policy terms; no credential values added",
+  "gitguardian_checked": false,
+  "raw_output_stored": false,
+  "mac_tests_builds_or_mock_server": false,
+  "vm_test_suites": [
+    "scripts/load/tests/test_phase7_*.py",
+    "scripts/ci/tests/test_*.py"
+  ],
+  "guard_image_build_or_publication": false,
+  "kubernetes_or_argocd_live_check_this_task": false,
+  "rbac_iam_scope_or_cloud_settings_changed": false,
+  "runner_installed": false,
+  "load_or_accounts_created": false,
+  "push_pr_merge": false,
+  "issue_108_closed_by_this_task": false,
+  "sdk_loss": "UNKNOWN",
+  "capacity": "UNKNOWN",
+  "atomic_source_snapshot": false,
+  "durable_ack": false,
+  "rollout_ready": false,
+  "deletion_count": 0
+}
