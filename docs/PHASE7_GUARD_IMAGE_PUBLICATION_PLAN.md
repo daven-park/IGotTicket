@@ -1,5 +1,7 @@
 # Phase 7 보존 guard 이미지 검증·게시 경로
 
+2026-10-19 [Draft PR #117·정확한 head 검사7개/게시 OFF CI 실패](evidence/phase7-single-pod/guard-client-pr-117/README.md)를 기록했다. 필수7개는 PASS지만 수동 CI의 native 출력 gate가 FAIL해 게시/실제 재검증을 중단했다. 구체 조건·원인은 UNKNOWN이며 #118의 안전 진단·기존 VM 재현/회귀·새 proof 보완이 다음이다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지하며 이번 GKE/VM 접속·게시·부하는 없다.
+
 2026-10-17 [#116 client 설정·native TLS/새 이미지 후보 VM 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다.
 현재 builder/publisher는 native15개·기존 smoke7개와 source13개/소유 network 정리를 인증 전에 요구한다.
 다음은 구현 push/Draft PR·head/게시 OFF CI 범위 검토다. 기존 게시 tag/digest·active values·실제 Argo/runner는 유지한다.

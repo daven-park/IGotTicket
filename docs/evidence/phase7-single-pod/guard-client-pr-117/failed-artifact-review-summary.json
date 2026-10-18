@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "ci_result": "FAIL",
+  "artifact_id": 12140839724,
+  "artifact_name": "phase7-guard-39140091653-1",
+  "zip_sha256": "9fa815b25117a9d754b731f57d2722893adb3ae7ce26a443e0753323c8e9c0db",
+  "files": [
+    {
+      "name": "cleanup-summary.json",
+      "bytes": 187,
+      "sha256": "6fd851422ed33178e0102849908376fed92ce1ea341472028429d0de7bd04116"
+    },
+    {
+      "name": "context-summary.json",
+      "bytes": 253,
+      "sha256": "fbe347cf94e5c370acd37cc76c6db57823a95288b29d5a06a5582c82dd748771"
+    },
+    {
+      "name": "preparation-summary.json",
+      "bytes": 3931,
+      "sha256": "defe5c0152cbaf0fe5e7ae178df2d027c15c6ce2db79b3b7e1564a0b782b6750"
+    },
+    {
+      "name": "workflow-summary.json",
+      "bytes": 194,
+      "sha256": "7d3489f7cc5316a76a64da2fe72a195fdcf2c2a8ee41e503b9f6dbdd1e200817"
+    }
+  ],
+  "raw_logs_downloaded": false,
+  "received_bytes_preserved": true
+}

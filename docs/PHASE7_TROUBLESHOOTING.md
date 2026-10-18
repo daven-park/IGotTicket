@@ -1,5 +1,10 @@
 # Phase 7 — 문제로 설명하는 단일 Pod 용량과 확장
 
+## 2026-10-19 — guard native 게시 OFF CI 출력 gate 실패
+
+[Draft PR #117/실행 근거](evidence/phase7-single-pod/guard-client-pr-117/README.md)에서 필수 CI7개는 PASS였지만 수동 build의 native_client는 `guard_image_native_output`으로 FAIL했다. source13개/runtime9개는 VM과 같고 native case 결과/기존 smoke7개는 CI에서 미기록/미실행이다.
+기존 검사가 stderr·stdout 크기·canary를 같은 코드로 합쳐 구체 조건과 원인은 UNKNOWN이다. [#118](https://github.com/daven-park/virtual_room_test/issues/118)의 후속은 판정 완화 없이 안전한 분기/byte count/returncode·부분 case 진단을 추가하고 기존 VM에서 재현/회귀·새 proof를 검증하는 것이다. auth/SDK/publish는 skipped, 실패 image/network/context 정리 PASS를 확인했으며 무변경 재시도/실제 GKE·부하는 중단했다. 원래 #116 실제 UID FAIL과 capacity UNKNOWN을 보존한다.
+
 목표는 1,000 VU를 감당하는 구조를 만들고, 필요한 기술을 실제 문제와 비교 근거로 설명하는 것이다.
 시나리오·자원·수집 경로가 다른 결과를 섞거나 장애를 만들어 기술 선택을 정당화하지 않는다.
 실행 수치는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 순서·중단·확장 gate는

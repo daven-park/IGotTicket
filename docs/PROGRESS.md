@@ -1,7 +1,9 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-10-17
+> 마지막 업데이트: 2026-10-19
+
+2026-10-19 [Draft PR #117·정확한 head 검사7개/게시 OFF CI 실패](evidence/phase7-single-pod/guard-client-pr-117/README.md)를 기록했다. 필수7개는 PASS지만 수동 CI의 native 출력 gate가 FAIL해 게시/실제 재검증을 중단했다. 구체 조건·원인은 UNKNOWN이며 #118의 안전 진단·기존 VM 재현/회귀·새 proof 보완이 다음이다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지하며 이번 GKE/VM 접속·게시·부하는 없다.
 
 2026-10-17 수락한 [#116 명시 client 설정·안전 진단/native 회귀·새 guard 후보 VM 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다. 집중54개/전체364개·native TLS15개/기존 smoke7개와 source13개·소유 자원/기존 dev·runner/backup 보존을 확인했다. 최초 private umask build 실패와0444 복사 보완도 보존했다. 다음은 구현 push/Draft PR·head CI/게시 OFF CI 범위 확인이다. 새 CI 게시·권한/Argo 재실행·Pod/runner·부하는 미실행이고 #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
 

@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "passed": true,
+  "implementation_revision": "d620a640466b65a80df46ec22cccf974003f89af",
+  "develop_revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368",
+  "candidate_sha256": "690a0a3dcd2fbd804f31745ad128e71b3cc9bed9cfb06b303c5d766806924dcf",
+  "source_files_matched": 13,
+  "vm_evidence_passed": true,
+  "active_declaration_diff_files": 0,
+  "observed_at": "2026-10-18T15:17:01.535721+00:00"
+}

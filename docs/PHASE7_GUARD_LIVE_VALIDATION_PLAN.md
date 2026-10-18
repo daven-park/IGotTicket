@@ -1,5 +1,7 @@
 # Phase 7 — profile2 실제 Argo guard 검증 계획
 
+2026-10-19 [Draft PR #117·정확한 head 검사7개/게시 OFF CI 실패](evidence/phase7-single-pod/guard-client-pr-117/README.md)를 기록했다. 필수7개는 PASS지만 수동 CI의 native 출력 gate가 FAIL해 게시/실제 재검증을 중단했다. 구체 조건·원인은 UNKNOWN이며 #118의 안전 진단·기존 VM 재현/회귀·새 proof 보완이 다음이다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지하며 이번 GKE/VM 접속·게시·부하는 없다.
+
 2026-10-17 후속 수락의 [#116 client 보완·기존 VM 회귀/새 이미지 후보 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다.
 아래 보완 제안의 구현/VM 범위를 진행한 결과다. 다음은 push/Draft PR·head/게시 OFF CI 검토이며 실제 UID/정상 재실행은 미실행이다.
 
