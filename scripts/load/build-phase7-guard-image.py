@@ -4,6 +4,7 @@ import argparse
 import datetime
 import hashlib
 import importlib.util
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -22,8 +23,9 @@ MODULES = ('phase7-rollout-guard.py', 'phase7-trace-preservation-source.py', 'pr
 DOCKERFILE = 'scripts/load/rollout-guard-image/Dockerfile'
 LOCK = 'scripts/load/rollout-guard-image/inputs.lock.json'
 CANDIDATE = 'scripts/ci/phase7-guard-publication-candidate.json'
-SOURCES = (DOCKERFILE, LOCK, 'scripts/load/build-phase7-guard-image.py') + tuple('scripts/load/'+n for n in MODULES)
-EVIDENCE = 'docs/evidence/phase7-single-pod/guard-image-validation-20261016/image-summary.json'
+NATIVE_FIXTURE = 'scripts/load/guard-native-client-fixture.py'
+SOURCES = (DOCKERFILE, LOCK, 'scripts/load/build-phase7-guard-image.py', NATIVE_FIXTURE) + tuple('scripts/load/'+n for n in MODULES)
+EVIDENCE = 'docs/evidence/phase7-single-pod/guard-client-validation-20261017/image-summary.json'
 spec = importlib.util.spec_from_file_location('image_guard', ROOT/'scripts/load/phase7-rollout-guard.py')
 guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
 
@@ -83,10 +85,11 @@ print(json.dumps(r));raise SystemExit(0 if r['passed'] else 1)
 '''
 
 
-def run(env, image, owner, index, args, *, entrypoint=None, extra=()):
+def run(env, image, owner, index, args, *, entrypoint=None, extra=(), network='none'):
+    if network not in ('none','phase7-guard-native-'+owner):fail('network_ownership')
     name = 'phase7-guard-'+owner+'-'+str(index)
     flags = ['run','--rm','--name',name,'--label','phase7.guard.owner='+owner,
-             '--network=none','--read-only','--cap-drop=ALL','--security-opt=no-new-privileges',
+             '--network='+network,'--read-only','--cap-drop=ALL','--security-opt=no-new-privileges',
              '--pids-limit=64','--memory=192m','--cpus=0.5','--tmpfs','/tmp:rw,noexec,nosuid,size=8m,mode=1777']
     if entrypoint: flags += ['--entrypoint',entrypoint]
     try:
@@ -137,6 +140,10 @@ def fixture(directory):
     receipt.write_bytes(guard.p.retention.encode(dict(cli_exit_code=0,cli_invocations=1,result=result,load_started=False,pod_or_runner_write=False,expected_identity=identity,started_at_utc=start)))
     binding=guard.prepare(evidence,receipt,spec,profile,collector,'reviewed-pod','a'*64,ttl=900)
     files=directory/'files';files.mkdir();data=files/'..2026';data.mkdir()
+    sa=files/'serviceaccount';sa.mkdir()
+    (sa/'token').write_text('synthetic-native-fixture-one')
+    (sa/'namespace').write_text('virtual-room-dev')
+    (sa/'ca.crt').write_text('synthetic-ca-for-fake-kubectl-only')
     (data/'binding.json').write_bytes(guard.p.retention.encode(binding))
     (files/'..data').symlink_to('..2026',target_is_directory=True);(files/'binding.json').symlink_to('..data/binding.json')
     stale=dict(binding,observed_at='2026-01-01T00:00:00Z',expires_at='2026-01-01T00:05:00Z')
@@ -149,7 +156,9 @@ def fixture(directory):
 import json,sys,os,re
 from pathlib import Path
 d=json.loads(Path('/fixture/source.json').read_text());args=sys.argv[1:];mode=os.environ.get('GUARD_FIXTURE_MODE','normal')
-assert args[:3]==['--request-timeout=3s','-n','virtual-room-dev'];a=args[3:];raw=d['raw'].encode()
+assert args[0]=='--kubeconfig';config=json.loads(Path(args[1]).read_text())
+assert config['users'][0]['user']=={'tokenFile':'/var/run/secrets/kubernetes.io/serviceaccount/token'}
+assert args[2:5]==['--request-timeout=3s','-n','virtual-room-dev'];a=args[5:];raw=d['raw'].encode()
 if mode=='denied':sys.stderr.write('Forbidden PRIVATE-CANARY');sys.exit(1)
 if a[0]=='get':
  if mode=='uid':d['pod']['metadata']['uid']='11111111-1111-1111-1111-111111111111'
@@ -163,8 +172,53 @@ else:out=b'/var/lib/phase7-traces/trace.jsonl 1:1 '+str(len(raw)+(1 if mode=='gr
 sys.stdout.buffer.write(out)
 ''');(files/'kubectl').chmod(0o555)
     for path in files.rglob('*'):
+        if path.is_dir() and not path.is_symlink():path.chmod(0o755)
         if path.is_file() and not path.is_symlink() and path.name!='kubectl':path.chmod(0o444)
+    files.chmod(0o755)
     return files
+
+
+NATIVE_CASES = ('legacy_timeout_localhost_fallback','legacy_without_override_incluster','explicit_native_tls_get',
+    'projected_symlink_native_get','projected_token_rotation_native_get','native_forbidden_redacted',
+    'native_error_body_redacted','native_wrong_ca','native_request_timeout','native_process_timeout',
+    'loopback_endpoint_rejected','missing_projected_token','unreadable_ca','wrong_namespace_rejected','client_scratch_removed')
+
+
+def native_files(files,address,root):
+    native=files/'native';native.mkdir(mode=0o755);native.chmod(0o755)
+    for stem in ('server','wrong'):
+        command(['openssl','req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=guard-native-fixture',
+            '-addext','subjectAltName=IP:'+address,'-keyout',str(native/(stem+'.key')),'-out',str(native/(stem+'.crt'))],timeout=15)
+    ca=files/'serviceaccount/ca.crt';ca.chmod(0o600);ca.write_bytes((native/'server.crt').read_bytes());ca.chmod(0o444)
+    shutil.copyfile(root/NATIVE_FIXTURE,files/'native-driver.py')
+    for path in (*native.iterdir(),files/'native-driver.py'):path.chmod(0o444)
+
+
+def native_verified(value):
+    return (isinstance(value,dict) and value.get('passed') is True and value.get('real_credentials') is False
+        and value.get('cloud_load') is False and value.get('raw_output_stored') is False
+        and value.get('fixture_directory_removed') is True
+        and [(x.get('case'),x.get('passed')) for x in value.get('cases',[])]==[(x,True) for x in NATIVE_CASES])
+
+
+def verify_native(env,reference,owner,network,address,report=None):
+    response=run(env,reference,owner,99,['/fixture/native-driver.py'],entrypoint='python3',network=network,
+        extra=('--ip',address,'--env','KUBERNETES_SERVICE_HOST='+address,'--env','KUBERNETES_SERVICE_PORT=9443'))
+    if response.stderr or len(response.stdout)>65536 or b'PRIVATE-NATIVE-CANARY' in response.stdout:fail('native_output')
+    value=json.loads(response.stdout)
+    if value.get('schema')!=1:fail('native_schema')
+    value={key:value.get(key) if type(value.get(key)) is bool else None for key in ('passed','real_credentials','cloud_load','raw_output_stored','fixture_directory_removed')} | dict(schema=1,
+        cases=[dict(case=x['case'],passed=x.get('passed') is True) for x in value.get('cases',[]) if x.get('case') in NATIVE_CASES],
+        error_class=value.get('error_class') if value.get('error_class') in ('ValueError','OSError','TimeoutExpired','CalledProcessError','AssertionError','KeyError') else None)
+    if report is not None:report['native_client']=value
+    if response.returncode or not native_verified(value):fail('native_client')
+    return value
+
+
+def runtime_context(root,context):
+    context.mkdir(mode=0o700)
+    for n in (DOCKERFILE,)+tuple('scripts/load/'+n for n in MODULES):
+        path=context/n;path.parent.mkdir(mode=0o755,parents=True,exist_ok=True);shutil.copyfile(root/n,path);path.chmod(0o444)
 
 
 def build(work, *, keep=False, root=ROOT):
@@ -175,11 +229,9 @@ def build(work, *, keep=False, root=ROOT):
                 inputs=lock,cloud_load=False,raw_output_stored=False,stage='build')
     with tempfile.TemporaryDirectory(prefix='phase7-guard-build-',dir=work) as tmp:
         private=Path(tmp);config=private/'docker';config.mkdir(mode=0o700);env=dict(os.environ,DOCKER_CONFIG=str(config))
-        built=False;fixture_built=False
+        built=False;fixture_built=False;native_created=False;network='phase7-guard-native-'+owner
         try:
-            context=private/'context';context.mkdir()
-            for n in (DOCKERFILE,)+tuple('scripts/load/'+n for n in MODULES):
-                path=context/n;path.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(root/n,path)
+            context=private/'context';runtime_context(root,context)
             docker(env,'build','--platform=linux/amd64','--network=none','--pull','--label','io.virtual-room.guard.candidate='+checksum,
                 '--build-arg','KUBECTL_IMAGE='+lock['kubectl_image'],'--build-arg','PYTHON_IMAGE='+lock['python_image'],
                 '-t',tag,'-f',str(context/DOCKERFILE),str(context),timeout=360)
@@ -187,17 +239,28 @@ def build(work, *, keep=False, root=ROOT):
             report['runtime_probe']=verify_image(env,tag,profile,lock,checksum,owner)
             report['stage']='fixture_smoke';fixture_context=private/'fixture';fixture_context.mkdir()
             files=fixture(fixture_context)
-            (fixture_context/'Dockerfile').write_text('FROM '+tag+'\nCOPY files/ /fixture/\n')
+            report['stage']='native_prepare'
+            docker(env,'network','create','--internal','--label','phase7.guard.owner='+owner,network)
+            native_created=True
+            net=json.loads(docker(env,'network','inspect',network).stdout)[0]
+            if not net.get('Internal') or net.get('Labels',{}).get('phase7.guard.owner')!=owner:fail('network_ownership')
+            subnet=ipaddress.ip_network(net['IPAM']['Config'][0]['Subnet']);address=str(subnet.network_address+2)
+            native_files(files,address,root)
+            (fixture_context/'Dockerfile').write_text('FROM '+tag+'\nCOPY files/ /fixture/\nCOPY files/serviceaccount/ /var/run/secrets/kubernetes.io/serviceaccount/\n')
             docker(env,'build','--network=none','--label','io.virtual-room.guard.candidate='+checksum,'-t',test_tag,str(fixture_context),timeout=120)
             fixture_built=True;smokes=[]
             report['smoke']=smokes
+            report['stage']='native_client'
+            report['native_client']=verify_native(env,test_tag,owner,network,address,report)
+            report['stage']='fixture_smoke'
             cases=(('normal',None,0),('stale','rollout_guard_expired',2),('uid','preservation_identity_changed',2),
                    ('growth','rollout_guard_changed',2),('content','rollout_guard_changed',2),('denied','rollout_guard_source',2),('missing','rollout_guard_input',2))
             for index,(mode,code,exit_code) in enumerate(cases,1):
                 report['active_case']=mode
                 name='stale.json' if mode=='stale' else 'absent.json' if mode=='missing' else 'binding.json'
                 result=run(env,test_tag,owner,index,['check','--binding','/fixture/'+name,'--target-sha256','a'*64],
-                    extra=('--env','PATH=/fixture:/usr/local/bin:/usr/bin:/bin','--env','GUARD_FIXTURE_MODE='+mode))
+                    extra=('--env','PATH=/fixture:/usr/local/bin:/usr/bin:/bin','--env','GUARD_FIXTURE_MODE='+mode,
+                           '--env','KUBERNETES_SERVICE_HOST=10.96.0.1','--env','KUBERNETES_SERVICE_PORT=443'))
                 if result.stderr or b'PRIVATE-CANARY' in result.stdout or len(result.stdout)>65536:fail('unsafe_output')
                 value=json.loads(result.stdout)
                 passed=result.returncode==exit_code and value.get('passed') is (exit_code==0) and value.get('code')==code
@@ -209,6 +272,12 @@ def build(work, *, keep=False, root=ROOT):
             report.update(failure_code=str(error) if isinstance(error,ValueError) and re.fullmatch('guard_image_[a-z_]+',str(error)) else 'guard_image_command',
                 diagnostic=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(error)))
         finally:
+            if native_created:
+                try:
+                    net=json.loads(docker(env,'network','inspect',network).stdout)[0]
+                    if net.get('Labels',{}).get('phase7.guard.owner')!=owner or net.get('Containers'):fail('network_ownership')
+                    docker(env,'network','rm',network);report['native_network_removed']=True
+                except Exception:report.update(passed=False,cleanup_failed=True)
             # Remove only this invocation's image tags. Base/cache images are shared and retained.
             for reference,exists in ((test_tag,fixture_built),(tag,built and (not keep or not report['passed']))):
                 if exists:

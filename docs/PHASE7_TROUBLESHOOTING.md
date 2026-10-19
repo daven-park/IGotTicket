@@ -1,5 +1,10 @@
 # Phase 7 — 문제로 설명하는 단일 Pod 용량과 확장
 
+## 2026-10-19 — guard native 게시 OFF CI 출력 gate 실패
+
+[Draft PR #117/실행 근거](evidence/phase7-single-pod/guard-client-pr-117/README.md)에서 필수 CI7개는 PASS였지만 수동 build의 native_client는 `guard_image_native_output`으로 FAIL했다. source13개/runtime9개는 VM과 같고 native case 결과/기존 smoke7개는 CI에서 미기록/미실행이다.
+기존 검사가 stderr·stdout 크기·canary를 같은 코드로 합쳐 구체 조건과 원인은 UNKNOWN이다. [#118](https://github.com/daven-park/virtual_room_test/issues/118)의 후속은 판정 완화 없이 안전한 분기/byte count/returncode·부분 case 진단을 추가하고 기존 VM에서 재현/회귀·새 proof를 검증하는 것이다. auth/SDK/publish는 skipped, 실패 image/network/context 정리 PASS를 확인했으며 무변경 재시도/실제 GKE·부하는 중단했다. 원래 #116 실제 UID FAIL과 capacity UNKNOWN을 보존한다.
+
 목표는 1,000 VU를 감당하는 구조를 만들고, 필요한 기술을 실제 문제와 비교 근거로 설명하는 것이다.
 시나리오·자원·수집 경로가 다른 결과를 섞거나 장애를 만들어 기술 선택을 정당화하지 않는다.
 실행 수치는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md), 순서·중단·확장 gate는
@@ -1432,3 +1437,39 @@ failed=null을 유지하고 외부 receipt fsync/reopen·다른 프로세스 ver
 이전 실제 FAIL과 이번 source 내용/정제 행은 같았다. 달라진 것은 검증한 지표 의미를 적용한 새 실행의 판정이며 과거 FAIL을 덮어쓰지 않았다.
 Argo automated sync·Recreate는 유지됐고 영수증을 실제 배포 필수 조건으로 연결하지 않았으므로 #108은 닫지 않았다.
 다음은 guard의 강제 경로·구현/기존 VM 검증과 적용 후보 준비다. 원자적 동결·SDK loss·용량 성공 또는 Pod 교체 허가로 해석하지 않는다.
+
+## 2026-10-17 #116 — guard의 timeout override가 in-cluster 설정 선택을 막음
+
+상태: 원인 재현·기존 환경 복구 완료, 코드 수정/새 이미지/실제 UID·정상 재검증 미실행.
+실행 범위는 backend를 바꾸지 않는 profile2의 실제 Argo 차단 검증이었다. missing은 새 source의 Helm render 실패,
+stale은 실제 PreSync guard의 `rollout_guard_expired`/exit2로 차단됐다. UID 단계는 예상 코드보다 먼저
+`rollout_guard_source`/source·내부 명령 exit1·stderr1168bytes·connection_failed로 중단했다.
+정상 fresh case·profile3·부하는 시작하지 않았다. 실패는 단일 Pod capacity나 DB/Redis 포화의 근거가 아니다.
+
+현재 `InClusterSource.command()`의 `kubectl --request-timeout=3s`와 빈 kubeconfig 조합을 조사했다.
+동일 SHA의 kubectl v1.35.9를 기존 VM의 비root/read-only/network-none 컨테이너에서 실행하고
+가짜 ServiceAccount 파일/환경으로만 A/B했다. timeout 옵션이 있으면 localhost:8080을 선택하고,
+없으면 가짜 in-cluster 주소를 선택했다. 두 경우 모두 listener가 없어 exit1이지만 endpoint 선택 차이는 명확했다.
+client-go v0.35.9의 merged loader와 rest.Config 전체 DeepEqual·기본 설정 판별도 대조했다.
+옵션에 의해 기본 config와 달라지면 in-cluster fallback 전에 merged config가 반환되는 구성 결함을 확인했다.
+[공식 upstream #93474](https://github.com/kubernetes/kubernetes/issues/93474)와 일치한다.
+원래 실패 stderr/endpoint는 보관하지 않았으므로 당시 원문에서 localhost를 직접 확인했다고 기록하지 않는다.
+
+기존 이미지 smoke7개는 guard 로직과 fake kubectl 경계를 검증했지만 native client의 실제 설정 선택을 검증하지 못했다.
+후속은 projected tokenFile/CA 참조의 명시 client 설정·제한 시간·값 없는 preflight/오류 분류와
+native kubectl/TLS mock API 회귀를 기존 VM에 추가하는 것이다. 아직 이 대안을 구현·적용한 성과로 표현하지 않는다.
+
+각 case 종료 후 원래 Application/develop·retry/backoff·공유 Project spec을 복구하고 소유 hook5종을 UID로 제한해 삭제했다.
+같은 backend Pod/Collector Ready·restart0, 두 앱 Synced/Healthy, VM worker0·runner18개/backup 보존을 확인했다.
+격리 진단의 가짜 자료/개인키·컨테이너는 제거하고 Docker3서비스를 다시 중지했다.
+[실제 타임라인·안전 로그·재현/복구 근거](evidence/phase7-single-pod/guard-live-execution-20261017/README.md),
+[버그 #116](https://github.com/daven-park/virtual_room_test/issues/116),
+[다음 구현 범위](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완)를 따른다.
+#116/#108 Open·원래 C4/C4R1 FAIL·1250VU 단독 원인/capacity UNKNOWN을 유지한다.
+
+2026-10-17 후속 수락으로 [명시 client 설정·safe client/error 분류·native 회귀와 새 이미지 후보 VM 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다.
+projected tokenFile/CA 참조만 담은 private kubeconfig를 CLI에 명시해 endpoint 선택을 고정하면서 제한 시간을 유지했다.
+격리 TLS mock의 실제 native GET·token 교체·TLS/403·timeout·canary 비노출·정리15개와 기존 smoke7개,
+집중54개/전체364개 회귀가 통과했다. 최초 build는 private umask가 source 복사본에도 적용돼 runtime probe 읽기 권한으로 실패했고,
+검토 source의0444 명시/회귀로 보완한 뒤 재빌드했다. 최초 FAIL은 보존했다.
+현재 결과는 로컬 코드·기존 VM/새 이미지 후보 검증까지다. 실제 게시/UID·정상 재실행은 미실행이고 #116/#108 Open을 유지한다.

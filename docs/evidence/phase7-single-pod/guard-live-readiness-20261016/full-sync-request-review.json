@@ -1,0 +1,58 @@
+[
+  {
+    "op": "test",
+    "path": "/metadata/uid",
+    "value": "f1dec93a-12fc-4c75-88d7-b2f0684a99fc"
+  },
+  {
+    "op": "test",
+    "path": "/spec",
+    "value": {
+      "destination": {
+        "namespace": "virtual-room-dev",
+        "server": "https://kubernetes.default.svc"
+      },
+      "project": "virtual-room-dev",
+      "source": {
+        "helm": {
+          "releaseName": "virtual-room-dev",
+          "valueFiles": [
+            "../../envs/dev/virtual-room-values.yaml",
+            "../../candidates/phase7-guard-check/values.yaml"
+          ]
+        },
+        "path": "deploy/helm/virtual-room",
+        "repoURL": "git@github.com:daven-park/virtual_room_test.git",
+        "targetRevision": "68461eb01481cc6e5f6561f76bcd9411b9de5368"
+      },
+      "syncPolicy": {
+        "automated": {
+          "allowEmpty": false,
+          "prune": false,
+          "selfHeal": true
+        },
+        "retry": {
+          "limit": 0
+        }
+      }
+    }
+  },
+  {
+    "op": "add",
+    "path": "/operation",
+    "value": {
+      "sync": {
+        "revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368",
+        "prune": false,
+        "syncStrategy": {
+          "hook": {
+            "force": false
+          }
+        }
+      },
+      "retry": {
+        "limit": 0
+      }
+    }
+  }
+]

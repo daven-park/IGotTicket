@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-16T14:24:07.978922+00:00",
+  "passed": true,
+  "compared_fields": {
+    "backend": true,
+    "deployment": true,
+    "applications": true,
+    "argo_image": true,
+    "project_spec_sha256": true,
+    "project_guard_kinds_allowed": true,
+    "network_policies": true,
+    "guard_image": true,
+    "target_sha256": true
+  },
+  "source_revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368",
+  "gke_write_performed": false,
+  "load_started": false,
+  "raw_output_stored": false
+}

@@ -1,7 +1,15 @@
 # 구현 진행 현황
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-10-16
+> 마지막 업데이트: 2026-10-19
+
+2026-10-19 [Draft PR #117·정확한 head 검사7개/게시 OFF CI 실패](evidence/phase7-single-pod/guard-client-pr-117/README.md)를 기록했다. 필수7개는 PASS지만 수동 CI의 native 출력 gate가 FAIL해 게시/실제 재검증을 중단했다. 구체 조건·원인은 UNKNOWN이며 #118의 안전 진단·기존 VM 재현/회귀·새 proof 보완이 다음이다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지하며 이번 GKE/VM 접속·게시·부하는 없다.
+
+2026-10-17 수락한 [#116 명시 client 설정·안전 진단/native 회귀·새 guard 후보 VM 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다. 집중54개/전체364개·native TLS15개/기존 smoke7개와 source13개·소유 자원/기존 dev·runner/backup 보존을 확인했다. 최초 private umask build 실패와0444 복사 보완도 보존했다. 다음은 구현 push/Draft PR·head CI/게시 OFF CI 범위 확인이다. 새 CI 게시·권한/Argo 재실행·Pod/runner·부하는 미실행이고 #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-17 수락한 [실제 guard 검증·중단/복구·VM 원인 재현](evidence/phase7-single-pod/guard-live-execution-20261017/README.md)을 수행했다. missing/stale은 예상 차단을 확인했지만 UID는 kubectl source 접속 실패로 FAIL, 정상 fresh는 미실행이다. 같은 native 바이너리 A/B에서 timeout override의 localhost fallback을 재현해 #116을 등록/#108에 연결했다. 원래 App/Project·소유 hook 정리·동일 Pod/Argo/runner·backup 복구는 PASS다. 다음은 [client 설정·안전 진단/native 회귀·VM 검증 후보](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완) 수락 범위이며 실제 재시도·새 이미지/프로필·부하는 진행하지 않는다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-16 [#115 병합 후 읽기 점검·적용/복구 diff](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)를 완료했다. develop 병합 tree/검사와 같은 Pod·두 앱 Synced/Healthy·VM runner/backup 보존을 확인했다. [실제 guard 검증 계획](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md)에 Project/한 Pod exec·Application/전체 Sync·실패 판정과 조건부 복구를 준비했다. 다음은 사용자 요청의 계획→수락 순서에 따른 실제 검증 범위 확인이다. 실제 권한/Sync·새 trace 회수·부하와 validation ref 생성/push는 미실행이며 #108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
 
 2026-10-16 후속 진행으로 [Draft PR #115·정확한 구현 head 검사7개/보안·부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md)을 완료했다. #108 본문에 실제 PR 링크를 추가하고 Open을 재조회했다. 다음은 리뷰/병합 확인 후 별도 불변 validation revision·권한/Argo 차단/Pod 보존 범위 제시다. 이번에는 GKE/VM 조회·변경, 게시·계정/부하 없이 Git/GitHub와 정적 검사만 수행했다. 실제 gate NOT_RUN·원래 FAIL/capacity UNKNOWN을 유지한다.
 

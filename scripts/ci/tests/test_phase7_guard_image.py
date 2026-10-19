@@ -18,6 +18,15 @@ ENV=dict(GITHUB_ACTIONS='true',GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REPO
 
 
 class GuardImageTests(unittest.TestCase):
+    def test_private_umask_does_not_make_image_modules_unreadable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            context=Path(directory)/'context';old=os.umask(0o077)
+            try:p.image.runtime_context(ROOT,context)
+            finally:os.umask(old)
+            self.assertEqual(context.stat().st_mode&0o777,0o700)
+            for name in (p.image.DOCKERFILE,)+tuple('scripts/load/'+n for n in p.image.MODULES):
+                self.assertEqual((context/name).stat().st_mode&0o777,0o444)
+                self.assertEqual((context/name).read_bytes(),(ROOT/name).read_bytes())
     def test_immutable_input_and_source_manifest_match_actual_candidate(self):
         candidate,lock,checksum=p.image.candidate()
         self.assertEqual(set(candidate['source_sha256']),set(p.image.SOURCES));self.assertEqual(lock['platform'],'linux/amd64')
@@ -42,7 +51,7 @@ class GuardImageTests(unittest.TestCase):
     def test_context_reopens_reviewed_vm_smoke_and_rejects_missing_case_or_failure(self):
         profile,lock,checksum=p.image.candidate();proof=p.image.reviewed(ROOT/p.image.EVIDENCE)
         with patch.object(p.registry,'command',return_value='a'*40):self.assertEqual(p.context(ENV)[2],checksum)
-        for mutate in (lambda v:v.update(passed=False),lambda v:v['smoke'].pop(),lambda v:v.update(candidate_sha256='0'*64),lambda v:v.update(local_image_retained=True),lambda v:v['runtime_probe'].update(uid=0),lambda v:v['smoke'][1].update(code=None)):
+        for mutate in (lambda v:v.update(passed=False),lambda v:v['smoke'].pop(),lambda v:v.update(candidate_sha256='0'*64),lambda v:v.update(local_image_retained=True),lambda v:v['runtime_probe'].update(uid=0),lambda v:v['smoke'][1].update(code=None),lambda v:v['native_client']['cases'].pop(),lambda v:v.update(native_network_removed=False)):
             value=copy.deepcopy(proof);mutate(value)
             with patch.object(p.registry,'command',return_value='a'*40),patch.object(p.image,'candidate',return_value=(profile,lock,checksum)),patch.object(p.image,'reviewed',return_value=value):
                 with self.assertRaisesRegex(ValueError,'vm_evidence'):p.context(ENV)
@@ -63,7 +72,8 @@ class GuardImageTests(unittest.TestCase):
             docker.assert_not_called()
     def publication(self,work,*,mismatch=False):
         profile,lock,checksum=p.image.candidate();local='phase7-guard-local:'+'a'*16;image_id='sha256:'+'b'*64;digest='sha256:'+'c'*64
-        prepared=dict(passed=True,source_revision=ENV['GITHUB_SHA'],candidate_sha256=checksum,source_sha256=profile['source_sha256'],inputs=lock,local_image_retained=True,local_tag=local,local_image_id=image_id)
+        prepared=dict(passed=True,source_revision=ENV['GITHUB_SHA'],candidate_sha256=checksum,source_sha256=profile['source_sha256'],inputs=lock,local_image_retained=True,local_tag=local,local_image_id=image_id,
+            native_client=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_client'],native_network_removed=True)
         (work/'preparation-summary.json').write_text(json.dumps(prepared))
         immutable=p.registry.HOST+'/'+p.registry.REPO+'@'+digest;data=dict(config=dict(digest='sha256:'+'d'*64 if mismatch else image_id))
         report=dict(passed=False,pushed=False,push_attempted=False);commands=[]

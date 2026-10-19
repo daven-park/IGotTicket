@@ -5,9 +5,14 @@
 
 - [Dockerfile](Dockerfile): 불변 build args 두 개로 구성하는 Linux/amd64 최소 이미지.
 - [입력 lock](inputs.lock.json): VM public manifest/공식 checksum 대조로 고정한 Python·kubectl child digest.
-- [builder](../build-phase7-guard-image.py): 소스 SHA 확인→최소 context→build→native probe→폐기용 fixture7개→소유 tag/context 정리.
-- [후보](../../ci/phase7-guard-publication-candidate.json): Dockerfile·lock·builder·모듈9개 SHA와 VM 근거 경로.
-- [실제 VM 이미지 검증](../../../docs/evidence/phase7-single-pod/guard-image-validation-20261016/image-summary.json).
+- [builder](../build-phase7-guard-image.py): 소스 SHA 확인→최소 context→build→native probe/TLS mock15개→기존 fixture7개→소유 tag/context/network 정리.
+- [native TLS fixture](../guard-native-client-fixture.py): test 이미지에서만 실행하며 production 이미지에는 포함하지 않는다.
+- [후보](../../ci/phase7-guard-publication-candidate.json): Dockerfile·lock·builder·native fixture·모듈9개, 총13개 source SHA와 VM 근거 경로.
+- [현재 VM 이미지 후보 검증](../../../docs/evidence/phase7-single-pod/guard-client-validation-20261017/image-summary.json).
+
+2026-10-17 #116의 명시 tokenFile/CA 참조 설정과 native 검증을 추가했다.
+[검증·최초 umask build 실패·종료 근거](../../../docs/evidence/phase7-single-pod/guard-client-validation-20261017/README.md)를 따른다.
+VM image ID는 새 registry digest가 아니며 기존 게시 image는 수정되지 않았다. 새 CI 게시/실제 GKE 재검증 전 사용하지 않는다.
 
 ```sh
 # 기존 부하 VM의 검토 source와 private 작업 디렉터리에서만 실행한다.
@@ -30,3 +35,12 @@ native kubectl의 client version/바이너리 검증과 실제 Kubernetes 인증
 실제 `tag@digest`를 확정했다. 실제 GKE/권한/Argo·계정/부하는 여전히 별도 gate다.
 소유 이미지 tag/private 디렉터리를 정리하며 공유 base/cache는 prune하지 않는다.
 실행 실패의 stage·고정 code/diagnostic을 남기고 source/fixture 재실행이나 실제 게시로 자동 진행하지 않는다.
+
+현재 native 검증은 임시 **internal Docker network**에서만 동작하며 외부 port를 게시하지 않는다.
+가짜 ServiceAccount·일회용 CA/인증서·native kubectl로 legacy fallback, 명시 설정의 실제 TLS GET,
+token symlink/교체·403·응답 canary 비노출·잘못된 CA·request/process timeout·입력 오류·정리를 확인한다.
+기존 fake kubectl7개는 network none에서 guard lifecycle/hash 로직을 계속 검증한다.
+비root·read-only·capability drop·pids/memory/CPU 제한을 유지하고 소유 network/인증서/파생 이미지도 finally에서 제거한다.
+CI의 인증 전 검사는 VM 근거의 native15개·network 정리까지 요구하고 CI 재빌드에서도 같은 검증을 실행한다.
+private umask에서도 이미지의 검토된 source 파일은0444로 복사해 비root 읽기를 보장한다. private context 부모는0700이다.
+새 검증은 실제 GKE RBAC·exec/스트림 전송을 대체하지 않는다.

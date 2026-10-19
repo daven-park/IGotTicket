@@ -1,0 +1,50 @@
+{
+  "repository": "kubernetes/client-go",
+  "ref": "v0.35.9",
+  "files": [
+    {
+      "file": "merged_client_builder.go",
+      "source_read": true,
+      "sha256": "b1f544e9501634831e869bc132a1a71b2d8f5b4848854fd05b334f26982146e5",
+      "symbols_found": {
+        "IsDefaultConfig": [
+          114
+        ],
+        "DeepEqual": [],
+        "inClusterClientConfig.Possible": [],
+        "mergedConfig": [
+          69,
+          79,
+          81,
+          87,
+          92,
+          104,
+          111,
+          114,
+          115,
+          126
+        ]
+      }
+    },
+    {
+      "file": "loader.go",
+      "source_read": true,
+      "sha256": "b31190301b405e4f5515a5fc744144b0eb959ad4cbfe3ce120e51ce785048401",
+      "symbols_found": {
+        "IsDefaultConfig": [
+          69,
+          70,
+          103,
+          383,
+          384
+        ],
+        "DeepEqual": [
+          392
+        ],
+        "inClusterClientConfig.Possible": [],
+        "mergedConfig": []
+      }
+    }
+  ],
+  "raw_source_stored": false
+}

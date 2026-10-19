@@ -1,5 +1,8 @@
 # Phase 7 지속 queue REST runner
 
+배포 guard의 #116 명시 client/안전 진단과 VM 검증은 [guard 계약](PHASE7_ROLLOUT_GUARD.md#명시적-in-cluster-client-계약--116)을 따른다.
+이 보완은 queue runner 적용/실제 부하 재개를 뜻하지 않는다.
+
 ## 개념과 예시
 
 기존 k6 burst는 VU당 한 번 실행한다. 새 [runner](run-phase7-queue.py)는 한 VU에 사전 인증

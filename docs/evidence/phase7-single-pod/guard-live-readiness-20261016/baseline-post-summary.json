@@ -1,0 +1,71 @@
+{
+  "guard_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-dee1f979f3d8-ci-38856163077-1@sha256:c35940d42f0ae88d7c7ccb891adc1f9a1cd0e06cad558c6abadbb3074a5205e4",
+  "target_sha256": "87b80f16790b125b94e6cd1353903c592c0e86a3643f2c9c5adbad483ce95ea7",
+  "schema": 1,
+  "passed": true,
+  "mode": "baseline",
+  "observed_at": "2026-10-16T14:24:07.966554+00:00",
+  "backend": {
+    "name": "virtual-room-dev-backend-5f94cc5bfb-km6hl",
+    "uid": "3e39790e-aea6-40df-892c-357670a7de33",
+    "template_spec_sha256": "e68fe30dd645b7b03c6e10677e841590e41676689b40bad51266506afb684c9b",
+    "containers": [
+      {
+        "name": "backend",
+        "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-b53f3888c0de-request-ci-38572890377-1@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd",
+        "container_id": "containerd://8860b99666ea3039130cfa4f39ad4a3d645d9314fabc429eb13276744f8237ea",
+        "started_at": "2026-10-14T23:09:32Z",
+        "ready": true,
+        "restart_count": 0
+      },
+      {
+        "name": "phase7-collector",
+        "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+        "container_id": "containerd://c60d32ffd1031cf0aefed0eaae74870a7cb61ae66ee83377425568c877fcbe81",
+        "started_at": "2026-10-14T23:09:32Z",
+        "ready": true,
+        "restart_count": 0
+      }
+    ]
+  },
+  "deployment": {
+    "name": "virtual-room-dev-backend",
+    "uid": "03457fcd-37b2-434d-a039-b25535ada767",
+    "replicas": 1,
+    "pod_template_sha256": "d0674c0c508b51433f73e50bb54c15afe5e895c4223ee4a4444c94535f1a7b7b"
+  },
+  "applications": [
+    {
+      "name": "virtual-room-dev",
+      "uid": "f1dec93a-12fc-4c75-88d7-b2f0684a99fc",
+      "source_sha256": "6e6f7eeffc9f70a05283cd586250b1b29b94895ffb6cf962bc539a5f22a7c45b",
+      "sync_policy_sha256": "b72785f91f4d1ac9565cd45c7aa622815edc2923092944e416782cb445c576d2",
+      "retry_limit": 3,
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368"
+    },
+    {
+      "name": "echo-dev",
+      "uid": "1749a0ea-c5dc-407b-b6ca-b99bf18fc2cb",
+      "source_sha256": "4a725ee782c69b537052fb78c29d2865750694279a46fbe5bf5206426ac19938",
+      "sync_policy_sha256": "b72785f91f4d1ac9565cd45c7aa622815edc2923092944e416782cb445c576d2",
+      "retry_limit": 3,
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368"
+    }
+  ],
+  "argo_image": "quay.io/argoproj/argocd:v3.5.3",
+  "project_spec_sha256": "267c3c116a240383d11677ff538f99d132adfd8d394f80bc26d6d9a621cc603f",
+  "project_guard_kinds_allowed": {
+    "ServiceAccount": false,
+    "Job": false,
+    "Role": false,
+    "RoleBinding": false
+  },
+  "network_policies": [],
+  "read_only": true,
+  "raw_output_stored": false,
+  "rollout_ready": false
+}

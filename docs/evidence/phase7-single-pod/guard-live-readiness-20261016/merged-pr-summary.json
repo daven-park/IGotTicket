@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-16T14:23:24.682341+00:00",
+  "pr_number": 115,
+  "pr_url": "https://github.com/daven-park/virtual_room_test/pull/115",
+  "state": "MERGED",
+  "merged_at": "2026-10-16T14:20:03Z",
+  "head_revision": "d6f10a24baed9a1e6281bd41a6fa822bc77234dc",
+  "merge_revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368",
+  "head_and_merge_trees_equal": true,
+  "all_seven_checks_passed": true,
+  "checks": [
+    {
+      "name": "Backend test and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38914189156/job/117017311169"
+    },
+    {
+      "name": "documents",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38914188552/job/117017309637"
+    },
+    {
+      "name": "Frontend build and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38914189156/job/117017310768"
+    },
+    {
+      "name": "phase7-runner",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38914188552/job/117017309633"
+    },
+    {
+      "name": "secrets",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38914188552/job/117017309781"
+    },
+    {
+      "name": "infrastructure",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "url": "https://github.com/daven-park/virtual_room_test/actions/runs/38914188552/job/117017309184"
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "url": "https://dashboard.gitguardian.com"
+    }
+  ],
+  "issue_108_state": "OPEN"
+}

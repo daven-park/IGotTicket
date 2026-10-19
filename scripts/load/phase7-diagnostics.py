@@ -23,6 +23,7 @@ def exception_diagnostic(error):
                     'dns_failed': ('no such host', 'name resolution', 'nodename nor servname'),
                     'tls_failed': ('tls handshake', 'certificate', 'x509:'),
                     'connection_failed': ('connection refused', 'connection reset', 'unexpected eof'),
+                    'api_loopback_fallback': ('localhost:8080', '127.0.0.1:8080', '[::1]:8080'),
                     'timeout': ('timed out', 'deadline exceeded', 'i/o timeout', 'timeout exceeded', 'request canceled'),
                     'stream_protocol_failed': ('unable to upgrade connection', 'error dialing backend', 'stream error', 'goaway', 'websocket', 'stream closed'),
                     'remote_execution_failed': ('command terminated with exit code', 'failed to exec in container', 'oci runtime exec failed'),
@@ -66,11 +67,28 @@ def safe_diagnostic(value):
         result['errno_name'] = errno.errorcode.get(result['errno'], 'UNKNOWN')
     if type(value.get('timeout_seconds')) in (int, float) and 0 <= value['timeout_seconds'] <= 660:
         result['timeout_seconds'] = value['timeout_seconds']
-    codes = {'permission_denied', 'dns_failed', 'tls_failed', 'connection_failed', 'timeout', 'rate_limited', 'local_resource_limit', 'stream_protocol_failed', 'remote_execution_failed'}
+    codes = {'permission_denied', 'dns_failed', 'tls_failed', 'connection_failed', 'api_loopback_fallback', 'timeout', 'rate_limited', 'local_resource_limit', 'stream_protocol_failed', 'remote_execution_failed'}
     if isinstance(value.get('stderr_indicators'), list):
         result['stderr_indicators'] = [code for code in value['stderr_indicators'] if isinstance(code, str) and code in codes]
     if isinstance(value.get('request_source'), dict):
         result['request_source'] = safe_request_source(value['request_source'])
+    return result
+
+
+def safe_guard_client(value):
+    if not isinstance(value, dict): return {}
+    result = {'mode': 'explicit_projected_refs'}
+    for key in ('endpoint_valid', 'token_readable', 'ca_readable', 'namespace_matched', 'config_verified', 'config_removed', 'cleanup_failed'):
+        if type(value.get(key)) is bool: result[key] = value[key]
+    reasons = {'missing_service_environment', 'invalid_service_endpoint', 'service_account_token', 'service_account_ca.crt',
+               'service_account_namespace', 'config_write', 'config_verify', 'config_cleanup'}
+    reason=value.get('reason')
+    result['reason'] = reason if isinstance(reason,str) and reason in reasons else None if reason is None else 'UNKNOWN'
+    errors={'not_regular','owner','writable','empty','oversize','missing','permission_denied','io_error'}
+    file_error=value.get('file_error')
+    result['file_error']=file_error if isinstance(file_error,str) and file_error in errors else None if file_error is None else 'UNKNOWN'
+    if type(value.get('errno')) is int and 0<=value['errno']<=4095:
+        result['errno']=value['errno'];result['errno_name']=errno.errorcode.get(value['errno'],'UNKNOWN')
     return result
 
 SAFE_TRACING_METRICS = (

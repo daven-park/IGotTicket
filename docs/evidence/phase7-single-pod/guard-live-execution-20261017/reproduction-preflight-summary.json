@@ -1,0 +1,11 @@
+{
+  "docker_container_storage_count": 0,
+  "storage_read_exit": 0,
+  "kubectl_on_path": false,
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "raw_output_stored": false
+}

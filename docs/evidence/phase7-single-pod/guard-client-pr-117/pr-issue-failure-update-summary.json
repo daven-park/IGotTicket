@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-18T15:25:33.978548+00:00",
+  "pr_number": 117,
+  "draft": true,
+  "state": "OPEN",
+  "failure_in_pr_body_verified": true,
+  "body_exact_match": true,
+  "closing_keywords_used": false,
+  "issues": [
+    {
+      "number": 116,
+      "state": "OPEN",
+      "failure_run_linked": true
+    },
+    {
+      "number": 108,
+      "state": "OPEN",
+      "failure_run_linked": true
+    },
+    {
+      "number": 118,
+      "state": "OPEN",
+      "pr_link_verified": true
+    }
+  ]
+}

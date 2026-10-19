@@ -1,0 +1,516 @@
+{
+  "schema": 1,
+  "started_at": "2026-10-16T16:40:49.844237+00:00",
+  "passed": false,
+  "load_started": false,
+  "raw_output_stored": false,
+  "cases": {
+    "uid": {
+      "schema": 1,
+      "passed": true,
+      "mode": "observe",
+      "operation_revision": "7f7084447b227f80f97beebdd760f2ec708d3882",
+      "operation_started_at": "2026-10-16T16:40:54Z",
+      "argo_phase": "Failed",
+      "operation_finished_at": "2026-10-16T16:41:05Z",
+      "backend_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+      "backend_unchanged": true,
+      "final_fence_verified": true,
+      "observed_outcome": "blocked",
+      "first_failure": "rollout_guard_source",
+      "read_only": true,
+      "raw_output_stored": false,
+      "rollout_ready": false,
+      "guard": {
+        "passed": false,
+        "code": "rollout_guard_source",
+        "phase": "source",
+        "diagnostic": {
+          "category": "command_failed",
+          "returncode": 1,
+          "stderr_bytes": 1168,
+          "stderr_indicators": [
+            "connection_failed"
+          ]
+        }
+      },
+      "job": {
+        "uid": "8a229257-ebde-42ec-b2a6-610b1853d0dc",
+        "created_at": "2026-10-16T16:40:58Z",
+        "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-dee1f979f3d8-ci-38856163077-1@sha256:c35940d42f0ae88d7c7ccb891adc1f9a1cd0e06cad558c6abadbb3074a5205e4"
+      },
+      "pods": [
+        {
+          "uid": "360bbcd0-699e-40e0-b059-82e9284bc210",
+          "name": "virtual-room-dev-preservation-guard-sshsz",
+          "created_at": "2026-10-16T16:40:58Z",
+          "phase": "Failed",
+          "restart_count": 0,
+          "image_digest": "sha256:c35940d42f0ae88d7c7ccb891adc1f9a1cd0e06cad558c6abadbb3074a5205e4",
+          "started_at": "2026-10-16T16:41:00Z",
+          "finished_at": "2026-10-16T16:41:02Z",
+          "exit_code": 2,
+          "reason": "Error"
+        }
+      ],
+      "failures": [
+        "rollout_guard_source",
+        "argo_unknown"
+      ],
+      "argo_indicators": [],
+      "argo_failure": "argo_unknown",
+      "job_event_indicators": [],
+      "observed_at": "2026-10-16T16:41:08.295773+00:00"
+    }
+  },
+  "commands": [
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.195,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.122,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.138,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.21,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.123,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.107,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.136,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_guard_pods",
+      "exit_code": 0,
+      "elapsed_seconds": 0.189,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.093,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "patch_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.139,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.084,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.167,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "patch_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.157,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.105,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.091,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "request_full_sync",
+      "exit_code": 0,
+      "elapsed_seconds": 0.125,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.145,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.143,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.117,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.117,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.083,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.109,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.178,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.094,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.098,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.107,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.108,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.122,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.185,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.101,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.082,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.092,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.19,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "patch_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.138,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.128,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.216,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.148,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.112,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.159,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.227,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.168,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.136,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.193,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.153,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.095,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.087,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.189,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.108,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.075,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.104,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.18,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_guard_pods",
+      "exit_code": 0,
+      "elapsed_seconds": 0.088,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.079,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.078,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "patch_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.126,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.172,
+      "stderr_bytes": 0,
+      "indicators": []
+    }
+  ],
+  "failure": {
+    "code": "uid_unexpected_outcome",
+    "error_class": "Stop",
+    "locations": [
+      {
+        "file": "run-uid.py",
+        "line": 175,
+        "function": "<module>"
+      },
+      {
+        "file": "run-uid.py",
+        "line": 101,
+        "function": "runtime_uid"
+      },
+      {
+        "file": "run-uid.py",
+        "line": 27,
+        "function": "require"
+      }
+    ]
+  },
+  "recovery": {
+    "passed": true,
+    "original_application_and_project_restored": true,
+    "owned_objects_removed": true,
+    "backend_unchanged": true,
+    "observed_at": "2026-10-16T16:41:15.399370+00:00"
+  },
+  "completed_at": "2026-10-16T16:41:15.399752+00:00",
+  "owned_objects": {
+    "job": {
+      "uid": "8a229257-ebde-42ec-b2a6-610b1853d0dc",
+      "api": "batch/v1",
+      "plural": "jobs"
+    },
+    "configmap": {
+      "uid": "90764a7e-a6ff-4484-b4ff-c9c3c6d40288",
+      "api": "v1",
+      "plural": "configmaps"
+    },
+    "rolebinding": {
+      "uid": "c0b126f6-bc03-4539-9bd4-2cba0b8acbb9",
+      "api": "rbac.authorization.k8s.io/v1",
+      "plural": "rolebindings"
+    },
+    "role": {
+      "uid": "931174ec-811a-41ea-a966-dc651ba1b426",
+      "api": "rbac.authorization.k8s.io/v1",
+      "plural": "roles"
+    },
+    "serviceaccount": {
+      "uid": "54e68263-fe17-4e6b-9710-0aab7fb7785f",
+      "api": "v1",
+      "plural": "serviceaccounts"
+    }
+  }
+}

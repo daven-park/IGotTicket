@@ -6,6 +6,14 @@
 
 ## 현재 진행 Phase
 
+2026-10-19 [Draft PR #117·정확한 head 검사7개/게시 OFF CI 실패](evidence/phase7-single-pod/guard-client-pr-117/README.md)를 기록했다. 필수7개는 PASS지만 수동 CI의 native 출력 gate가 FAIL해 게시/실제 재검증을 중단했다. 구체 조건·원인은 UNKNOWN이며 #118의 안전 진단·기존 VM 재현/회귀·새 proof 보완이 다음이다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지하며 이번 GKE/VM 접속·게시·부하는 없다.
+
+2026-10-17 [#116 client/native VM 회귀·새 이미지 후보 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다. 다음은 구현 push/Draft PR·정확한 head/게시 OFF CI → 별도 새 guard 게시/digest·후보 proof 갱신 → UID/정상 실제 gate/복구·#116/#108 범위 확인 → profile3/runner/idle/VM5VU다. 현재 dev/runner 유지·실제 재실행/부하 미실행이다.
+
+2026-10-17 [실제 guard missing/stale 차단·UID FAIL/원인 재현·복구](evidence/phase7-single-pod/guard-live-execution-20261017/README.md)를 완료했다. 다음은 [#116 client 설정/native 회귀·VM 검증](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완) → 새 guard 구현 PR/게시 검증 → UID/정상 실제 gate·#108 범위 대조 → profile3/runner/idle/VM5VU다. 정상 case·부하는 미실행이며 기존 Pod/설정·runner를 복구해 유지한다.
+
+2026-10-16 [#115 병합·기존 dev/VM 보존 점검과 검토용 patch](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)를 완료했다. 다음은 [실제 guard 실행 범위 수락](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md) → validation ref/새 보존·권한/Argo 차단·Pod 보존 및 복구 → #108 범위 재검토 → profile3/runner/idle/VM5VU다. 실제 권한/Sync·부하는 미실행이다.
+
 2026-10-16 [Draft PR #115·구현 head 검사7개 PASS/부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md)을 완료했다. 다음은 리뷰/병합 확인 → 별도 불변 검증 source/권한·Argo 실제 차단/Pod 보존 → fresh 보존/profile3 → runner/idle/VM5VU다. #108은 부분 해결/Open이며 실제 gate·새 부하는 미실행이다.
 
 2026-10-16 [profile2 guard 후보·안전 수집기/VM 검증](evidence/phase7-single-pod/guard-check-validation-20261016/README.md)을 완료했다. 다음은 구현 push/Draft PR·head CI → 별도 검증 commit/권한·Argo 실제 차단 → fresh 보존/profile3 적용 → runner/idle/VM5VU다. 현재 Pod/Argo/기존 runner는 유지하고 live gate·부하·#108 종료는 미실행이다.

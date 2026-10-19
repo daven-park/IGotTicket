@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-16T16:47:59.842626+00:00",
+  "passed": true,
+  "compared_fields": {
+    "backend": true,
+    "deployment": true,
+    "applications": true,
+    "argo_image": true,
+    "project_spec_sha256": true,
+    "project_guard_kinds_allowed": true,
+    "network_policies": true,
+    "guard_image": true,
+    "target_sha256": true
+  },
+  "current_pod_preserved": true,
+  "both_applications_synced_healthy": true,
+  "no_named_guard_objects_remaining": true,
+  "full_runtime_gate": "FAIL_UID_SOURCE_CONNECTION",
+  "fresh_real_receipt_gate": "NOT_RUN",
+  "new_profile_or_capacity_test": "NOT_RUN"
+}

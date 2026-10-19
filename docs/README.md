@@ -41,6 +41,11 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [Draft PR #117·필수 CI7개/게시 OFF CI native 실패](evidence/phase7-single-pod/guard-client-pr-117/README.md): 최초 실패/정리·#118 진단 공백·원인 UNKNOWN과 다음 VM 보완
+- [#116 client 설정/native 회귀·새 guard 후보 VM 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md): explicit projected refs·전체364개/native TLS15개·초기 umask 실패/복구·source/종료 근거, 실제 재실행 별도
+- [실제 guard missing/stale 차단·UID 접속 FAIL/복구·VM A/B](evidence/phase7-single-pod/guard-live-execution-20261017/README.md): #116 timeout/in-cluster client 원인·정상 case 중단·원래 Pod/Argo/runner 유지
+- [실제 Argo guard 검증 계획](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md): 적용/복구 diff·Project/한 Pod exec 권한·누락/만료/UID/정상 판정·중단/정리, 실제 실행 전 검토 범위
+- [#115 병합 후 dev/VM 읽기 점검·검토용 patch](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md): 같은 Pod/runner 보존·실제 CRD schema, 권한/Sync 미실행
 - [profile2 guard 구현 Draft PR #115·CI/보안·부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md): 정확한 구현 head 검사7개 PASS, 실제 gate 별도
 - [profile2 guard 후보·관측 VM 검증/최초 실패·종료 근거](evidence/phase7-single-pod/guard-check-validation-20261016/README.md): 실제 읽기·소스/회귀·Pod/runner 보존, live 적용 별도
 - [profile2 guard 검증 후보·안전 관측 계약](../scripts/load/PHASE7_GUARD_CHECK.md): operation/Job/Pod identity·Python 전/후 실패 분류·unarmed 후보, 실제 권한/Sync는 별도
