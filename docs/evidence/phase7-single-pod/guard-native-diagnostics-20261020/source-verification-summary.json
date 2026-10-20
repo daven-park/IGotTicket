@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-20T03:10:27.996761+00:00",
+  "revision": "5afae3ca87811cb4e65bf2e564493fbc4ac54cef",
+  "base_revision": "abe3c7cf36f2a2201bffc6e3563c2cf53ef3fd17",
+  "vm_source_manifest_files": 310,
+  "non_document_git_blob_and_current_byte_sha_match": 303,
+  "candidate_source_files_match": 13,
+  "proof_matches_candidate": true,
+  "active_declaration_change_count": 0,
+  "runtime_modules_changed": 0,
+  "raw_output_stored": false
+}

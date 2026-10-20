@@ -1,5 +1,10 @@
 # Phase 7 — 문제로 설명하는 단일 Pod 용량과 확장
 
+## 2026-10-20 — native CI 진단 보강·VM 시작 실패 검증
+
+[#118 VM 검증 근거](evidence/phase7-single-pod/guard-native-diagnostics-20261020/README.md)에 기존 source의 CI 실패 미재현, 출력/단계/부분 case 진단 보강과 최초 실패들을 기록했다. timeout의 종료 코드 부재와 첫 command 이전 client state 부재가 새 진단을 다시 실패시키는 경계를 발견해 수정했다. 단위 성공만으로 놓친 시작 경계를 실제 격리 주입으로 검증하고 기존 검사·실패 판정을 유지했다.
+최종 정상/음성 검증과 전체 회귀·소스 고정/정리를 통과했지만 원래 CI 원인은 UNKNOWN이다. 다음은 구현 PR·게시 OFF CI에서 새 근거를 회수하는 것이며 실제 게시/GKE·부하로 넘어간 결과가 아니다.
+
 ## 2026-10-19 — guard native 게시 OFF CI 출력 gate 실패
 
 [Draft PR #117/실행 근거](evidence/phase7-single-pod/guard-client-pr-117/README.md)에서 필수 CI7개는 PASS였지만 수동 build의 native_client는 `guard_image_native_output`으로 FAIL했다. source13개/runtime9개는 VM과 같고 native case 결과/기존 smoke7개는 CI에서 미기록/미실행이다.
