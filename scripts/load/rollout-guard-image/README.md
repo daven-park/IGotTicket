@@ -55,3 +55,8 @@ JSON 정제 가능 여부와 traceback/고정 exception class·기존 stderr ind
 fixture는 module/binding/endpoint/server/TLS/thread 시작도 예외·정리 경계에 넣고 최초 실패와 정리 오류를 따로 보존한다.
 서버/스레드/디렉터리 정리와 stage=complete, native15개 및 안전 출력 증거가 없으면 인증 전 VM proof/게시 준비 검사를 통과하지 않는다.
 새 source의 VM 검증과 proof 갱신 전에는 CI 게시 후보로 사용하지 않는다. 원래 실패 원인은 재현/CI로 확인하기 전 UNKNOWN이다.
+
+Docker 시작 단계의 exit125에는 `docker_run_failed`와 고정 `docker_indicators`를 별도로 기록한다.
+static IP의 사용자 지정 subnet 요구·endpoint 설정·주소 충돌/범위·network/runtime 생성·daemon 연결·image/CLI/cgroup 오류만 분류한다.
+실제 주소/네트워크명/daemon 원문은 기록하지 않는다. build에는 Engine 버전과 값 없는 internal/owner/driver/static IP·명시 subnet/포함 여부를 남긴다.
+이 metadata는 VM/CI 차이를 조사하는 근거이며 주소 설정 변경이나 검사 우회가 아니다.

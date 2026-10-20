@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "pr": 119,
+  "issues": [
+    {
+      "number": 118,
+      "state": "OPEN",
+      "pr_link_verified": true
+    },
+    {
+      "number": 116,
+      "state": "OPEN",
+      "pr_link_verified": true
+    },
+    {
+      "number": 108,
+      "state": "OPEN",
+      "pr_link_verified": true
+    }
+  ],
+  "closing_keywords_used": false
+}

@@ -21,6 +21,25 @@ ENV=dict(GITHUB_ACTIONS='true',GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REPO
 
 
 class GuardImageTests(unittest.TestCase):
+    def test_native_docker_start_error_patterns_are_fixed_and_do_not_retain_addresses_or_messages(self):
+        errors={
+            'static_ip_requires_configured_subnet':b'user specified IP address is supported only when connecting to networks with user configured subnets',
+            'invalid_endpoint_settings':b'invalid endpoint settings',
+            'address_outside_subnet':b'no configured subnet or ip-range contain the IP address',
+            'address_already_in_use':b'Address already allocated',
+            'network_setup_failed':b'failed to set up container networking',
+            'runtime_create_failed':b'OCI runtime create failed',
+            'daemon_unreachable':b'Cannot connect to the Docker daemon',
+            'image_unavailable':b'No such image',
+            'invalid_run_option':b'unknown flag:',
+            'cgroup_error':b'cgroup configuration',
+        }
+        for code,message in errors.items():
+            with self.subTest(code=code):
+                raw=message+b' PRIVATE-CANARY 10.0.0.99'
+                value=p.image.native_output_evidence(subprocess.CompletedProcess([],125,b'',raw))
+                self.assertEqual(value['docker_indicators'],[code]);self.assertTrue(value['docker_run_failed'])
+                self.assertEqual(value['stderr_bytes'],len(raw));self.assertNotIn('PRIVATE-CANARY',json.dumps(value));self.assertNotIn('10.0.0.99',json.dumps(value))
     def native_result(self):
         return dict(schema=1,passed=True,real_credentials=False,cloud_load=False,raw_output_stored=False,
             fixture_directory_removed=True,server_closed=True,thread_stopped=True,stage='complete',active_case=p.image.NATIVE_CASES[-1],

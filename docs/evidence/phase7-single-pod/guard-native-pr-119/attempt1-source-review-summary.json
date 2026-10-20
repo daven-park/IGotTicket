@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "source_files_matched": 13,
+  "candidate_and_vm_proof_match": true,
+  "active_declaration_diff_files": 0,
+  "implementation_revision": "3206060bbcdb386fc5556df8961d5d2e9f80063e",
+  "develop_revision": "abe3c7cf36f2a2201bffc6e3563c2cf53ef3fd17",
+  "candidate_sha256": "2deadda5de1b74b77167cd9a2bd0ba7d1d180e6660f2b7fbab9c451519ab6d12"
+}

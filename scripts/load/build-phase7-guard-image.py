@@ -25,7 +25,7 @@ LOCK = 'scripts/load/rollout-guard-image/inputs.lock.json'
 CANDIDATE = 'scripts/ci/phase7-guard-publication-candidate.json'
 NATIVE_FIXTURE = 'scripts/load/guard-native-client-fixture.py'
 SOURCES = (DOCKERFILE, LOCK, 'scripts/load/build-phase7-guard-image.py', NATIVE_FIXTURE) + tuple('scripts/load/'+n for n in MODULES)
-EVIDENCE = 'docs/evidence/phase7-single-pod/guard-native-diagnostics-20261020/image-summary.json'
+EVIDENCE = 'docs/evidence/phase7-single-pod/guard-docker-start-validation-20261020/image-summary.json'
 spec = importlib.util.spec_from_file_location('image_guard', ROOT/'scripts/load/phase7-rollout-guard.py')
 guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
 
@@ -213,12 +213,27 @@ def native_output_evidence(response):
              'CalledProcessError','AssertionError','KeyError','AttributeError','RuntimeError','gaierror','SSLError')
     matched=re.findall(rb'(?:^|\n)([A-Za-z_][A-Za-z0-9_]*)(?::|\n|$)',stderr)
     error_class=next((c.decode() for c in reversed(matched) if c.decode() in classes),None)
+    lowered=stderr.lower()
+    docker_patterns={
+        'static_ip_requires_configured_subnet':(b'user specified ip address is supported only when connecting to networks with user configured subnets',),
+        'invalid_endpoint_settings':(b'invalid endpoint settings',),
+        'address_outside_subnet':(b'no configured subnet or ip-range contain',),
+        'address_already_in_use':(b'address already in use',b'address already allocated'),
+        'network_setup_failed':(b'failed to set up container networking',b'failed to create endpoint'),
+        'runtime_create_failed':(b'oci runtime create failed',b'failed to create task',b'failed to create shim task'),
+        'daemon_unreachable':(b'cannot connect to the docker daemon',),
+        'image_unavailable':(b'no such image',b'pull access denied'),
+        'invalid_run_option':(b'unknown flag:',b'unknown shorthand flag:'),
+        'cgroup_error':(b'cgroup',),
+    }
     return dict(returncode=response.returncode,stdout_bytes=len(stdout),stderr_bytes=len(stderr),
         stderr_nonempty=bool(stderr),stdout_oversize=len(stdout)>65536,
         stdout_canary=b'PRIVATE-NATIVE-CANARY' in stdout,stdout_json_valid=False,
         python_traceback=b'Traceback (most recent call last):' in stderr,
         python_error_class=error_class,fixture_endpoint_error=b'fixture_endpoint' in stderr,
         stderr_indicators=diagnostic.get('stderr_indicators',[]),
+        docker_run_failed=response.returncode==125,
+        docker_indicators=[code for code,patterns in docker_patterns.items() if any(p in lowered for p in patterns)],
         docker_warning=b'WARNING:' in stderr,raw_output_stored=False)
 
 
@@ -307,6 +322,11 @@ def build(work, *, keep=False, root=ROOT):
         private=Path(tmp);config=private/'docker';config.mkdir(mode=0o700);env=dict(os.environ,DOCKER_CONFIG=str(config))
         built=False;fixture_built=False;native_created=False;network='phase7-guard-native-'+owner
         try:
+            report['stage']='engine_info'
+            engine=docker(env,'version','--format','{{.Server.Version}}').stdout.decode().strip()
+            if len(engine)>64 or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z._-]+)?',engine):fail('engine_version')
+            report['docker_engine_version']=engine
+            report['stage']='build'
             context=private/'context';runtime_context(root,context)
             docker(env,'build','--platform=linux/amd64','--network=none','--pull','--label','io.virtual-room.guard.candidate='+checksum,
                 '--build-arg','KUBECTL_IMAGE='+lock['kubectl_image'],'--build-arg','PYTHON_IMAGE='+lock['python_image'],
@@ -321,6 +341,10 @@ def build(work, *, keep=False, root=ROOT):
             net=json.loads(docker(env,'network','inspect',network).stdout)[0]
             if not net.get('Internal') or net.get('Labels',{}).get('phase7.guard.owner')!=owner:fail('network_ownership')
             subnet=ipaddress.ip_network(net['IPAM']['Config'][0]['Subnet']);address=str(subnet.network_address+2)
+            report['native_network']=dict(internal=net.get('Internal') is True,
+                owner_matched=net.get('Labels',{}).get('phase7.guard.owner')==owner,
+                driver='bridge' if net.get('Driver')=='bridge' else 'UNKNOWN',
+                static_ip_requested=True,subnet_explicitly_requested=False,address_in_subnet=ipaddress.ip_address(address) in subnet)
             native_files(files,address,root)
             (fixture_context/'Dockerfile').write_text('FROM '+tag+'\nCOPY files/ /fixture/\nCOPY files/serviceaccount/ /var/run/secrets/kubernetes.io/serviceaccount/\n')
             docker(env,'build','--network=none','--label','io.virtual-room.guard.candidate='+checksum,'-t',test_tag,str(fixture_context),timeout=120)
