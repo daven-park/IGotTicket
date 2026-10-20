@@ -41,6 +41,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [Docker 시작 고정 분류·VM 후보 검증](evidence/phase7-single-pod/guard-docker-start-validation-20261020/README.md): CI exit125 후 보강한 분류/Engine·network metadata, 원문 비노출
 - [Draft PR #119·게시 OFF native Docker 시작 실패](evidence/phase7-single-pod/guard-native-pr-119/README.md): exit125/안전 artifact·추가 고정 분류 검증, 실제 게시/부하 없음
 - [#118 native 출력 진단·기존 VM 재현/회귀](evidence/phase7-single-pod/guard-native-diagnostics-20261020/README.md): 분기/부분 case/시작·정리 기록·새 후보 proof, 원래 CI 원인 UNKNOWN
 - [Draft PR #117·필수 CI7개/게시 OFF CI native 실패](evidence/phase7-single-pod/guard-client-pr-117/README.md): 최초 실패/정리·#118 진단 공백·원인 UNKNOWN과 다음 VM 보완
