@@ -1,5 +1,11 @@
 # Phase 7 — 문제로 설명하는 단일 Pod 용량과 확장
 
+## 2026-10-20 — CI Docker static IP/subnet 계약 차이와 복구
+
+[PR #119 실행 근거](evidence/phase7-single-pod/guard-native-pr-119/README.md)에서 새 출력 진단으로 Docker run exit125를 확인하고, 고정 분류/Engine/network metadata를 더해 CI28.0.4의 명시 subnet 없는 static IP 거부를 직접 확인했다. VM29.8.2 통과만으로 CI 환경을 동일시하지 않고 두 실패와 원래 미확정 범위를 보존했다.
+Docker allocator가 선택한 범위를 소유한 빈 internal bridge network의 --subnet으로 명시하고 같은 범위/주소·소유/격리와 정리를 검증했다. VM 전체 회귀와 CI28.0.4 native TLS/smoke·게시 OFF 경로를 통과했다. #118/#120을 PR 종료 범위로 연결하고 실제 GKE 검증이 남은 #116/#108은 Open을 유지한다. 실제 게시/Argo·부하·용량 성공을 주장하지 않는다.
+
+
 ## 2026-10-20 — native CI 진단 보강·VM 시작 실패 검증
 
 [#118 VM 검증 근거](evidence/phase7-single-pod/guard-native-diagnostics-20261020/README.md)에 기존 source의 CI 실패 미재현, 출력/단계/부분 case 진단 보강과 최초 실패들을 기록했다. timeout의 종료 코드 부재와 첫 command 이전 client state 부재가 새 진단을 다시 실패시키는 경계를 발견해 수정했다. 단위 성공만으로 놓친 시작 경계를 실제 격리 주입으로 검증하고 기존 검사·실패 판정을 유지했다.

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "accepted": true,
+  "repository": "daven-park/virtual_room_test",
+  "workflow": "build-images.yml",
+  "ref": "daven-park/phase7-single-pod-capacity",
+  "expected_revision": "cb5f2a9d149e0d20a18adf3720e824bc14356f79",
+  "inputs": {
+    "phase7_guard": true,
+    "phase7_guard_revision": "cb5f2a9d149e0d20a18adf3720e824bc14356f79",
+    "phase7_guard_publish": false,
+    "phase7_diagnostic": false
+  },
+  "dispatched_at": "2026-10-20T03:55:08.859309+00:00",
+  "stdout_bytes": 0,
+  "stderr_bytes": 0,
+  "raw_output_stored": false
+}
