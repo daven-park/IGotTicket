@@ -4,8 +4,8 @@
   "source_sha256": {
     "scripts/load/rollout-guard-image/Dockerfile": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
     "scripts/load/rollout-guard-image/inputs.lock.json": "3c1170750eb56ce574cba317e0838cee5a900a0f1dd70dd734c819ebf8bca372",
-    "scripts/load/build-phase7-guard-image.py": "317aece10c2479fbcfb58118d94532a2d820e3476cf779837a9dd2804ac98910",
-    "scripts/load/guard-native-client-fixture.py": "a1ffeb3fab1e412d3bab78c95efc7579f7d0e969d90d48fd81484d516911559a",
+    "scripts/load/build-phase7-guard-image.py": "087cb5e200ff6ab8732e2480bda9ae8931e27ccb3153ab97a50e8d7fb5548bd7",
+    "scripts/load/guard-native-client-fixture.py": "2ba1e21ea74329fb672a0dca84ffc4e354dfbec572fefc97d8e7dc2b9f3a7987",
     "scripts/load/phase7-rollout-guard.py": "087b2aea0b7ed6fa02747601b884ba08a1206aad21b0707aeb20792336da642f",
     "scripts/load/phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
     "scripts/load/preserve-phase7-traces.py": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
@@ -16,5 +16,5 @@
     "scripts/load/phase7-diagnostics.py": "abb6b5a900216ac5f5c6b7f7d33aeb9467d2dc1914149888f7da743eeb12d901",
     "scripts/load/phase7-collector-counters.py": "59adc7b0ee3d796119d67e717dadb65c1d6c87d26aa89296398bec23004ec450"
   },
-  "validation_evidence": "docs/evidence/phase7-single-pod/guard-client-validation-20261017/image-summary.json"
+  "validation_evidence": "docs/evidence/phase7-single-pod/guard-native-diagnostics-20261020/image-summary.json"
 }

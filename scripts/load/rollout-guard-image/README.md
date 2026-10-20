@@ -44,3 +44,14 @@ token symlink/교체·403·응답 canary 비노출·잘못된 CA·request/proces
 CI의 인증 전 검사는 VM 근거의 native15개·network 정리까지 요구하고 CI 재빌드에서도 같은 검증을 실행한다.
 private umask에서도 이미지의 검토된 source 파일은0444로 복사해 비root 읽기를 보장한다. private context 부모는0700이다.
 새 검증은 실제 GKE RBAC·exec/스트림 전송을 대체하지 않는다.
+
+## native 출력 실패 진단 보완 — 2026-10-20
+
+#118의 원래 CI는 stderr·stdout 크기·canary 중 구체 실패 조건을 기록하지 못했다.
+새 builder의 `native_output`은 returncode/stdout·stderr byte count, `stderr_nonempty`/`stdout_oversize`/`stdout_canary`,
+JSON 정제 가능 여부와 traceback/고정 exception class·기존 stderr indicator를 기록한다. 경고도 실패시키는 기존 조건은 유지한다.
+원문/명령/주소/환경/헤더/응답은 보관하지 않는다. timeout 때도 부분 출력 byte count와 고정 진단만 남긴다.
+`native_client`는 허용한 stage·active_case·순서가 일치하는 부분 case 결과·안전 진단/명시 client metadata만 남긴다.
+fixture는 module/binding/endpoint/server/TLS/thread 시작도 예외·정리 경계에 넣고 최초 실패와 정리 오류를 따로 보존한다.
+서버/스레드/디렉터리 정리와 stage=complete, native15개 및 안전 출력 증거가 없으면 인증 전 VM proof/게시 준비 검사를 통과하지 않는다.
+새 source의 VM 검증과 proof 갱신 전에는 CI 게시 후보로 사용하지 않는다. 원래 실패 원인은 재현/CI로 확인하기 전 UNKNOWN이다.

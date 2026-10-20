@@ -25,7 +25,7 @@ LOCK = 'scripts/load/rollout-guard-image/inputs.lock.json'
 CANDIDATE = 'scripts/ci/phase7-guard-publication-candidate.json'
 NATIVE_FIXTURE = 'scripts/load/guard-native-client-fixture.py'
 SOURCES = (DOCKERFILE, LOCK, 'scripts/load/build-phase7-guard-image.py', NATIVE_FIXTURE) + tuple('scripts/load/'+n for n in MODULES)
-EVIDENCE = 'docs/evidence/phase7-single-pod/guard-client-validation-20261017/image-summary.json'
+EVIDENCE = 'docs/evidence/phase7-single-pod/guard-native-diagnostics-20261020/image-summary.json'
 spec = importlib.util.spec_from_file_location('image_guard', ROOT/'scripts/load/phase7-rollout-guard.py')
 guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
 
@@ -197,19 +197,94 @@ def native_files(files,address,root):
 def native_verified(value):
     return (isinstance(value,dict) and value.get('passed') is True and value.get('real_credentials') is False
         and value.get('cloud_load') is False and value.get('raw_output_stored') is False
-        and value.get('fixture_directory_removed') is True
+        and value.get('fixture_directory_removed') is True and value.get('server_closed') is True
+        and value.get('thread_stopped') is True and value.get('stage')=='complete'
+        and value.get('error_class') is None and value.get('cleanup_error_class') is None
         and [(x.get('case'),x.get('passed')) for x in value.get('cases',[])]==[(x,True) for x in NATIVE_CASES])
 
 
+def native_output_evidence(response):
+    """Classify captured bytes in memory; never retain excerpts, argv or messages."""
+    stderr=response.stderr or b'';stdout=response.stdout or b''
+    diagnostic=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(
+        subprocess.CalledProcessError(response.returncode, ['native-fixture'], stderr=stderr)))
+    classes=('ValueError','OSError','PermissionError','FileNotFoundError','TimeoutExpired',
+             'CalledProcessError','AssertionError','KeyError','RuntimeError','gaierror','SSLError')
+    matched=re.findall(rb'(?:^|\n)([A-Za-z_][A-Za-z0-9_]*)(?::|\n|$)',stderr)
+    error_class=next((c.decode() for c in reversed(matched) if c.decode() in classes),None)
+    return dict(returncode=response.returncode,stdout_bytes=len(stdout),stderr_bytes=len(stderr),
+        stderr_nonempty=bool(stderr),stdout_oversize=len(stdout)>65536,
+        stdout_canary=b'PRIVATE-NATIVE-CANARY' in stdout,stdout_json_valid=False,
+        python_traceback=b'Traceback (most recent call last):' in stderr,
+        python_error_class=error_class,fixture_endpoint_error=b'fixture_endpoint' in stderr,
+        stderr_indicators=diagnostic.get('stderr_indicators',[]),
+        docker_warning=b'WARNING:' in stderr,raw_output_stored=False)
+
+
+def native_output_verified(value):
+    return (isinstance(value,dict) and type(value.get('returncode')) is int and value['returncode']==0
+        and type(value.get('stdout_bytes')) is int and 0<value['stdout_bytes']<=65536
+        and type(value.get('stderr_bytes')) is int and value['stderr_bytes']==0
+        and all(value.get(k) is False for k in ('stderr_nonempty','stdout_oversize','stdout_canary','raw_output_stored'))
+        and value.get('stdout_json_valid') is True)
+
+
+def native_report(value):
+    if not isinstance(value,dict) or type(value.get('schema')) is not int or value['schema']!=1:fail('native_schema')
+    result={key:value.get(key) if type(value.get(key)) is bool else None for key in
+        ('passed','real_credentials','cloud_load','raw_output_stored','fixture_directory_removed','server_closed','thread_stopped')}
+    cases=value.get('cases')
+    if not isinstance(cases,list) or len(cases)>len(NATIVE_CASES):fail('native_schema')
+    result.update(schema=1,cases=[])
+    for index,case in enumerate(cases):
+        if not isinstance(case,dict) or case.get('case')!=NATIVE_CASES[index] or type(case.get('passed')) is not bool:fail('native_schema')
+        result['cases'].append(dict(case=case['case'],passed=case['passed']))
+    result['error_class']=value.get('error_class') if value.get('error_class') in (
+        'ValueError','OSError','PermissionError','FileNotFoundError','TimeoutExpired','CalledProcessError',
+        'AssertionError','KeyError','RuntimeError','gaierror','SSLError') else None
+    # Any reported error, including an unknown class, must prevent publication.
+    if value.get('error_class') is not None and result['error_class'] is None:result['error_class']='UNKNOWN'
+    result['cleanup_error_class']=value.get('cleanup_error_class') if value.get('cleanup_error_class') in (
+        'OSError','PermissionError','FileNotFoundError','RuntimeError') else 'UNKNOWN' if value.get('cleanup_error_class') is not None else None
+    stages={'imports','binding','endpoint','server_bind','tls_setup','server_thread','cases','cleanup','complete'}
+    result['stage']=value.get('stage') if value.get('stage') in stages else 'UNKNOWN'
+    result['active_case']=value.get('active_case') if value.get('active_case') in NATIVE_CASES else None
+    if isinstance(value.get('diagnostic'),dict):result['diagnostic']=guard.p.diagnostics.safe_diagnostic(value['diagnostic'])
+    if isinstance(value.get('client'),dict):result['client']=guard.p.diagnostics.safe_guard_client(value['client'])
+    command=value.get('case_command')
+    if isinstance(command,dict):result['case_command']={key:command[key] for key in
+        ('returncode','stdout_bytes','stderr_bytes') if type(command.get(key)) is int}
+    return result
+
+
 def verify_native(env,reference,owner,network,address,report=None):
-    response=run(env,reference,owner,99,['/fixture/native-driver.py'],entrypoint='python3',network=network,
-        extra=('--ip',address,'--env','KUBERNETES_SERVICE_HOST='+address,'--env','KUBERNETES_SERVICE_PORT=9443'))
-    if response.stderr or len(response.stdout)>65536 or b'PRIVATE-NATIVE-CANARY' in response.stdout:fail('native_output')
-    value=json.loads(response.stdout)
-    if value.get('schema')!=1:fail('native_schema')
-    value={key:value.get(key) if type(value.get(key)) is bool else None for key in ('passed','real_credentials','cloud_load','raw_output_stored','fixture_directory_removed')} | dict(schema=1,
-        cases=[dict(case=x['case'],passed=x.get('passed') is True) for x in value.get('cases',[]) if x.get('case') in NATIVE_CASES],
-        error_class=value.get('error_class') if value.get('error_class') in ('ValueError','OSError','TimeoutExpired','CalledProcessError','AssertionError','KeyError') else None)
+    try:
+        response=run(env,reference,owner,99,['/fixture/native-driver.py'],entrypoint='python3',network=network,
+            extra=('--ip',address,'--env','KUBERNETES_SERVICE_HOST='+address,'--env','KUBERNETES_SERVICE_PORT=9443'))
+    except subprocess.TimeoutExpired as error:
+        if report is not None:
+            report['native_output']=native_output_evidence(subprocess.CompletedProcess([],None,error.stdout,error.stderr))
+            report['native_output']['diagnostic']=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(error))
+        raise
+    output=native_output_evidence(response)
+    if report is not None:report['native_output']=output
+    value=None
+    if not output['stdout_oversize'] and not output['stdout_canary']:
+        try:
+            def pairs(items):
+                result={}
+                for key,item in items:
+                    if key in result:fail('native_schema')
+                    result[key]=item
+                return result
+            def constant(_):fail('native_schema')
+            value=native_report(json.loads(response.stdout,object_pairs_hook=pairs,parse_constant=constant))
+            output['stdout_json_valid']=True
+        except (ValueError,TypeError,UnicodeError):pass
+    # A safe partial report remains useful when stderr makes the outer contract fail.
+    if report is not None and value is not None:report['native_client']=value
+    if output['stderr_nonempty'] or output['stdout_oversize'] or output['stdout_canary']:fail('native_output')
+    if value is None:fail('native_schema')
     if report is not None:report['native_client']=value
     if response.returncode or not native_verified(value):fail('native_client')
     return value

@@ -1,5 +1,7 @@
 import copy
+import contextlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -7,6 +9,7 @@ import shutil
 import subprocess
 import tempfile
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 import urllib.error
 
@@ -18,6 +21,76 @@ ENV=dict(GITHUB_ACTIONS='true',GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REPO
 
 
 class GuardImageTests(unittest.TestCase):
+    def native_result(self):
+        return dict(schema=1,passed=True,real_credentials=False,cloud_load=False,raw_output_stored=False,
+            fixture_directory_removed=True,server_closed=True,thread_stopped=True,stage='complete',active_case=p.image.NATIVE_CASES[-1],
+            cases=[dict(case=n,passed=True) for n in p.image.NATIVE_CASES])
+    def native_response(self,response):
+        report={}
+        with patch.object(p.image,'run',return_value=response):
+            try:p.image.verify_native(None,'fixture','a'*16,'network','10.0.0.2',report)
+            except ValueError as error:return report,str(error)
+        return report,None
+    def test_native_output_preserves_partial_case_and_stderr_failure_without_raw_fields(self):
+        value=self.native_result();value.update(passed=False,stage='cases',active_case=p.image.NATIVE_CASES[1],
+            error_class='CalledProcessError',diagnostic=dict(category='command_failed',returncode=1,stderr_indicators=['permission_denied'],message='PRIVATE-CANARY'))
+        value['cases']=value['cases'][:2];value['cases'][-1]['passed']=False;value['unreviewed']='PRIVATE-CANARY'
+        stderr=b'Traceback (most recent call last):\nPermissionError: PRIVATE-CANARY permission denied\n'
+        report,code=self.native_response(subprocess.CompletedProcess([],2,json.dumps(value).encode(),stderr))
+        self.assertEqual(code,'guard_image_native_output');self.assertEqual(len(report['native_client']['cases']),2)
+        self.assertEqual(report['native_client']['active_case'],p.image.NATIVE_CASES[1]);self.assertEqual(report['native_output']['returncode'],2)
+        self.assertEqual(report['native_output']['stderr_bytes'],len(stderr));self.assertTrue(report['native_output']['stdout_json_valid'])
+        self.assertEqual(report['native_output']['python_error_class'],'PermissionError');self.assertIn('permission_denied',report['native_output']['stderr_indicators'])
+        self.assertNotIn('PRIVATE-CANARY',json.dumps(report));self.assertNotIn('unreviewed',report['native_client'])
+    def test_native_output_conditions_do_not_relax_rejection_or_store_unsafe_stdout(self):
+        for raw,stderr,field in ((b'x'*65537,b'','stdout_oversize'),(b'PRIVATE-NATIVE-CANARY',b'','stdout_canary'),
+                                 (b'{}',b'WARNING: PRIVATE-CANARY','stderr_nonempty')):
+            with self.subTest(field=field):
+                report,code=self.native_response(subprocess.CompletedProcess([],0,raw,stderr))
+                self.assertEqual(code,'guard_image_native_output');self.assertTrue(report['native_output'][field])
+                self.assertNotIn('native_client',report);self.assertNotIn('PRIVATE-CANARY',json.dumps(report))
+    def test_native_output_rejects_malformed_schema_order_duplicate_keys_and_case_types(self):
+        values=[b'not-json',b'[]',b'{"schema":1,"schema":1}',b'{"schema":NaN}']
+        for mutate in (lambda v:v.update(schema=True),lambda v:v['cases'].reverse(),lambda v:v['cases'][0].update(passed=1),lambda v:v.update(cases={})):
+            v=self.native_result();mutate(v);values.append(json.dumps(v).encode())
+        for raw in values:
+            with self.subTest(size=len(raw)):
+                report,code=self.native_response(subprocess.CompletedProcess([],2,raw,b''))
+                self.assertEqual(code,'guard_image_native_schema');self.assertFalse(report['native_output']['stdout_json_valid'])
+    def test_native_output_timeout_retains_partial_counts_and_fixed_classification(self):
+        report={}
+        with patch.object(p.image,'run',side_effect=subprocess.TimeoutExpired(['PRIVATE-CANARY'],45,output=b'partial',stderr=b'PRIVATE-CANARY')):
+            with self.assertRaises(subprocess.TimeoutExpired):p.image.verify_native(None,'fixture','a'*16,'network','10.0.0.2',report)
+        self.assertEqual(report['native_output']['returncode'],None);self.assertEqual(report['native_output']['stdout_bytes'],7)
+        self.assertEqual(report['native_output']['diagnostic']['category'],'command_timeout');self.assertNotIn('PRIVATE-CANARY',json.dumps(report))
+    def test_native_success_requires_safe_output_and_complete_resource_cleanup(self):
+        report,code=self.native_response(subprocess.CompletedProcess([],0,json.dumps(self.native_result()).encode(),b''))
+        self.assertIsNone(code);self.assertTrue(p.image.native_output_verified(report['native_output']))
+        for key,value in (('server_closed',False),('thread_stopped',False),('stage','endpoint'),('error_class','UnreviewedPrivateError'),('cleanup_error_class','UnreviewedPrivateError')):
+            native=self.native_result();native[key]=value
+            _,code=self.native_response(subprocess.CompletedProcess([],0,json.dumps(native).encode(),b''));self.assertEqual(code,'guard_image_native_client')
+        for key in ('returncode','stdout_json_valid','stderr_bytes'):
+            value=copy.deepcopy(report['native_output']);value.pop(key);self.assertFalse(p.image.native_output_verified(value))
+    def native_fixture(self):
+        spec=importlib.util.spec_from_file_location('native_fixture_test',ROOT/p.image.NATIVE_FIXTURE)
+        value=importlib.util.module_from_spec(spec);spec.loader.exec_module(value);return value
+    def test_fixture_import_startup_failure_still_emits_safe_json(self):
+        f=self.native_fixture();memory=io.StringIO()
+        spec=SimpleNamespace(loader=SimpleNamespace(exec_module=lambda module:(_ for _ in ()).throw(OSError('PRIVATE-CANARY'))))
+        with patch.object(f.importlib.util,'spec_from_file_location',return_value=spec),patch.object(f.importlib.util,'module_from_spec',return_value=SimpleNamespace()),contextlib.redirect_stdout(memory):
+            self.assertEqual(f.main(),2)
+        report=p.image.native_report(json.loads(memory.getvalue()));self.assertEqual(report['stage'],'imports')
+        self.assertEqual(report['error_class'],'OSError');self.assertTrue(report['server_closed']);self.assertTrue(report['thread_stopped'])
+        self.assertNotIn('PRIVATE-CANARY',memory.getvalue())
+    def test_fixture_endpoint_failure_is_structured_and_does_not_start_server(self):
+        f=self.native_fixture();memory=io.StringIO();source=SimpleNamespace(client_diagnostic={})
+        module=SimpleNamespace(p=p.image.guard.p,InClusterSource=lambda *a:source,adapter=SimpleNamespace(CONTEXT='unused'))
+        spec=SimpleNamespace(loader=SimpleNamespace(exec_module=lambda module:None))
+        binding=dict(pod='p',spec={},source_profile={},collector_image='unused')
+        with patch.object(f.importlib.util,'spec_from_file_location',return_value=spec),patch.object(f.importlib.util,'module_from_spec',return_value=module),patch.object(f.Path,'read_text',return_value=json.dumps(binding)),patch.object(f.socket,'gethostbyname',return_value='10.0.0.2'),patch.dict(os.environ,{'KUBERNETES_SERVICE_HOST':'10.0.0.3'}),patch.object(f,'ThreadingHTTPServer') as server,contextlib.redirect_stdout(memory):
+            self.assertEqual(f.main(),2);server.assert_not_called()
+        report=p.image.native_report(json.loads(memory.getvalue()));self.assertEqual(report['stage'],'endpoint')
+        self.assertEqual(report['error_class'],'ValueError');self.assertEqual(report['cases'],[]);self.assertTrue(report['fixture_directory_removed'])
     def test_private_umask_does_not_make_image_modules_unreadable(self):
         with tempfile.TemporaryDirectory() as directory:
             context=Path(directory)/'context';old=os.umask(0o077)
@@ -51,7 +124,7 @@ class GuardImageTests(unittest.TestCase):
     def test_context_reopens_reviewed_vm_smoke_and_rejects_missing_case_or_failure(self):
         profile,lock,checksum=p.image.candidate();proof=p.image.reviewed(ROOT/p.image.EVIDENCE)
         with patch.object(p.registry,'command',return_value='a'*40):self.assertEqual(p.context(ENV)[2],checksum)
-        for mutate in (lambda v:v.update(passed=False),lambda v:v['smoke'].pop(),lambda v:v.update(candidate_sha256='0'*64),lambda v:v.update(local_image_retained=True),lambda v:v['runtime_probe'].update(uid=0),lambda v:v['smoke'][1].update(code=None),lambda v:v['native_client']['cases'].pop(),lambda v:v.update(native_network_removed=False)):
+        for mutate in (lambda v:v.update(passed=False),lambda v:v['smoke'].pop(),lambda v:v.update(candidate_sha256='0'*64),lambda v:v.update(local_image_retained=True),lambda v:v['runtime_probe'].update(uid=0),lambda v:v['smoke'][1].update(code=None),lambda v:v['native_client']['cases'].pop(),lambda v:v.update(native_network_removed=False),lambda v:v.pop('native_output'),lambda v:v['native_output'].update(stderr_bytes=1)):
             value=copy.deepcopy(proof);mutate(value)
             with patch.object(p.registry,'command',return_value='a'*40),patch.object(p.image,'candidate',return_value=(profile,lock,checksum)),patch.object(p.image,'reviewed',return_value=value):
                 with self.assertRaisesRegex(ValueError,'vm_evidence'):p.context(ENV)
@@ -73,7 +146,7 @@ class GuardImageTests(unittest.TestCase):
     def publication(self,work,*,mismatch=False):
         profile,lock,checksum=p.image.candidate();local='phase7-guard-local:'+'a'*16;image_id='sha256:'+'b'*64;digest='sha256:'+'c'*64
         prepared=dict(passed=True,source_revision=ENV['GITHUB_SHA'],candidate_sha256=checksum,source_sha256=profile['source_sha256'],inputs=lock,local_image_retained=True,local_tag=local,local_image_id=image_id,
-            native_client=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_client'],native_network_removed=True)
+            native_client=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_client'],native_output=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_output'],native_network_removed=True)
         (work/'preparation-summary.json').write_text(json.dumps(prepared))
         immutable=p.registry.HOST+'/'+p.registry.REPO+'@'+digest;data=dict(config=dict(digest='sha256:'+'d'*64 if mismatch else image_id))
         report=dict(passed=False,pushed=False,push_attempted=False);commands=[]
