@@ -8,7 +8,7 @@
 - [builder](../build-phase7-guard-image.py): 소스 SHA 확인→최소 context→build→native probe/TLS mock15개→기존 fixture7개→소유 tag/context/network 정리.
 - [native TLS fixture](../guard-native-client-fixture.py): test 이미지에서만 실행하며 production 이미지에는 포함하지 않는다.
 - [후보](../../ci/phase7-guard-publication-candidate.json): Dockerfile·lock·builder·native fixture·모듈9개, 총13개 source SHA와 VM 근거 경로.
-- [현재 VM 이미지 후보 검증](../../../docs/evidence/phase7-single-pod/guard-client-validation-20261017/image-summary.json).
+- [현재 VM 이미지 후보 검증](../../../docs/evidence/phase7-single-pod/guard-native-diagnostics-20261020/image-summary.json).
 
 2026-10-17 #116의 명시 tokenFile/CA 참조 설정과 native 검증을 추가했다.
 [검증·최초 umask build 실패·종료 근거](../../../docs/evidence/phase7-single-pod/guard-client-validation-20261017/README.md)를 따른다.
