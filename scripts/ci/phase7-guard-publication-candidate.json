@@ -4,7 +4,7 @@
   "source_sha256": {
     "scripts/load/rollout-guard-image/Dockerfile": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
     "scripts/load/rollout-guard-image/inputs.lock.json": "3c1170750eb56ce574cba317e0838cee5a900a0f1dd70dd734c819ebf8bca372",
-    "scripts/load/build-phase7-guard-image.py": "087cb5e200ff6ab8732e2480bda9ae8931e27ccb3153ab97a50e8d7fb5548bd7",
+    "scripts/load/build-phase7-guard-image.py": "de5ead9a82dc9aa74851b770a761eb9be7e0cbda201f6182e1739cc591ec6939",
     "scripts/load/guard-native-client-fixture.py": "2ba1e21ea74329fb672a0dca84ffc4e354dfbec572fefc97d8e7dc2b9f3a7987",
     "scripts/load/phase7-rollout-guard.py": "087b2aea0b7ed6fa02747601b884ba08a1206aad21b0707aeb20792336da642f",
     "scripts/load/phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",

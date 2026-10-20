@@ -207,7 +207,8 @@ def native_output_evidence(response):
     """Classify captured bytes in memory; never retain excerpts, argv or messages."""
     stderr=response.stderr or b'';stdout=response.stdout or b''
     diagnostic=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(
-        subprocess.CalledProcessError(response.returncode, ['native-fixture'], stderr=stderr)))
+        subprocess.CalledProcessError(response.returncode if response.returncode is not None else -1,
+            ['native-fixture'], stderr=stderr)))
     classes=('ValueError','OSError','PermissionError','FileNotFoundError','TimeoutExpired',
              'CalledProcessError','AssertionError','KeyError','RuntimeError','gaierror','SSLError')
     matched=re.findall(rb'(?:^|\n)([A-Za-z_][A-Za-z0-9_]*)(?::|\n|$)',stderr)
