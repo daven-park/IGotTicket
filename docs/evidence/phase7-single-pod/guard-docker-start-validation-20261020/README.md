@@ -5,4 +5,5 @@
 [집중9개](focused-v1-result.json)와 [실제 VM build](build-v1-result.json)의 native15개/smoke7개·정리 PASS를 확인했다.
 VM Engine은29.8.2이며 자동 subnet/static IP·internal·소유 label·주소 포함 조건에서 정상이다.
 [현재 VM proof](image-summary.json)는 source13개/현재 후보 SHA와 일치한다. 이 VM 성공을 CI 원인 확정으로 쓰지 않는다.
-이 checkpoint 뒤 전체 runner/CI 회귀와 종료/정리를 확인하고 변경된 exact SHA로 게시 OFF CI를 재검증한다.
+[전체 회귀373개](full-v1-result.json)도 실패/오류/skip0이다. [시작 전](vm-before-summary.json)/[종료 후](vm-after-summary.json)의 worker0·runner18개 SHA/inode/backup/Collector·VM RUNNING을 확인했고 Docker3서비스는 inactive다.
+[전송 manifest](vm-source-manifest.json)와 [Git blob 대조](source-verification-summary.json), [원격 소유 자료 정리](remote-cleanup-summary.json)를 확인했다. 이 근거를 포함한 변경된 exact SHA로 게시 OFF CI를 재검증한다.
