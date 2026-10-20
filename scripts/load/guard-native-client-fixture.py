@@ -131,7 +131,7 @@ def main():
         report['error_class']=type(error).__name__
         if g is not None and hasattr(g,'p'):
             report.setdefault('diagnostic',g.p.diagnostics.safe_diagnostic(g.p.diagnostics.exception_diagnostic(error)))
-            if source is not None:report.setdefault('client',g.p.diagnostics.safe_guard_client(source.client_diagnostic))
+            if source is not None:report.setdefault('client',g.p.diagnostics.safe_guard_client(getattr(source,'client_diagnostic',{})))
     finally:
         # Setup errors are also inside the cleanup/report boundary.
         def clean(operation):

@@ -83,7 +83,7 @@ class GuardImageTests(unittest.TestCase):
         self.assertEqual(report['error_class'],'OSError');self.assertTrue(report['server_closed']);self.assertTrue(report['thread_stopped'])
         self.assertNotIn('PRIVATE-CANARY',memory.getvalue())
     def test_fixture_endpoint_failure_is_structured_and_does_not_start_server(self):
-        f=self.native_fixture();memory=io.StringIO();source=SimpleNamespace(client_diagnostic={})
+        f=self.native_fixture();memory=io.StringIO();source=SimpleNamespace()
         module=SimpleNamespace(p=p.image.guard.p,InClusterSource=lambda *a:source,adapter=SimpleNamespace(CONTEXT='unused'))
         spec=SimpleNamespace(loader=SimpleNamespace(exec_module=lambda module:None))
         binding=dict(pod='p',spec={},source_profile={},collector_image='unused')
@@ -96,7 +96,7 @@ class GuardImageTests(unittest.TestCase):
         class Listener:
             def __init__(self,*args):self.socket=object()
             def server_close(self):closed.append(True)
-        module=SimpleNamespace(p=p.image.guard.p,InClusterSource=lambda *a:SimpleNamespace(client_diagnostic={}),adapter=SimpleNamespace(CONTEXT='unused'))
+        module=SimpleNamespace(p=p.image.guard.p,InClusterSource=lambda *a:SimpleNamespace(),adapter=SimpleNamespace(CONTEXT='unused'))
         spec=SimpleNamespace(loader=SimpleNamespace(exec_module=lambda module:None))
         binding=dict(pod='p',spec={},source_profile={},collector_image='unused')
         context=SimpleNamespace(load_cert_chain=lambda *a:(_ for _ in ()).throw(PermissionError(13,'PRIVATE-CANARY')))

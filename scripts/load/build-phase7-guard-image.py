@@ -210,7 +210,7 @@ def native_output_evidence(response):
         subprocess.CalledProcessError(response.returncode if response.returncode is not None else -1,
             ['native-fixture'], stderr=stderr)))
     classes=('ValueError','OSError','PermissionError','FileNotFoundError','TimeoutExpired',
-             'CalledProcessError','AssertionError','KeyError','RuntimeError','gaierror','SSLError')
+             'CalledProcessError','AssertionError','KeyError','AttributeError','RuntimeError','gaierror','SSLError')
     matched=re.findall(rb'(?:^|\n)([A-Za-z_][A-Za-z0-9_]*)(?::|\n|$)',stderr)
     error_class=next((c.decode() for c in reversed(matched) if c.decode() in classes),None)
     return dict(returncode=response.returncode,stdout_bytes=len(stdout),stderr_bytes=len(stderr),
@@ -242,7 +242,7 @@ def native_report(value):
         result['cases'].append(dict(case=case['case'],passed=case['passed']))
     result['error_class']=value.get('error_class') if value.get('error_class') in (
         'ValueError','OSError','PermissionError','FileNotFoundError','TimeoutExpired','CalledProcessError',
-        'AssertionError','KeyError','RuntimeError','gaierror','SSLError') else None
+        'AssertionError','KeyError','AttributeError','RuntimeError','gaierror','SSLError') else None
     # Any reported error, including an unknown class, must prevent publication.
     if value.get('error_class') is not None and result['error_class'] is None:result['error_class']='UNKNOWN'
     result['cleanup_error_class']=value.get('cleanup_error_class') if value.get('cleanup_error_class') in (
