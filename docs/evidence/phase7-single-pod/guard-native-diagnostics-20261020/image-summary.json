@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "passed": true,
-  "candidate_sha256": "6bef8d7f90f313ebaed71d925ec83a016129ba4bdde02626c59e145a6b6096b6",
+  "candidate_sha256": "2deadda5de1b74b77167cd9a2bd0ba7d1d180e6660f2b7fbab9c451519ab6d12",
   "source_sha256": {
     "scripts/load/rollout-guard-image/Dockerfile": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
     "scripts/load/rollout-guard-image/inputs.lock.json": "3c1170750eb56ce574cba317e0838cee5a900a0f1dd70dd734c819ebf8bca372",
-    "scripts/load/build-phase7-guard-image.py": "de5ead9a82dc9aa74851b770a761eb9be7e0cbda201f6182e1739cc591ec6939",
-    "scripts/load/guard-native-client-fixture.py": "2ba1e21ea74329fb672a0dca84ffc4e354dfbec572fefc97d8e7dc2b9f3a7987",
+    "scripts/load/build-phase7-guard-image.py": "a0e709faec02fb7ad61da2087193383b3f84c6661c4b9ec9a3c07ec67b574147",
+    "scripts/load/guard-native-client-fixture.py": "c0876cd3458500f33bd6f8f2a4b2c2c7a26d926e0ab50953d80d455173acdb23",
     "scripts/load/phase7-rollout-guard.py": "087b2aea0b7ed6fa02747601b884ba08a1206aad21b0707aeb20792336da642f",
     "scripts/load/phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
     "scripts/load/preserve-phase7-traces.py": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
@@ -28,7 +28,7 @@
   "cloud_load": false,
   "raw_output_stored": false,
   "stage": "complete",
-  "local_image_id": "sha256:f3b1c27dff4013e3084979a13010cab04004620435e97e349ec0df813376e268",
+  "local_image_id": "sha256:a2b50990dbd9d8d2e4405d29adf14cbfcc3fbb4c91fa1b5c973518993473a466",
   "runtime_probe": {
     "uid": 65532,
     "gid": 65532,
@@ -213,7 +213,7 @@
     "active_case": "client_scratch_removed"
   },
   "active_case": "missing",
-  "local_tag": "phase7-guard-local:e07c9516fe5b446c",
+  "local_tag": "phase7-guard-local:3f7875a037af4c94",
   "native_network_removed": true,
   "local_image_retained": false,
   "private_build_directory_removed": true
