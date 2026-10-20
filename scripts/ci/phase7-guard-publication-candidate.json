@@ -4,7 +4,7 @@
   "source_sha256": {
     "scripts/load/rollout-guard-image/Dockerfile": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
     "scripts/load/rollout-guard-image/inputs.lock.json": "3c1170750eb56ce574cba317e0838cee5a900a0f1dd70dd734c819ebf8bca372",
-    "scripts/load/build-phase7-guard-image.py": "17943b549ef44ac46125a35b9ea498858177f860b1ed72ef18ecaf737233faf4",
+    "scripts/load/build-phase7-guard-image.py": "606b379fb75abac961bc11a29d1cc19dc15db1ab35de0e068ccf193f6663fe62",
     "scripts/load/guard-native-client-fixture.py": "c0876cd3458500f33bd6f8f2a4b2c2c7a26d926e0ab50953d80d455173acdb23",
     "scripts/load/phase7-rollout-guard.py": "087b2aea0b7ed6fa02747601b884ba08a1206aad21b0707aeb20792336da642f",
     "scripts/load/phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
@@ -16,5 +16,5 @@
     "scripts/load/phase7-diagnostics.py": "abb6b5a900216ac5f5c6b7f7d33aeb9467d2dc1914149888f7da743eeb12d901",
     "scripts/load/phase7-collector-counters.py": "59adc7b0ee3d796119d67e717dadb65c1d6c87d26aa89296398bec23004ec450"
   },
-  "validation_evidence": "docs/evidence/phase7-single-pod/guard-docker-start-validation-20261020/image-summary.json"
+  "validation_evidence": "docs/evidence/phase7-single-pod/guard-network-ipam-validation-20261020/image-summary.json"
 }

@@ -60,3 +60,7 @@ Docker 시작 단계의 exit125에는 `docker_run_failed`와 고정 `docker_indi
 static IP의 사용자 지정 subnet 요구·endpoint 설정·주소 충돌/범위·network/runtime 생성·daemon 연결·image/CLI/cgroup 오류만 분류한다.
 실제 주소/네트워크명/daemon 원문은 기록하지 않는다. build에는 Engine 버전과 값 없는 internal/owner/driver/static IP·명시 subnet/포함 여부를 남긴다.
 이 metadata는 VM/CI 차이를 조사하는 근거이며 주소 설정 변경이나 검사 우회가 아니다.
+
+CI Engine28.0.4에서 static IP/자동 subnet 조합이 거부된 결과에 따라, native network는 Docker allocator가 선택한 범위를 --subnet으로 명시한다.
+소유·internal/bridge·비어 있음 확인 뒤 이번 소유 network만 재생성하며 같은 범위/주소·소유/격리를 재검증한다.
+명시적 subnet/재사용 근거는 VM proof와 게시 준비 gate에도 필수다. 충돌 시 다른 범위 선택/fixture 재시도나 호스트/GKE network 변경을 하지 않는다.

@@ -21,6 +21,33 @@ ENV=dict(GITHUB_ACTIONS='true',GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REPO
 
 
 class GuardImageTests(unittest.TestCase):
+    def test_native_network_explicitly_reuses_allocator_subnet_before_static_address(self):
+        owner='a'*16;calls=[]
+        net=dict(Internal=True,Driver='bridge',Labels={'phase7.guard.owner':owner},Containers={},IPAM={'Config':[{'Subnet':'10.246.0.0/24','Gateway':'10.246.0.1'}]})
+        def docker(env,*args,**kwargs):
+            calls.append(args);return subprocess.CompletedProcess([],0,json.dumps([net]).encode() if args[:2]==('network','inspect') else b'',b'')
+        report={}
+        with patch.object(p.image,'docker',side_effect=docker):network,address=p.image.prepare_native_network(None,owner,report)
+        creates=[c for c in calls if c[:2]==('network','create')]
+        self.assertEqual(address,'10.246.0.2');self.assertNotIn('--subnet',creates[0]);self.assertIn('--subnet',creates[1])
+        self.assertEqual(creates[1][creates[1].index('--subnet')+1],'10.246.0.0/24')
+        self.assertTrue(all('--internal' in c and 'phase7.guard.owner='+owner in c for c in creates))
+        self.assertEqual(sum(c[:2]==('network','rm') for c in calls),1);self.assertTrue(report['native_network']['subnet_explicitly_requested'])
+        self.assertNotIn('10.246.',json.dumps(report))
+    def test_native_network_does_not_delete_foreign_or_nonempty_network_or_retry_conflict(self):
+        owner='a'*16;normal=dict(Internal=True,Driver='bridge',Labels={'phase7.guard.owner':owner},Containers={},IPAM={'Config':[{'Subnet':'10.246.0.0/24'}]})
+        for change in ({'Labels':{'phase7.guard.owner':'foreign'}},{'Containers':{'unreviewed':{}}}):
+            calls=[];net=normal|change
+            def docker(env,*args,**kw):calls.append(args);return subprocess.CompletedProcess([],0,json.dumps([net]).encode(),b'')
+            with patch.object(p.image,'docker',side_effect=docker),self.assertRaisesRegex(ValueError,'network_ownership'):p.image.prepare_native_network(None,owner,{})
+            self.assertFalse(any(c[:2]==('network','rm') for c in calls))
+        calls=[]
+        def conflict(env,*args,**kw):
+            calls.append(args)
+            if '--subnet' in args:raise subprocess.CalledProcessError(1,['fixed'],stderr=b'PRIVATE-CANARY')
+            return subprocess.CompletedProcess([],0,json.dumps([normal]).encode(),b'')
+        with patch.object(p.image,'docker',side_effect=conflict),self.assertRaises(subprocess.CalledProcessError):p.image.prepare_native_network(None,owner,{})
+        self.assertEqual(sum('--subnet' in c for c in calls),1)
     def test_native_docker_start_error_patterns_are_fixed_and_do_not_retain_addresses_or_messages(self):
         errors={
             'static_ip_requires_configured_subnet':b'user specified IP address is supported only when connecting to networks with user configured subnets',
@@ -157,7 +184,7 @@ class GuardImageTests(unittest.TestCase):
     def test_context_reopens_reviewed_vm_smoke_and_rejects_missing_case_or_failure(self):
         profile,lock,checksum=p.image.candidate();proof=p.image.reviewed(ROOT/p.image.EVIDENCE)
         with patch.object(p.registry,'command',return_value='a'*40):self.assertEqual(p.context(ENV)[2],checksum)
-        for mutate in (lambda v:v.update(passed=False),lambda v:v['smoke'].pop(),lambda v:v.update(candidate_sha256='0'*64),lambda v:v.update(local_image_retained=True),lambda v:v['runtime_probe'].update(uid=0),lambda v:v['smoke'][1].update(code=None),lambda v:v['native_client']['cases'].pop(),lambda v:v.update(native_network_removed=False),lambda v:v.pop('native_output'),lambda v:v['native_output'].update(stderr_bytes=1)):
+        for mutate in (lambda v:v.update(passed=False),lambda v:v['smoke'].pop(),lambda v:v.update(candidate_sha256='0'*64),lambda v:v.update(local_image_retained=True),lambda v:v['runtime_probe'].update(uid=0),lambda v:v['smoke'][1].update(code=None),lambda v:v['native_client']['cases'].pop(),lambda v:v.update(native_network_removed=False),lambda v:v.pop('native_output'),lambda v:v['native_output'].update(stderr_bytes=1),lambda v:v.pop('native_network'),lambda v:v['native_network'].update(subnet_explicitly_requested=False)):
             value=copy.deepcopy(proof);mutate(value)
             with patch.object(p.registry,'command',return_value='a'*40),patch.object(p.image,'candidate',return_value=(profile,lock,checksum)),patch.object(p.image,'reviewed',return_value=value):
                 with self.assertRaisesRegex(ValueError,'vm_evidence'):p.context(ENV)
@@ -179,7 +206,7 @@ class GuardImageTests(unittest.TestCase):
     def publication(self,work,*,mismatch=False):
         profile,lock,checksum=p.image.candidate();local='phase7-guard-local:'+'a'*16;image_id='sha256:'+'b'*64;digest='sha256:'+'c'*64
         prepared=dict(passed=True,source_revision=ENV['GITHUB_SHA'],candidate_sha256=checksum,source_sha256=profile['source_sha256'],inputs=lock,local_image_retained=True,local_tag=local,local_image_id=image_id,
-            native_client=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_client'],native_output=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_output'],native_network_removed=True)
+            native_client=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_client'],native_output=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_output'],native_network=p.image.reviewed(ROOT/p.image.EVIDENCE)['native_network'],native_network_removed=True)
         (work/'preparation-summary.json').write_text(json.dumps(prepared))
         immutable=p.registry.HOST+'/'+p.registry.REPO+'@'+digest;data=dict(config=dict(digest='sha256:'+'d'*64 if mismatch else image_id))
         report=dict(passed=False,pushed=False,push_attempted=False);commands=[]

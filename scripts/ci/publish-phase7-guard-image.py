@@ -46,6 +46,7 @@ def context(env,publishing=False):
             or proof.get('private_build_directory_removed') is not True
             or not image.native_verified(proof.get('native_client')) or proof.get('native_network_removed') is not True
             or not image.native_output_verified(proof.get('native_output'))
+            or not image.native_network_verified(proof.get('native_network'))
             or proof.get('cleanup_failed') or proof.get('local_image_retained') is not False
             or [(v.get('case'),v.get('passed')) for v in smokes]!=[(n,True) for n in ('normal','stale','uid','growth','content','denied','missing')]
             or [v.get('code') for v in smokes]!=list(expected_codes)
@@ -61,6 +62,7 @@ def publish(work,env,report):
             or prepared.get('inputs')!=lock or prepared.get('local_image_retained') is not True
             or not image.native_verified(prepared.get('native_client')) or prepared.get('native_network_removed') is not True
             or not image.native_output_verified(prepared.get('native_output'))
+            or not image.native_network_verified(prepared.get('native_network'))
             or not re.fullmatch('phase7-guard-local:[0-9a-f]{16}',prepared.get('local_tag',''))
             or not re.fullmatch('sha256:[0-9a-f]{64}',prepared.get('local_image_id',''))):image.fail('preparation')
     name='phase7-preservation-guard-'+env['GITHUB_SHA'][:12]+'-ci-'+env['GITHUB_RUN_ID']+'-'+env['GITHUB_RUN_ATTEMPT']

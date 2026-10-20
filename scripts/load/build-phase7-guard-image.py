@@ -25,7 +25,7 @@ LOCK = 'scripts/load/rollout-guard-image/inputs.lock.json'
 CANDIDATE = 'scripts/ci/phase7-guard-publication-candidate.json'
 NATIVE_FIXTURE = 'scripts/load/guard-native-client-fixture.py'
 SOURCES = (DOCKERFILE, LOCK, 'scripts/load/build-phase7-guard-image.py', NATIVE_FIXTURE) + tuple('scripts/load/'+n for n in MODULES)
-EVIDENCE = 'docs/evidence/phase7-single-pod/guard-docker-start-validation-20261020/image-summary.json'
+EVIDENCE = 'docs/evidence/phase7-single-pod/guard-network-ipam-validation-20261020/image-summary.json'
 spec = importlib.util.spec_from_file_location('image_guard', ROOT/'scripts/load/phase7-rollout-guard.py')
 guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
 
@@ -245,6 +245,12 @@ def native_output_verified(value):
         and value.get('stdout_json_valid') is True)
 
 
+def native_network_verified(value):
+    return (isinstance(value,dict) and value.get('driver')=='bridge'
+        and all(value.get(k) is True for k in ('internal','owner_matched','static_ip_requested',
+            'subnet_explicitly_requested','address_in_subnet','allocator_selected_subnet_reused')))
+
+
 def native_report(value):
     if not isinstance(value,dict) or type(value.get('schema')) is not int or value['schema']!=1:fail('native_schema')
     result={key:value.get(key) if type(value.get(key)) is bool else None for key in
@@ -312,6 +318,34 @@ def runtime_context(root,context):
         path=context/n;path.parent.mkdir(mode=0o755,parents=True,exist_ok=True);shutil.copyfile(root/n,path);path.chmod(0o444)
 
 
+def prepare_native_network(env,owner,report):
+    """Let Docker select a free subnet, then explicitly configure our owned network."""
+    network='phase7-guard-native-'+owner
+    def checked():
+        value=json.loads(docker(env,'network','inspect',network).stdout)[0]
+        if (value.get('Internal') is not True or value.get('Driver')!='bridge'
+                or value.get('Labels',{}).get('phase7.guard.owner')!=owner or value.get('Containers')):fail('network_ownership')
+        configs=value.get('IPAM',{}).get('Config',[])
+        if len(configs)!=1:fail('network_contract')
+        subnet=ipaddress.ip_network(configs[0]['Subnet'])
+        if subnet.version!=4 or subnet.num_addresses<4:fail('network_contract')
+        address=subnet.network_address+2
+        if str(address)==configs[0].get('Gateway'):fail('network_contract')
+        return subnet,str(address)
+    docker(env,'network','create','--internal','--label','phase7.guard.owner='+owner,network)
+    subnet,address=checked()
+    report['native_network']=dict(internal=True,owner_matched=True,driver='bridge',static_ip_requested=True,
+        subnet_explicitly_requested=False,address_in_subnet=True,allocator_selected_subnet_reused=False)
+    # This empty network is owned by this invocation. A concurrent allocation conflict
+    # causes a normal failure; do not pick another subnet or retry a native fixture.
+    docker(env,'network','rm',network)
+    docker(env,'network','create','--internal','--subnet',str(subnet),'--label','phase7.guard.owner='+owner,network)
+    actual,actual_address=checked()
+    if actual!=subnet or actual_address!=address:fail('network_contract')
+    report['native_network'].update(subnet_explicitly_requested=True,allocator_selected_subnet_reused=True)
+    return network,address
+
+
 def build(work, *, keep=False, root=ROOT):
     if platform.system()!='Linux' or platform.machine()!='x86_64':fail('platform')
     profile,lock,checksum=candidate(root);owner=uuid.uuid4().hex[:16]
@@ -320,7 +354,7 @@ def build(work, *, keep=False, root=ROOT):
                 inputs=lock,cloud_load=False,raw_output_stored=False,stage='build')
     with tempfile.TemporaryDirectory(prefix='phase7-guard-build-',dir=work) as tmp:
         private=Path(tmp);config=private/'docker';config.mkdir(mode=0o700);env=dict(os.environ,DOCKER_CONFIG=str(config))
-        built=False;fixture_built=False;native_created=False;network='phase7-guard-native-'+owner
+        built=False;fixture_built=False;native_attempted=False;network='phase7-guard-native-'+owner
         try:
             report['stage']='engine_info'
             engine=docker(env,'version','--format','{{.Server.Version}}').stdout.decode().strip()
@@ -336,15 +370,8 @@ def build(work, *, keep=False, root=ROOT):
             report['stage']='fixture_smoke';fixture_context=private/'fixture';fixture_context.mkdir()
             files=fixture(fixture_context)
             report['stage']='native_prepare'
-            docker(env,'network','create','--internal','--label','phase7.guard.owner='+owner,network)
-            native_created=True
-            net=json.loads(docker(env,'network','inspect',network).stdout)[0]
-            if not net.get('Internal') or net.get('Labels',{}).get('phase7.guard.owner')!=owner:fail('network_ownership')
-            subnet=ipaddress.ip_network(net['IPAM']['Config'][0]['Subnet']);address=str(subnet.network_address+2)
-            report['native_network']=dict(internal=net.get('Internal') is True,
-                owner_matched=net.get('Labels',{}).get('phase7.guard.owner')==owner,
-                driver='bridge' if net.get('Driver')=='bridge' else 'UNKNOWN',
-                static_ip_requested=True,subnet_explicitly_requested=False,address_in_subnet=ipaddress.ip_address(address) in subnet)
+            native_attempted=True
+            network,address=prepare_native_network(env,owner,report)
             native_files(files,address,root)
             (fixture_context/'Dockerfile').write_text('FROM '+tag+'\nCOPY files/ /fixture/\nCOPY files/serviceaccount/ /var/run/secrets/kubernetes.io/serviceaccount/\n')
             docker(env,'build','--network=none','--label','io.virtual-room.guard.candidate='+checksum,'-t',test_tag,str(fixture_context),timeout=120)
@@ -372,11 +399,16 @@ def build(work, *, keep=False, root=ROOT):
             report.update(failure_code=str(error) if isinstance(error,ValueError) and re.fullmatch('guard_image_[a-z_]+',str(error)) else 'guard_image_command',
                 diagnostic=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(error)))
         finally:
-            if native_created:
+            if native_attempted:
                 try:
-                    net=json.loads(docker(env,'network','inspect',network).stdout)[0]
-                    if net.get('Labels',{}).get('phase7.guard.owner')!=owner or net.get('Containers'):fail('network_ownership')
-                    docker(env,'network','rm',network);report['native_network_removed']=True
+                    found=docker(env,'network','inspect',network,check=False)
+                    if found.returncode:
+                        if not any(p in found.stderr.lower() for p in (b'not found',b'no such network')):fail('network_cleanup')
+                    else:
+                        net=json.loads(found.stdout)[0]
+                        if net.get('Labels',{}).get('phase7.guard.owner')!=owner or net.get('Containers'):fail('network_ownership')
+                        docker(env,'network','rm',network)
+                    report['native_network_removed']=True
                 except Exception:report.update(passed=False,cleanup_failed=True)
             # Remove only this invocation's image tags. Base/cache images are shared and retained.
             for reference,exists in ((test_tag,fixture_built),(tag,built and (not keep or not report['passed']))):
