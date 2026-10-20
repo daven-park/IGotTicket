@@ -91,6 +91,20 @@ class GuardImageTests(unittest.TestCase):
             self.assertEqual(f.main(),2);server.assert_not_called()
         report=p.image.native_report(json.loads(memory.getvalue()));self.assertEqual(report['stage'],'endpoint')
         self.assertEqual(report['error_class'],'ValueError');self.assertEqual(report['cases'],[]);self.assertTrue(report['fixture_directory_removed'])
+    def test_fixture_tls_setup_failure_closes_listener_and_preserves_safe_errno(self):
+        f=self.native_fixture();memory=io.StringIO();closed=[]
+        class Listener:
+            def __init__(self,*args):self.socket=object()
+            def server_close(self):closed.append(True)
+        module=SimpleNamespace(p=p.image.guard.p,InClusterSource=lambda *a:SimpleNamespace(client_diagnostic={}),adapter=SimpleNamespace(CONTEXT='unused'))
+        spec=SimpleNamespace(loader=SimpleNamespace(exec_module=lambda module:None))
+        binding=dict(pod='p',spec={},source_profile={},collector_image='unused')
+        context=SimpleNamespace(load_cert_chain=lambda *a:(_ for _ in ()).throw(PermissionError(13,'PRIVATE-CANARY')))
+        with patch.object(f.importlib.util,'spec_from_file_location',return_value=spec),patch.object(f.importlib.util,'module_from_spec',return_value=module),patch.object(f.Path,'read_text',return_value=json.dumps(binding)),patch.object(f.socket,'gethostbyname',return_value='10.0.0.2'),patch.dict(os.environ,{'KUBERNETES_SERVICE_HOST':'10.0.0.2'}),patch.object(f,'ThreadingHTTPServer',Listener),patch.object(f.ssl,'SSLContext',return_value=context),contextlib.redirect_stdout(memory):
+            self.assertEqual(f.main(),2)
+        report=p.image.native_report(json.loads(memory.getvalue()));self.assertEqual(report['stage'],'tls_setup')
+        self.assertEqual(report['diagnostic']['errno'],13);self.assertTrue(report['server_closed']);self.assertEqual(closed,[True])
+        self.assertTrue(report['thread_stopped']);self.assertNotIn('PRIVATE-CANARY',memory.getvalue())
     def test_private_umask_does_not_make_image_modules_unreadable(self):
         with tempfile.TemporaryDirectory() as directory:
             context=Path(directory)/'context';old=os.umask(0o077)
