@@ -28,6 +28,8 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 
 첫 PR CI head410c332의 infrastructure/phase7-runner는 회귀 step에서 FAIL이고 backend/frontend/문서/보안은 PASS였다. 원시 CI 로그는 내려받지 않았다. 해당 step metadata와 코드 리뷰 결함을 구분하며, 원시 assertion 세부 사항은 UNKNOWN이다. 후속 CI에는 test ID·고정 오류/안전 위치·원래 결과를 남기는 summary를 추가해 진단 공백을 줄인다.
 
+[후속 head e2c9471의 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md)에서 실제 test ID/행을 확보했다. SystemExit fixture의 stdlib discovery 판정 가정과 guard fixture의 quoted YAML 표현 가정이 각각 원인이다. 서비스 부하 실패로 기록하지 않는다. 별도 VM ON 진단의 ASSERT_019는 parser64KiB 상한과 fixture256KiB tail 불일치 가능성이 있어 실제 ERROR 존재를 아직 확정하지 않았다. 원문 대신 입력 길이/observed/고정 카운트로 구분하는 최소 진단을 진행한다.
+
 ## 이어갈 순서
 
 1. 현재 fixture 실패 원인 확정/수정 → 같은 소스의 실제 Boot+agent/JRE·Collector 및 전체 회귀/정리 근거.
