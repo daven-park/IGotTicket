@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "test_only": false,
+  "case": "fresh",
+  "positive_receipt_verified": true,
+  "base_revision": "eab21b4370bc54b9b8b339c3197f86305d27787a",
+  "binding_sha256": "13f5d66ff88abc774817f9830271596fc4460e8cf73abc2c967e69e16cebd220"
+}
