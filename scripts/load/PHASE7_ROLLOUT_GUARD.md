@@ -1,5 +1,7 @@
 # Phase 7 배포 전 보존 영수증 guard 후보
 
+2026-10-24 추가한 [externalConfigMap opt-in 후보](../../docs/PHASE7_EXTERNAL_BINDING_PLAN.md)는 기존 tracked 기본 경로와 별도로 선언한다. CI는 고정 target/권한·승인 이미지 의도를 검증하고 runtime 영수증은 operator의 독립 보존 검증 뒤 기존 guard가 fresh/UID/hash를 확인한다. 검증 상태·신뢰 경계·구체 적용/복구는 연결 문서를 따른다.
+
 2026-10-17 #116의 명시 client 설정·안전 진단/native 회귀와 새 이미지 후보를 구현했다.
 [기존 VM 검증·초기 build 실패·종료 근거](../../docs/evidence/phase7-single-pod/guard-client-validation-20261017/README.md)를 따른다.
 실제 CI 게시·새 guard 적용·UID/정상 case 재실행은 아직 수행하지 않았다. 아래 최초 계획/실패 기록과 구분한다.

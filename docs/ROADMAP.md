@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-24 [외부 보존 영수증 opt-in 후보](PHASE7_EXTERNAL_BINDING_PLAN.md)를 구현했다. Git/CI의 배포 의도와 Sync 직전 operator의 실제 보존/독립 receipt를 분리해 #121의 TTL 결합을 보완한다. source target/전체 UID 기반 외부 CM명·named-Pod RBAC·승인 guard 게시/source13 proof를 검사하며 runtime13/TTL/기존 tracked 기본값은 유지한다. 이 commit 시점 신규7개 회귀·VM/CI/실제 외부 CM 적용은 미실행이며 static PASS는 runtime 영수증 PASS가 아니다.
+
 2026-10-24 [새 guard 실제 UID 차단·fresh 정상 full sync/복구](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)를 완료했다. 수정 이미지의 실제 인증/exec와 UID exit2·fresh exit0/2,563byte/9span 보존 검증을 확인했다. 각 case 후 원래 App/Project·소유 hook 정리·같은 Pod/두 앱 Healthy/Synced 복구가 PASS다. 빈 현재 trace에 대한 VM calibration1계정/enter1·세션 반납/logout/access폐기와 원격 안전 결과 정리도 완료했다. 원래 FAIL/SDK loss/최신 capacity UNKNOWN은 보존한다. 다음 실제 rollout에는 새 영수증이 필요하며, CI/병합 시간과 TTL의 결합 결함은 [#121](https://github.com/daven-park/virtual_room_test/issues/121)로 분리해 보완 중이다.
 
 2026-10-24 [제한된 trace 표본·전체 요청 진단 후보](PHASE7_BOUNDED_TRACE_PLAN.md)를 구현했다. 기본 full 모드를 유지하며 opt-in에서만 공유 quota/시간 bucket·cleanup 비표본과 전체 enter 고정 진단 coverage를 분리한다. 기존 guard runtime13개는 변경하지 않는다. 이 commit 시점 VM 회귀·새 앱 JAR/이미지·실제 적용/C5·capacity 검증은 미실행이며, 기존 published profile의 capability 불일치에서는 계정 준비 전에 거부한다.

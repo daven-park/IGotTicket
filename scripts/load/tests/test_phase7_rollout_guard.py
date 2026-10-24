@@ -316,6 +316,98 @@ class HelmGuardTests(unittest.TestCase):
             return original(args,**kw)
         with patch.dict(os.environ,{'GITHUB_EVENT_NAME':'pull_request','PHASE7_ROLLOUT_BASE_REVISION':'f'*40}),patch.object(ci.subprocess,'run',side_effect=command):
             with self.assertRaises(ValueError):ci.check()
+    def external_fixture(self, directory):
+        work=Path(directory)/'repository';chart=work/'deploy/helm/virtual-room'
+        shutil.copytree(ROOT/'deploy/helm/virtual-room',chart)
+        values=work/'deploy/envs/dev/virtual-room-values.yaml';values.parent.mkdir(parents=True)
+        values.write_text((ROOT/'deploy/envs/dev/virtual-room-values.yaml').read_text()+'\nresources:\n  backend:\n    limits: {cpu: 800m, memory: 768Mi}\n')
+        policy=work/'scripts/ci/phase7-rollout-policy.json';policy.parent.mkdir(parents=True)
+        shutil.copyfile(ROOT/'scripts/ci/phase7-rollout-policy.json',policy)
+        result=self.render(chart,'-f',str(values),'--set','phase7RolloutGuard.inspectTarget=true')
+        self.assertEqual(result.returncode,0,result.stderr)
+        target=re.search(r'^# phase7-rollout-target: ([0-9a-f]{64})$',result.stdout,re.M)[1]
+        uid='11111111-2222-3333-4444-555555555555';pod='virtual-room-dev-backend-abcd-efgh'
+        name='phase7-preservation-approved-'+target[:12]+'-'+uid.replace('-','')[:12]
+        contract=json.loads((ROOT/'deploy/candidates/phase7-guard-check/contract.json').read_bytes())
+        approved=contract['guard_image']
+        candidate=json.loads((ROOT/'scripts/ci/phase7-guard-publication-candidate.json').read_bytes())
+        paths=set(candidate['source_sha256'])|{'scripts/ci/phase7-guard-publication-candidate.json',candidate['validation_evidence'],
+            'scripts/load/phase7-guard-observer.py','deploy/candidates/phase7-guard-check/contract.json',contract['publication_evidence']}
+        parent=Path(contract['publication_evidence']).parent
+        paths.add(str(parent/'ci-preparation-summary.json'))
+        for path in paths:
+            destination=work/path;destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/path,destination)
+        values.write_text(values.read_text()+'\nphase7RolloutGuard:\n  enabled: true\n  bindingMode: externalConfigMap\n  image: '+approved+'\n  externalBindingConfigMap: '+name+'\n  sourcePodName: '+pod+'\n  sourcePodUid: '+uid+'\n')
+        spec=importlib.util.spec_from_file_location('external_ci_guard_test',ROOT/'scripts/ci/check-phase7-rollout.py')
+        ci=importlib.util.module_from_spec(spec);spec.loader.exec_module(ci)
+        return work,chart,values,ci,target,uid,pod,name
+    def test_external_intent_ci_never_claims_runtime_receipt_and_has_no_expiry_dependency(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            before=ci.check(work,now=NOW);after=ci.check(work,now=NOW+365*86400)
+            self.assertEqual(before,after);self.assertEqual(before['mode'],'external_binding_intent_verified')
+            self.assertEqual(before['runtime_binding'],'NOT_VERIFIED');self.assertFalse(before['enforced_live'])
+            self.assertFalse(before['rollout_ready']);self.assertEqual(before['binding_provenance'],'operator_receipt_required')
+            self.assertFalse(list((work/'docs/evidence').glob('**/controller-receipt.json')));self.assertEqual(before['target_sha256'],target)
+    def test_external_binding_is_nonoptional_mount_with_same_command_budget_and_named_rbac(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            result=self.render(chart,'-f',str(values));self.assertEqual(result.returncode,0,result.stderr)
+            hooks=[part for part in result.stdout.split('---\n') if 'argocd.argoproj.io/hook: PreSync' in part]
+            self.assertEqual(len(hooks),4);self.assertFalse(any('kind: ConfigMap' in part for part in hooks))
+            self.assertEqual(result.stdout.count('resourceNames: ["'+pod+'"]'),2)
+            for required in ('configMap: {name: '+name+'}','mountPath: /etc/guard, readOnly: true','activeDeadlineSeconds: 120','backoffLimit: 0','--target-sha256, '+target):self.assertIn(required,result.stdout)
+            for forbidden in ('optional: true','resources: [configmaps]','resources: [secrets]','verbs: [list','kind: ClusterRole'):self.assertNotIn(forbidden,result.stdout)
+    def test_external_wrong_target_uid_or_source_declarations_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            for flag in ('phase7RolloutGuard.externalBindingConfigMap=phase7-preservation-approved-'+'0'*12+'-'+uid.replace('-','')[:12],
+                         'phase7RolloutGuard.sourcePodUid=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+                         'phase7RolloutGuard.sourcePodUid=invalid',
+                         'phase7RolloutGuard.sourcePodName=echo-dev',
+                         'phase7RolloutGuard.sourcePodName=',
+                         'phase7RolloutGuard.image=example.test/guard:mutable',
+                         'phase7RolloutGuard.bindingMode=unknown',
+                         'resources.backend.limits.cpu=900m'):
+                with self.subTest(flag=flag):self.assertNotEqual(self.render(chart,'-f',str(values),'--set-string',flag).returncode,0)
+    def test_external_and_tracked_receipts_cannot_be_mixed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            self.assertNotEqual(self.render(chart,'-f',str(values),'--set','phase7RolloutGuard.bindingMode=tracked').returncode,0)
+            (chart/'files/phase7-rollout-binding.json').write_text(json.dumps(dict(schema=1,pod=pod,target_sha256=target)))
+            self.assertNotEqual(self.render(chart,'-f',str(values)).returncode,0)
+            with self.assertRaises(ValueError):ci.check(work,now=NOW)
+    def test_external_ci_rejects_forged_render_without_mount_or_pod_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            rendered=self.render(chart,'-f',str(values)).stdout.encode()
+            for altered in (rendered.replace(('configMap: {name: '+name+'}').encode(),b'configMap: {name: foreign}'),
+                            rendered.replace(('resourceNames: ["'+pod+'"]').encode(),b'resourceNames: ["foreign"]',1),
+                            rendered.replace(('phase7.virtual-room/source-pod-uid: "'+uid+'"').encode(),b'phase7.virtual-room/source-pod-uid: "invalid"'),
+                            rendered.replace(b'activeDeadlineSeconds: 120',b'activeDeadlineSeconds: 600'),
+                            rendered+b'\nkind: Job\n'):
+                with self.assertRaises(ValueError):ci.external_intent(altered,target,chart,root=work)
+    def test_external_ci_rejects_unapproved_image_or_changed_published_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            approved=json.loads((work/'deploy/candidates/phase7-guard-check/contract.json').read_bytes())['guard_image']
+            original=values.read_text();values.write_text(original.replace(approved,'example.test/bypass@sha256:'+'f'*64))
+            with self.assertRaises(ValueError):ci.check(work,now=NOW)
+            values.write_text(original)
+            source=work/'scripts/load/phase7-rollout-guard.py';source.write_bytes(source.read_bytes()+b'\n')
+            with self.assertRaises(ValueError):ci.check(work,now=NOW)
+    def test_external_ci_requires_successful_publication_and_current_native_proof(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            contract=json.loads((work/'deploy/candidates/phase7-guard-check/contract.json').read_bytes())
+            path=work/contract['publication_evidence'];publication=json.loads(path.read_bytes())
+            for key in ('passed','pushed','manifest_hash_verified','pulled_artifact_verified','temporary_registry_config_removed'):
+                changed=dict(publication);changed[key]=False;path.write_text(json.dumps(changed))
+                with self.subTest(key=key),self.assertRaises(ValueError):ci.check(work,now=NOW)
+            path.write_text(json.dumps(publication))
+            proof_path=path.parent/'ci-preparation-summary.json';proof=json.loads(proof_path.read_bytes())
+            proof['runtime_probe']['module_sha256']['phase7-rollout-guard.py']='0'*64;proof_path.write_text(json.dumps(proof))
+            with self.assertRaises(ValueError):ci.check(work,now=NOW)
     def test_profile3_publication_and_rollback_bytes_match_without_active_change(self):
         candidate=ROOT/'deploy/candidates/phase7-profile3';profile=json.loads((candidate/'request-profile.json').read_bytes())
         publication=json.loads((ROOT/'docs/evidence/phase7-single-pod/ci-publication-38704132391/publication-summary.json').read_bytes())

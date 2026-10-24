@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Require a fresh verified binding for any change from the grandfathered dev target."""
+"""Check tracked receipts or reviewed external runtime-binding deployment intent."""
 import importlib.util
 import json
 import os
@@ -14,6 +14,97 @@ ROOT = Path(__file__).resolve().parents[2]
 CHART = ROOT/'deploy/helm/virtual-room'
 _s = importlib.util.spec_from_file_location('ci_rollout_guard', ROOT/'scripts/load/phase7-rollout-guard.py')
 g = importlib.util.module_from_spec(_s); _s.loader.exec_module(g)
+
+
+def approved_guard_image(root, declared):
+    """Bind external mode to the published image and unchanged thirteen reviewed sources."""
+    contract = g.adapter.read_json(root/'deploy/candidates/phase7-guard-check/contract.json', 65536)
+    path = contract.get('publication_evidence', '')
+    if not isinstance(path, str) or not re.fullmatch(
+            r'docs/evidence/phase7-single-pod/guard-ci-publication-[1-9][0-9]*/ci-publication-summary\.json', path):
+        g.reject('receipt')
+    publication = g.adapter.read_json(root/path, 65536)
+    directory = (root/path).parent
+    observer_spec = importlib.util.spec_from_file_location('external_guard_observer', root/'scripts/load/phase7-guard-observer.py')
+    observer = importlib.util.module_from_spec(observer_spec); observer_spec.loader.exec_module(observer)
+    if observer.PUBLICATION != root/path: g.reject('receipt')
+    image_spec = importlib.util.spec_from_file_location('external_guard_builder', root/'scripts/load/build-phase7-guard-image.py')
+    image = importlib.util.module_from_spec(image_spec); image_spec.loader.exec_module(image)
+    candidate, lock, checksum = image.candidate(root)
+    if (contract.get('guard_image') != declared or publication.get('guard_image') != declared
+            or publication.get('candidate_sha256') != checksum
+            or any(publication.get(key) is not True for key in ('passed','pushed','manifest_hash_verified','pulled_artifact_verified','temporary_registry_config_removed'))
+            or publication.get('stage') != 'complete'
+            or not re.fullmatch('[0-9a-f]{40}', publication.get('source_revision', ''))
+            or declared != publication.get('tag', '') + '@' + publication.get('registry_digest', '')):
+        g.reject('receipt')
+    expected_modules = {name: candidate['source_sha256']['scripts/load/'+name] for name in image.MODULES}
+    def probe(proof):
+        runtime = proof.get('runtime_probe', {})
+        return (proof.get('passed') is True and proof.get('candidate_sha256') == checksum
+            and proof.get('source_sha256') == candidate['source_sha256'] and proof.get('inputs') == lock
+            and runtime.get('passed') is True and runtime.get('uid') == 65532 and runtime.get('gid') == 65532
+            and runtime.get('module_sha256') == expected_modules
+            and runtime.get('kubectl_binary_sha256') == lock['kubectl_binary_sha256']
+            and runtime.get('kubectl_version') == lock['kubectl_version']
+            and runtime.get('root_write_blocked') is True and runtime.get('kubeconfig_empty') is True
+            and runtime.get('write_errno') == 30 and re.fullmatch(r'3\.12\.[0-9]+', runtime.get('python_version',''))
+            and image.native_verified(proof.get('native_client'))
+            and image.native_output_verified(proof.get('native_output'))
+            and image.native_network_verified(proof.get('native_network'))
+            and proof.get('native_network_removed') is True and proof.get('private_build_directory_removed') is True
+            and not proof.get('cleanup_failed'))
+    prepared = g.adapter.read_json(directory/'ci-preparation-summary.json', 65536)
+    vm = g.adapter.read_json(root/candidate['validation_evidence'], 65536)
+    if (not probe(prepared) or not probe(vm) or vm.get('local_image_retained') is not False
+            or prepared.get('source_revision') != publication['source_revision']
+            or prepared.get('local_image_id') != publication.get('local_image_id')):
+        g.reject('receipt')
+    return declared
+
+
+def external_intent(rendered, target, chart, root=ROOT):
+    """Static proof only. The approved operator and live PreSync own fresh provenance."""
+    jobs = [part for part in rendered.split(b'---\n') if re.search(rb'^kind: Job$', part, re.M)]
+    if len(jobs) != 1: g.reject('target')
+    job = jobs[0]
+    def annotation(key):
+        matches = re.findall(rb'^    phase7\.virtual-room/' + key.encode() + rb': ("[^"\r\n]+")$', job, re.M)
+        if len(matches) != 1: g.reject('target')
+        return json.loads(matches[0])
+    if annotation('binding-mode') != 'externalConfigMap': g.reject('target')
+    name = annotation('external-binding-config-map')
+    pod = annotation('source-pod-name'); uid = annotation('source-pod-uid')
+    if (not re.fullmatch(r'virtual-room-dev-backend-[a-z0-9]+-[a-z0-9]+', pod) or len(pod) > 253
+            or not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', uid)):
+        g.reject('target')
+    expected = 'phase7-preservation-approved-' + target[:12] + '-' + uid.replace('-', '')[:12]
+    if name != expected: g.reject('target')
+    if (chart/'files/phase7-rollout-binding.json').exists() or b'binding.json:' in rendered:
+        g.reject('receipt')
+    if (b'configMap: {name: ' + name.encode() + b'}') not in job: g.reject('target')
+    if rendered.count(('resourceNames: ["' + pod + '"]').encode()) != 2: g.reject('target')
+    if (b'--target-sha256, ' + target.encode() + b']') not in job: g.reject('target')
+    images = re.findall(rb'^          image: ([a-z0-9./:_-]+@sha256:[0-9a-f]{64})$', job, re.M)
+    if len(images) != 1: g.reject('target')
+    approved_guard_image(root, images[0].decode())
+    for required in (b'argocd.argoproj.io/hook: PreSync', b'backoffLimit: 0', b'activeDeadlineSeconds: 120',
+                     b'command: [python3, /opt/guard/phase7-rollout-guard.py]',
+                     b'serviceAccountName: virtual-room-dev-preservation-guard', b'restartPolicy: Never',
+                     b'runAsNonRoot: true', b'runAsUser: 65532', b'runAsGroup: 65532',
+                     b'readOnlyRootFilesystem: true', b'allowPrivilegeEscalation: false',
+                     b'capabilities: {drop: [ALL]}', b'mountPath: /etc/guard, readOnly: true'):
+        if required not in job: g.reject('target')
+    if b'optional: true' in job: g.reject('target')
+    roles = [part for part in rendered.split(b'---\n') if re.search(rb'^kind: Role$', part, re.M)]
+    if len(roles) != 1: g.reject('target')
+    rules = ('rules:\n  - apiGroups: [""]\n    resources: [pods]\n    resourceNames: ["'+pod+'"]\n    verbs: [get]\n'
+        '  - apiGroups: [""]\n    resources: [pods/exec]\n    resourceNames: ["'+pod+'"]\n    verbs: [get, create]').encode()
+    if not roles[0].rstrip().endswith(rules): g.reject('target')
+    return dict(passed=True, mode='external_binding_intent_verified', enforced_live=False,
+        target_sha256=target, external_binding_config_map=name, source_pod_name=pod, source_pod_uid=uid,
+        guard_image=images[0].decode(), binding_provenance='operator_receipt_required',
+        runtime_binding='NOT_VERIFIED', rollout_ready=False)
 
 
 def check(root=ROOT, now=None):
@@ -42,6 +133,8 @@ def check(root=ROOT, now=None):
         return dict(passed=True, mode='unchanged_legacy_target', enforced_live=False, target_sha256=target)
     if b'kind: Job\n' not in result.stdout or b'argocd.argoproj.io/hook: PreSync' not in result.stdout:
         g.reject('target')
+    if b'phase7.virtual-room/binding-mode: "externalConfigMap"' in result.stdout:
+        return external_intent(result.stdout, target, chart, root=root)
     binding = g.adapter.read_json(chart/'files/phase7-rollout-binding.json', 262144)
     g.checked(binding, target, now)
     candidates = list((root/'docs/evidence/phase7-single-pod').glob('*/controller-receipt.json'))
