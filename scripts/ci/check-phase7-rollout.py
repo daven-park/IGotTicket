@@ -60,50 +60,111 @@ def approved_guard_image(root, declared):
             or prepared.get('source_revision') != publication['source_revision']
             or prepared.get('local_image_id') != publication.get('local_image_id')):
         g.reject('receipt')
+    cleanup = g.adapter.read_json(directory/'ci-cleanup-summary.json', 65536)
+    workflow = g.adapter.read_json(directory/'ci-workflow-summary.json', 65536)
+    reviewed = g.adapter.read_json(directory/'source-review-summary.json', 65536)
+    if (cleanup.get('passed') is not True or cleanup.get('stage') != 'cleanup'
+            or workflow.get('passed') is not True or workflow.get('first_failed_stage') is not None
+            or workflow.get('stages') != dict.fromkeys(('context','prepare','auth','sdk','publish'),'success')
+            or reviewed.get('passed') is not True or reviewed.get('source_revision') != publication['source_revision']
+            or reviewed.get('candidate_sha256') != checksum or reviewed.get('source_files_matched') != 13
+            or reviewed.get('native_cases_passed') != 15 or reviewed.get('smoke_cases_passed') != 7
+            or reviewed.get('explicit_subnet_verified') is not True or reviewed.get('image_config_matched') is not True):
+        g.reject('receipt')
     return declared
 
 
-def external_intent(rendered, target, chart, root=ROOT):
-    """Static proof only. The approved operator and live PreSync own fresh provenance."""
-    jobs = [part for part in rendered.split(b'---\n') if re.search(rb'^kind: Job$', part, re.M)]
-    if len(jobs) != 1: g.reject('target')
-    job = jobs[0]
-    def annotation(key):
-        matches = re.findall(rb'^    phase7\.virtual-room/' + key.encode() + rb': ("[^"\r\n]+")$', job, re.M)
-        if len(matches) != 1: g.reject('target')
-        return json.loads(matches[0])
-    if annotation('binding-mode') != 'externalConfigMap': g.reject('target')
-    name = annotation('external-binding-config-map')
-    pod = annotation('source-pod-name'); uid = annotation('source-pod-uid')
-    if (not re.fullmatch(r'virtual-room-dev-backend-[a-z0-9]+-[a-z0-9]+', pod) or len(pod) > 253
-            or not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', uid)):
+def rendered_documents(raw):
+    """Safe YAML semantics with duplicate/alias and bounded composition rejection."""
+    import yaml
+    if type(raw) is not bytes or len(raw) > 4*1024*1024: g.reject('target')
+    class StrictLoader(yaml.SafeLoader):
+        def __init__(self, stream):
+            self.depth = 0; self.nodes = 0
+            super().__init__(stream)
+        def compose_node(self, parent, index):
+            self.depth += 1; self.nodes += 1
+            try:
+                if self.depth > 64 or self.nodes > 100000 or self.check_event(yaml.AliasEvent): g.reject('target')
+                return super().compose_node(parent, index)
+            finally: self.depth -= 1
+        def construct_mapping(self, node, deep=False):
+            result = {}
+            for key_node, value_node in node.value:
+                key = self.construct_object(key_node, deep=deep)
+                if not isinstance(key, str) or key in result: g.reject('target')
+                result[key] = self.construct_object(value_node, deep=deep)
+            return result
+    result = []
+    try:
+        for value in yaml.load_all(raw, Loader=StrictLoader):
+            if value is None: continue
+            if len(result) >= 64 or not isinstance(value, dict) or not isinstance(value.get('kind'), str): g.reject('target')
+            result.append(value)
+    except yaml.YAMLError: g.reject('target')
+    return result
+
+
+def external_intent(rendered, target, chart, root=ROOT, documents=None):
+    """Validate effective resource structures; comments cannot establish guard behavior."""
+    documents = rendered_documents(rendered) if documents is None else documents
+    hooks = [v for v in documents if v.get('metadata', {}).get('annotations', {}).get('argocd.argoproj.io/hook') == 'PreSync']
+    if len(hooks) != 4 or {v['kind'] for v in hooks} != {'ServiceAccount','Role','RoleBinding','Job'}: g.reject('target')
+    by_kind = {v['kind']: v for v in hooks}; job = by_kind['Job']; namespace = 'virtual-room-dev'
+    guard_name = namespace+'-preservation-guard'
+    annotations = job['metadata']['annotations']
+    if annotations.get('phase7.virtual-room/binding-mode') != 'externalConfigMap': g.reject('target')
+    name = annotations.get('phase7.virtual-room/external-binding-config-map')
+    pod = annotations.get('phase7.virtual-room/source-pod-name'); uid = annotations.get('phase7.virtual-room/source-pod-uid')
+    if (not isinstance(pod, str) or not re.fullmatch(r'virtual-room-dev-backend-[a-z0-9]+-[a-z0-9]+', pod) or len(pod) > 253
+            or not isinstance(uid, str) or not re.fullmatch(r'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}', uid)):
         g.reject('target')
     expected = 'phase7-preservation-approved-' + target[:12] + '-' + uid.replace('-', '')[:12]
     if name != expected: g.reject('target')
-    if (chart/'files/phase7-rollout-binding.json').exists() or b'binding.json:' in rendered:
+    for kind, api in (('ServiceAccount','v1'),('Role','rbac.authorization.k8s.io/v1'),('RoleBinding','rbac.authorization.k8s.io/v1'),('Job','batch/v1')):
+        value = by_kind[kind]; meta = value.get('metadata', {}); ann = meta.get('annotations', {})
+        if (value.get('apiVersion') != api or meta.get('name') != guard_name or meta.get('namespace', namespace) != namespace
+                or ann.get('argocd.argoproj.io/sync-wave') != ('-10' if kind == 'Job' else '-20')
+                or ann.get('argocd.argoproj.io/hook-delete-policy') != 'BeforeHookCreation'):
+            g.reject('target')
+    privileged = {'ServiceAccount','Role','RoleBinding','Job','ClusterRole','ClusterRoleBinding'}
+    if len([v for v in documents if v['kind'] in privileged]) != 4: g.reject('target')
+    if (chart/'files/phase7-rollout-binding.json').exists() or any(
+            v['kind'] == 'ConfigMap' and ('binding.json' in v.get('data', {}) or v.get('metadata', {}).get('name') == name) for v in documents):
         g.reject('receipt')
-    if (b'configMap: {name: ' + name.encode() + b'}') not in job: g.reject('target')
-    if rendered.count(('resourceNames: ["' + pod + '"]').encode()) != 2: g.reject('target')
-    if (b'--target-sha256, ' + target.encode() + b']') not in job: g.reject('target')
-    images = re.findall(rb'^          image: ([a-z0-9./:_-]+@sha256:[0-9a-f]{64})$', job, re.M)
-    if len(images) != 1: g.reject('target')
-    approved_guard_image(root, images[0].decode())
-    for required in (b'argocd.argoproj.io/hook: PreSync', b'backoffLimit: 0', b'activeDeadlineSeconds: 120',
-                     b'command: [python3, /opt/guard/phase7-rollout-guard.py]',
-                     b'serviceAccountName: virtual-room-dev-preservation-guard', b'restartPolicy: Never',
-                     b'runAsNonRoot: true', b'runAsUser: 65532', b'runAsGroup: 65532',
-                     b'readOnlyRootFilesystem: true', b'allowPrivilegeEscalation: false',
-                     b'capabilities: {drop: [ALL]}', b'mountPath: /etc/guard, readOnly: true'):
-        if required not in job: g.reject('target')
-    if b'optional: true' in job: g.reject('target')
-    roles = [part for part in rendered.split(b'---\n') if re.search(rb'^kind: Role$', part, re.M)]
-    if len(roles) != 1: g.reject('target')
-    rules = ('rules:\n  - apiGroups: [""]\n    resources: [pods]\n    resourceNames: ["'+pod+'"]\n    verbs: [get]\n'
-        '  - apiGroups: [""]\n    resources: [pods/exec]\n    resourceNames: ["'+pod+'"]\n    verbs: [get, create]').encode()
-    if not roles[0].rstrip().endswith(rules): g.reject('target')
+    if by_kind['ServiceAccount'].get('automountServiceAccountToken') is not False: g.reject('target')
+    rules = [dict(apiGroups=[''], resources=[resource], resourceNames=[pod], verbs=verbs)
+        for resource, verbs in (('pods',['get']),('pods/exec',['get','create']))]
+    if by_kind['Role'].get('rules') != rules: g.reject('target')
+    if (by_kind['RoleBinding'].get('subjects') != [dict(kind='ServiceAccount',name=guard_name,namespace=namespace)]
+            or by_kind['RoleBinding'].get('roleRef') != dict(apiGroup='rbac.authorization.k8s.io',kind='Role',name=guard_name)):
+        g.reject('target')
+    spec = job.get('spec', {})
+    if set(spec) != {'backoffLimit','activeDeadlineSeconds','template'} or spec.get('backoffLimit') != 0 or spec.get('activeDeadlineSeconds') != 120:
+        g.reject('target')
+    if set(spec['template']) != {'spec'}: g.reject('target')
+    ps = spec['template']['spec']
+    if (set(ps) != {'serviceAccountName','automountServiceAccountToken','restartPolicy','securityContext','containers','volumes'}
+            or ps.get('serviceAccountName') != guard_name or ps.get('automountServiceAccountToken') is not True
+            or ps.get('restartPolicy') != 'Never' or ps.get('securityContext') != dict(runAsNonRoot=True,runAsUser=65532,runAsGroup=65532,seccompProfile=dict(type='RuntimeDefault'))):
+        g.reject('target')
+    containers = ps.get('containers')
+    if not isinstance(containers, list) or len(containers) != 1: g.reject('target')
+    container = containers[0]
+    if (set(container) != {'name','image','command','args','env','securityContext','resources','volumeMounts'}
+            or container.get('name') != 'guard'
+            or container.get('command') != ['python3','/opt/guard/phase7-rollout-guard.py']
+            or container.get('args') != ['check','--binding','/etc/guard/binding.json','--target-sha256',target]
+            or container.get('env') != [dict(name=name,value=value) for name,value in (('KUBECONFIG','/dev/null'),('HOME','/tmp'),('PYTHONDONTWRITEBYTECODE','1'))]
+            or container.get('securityContext') != dict(readOnlyRootFilesystem=True,allowPrivilegeEscalation=False,capabilities=dict(drop=['ALL']))
+            or container.get('resources') != dict(requests=dict(cpu='50m',memory='64Mi'),limits=dict(cpu='250m',memory='192Mi'))
+            or container.get('volumeMounts') != [dict(name='binding',mountPath='/etc/guard',readOnly=True),dict(name='scratch',mountPath='/tmp')]
+            or ps.get('volumes') != [dict(name='binding',configMap=dict(name=name)),dict(name='scratch',emptyDir=dict(sizeLimit='8Mi'))]):
+        g.reject('target')
+    approved_guard_image(root, container['image'])
     return dict(passed=True, mode='external_binding_intent_verified', enforced_live=False,
         target_sha256=target, external_binding_config_map=name, source_pod_name=pod, source_pod_uid=uid,
-        guard_image=images[0].decode(), binding_provenance='operator_receipt_required',
+        guard_image=container['image'], binding_provenance='operator_receipt_required',
         runtime_binding='NOT_VERIFIED', rollout_ready=False)
 
 
@@ -120,8 +181,10 @@ def check(root=ROOT, now=None):
     targets = re.findall(rb'^# phase7-rollout-target: ([0-9a-f]{64})$', result.stdout, re.M)
     if len(targets) != 1: g.reject('target')
     target = targets[0].decode()
+    documents = rendered_documents(result.stdout)
+    jobs = [value for value in documents if value['kind'] == 'Job']
     policy = g.adapter.read_json(root/'scripts/ci/phase7-rollout-policy.json', 4096)
-    if target == policy['grandfathered_target_sha256'] and b'kind: Job\n' not in result.stdout:
+    if target == policy['grandfathered_target_sha256'] and not jobs:
         base = os.environ.get('PHASE7_ROLLOUT_BASE_REVISION')
         if os.environ.get('GITHUB_EVENT_NAME') == 'pull_request' and not base: g.reject('target')
         if base:
@@ -131,10 +194,10 @@ def check(root=ROOT, now=None):
                 previous = subprocess.run(['git', 'show', base+':'+name], cwd=root, capture_output=True, timeout=10)
                 if previous.returncode or g.sha(previous.stdout) != expected: g.reject('target')
         return dict(passed=True, mode='unchanged_legacy_target', enforced_live=False, target_sha256=target)
-    if b'kind: Job\n' not in result.stdout or b'argocd.argoproj.io/hook: PreSync' not in result.stdout:
+    if len(jobs) != 1 or jobs[0].get('metadata', {}).get('annotations', {}).get('argocd.argoproj.io/hook') != 'PreSync':
         g.reject('target')
-    if b'phase7.virtual-room/binding-mode: "externalConfigMap"' in result.stdout:
-        return external_intent(result.stdout, target, chart, root=root)
+    if jobs[0].get('metadata', {}).get('annotations', {}).get('phase7.virtual-room/binding-mode') == 'externalConfigMap':
+        return external_intent(result.stdout, target, chart, root=root, documents=documents)
     binding = g.adapter.read_json(chart/'files/phase7-rollout-binding.json', 262144)
     g.checked(binding, target, now)
     candidates = list((root/'docs/evidence/phase7-single-pod').glob('*/controller-receipt.json'))

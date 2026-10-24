@@ -334,7 +334,7 @@ class HelmGuardTests(unittest.TestCase):
         paths=set(candidate['source_sha256'])|{'scripts/ci/phase7-guard-publication-candidate.json',candidate['validation_evidence'],
             'scripts/load/phase7-guard-observer.py','deploy/candidates/phase7-guard-check/contract.json',contract['publication_evidence']}
         parent=Path(contract['publication_evidence']).parent
-        paths.add(str(parent/'ci-preparation-summary.json'))
+        paths.update(str(parent/name) for name in ('ci-preparation-summary.json','ci-cleanup-summary.json','ci-workflow-summary.json','source-review-summary.json'))
         for path in paths:
             destination=work/path;destination.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(ROOT/path,destination)
         values.write_text(values.read_text()+'\nphase7RolloutGuard:\n  enabled: true\n  bindingMode: externalConfigMap\n  image: '+approved+'\n  externalBindingConfigMap: '+name+'\n  sourcePodName: '+pod+'\n  sourcePodUid: '+uid+'\n')
@@ -408,6 +408,49 @@ class HelmGuardTests(unittest.TestCase):
             proof_path=path.parent/'ci-preparation-summary.json';proof=json.loads(proof_path.read_bytes())
             proof['runtime_probe']['module_sha256']['phase7-rollout-guard.py']='0'*64;proof_path.write_text(json.dumps(proof))
             with self.assertRaises(ValueError):ci.check(work,now=NOW)
+    def test_external_structural_parser_accepts_quoted_scalars_and_rejects_comment_spoof(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            rendered=self.render(chart,'-f',str(values)).stdout.encode()
+            self.assertEqual(ci.external_intent(rendered,target,chart,root=work)['mode'],'external_binding_intent_verified')
+            docs=ci.rendered_documents(rendered);job=next(v for v in docs if v['kind']=='Job')
+            original=job['spec']['template']['spec']['containers'][0]
+            # Feed structures serialized by an independent YAML emitter. Helm quote style has no semantic effect.
+            import yaml
+            quoted=yaml.safe_dump_all(docs,sort_keys=False,default_style='"').encode()
+            self.assertTrue(ci.external_intent(quoted,target,chart,root=work)['passed'])
+            attacks=[]
+            for key,value,comment in (
+                    ('args',['--help'],'args: [check, --binding, /etc/guard/binding.json, --target-sha256, '+target+']'),
+                    ('image','example.test/bypass@sha256:'+'f'*64,'image: '+original['image']),
+                    ('command',['python3','-c','pass'],'command: [python3, /opt/guard/phase7-rollout-guard.py]'),
+                    ('volumeMounts',[dict(name='binding',mountPath='/tmp/bypass',readOnly=True)],'mountPath: /etc/guard, readOnly: true')):
+                altered=copy.deepcopy(docs);container=next(v for v in altered if v['kind']=='Job')['spec']['template']['spec']['containers'][0]
+                container[key]=value;attacks.append(yaml.safe_dump_all(altered,sort_keys=False).encode()+('\n# '+comment+'\n').encode())
+            for attack in attacks:
+                with self.assertRaises(ValueError):ci.external_intent(attack,target,chart,root=work)
+    def test_external_structural_parser_rejects_extra_container_role_or_optional_mount(self):
+        with tempfile.TemporaryDirectory() as directory:
+            work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
+            rendered=self.render(chart,'-f',str(values)).stdout.encode();docs=ci.rendered_documents(rendered)
+            import yaml
+            for change in ('container','role','optional','items','environment','sidecar'):
+                altered=copy.deepcopy(docs);job=next(v for v in altered if v['kind']=='Job');ps=job['spec']['template']['spec']
+                if change=='container':ps['containers'].append(copy.deepcopy(ps['containers'][0]))
+                elif change=='role':next(v for v in altered if v['kind']=='Role')['rules'].append(dict(apiGroups=[''],resources=['secrets'],verbs=['get']))
+                elif change=='optional':ps['volumes'][0]['configMap']['optional']=True
+                elif change=='items':ps['volumes'][0]['configMap']['items']=[dict(key='foreign',path='binding.json')]
+                elif change=='environment':ps['containers'][0]['env'].append(dict(name='KUBERNETES_MASTER',value='http://localhost:8080'))
+                else:ps['initContainers']=[dict(name='sidecar',image='example.test/other')]
+                with self.subTest(change=change),self.assertRaises(ValueError):ci.external_intent(yaml.safe_dump_all(altered,sort_keys=False).encode(),target,chart,root=work)
+    def test_rendered_yaml_rejects_duplicate_keys_aliases_and_composition_budgets(self):
+        spec=importlib.util.spec_from_file_location('strict_ci_guard_test',ROOT/'scripts/ci/check-phase7-rollout.py')
+        ci=importlib.util.module_from_spec(spec);spec.loader.exec_module(ci)
+        fixtures=(b'kind: Job\nkind: ServiceAccount\n',b'kind: Job\na: &x [1]\nb: *x\n',
+            b'kind: Job\na: '+b'['*65+b'0'+b']'*65+b'\n', b'kind: Job\na: ['+b'0,'*100001+b'0]\n',
+            b'kind: Job\n'+b' '*(4*1024*1024),b'---\nkind: Job\n'*65)
+        for fixture in fixtures:
+            with self.assertRaises(ValueError):ci.rendered_documents(fixture)
     def test_profile3_publication_and_rollback_bytes_match_without_active_change(self):
         candidate=ROOT/'deploy/candidates/phase7-profile3';profile=json.loads((candidate/'request-profile.json').read_bytes())
         publication=json.loads((ROOT/'docs/evidence/phase7-single-pod/ci-publication-38704132391/publication-summary.json').read_bytes())

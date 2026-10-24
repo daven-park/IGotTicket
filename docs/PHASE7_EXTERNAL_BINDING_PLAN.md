@@ -21,6 +21,7 @@ tracked binding은 원래 보존 시작부터 유효기간300초 안에 PR 검�
 - 기존 runtime9개/source13개와 실제 guard의 TTL300초·guard90초·Job120초/backoff0, UID/epoch·nonce·inventory/counter/hash fence를 유지한다.
   새 이미지 게시가 필요한 runtime 수정이 아니다. `check-phase7-rollout.py`는 게시 PASS/pushed/manifest/pull/정리,
   같은 image config와 candidate SHA·source13 현재 byte·VM/CI native proof를 대조해 임의 exit0 image를 거부한다.
+  게시 정리 summary와 workflow 다섯 stage 성공도 요구한다.
 - 외부 ConfigMap을 생성/교체할 수 있는 operator의 악의적 입력까지 방어하는 서명 검증은 없다.
   기존의 Git receipt 신뢰와 다른 권한 경계임을 명시하며, provenance/실행 감사를 operator의 검증 결과에 연결한다.
 
@@ -47,6 +48,13 @@ ConfigMap이 없으면 필수 mount를 충족하지 못해 Job이 정상 실행�
 `runtime_binding=NOT_VERIFIED`, `enforced_live=false`, `rollout_ready=false`다.
 이는 미래 실행의 영수증 PASS가 아니다. 현재 시각/과거 receipt body 없이 정적 선언을 검증하므로 변경 없는 문서 PR이 만료로 실패하지 않는다.
 실제 Sync는 여전히 fresh runtime guard를 통과해야 한다. 기존 tracked mode의 receipt 재열기·만료 검사는 유지한다.
+
+CI는 [PyYAML SafeLoader](https://pyyaml.org/wiki/PyYAMLDocumentation) 기반 구조 파싱으로 실제 Job의 command/args/image,
+한 container·SA/RBAC·security context·volume/mount를 검사한다. 주석에 정상 문자열이 있다는 이유로 PASS하지 않는다.
+중복 key/alias,4MiB 초과·64단계 depth·100,000node·64document 초과를 거부하고 정확한 네 hook만 허용한다.
+[의존성](../scripts/ci/requirements-rollout.txt)은 PyYAML6.0.3을 고정하며 CI의 임시 venv에 설치한다.
+기존 VM의 PyYAML6.0 가용성은 별도 확인 사항이며 exact pinned-version 검증과 혼동하지 않는다.
+Mac/VM의 전역 Python 패키지를 변경하지 않는다.
 
 ## PR 검토부터 실제 적용까지
 

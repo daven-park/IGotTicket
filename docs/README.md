@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [2026-10-24 실행 진입점/종료 판단](PHASE7_20261024_EXECUTION.md): 병렬 소유권·실제 완료·검증 중단·다음 순서와 원래 전체 범위
+
 - [외부 보존 영수증/GitOps 적용 후보](PHASE7_EXTERNAL_BINDING_PLAN.md): 고정 배포 선언과 Sync 직전 receipt 분리·operator 신뢰 경계·보존된 복구, 실제 검증 전 후보
 
 - [수정 guard 실제 UID/fresh 재검증](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md): 실제 차단/정상 full sync·각 복구·calibration과 1nonce/9span 보존, capacity와 구분
