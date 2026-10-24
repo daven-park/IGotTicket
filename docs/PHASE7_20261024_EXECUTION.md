@@ -1,5 +1,9 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
+2026-10-25 KST [실제 guarded 전환 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)은 PASS다. 원래 제어기 FAIL/복구 UNKNOWN을 별도 보존했고 새 Sync 없이 동일 작업을 검증했다. 새 Pod 런타임·소유 hook/CM 정리를 확인하고 VM runner18 설치·hello·fresh preflight를 통과했다. idle·full5/C5·최신 단계별 capacity는 순차 확인 중이다.
+
+2026-10-25 KST 후속: PR122의 exact head `02ef64f` 필수7개 성공과 develop merge `ef6ce97`을 확인했다. 새 실제 보존은9span/2,563byte·독립 receipt PASS다. 실제 적용 제어기는 `hook_not_in_owned_operation`에서 중단했고 작업 종료 명령도 exit1로 실패했다. 이후 같은 Argo operation은 Succeeded·네 PreSync hook Succeeded·새 Pod 생성으로 관측됐다. 최초 제어기 FAIL/복구 UNKNOWN을 유지하며, guard 실제 출력·새 Pod 런타임·소유 자원 정리를 별도 재검증한다. 아직 계정/부하는 시작하지 않았다.
+
 최종 CI 후속: 새 active profile 전환에서 남아 있던 [numeric/역사 guard fixture 네 실패와 수정·VM 재검증](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md)을 보존했다. 실제 선언/target과 app 코드는 바꾸지 않았으며 최종 push head의 전체 CI를 별도로 확인한다. 현재 actual same-target pin은 유지하고, 새로운 rollout/계정·부하는 아직 미실행이다.
 
 현재 병합 전 준비: [실제 bound 선언/관련 회귀·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. dev App은 같은 immutable85be/retry0, 같은 Pod/두 앱 Healthy를 유지한다. PR122 최종 head 검사 뒤 병합→새 실제 보존/CM→guarded Recreate가 다음이며, 새 rollout/계정/부하는 아직 미실행이다.
