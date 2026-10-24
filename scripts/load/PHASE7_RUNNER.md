@@ -1,5 +1,7 @@
 # Phase 7 지속 queue REST runner
 
+2026-10-24 추가한 opt-in [bounded trace 후보](../../docs/PHASE7_BOUNDED_TRACE_PLAN.md)는 기본 full tracing과 별도로 선언한다. 전체 요청 진단과 표본 span coverage를 구분하며 새 이미지 capability·동일 조건 검증 전 실행하지 않는다.
+
 배포 guard의 #116 명시 client/안전 진단과 VM 검증은 [guard 계약](PHASE7_ROLLOUT_GUARD.md#명시적-in-cluster-client-계약--116)을 따른다.
 이 보완은 queue runner 적용/실제 부하 재개를 뜻하지 않는다.
 

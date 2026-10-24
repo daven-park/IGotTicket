@@ -42,6 +42,63 @@ REASONS = {'window_error', 'window_latency', 'observation_failed', 'pod_changed'
 DEFAULT_CLEANUP_POLICY = dict(version='bounded-cleanup-v1', workers=8,
     requests_per_second=25, max_attempts_per_account=3,
     backoff_seconds=.5, max_backoff_seconds=2)
+BOUNDED_TRACE_POLICY = dict(version='bounded-enter-v1', max_sampled_enters=64,
+    bucket_seconds=10, samples_per_bucket=1)
+
+
+def checked_trace_sampling(value):
+    """None preserves full tracing. Bounded sampling is an explicit fixed contract."""
+    if value is None:
+        return None
+    if (not isinstance(value, dict) or set(value) != set(BOUNDED_TRACE_POLICY)
+            or value['version'] != BOUNDED_TRACE_POLICY['version']
+            or any(type(value[key]) is not int for key in
+                   ('max_sampled_enters', 'bucket_seconds', 'samples_per_bucket'))
+            or not 1 <= value['max_sampled_enters'] <= 64
+            or not 1 <= value['bucket_seconds'] <= 60
+            or not 1 <= value['samples_per_bucket'] <= min(8, value['max_sampled_enters'])):
+        raise ValueError('Invalid bounded trace sampling policy')
+    return dict(value)
+
+
+class TraceSampling:
+    """One shared pre-request quota; retries and failed requests never refund slots."""
+    def __init__(self, policy=None, clock=time.monotonic):
+        self.policy = checked_trace_sampling(policy)
+        self.clock, self.lock = clock, threading.Lock()
+        self.started, self.bucket, self.bucket_samples = None, 0, 0
+        self.enters = self.sampled = self.cleanup_enters = 0
+
+    def choose(self, cleanup=False):
+        if type(cleanup) is not bool:
+            raise ValueError('Invalid trace sampling context')
+        with self.lock:
+            self.enters += 1
+            self.cleanup_enters += int(cleanup)
+            if self.policy is None:
+                sampled = True
+            elif cleanup:
+                sampled = False
+            else:
+                now = self.clock()
+                if self.started is None:
+                    self.started = now
+                bucket = max(self.bucket, int(max(0, now - self.started) / self.policy['bucket_seconds']))
+                if bucket != self.bucket:
+                    self.bucket, self.bucket_samples = bucket, 0
+                sampled = (self.sampled < self.policy['max_sampled_enters']
+                           and self.bucket_samples < self.policy['samples_per_bucket'])
+                if sampled:
+                    self.bucket_samples += 1
+            self.sampled += int(sampled)
+            return sampled
+
+    def summary(self):
+        with self.lock:
+            return dict(mode='bounded' if self.policy else 'full', policy=dict(self.policy) if self.policy else None,
+                enter_requests=self.enters, sampled_enters=self.sampled,
+                unsampled_enters=self.enters-self.sampled, cleanup_enters=self.cleanup_enters,
+                excluded_trace_details='UNKNOWN' if self.policy else 'not_excluded')
 
 
 def percentile(values):
@@ -129,10 +186,11 @@ class ConnectionTrace:
 
 
 class Transport:
-    def __init__(self, base_url, timeout=5):
+    def __init__(self, base_url, timeout=5, trace_sampling=None):
         self.base_url, self.timeout = base_url, timeout
         self.deadline = None
         self.local = threading.local()
+        self.trace_sampling = TraceSampling(trace_sampling)
         self.tracer = ConnectionTrace(self.local)
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(), *self.tracer.handlers())
 
@@ -143,10 +201,12 @@ class Transport:
             request_id = uuid.uuid4().hex
             self.local.trace['request_id'] = request_id
             self.local.trace['request_started_at'] = time.time()
+            self.local.trace['trace_sampled'] = self.trace_sampling.choose(getattr(self.local, 'cleanup', False))
             path += '?phase7Request=' + request_id
         headers = {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token}
         if self.local.trace.get('request_id'):
-            headers['traceparent'] = '00-' + self.local.trace['request_id'] + '-' + uuid.uuid4().hex[:16] + '-01'
+            flags = '01' if self.local.trace['trace_sampled'] else '00'
+            headers['traceparent'] = '00-' + self.local.trace['request_id'] + '-' + uuid.uuid4().hex[:16] + '-' + flags
         data = json.dumps(body).encode() if body is not None else None
         request = urllib.request.Request(self.base_url + path, data=data, headers=headers, method=method)
         started = time.monotonic()
@@ -305,7 +365,13 @@ class Runner:
         self.stop.set()
 
     def request(self, method, path, token, body=None, cleanup=False, expected=()):
-        status, data, latency = self.transport.request(method, path, token, body)
+        if isinstance(self.transport, Transport):
+            self.transport.local.cleanup = bool(cleanup or self.stop.is_set() or self.recovery_deadline is not None)
+        try:
+            status, data, latency = self.transport.request(method, path, token, body)
+        finally:
+            if isinstance(self.transport, Transport):
+                self.transport.local.cleanup = False
         operation = 'exit' if path == '/api/queue/exit' else ('enter' if path == '/api/queue/enter' else 'snapshot')
         trace = getattr(getattr(self.transport, 'local', None), 'trace', None)
         nonce = trace.get('request_id') if isinstance(trace, dict) and operation == 'enter' else None
@@ -316,6 +382,8 @@ class Runner:
             transport_code=transport_code if status == 0 else 'HTTP_RESPONSE', server_cause='UNKNOWN')
         if isinstance(nonce, str) and re.fullmatch(r'[0-9a-f]{32}', nonce) and nonce != '0' * 32:
             self.request_local.trigger['request_id'] = nonce
+            if type(trace.get('trace_sampled')) is bool:
+                self.request_local.trigger['trace_sampled'] = trace['trace_sampled']
         if status == 0 or status >= 400:
             operation = 'exit' if path == '/api/queue/exit' else ('enter' if path == '/api/queue/enter' else 'snapshot')
             self.event('http_expected' if status in expected or status == 429 else 'http_failure', operation=operation, http_status=status, latency_ms=round(latency, 3), cleanup=cleanup,
@@ -735,10 +803,13 @@ class Runner:
 
     def summary(self, recovered):
         measured_seconds = max(0, min(self.duration, (self.load_finished or self.started) - self.started - self.warmup))
+        sampled = self.stop_trigger.get('trace_sampled') if isinstance(self.stop_trigger, dict) else None
         return {'schema_version': 1, 'started_epoch_seconds': time.time() - (time.monotonic() - self.started),
                 'measurement_seconds': measured_seconds, 'warmup_seconds': self.warmup,
                 'configured_measurement_seconds': self.duration, 'recovery_limit_seconds': self.recovery,
                 'vus': len(self.tokens), 'stop_reason': self.reason, 'stop_trigger': self.stop_trigger,
+                'trace_sampling': self.transport.trace_sampling.summary() if isinstance(self.transport, Transport) else None,
+                'first_stop_trace_sampled': sampled if type(sampled) is bool else 'UNKNOWN',
                 'recovery_passed': recovered,
                 'recovery_policy_version': getattr(self.observer, 'recovery_policy_version', 'external-reviewed-contract'),
                 'cleanup_policy': dict(self.cleanup_policy),
@@ -756,6 +827,7 @@ class Runner:
 
 
 def validate_manifest(manifest, local):
+    checked_trace_sampling(manifest.get('trace_sampling'))
     url = urllib.parse.urlsplit(manifest['base_url'])
     if not url.hostname or url.scheme not in ('http', 'https') or url.username or url.password or url.query or url.fragment or url.path not in ('', '/'):
         raise ValueError('Use a plain HTTP(S) origin without credentials/query/path')
@@ -804,6 +876,8 @@ def main():
     args = parser.parse_args()
     try:
         manifest = validate_manifest(json.loads(Path(args.manifest).read_text()), args.local_mock)
+        if manifest.get('trace_sampling') is not None:
+            raise ValueError('Bounded tracing requires the session controller and evidence sink')
         tokens = load_tokens(args.tokens, manifest['vus'], 720)
         output = Path(args.output)
         if output.exists():
@@ -816,6 +890,8 @@ def main():
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             config = json.loads(Path(args.gke_observer_config).read_text())
+            if config.get('trace_sampling') is not None:
+                raise ValueError('Bounded tracing requires the session controller and evidence sink')
             if config['baseline']['pod']['image_id'] != manifest['image']:
                 raise ValueError('Manifest image differs from frozen observation')
             subjects = []

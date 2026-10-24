@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-24 [제한된 trace 표본·전체 요청 진단 후보](PHASE7_BOUNDED_TRACE_PLAN.md)를 구현했다. 기본 full 모드를 유지하며 opt-in에서만 공유 quota/시간 bucket·cleanup 비표본과 전체 enter 고정 진단 coverage를 분리한다. 기존 guard runtime13개는 변경하지 않는다. 이 commit 시점 VM 회귀·새 앱 JAR/이미지·실제 적용/C5·capacity 검증은 미실행이며, 기존 published profile의 capability 불일치에서는 계정 준비 전에 거부한다.
+
 2026-10-24 PR #119 develop `85be4ef` 병합/필수7개와 #118/#120 Closed를 확인하고 [수정 guard CI 게시·불변 pull](evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md)을 완료했다. 새 source13/native15/smoke7·manifest/config·정리는 PASS다. 현재 두 앱 Synced/Healthy·backend/Collector Ready/restart0를 읽었으며10월22일 교체된 Pod를 새 기준으로 고정한다. UID/fresh 실제 gate와 profile3/runner/부하 검증은 이어서 진행하며 #116/#108·기존 실패/capacity UNKNOWN은 유지한다.
 
 > 트러블슈팅 경험을 쌓기 위해 의도적으로 문제를 발생시키고 해결하는 방식으로 진행.

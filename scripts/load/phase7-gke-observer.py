@@ -136,6 +136,16 @@ def generator():
             'generator_saturated': int(cpu > .8 or memory > total * .8)}
 
 
+def require_bounded_trace_profile(pod):
+    """A reviewed new image must declare 00/01 diagnostic support before accounts."""
+    profile = json.loads((env.ROOT / 'deploy/helm/virtual-room/files/phase7-request-profile.json').read_text())
+    if (profile.get('request_diagnostics_trace_flags') != ['00', '01']
+            or profile.get('diagnostic_image') != pod.get('image')
+            or not pod.get('approved_tracing_configuration')
+            or not pod.get('request_diagnostics_enabled') or not pod.get('numeric_enabled')):
+        raise ValueError('Bounded tracing requires reviewed unsampled diagnostic support')
+
+
 class GkeObserver:
     uses_runner_error_window = True
     recovery_policy_version = 'pool-aware-v2'
@@ -145,6 +155,14 @@ class GkeObserver:
         self.baseline_report = config['baseline']
         self.users, self.concert = user_ids, concert_id
         self.pod = self.baseline_report['pod']
+        self.trace_sampling = env.runner.checked_trace_sampling(config.get('trace_sampling'))
+        if self.trace_sampling is not None:
+            if not all(config.get(key) for key in ('tracing_enabled', 'request_diagnostics_enabled', 'numeric_enabled', 'redis_stats_enabled')):
+                raise ValueError('Bounded tracing requires all diagnostic observers')
+            if not callable(numeric_sink):
+                raise ValueError('Bounded tracing requires an evidence sink')
+            require_bounded_trace_profile(self.pod)
+        self.sampling_sink = numeric_sink
         self.previous = self.baseline_report['container_counters']
         self.previous_rates = self.baseline_report['container']
         self.previous_app = None
@@ -198,7 +216,33 @@ class GkeObserver:
         if self.requests:
             self.requests.note(record)
         if self.trace_stream:
+            if (record.get('operation') == 'enter'
+                    and record.get('event') in ('http_trace', 'http_failure', 'http_expected')):
+                trace = record.get('transport_trace')
+                selected = trace.get('trace_sampled') if isinstance(trace, dict) else None
+                if getattr(self, 'trace_sampling', None) is not None:
+                    if type(selected) is not bool:
+                        raise ValueError('Bounded trace sampling metadata missing')
+                    if not selected:
+                        return  # RequestEvents above still checks every enter nonce.
+                elif selected is False:
+                    raise ValueError('Trace sampling policy mismatch')
             self.trace_stream.note(record)
+
+    def bounded_trace_budget(self, metrics):
+        """An extra stop well below existing preservation/rotation limits; no reclaim."""
+        if getattr(self, 'trace_sampling', None) is None:
+            return
+        checks = (('storage_kib', metrics.get('trace_storage_kib'), 4096, 'collector_storage_rotation_risk'),
+                  ('spans', len(self.trace_stream.spans), 20000, 'trace_stream_capacity'))
+        for kind, actual, limit, reason in checks:
+            if not env.runner.finite(actual) or actual >= limit:
+                if self.sampling_sink:
+                    self.sampling_sink(dict(event='bounded_trace_budget_exceeded', epoch_seconds=time.time(),
+                        kind=kind, actual=actual if env.runner.finite(actual) else None, limit=limit))
+                error = ValueError('Bounded trace budget exceeded')
+                error.safe_reason, error.tracing_metrics = reason, metrics
+                raise error
 
     def finish_evidence(self):
         # Final request and trace outcomes are independent; neither masks the other.
@@ -217,6 +261,8 @@ class GkeObserver:
                 self.trace_stream.emit('evidence_component_failure', phase='final', component='tracing', code=str(error))
             try:
                 result['trace_evidence'] = observed_call('tracing', lambda: self.trace_stream.poll(final=True, counters=current), self.timings)
+                if current is not None:
+                    observed_call('tracing', lambda: self.bounded_trace_budget(current), self.timings)
             except Exception as error:
                 failure = failure or error
         if getattr(self, 'numeric', None):
@@ -318,7 +364,9 @@ class GkeObserver:
                                          'passed': not self.recovery_started or min(cpu['observed_at'], connections['observed_at']) >= self.recovery_started}
         tracing_metrics = observed_call('tracing', self.tracing, self.timings) if self.tracing else None
         if self.trace_stream:
+            observed_call('tracing', lambda: self.bounded_trace_budget(tracing_metrics), self.timings)
             observed_call('tracing', lambda: self.trace_stream.poll(counters=tracing_metrics), self.timings)
+            observed_call('tracing', lambda: self.bounded_trace_budget(tracing_metrics), self.timings)
         if self.numeric and not self.numeric.sample():
             raise ValueError('observer_numeric_contract_failed')
         return dict(tracing_metrics=tracing_metrics, request_evidence=self.request_metrics,

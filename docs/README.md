@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [제한된 trace 표본·전체 요청 진단 후보](PHASE7_BOUNDED_TRACE_PLAN.md): opt-in quota/cleanup 비표본·전체 고정 오류 coverage·새 이미지 선행 조건, 실제 검증 전 후보
+
 - [수정 guard 게시·불변 pull/현재 baseline](evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md): #119 병합·안전 summary5개/source13/native15·새 digest, 실제 gate와 구분
 
 - [#120 명시적 native subnet 수정·VM 검증](evidence/phase7-single-pod/guard-network-ipam-validation-20261020/README.md): 자동 할당 범위 재사용/소유·격리·명시 subnet gate, 실제 GKE 변경 없음

@@ -16,6 +16,40 @@ SPEC.loader.exec_module(p)
 
 
 class RemoteTests(unittest.TestCase):
+    def test_real_bridge_preserves_bounded_policy_and_all_request_nonces(self):
+        launch = subprocess.Popen
+        code = (f"import importlib.util,json; s=importlib.util.spec_from_file_location('w',{str(SOURCE)!r}); "
+                "w=importlib.util.module_from_spec(s); s.loader.exec_module(w); "
+                "print(json.dumps(dict(kind='hello',sha256=w.source_hashes())),flush=True); "
+                "R=w.r.Runner; w.r.Runner=lambda *a,**k:R(*a,**k,warmup=.05,duration=.2,recovery=.5,poll=.01,monitor_interval=.01,observation_interval=.02,cleanup_rps=2000,cleanup_backoff=.001,cleanup_max_backoff=.004); "
+                "w.g.generator=lambda:dict(generator_cpu_ratio=0,generator_memory_bytes=100,generator_saturated=0); "
+                "M=w.module; B=M('b','phase7-burst-observer.py'); B.LinuxProcess=lambda:lambda:dict(threads=5,open_fds=8); "
+                "w.module=lambda name,file:B if file=='phase7-burst-observer.py' else M(name,file); w.worker()")
+        class Observer:
+            recovery_started = None
+            timings = {}
+            def __init__(self):
+                self.enters = []
+            def note_event(self, record):
+                if record.get('operation') == 'enter':
+                    self.enters.append(record['transport_trace'])
+            def __call__(self):
+                return observation()
+        observer, events = Observer(), []
+        with MockQueue() as mock, patch.object(p.subprocess, 'Popen',
+                side_effect=lambda args, **kwargs: launch([sys.executable, '-c', code], **kwargs)):
+            transport = p.r.Transport(f'http://127.0.0.1:{mock.server.server_port}',
+                                      trace_sampling=dict(p.r.BOUNDED_TRACE_POLICY))
+            summary = p.RemoteRunner(['private-token'], transport, observer, 1, 120, events.append).run()
+            self.assertFalse(mock.sessions)
+        self.assertTrue(summary['stage_passed'], summary['stop_reason'])
+        self.assertEqual(summary['trace_sampling']['mode'], 'bounded')
+        self.assertEqual(summary['trace_sampling']['sampled_enters'], 1)
+        self.assertGreater(len(observer.enters), 1)
+        self.assertEqual(sum(row['trace_sampled'] for row in observer.enters), 1)
+        self.assertEqual(len({row['request_id'] for row in observer.enters}), len(observer.enters))
+        self.assertNotIn('private-token', json.dumps([summary, events]))
+
     def test_real_bridge_preserves_new_numeric_evidence_and_specific_stop_code(self):
         launch = subprocess.Popen
         code = (f"import importlib.util,json; s=importlib.util.spec_from_file_location('w',{str(SOURCE)!r}); "
