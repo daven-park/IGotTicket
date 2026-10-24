@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "read_only": true,
+  "accounts_created": 0,
+  "queue_lifecycle_started": false,
+  "planned_seconds": 300,
+  "raw_output_stored": false,
+  "started_at": "2026-10-24T16:23:28.271608+00:00",
+  "pod_uid": "78c10669-6578-479f-80fa-40671803d1cb",
+  "source_sha256": {
+    "phase7-numeric-observer.py": "4a943669991c6bfb9220860cb21de023cb984d4731072ac681790fba2c8d8cb7",
+    "phase7-numeric-source.py": "9f8f6a22bfedd7ad1fd47aa544b12a6bb416ca3ec5a059bb60bf6fd52ded254c",
+    "collect-phase7-numeric.py": "a2d9e6f82697e768488513177806cd0b2ec8ce3133d04237330875eddd966e0b"
+  },
+  "samples": 191,
+  "elapsed_seconds": 300.5268611670472,
+  "first_failure": null,
+  "numeric_follow_closed": true,
+  "sampler_closed": true,
+  "events_by_type": {
+    "numeric_event_evidence": 1507,
+    "numeric_baseline": 1,
+    "numeric_observation_sample": 191,
+    "readonly_clock_probe": 191
+  },
+  "completed_at": "2026-10-24T16:28:30.882258+00:00",
+  "clock_bounds": {
+    "samples": 191,
+    "minimum_observed_age_ms": 1194,
+    "maximum_observed_age_ms": 2543,
+    "minimum_flush_age_ms": 1407,
+    "maximum_flush_age_ms": 3533,
+    "maximum_rpc_ms": 1375.4614589270204
+  },
+  "original_full5_cause": "UNKNOWN",
+  "capacity_proven": false
+}

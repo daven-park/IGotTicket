@@ -25,3 +25,7 @@ bounded5/C5와100이상 부하·증설은 실행하지 않았다. 다음 동일 
 commit `ea0d16e`는 실제 readiness 판정 upper/heartbeat·flush/각 age/고정 실패 bool과 같은 upper의 정수초 Pod clock·RPC 왕복/계산 upper를 허용 목록으로 기록한다. 기존5초 gate·4초 budget·clock 계산식·command 수·판정/이미지는 유지한다. bootstrap의 heartbeat 미확보 timeout에는 상세 값이 없을 수 있다. [완전 source VM 검증](diagnostic-vm-validation.json)은 전체 tracked1443경로의 immutable snapshot에 같은4파일을 적용해 load378+CI51=429개 PASS/fail0/error0/skip0이다. 집중11/10/20개는 전체의 부분집합으로 중복 가산하지 않는다. 최초 검증 복사본의 입력 파일 누락으로355실행/3FAIL/14ERROR가 난 결과도 보존했고, 테스트를 수정하지 않고 입력 복사본만 보완했다.
 
 이 검증은 VM 전용 복사본이며 실제 설치 runner18/백업은 이전 source를 유지했다. 새 source의 VM 설치/5VU 재실행은 이 결과에 포함되지 않는다. 새 진단이 과거 누락 수치를 복원하거나 원래 실패 원인을 확정한 것은 아니다.
+
+## 추가 VU 없는 실제 관측 확인
+
+새 진단 코드로 기존 Mac의 GKE 읽기 관측 예외 경로에서 [300초 읽기 전용 probe](readonly-numeric-probe-summary.json)를 수행했다. 같은 Pod에서300.53초/191표본·계정0/queue lifecycle0·정리 PASS이며 readiness 오류는 재현되지 않았다. 실제 clock 숫자는 기록했으나 새 실패 event는 없었고, 실패 payload의 구분은 VM 음성 회귀 근거다. 이 idle 결과로 full5의 부하 중 원인·용량을 확정하지 않는다. 실제 설치 VM runner는 계속 이전 source이며 새5VU/증량은 실행하지 않았다.
