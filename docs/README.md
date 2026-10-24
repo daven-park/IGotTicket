@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [새 active profile의 fixture 회귀 수정](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md): 안전 CI artifact의 네 실패·과거 numeric/guard 가정 분리·같은 코드의 VM 재검증
+
 - [게시 이미지 선언 검증·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md): 실제 target/CM/권한·관련 회귀와 기존 Pod/두 앱 유지, 새 rollout은 병합 이후
 
 - [게시된 bounded 이미지 적용 절차](PHASE7_BOUNDED_ROLLOUT_EXECUTION.md): exact target/CM·same-target pin→병합→fresh guarded Recreate·새 Pod gate·후속 idle/5VU/C5

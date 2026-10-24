@@ -1,5 +1,7 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
+최종 CI 후속: 새 active profile 전환에서 남아 있던 [numeric/역사 guard fixture 네 실패와 수정·VM 재검증](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md)을 보존했다. 실제 선언/target과 app 코드는 바꾸지 않았으며 최종 push head의 전체 CI를 별도로 확인한다. 현재 actual same-target pin은 유지하고, 새로운 rollout/계정·부하는 아직 미실행이다.
+
 현재 병합 전 준비: [실제 bound 선언/관련 회귀·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. dev App은 같은 immutable85be/retry0, 같은 Pod/두 앱 Healthy를 유지한다. PR122 최종 head 검사 뒤 병합→새 실제 보존/CM→guarded Recreate가 다음이며, 새 rollout/계정/부하는 아직 미실행이다.
 
 앞선 이미지 게시 완료 시점 기록: [최종 VM 회귀](evidence/phase7-single-pod/final-vm-validation-20261024/README.md)의 코드417개·별도 mock20개와 Helm/workflow 검증, exact head abeb779의 CI7개, [새 진단 이미지 게시/immutable pull](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)이 PASS다. 당시 다음은 이 digest의 active profile·외부 guard 선언 검증과 병합 전 같은 target의 App pin이었다. 당시 dev는 profile2이며 새 rollout/계정/용량 부하는 미실행이었다.

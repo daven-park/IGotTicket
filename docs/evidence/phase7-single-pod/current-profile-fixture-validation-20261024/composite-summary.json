@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "passed": true,
+  "mode": "fixture_failure_repair_verification_composite",
+  "ci_head": "f71dc3fd56414dbca7aeebb3075f665c624d7aa2",
+  "numeric_fix_head": "9f286408e6cb28d7e2c24a8f61ab078d311ecc6b",
+  "observer_fix_head": "dfc4027c155af4950d264cf86c578cfd6f9ed1a2",
+  "ci_failure_counts": {
+    "total_tests": 367,
+    "passed": 362,
+    "failed": 4,
+    "skipped": 1,
+    "numeric_failures": 3,
+    "historical_guard_candidate_failures": 1,
+    "other_failures": 0
+  },
+  "ci_original_failure_stage": "numeric-values test step, before rollout/guard CI/check-infra",
+  "helm_lint_not_the_observed_ci_failure": true,
+  "check_infra_unchanged_in_git": true,
+  "numeric_fix": {
+    "tests_run": 6,
+    "passed": 6,
+    "failures": 0,
+    "skipped": 0,
+    "subset_of_full_suite": true
+  },
+  "full_suite_after_numeric_fix": {
+    "head": "9f286408e6cb28d7e2c24a8f61ab078d311ecc6b",
+    "tests_run": 367,
+    "passed": 366,
+    "failures": 1,
+    "skipped": 0,
+    "remaining_test_id": "test_phase7_guard_observer.CandidateTests.test_same_backend_and_profile_target_with_guard_only_and_unarmed_default",
+    "exception_class": "AssertionError",
+    "path": "scripts/load/tests/test_phase7_guard_observer.py",
+    "line": 247
+  },
+  "observer_fix": {
+    "base_head": "9f286408e6cb28d7e2c24a8f61ab078d311ecc6b",
+    "final_head": "dfc4027c155af4950d264cf86c578cfd6f9ed1a2",
+    "only_changed_git_path": "scripts/load/tests/test_phase7_guard_observer.py",
+    "executed_sha256": "4622b992f29c82832d7e596331cc2eff48ff1daff2382e30ed8aafd0004ae98c",
+    "git_object_sha_independently_matched": true,
+    "tests_run": 24,
+    "passed": 24,
+    "failures": 0,
+    "skipped": 0
+  },
+  "full_suite_final_commit_rerun_on_vm": false,
+  "unrelated_backend_and_ci_tests_not_repeated": true,
+  "after_push_full_ci_is_separate_verification": true,
+  "repair_scope": "test fixture historical bytes, current publication selection, and explicit guard scenario; production policy unchanged",
+  "runtime_binding": "NOT_VERIFIED",
+  "rollout_ready": false,
+  "actual_cloud_load_started": false,
+  "actual_api_mutation": false,
+  "raw_output_stored": false,
+  "preservation": [
+    {
+      "attempt": "numeric-fix-9f",
+      "passed": true,
+      "before_after_exact_equal": true,
+      "runner_file_count": 18,
+      "worker_count": 0,
+      "services": [
+        "inactive",
+        "inactive",
+        "inactive"
+      ],
+      "backup_files_and_uid_inode_preserved": true,
+      "source_and_venv_removed": true,
+      "owned_remote_results_removed": true,
+      "uid_inode_fenced": true,
+      "before_sha256": "469c3fc77256d0cb5ab60d67692a9cc6ae2a35a529f1e1517d02176fcd4d9ca9",
+      "after_sha256": "469c3fc77256d0cb5ab60d67692a9cc6ae2a35a529f1e1517d02176fcd4d9ca9",
+      "cleanup_sha256": "4f05ba6c732e1ce8787e040e86be9ba108363c3760db8555c8cf64dbb3695005",
+      "remote_cleanup_sha256": "7a63df5d01004e1dd83d1fb007ff92a3d4775df751a188da5502f34ad699f1d7"
+    },
+    {
+      "attempt": "observer-fix-dfc",
+      "passed": true,
+      "before_after_exact_equal": true,
+      "runner_file_count": 18,
+      "worker_count": 0,
+      "services": [
+        "inactive",
+        "inactive",
+        "inactive"
+      ],
+      "backup_files_and_uid_inode_preserved": true,
+      "source_and_venv_removed": true,
+      "owned_remote_results_removed": true,
+      "uid_inode_fenced": true,
+      "before_sha256": "469c3fc77256d0cb5ab60d67692a9cc6ae2a35a529f1e1517d02176fcd4d9ca9",
+      "after_sha256": "469c3fc77256d0cb5ab60d67692a9cc6ae2a35a529f1e1517d02176fcd4d9ca9",
+      "cleanup_sha256": "4f05ba6c732e1ce8787e040e86be9ba108363c3760db8555c8cf64dbb3695005",
+      "remote_cleanup_sha256": "cbced4467d8f38101e661459088ff0c85ace23d7b4452863ecb5143df8c34d82"
+    }
+  ],
+  "git_safe_artifacts_sha256": {
+    "ci-f71/failure-summary.json": "b35a5cf2a1bfd744467aeccd78c6dadda7671bc3db1dfc9e8ddc8365cfe08665",
+    "infrastructure-f71/numeric-values.json": "ce11cf02b3857366a0f3b20987486232bc2888e68307e253b24dd1c4ec7cf0af",
+    "numeric-fix-9f/source-verification.json": "b9b6076eb1584788d9725cdfdc17f8e878999c5a1fbf35ad1f414afa8502c3e2",
+    "numeric-fix-9f/numeric_focused.json": "c9582308f8faacd3552313c6742038cb01ce82366b5cc2d2f0a3d396f2db8e54",
+    "numeric-fix-9f/load_full.json": "a64fb46e56e98e5c1662ece373a550ea3a8c861fc4a7778354763eaa4b8dd6e3",
+    "numeric-fix-9f/completion.json": "2cf069a5810ef6d3854f7f05035a62ec38c21f658f316b45700661100d550fb6",
+    "numeric-fix-9f/remote-cleanup-summary.json": "7a63df5d01004e1dd83d1fb007ff92a3d4775df751a188da5502f34ad699f1d7",
+    "observer-fix-dfc/observer_focused.json": "ac1f99293f52901d1d567d8accccd6de27b30e9aa5f63d45bdff0bc23052e725",
+    "observer-fix-dfc/observer-override-git-proof.json": "97910346407d69e9f855382ab061bb155ebabb869a98bfa7eede2c35a356e505",
+    "observer-fix-dfc/completion.json": "a815f8819030994b48d40c37d54a33a54c93a2fbd484423124956480d5051c1e",
+    "observer-fix-dfc/remote-cleanup-summary.json": "cbced4467d8f38101e661459088ff0c85ace23d7b4452863ecb5143df8c34d82"
+  }
+}
