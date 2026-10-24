@@ -2,7 +2,7 @@
 frontend:
   image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e
 backend:
-  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-b53f3888c0de-request-ci-38572890377-1@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-abeb77963f3d-request-ci-40095244884-1@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571
   separatedProbes: true
   cloudSqlHost: 10.92.176.3
   redisHost: 10.92.182.11
@@ -17,3 +17,12 @@ phase7Tracing:
   enabled: true
   requestDiagnosticsEnabled: true
   numericEnabled: true
+
+# Fresh preservation binding is created by the reviewed operator immediately before Sync.
+phase7RolloutGuard:
+  enabled: true
+  bindingMode: externalConfigMap
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e
+  externalBindingConfigMap: phase7-preservation-approved-d816c629b2d8-3fa0a5a4b485
+  sourcePodName: virtual-room-dev-backend-5f94cc5bfb-nqrkz
+  sourcePodUid: 3fa0a5a4-b485-4c18-99db-1ee407d87a1e
