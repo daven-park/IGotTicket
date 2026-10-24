@@ -93,6 +93,10 @@ class HelmTracingTests(unittest.TestCase):
                 "--namespace",
                 namespace,
                 *value_args,
+                # These fixtures vary tracing/profile inputs independently of
+                # the active dev guard's exact target/source binding. Dedicated
+                # rollout-guard tests retain the real guarded-declaration gate.
+                "--set", "phase7RolloutGuard.enabled=false",
                 *extra,
             ],
             capture_output=True,
