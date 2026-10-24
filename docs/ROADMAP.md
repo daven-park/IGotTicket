@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-24 최종 회귀·CI 뒤 [새 진단 이미지 게시](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)를 완료했다. 다음은 이 digest의 active profile/외부 guard 선언 검증과 same-target pin→병합→fresh guarded rollout→runner/idle/5VU/C5다. [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
+
 2026-10-24 [bounded 앱 OFF·ON VM 근거](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)를 확보했다. 다음은 개별 표본 역할 누락의 최종 runner 회귀→exact 후보 CI 게시→검토 가능한 active profile/guard 선언→병합·fresh guarded rollout이다. 현재 실행/중단/원래 전체 Phase 범위는 [실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다.
 
 2026-10-24 bounded 최종 정합 gate를 보완했다. unknown trace/중복/partial/미회수·coverage/역할·실제 accepted/sent delta와 고유 span 수를 대조하고 누락은 UNKNOWN/FAIL로 유지한다. 새 Pod의 lazy counter는 세션 계정 준비 전 calibration/full 도구 gate로 실제 관측한 뒤 사용한다. [표본/전체 진단 계약](PHASE7_BOUNDED_TRACE_PLAN.md)을 따르며 신규6개 회귀/실제 적용은 이 commit 시점 미실행이다.

@@ -4,9 +4,9 @@
 
 | 검증 | 결과와 범위 |
 | --- | --- |
-| backend / Python / focused | 105 / 391 / 23개 PASS, 실패·오류·skip0. source26cb의 실제 실행 근거를 재사용했고 ON 최종 시도에서 다시 실행했다고 쓰지 않는다. 후속 runner 정합 수정의 최종 회귀는 별도다. |
+| backend / Python / focused | 105 / 391 / 23개 PASS, 실패·오류·skip0. 당시 Python391은 load349+CI42의 결합 실행, focused23은 그중 bounded15+remote8이다. source26cb의 실제 실행 근거를 재사용했고 ON 최종 시도에서 다시 실행했다고 쓰지 않는다. 후속 runner 정합 수정의 최종 회귀는 별도다. |
 | dev와 동일 JRE | release/libjvm 두 SHA와21.0.12.1+1-LTS·JFR 모듈·JAR/agent/entrypoint·image labels 대조 PASS |
-| numeric OFF | 같은 이미지/JRE에서64표본·4비표본의68enter 전체 고정 진단, 비표본 JWT_REVOCATION/REDIS_TIMEOUT503·정리/404 확인.562span·142,393B, 실제 Collector accepted=sent562 |
+| numeric OFF | 동일 source/JAR/agent/entrypoint/baseJRE로 재빌드한 이미지에서64표본·4비표본의68enter 전체 고정 진단, 비표본 JWT_REVOCATION/REDIS_TIMEOUT503·정리/404 확인.562span·142,393B, 실제 Collector accepted=sent562. OFF/ON 이미지ID 동일성은 주장하지 않는다. |
 | numeric ON | [재확인](on-recheck-summary.json)에서 같은68enter/64표본·비표본 span0·전체 요청 고정 진단/표본 HTTP coverage PASS.572span·144,918B, accepted=sent572 |
 | 로그 진단 | ON bounded tail216,314B를 줄 경계를 보존한4개 chunk(최대65,374B)로 frozen parser에 전달. unknown/agent ERROR0, scheduler ERROR1 및 Redis/QueryTimeout 고정 타입 확인. 의도한 Redis pause 실패와 로그의 배타적인 인과는 UNKNOWN |
 | 소유/복구 | worker0·기존 runner18개 불변, Docker/socket/containerd inactive 복귀, container0·volumes 불변, 소유 source/image/tmp/archive 삭제 PASS |

@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-10-24 [최종 VM417개/별도 mock20·Helm/workflow](evidence/phase7-single-pod/final-vm-validation-20261024/README.md)와 exact-head CI7개 뒤 [새 bounded 진단 이미지 게시/불변 pull](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)을 완료했다. 실제 dev는 기존 profile2/Pod1을 유지하며 다음 active 선언/guarded rollout은 [실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다.
+
 2026-10-24 [동일 JAR/JRE의 bounded numeric OFF·ON VM 검증](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)을 완료하고 게시 후보 source/JAR·근거 경로를 연결했다. [정제 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md)로 두 fixture 기대값을 수정했다. 원래 실패/UNKNOWN은 보존하며, 개별 표본 역할 누락 보완·최종 회귀·게시/실제 rollout은 [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
 
 2026-10-24 bounded 최종 정합 gate를 보완했다. unknown trace/중복/partial/미회수·coverage/역할·실제 accepted/sent delta와 고유 span 수를 대조하고 누락은 UNKNOWN/FAIL로 유지한다. 새 Pod의 lazy counter는 세션 계정 준비 전 calibration/full 도구 gate로 실제 관측한 뒤 사용한다. [표본/전체 진단 계약](PHASE7_BOUNDED_TRACE_PLAN.md)을 따르며 신규6개 회귀/실제 적용은 이 commit 시점 미실행이다.

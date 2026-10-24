@@ -1,5 +1,7 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
+현재 최신 완료: [최종 VM 회귀](evidence/phase7-single-pod/final-vm-validation-20261024/README.md)의 코드417개·별도 mock20개와 Helm/workflow 검증, exact head abeb779의 CI7개, [새 진단 이미지 게시/immutable pull](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)이 PASS다. 다음은 이 digest의 active profile·외부 guard 선언을 검증하고 병합 전에 같은 target으로 App을 pin하는 준비다. 현재 dev는 여전히 profile2이며 실제 새 rollout/계정/용량 부하는 미실행이다.
+
 사용자가 PR119 병합 뒤 남은 작업의 병렬 진행과 오늘 마무리를 요청했다. 독립 코드/문서 감사와 구현은 서브에이전트로 나누고, 실제 환경 변경·부하·같은 VM 사용은 한 소유자가 순서대로 통제한다. 이 문서는 현재 실행의 진입점이며 원래 Phase7 완료 조건을 임의로 바꾸지 않는다.
 
 ## 목표와 범위
@@ -33,6 +35,8 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 후속 [동일 JAR/JRE의 OFF·ON 검증](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)을 완료했다. private parser adapter로 전체 bounded tail을 나눠 관측한 ON은 PASS이며 기존 FAIL/UNKNOWN은 보존한다. 이 근거로 새 exact source/JAR의 CI 게시 후보를 준비했다. 별도 독립 리뷰에서 표본 전체 역할 union이 개별 trace 누락을 가리는 [#125](https://github.com/daven-park/virtual_room_test/issues/125)를 발견해 최종 runner 검사를 요청별로 보완한다. 실제 새 이미지 게시/활성화·용량 검증은 아직 미실행이다.
 
 ## 이어갈 순서
+
+게시 이후 구체 diff·source UID/target/CM·병합 전 pin과 실제 적용/실패 복구는 [bounded 이미지 적용 절차](PHASE7_BOUNDED_ROLLOUT_EXECUTION.md)를 따른다.
 
 1. 현재 fixture 실패 원인 확정/수정 → 같은 소스의 실제 Boot+agent/JRE·Collector 및 전체 회귀/정리 근거.
 2. 새 exact JAR/source/agent/JRE proof에 연결한 진단 이미지 게시 후보와 PR122 최종 CI/이슈 연결. 성공 전에는 새 이미지를 게시하지 않는다.

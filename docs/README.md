@@ -41,6 +41,11 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [게시된 bounded 이미지 적용 절차](PHASE7_BOUNDED_ROLLOUT_EXECUTION.md): exact target/CM·same-target pin→병합→fresh guarded Recreate·새 Pod gate·후속 idle/5VU/C5
+
+- [새 bounded 진단 이미지 CI 게시](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md): exact source/JAR/JRE·manifest/config/pull·정리, 실제 적용과 구분
+- [최종 VM 회귀·실패 보존](evidence/phase7-single-pod/final-vm-validation-20261024/README.md): 코드417개·별도 mock20·Helm/workflow·소유 정리, 원래 FAIL/UNKNOWN 유지
+
 - [bounded 앱 OFF·ON VM 검증/실패 보존](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md): 동일 JAR/JRE·표본/전체 진단·로그 parser 입력 계약 보완, 실제 capacity와 구분
 - [PR122 안전한 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md): test ID·위치로 특정한 fixture 두 원인, 원래 FAIL/SKIP 보존
 
