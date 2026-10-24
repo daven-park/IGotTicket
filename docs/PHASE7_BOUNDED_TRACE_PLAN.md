@@ -106,3 +106,9 @@ summary의 `trace_sampling`은 mode/policy·전체 enter·sampled/unsampled·cle
 실제 subprocess bridge 정책 전달·기존 full 회귀와 같은 Collector의 저장량/정제를 확인한다.
 그 뒤 새 이미지 적용의 idle→VM5VU를 다시 검증하고 실제 결과에 따라 C5와 용량 재측정 진입을 판단한다.
 VM 검증·게시·실제 실행 여부와 최초 실패는 각각 별도 근거로 기록한다.
+
+## Bounded 최종 정합 gate
+
+이 모드는 최종 EOF 회수 뒤 unknown nonce·중복 span·partial tail·미회수 byte를0으로 요구하고, 전체 표본 coverage/roles와 matched/expected 수를 검증한다. 실제 accepted/sent delta 두 값을 고유 정제 span 수와 각각 대조한다. metric 누락·비정수·상반된 수를0으로 추론하지 않고 고정 bounded_trace_integrity_failed 이유/안전 수치와 기존 tracing 실패 code로 중단한다. 이 강화는 기본 full 모드와 guard runtime13을 바꾸지 않는다.
+
+새 Pod의 Collector는 lazy counter가 없을 수 있다. bounded 세션의 계정을 만들기 전에 별도 승인된1표본 calibration 또는 full5VU 도구 gate를 먼저 수행하고 실제 accepted/sent 값과 새 profile identity를 확인한다. constructor도 queue 부하 직전에 두 counter의 실제 정수·일치를 다시 확인한다. 이전 stage가 남긴 전체 known sampled nonce와 저장량은 다음 보존 gate까지 유지한다.

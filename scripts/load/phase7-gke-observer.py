@@ -195,6 +195,7 @@ class GkeObserver:
             stream_spec.loader.exec_module(stream_module)
             self.trace_stream = stream_module.IncrementalTraces(stream_module.PodFiles(env.CONTEXT, env.NAMESPACE, self.pod['pod_name']))
             initial = observed_call('tracing', self.tracing, self.timings)
+            observed_call('tracing', lambda: self.bounded_trace_baseline(initial), self.timings)
             observed_call('tracing', lambda: self.trace_stream.initialize(initial), self.timings)
         if config.get('numeric_enabled'):
             if not self.pod.get('numeric_enabled') or numeric_sink is None:
@@ -244,6 +245,49 @@ class GkeObserver:
                 error.safe_reason, error.tracing_metrics = reason, metrics
                 raise error
 
+    def bounded_trace_failure(self, reason, code='trace_stream_schema', **numbers):
+        if self.sampling_sink:
+            self.sampling_sink(dict(event='bounded_trace_integrity_failed', epoch_seconds=time.time(),
+                reason=reason, **{key: value if env.runner.finite(value) else None for key, value in numbers.items()}))
+        error = ValueError('Bounded trace integrity failed')
+        error.safe_reason = code
+        raise error
+
+    def bounded_trace_baseline(self, metrics):
+        if getattr(self, 'trace_sampling', None) is None:
+            return
+        values = [metrics.get(name) for name in ('otelcol_receiver_accepted_spans', 'otelcol_exporter_sent_spans')]
+        if any(not env.runner.finite(value) or value != int(value) for value in values):
+            self.bounded_trace_failure('baseline_counter_unknown', accepted=values[0], sent=values[1])
+        if values[0] != values[1]:
+            self.bounded_trace_failure('baseline_counter_mismatch', accepted=values[0], sent=values[1])
+
+    def bounded_trace_integrity(self, metrics):
+        if getattr(self, 'trace_sampling', None) is None:
+            return
+        stream = self.trace_stream
+        unknown = {span['request_id'] for span in stream.spans.values()} - set(stream.known)
+        if unknown:
+            self.bounded_trace_failure('unknown_trace_nonce', 'trace_stream_coverage', unknown_trace_nonces=len(unknown))
+        for field in ('duplicate_spans', 'partial_tail_bytes', 'remaining_bytes'):
+            actual = metrics.get(field)
+            if type(actual) is not int or actual != 0:
+                self.bounded_trace_failure(field, actual=actual, limit=0)
+        count = len(stream.spans)
+        if (metrics.get('coverage_complete') is not True or metrics.get('required_roles_present') is not True
+                or type(metrics.get('matched_spans')) is not int or metrics['matched_spans'] != count
+                or type(metrics.get('expected_requests')) is not int or metrics['expected_requests'] != len(stream.known)):
+            self.bounded_trace_failure('coverage_or_count_mismatch', 'trace_stream_coverage', unique_spans=count)
+        deltas = metrics.get('collector_deltas')
+        if not isinstance(deltas, dict):
+            self.bounded_trace_failure('collector_delta_unknown', unique_spans=count)
+        values = [deltas.get(name) for name in ('otelcol_receiver_accepted_spans', 'otelcol_exporter_sent_spans')]
+        if any(not env.runner.finite(value) or value != int(value) for value in values):
+            self.bounded_trace_failure('collector_delta_unknown', accepted=values[0], sent=values[1], unique_spans=count)
+        if any(value != count for value in values):
+            self.bounded_trace_failure('collector_delta_mismatch', 'trace_stream_coverage',
+                accepted=values[0], sent=values[1], unique_spans=count)
+
     def finish_evidence(self):
         # Final request and trace outcomes are independent; neither masks the other.
         result, failure = {}, None
@@ -261,6 +305,7 @@ class GkeObserver:
                 self.trace_stream.emit('evidence_component_failure', phase='final', component='tracing', code=str(error))
             try:
                 result['trace_evidence'] = observed_call('tracing', lambda: self.trace_stream.poll(final=True, counters=current), self.timings)
+                observed_call('tracing', lambda: self.bounded_trace_integrity(result['trace_evidence']), self.timings)
                 if current is not None:
                     observed_call('tracing', lambda: self.bounded_trace_budget(current), self.timings)
             except Exception as error:

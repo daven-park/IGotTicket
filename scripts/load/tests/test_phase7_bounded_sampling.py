@@ -225,3 +225,71 @@ class ObserverRoutingTests(unittest.TestCase):
                     g.require_bounded_trace_profile({**pod, 'image': 'old-image'})
         with self.assertRaisesRegex(ValueError, 'all diagnostic observers'):
             session.observer_configuration('loopback', {'pod': pod}, True, True, False, True, POLICY)
+
+
+class BoundedFinalIntegrityTests(unittest.TestCase):
+    def observer(self):
+        events = []
+        obj = g.GkeObserver.__new__(g.GkeObserver)
+        obj.trace_sampling, obj.sampling_sink = POLICY, events.append
+        obj.trace_stream = type('Stream', (), {'spans': {('a'*32, 'b'*16): {'request_id': 'a'*32}},
+                                              'known': {'a'*32}})()
+        metrics = dict(duplicate_spans=0, partial_tail_bytes=0, remaining_bytes=0,
+            matched_spans=1, expected_requests=1, coverage_complete=True, required_roles_present=True,
+            collector_deltas=dict(otelcol_receiver_accepted_spans=1, otelcol_exporter_sent_spans=1))
+        return obj, metrics, events
+
+    def test_correct_subset_and_real_collector_deltas_pass(self):
+        obj, metrics, events = self.observer()
+        obj.bounded_trace_integrity(metrics)
+        obj.bounded_trace_baseline(dict(otelcol_receiver_accepted_spans=10, otelcol_exporter_sent_spans=10))
+        self.assertFalse(events)
+
+    def test_unknown_trace_nonce_is_rejected_without_logging_identifier(self):
+        obj, metrics, events = self.observer()
+        obj.trace_stream.spans[('c'*32, 'd'*16)] = {'request_id': 'c'*32}
+        with self.assertRaises(g.ObservationFailure) as caught:
+            g.observed_call('tracing', lambda: obj.bounded_trace_integrity(metrics))
+        self.assertEqual(str(caught.exception), 'observer_tracing_trace_stream_coverage')
+        self.assertEqual(events[-1]['reason'], 'unknown_trace_nonce')
+        self.assertEqual(events[-1]['unknown_trace_nonces'], 1)
+        self.assertNotIn('c'*32, json.dumps(events))
+
+    def test_missing_accepted_or_sent_is_unknown_and_never_inferred_zero(self):
+        for field in ('otelcol_receiver_accepted_spans', 'otelcol_exporter_sent_spans'):
+            obj, metrics, events = self.observer()
+            del metrics['collector_deltas'][field]
+            with self.assertRaises(ValueError):
+                obj.bounded_trace_integrity(metrics)
+            self.assertEqual(events[-1]['reason'], 'collector_delta_unknown')
+            self.assertIsNone(events[-1]['accepted' if 'accepted' in field else 'sent'])
+
+    def test_sent_mismatch_and_noninteger_or_nonfinite_deltas_fail(self):
+        for actual in (0, 2, .5, True, float('nan'), 'PRIVATE-SENTINEL'):
+            obj, metrics, events = self.observer()
+            metrics['collector_deltas']['otelcol_exporter_sent_spans'] = actual
+            with self.subTest(actual=actual), self.assertRaises(ValueError):
+                obj.bounded_trace_integrity(metrics)
+            self.assertNotIn('PRIVATE-SENTINEL', json.dumps(events, allow_nan=False))
+
+    def test_duplicates_partial_tail_remaining_or_missing_count_fail(self):
+        for field, actual in (('duplicate_spans', 1), ('partial_tail_bytes', 1),
+                             ('remaining_bytes', 1), ('duplicate_spans', None),
+                             ('matched_spans', 0), ('expected_requests', 2), ('coverage_complete', False)):
+            obj, metrics, events = self.observer()
+            metrics[field] = actual
+            with self.subTest(field=field, actual=actual), self.assertRaises(ValueError):
+                obj.bounded_trace_integrity(metrics)
+            self.assertTrue(events)
+
+    def test_lazy_baseline_requires_calibration_and_real_matching_counters(self):
+        for baseline in ({}, {'otelcol_receiver_accepted_spans': 1},
+                         dict(otelcol_receiver_accepted_spans=1, otelcol_exporter_sent_spans=0)):
+            obj, _, events = self.observer()
+            with self.assertRaises(ValueError):
+                obj.bounded_trace_baseline(baseline)
+            self.assertIn(events[-1]['reason'], ('baseline_counter_unknown', 'baseline_counter_mismatch'))
+        obj, _, _ = self.observer()
+        obj.trace_sampling = None
+        obj.bounded_trace_baseline({})
+        obj.bounded_trace_integrity({})  # Default full mode retains its previous contract.
