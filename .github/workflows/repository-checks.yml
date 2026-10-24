@@ -11,17 +11,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 scripts/ci/check-doc-links.py
-      - run: python3 -m unittest discover -s scripts/ci/tests
+      - name: Create private test evidence directory
+        run: mkdir -m 700 "$RUNNER_TEMP/phase7-test-evidence"
+      - name: Run CI helper tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern 'test_*.py' --output "$RUNNER_TEMP/phase7-test-evidence/ci-helpers.json"
+      - name: Preserve safe CI helper test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase7-unit-${{ github.run_id }}-${{ github.run_attempt }}-documents
+          path: ${{ runner.temp }}/phase7-test-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 7
   phase7-runner:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Install isolated rollout parser
         run: |
+          mkdir -m 700 "$RUNNER_TEMP/phase7-test-evidence"
           python3 -m venv "$RUNNER_TEMP/phase7-ci-python"
           "$RUNNER_TEMP/phase7-ci-python/bin/python" -m pip install --disable-pip-version-check -r scripts/ci/requirements-rollout.txt
           echo "$RUNNER_TEMP/phase7-ci-python/bin" >> "$GITHUB_PATH"
-      - run: python3 -m unittest discover -s scripts/load/tests -v
+      - name: Run Phase7 tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern 'test_*.py' --output "$RUNNER_TEMP/phase7-test-evidence/phase7-runner.json"
+      - name: Preserve safe Phase7 test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase7-unit-${{ github.run_id }}-${{ github.run_attempt }}-phase7-runner
+          path: ${{ runner.temp }}/phase7-test-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 7
   secrets:
     runs-on: ubuntu-latest
     steps:
@@ -42,6 +63,7 @@ jobs:
           fetch-depth: 0
       - name: Install isolated rollout parser
         run: |
+          mkdir -m 700 "$RUNNER_TEMP/phase7-test-evidence"
           python3 -m venv "$RUNNER_TEMP/phase7-ci-python"
           "$RUNNER_TEMP/phase7-ci-python/bin/python" -m pip install --disable-pip-version-check -r scripts/ci/requirements-rollout.txt
           echo "$RUNNER_TEMP/phase7-ci-python/bin" >> "$GITHUB_PATH"
@@ -52,10 +74,21 @@ jobs:
       - uses: azure/setup-helm@v4.3.0
         with:
           version: 'v3.18.3'
-      - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_tracing_helm.py -v
-      - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_numeric_values.py -v
-      - run: python3 -m unittest discover -s scripts/load/tests -p test_phase7_rollout_guard.py -v
+      - name: Run tracing-helm tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern test_phase7_tracing_helm.py --output "$RUNNER_TEMP/phase7-test-evidence/tracing-helm.json"
+      - name: Run numeric-values tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern test_phase7_numeric_values.py --output "$RUNNER_TEMP/phase7-test-evidence/numeric-values.json"
+      - name: Run rollout-guard tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern test_phase7_rollout_guard.py --output "$RUNNER_TEMP/phase7-test-evidence/rollout-guard.json"
       - run: python3 scripts/ci/check-phase7-rollout.py
         env:
           PHASE7_ROLLOUT_BASE_REVISION: ${{ github.event.pull_request.base.sha }}
       - run: bash scripts/ci/check-infra.sh
+      - name: Preserve safe rollout test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase7-unit-${{ github.run_id }}-${{ github.run_attempt }}-infrastructure
+          path: ${{ runner.temp }}/phase7-test-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 7

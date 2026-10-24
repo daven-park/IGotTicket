@@ -91,3 +91,5 @@ Collector 정제 후 파일도 reader의 allowlist 검사를 통과한 nonce/시
 VM 소유 전용 repository에서 선택한3개 이벤트의 임시 raw chunk를 생성하고 숫자만 추출했다.
 선택 event/stack OFF·canary·물리 budget을 검증하고 close/finally에서 소유 chunk를 제거한다.
 원시 JFR dump/업로드·Git/CI artifact 저장은 금지하며 실제 dev 활성화는 별도 적용 경계다.
+
+CI unittest 실패는 [안전한 실행/기록 계약](scripts/ci/SAFE_UNITTEST.md)에 따라 test ID·고정 예외 분류·저장소 소스 위치·원래 판정/출력 byte 수만 artifact로 남긴다. 원시 stdout/stderr·예외 메시지·skip 사유·subtest parameter repr은 보관하지 않는다. artifact 파일 존재만으로 PASS를 판단하지 않고 실행 exit·CI job 결과·저장 성공을 함께 확인한다.

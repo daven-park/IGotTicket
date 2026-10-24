@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [안전한 CI unittest 결과/실패 기록](../scripts/ci/SAFE_UNITTEST.md): 원시 로그 없이 test ID·예외·위치/원래 판정·별도 저장 실패, bounded artifact
+
 - [2026-10-24 실행 진입점/종료 판단](PHASE7_20261024_EXECUTION.md): 병렬 소유권·실제 완료·검증 중단·다음 순서와 원래 전체 범위
 
 - [외부 보존 영수증/GitOps 적용 후보](PHASE7_EXTERNAL_BINDING_PLAN.md): 고정 배포 선언과 Sync 직전 receipt 분리·operator 신뢰 경계·보존된 복구, 실제 검증 전 후보
