@@ -19,3 +19,9 @@
 요청 진단269/269와 trace269nonce/2324span·중복/미회수/partial0을 회수했다. 종료 후 동일 Collector epoch의 실제0-offset 보존 및 독립 검증도 별도 수행했다. 첫 보존 호출은 root 제어 스크립트가 출력 디렉터리를 만들지 않아 destination/ENOENT·읽기0byte로 차단됐다. 해당 준비 실패를 유지하고 디렉터리 준비를 수정한 별도 시도에서604593byte/2324span/269요청의 durable snapshot·독립 verify를 통과했다. ACK/rollout_readyfalse·삭제0·SDK loss UNKNOWN이며 실패run을 PASS 단계로 바꾸지 않는다.
 
 bounded5/C5와100이상 부하·증설은 실행하지 않았다. 다음 동일 단계 진단에는 새 로깅 검증과 실제 source 확인이 필요하다. 재측정하더라도 실패run nonce를 누적 보존 집합에서 누락하지 않는다. 원시JWT/CSV/응답/stderr/OTLP/JFR는 Git에 저장하지 않는다.
+
+## #127 진단 로깅 보완·VM 검증
+
+commit `ea0d16e`는 실제 readiness 판정 upper/heartbeat·flush/각 age/고정 실패 bool과 같은 upper의 정수초 Pod clock·RPC 왕복/계산 upper를 허용 목록으로 기록한다. 기존5초 gate·4초 budget·clock 계산식·command 수·판정/이미지는 유지한다. bootstrap의 heartbeat 미확보 timeout에는 상세 값이 없을 수 있다. [완전 source VM 검증](diagnostic-vm-validation.json)은 전체 tracked1443경로의 immutable snapshot에 같은4파일을 적용해 load378+CI51=429개 PASS/fail0/error0/skip0이다. 집중11/10/20개는 전체의 부분집합으로 중복 가산하지 않는다. 최초 검증 복사본의 입력 파일 누락으로355실행/3FAIL/14ERROR가 난 결과도 보존했고, 테스트를 수정하지 않고 입력 복사본만 보완했다.
+
+이 검증은 VM 전용 복사본이며 실제 설치 runner18/백업은 이전 source를 유지했다. 새 source의 VM 설치/5VU 재실행은 이 결과에 포함되지 않는다. 새 진단이 과거 누락 수치를 복원하거나 원래 실패 원인을 확정한 것은 아니다.
