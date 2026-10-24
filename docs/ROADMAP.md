@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-24 [실제 선언 검증·병합 전 pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. PR122 최종 head 검사→사용자 병합→새 실제 보존/CM·guarded Recreate→새 Pod/runner/idle/5VU/C5 순서로 이어간다.
+
 2026-10-24 최종 회귀·CI 뒤 [새 진단 이미지 게시](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)를 완료했다. 다음은 이 digest의 active profile/외부 guard 선언 검증과 same-target pin→병합→fresh guarded rollout→runner/idle/5VU/C5다. [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
 
 2026-10-24 [bounded 앱 OFF·ON VM 근거](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)를 확보했다. 다음은 개별 표본 역할 누락의 최종 runner 회귀→exact 후보 CI 게시→검토 가능한 active profile/guard 선언→병합·fresh guarded rollout이다. 현재 실행/중단/원래 전체 Phase 범위는 [실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다.

@@ -1,0 +1,9 @@
+{
+  "passed": true,
+  "old_develop_revision": "85be4ef5b81e3b70cd9ff166f8f31297c11ee389",
+  "application_uid": "f1dec93a-12fc-4c75-88d7-b2f0684a99fc",
+  "pinned_spec_sha256": "871c2bffd202832ee3cf40ba0b6b86fbf5b0316eef67113f05b137a0b8309159",
+  "observed_at": "2026-10-24T13:05:08.996072+00:00",
+  "original_private_receipt_sha256": "da2c6f7be488cf0c3a159f6af95c393e94d9bdf7fe0c7c6b140aead4ba8e61c6",
+  "private_pin_directory_omitted": true
+}

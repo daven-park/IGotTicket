@@ -1,5 +1,7 @@
 # 게시된 bounded 진단 이미지의 적용 절차
 
+후속 현재 상태: [실제 선언 검증·병합 전 pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. 아래1~3의 준비는 PASS이며 새 rollout/부하는 아직 미실행이다. 최종 head 검사·사용자 병합 후4부터 실행한다.
+
 이 문서는 [2026-10-24 실행 진입점](PHASE7_20261024_EXECUTION.md)의 실제 다음 변경을 고정한다. [게시 근거](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)의 immutable image와 [최종 VM 회귀](evidence/phase7-single-pod/final-vm-validation-20261024/README.md)를 사용한다. 실제 적용 전 검토안이며, 병합·Sync·부하 완료를 뜻하지 않는다.
 
 ## 현재와 검토한 변경

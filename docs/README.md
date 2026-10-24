@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [게시 이미지 선언 검증·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md): 실제 target/CM/권한·관련 회귀와 기존 Pod/두 앱 유지, 새 rollout은 병합 이후
+
 - [게시된 bounded 이미지 적용 절차](PHASE7_BOUNDED_ROLLOUT_EXECUTION.md): exact target/CM·same-target pin→병합→fresh guarded Recreate·새 Pod gate·후속 idle/5VU/C5
 
 - [새 bounded 진단 이미지 CI 게시](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md): exact source/JAR/JRE·manifest/config/pull·정리, 실제 적용과 구분

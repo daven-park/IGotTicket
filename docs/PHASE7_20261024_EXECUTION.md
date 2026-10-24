@@ -1,6 +1,8 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
-현재 최신 완료: [최종 VM 회귀](evidence/phase7-single-pod/final-vm-validation-20261024/README.md)의 코드417개·별도 mock20개와 Helm/workflow 검증, exact head abeb779의 CI7개, [새 진단 이미지 게시/immutable pull](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)이 PASS다. 다음은 이 digest의 active profile·외부 guard 선언을 검증하고 병합 전에 같은 target으로 App을 pin하는 준비다. 현재 dev는 여전히 profile2이며 실제 새 rollout/계정/용량 부하는 미실행이다.
+현재 병합 전 준비: [실제 bound 선언/관련 회귀·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. dev App은 같은 immutable85be/retry0, 같은 Pod/두 앱 Healthy를 유지한다. PR122 최종 head 검사 뒤 병합→새 실제 보존/CM→guarded Recreate가 다음이며, 새 rollout/계정/부하는 아직 미실행이다.
+
+앞선 이미지 게시 완료 시점 기록: [최종 VM 회귀](evidence/phase7-single-pod/final-vm-validation-20261024/README.md)의 코드417개·별도 mock20개와 Helm/workflow 검증, exact head abeb779의 CI7개, [새 진단 이미지 게시/immutable pull](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)이 PASS다. 당시 다음은 이 digest의 active profile·외부 guard 선언 검증과 병합 전 같은 target의 App pin이었다. 당시 dev는 profile2이며 새 rollout/계정/용량 부하는 미실행이었다.
 
 사용자가 PR119 병합 뒤 남은 작업의 병렬 진행과 오늘 마무리를 요청했다. 독립 코드/문서 감사와 구현은 서브에이전트로 나누고, 실제 환경 변경·부하·같은 VM 사용은 한 소유자가 순서대로 통제한다. 이 문서는 현재 실행의 진입점이며 원래 Phase7 완료 조건을 임의로 바꾸지 않는다.
 
@@ -19,7 +21,7 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 - [실제 UID 차단·fresh full sync/복구](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)를 통과했다. 빈 현재 trace에는 VM1회 calibration과 세션/인증 정리를 수행하고 실제 보존/독립 receipt를 확보했다.
 - 이 결과는 현재 backend1·profile2에서 배포 도구를 검증한 것이다. profile3/새 bounded 앱의 용량·과거1250 VU 장애의 단독 원인을 확정한 결과가 아니다.
 
-## 현재 구현과 검증 중단 사항
+## 구현과 검증 중단 이력
 
 [Draft PR122](https://github.com/daven-park/virtual_room_test/pull/122)에 다음 구현과 실제 근거를 모았다.
 
@@ -38,13 +40,11 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 
 게시 이후 구체 diff·source UID/target/CM·병합 전 pin과 실제 적용/실패 복구는 [bounded 이미지 적용 절차](PHASE7_BOUNDED_ROLLOUT_EXECUTION.md)를 따른다.
 
-1. 현재 fixture 실패 원인 확정/수정 → 같은 소스의 실제 Boot+agent/JRE·Collector 및 전체 회귀/정리 근거.
-2. 새 exact JAR/source/agent/JRE proof에 연결한 진단 이미지 게시 후보와 PR122 최종 CI/이슈 연결. 성공 전에는 새 이미지를 게시하지 않는다.
-3. 검토한 이미지 게시/digest/config/pull 확인 → 새 capability/profile·외부 binding target의 reviewable GitOps diff. 자동 적용 전 same-target Application pin을 준비한다.
-4. 병합/정확한 target 확인 → 새 실제 전체 trace 보존/독립 receipt → immutable 외부 binding CM → guarded Recreate. 성공 시 새 target 유지, 실제 target 변경/관측UNKNOWN에서 과거 revision으로 자동 rollback하지 않는다.
-5. runner18개 원자 설치/source hello → idle → VM5VU → 전체 진단 coverage/표본 trace·JFR/retention·세션/계정/worker 정리와 회복 gate.
-6. 마지막 정상 단계부터 최신 profile의 단계별 지속 부하. 첫 오류·지연·Pod/OOM/restart·Redis/SQL·관측 실패에서 중단하고 원인/한계/복구를 기록한다. 재측정은 원인과 새 가설·고정 조건을 명시한 뒤 수행한다.
-7. 측정/회복 근거를 기준으로 단일 Pod 유지 또는 분산 안전성 구현/다중 Pod 비교의 필요성을 판단한다. 기존 금지 범위와 원래 Phase 전체 완료 조건은 사용자 수락 없이 제거하지 않는다.
+1. PR122 최종 head의 필수7개 확인 → 사용자 병합/정확한 develop·선언 bytes 대조. 실제 bound 선언/관련 회귀·병합 전 same-target pin은 완료했다.
+2. 새 실제 전체 trace 보존/독립 receipt → immutable 외부 binding CM → guarded Recreate. 성공 시 새 target 유지, 실제 target 변경/관측UNKNOWN에서 과거 revision으로 자동 rollback하지 않는다.
+3. 새 Pod image/JAR/JRE/numeric·Ready/restart0/API를 확인한 뒤 runner18개 원자 설치/source hello → idle → full5VU → bounded5VU/C5·보존/회복 gate. 이전 단계의 누적 nonce와 신규 stage 정합을 구분한다.
+4. 마지막 정상 단계부터 최신 profile의 단계별 지속 부하. 첫 오류·지연·Pod/OOM/restart·Redis/SQL·관측 실패에서 중단하고 원인/한계/복구를 기록한다. 재측정은 원인과 새 가설·고정 조건을 명시한 뒤 수행한다.
+5. 측정/회복 근거를 기준으로 단일 Pod 유지 또는 분산 안전성 구현/다중 Pod 비교의 필요성을 판단한다. 기존 금지 범위와 원래 Phase 전체 완료 조건은 사용자 수락 없이 제거하지 않는다.
 
 ## 보고와 포트폴리오 근거
 
