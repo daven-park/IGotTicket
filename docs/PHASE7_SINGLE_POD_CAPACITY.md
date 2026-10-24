@@ -1,5 +1,7 @@
 > 2026-10-14 후속 현재 순서: 새image/runner VM5VU 뒤 관측/보관 후보 A→B의 구현·기존 VM 검증을 완료했다. [C 적용 준비 계획](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)의 C1 연결/JRE 검증→게시/values→idle/5VU→live 보관 gate→최신 profile 용량 재검증 순서다. 실제 dev numeric 적용·추가 고부하는 미실행이다.
 
+2026-10-24 현재 실행 기준은 [수정 guard 게시/후보 검증](evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md)과 [최신 진행 현황](PROGRESS.md)이다. 과거1000/1250 VU 성공과 최신 진단 profile의 capacity UNKNOWN을 구분한다. 현재 공통 선행 순서는 UID/fresh 실제 gate→profile3/runner→idle/5VU→trace 보관 gate→최신 profile 단계별 측정이다. 원래7-04/05의 분산 안전성/확장 비교는 미구현이며, 단일 Pod 측정 종료와 Phase7 전체 종료를 같다고 기록하지 않는다.
+
 # Phase 7 — 단일 Pod 한계 측정 후 확장 비교
 
 > 2026-10-12 후속: 정리 재시도 제한의 로컬 구현·기존 VM 검증을 완료했다. [정책·현재 검증 범위·다음 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-12-정리-재시도-제한-vm-검증-완료)를 따른다. 실제 새 부하/배포/확장은 미실행이고 아래 마지막 dev 진단의 FAIL·미확정 원인은 보존한다.

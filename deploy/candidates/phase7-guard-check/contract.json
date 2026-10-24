@@ -2,8 +2,8 @@
   "schema": 1,
   "status": "unarmed-validation-only",
   "scope": "profile2 target unchanged; no live application",
-  "guard_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-dee1f979f3d8-ci-38856163077-1@sha256:c35940d42f0ae88d7c7ccb891adc1f9a1cd0e06cad558c6abadbb3074a5205e4",
-  "publication_evidence": "docs/evidence/phase7-single-pod/guard-ci-publication-38856163077/ci-publication-summary.json",
+  "guard_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+  "publication_evidence": "docs/evidence/phase7-single-pod/guard-ci-publication-40088977896/ci-publication-summary.json",
   "target_sha256": "87b80f16790b125b94e6cd1353903c592c0e86a3643f2c9c5adbad483ce95ea7",
   "baseline_files": {
     "deploy/envs/dev/virtual-room-values.yaml": "0fb2d5684fed841449eb7ca1d40c4fa0de2dcf96fd54254f3d4d89dedec82987",

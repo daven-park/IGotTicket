@@ -1,0 +1,12 @@
+{
+  "private_directory": "/Users/buschanny/.local/state/virtual-room/guard-publication-20261024T111304Z",
+  "repository": "daven-park/virtual_room_test",
+  "run_id": 40088977896,
+  "revision": "85be4ef5b81e3b70cd9ff166f8f31297c11ee389",
+  "started_at": "2026-10-24T11:13:04.554626+00:00",
+  "inputs": {
+    "phase7_guard": true,
+    "phase7_guard_publish": true,
+    "phase7_diagnostic": false
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "passed": true,
+  "source_revision": "85be4ef5b81e3b70cd9ff166f8f31297c11ee389",
+  "candidate_sha256": "c9f1871be303b6163f2dbbd71e494c872ab6285434aea9ea9c1b3926addbfad0",
+  "source_files_matched": 13,
+  "native_cases_passed": 15,
+  "smoke_cases_passed": 7,
+  "explicit_subnet_verified": true,
+  "image_config_matched": true,
+  "raw_output_stored": false
+}

@@ -41,6 +41,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [수정 guard 게시·불변 pull/현재 baseline](evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md): #119 병합·안전 summary5개/source13/native15·새 digest, 실제 gate와 구분
+
 - [#120 명시적 native subnet 수정·VM 검증](evidence/phase7-single-pod/guard-network-ipam-validation-20261020/README.md): 자동 할당 범위 재사용/소유·격리·명시 subnet gate, 실제 GKE 변경 없음
 - [Docker 시작 고정 분류·VM 후보 검증](evidence/phase7-single-pod/guard-docker-start-validation-20261020/README.md): CI exit125 후 보강한 분류/Engine·network metadata, 원문 비노출
 - [Draft PR #119·Docker 원인 확인/수정·게시 OFF CI PASS](evidence/phase7-single-pod/guard-native-pr-119/README.md): native Docker 명시 subnet 요구·수정 전후/안전 artifact·이슈 연결, 실제 게시/부하 없음

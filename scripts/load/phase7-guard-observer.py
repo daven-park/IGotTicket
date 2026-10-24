@@ -12,7 +12,7 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
-PUBLICATION = ROOT/'docs/evidence/phase7-single-pod/guard-ci-publication-38856163077/ci-publication-summary.json'
+PUBLICATION = ROOT/'docs/evidence/phase7-single-pod/guard-ci-publication-40088977896/ci-publication-summary.json'
 POLICY = ROOT/'scripts/ci/phase7-rollout-policy.json'
 CONTEXT = 'gke_virtual-room-504602_asia-northeast3-a_virtual-room-dev'
 NAMESPACE = 'virtual-room-dev'
