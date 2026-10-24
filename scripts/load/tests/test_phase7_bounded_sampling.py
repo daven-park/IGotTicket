@@ -232,17 +232,44 @@ class BoundedFinalIntegrityTests(unittest.TestCase):
         events = []
         obj = g.GkeObserver.__new__(g.GkeObserver)
         obj.trace_sampling, obj.sampling_sink = POLICY, events.append
-        obj.trace_stream = type('Stream', (), {'spans': {('a'*32, 'b'*16): {'request_id': 'a'*32}},
-                                              'known': {'a'*32}})()
+        spans = {('a'*32, f'{index:016x}'): {'request_id': 'a'*32, 'role': role}
+            for index, role in enumerate(('http.request', 'db.acquire', 'db.query', 'redis.command'), 1)}
+        obj.trace_stream = type('Stream', (), {'spans': spans, 'known': {'a'*32}})()
         metrics = dict(duplicate_spans=0, partial_tail_bytes=0, remaining_bytes=0,
-            matched_spans=1, expected_requests=1, coverage_complete=True, required_roles_present=True,
-            collector_deltas=dict(otelcol_receiver_accepted_spans=1, otelcol_exporter_sent_spans=1))
+            matched_spans=4, expected_requests=1, coverage_complete=True, required_roles_present=True,
+            collector_deltas=dict(otelcol_receiver_accepted_spans=4, otelcol_exporter_sent_spans=4))
         return obj, metrics, events
 
     def test_correct_subset_and_real_collector_deltas_pass(self):
         obj, metrics, events = self.observer()
         obj.bounded_trace_integrity(metrics)
         obj.bounded_trace_baseline(dict(otelcol_receiver_accepted_spans=10, otelcol_exporter_sent_spans=10))
+        self.assertFalse(events)
+
+    def test_global_role_union_cannot_hide_a_sampled_request_missing_database_spans(self):
+        obj, metrics, events = self.observer()
+        nonce = 'c'*32
+        obj.trace_stream.known.add(nonce)
+        for index, role in enumerate(('http.request', 'redis.command'), 1):
+            obj.trace_stream.spans[(nonce, f'{index:016x}')] = {'request_id': nonce, 'role': role}
+        metrics.update(matched_spans=6, expected_requests=2)
+        metrics['collector_deltas'] = dict(otelcol_receiver_accepted_spans=6, otelcol_exporter_sent_spans=6)
+        # Both summary booleans and exact Collector counts pass the old global-union gate.
+        self.assertTrue(metrics['coverage_complete'])
+        self.assertTrue(metrics['required_roles_present'])
+        with self.assertRaises(g.ObservationFailure) as caught:
+            g.observed_call('tracing', lambda: obj.bounded_trace_integrity(metrics))
+        self.assertEqual(str(caught.exception), 'observer_tracing_trace_stream_roles')
+        self.assertEqual(events[-1]['reason'], 'sampled_required_roles_missing')
+        self.assertEqual(events[-1]['missing_role_nonces'], 1)
+        self.assertNotIn(nonce, json.dumps(events))
+        self.assertNotIn('a'*32, json.dumps(events))
+        for index, role in enumerate(('db.acquire', 'db.query'), 3):
+            obj.trace_stream.spans[(nonce, f'{index:016x}')] = {'request_id': nonce, 'role': role}
+        metrics.update(matched_spans=8)
+        metrics['collector_deltas'] = dict(otelcol_receiver_accepted_spans=8, otelcol_exporter_sent_spans=8)
+        events.clear()
+        obj.bounded_trace_integrity(metrics)
         self.assertFalse(events)
 
     def test_unknown_trace_nonce_is_rejected_without_logging_identifier(self):

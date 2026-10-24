@@ -269,6 +269,16 @@ class GkeObserver:
         unknown = {span['request_id'] for span in stream.spans.values()} - set(stream.known)
         if unknown:
             self.bounded_trace_failure('unknown_trace_nonce', 'trace_stream_coverage', unknown_trace_nonces=len(unknown))
+        # Match the independent preservation contract for every sampled nonce;
+        # a role on another request cannot fill this request's missing evidence.
+        required_roles = {'http.request', 'db.acquire', 'db.query', 'redis.command'}
+        roles_by_nonce = {nonce: set() for nonce in stream.known}
+        for span in stream.spans.values():
+            roles_by_nonce[span['request_id']].add(span['role'])
+        missing_roles = sum(not required_roles <= roles for roles in roles_by_nonce.values())
+        if missing_roles:
+            self.bounded_trace_failure('sampled_required_roles_missing', 'trace_stream_roles',
+                missing_role_nonces=missing_roles)
         for field in ('duplicate_spans', 'partial_tail_bytes', 'remaining_bytes'):
             actual = metrics.get(field)
             if type(actual) is not int or actual != 0:
