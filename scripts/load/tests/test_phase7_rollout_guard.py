@@ -353,11 +353,20 @@ class HelmGuardTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
             result=self.render(chart,'-f',str(values));self.assertEqual(result.returncode,0,result.stderr)
-            hooks=[part for part in result.stdout.split('---\n') if 'argocd.argoproj.io/hook: PreSync' in part]
-            self.assertEqual(len(hooks),4);self.assertFalse(any('kind: ConfigMap' in part for part in hooks))
-            self.assertEqual(result.stdout.count('resourceNames: ["'+pod+'"]'),2)
-            for required in ('configMap: {name: '+name+'}','mountPath: /etc/guard, readOnly: true','activeDeadlineSeconds: 120','backoffLimit: 0','--target-sha256, '+target):self.assertIn(required,result.stdout)
-            for forbidden in ('optional: true','resources: [configmaps]','resources: [secrets]','verbs: [list','kind: ClusterRole'):self.assertNotIn(forbidden,result.stdout)
+            documents=ci.rendered_documents(result.stdout.encode())
+            hooks={value['kind']:value for value in documents if value.get('metadata',{}).get('annotations',{}).get('argocd.argoproj.io/hook')=='PreSync'}
+            self.assertEqual(set(hooks),{'ServiceAccount','Role','RoleBinding','Job'})
+            job=hooks['Job'];ps=job['spec']['template']['spec'];container=ps['containers'][0]
+            self.assertEqual(job['spec']['activeDeadlineSeconds'],120);self.assertEqual(job['spec']['backoffLimit'],0)
+            self.assertEqual(container['command'],['python3','/opt/guard/phase7-rollout-guard.py'])
+            self.assertEqual(container['args'],['check','--binding','/etc/guard/binding.json','--target-sha256',target])
+            self.assertEqual([v for v in ps['volumes'] if v['name']=='binding'],[dict(name='binding',configMap=dict(name=name))])
+            self.assertEqual([v for v in container['volumeMounts'] if v['name']=='binding'],[dict(name='binding',mountPath='/etc/guard',readOnly=True)])
+            self.assertEqual(hooks['Role']['rules'],[
+                dict(apiGroups=[''],resources=['pods'],resourceNames=[pod],verbs=['get']),
+                dict(apiGroups=[''],resources=['pods/exec'],resourceNames=[pod],verbs=['get','create'])])
+            self.assertFalse(any(v['kind'] in ('ClusterRole','ClusterRoleBinding') for v in documents))
+            self.assertFalse(any(v['kind']=='ConfigMap' and v.get('metadata',{}).get('name')==name for v in documents))
     def test_external_wrong_target_uid_or_source_declarations_are_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             work,chart,values,ci,target,uid,pod,name=self.external_fixture(directory)
