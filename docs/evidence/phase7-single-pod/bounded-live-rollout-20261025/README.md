@@ -15,3 +15,7 @@ PR [#122](https://github.com/daven-park/virtual_room_test/pull/122)의 exact hea
 실제 guard Pod의 승인 digest·exit0·complete·target/2,563byte 검증을 확인했다. 새 Pod `78c10669-6578-479f-80fa-40671803d1cb`의 승인 이미지·JAR/agent/entrypoint·JRE·numeric3·JFR repository 권한/물리 budget·native heartbeat·readiness UP·frontend/concert200과 두 container Ready/restart0을 확인했다. 같은 소유 UID의 hook4/Pod와 외부 CM 정리를 통과했고 새 desired target을 유지했다. 후속 검증 PASS는 최초 제어기 실행을 PASS로 고친 결과가 아니다.
 
 backend1·자원/입장 정책·Cloud SQL/Redis·production은 유지한다. VM runner/idle/full5·bounded5/C5와 최신 capacity는 별도 후속 gate이며, 이 전환만으로 용량 또는 Phase7 전체 완료를 주장하지 않는다. 원시 stderr/응답·OTLP/JFR·토큰은 저장하지 않는다.
+
+## 제어기 보완 후보 회귀
+
+원래 controller를 보존하고 별도 후보에 hook 등록15초 제한 재조회·후보 UID/content/operation 고정·교체 즉시 거부와 종료 오류 고정 분류/동일 작업 충돌 제한 재확인을 추가했다. [VM mock29개 결과](controller-mock-summary.json)는29 PASS/failure0/error0이며 실제 API·계정·부하는 호출하지 않았다. 최초 tar directory entry를 file로만 가정한 준비 실패는 test 미시작으로 보존하고 extraction 검증 수정 뒤 별도 결과로 통과했다. 설치된 runner18·현재/과거 백업·inode/hash/0700·worker0·daemon inactive3을 전후 대조하고 소유 원격 자료를 제거했다. 후보는 private 실행 도구이며 새 실제 rollout에서 사용한 결과가 아니다. #126은 남은 도구 관리/적용 검증을 위해 Open을 유지한다.
