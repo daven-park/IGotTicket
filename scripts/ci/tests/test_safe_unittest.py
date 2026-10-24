@@ -108,8 +108,43 @@ class SafeUnittestTests(unittest.TestCase):
                     for x in recorded[0]['locations']))
                 self.assertGreater(report['discarded_discovery_error_bytes'], 0)
 
-    def test_discovery_abort_still_saves_partial_safe_report(self):
+    def test_import_system_exit_keeps_original_type_and_stdlib_discovery_outcome(self):
         self.fixture("raise SystemExit('PRIVATE-UNIT-OUTPUT-CANARY')\n")
+        # The stdlib loader may convert import BaseException into a failed import test.
+        # Observe that behavior in the same interpreter rather than redefining its exit policy.
+        reference_code = """import contextlib,io,json,sys,unittest
+with contextlib.redirect_stdout(io.StringIO()),contextlib.redirect_stderr(io.StringIO()):
+    try:
+        suite=unittest.TestLoader().discover(sys.argv[1],pattern='test_*.py')
+        result=unittest.TestResult()
+        suite(result)
+        summary=dict(discovery_completed=True,tests_run=result.testsRun,errors=len(result.errors),test_exit_code=0 if result.wasSuccessful() else 1)
+    except BaseException as error:
+        summary=dict(discovery_completed=False,exception_class=type(error).__name__)
+print(json.dumps(summary))
+"""
+        reference = subprocess.run([sys.executable, '-c', reference_code, str(self.tests)],
+            cwd=self.repo, capture_output=True, timeout=20)
+        self.assertNotIn(CANARY.encode(), reference.stdout)
+        self.assertNotIn(CANARY.encode(), reference.stderr)
+        self.assertEqual(reference.returncode, 0)
+        expected = json.loads(reference.stdout)
+        result, _, report = self.run_fixture()
+        self.assertEqual(report['discovery_completed'], expected['discovery_completed'])
+        self.assertTrue(any(row['phase'] == 'import' and row['exception_class'] == 'SystemExit'
+            for row in report['outcomes']))
+        if expected['discovery_completed']:
+            self.assertEqual(result.returncode, expected['test_exit_code'])
+            self.assertEqual(report['test_exit_code'], expected['test_exit_code'])
+            self.assertEqual(report['counts']['tests_run'], expected['tests_run'])
+            self.assertEqual(report['counts']['errors'], expected['errors'])
+            self.assertFalse(report['infrastructure_failed'])
+        else:
+            self.assertEqual(result.returncode, 2)
+            self.assertTrue(report['infrastructure_failed'])
+
+    def test_discovery_abort_still_saves_partial_safe_report(self):
+        self.fixture("def load_tests(*args):\n    raise SystemExit('PRIVATE-UNIT-OUTPUT-CANARY')\n")
         result, _, report = self.run_fixture()
         self.assertEqual(result.returncode, 2)
         self.assertFalse(report['discovery_completed'])

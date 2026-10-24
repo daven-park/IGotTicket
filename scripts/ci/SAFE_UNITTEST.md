@@ -15,6 +15,8 @@ python3 scripts/ci/run-safe-unit-tests.py \
 
 보고서에는 UTC 시작/종료, discovery/run 완료 여부, 원래 test exit code와 실행기 exit code, PASS/FAIL/ERROR/SKIP·expected/unexpected outcome과 개수, 안전한 testcase ID, 허용 목록의 exception class 및 저장소 상대 traceback 경로·행·함수만 기록한다. subTest의 parameter repr와 skip reason·exception message·소스 본문·locals·원시 traceback 문자열은 보관하지 않는다. import/load_tests 실패는 원래 exception이 살아 있는 경계에서 안전한 위치를 수집하며, discovery/run 중단도 가능한 partial report를 남긴다.
 
+모듈 import 중 `SystemExit`와 `load_tests` callback 중 `SystemExit`를 구분한다. CPython3.11의 discovery는 import의 `BaseException`을 failed import testcase로 바꾸므로 원래 `import/SystemExit` 안전 위치와 실제 testcase ERROR·exit1을 함께 남긴다. `load_tests`에서 전파된 `SystemExit`로 discovery 자체가 중단되면 partial·infrastructure failure·exit2를 기록한다. 실행기가 표준 loader의 변환 결과를 임의로 재분류하지 않는다. import 회귀는 같은 Python interpreter의 실제 stdlib loader 결과와 비교한다.
+
 Python print뿐 아니라 FD1/FD2·`os.write`·출력을 상속하는 테스트 subprocess를 pipe로 받아 즉시 버리고 byte count만 기록한다. 원시 출력 파일이나 raw CI artifact를 만들지 않는다. 테스트 자체가 별도 파일·로그를 만드는 것까지 이 실행기가 정제해 주는 것은 아니며 해당 테스트 계약과 SECURITY.md를 그대로 적용한다.
 
 출력은 최대128KiB, 실패 기록은 최대100개다. 상한에 도달하면 partial 결과와 overflow를 남기고 exit2로 실패한다. 원래 테스트가 실패했다면 `test_exit_code=1`을 보존한다. 출력 저장 실패도 exit2이며 안전한 stdout 요약에 원래 test 판정과 `report_write_failed`를 남긴다. output 사전 검증 실패 때는 테스트를 시작하지 않는다.
