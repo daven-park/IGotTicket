@@ -239,16 +239,18 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(app['spec']['source']['helm']['valueFiles'],['../../envs/dev/virtual-room-values.yaml','../../candidates/phase7-guard-check/values.yaml'])
         self.assertEqual((candidate/'project-dev.yaml').read_bytes(),(ROOT/'deploy/candidates/phase7-profile3/project-dev.yaml').read_bytes())
         contract=json.loads((candidate/'contract.json').read_bytes());self.assertFalse(contract['live_gate_ready']);self.assertIsNone(contract['validation_revision'])
-    def test_same_backend_and_profile_target_with_guard_only_and_unarmed_default(self):
+    def test_historical_profile2_target_with_guard_only_and_unarmed_default(self):
         import test_phase7_rollout_guard as fixture
         candidate=ROOT/'deploy/candidates/phase7-guard-check'
         contract=json.loads((candidate/'contract.json').read_bytes());pub=json.loads(o.PUBLICATION.read_bytes())
         self.assertEqual(contract['guard_image'],pub['guard_image']);self.assertFalse(contract['fresh_binding_present'])
-        for path,digest in contract['baseline_files'].items():self.assertEqual(__import__('hashlib').sha256((ROOT/path).read_bytes()).hexdigest(),digest)
         f=fixture.GuardTests();f.setUp()
         try:
-            chart=f.root/'chart';shutil.copytree(ROOT/'deploy/helm/virtual-room',chart)
-            flags=['helm','template','virtual-room-dev',str(chart),'-n',o.NAMESPACE,'-f',str(ROOT/'deploy/envs/dev/virtual-room-values.yaml')]
+            # This immutable validation candidate targets profile2 even after
+            # active dev advances to a different image and external binding.
+            work=f.root/'legacy-repository';chart=fixture.legacy_repository(work)
+            for path,digest in contract['baseline_files'].items():self.assertEqual(__import__('hashlib').sha256((work/path).read_bytes()).hexdigest(),digest)
+            flags=['helm','template','virtual-room-dev',str(chart),'-n',o.NAMESPACE,'-f',str(work/'deploy/envs/dev/virtual-room-values.yaml')]
             before=subprocess.run(flags,capture_output=True,text=True,timeout=20);self.assertEqual(before.returncode,0)
             failed=subprocess.run(flags+['-f',str(candidate/'values.yaml')],capture_output=True,timeout=20);self.assertNotEqual(failed.returncode,0)
             binding=fixture.g.prepare(f.evidence,f.receipt,fixture.SPEC,fixture.PROFILE,fixture.COLLECTOR,'reviewed-pod',contract['target_sha256'],now=fixture.NOW+1)
@@ -256,7 +258,8 @@ class CandidateTests(unittest.TestCase):
             after=subprocess.run(flags+['-f',str(candidate/'values.yaml')],capture_output=True,text=True,timeout=20);self.assertEqual(after.returncode,0,after.stderr)
             ordinary=[part for part in after.stdout.split('---\n') if 'templates/phase7-rollout-guard.yaml' not in part]
             self.assertEqual('---\n'.join(ordinary),before.stdout)
-            self.assertEqual((chart/'files/phase7-request-profile.json').read_bytes(),(ROOT/'deploy/helm/virtual-room/files/phase7-request-profile.json').read_bytes())
+            expected=json.loads((ROOT/'deploy/candidates/phase7-profile3/rollback.json').read_bytes())['files']['deploy/helm/virtual-room/files/phase7-request-profile.json']['contents'].encode()
+            self.assertEqual((chart/'files/phase7-request-profile.json').read_bytes(),expected)
             with self.assertRaises(fixture.g.GuardFailure):fixture.g.checked(binding,contract['target_sha256'],fixture.NOW+301)
             for required in ('BeforeHookCreation','activeDeadlineSeconds: 120','backoffLimit: 0','resourceNames: ["reviewed-pod"]',contract['guard_image']):self.assertIn(required,after.stdout)
         finally:f.tearDown()
