@@ -1,5 +1,7 @@
 # Phase 7 — 문제로 설명하는 단일 Pod 용량과 확장
 
+2026-10-24 guard client 접속 결함은 [새 immutable 이미지의 실제 UID/fresh 재검증·복구](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)로 보완을 확인했다. 원래1250 VU 장애와 별개다. 후속 배포 준비에서 찾은 CI/receipt TTL 결합은 [#121](https://github.com/daven-park/virtual_room_test/issues/121)의 별도 구현 대상으로 기록한다.
+
 ## 2026-10-20 — CI Docker static IP/subnet 계약 차이와 복구
 
 [PR #119 실행 근거](evidence/phase7-single-pod/guard-native-pr-119/README.md)에서 새 출력 진단으로 Docker run exit125를 확인하고, 고정 분류/Engine/network metadata를 더해 CI28.0.4의 명시 subnet 없는 static IP 거부를 직접 확인했다. VM29.8.2 통과만으로 CI 환경을 동일시하지 않고 두 실패와 원래 미확정 범위를 보존했다.

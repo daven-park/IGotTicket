@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "case": "uid",
+  "validation_base_revision": "eab21b4370bc54b9b8b339c3197f86305d27787a",
+  "revision": "3d73e6ee57287e87977cbe0803d8773351929c56",
+  "ref": "validation/phase7-guard-uid-20261024T112322Z",
+  "changed_paths": [
+    "deploy/candidates/phase7-guard-check/validation-case.json",
+    "deploy/helm/virtual-room/files/phase7-rollout-binding.json"
+  ],
+  "binding_sha256": "87a6ee23cbb8baa6e11cc9bb4be400ecf264694e3c811421555870696fc780cb",
+  "vm_render_passed": true,
+  "revision_gitleaks_passed": true,
+  "develop_or_main_pushed": false,
+  "raw_output_stored": false,
+  "observed_at": "2026-10-24T11:23:30.113634+00:00"
+}

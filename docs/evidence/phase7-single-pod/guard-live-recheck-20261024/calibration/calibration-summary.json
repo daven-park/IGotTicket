@@ -1,0 +1,100 @@
+{
+  "schema": 1,
+  "kind": "one-account-trace-calibration",
+  "run_id": "phase7-calibration-20261024T112603Z",
+  "observed_at": "2026-10-24T11:28:42.642691+00:00",
+  "passed": true,
+  "load_test": false,
+  "capacity_verified": false,
+  "numeric_gate_verified": false,
+  "backend_uid": "3fa0a5a4-b485-4c18-99db-1ee407d87a1e",
+  "uid_execution_proof_sha256": "cb92b19fd0187de7f130d0cc38745003c02fc14c9f57f5e942d6d416cab726e7",
+  "accounts_created": 1,
+  "signup_attempted": true,
+  "signup_outcome_uncertain": false,
+  "account_retention_days": 7,
+  "account_deletion_performed": false,
+  "sampled_enter_attempts": 1,
+  "recovery_enter_attempts": 0,
+  "known_nonces": [
+    "bf0db00d69ca41df9738d88c680278fb"
+  ],
+  "requests": [
+    {
+      "phase": "signup",
+      "http_status": 201,
+      "latency_ms": 2672.085,
+      "observed_at": "2026-10-24T11:28:45.360272+00:00",
+      "diagnostic": null
+    },
+    {
+      "phase": "login",
+      "http_status": 200,
+      "latency_ms": 1257.126,
+      "observed_at": "2026-10-24T11:28:46.617614+00:00",
+      "diagnostic": null
+    },
+    {
+      "phase": "enter",
+      "http_status": 201,
+      "latency_ms": 617.969,
+      "observed_at": "2026-10-24T11:28:47.236223+00:00",
+      "diagnostic": null,
+      "known_nonce": "bf0db00d69ca41df9738d88c680278fb"
+    },
+    {
+      "phase": "cleanup_exit",
+      "http_status": 204,
+      "latency_ms": 191.495,
+      "observed_at": "2026-10-24T11:28:47.428033+00:00",
+      "diagnostic": null
+    },
+    {
+      "phase": "cleanup_snapshot",
+      "http_status": 404,
+      "latency_ms": 83.199,
+      "observed_at": "2026-10-24T11:28:47.511413+00:00",
+      "diagnostic": null
+    },
+    {
+      "phase": "logout",
+      "http_status": 200,
+      "latency_ms": 210.536,
+      "observed_at": "2026-10-24T11:28:47.722166+00:00",
+      "diagnostic": null
+    },
+    {
+      "phase": "revoked_access_check",
+      "http_status": 401,
+      "latency_ms": 85.727,
+      "observed_at": "2026-10-24T11:28:47.808034+00:00",
+      "diagnostic": null
+    }
+  ],
+  "session_absence_confirmed": true,
+  "pending_cleanup_count": 0,
+  "uncertain_enter_count": 0,
+  "logout_confirmed": true,
+  "access_revocation_confirmed": true,
+  "refresh_revocation_confirmed": false,
+  "credentials_written": false,
+  "credential_references_released": true,
+  "raw_output_stored": false,
+  "cleanup_policy": {
+    "version": "bounded-cleanup-v1",
+    "workers": 1,
+    "requests_per_second": 25,
+    "max_attempts_per_account": 3,
+    "backoff_seconds": 0.5,
+    "max_backoff_seconds": 2
+  },
+  "cleanup_attempts": 1,
+  "interruption_during_cleanup": false,
+  "refresh_revocation_verification": "logout_endpoint_contract_only",
+  "python_secure_memory_zeroization_claimed": false,
+  "worker_count_after": 0,
+  "runner_unchanged": true,
+  "docker_services_inactive_after": true,
+  "first_failure": null,
+  "completed_at": "2026-10-24T11:28:47.836193+00:00"
+}

@@ -1,5 +1,7 @@
 # 현재 profile2를 유지하는 guard 검증 준비
 
+2026-10-24 [새 이미지의 실제 UID 차단·fresh full sync·복구](../../docs/evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)를 통과했다. 아래 이전 준비/미실행 표현은 당시 기록이며 현재 성공 범위는 실제 근거를 따른다. profile 변경/용량 PASS를 뜻하지 않는다.
+
 2026-10-24 관측기/후보는 [수정 guard 게시40088977896](../../docs/evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md)의 새 digest/proof를 참조한다. 기존 runtime client 수정 source와 연결하며 실제 gate 결과는 별도로 기록한다.
 
 2026-10-17 #116 client 보완에 맞춰 `rollout_guard_client_config`와 값 없는 `client` 상태 allowlist를 추가했다.

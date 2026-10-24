@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "passed": true,
+  "mode": "observe",
+  "operation_revision": "78e0ac6d2004de5f4d8cdae73a0fc710f30db3d9",
+  "operation_started_at": "2026-10-24T11:30:23Z",
+  "argo_phase": "Succeeded",
+  "operation_finished_at": "2026-10-24T11:30:45Z",
+  "backend_uid": "3fa0a5a4-b485-4c18-99db-1ee407d87a1e",
+  "backend_unchanged": true,
+  "final_fence_verified": true,
+  "observed_outcome": "guard_and_sync_succeeded",
+  "first_failure": null,
+  "read_only": true,
+  "raw_output_stored": false,
+  "rollout_ready": false,
+  "guard": {
+    "passed": true,
+    "code": null,
+    "phase": "complete",
+    "diagnostic": null,
+    "client": {
+      "mode": "explicit_projected_refs",
+      "endpoint_valid": true,
+      "token_readable": true,
+      "ca_readable": true,
+      "namespace_matched": true,
+      "config_verified": true,
+      "config_removed": true,
+      "cleanup_failed": false,
+      "reason": null,
+      "file_error": null
+    },
+    "target_sha256": "87b80f16790b125b94e6cd1353903c592c0e86a3643f2c9c5adbad483ce95ea7",
+    "bytes_read": 2563
+  },
+  "job": {
+    "uid": "26666096-1b6c-4b8e-b11d-889f8db4b1a7",
+    "created_at": "2026-10-24T11:30:26Z",
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e"
+  },
+  "pods": [
+    {
+      "uid": "cd04511c-bbd1-4567-a229-7d4bd8160c7a",
+      "name": "virtual-room-dev-preservation-guard-2wh6p",
+      "created_at": "2026-10-24T11:30:26Z",
+      "phase": "Succeeded",
+      "restart_count": 0,
+      "image_digest": "sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+      "started_at": "2026-10-24T11:30:28Z",
+      "finished_at": "2026-10-24T11:30:41Z",
+      "exit_code": 0,
+      "reason": "Completed"
+    }
+  ],
+  "failures": [],
+  "argo_indicators": [],
+  "job_event_indicators": [],
+  "observed_at": "2026-10-24T11:30:54.232009+00:00"
+}
