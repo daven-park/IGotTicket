@@ -61,3 +61,11 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 각 구현은 작은 task commit으로 나누고, 최초 실패·수정·재검증·cleanup을 같은 실행 근거에 보존한다. 계정은 run ID별 정책으로 관리하고 JWT/CSV/setup_data/원시 OTLP·JFR·stderr/응답은 Git에 저장하지 않는다. 재현된 실패 경로와 배타적인 근본 원인, 서비스 정상과 관측 정상, 도구 gate와 용량 PASS를 구분한다. 기존 과거 결과를 소급 수정하지 않는다.
 
 최종 보고에는 실제 완료/검증 수치·처음 실패 원인·회복·남은 권한/병합 또는 외부 제약만 정리한다. 미실행 또는 실패를 오늘 완료 목표에 맞추어 PASS로 바꾸지 않는다.
+
+## 2026-10-25 동일5VU 재진단의 남은 절차
+
+1. [PR128](https://github.com/daven-park/virtual_room_test/pull/128)의 exact head 필수7개·병합 revision을 확인한다. 이는 실패한 ready predicate의 진단 보완이며 과거 원인 확정/용량 개선 PR이 아니다.
+2. 새 private 실행 디렉터리에서 실제 같은 Pod/image·고정 자원/SQL/Redis/입장 정책·현재 VM runner18/두 backup·worker0를 다시 읽는다. 과거 activation/실패/설치 proof는 원래 SHA와 시각으로 보존한다. 옛900초 proof의 시간을 갱신해 재사용하지 않는다. 새 검토 source20/VM18개를 원자 설치하고 credential 없는 hello/clock/source·worker0를 확인한다. 새 backend 이미지나 Argo full Sync는 이 runner 진단에 필요하지 않다.
+3. 기존5초 freshness/4초 budget을 유지한 **동일5VU만** 새 run ID로 조사한다. 실제 upper·Pod 정수초/RPC·heartbeat/flush age와 고정 predicate를 수집하고 첫 실패에서 정리·원인/복구 검토로 돌아온다. bootstrap timeout에는 상세 값이 없을 수 있다.
+4. 실패한 첫 full5의269개 sampled nonce는 PASS 단계와 분리하되 전체 보존 집합에는 계속 포함한다. 실제 종료·worker0·잔여0과 독립 receipt를 연결하며 원래 stage/recovery/evidence FAIL을 유지한다. client 근거 없는 trace를 known ID로 역편입하지 않는다.
+5. 새 full5/회복/진단 정상과 원인 검토를 통과한 뒤에만 bounded5/C5·100이상 단계를 검토한다. 준비한 bounded 결합 도구는 독립 정적 검토만 완료했고 새12개 VM mock/실행은 미실행이다. 원래7-04/05 분산 안전성·확장 비교는 별도 남아 있다.
