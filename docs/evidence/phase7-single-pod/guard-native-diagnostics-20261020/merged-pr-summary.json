@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-20T03:05:59.125181+00:00",
+  "pr": 117,
+  "state": "MERGED",
+  "merged_at": "2026-10-19T00:32:13Z",
+  "merge_revision": "abe3c7cf36f2a2201bffc6e3563c2cf53ef3fd17",
+  "head_revision": "4b51d6b1a521012e3161a9ca0d3f749c579a12bf",
+  "same_tree": true,
+  "head_checks": [
+    {
+      "name": "Backend test and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "documents",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "Frontend build and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "phase7-runner",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "secrets",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "infrastructure",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    }
+  ],
+  "manual_guard_ci_remains": "FAIL",
+  "issues_118_116_108": "OPEN"
+}

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-20T03:13:18.316251+00:00",
+  "base_revision": "abe3c7cf36f2a2201bffc6e3563c2cf53ef3fd17",
+  "implementation_revision": "1f7f7a4200058c9f482cbc2384bce51f36869420",
+  "validation_checkpoint_revision": "5afae3ca87811cb4e65bf2e564493fbc4ac54cef",
+  "candidate_sha256": "2deadda5de1b74b77167cd9a2bd0ba7d1d180e6660f2b7fbab9c451519ab6d12",
+  "focused_tests_passed": 8,
+  "full_tests_passed": 372,
+  "test_failures_errors_skips": 0,
+  "native_tls_cases_passed": 15,
+  "legacy_smoke_cases_passed": 7,
+  "native_startup_negative_expected_failure_verified": true,
+  "first_focused_timeout_diagnostic_error_preserved": true,
+  "first_startup_negative_handler_failure_preserved": true,
+  "original_ci_failure_reproduced_on_vm": false,
+  "original_ci_failure_cause": "UNKNOWN",
+  "runner_18_and_backups_preserved": true,
+  "worker_count_after": 0,
+  "vm_state_after": "RUNNING",
+  "docker_services_after": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "owned_remote_directory_removed": true,
+  "vm_source_files": 310,
+  "matched_non_document_git_blobs": 303,
+  "new_push_or_pr_or_ci_dispatch": false,
+  "registry_publication": false,
+  "gke_read_or_write": false,
+  "accounts_or_cloud_load": false,
+  "issues_118_116_108": "OPEN",
+  "next_step": "implementation push/Draft PR, exact-head CI and one publication-OFF guard CI with new diagnostics",
+  "repository_checks_before_final_record_commit": {
+    "document_links": 1659,
+    "link_failures": 0,
+    "staged_secret_scan_passed": true,
+    "history_commits_scanned": 364,
+    "history_secret_scan_passed": true,
+    "gitguardian_for_new_unpushed_source": "NOT_RUN"
+  }
+}

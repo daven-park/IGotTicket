@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-20T03:59:02.003844+00:00",
+  "pr": 119,
+  "draft": true,
+  "state": "OPEN",
+  "body_exact_match": true,
+  "issues": [
+    {
+      "number": 118,
+      "state": "OPEN",
+      "closing_keyword_in_pr": true,
+      "progress_link_verified": true
+    },
+    {
+      "number": 120,
+      "state": "OPEN",
+      "closing_keyword_in_pr": true,
+      "progress_link_verified": true
+    },
+    {
+      "number": 116,
+      "state": "OPEN",
+      "closing_keyword_in_pr": false
+    },
+    {
+      "number": 108,
+      "state": "OPEN",
+      "closing_keyword_in_pr": false
+    }
+  ],
+  "post_merge_issue_close_verification_required": true
+}

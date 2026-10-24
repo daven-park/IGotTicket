@@ -25,7 +25,7 @@ LOCK = 'scripts/load/rollout-guard-image/inputs.lock.json'
 CANDIDATE = 'scripts/ci/phase7-guard-publication-candidate.json'
 NATIVE_FIXTURE = 'scripts/load/guard-native-client-fixture.py'
 SOURCES = (DOCKERFILE, LOCK, 'scripts/load/build-phase7-guard-image.py', NATIVE_FIXTURE) + tuple('scripts/load/'+n for n in MODULES)
-EVIDENCE = 'docs/evidence/phase7-single-pod/guard-client-validation-20261017/image-summary.json'
+EVIDENCE = 'docs/evidence/phase7-single-pod/guard-network-ipam-validation-20261020/image-summary.json'
 spec = importlib.util.spec_from_file_location('image_guard', ROOT/'scripts/load/phase7-rollout-guard.py')
 guard = importlib.util.module_from_spec(spec); spec.loader.exec_module(guard)
 
@@ -197,19 +197,116 @@ def native_files(files,address,root):
 def native_verified(value):
     return (isinstance(value,dict) and value.get('passed') is True and value.get('real_credentials') is False
         and value.get('cloud_load') is False and value.get('raw_output_stored') is False
-        and value.get('fixture_directory_removed') is True
+        and value.get('fixture_directory_removed') is True and value.get('server_closed') is True
+        and value.get('thread_stopped') is True and value.get('stage')=='complete'
+        and value.get('error_class') is None and value.get('cleanup_error_class') is None
         and [(x.get('case'),x.get('passed')) for x in value.get('cases',[])]==[(x,True) for x in NATIVE_CASES])
 
 
+def native_output_evidence(response):
+    """Classify captured bytes in memory; never retain excerpts, argv or messages."""
+    stderr=response.stderr or b'';stdout=response.stdout or b''
+    diagnostic=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(
+        subprocess.CalledProcessError(response.returncode if response.returncode is not None else -1,
+            ['native-fixture'], stderr=stderr)))
+    classes=('ValueError','OSError','PermissionError','FileNotFoundError','TimeoutExpired',
+             'CalledProcessError','AssertionError','KeyError','AttributeError','RuntimeError','gaierror','SSLError')
+    matched=re.findall(rb'(?:^|\n)([A-Za-z_][A-Za-z0-9_]*)(?::|\n|$)',stderr)
+    error_class=next((c.decode() for c in reversed(matched) if c.decode() in classes),None)
+    lowered=stderr.lower()
+    docker_patterns={
+        'static_ip_requires_configured_subnet':(b'user specified ip address is supported only when connecting to networks with user configured subnets',),
+        'invalid_endpoint_settings':(b'invalid endpoint settings',),
+        'address_outside_subnet':(b'no configured subnet or ip-range contain',),
+        'address_already_in_use':(b'address already in use',b'address already allocated'),
+        'network_setup_failed':(b'failed to set up container networking',b'failed to create endpoint'),
+        'runtime_create_failed':(b'oci runtime create failed',b'failed to create task',b'failed to create shim task'),
+        'daemon_unreachable':(b'cannot connect to the docker daemon',),
+        'image_unavailable':(b'no such image',b'pull access denied'),
+        'invalid_run_option':(b'unknown flag:',b'unknown shorthand flag:'),
+        'cgroup_error':(b'cgroup',),
+    }
+    return dict(returncode=response.returncode,stdout_bytes=len(stdout),stderr_bytes=len(stderr),
+        stderr_nonempty=bool(stderr),stdout_oversize=len(stdout)>65536,
+        stdout_canary=b'PRIVATE-NATIVE-CANARY' in stdout,stdout_json_valid=False,
+        python_traceback=b'Traceback (most recent call last):' in stderr,
+        python_error_class=error_class,fixture_endpoint_error=b'fixture_endpoint' in stderr,
+        stderr_indicators=diagnostic.get('stderr_indicators',[]),
+        docker_run_failed=response.returncode==125,
+        docker_indicators=[code for code,patterns in docker_patterns.items() if any(p in lowered for p in patterns)],
+        docker_warning=b'WARNING:' in stderr,raw_output_stored=False)
+
+
+def native_output_verified(value):
+    return (isinstance(value,dict) and type(value.get('returncode')) is int and value['returncode']==0
+        and type(value.get('stdout_bytes')) is int and 0<value['stdout_bytes']<=65536
+        and type(value.get('stderr_bytes')) is int and value['stderr_bytes']==0
+        and all(value.get(k) is False for k in ('stderr_nonempty','stdout_oversize','stdout_canary','raw_output_stored'))
+        and value.get('stdout_json_valid') is True)
+
+
+def native_network_verified(value):
+    return (isinstance(value,dict) and value.get('driver')=='bridge'
+        and all(value.get(k) is True for k in ('internal','owner_matched','static_ip_requested',
+            'subnet_explicitly_requested','address_in_subnet','allocator_selected_subnet_reused')))
+
+
+def native_report(value):
+    if not isinstance(value,dict) or type(value.get('schema')) is not int or value['schema']!=1:fail('native_schema')
+    result={key:value.get(key) if type(value.get(key)) is bool else None for key in
+        ('passed','real_credentials','cloud_load','raw_output_stored','fixture_directory_removed','server_closed','thread_stopped')}
+    cases=value.get('cases')
+    if not isinstance(cases,list) or len(cases)>len(NATIVE_CASES):fail('native_schema')
+    result.update(schema=1,cases=[])
+    for index,case in enumerate(cases):
+        if not isinstance(case,dict) or case.get('case')!=NATIVE_CASES[index] or type(case.get('passed')) is not bool:fail('native_schema')
+        result['cases'].append(dict(case=case['case'],passed=case['passed']))
+    result['error_class']=value.get('error_class') if value.get('error_class') in (
+        'ValueError','OSError','PermissionError','FileNotFoundError','TimeoutExpired','CalledProcessError',
+        'AssertionError','KeyError','AttributeError','RuntimeError','gaierror','SSLError') else None
+    # Any reported error, including an unknown class, must prevent publication.
+    if value.get('error_class') is not None and result['error_class'] is None:result['error_class']='UNKNOWN'
+    result['cleanup_error_class']=value.get('cleanup_error_class') if value.get('cleanup_error_class') in (
+        'OSError','PermissionError','FileNotFoundError','RuntimeError') else 'UNKNOWN' if value.get('cleanup_error_class') is not None else None
+    stages={'imports','binding','endpoint','server_bind','tls_setup','server_thread','cases','cleanup','complete'}
+    result['stage']=value.get('stage') if value.get('stage') in stages else 'UNKNOWN'
+    result['active_case']=value.get('active_case') if value.get('active_case') in NATIVE_CASES else None
+    if isinstance(value.get('diagnostic'),dict):result['diagnostic']=guard.p.diagnostics.safe_diagnostic(value['diagnostic'])
+    if isinstance(value.get('client'),dict):result['client']=guard.p.diagnostics.safe_guard_client(value['client'])
+    command=value.get('case_command')
+    if isinstance(command,dict):result['case_command']={key:command[key] for key in
+        ('returncode','stdout_bytes','stderr_bytes') if type(command.get(key)) is int}
+    return result
+
+
 def verify_native(env,reference,owner,network,address,report=None):
-    response=run(env,reference,owner,99,['/fixture/native-driver.py'],entrypoint='python3',network=network,
-        extra=('--ip',address,'--env','KUBERNETES_SERVICE_HOST='+address,'--env','KUBERNETES_SERVICE_PORT=9443'))
-    if response.stderr or len(response.stdout)>65536 or b'PRIVATE-NATIVE-CANARY' in response.stdout:fail('native_output')
-    value=json.loads(response.stdout)
-    if value.get('schema')!=1:fail('native_schema')
-    value={key:value.get(key) if type(value.get(key)) is bool else None for key in ('passed','real_credentials','cloud_load','raw_output_stored','fixture_directory_removed')} | dict(schema=1,
-        cases=[dict(case=x['case'],passed=x.get('passed') is True) for x in value.get('cases',[]) if x.get('case') in NATIVE_CASES],
-        error_class=value.get('error_class') if value.get('error_class') in ('ValueError','OSError','TimeoutExpired','CalledProcessError','AssertionError','KeyError') else None)
+    try:
+        response=run(env,reference,owner,99,['/fixture/native-driver.py'],entrypoint='python3',network=network,
+            extra=('--ip',address,'--env','KUBERNETES_SERVICE_HOST='+address,'--env','KUBERNETES_SERVICE_PORT=9443'))
+    except subprocess.TimeoutExpired as error:
+        if report is not None:
+            report['native_output']=native_output_evidence(subprocess.CompletedProcess([],None,error.stdout,error.stderr))
+            report['native_output']['diagnostic']=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(error))
+        raise
+    output=native_output_evidence(response)
+    if report is not None:report['native_output']=output
+    value=None
+    if not output['stdout_oversize'] and not output['stdout_canary']:
+        try:
+            def pairs(items):
+                result={}
+                for key,item in items:
+                    if key in result:fail('native_schema')
+                    result[key]=item
+                return result
+            def constant(_):fail('native_schema')
+            value=native_report(json.loads(response.stdout,object_pairs_hook=pairs,parse_constant=constant))
+            output['stdout_json_valid']=True
+        except (ValueError,TypeError,UnicodeError):pass
+    # A safe partial report remains useful when stderr makes the outer contract fail.
+    if report is not None and value is not None:report['native_client']=value
+    if output['stderr_nonempty'] or output['stdout_oversize'] or output['stdout_canary']:fail('native_output')
+    if value is None:fail('native_schema')
     if report is not None:report['native_client']=value
     if response.returncode or not native_verified(value):fail('native_client')
     return value
@@ -221,6 +318,34 @@ def runtime_context(root,context):
         path=context/n;path.parent.mkdir(mode=0o755,parents=True,exist_ok=True);shutil.copyfile(root/n,path);path.chmod(0o444)
 
 
+def prepare_native_network(env,owner,report):
+    """Let Docker select a free subnet, then explicitly configure our owned network."""
+    network='phase7-guard-native-'+owner
+    def checked():
+        value=json.loads(docker(env,'network','inspect',network).stdout)[0]
+        if (value.get('Internal') is not True or value.get('Driver')!='bridge'
+                or value.get('Labels',{}).get('phase7.guard.owner')!=owner or value.get('Containers')):fail('network_ownership')
+        configs=value.get('IPAM',{}).get('Config',[])
+        if len(configs)!=1:fail('network_contract')
+        subnet=ipaddress.ip_network(configs[0]['Subnet'])
+        if subnet.version!=4 or subnet.num_addresses<4:fail('network_contract')
+        address=subnet.network_address+2
+        if str(address)==configs[0].get('Gateway'):fail('network_contract')
+        return subnet,str(address)
+    docker(env,'network','create','--internal','--label','phase7.guard.owner='+owner,network)
+    subnet,address=checked()
+    report['native_network']=dict(internal=True,owner_matched=True,driver='bridge',static_ip_requested=True,
+        subnet_explicitly_requested=False,address_in_subnet=True,allocator_selected_subnet_reused=False)
+    # This empty network is owned by this invocation. A concurrent allocation conflict
+    # causes a normal failure; do not pick another subnet or retry a native fixture.
+    docker(env,'network','rm',network)
+    docker(env,'network','create','--internal','--subnet',str(subnet),'--label','phase7.guard.owner='+owner,network)
+    actual,actual_address=checked()
+    if actual!=subnet or actual_address!=address:fail('network_contract')
+    report['native_network'].update(subnet_explicitly_requested=True,allocator_selected_subnet_reused=True)
+    return network,address
+
+
 def build(work, *, keep=False, root=ROOT):
     if platform.system()!='Linux' or platform.machine()!='x86_64':fail('platform')
     profile,lock,checksum=candidate(root);owner=uuid.uuid4().hex[:16]
@@ -229,8 +354,13 @@ def build(work, *, keep=False, root=ROOT):
                 inputs=lock,cloud_load=False,raw_output_stored=False,stage='build')
     with tempfile.TemporaryDirectory(prefix='phase7-guard-build-',dir=work) as tmp:
         private=Path(tmp);config=private/'docker';config.mkdir(mode=0o700);env=dict(os.environ,DOCKER_CONFIG=str(config))
-        built=False;fixture_built=False;native_created=False;network='phase7-guard-native-'+owner
+        built=False;fixture_built=False;native_attempted=False;network='phase7-guard-native-'+owner
         try:
+            report['stage']='engine_info'
+            engine=docker(env,'version','--format','{{.Server.Version}}').stdout.decode().strip()
+            if len(engine)>64 or not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:[-+][0-9A-Za-z._-]+)?',engine):fail('engine_version')
+            report['docker_engine_version']=engine
+            report['stage']='build'
             context=private/'context';runtime_context(root,context)
             docker(env,'build','--platform=linux/amd64','--network=none','--pull','--label','io.virtual-room.guard.candidate='+checksum,
                 '--build-arg','KUBECTL_IMAGE='+lock['kubectl_image'],'--build-arg','PYTHON_IMAGE='+lock['python_image'],
@@ -240,11 +370,8 @@ def build(work, *, keep=False, root=ROOT):
             report['stage']='fixture_smoke';fixture_context=private/'fixture';fixture_context.mkdir()
             files=fixture(fixture_context)
             report['stage']='native_prepare'
-            docker(env,'network','create','--internal','--label','phase7.guard.owner='+owner,network)
-            native_created=True
-            net=json.loads(docker(env,'network','inspect',network).stdout)[0]
-            if not net.get('Internal') or net.get('Labels',{}).get('phase7.guard.owner')!=owner:fail('network_ownership')
-            subnet=ipaddress.ip_network(net['IPAM']['Config'][0]['Subnet']);address=str(subnet.network_address+2)
+            native_attempted=True
+            network,address=prepare_native_network(env,owner,report)
             native_files(files,address,root)
             (fixture_context/'Dockerfile').write_text('FROM '+tag+'\nCOPY files/ /fixture/\nCOPY files/serviceaccount/ /var/run/secrets/kubernetes.io/serviceaccount/\n')
             docker(env,'build','--network=none','--label','io.virtual-room.guard.candidate='+checksum,'-t',test_tag,str(fixture_context),timeout=120)
@@ -272,11 +399,16 @@ def build(work, *, keep=False, root=ROOT):
             report.update(failure_code=str(error) if isinstance(error,ValueError) and re.fullmatch('guard_image_[a-z_]+',str(error)) else 'guard_image_command',
                 diagnostic=guard.p.diagnostics.safe_diagnostic(guard.p.diagnostics.exception_diagnostic(error)))
         finally:
-            if native_created:
+            if native_attempted:
                 try:
-                    net=json.loads(docker(env,'network','inspect',network).stdout)[0]
-                    if net.get('Labels',{}).get('phase7.guard.owner')!=owner or net.get('Containers'):fail('network_ownership')
-                    docker(env,'network','rm',network);report['native_network_removed']=True
+                    found=docker(env,'network','inspect',network,check=False)
+                    if found.returncode:
+                        if not any(p in found.stderr.lower() for p in (b'not found',b'no such network')):fail('network_cleanup')
+                    else:
+                        net=json.loads(found.stdout)[0]
+                        if net.get('Labels',{}).get('phase7.guard.owner')!=owner or net.get('Containers'):fail('network_ownership')
+                        docker(env,'network','rm',network)
+                    report['native_network_removed']=True
                 except Exception:report.update(passed=False,cleanup_failed=True)
             # Remove only this invocation's image tags. Base/cache images are shared and retained.
             for reference,exists in ((test_tag,fixture_built),(tag,built and (not keep or not report['passed']))):
