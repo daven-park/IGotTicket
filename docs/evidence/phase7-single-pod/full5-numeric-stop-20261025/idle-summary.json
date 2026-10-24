@@ -1,0 +1,45 @@
+{
+  "started_at": "2026-10-24T16:06:28.862529+00:00",
+  "passed": true,
+  "duration_limit_seconds": 120,
+  "read_only": true,
+  "accounts_created": 0,
+  "queue_lifecycle_started": false,
+  "source_revision": "f71dc3fd56414dbca7aeebb3075f665c624d7aa2",
+  "raw_output_stored": false,
+  "gc_coverage": "UNKNOWN",
+  "exclusive_cause": "UNKNOWN",
+  "baseline_sequence": 1220,
+  "elapsed_seconds": 122.129459165968,
+  "samples": 13,
+  "baseline_pod_uid": "78c10669-6578-479f-80fa-40671803d1cb",
+  "final_sequence": 1839,
+  "cloudsql_sample_times": [
+    1792857840.0,
+    1792857900.0,
+    1792857960.0,
+    1792857960.0
+  ],
+  "request_final_metrics": {
+    "expected_requests": 0,
+    "arrivals": 0,
+    "completions": 0,
+    "pending_requests": 0
+  },
+  "request_follow_closed": true,
+  "request_threads_closed": true,
+  "numeric_follow_closed": true,
+  "numeric_sampler_closed": true,
+  "numeric_failure": null,
+  "owned_port_forward_context_closed": true,
+  "finished_at": "2026-10-24T16:08:36.752828+00:00",
+  "events_by_type": {
+    "numeric_event_evidence": 626,
+    "numeric_baseline": 1,
+    "idle_started": 1,
+    "numeric_observation_sample": 55,
+    "idle_sample": 13
+  },
+  "collected_samples": 13,
+  "observed_duration_seconds": 122.67904895800166
+}

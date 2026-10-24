@@ -1,5 +1,7 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
+2026-10-25 KST [full5 후속 결과/정리·보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md): 새 Pod에서 idle122초/13표본은 PASS였지만 VM5VU는 약118초에 `numeric_not_ready`로 중단했다. 마지막 heartbeat는 loop2/failure NONE/JFR 약0.92MiB이며 판정 시각 상한·RPC/세부 조건이 없어 원인 일부는 UNKNOWN이다. [#127](https://github.com/daven-park/virtual_room_test/issues/127)에 진단 공백을 기록하고5초 gate를 유지한 수치/고정 조건 로깅을 보완한다. bounded5/C5·100이상 증량은 실행하지 않는다. 최초 run/회복 결과와 종료 후 서비스 정상은 별도 기록한다.
+
 2026-10-25 KST [실제 guarded 전환 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)은 PASS다. 원래 제어기 FAIL/복구 UNKNOWN을 별도 보존했고 새 Sync 없이 동일 작업을 검증했다. 새 Pod 런타임·소유 hook/CM 정리를 확인하고 VM runner18 설치·hello·fresh preflight를 통과했다. idle·full5/C5·최신 단계별 capacity는 순차 확인 중이다.
 
 2026-10-25 KST 후속: PR122의 exact head `02ef64f` 필수7개 성공과 develop merge `ef6ce97`을 확인했다. 새 실제 보존은9span/2,563byte·독립 receipt PASS다. 실제 적용 제어기는 `hook_not_in_owned_operation`에서 중단했고 작업 종료 명령도 exit1로 실패했다. 이후 같은 Argo operation은 Succeeded·네 PreSync hook Succeeded·새 Pod 생성으로 관측됐다. 최초 제어기 FAIL/복구 UNKNOWN을 유지하며, guard 실제 출력·새 Pod 런타임·소유 자원 정리를 별도 재검증한다. 아직 계정/부하는 시작하지 않았다.

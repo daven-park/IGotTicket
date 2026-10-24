@@ -1,5 +1,7 @@
 # 문서 지도
 
+2026-10-25 [idle PASS·full5 numeric 중단/종료 후 점검·실패 trace 보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 기록했다. 원래 stage/recovery/evidence FAIL과 별도 worker0·세션0·서비스 정상을 구분한다. 다음은 #127의 실제 시각 상한/준비 실패조건 진단 보완이며 증량은 보류한다.
+
 - [2026-10-25 실제 bounded 이미지 전환·중단/후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)
 
 > 2026-10-03 정리. [프로젝트](../README.md) · [에이전트 규칙](../AGENTS.md) · [보안](../SECURITY.md)

@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-25 [idle PASS·full5 numeric 중단/종료 후 점검·실패 trace 보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 기록했다. 원래 stage/recovery/evidence FAIL과 별도 worker0·세션0·서비스 정상을 구분한다. 다음은 #127의 실제 시각 상한/준비 실패조건 진단 보완이며 증량은 보류한다.
+
 2026-10-25 [PR122 병합·실제 guarded 전환/최초 중단과 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)을 기록했다. 새 Pod 런타임·소유 자원 정리는 PASS이며 최초 제어기 FAIL/종료 오류 UNKNOWN은 보존한다. runner/idle·5VU와 C5·단계별 용량은 [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
 
 2026-10-24 [과거 profile 가정 fixture의 수정·재검증](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md) 뒤 최종 PR head의 전체 CI→병합 절차로 진행한다. actual pin·새 rollout/부하의 구분은 [실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다.

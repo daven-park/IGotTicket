@@ -1,0 +1,32 @@
+{
+  "capacity_proven": false,
+  "completed_at": "2026-10-24T16:19:02.503090+00:00",
+  "deletion_count": 0,
+  "durable_ack": false,
+  "expected_requests": 269,
+  "independent_verification_passed": true,
+  "load_started": false,
+  "manifest_sha256": "966201e69d00119c96ff9f7e21719225f0abf5ff310dd636e44131671e57258c",
+  "observed_at": "2026-10-24T16:18:51.522365+00:00",
+  "original_failure": "numeric_not_ready",
+  "original_recovery_passed": false,
+  "original_stage_passed": false,
+  "passed": true,
+  "payload_sha256": "901c1a7dcd5d68e4fdbc5c09e13ee2682d03d3e5282459863d54db419292f73e",
+  "raw_output_stored": false,
+  "rollout_ready": false,
+  "sdk_loss": "UNKNOWN",
+  "span_count": 2324,
+  "validated_bytes": 604593,
+  "first_preparation_failure": {
+    "cli_exit_code": 2,
+    "code": "preservation_destination",
+    "phase": "destination",
+    "bytes_read": 0,
+    "diagnostic": {
+      "category": "os_error",
+      "errno": 2,
+      "errno_name": "ENOENT"
+    }
+  }
+}
