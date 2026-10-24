@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "scope": "single_disposable_vm_fixture_two_sequential_phases",
+  "initial_sampled_phase": {
+    "enter_requests": 6,
+    "trace_flags": "01",
+    "requests": {
+      "db_lock_concurrent_enters": 3,
+      "redis_400ms_enter": 1,
+      "intentional_redis_timeout_503": 1,
+      "recovery_enter": 1
+    }
+  },
+  "bounded_phase": {
+    "enter_requests": 68,
+    "sampled_enters": 64,
+    "unsampled_enters": 4,
+    "unsampled_breakdown": {
+      "cap_exhausted_normal_enters": 2,
+      "intentional_redis_timeout_503": 1,
+      "cleanup_recovery_enter": 1
+    },
+    "cleanup_enters_included_in_68": 1,
+    "quota_clock": "synthetic_for_cap_only"
+  },
+  "whole_fixture": {
+    "diagnostic_enter_requests": 74,
+    "sampled_enter_traces": 70,
+    "unsampled_enter_requests": 4
+  },
+  "field_meanings": {
+    "known_request_ids": "initial sampled6 plus bounded sampled64, total70",
+    "incremental_trace": "cumulative sampled trace set70; not bounded-only64",
+    "request_event_count": "cumulative sampled known-id server diagnostic set70; not all74",
+    "bounded_sampling.sampled_coverage_complete": "separate report for bounded_selected64: HTTP server span present and orphan spans0 for each selected nonce",
+    "bounded_sampling.all_request_coverage_complete": "separate server BEGIN/END/failure event report for bounded_nonces68, including all four00 requests",
+    "bounded_sampling.unsampled_span_count": "zero supported by exact whole-file trace-id set equality to initial6 plus bounded64",
+    "required_roles_and_role_max_ms": "union/max over initial6 plus bounded64, not per-nonce DB/Redis coverage",
+    "bounded_sampling.total_spans_and_actual_file_bytes": "entire Collector fixture file for cumulative70 traces; cannot attribute whole bytes to64 alone",
+    "bounded_sampling.collector_accepted_and_sent": "whole Collector process counts for cumulative70 traces; compared to whole file span count"
+  },
+  "coverage_limitation": "HTTP coverage plus orphan0 does not prove every sampled nonce has DB/Redis roles. Final runtime per-nonce role gate needs separate runner validation.",
+  "capacity_proven": false,
+  "byte_hard_bound_proven": false,
+  "raw_request_ids_persisted": false,
+  "vm_execution_performed_for_clarification": false
+}

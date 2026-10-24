@@ -1,0 +1,95 @@
+{
+  "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "archive_sha256": "bf2b34437cb5f09a500d53759e7ce352979a83a532e5891cae7df65a9097591c",
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "pushed": false,
+  "stages": {
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 2.367,
+      "discarded_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.117,
+      "discarded_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.056,
+      "discarded_bytes": 0
+    },
+    "base_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.096,
+      "discarded_bytes": 2554
+    },
+    "base_jre_release": {
+      "exit": 0,
+      "elapsed_seconds": 0.685,
+      "discarded_bytes": 1629
+    },
+    "base_jre_checksums": {
+      "exit": 0,
+      "elapsed_seconds": 0.956,
+      "discarded_bytes": 197
+    },
+    "backend_tests": {
+      "exit": 0,
+      "elapsed_seconds": 89.299,
+      "discarded_bytes": 12021
+    },
+    "local_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.068,
+      "discarded_bytes": 3310
+    },
+    "jre_numeric_off": {
+      "exit": 1,
+      "elapsed_seconds": 138.414,
+      "discarded_bytes": 494
+    }
+  },
+  "passed": false,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_hashes_verified": 323,
+  "workers_before": 0,
+  "stage": "jre_numeric_off",
+  "focused_python": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 98
+  },
+  "backend": {
+    "tests": 105,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "boot_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+  "base_jre_matches_dev": true,
+  "diagnostic": {
+    "class": "CalledProcessError",
+    "exit": 1,
+    "fixed_codes": [],
+    "compiler_locations": [],
+    "locations": [],
+    "classes": [
+      "AssertionError"
+    ],
+    "stderr_indicators": []
+  },
+  "finished_epoch_seconds": 1792842512.561705,
+  "schema": 1,
+  "attempt": "attempt2",
+  "source_summary_sha256": "55767fe7a27b4878d4bf34935246ff4950ebf08340706f7f4fc48b426e6b1f1a",
+  "exact_failure_cause": "UNKNOWN",
+  "raw_stderr_retained": false
+}

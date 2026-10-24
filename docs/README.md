@@ -41,6 +41,9 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [bounded 앱 OFF·ON VM 검증/실패 보존](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md): 동일 JAR/JRE·표본/전체 진단·로그 parser 입력 계약 보완, 실제 capacity와 구분
+- [PR122 안전한 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md): test ID·위치로 특정한 fixture 두 원인, 원래 FAIL/SKIP 보존
+
 - [안전한 CI unittest 결과/실패 기록](../scripts/ci/SAFE_UNITTEST.md): 원시 로그 없이 test ID·예외·위치/원래 판정·별도 저장 실패, bounded artifact
 
 - [2026-10-24 실행 진입점/종료 판단](PHASE7_20261024_EXECUTION.md): 병렬 소유권·실제 완료·검증 중단·다음 순서와 원래 전체 범위

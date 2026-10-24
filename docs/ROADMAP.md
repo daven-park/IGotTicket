@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-24 [bounded 앱 OFF·ON VM 근거](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)를 확보했다. 다음은 개별 표본 역할 누락의 최종 runner 회귀→exact 후보 CI 게시→검토 가능한 active profile/guard 선언→병합·fresh guarded rollout이다. 현재 실행/중단/원래 전체 Phase 범위는 [실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다.
+
 2026-10-24 bounded 최종 정합 gate를 보완했다. unknown trace/중복/partial/미회수·coverage/역할·실제 accepted/sent delta와 고유 span 수를 대조하고 누락은 UNKNOWN/FAIL로 유지한다. 새 Pod의 lazy counter는 세션 계정 준비 전 calibration/full 도구 gate로 실제 관측한 뒤 사용한다. [표본/전체 진단 계약](PHASE7_BOUNDED_TRACE_PLAN.md)을 따르며 신규6개 회귀/실제 적용은 이 commit 시점 미실행이다.
 
 2026-10-24 [안전한 unittest 결과 기록](../scripts/ci/SAFE_UNITTEST.md)을 추가했다. 원시 FD출력/예외 메시지·subtest값을 버리고 test ID/고정 예외/소스 위치·UTC·원래 test exit/별도 저장 실패·skip/partial을 bounded JSON으로 남긴다. CI의 문서 helper/Phase7/인프라 회귀에 always artifact를 연결한다. 0개 테스트는 성공으로 쓰지 않는다. 이 commit 시점 신규 실제 canary 회귀/VM 실행은 미실행이다.

@@ -1,0 +1,375 @@
+{
+  "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "archive_sha256": "e262287ea1c31ea021713ec3126dd5f13bf7ec955af9d3cf3dff497679df9ede",
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "pushed": false,
+  "stages": {
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 1.855,
+      "discarded_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.032,
+      "discarded_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.034,
+      "discarded_bytes": 0
+    },
+    "base_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.07,
+      "discarded_bytes": 2554
+    },
+    "base_jre_release": {
+      "exit": 0,
+      "elapsed_seconds": 0.413,
+      "discarded_bytes": 1629
+    },
+    "base_jre_checksums": {
+      "exit": 0,
+      "elapsed_seconds": 0.475,
+      "discarded_bytes": 197
+    },
+    "backend_tests": {
+      "exit": 0,
+      "elapsed_seconds": 29.33,
+      "discarded_bytes": 1001
+    },
+    "local_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.079,
+      "discarded_bytes": 3310
+    },
+    "jre_numeric_on": {
+      "exit": 0,
+      "elapsed_seconds": 155.265,
+      "discarded_bytes": 527332
+    },
+    "helm_lint": {
+      "exit": 0,
+      "elapsed_seconds": 0.25,
+      "discarded_bytes": 381
+    }
+  },
+  "passed": true,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_hashes_verified": 323,
+  "workers_before": 0,
+  "backend_test_reuse": {
+    "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+    "prior_report_sha256": "93744a3dddf6f8743d36f55dccbde08fd0256c1ff4c2ece64b313170c929ba2d",
+    "backend_test_count": 105,
+    "python_test_count": 391,
+    "focused_test_count": 23
+  },
+  "focused_python": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 98
+  },
+  "python": {
+    "tests": 391,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100
+  },
+  "stage": "complete",
+  "base_image_id": "sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "base_jre": {
+    "implementor": "Eclipse Adoptium",
+    "java_runtime_version": "21.0.12.1+1-LTS",
+    "java_version": "21.0.12.1",
+    "os_arch": "x86_64",
+    "os_name": "Linux",
+    "file_sha256": {
+      "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+      "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+    }
+  },
+  "base_jre_matches_dev": true,
+  "backend": {
+    "tests": 105,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "backend_failure_locations": [],
+  "boot_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+  "backend_tests_executed_this_attempt": false,
+  "image": {
+    "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+    "local_tag": "phase7-local:26cb3cad72c3",
+    "local_image_id": "sha256:cb44ef2874b4054fce9766b65497a1c64e33c6f792194f7d955c914e948391d6",
+    "app_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+    "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca",
+    "entrypoint_verified": true,
+    "embedded_checksums_verified": true,
+    "registry_digest": null,
+    "pushed": false
+  },
+  "image_labels_verified": true,
+  "private_fixture": {
+    "original_sha256": "acce12cf13283ff8d193f514d987cf55c2255a3b202302447036de2e09810592",
+    "fixture_sha256": "6eecd1e31bd7991b8809006c180b57e84b3dcf079eaa333ba3625faf774226b6",
+    "bounded_raw_log_tail_bytes": 262144,
+    "source_script_changed": false
+  },
+  "diagnostic_assertion_map_sha256": "48af9f5175bebbd7185f3b6ca7fc80f02dbaceab0327f9858ddf49aea6077765",
+  "diagnostic_tracing_only": true,
+  "jre_numeric_on": {
+    "local_only": true,
+    "required_roles": [
+      "db.acquire",
+      "db.query",
+      "http.request",
+      "internal",
+      "redis.command"
+    ],
+    "role_max_ms": {
+      "redis.command": 3001.565,
+      "db.query": 883.29,
+      "db.acquire": 921.964,
+      "internal": 939.221,
+      "http.request": 3026.328
+    },
+    "known_request_ids": 70,
+    "schemas": [
+      "https://opentelemetry.io/schemas/1.24.0",
+      "https://opentelemetry.io/schemas/1.41.0"
+    ],
+    "runtime_log_error_marker_present": true,
+    "coverage_complete": true,
+    "runtime_error_evidence": {
+      "before_pause": {
+        "observed": true,
+        "input_bytes": 110685,
+        "parse_windows": 2,
+        "max_window_bytes": 65371,
+        "earlier_log_coverage": "UNKNOWN",
+        "scheduler_error_headers": 0,
+        "agent_error_headers": 0,
+        "unknown_error_headers": 0,
+        "error_marker_present": false,
+        "redis_timeout_type_present": false,
+        "query_timeout_type_present": false,
+        "categories": [
+          "NO_ERROR_MARKER"
+        ]
+      },
+      "after_pause": {
+        "observed": true,
+        "input_bytes": 216314,
+        "parse_windows": 4,
+        "max_window_bytes": 65374,
+        "earlier_log_coverage": "UNKNOWN",
+        "scheduler_error_headers": 1,
+        "agent_error_headers": 0,
+        "unknown_error_headers": 0,
+        "error_marker_present": true,
+        "redis_timeout_type_present": true,
+        "query_timeout_type_present": true,
+        "categories": [
+          "SCHEDULER_ERROR_HEADER",
+          "REDIS_TIMEOUT_TYPE",
+          "QUERY_TIMEOUT_TYPE"
+        ]
+      },
+      "tool_tails": [
+        {
+          "observed": true,
+          "input_bytes": 0,
+          "parse_windows": 1,
+          "max_window_bytes": 0,
+          "earlier_log_coverage": "UNKNOWN",
+          "scheduler_error_headers": 0,
+          "agent_error_headers": 0,
+          "unknown_error_headers": 0,
+          "error_marker_present": false,
+          "redis_timeout_type_present": false,
+          "query_timeout_type_present": false,
+          "categories": [
+            "NO_ERROR_MARKER"
+          ]
+        }
+      ],
+      "intentional_failure": {
+        "source": "JWT_REVOCATION",
+        "code": "REDIS_TIMEOUT",
+        "status": 503
+      },
+      "log_exclusive_cause": "UNKNOWN",
+      "limitation": "Bounded log tails and fixed type/logger markers; scheduled error timing alone is not exclusive cause proof."
+    },
+    "fixed_failure": {
+      "source": "JWT_REVOCATION",
+      "code": "REDIS_TIMEOUT",
+      "status": 503
+    },
+    "stop_cause_corroborated": true,
+    "bounded_sampling": {
+      "policy": {
+        "version": "bounded-enter-v1",
+        "max_sampled_enters": 64,
+        "bucket_seconds": 10,
+        "samples_per_bucket": 1
+      },
+      "quota_clock": "synthetic_for_cap_only",
+      "enter_requests": 68,
+      "sampled_enters": 64,
+      "unsampled_enters": 4,
+      "cleanup_enters": 1,
+      "sampled_coverage_complete": true,
+      "all_request_coverage_complete": true,
+      "unsampled_fixed_failure": {
+        "source": "JWT_REVOCATION",
+        "code": "REDIS_TIMEOUT",
+        "status": 503
+      },
+      "unsampled_span_count": 0,
+      "actual_file_bytes": 144918,
+      "total_spans": 572,
+      "collector_accepted": 572.0,
+      "collector_sent": 572.0,
+      "byte_hard_bound_proven": false,
+      "live_capacity_proven": false
+    },
+    "incremental_trace": {
+      "bytes_read": 144918,
+      "poll_bytes": 137497,
+      "remaining_bytes": 0,
+      "partial_tail_bytes": 0,
+      "spans": 572,
+      "matched_spans": 572,
+      "duplicate_spans": 0,
+      "expected_requests": 70,
+      "server_traces": 70,
+      "orphan_spans": 0,
+      "coverage_complete": true,
+      "required_roles_present": true,
+      "elapsed_seconds": 0.025,
+      "sdk_loss": "UNKNOWN",
+      "collector_deltas": {}
+    },
+    "incremental_samples": 2,
+    "recovery_session_deleted": true,
+    "request_event_coverage_complete": true,
+    "request_event_count": 70,
+    "redis_numeric_interval": {
+      "commands": {
+        "evalsha": {
+          "rejected_calls": 0,
+          "calls": 184,
+          "usec": 17155,
+          "failed_calls": 4,
+          "mean_cpu_usec_per_call": 93.2336956521739
+        },
+        "get": {
+          "rejected_calls": 0,
+          "calls": 184,
+          "usec": 1129,
+          "failed_calls": 0,
+          "mean_cpu_usec_per_call": 6.135869565217392
+        },
+        "eval": {
+          "rejected_calls": 0,
+          "calls": 4,
+          "usec": 2754,
+          "failed_calls": 0,
+          "mean_cpu_usec_per_call": 688.5
+        }
+      },
+      "error_prefix_counts": {
+        "NOSCRIPT": 4
+      },
+      "total_commands_processed_delta": 2047,
+      "used_cpu_user_delta": 0.21460800000000002,
+      "used_cpu_user_main_thread_delta": 0.214742,
+      "used_cpu_sys_delta": 0.082877,
+      "total_error_replies_delta": 4,
+      "used_cpu_sys_main_thread_delta": 0.08274300000000001
+    },
+    "container_image_smoke": true,
+    "backend_limits": {
+      "cpu_cores": 0.75,
+      "memory_bytes": 805306368
+    },
+    "jre_runtime": {
+      "implementor": "Eclipse Adoptium",
+      "java_runtime_version": "21.0.12.1+1-LTS",
+      "java_version": "21.0.12.1",
+      "os_arch": "x86_64",
+      "os_name": "Linux",
+      "file_sha256": {
+        "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+        "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+      },
+      "jfr_module_present": true,
+      "metadata_jvm_options_removed": [
+        "JAVA_TOOL_OPTIONS",
+        "JDK_JAVA_OPTIONS",
+        "_JAVA_OPTIONS"
+      ]
+    },
+    "numeric_live_source": {
+      "baseline_sequence": 201,
+      "last_sequence": 377,
+      "samples": 44,
+      "source_clock_consistency_ms": 2.001345000000015,
+      "full_sequence_after_baseline": true,
+      "coverage": "UNKNOWN",
+      "exclusive_cause": "UNKNOWN",
+      "failure_correlation_count": 1
+    },
+    "numeric_repository_mode": 448,
+    "numeric_jre": {
+      "uid": 0,
+      "gid": 0,
+      "jfr_module_present": true,
+      "restarts": 0,
+      "oom": false,
+      "entrypoint_verified": true
+    },
+    "numeric_runtime": {
+      "enabled": true,
+      "validated_tail_records": 383,
+      "heartbeat_count": 93,
+      "gc_pause_count": 72,
+      "redis_window_count": 74,
+      "loop_lag_count": 72,
+      "failure_codes_present": false,
+      "full_sequence_coverage": false,
+      "limitation": "Only the bounded tail is validated; live numeric sequence/fetch readiness is a separate gate."
+    },
+    "cleanup_complete": true,
+    "jre_matches_dev": true
+  },
+  "owned_remaining_containers_removed": 0,
+  "final_container_count": 0,
+  "volumes_unchanged": true,
+  "local_image_removed": true,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "workers_after": 0,
+  "runner_unchanged": true,
+  "owned_remaining_processes_terminated": 0,
+  "fixture_tmp_removed": true,
+  "owned_source_removed": true,
+  "archive_removed": true,
+  "finished_epoch_seconds": 1792845143.5022345
+}

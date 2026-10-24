@@ -21,7 +21,7 @@ HOST = 'asia-northeast3-docker.pkg.dev'
 REPO = 'virtual-room-504602/virtual-room/backend'
 REFS = {'refs/heads/develop', 'refs/heads/daven-park/phase7-single-pod-capacity'}
 CANDIDATE_PATH = 'scripts/ci/phase7-jfr-publication-candidate.json'
-VALIDATION_PATH = 'docs/evidence/phase7-single-pod/jfr-image-validation-20261015/backend-summary.json'
+VALIDATION_PATH = 'docs/evidence/phase7-single-pod/bounded-image-validation-20261024/backend-summary.json'
 JRE_FILES = ('/opt/java/openjdk/release', '/opt/java/openjdk/lib/server/libjvm.so')
 SOURCE_PATHS = ('backend/src/main', 'backend/build.gradle', 'backend/settings.gradle',
                 'backend/gradlew', 'backend/gradle/wrapper', 'backend/Dockerfile.phase7-observe', 'backend/phase7-entrypoint.sh')

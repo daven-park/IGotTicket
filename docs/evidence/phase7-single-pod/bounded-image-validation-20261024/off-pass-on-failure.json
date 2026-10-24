@@ -1,0 +1,328 @@
+{
+  "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "archive_sha256": "27b18301c5ca9ebd08b8fc3f329332cea165395a028f5620f35dbee75485cd1e",
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "pushed": false,
+  "stages": {
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 1.639,
+      "discarded_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.04,
+      "discarded_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.033,
+      "discarded_bytes": 0
+    },
+    "base_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.065,
+      "discarded_bytes": 2554
+    },
+    "base_jre_release": {
+      "exit": 0,
+      "elapsed_seconds": 0.471,
+      "discarded_bytes": 1629
+    },
+    "base_jre_checksums": {
+      "exit": 0,
+      "elapsed_seconds": 0.567,
+      "discarded_bytes": 197
+    },
+    "backend_tests": {
+      "exit": 0,
+      "elapsed_seconds": 85.782,
+      "discarded_bytes": 12021
+    },
+    "local_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.078,
+      "discarded_bytes": 3310
+    },
+    "jre_numeric_off": {
+      "exit": 0,
+      "elapsed_seconds": 131.726,
+      "discarded_bytes": 4169
+    },
+    "jre_numeric_on": {
+      "exit": 1,
+      "elapsed_seconds": 135.077,
+      "discarded_bytes": 494
+    }
+  },
+  "passed": false,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_hashes_verified": 323,
+  "workers_before": 0,
+  "stage": "jre_numeric_on",
+  "focused_python": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 98
+  },
+  "python": {
+    "tests": 391,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100
+  },
+  "base_image_id": "sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "base_jre": {
+    "implementor": "Eclipse Adoptium",
+    "java_runtime_version": "21.0.12.1+1-LTS",
+    "java_version": "21.0.12.1",
+    "os_arch": "x86_64",
+    "os_name": "Linux",
+    "file_sha256": {
+      "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+      "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+    }
+  },
+  "base_jre_matches_dev": true,
+  "backend": {
+    "tests": 105,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "backend_failure_locations": [],
+  "boot_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+  "image": {
+    "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+    "local_tag": "phase7-local:26cb3cad72c3",
+    "local_image_id": "sha256:c1dc4937c1def8f5d6a2ecfa223fe4755dd600b9670c8db32fcc23f8fb3db611",
+    "app_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+    "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca",
+    "entrypoint_verified": true,
+    "embedded_checksums_verified": true,
+    "registry_digest": null,
+    "pushed": false
+  },
+  "image_labels_verified": true,
+  "private_fixture": {
+    "original_sha256": "acce12cf13283ff8d193f514d987cf55c2255a3b202302447036de2e09810592",
+    "fixture_sha256": "603de44576f497e988443688183ded162f4f60589969ba3561fd45eb99b698b5",
+    "bounded_raw_log_tail_bytes": 262144,
+    "source_script_changed": false
+  },
+  "jre_numeric_off": {
+    "local_only": true,
+    "required_roles": [
+      "db.acquire",
+      "db.query",
+      "http.request",
+      "internal",
+      "redis.command"
+    ],
+    "role_max_ms": {
+      "db.query": 1154.012,
+      "db.acquire": 1243.658,
+      "redis.command": 3001.993,
+      "internal": 1262.235,
+      "http.request": 3030.422
+    },
+    "known_request_ids": 70,
+    "schemas": [
+      "https://opentelemetry.io/schemas/1.24.0",
+      "https://opentelemetry.io/schemas/1.41.0"
+    ],
+    "runtime_log_error_marker_present": true,
+    "coverage_complete": true,
+    "runtime_error_evidence": {
+      "before_pause": {
+        "observed": true,
+        "error_marker_present": false,
+        "scheduler_error_headers": 0,
+        "agent_error_headers": 0,
+        "unknown_error_headers": 0,
+        "redis_timeout_type_present": false,
+        "query_timeout_type_present": false
+      },
+      "after_pause": {
+        "observed": true,
+        "error_marker_present": true,
+        "scheduler_error_headers": 1,
+        "agent_error_headers": 0,
+        "unknown_error_headers": 0,
+        "redis_timeout_type_present": true,
+        "query_timeout_type_present": true
+      },
+      "tool_tails": [
+        {
+          "observed": true,
+          "error_marker_present": false,
+          "scheduler_error_headers": 0,
+          "agent_error_headers": 0,
+          "unknown_error_headers": 0,
+          "redis_timeout_type_present": false,
+          "query_timeout_type_present": false
+        }
+      ],
+      "limitation": "Bounded log tails and fixed type/logger markers; scheduled error timing alone is not exclusive cause proof."
+    },
+    "fixed_failure": {
+      "source": "JWT_REVOCATION",
+      "code": "REDIS_TIMEOUT",
+      "status": 503
+    },
+    "stop_cause_corroborated": true,
+    "bounded_sampling": {
+      "policy": {
+        "version": "bounded-enter-v1",
+        "max_sampled_enters": 64,
+        "bucket_seconds": 10,
+        "samples_per_bucket": 1
+      },
+      "quota_clock": "synthetic_for_cap_only",
+      "enter_requests": 68,
+      "sampled_enters": 64,
+      "unsampled_enters": 4,
+      "cleanup_enters": 1,
+      "sampled_coverage_complete": true,
+      "all_request_coverage_complete": true,
+      "unsampled_fixed_failure": {
+        "source": "JWT_REVOCATION",
+        "code": "REDIS_TIMEOUT",
+        "status": 503
+      },
+      "unsampled_span_count": 0,
+      "actual_file_bytes": 142393,
+      "total_spans": 562,
+      "collector_accepted": 562.0,
+      "collector_sent": 562.0,
+      "byte_hard_bound_proven": false,
+      "live_capacity_proven": false
+    },
+    "incremental_trace": {
+      "bytes_read": 142393,
+      "poll_bytes": 134730,
+      "remaining_bytes": 0,
+      "partial_tail_bytes": 0,
+      "spans": 562,
+      "matched_spans": 562,
+      "duplicate_spans": 0,
+      "expected_requests": 70,
+      "server_traces": 70,
+      "orphan_spans": 0,
+      "coverage_complete": true,
+      "required_roles_present": true,
+      "elapsed_seconds": 0.0113,
+      "sdk_loss": "UNKNOWN",
+      "collector_deltas": {}
+    },
+    "incremental_samples": 2,
+    "recovery_session_deleted": true,
+    "request_event_coverage_complete": true,
+    "request_event_count": 70,
+    "redis_numeric_interval": {
+      "commands": {
+        "get": {
+          "usec": 897,
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "calls": 182,
+          "mean_cpu_usec_per_call": 4.928571428571429
+        },
+        "eval": {
+          "usec": 881,
+          "failed_calls": 0,
+          "rejected_calls": 0,
+          "calls": 4,
+          "mean_cpu_usec_per_call": 220.25
+        },
+        "evalsha": {
+          "usec": 17019,
+          "failed_calls": 4,
+          "rejected_calls": 0,
+          "calls": 182,
+          "mean_cpu_usec_per_call": 93.51098901098901
+        }
+      },
+      "error_prefix_counts": {
+        "NOSCRIPT": 4
+      },
+      "used_cpu_sys_delta": 0.08053600000000001,
+      "used_cpu_user_delta": 0.21285999999999994,
+      "total_commands_processed_delta": 2003,
+      "total_error_replies_delta": 4,
+      "used_cpu_sys_main_thread_delta": 0.079395,
+      "used_cpu_user_main_thread_delta": 0.214001
+    },
+    "container_image_smoke": true,
+    "backend_limits": {
+      "cpu_cores": 0.75,
+      "memory_bytes": 805306368
+    },
+    "jre_runtime": {
+      "implementor": "Eclipse Adoptium",
+      "java_runtime_version": "21.0.12.1+1-LTS",
+      "java_version": "21.0.12.1",
+      "os_arch": "x86_64",
+      "os_name": "Linux",
+      "file_sha256": {
+        "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+        "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+      },
+      "jfr_module_present": true,
+      "metadata_jvm_options_removed": [
+        "JAVA_TOOL_OPTIONS",
+        "JDK_JAVA_OPTIONS",
+        "_JAVA_OPTIONS"
+      ]
+    },
+    "numeric_runtime": {
+      "enabled": false,
+      "validated_tail_records": 0,
+      "heartbeat_count": 0,
+      "gc_pause_count": 0,
+      "redis_window_count": 0,
+      "loop_lag_count": 0,
+      "failure_codes_present": false,
+      "full_sequence_coverage": false,
+      "limitation": "Only the bounded tail is validated; live numeric sequence/fetch readiness is a separate gate."
+    },
+    "cleanup_complete": true,
+    "jre_matches_dev": true
+  },
+  "diagnostic": {
+    "class": "CalledProcessError",
+    "exit": 1,
+    "fixed_codes": [],
+    "compiler_locations": [],
+    "locations": [],
+    "classes": [
+      "AssertionError"
+    ],
+    "stderr_indicators": []
+  },
+  "owned_remaining_containers_removed": 0,
+  "final_container_count": 0,
+  "volumes_unchanged": true,
+  "local_image_removed": true,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "workers_after": 0,
+  "runner_unchanged": true,
+  "owned_remaining_processes_terminated": 0,
+  "fixture_tmp_removed": true,
+  "owned_source_removed": true,
+  "archive_removed": true,
+  "finished_epoch_seconds": 1792843056.8228285
+}

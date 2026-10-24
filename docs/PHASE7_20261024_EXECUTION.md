@@ -30,6 +30,8 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 
 [후속 head e2c9471의 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md)에서 실제 test ID/행을 확보했다. SystemExit fixture의 stdlib discovery 판정 가정과 guard fixture의 quoted YAML 표현 가정이 각각 원인이다. 서비스 부하 실패로 기록하지 않는다. 별도 VM ON 진단의 ASSERT_019는 parser64KiB 상한과 fixture256KiB tail 불일치 가능성이 있어 실제 ERROR 존재를 아직 확정하지 않았다. 원문 대신 입력 길이/observed/고정 카운트로 구분하는 최소 진단을 진행한다.
 
+후속 [동일 JAR/JRE의 OFF·ON 검증](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)을 완료했다. private parser adapter로 전체 bounded tail을 나눠 관측한 ON은 PASS이며 기존 FAIL/UNKNOWN은 보존한다. 이 근거로 새 exact source/JAR의 CI 게시 후보를 준비했다. 별도 독립 리뷰에서 표본 전체 역할 union이 개별 trace 누락을 가리는 [#125](https://github.com/daven-park/virtual_room_test/issues/125)를 발견해 최종 runner 검사를 요청별로 보완한다. 실제 새 이미지 게시/활성화·용량 검증은 아직 미실행이다.
+
 ## 이어갈 순서
 
 1. 현재 fixture 실패 원인 확정/수정 → 같은 소스의 실제 Boot+agent/JRE·Collector 및 전체 회귀/정리 근거.
