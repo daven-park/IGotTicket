@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-24T11:19:40.506406+00:00",
+  "files_count": 321,
+  "non_document_count": 314,
+  "non_document_match": true,
+  "non_document_mismatches": [],
+  "document_count": 7,
+  "document_mismatches": [],
+  "main_document_edit_concurrent": true,
+  "raw_output_stored": false,
+  "passed": true
+}

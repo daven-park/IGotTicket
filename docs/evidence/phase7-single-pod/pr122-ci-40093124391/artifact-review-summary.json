@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "run_id": 40093124391,
+  "head": "e2c9471235df0ff648a1566644cd94b19c3e5dab",
+  "reports": [
+    {
+      "job": "documents",
+      "name": "ci-helpers.json",
+      "artifact_id": 12560040560,
+      "zip_sha256": "5ab4dfa5d3f69c4f44a3fd97326e1b6b1d21330b47eac8b90b7cf8202697eb80",
+      "file_sha256": "d2812ad1767944db2c9ae4e3cd8c7b40394c843ed32b259d6299c4a63957c29e",
+      "passed": false,
+      "counts": {
+        "tests_run": 50,
+        "passed": 49,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "code": null,
+      "failures": [
+        {
+          "phase": "test",
+          "test_id": "test_safe_unittest.SafeUnittestTests.test_discovery_abort_still_saves_partial_safe_report",
+          "status": "FAIL",
+          "exception_class": "AssertionError",
+          "locations": [
+            {
+              "path": "scripts/ci/tests/test_safe_unittest.py",
+              "line": 114,
+              "function": "test_discovery_abort_still_saves_partial_safe_report"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job": "infrastructure",
+      "name": "numeric-values.json",
+      "artifact_id": 12558819685,
+      "zip_sha256": "f2a4deff03324c9843dab842ddb307d322aca83f4efc2f5fdd1b14c0133dd45a",
+      "file_sha256": "a16d8470d2335d11822fc5f7669e04ec3568543d19b5a50c384bf22305564f65",
+      "passed": true,
+      "counts": {
+        "tests_run": 6,
+        "passed": 6,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "code": null,
+      "failures": []
+    },
+    {
+      "job": "infrastructure",
+      "name": "rollout-guard.json",
+      "artifact_id": 12558819685,
+      "zip_sha256": "f2a4deff03324c9843dab842ddb307d322aca83f4efc2f5fdd1b14c0133dd45a",
+      "file_sha256": "c28fba239f5b9816445738d05cbffae378fcd285e9645bd94d6b557870a035d2",
+      "passed": false,
+      "counts": {
+        "tests_run": 40,
+        "passed": 39,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "code": null,
+      "failures": [
+        {
+          "phase": "test",
+          "test_id": "test_phase7_rollout_guard.HelmGuardTests.test_external_binding_is_nonoptional_mount_with_same_command_budget_and_named_rbac",
+          "status": "FAIL",
+          "exception_class": "AssertionError",
+          "locations": [
+            {
+              "path": "scripts/load/tests/test_phase7_rollout_guard.py",
+              "line": 359,
+              "function": "test_external_binding_is_nonoptional_mount_with_same_command_budget_and_named_rbac"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "job": "infrastructure",
+      "name": "tracing-helm.json",
+      "artifact_id": 12558819685,
+      "zip_sha256": "f2a4deff03324c9843dab842ddb307d322aca83f4efc2f5fdd1b14c0133dd45a",
+      "file_sha256": "222fdbcad3fccce481f197546e43459876d7f55c3a00ddd241823ad7c9cd81ad",
+      "passed": true,
+      "counts": {
+        "tests_run": 7,
+        "passed": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "code": null,
+      "failures": []
+    },
+    {
+      "job": "phase7-runner",
+      "name": "phase7-runner.json",
+      "artifact_id": 12559712579,
+      "zip_sha256": "3c68eeb38b399edbd857a6da3919df43ff3337e47ce537e7cfb02d928fc63b38",
+      "file_sha256": "389ecfed7b732b092c9f5025a5a2bc5c2bc07f47a35bab22cfbc3222e55d2ebc",
+      "passed": false,
+      "counts": {
+        "tests_run": 365,
+        "passed": 363,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 1,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "code": null,
+      "failures": [
+        {
+          "phase": "test",
+          "test_id": "test_phase7_rollout_guard.HelmGuardTests.test_external_binding_is_nonoptional_mount_with_same_command_budget_and_named_rbac",
+          "status": "FAIL",
+          "exception_class": "AssertionError",
+          "locations": [
+            {
+              "path": "scripts/load/tests/test_phase7_rollout_guard.py",
+              "line": 359,
+              "function": "test_external_binding_is_nonoptional_mount_with_same_command_budget_and_named_rbac"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "raw_logs_downloaded": false,
+  "raw_zip_stored": false,
+  "observed_at": "2026-10-24T12:22:49.226281+00:00"
+}

@@ -1,0 +1,10 @@
+{
+  "passed": false,
+  "stage": "preflight",
+  "code": "validation_base_revision_not_full_sha",
+  "error_class": "Failure",
+  "raw_output_stored": false,
+  "vm_or_cloud_mutation": false,
+  "observed_at": "2026-10-24T11:23:17.052397+00:00",
+  "correction": "resolve exact40hex via git rev-parse before new invocation"
+}

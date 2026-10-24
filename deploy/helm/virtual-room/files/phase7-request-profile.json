@@ -1,16 +1,20 @@
 {
-  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-b53f3888c0de-request-ci-38572890377-1@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd",
-  "backend_source_revision": "45ad52284aa00866adcd132918994db818511dfb",
-  "backend_app_jar_sha256": "5fb23b4711b9d1c6ea453188438f5c8bd55b74460b65e2cf67ffee88d89dc439",
+  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-abeb77963f3d-request-ci-40095244884-1@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+  "backend_source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "backend_app_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
   "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
   "numeric": {
-    "schema_version": 2,
+    "schema_version": 3,
     "enabled": true,
     "repository": "/var/lib/phase7-jfr/repository",
     "spring_profile": "dev",
-    "entrypoint_sha256": "85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596"
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca"
   },
   "status": "registry-verified-pending-dev-rollout",
   "request_diagnostics_enabled": true,
-  "image_source_revision": "b53f3888c0dec9d2a6557b946710bcfb56ae4ecd"
+  "image_source_revision": "abeb77963f3d3621f24f9e96a5f9925be8d0c663",
+  "request_diagnostics_trace_flags": [
+    "00",
+    "01"
+  ]
 }

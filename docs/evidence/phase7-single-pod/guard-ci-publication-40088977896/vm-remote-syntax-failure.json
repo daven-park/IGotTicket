@@ -1,0 +1,11 @@
+{
+  "stage": "helper_prepare",
+  "exception_class": "SyntaxError",
+  "line": 7,
+  "offset": 107,
+  "message": "invalid syntax",
+  "raw_output_stored": false,
+  "cause": "placeholder_replacement_collided_with_stat_method",
+  "corrected": "use_bitmask_mode_check_and_compile_final_remote_program_before_execution",
+  "remote_program_executed": false
+}

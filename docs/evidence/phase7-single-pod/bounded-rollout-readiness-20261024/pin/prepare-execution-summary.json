@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "mode": "prepare",
+  "started_at": "2026-10-24T13:04:28.102387+00:00",
+  "passed": true,
+  "raw_output_stored": false,
+  "load_started": false,
+  "commands": [],
+  "completed_at": "2026-10-24T13:04:28.378637+00:00",
+  "owned_hooks": {},
+  "external_cm": null,
+  "automatic_load_started": false
+}

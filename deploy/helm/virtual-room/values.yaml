@@ -37,4 +37,10 @@ phase7RolloutGuard:
   enabled: false
   inspectTarget: false
   image: ""
+  # tracked preserves the original Git receipt chain. externalConfigMap separates
+  # reviewed deployment intent from a fresh operator-verified runtime receipt.
+  bindingMode: tracked
   bindingFile: files/phase7-rollout-binding.json
+  externalBindingConfigMap: ""
+  sourcePodName: ""
+  sourcePodUid: ""

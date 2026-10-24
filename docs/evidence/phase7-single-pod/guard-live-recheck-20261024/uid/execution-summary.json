@@ -1,0 +1,557 @@
+{
+  "schema": 1,
+  "case": "uid",
+  "started_at": "2026-10-24T11:23:39.210423+00:00",
+  "passed": true,
+  "commands": [
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.571,
+      "stdout_bytes": 18610,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.211,
+      "stdout_bytes": 2925,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 1.389,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.31,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.779,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.622,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.427,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_guard_pods",
+      "exit_code": 0,
+      "elapsed_seconds": 0.291,
+      "stdout_bytes": 119,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 1.387,
+      "stdout_bytes": 2925,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "patch_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.452,
+      "stdout_bytes": 48,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.229,
+      "stdout_bytes": 3352,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.336,
+      "stdout_bytes": 18610,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "patch_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.411,
+      "stdout_bytes": 49,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.239,
+      "stdout_bytes": 18714,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.292,
+      "stdout_bytes": 18714,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "full_sync_request",
+      "exit_code": 0,
+      "elapsed_seconds": 0.384,
+      "stdout_bytes": 49,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.329,
+      "stdout_bytes": 16457,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.27,
+      "stdout_bytes": 20840,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.227,
+      "stdout_bytes": 20840,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.333,
+      "stdout_bytes": 20840,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.273,
+      "stdout_bytes": 20534,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.24,
+      "stdout_bytes": 9018,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.364,
+      "stdout_bytes": 79339,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.215,
+      "stdout_bytes": 1925,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.279,
+      "stdout_bytes": 2279,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.22,
+      "stdout_bytes": 1327,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.238,
+      "stdout_bytes": 20534,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.279,
+      "stdout_bytes": 9018,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.365,
+      "stdout_bytes": 79339,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.202,
+      "stdout_bytes": 1925,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.2,
+      "stdout_bytes": 2279,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.238,
+      "stdout_bytes": 1327,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.304,
+      "stdout_bytes": 20534,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.268,
+      "stdout_bytes": 20534,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "patch_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.378,
+      "stdout_bytes": 49,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "elapsed_seconds": 0.324,
+      "stdout_bytes": 20430,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.247,
+      "stdout_bytes": 9018,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.328,
+      "stdout_bytes": 7926,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_job",
+      "exit_code": 0,
+      "elapsed_seconds": 0.241,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.371,
+      "stdout_bytes": 79339,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.388,
+      "stdout_bytes": 79705,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_configmap",
+      "exit_code": 0,
+      "elapsed_seconds": 0.258,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.259,
+      "stdout_bytes": 1925,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.221,
+      "stdout_bytes": 2428,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_rolebinding",
+      "exit_code": 0,
+      "elapsed_seconds": 0.32,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.207,
+      "stdout_bytes": 2279,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.261,
+      "stdout_bytes": 2460,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_role",
+      "exit_code": 0,
+      "elapsed_seconds": 0.27,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.251,
+      "stdout_bytes": 1327,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "delete_owned_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.229,
+      "stdout_bytes": 1706,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_serviceaccount",
+      "exit_code": 0,
+      "elapsed_seconds": 0.341,
+      "stdout_bytes": 0,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_guard_pods",
+      "exit_code": 0,
+      "elapsed_seconds": 0.209,
+      "stdout_bytes": 119,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.269,
+      "stdout_bytes": 3352,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.2,
+      "stdout_bytes": 3352,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "patch_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.33,
+      "stdout_bytes": 48,
+      "stderr_bytes": 0,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "elapsed_seconds": 0.189,
+      "stdout_bytes": 2926,
+      "stderr_bytes": 0,
+      "indicators": []
+    }
+  ],
+  "raw_output_stored": false,
+  "load_started": false,
+  "observation": {
+    "schema": 1,
+    "passed": true,
+    "mode": "observe",
+    "operation_revision": "3d73e6ee57287e87977cbe0803d8773351929c56",
+    "operation_started_at": "2026-10-24T11:23:53Z",
+    "argo_phase": "Failed",
+    "operation_finished_at": "2026-10-24T11:24:10Z",
+    "backend_uid": "3fa0a5a4-b485-4c18-99db-1ee407d87a1e",
+    "backend_unchanged": true,
+    "final_fence_verified": true,
+    "observed_outcome": "blocked",
+    "first_failure": "preservation_identity_changed",
+    "read_only": true,
+    "raw_output_stored": false,
+    "rollout_ready": false,
+    "guard": {
+      "passed": false,
+      "code": "preservation_identity_changed",
+      "phase": "source",
+      "diagnostic": {
+        "category": "contract_error"
+      },
+      "client": {
+        "mode": "explicit_projected_refs",
+        "endpoint_valid": true,
+        "token_readable": true,
+        "ca_readable": true,
+        "namespace_matched": true,
+        "config_verified": true,
+        "config_removed": true,
+        "cleanup_failed": false,
+        "reason": null,
+        "file_error": null
+      }
+    },
+    "job": {
+      "uid": "6eb313f0-138d-4ff9-8bd2-a63ca0de4ec4",
+      "created_at": "2026-10-24T11:23:57Z",
+      "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e"
+    },
+    "pods": [
+      {
+        "uid": "74b1eead-bf26-4fbd-a754-f93308b3d43c",
+        "name": "virtual-room-dev-preservation-guard-7ttb8",
+        "created_at": "2026-10-24T11:23:57Z",
+        "phase": "Failed",
+        "restart_count": 0,
+        "image_digest": "sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+        "started_at": "2026-10-24T11:24:03Z",
+        "finished_at": "2026-10-24T11:24:05Z",
+        "exit_code": 2,
+        "reason": "Error"
+      }
+    ],
+    "failures": [
+      "preservation_identity_changed",
+      "argo_unknown"
+    ],
+    "argo_indicators": [],
+    "argo_failure": "argo_unknown",
+    "job_event_indicators": [],
+    "observed_at": "2026-10-24T11:24:16.887042+00:00"
+  },
+  "recovery": {
+    "passed": true,
+    "original_application_and_project_restored": true,
+    "owned_objects_removed": true,
+    "backend_unchanged": true,
+    "observed_at": "2026-10-24T11:24:28.341203+00:00"
+  },
+  "completed_at": "2026-10-24T11:24:28.342076+00:00",
+  "owned_objects": {
+    "job": {
+      "uid": "6eb313f0-138d-4ff9-8bd2-a63ca0de4ec4",
+      "api": "batch/v1",
+      "plural": "jobs"
+    },
+    "configmap": {
+      "uid": "ddab62bf-c23b-42df-aaa4-e8a2c688ff7c",
+      "api": "v1",
+      "plural": "configmaps"
+    },
+    "rolebinding": {
+      "uid": "232861a4-23b7-4075-96e5-a3c50287decf",
+      "api": "rbac.authorization.k8s.io/v1",
+      "plural": "rolebindings"
+    },
+    "role": {
+      "uid": "53ae876e-cb3e-4f1a-9671-6db6055a7b4c",
+      "api": "rbac.authorization.k8s.io/v1",
+      "plural": "roles"
+    },
+    "serviceaccount": {
+      "uid": "38f767fc-761d-49fa-88d4-a6437c62174d",
+      "api": "v1",
+      "plural": "serviceaccounts"
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "passed": false,
+  "code": "local_result_name_collision",
+  "exception_class": "FileExistsError",
+  "filename": "working-declaration-snapshot.json",
+  "overwrite_performed": false,
+  "recovered_without_rerunning_target": true,
+  "remote_ownership_revalidated": true,
+  "original_remote_bytes_retrieved": true,
+  "owned_remote_directory_removed": true,
+  "raw_output_stored": false
+}

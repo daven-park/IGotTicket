@@ -1,0 +1,40 @@
+{
+  "passed": true,
+  "old_develop_revision": "85be4ef5b81e3b70cd9ff166f8f31297c11ee389",
+  "reviewed_declaration_revision": "5040f5519c7fa8b73d51d0276cbf7c45f145720a",
+  "declaration_files": {
+    "deploy/helm/virtual-room/values.yaml": "d5261a857561b4a274f8992709f0ce6ea7676988b358373140e439d9c53a1381",
+    "deploy/helm/virtual-room/Chart.yaml": "e4e2a9a97f4aa7a7ec857f641712ab67e8963e3a130171d83954727215ce0672",
+    "deploy/helm/virtual-room/templates/ingress.yaml": "face9ed0f26886fc5d4714a28fa375614679bcda5f317d74a7df609b4805a25e",
+    "deploy/helm/virtual-room/templates/phase7-tracing.yaml": "227d9bbf781d0a210cba59b5b65e7a714d161de9a9bef84c811ce80657174a4a",
+    "deploy/helm/virtual-room/templates/phase7-rollout-guard.yaml": "dacb34fc48a4916b27af25b56ba278d912578bf0a9659dbd247d821d530c1d05",
+    "deploy/helm/virtual-room/templates/backend.yaml": "88355264e6ef9a0dadacb9ae252a769ab4fc43f2630f5abf3ebabff099fe2e28",
+    "deploy/helm/virtual-room/templates/frontend.yaml": "55206092e9bda1e2be7f022bb3c62acc90261baa42414822f71af2824343026a",
+    "deploy/helm/virtual-room/templates/podmonitoring.yaml": "5e28d900a74c58ce08f53d3452d84450ce898283275c30342e797e65d7e65008",
+    "deploy/helm/virtual-room/templates/_phase7-rollout.tpl": "8731679fa6247af3c02a6f987c1de3839b3e29eabe8e28f48e0ead4b46a21b5c",
+    "deploy/helm/virtual-room/files/phase7-numeric-rollback.json": "fba65adbde79d19ad64ec22862106a5e1c3ccc70ae01e6a2801014c53edce2b5",
+    "deploy/helm/virtual-room/files/phase7-tools.lock.json": "631f73cd3ed41ac9601a1e00f72584f01a08fcae01e8f22cba273e52473fe441",
+    "deploy/helm/virtual-room/files/phase7-agent.properties": "ef1846ee85818240408634d30b89559891f009d40c958dd2c3bbf9c2c5c6838a",
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "f6528c8ac88584296f5d06ba731ca50eda4da29d3aec003d5c9bf9df7f71697d",
+    "deploy/helm/virtual-room/files/phase7-collector.yaml": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+    "deploy/envs/dev/virtual-room-values.yaml": "5fca8a0b67369cbf50fcac1edebd78e09db913bf4b1086b10a45e009b28a8774"
+  },
+  "source13": {
+    "scripts/load/rollout-guard-image/Dockerfile": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
+    "scripts/load/rollout-guard-image/inputs.lock.json": "3c1170750eb56ce574cba317e0838cee5a900a0f1dd70dd734c819ebf8bca372",
+    "scripts/load/build-phase7-guard-image.py": "606b379fb75abac961bc11a29d1cc19dc15db1ab35de0e068ccf193f6663fe62",
+    "scripts/load/guard-native-client-fixture.py": "c0876cd3458500f33bd6f8f2a4b2c2c7a26d926e0ab50953d80d455173acdb23",
+    "scripts/load/phase7-rollout-guard.py": "087b2aea0b7ed6fa02747601b884ba08a1206aad21b0707aeb20792336da642f",
+    "scripts/load/phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
+    "scripts/load/preserve-phase7-traces.py": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
+    "scripts/load/phase7-trace-stream.py": "f40f7317ee4a194ccb01cf76bb7aa8ea740084c4bb0dd2660aab256cfc1d13ed",
+    "scripts/load/phase7-trace-retention.py": "e533a85b574da10e754a1535a91149b3f98cd5604ccf191752bbdcca5b3c4c27",
+    "scripts/load/collect-phase7-traces.py": "ee729bdde3b55b0889e0f3020af88a32cac696c0ab0b24ba737f90b56852c000",
+    "scripts/load/phase7-tracing-observer.py": "338c9375c8d396776e9176f1665238ddc50865e15bd09a65326c90755d3b05ac",
+    "scripts/load/phase7-diagnostics.py": "abb6b5a900216ac5f5c6b7f7d33aeb9467d2dc1914149888f7da743eeb12d901",
+    "scripts/load/phase7-collector-counters.py": "59adc7b0ee3d796119d67e717dadb65c1d6c87d26aa89296398bec23004ec450"
+  },
+  "profile_sha256": "f413bce0394d709b97c99cb9472848a299792905eaafb89a3145dfe1338b853c",
+  "lock_sha256": "631f73cd3ed41ac9601a1e00f72584f01a08fcae01e8f22cba273e52473fe441",
+  "read_only_preparation": true
+}

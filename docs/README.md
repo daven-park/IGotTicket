@@ -41,6 +41,30 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## Phase 7 실행 기록과 남은 계획
 
+- [새 active profile의 fixture 회귀 수정](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md): 안전 CI artifact의 네 실패·과거 numeric/guard 가정 분리·같은 코드의 VM 재검증
+
+- [게시 이미지 선언 검증·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md): 실제 target/CM/권한·관련 회귀와 기존 Pod/두 앱 유지, 새 rollout은 병합 이후
+
+- [게시된 bounded 이미지 적용 절차](PHASE7_BOUNDED_ROLLOUT_EXECUTION.md): exact target/CM·same-target pin→병합→fresh guarded Recreate·새 Pod gate·후속 idle/5VU/C5
+
+- [새 bounded 진단 이미지 CI 게시](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md): exact source/JAR/JRE·manifest/config/pull·정리, 실제 적용과 구분
+- [최종 VM 회귀·실패 보존](evidence/phase7-single-pod/final-vm-validation-20261024/README.md): 코드417개·별도 mock20·Helm/workflow·소유 정리, 원래 FAIL/UNKNOWN 유지
+
+- [bounded 앱 OFF·ON VM 검증/실패 보존](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md): 동일 JAR/JRE·표본/전체 진단·로그 parser 입력 계약 보완, 실제 capacity와 구분
+- [PR122 안전한 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md): test ID·위치로 특정한 fixture 두 원인, 원래 FAIL/SKIP 보존
+
+- [안전한 CI unittest 결과/실패 기록](../scripts/ci/SAFE_UNITTEST.md): 원시 로그 없이 test ID·예외·위치/원래 판정·별도 저장 실패, bounded artifact
+
+- [2026-10-24 실행 진입점/종료 판단](PHASE7_20261024_EXECUTION.md): 병렬 소유권·실제 완료·검증 중단·다음 순서와 원래 전체 범위
+
+- [외부 보존 영수증/GitOps 적용 후보](PHASE7_EXTERNAL_BINDING_PLAN.md): 고정 배포 선언과 Sync 직전 receipt 분리·operator 신뢰 경계·보존된 복구, 실제 검증 전 후보
+
+- [수정 guard 실제 UID/fresh 재검증](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md): 실제 차단/정상 full sync·각 복구·calibration과 1nonce/9span 보존, capacity와 구분
+
+- [제한된 trace 표본·전체 요청 진단 후보](PHASE7_BOUNDED_TRACE_PLAN.md): opt-in quota/cleanup 비표본·전체 고정 오류 coverage·새 이미지 선행 조건, 실제 검증 전 후보
+
+- [수정 guard 게시·불변 pull/현재 baseline](evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md): #119 병합·안전 summary5개/source13/native15·새 digest, 실제 gate와 구분
+
 - [#120 명시적 native subnet 수정·VM 검증](evidence/phase7-single-pod/guard-network-ipam-validation-20261020/README.md): 자동 할당 범위 재사용/소유·격리·명시 subnet gate, 실제 GKE 변경 없음
 - [Docker 시작 고정 분류·VM 후보 검증](evidence/phase7-single-pod/guard-docker-start-validation-20261020/README.md): CI exit125 후 보강한 분류/Engine·network metadata, 원문 비노출
 - [Draft PR #119·Docker 원인 확인/수정·게시 OFF CI PASS](evidence/phase7-single-pod/guard-native-pr-119/README.md): native Docker 명시 subnet 요구·수정 전후/안전 artifact·이슈 연결, 실제 게시/부하 없음

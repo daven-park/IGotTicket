@@ -81,7 +81,7 @@ def next_stage(current, target):
     return None if current == target else r.STAGES[r.STAGES.index(current) + 1]
 
 
-def observer_configuration(origin, baseline, tracing_enabled=False, request_diagnostics_enabled=False, redis_stats_enabled=False, numeric_enabled=False):
+def observer_configuration(origin, baseline, tracing_enabled=False, request_diagnostics_enabled=False, redis_stats_enabled=False, numeric_enabled=False, trace_sampling=None):
     if baseline['pod'].get('approved_tracing_configuration') and not tracing_enabled:
         raise ValueError('Approved tracing profile requires tracing observation')
     if tracing_enabled and not baseline['pod'].get('approved_tracing_configuration'):
@@ -90,8 +90,14 @@ def observer_configuration(origin, baseline, tracing_enabled=False, request_diag
         raise ValueError('Request diagnostics observation must match approved profile')
     if bool(baseline['pod'].get('numeric_enabled')) != numeric_enabled or (numeric_enabled and not request_diagnostics_enabled):
         raise ValueError('Numeric observation must match approved profile and request diagnostics')
+    trace_sampling = r.checked_trace_sampling(trace_sampling)
+    if trace_sampling is not None:
+        if not all((tracing_enabled, request_diagnostics_enabled, numeric_enabled, redis_stats_enabled)):
+            raise ValueError('Bounded tracing requires all diagnostic observers')
+        g.require_bounded_trace_profile(baseline['pod'])
     return dict(internal_origin=origin, baseline=baseline, tracing_enabled=tracing_enabled,
-                request_diagnostics_enabled=request_diagnostics_enabled, redis_stats_enabled=redis_stats_enabled, numeric_enabled=numeric_enabled)
+                request_diagnostics_enabled=request_diagnostics_enabled, redis_stats_enabled=redis_stats_enabled, numeric_enabled=numeric_enabled,
+                trace_sampling=trace_sampling)
 
 
 def finalize_evidence(observer, sink):
@@ -133,6 +139,10 @@ PREPARATION_REASONS = {
     'Pre-authentication failed': 'authentication_failed',
     'Tracing requires the approved diagnostic image and agent configuration': 'tracing_profile_unapproved',
     'Numeric observation must match approved profile and request diagnostics': 'numeric_profile_mismatch',
+    'Bounded tracing requires reviewed unsampled diagnostic support': 'bounded_trace_profile_unapproved',
+    'Bounded tracing requires all diagnostic observers': 'bounded_trace_observers_required',
+    'Bounded tracing requires an evidence sink': 'bounded_trace_sink_required',
+    'Invalid bounded trace sampling policy': 'bounded_trace_policy_invalid',
 }
 
 
@@ -163,6 +173,7 @@ def main():
     parser.add_argument('--tracing-enabled', action='store_true', help='Require approved tracing profile and monitor Collector state/loss/storage')
     parser.add_argument('--request-diagnostics-enabled', action='store_true', help='Require reviewed request diagnostics profile and bounded server event coverage')
     parser.add_argument('--numeric-enabled', action='store_true', help='Require reviewed dev JFR profile and continuous identity-fenced numeric logs')
+    parser.add_argument('--bounded-tracing', action='store_true', help='Explicitly use the manifest bounded sampling policy; every enter retains request diagnostics')
     parser.add_argument('--redis-stats-enabled', action='store_true', help='Collect allowlisted Redis INFO numbers and interval counters')
     parser.add_argument('--remote-generator', action='store_true', help='Use the approved existing load VM; GKE observation remains local')
     parser.add_argument('--target-vus', type=int, choices=r.STAGES, default=1000,
@@ -170,6 +181,12 @@ def main():
     args = parser.parse_args()
     manifest = json.loads(Path(args.manifest).read_text())
     r.validate_manifest(manifest, False)  # Before any signup/login request.
+    trace_sampling = r.checked_trace_sampling(manifest.get('trace_sampling'))
+    if args.bounded_tracing != (trace_sampling is not None):
+        raise ValueError('Bounded tracing opt-in and manifest policy must match')
+    if trace_sampling is not None and not all((args.tracing_enabled, args.request_diagnostics_enabled,
+                                               args.numeric_enabled, args.redis_stats_enabled)):
+        raise ValueError('Bounded tracing requires all diagnostic observers')
     next_stage(manifest['vus'], args.target_vus)
     runner_class = r.Runner
     if args.remote_generator:
@@ -198,6 +215,7 @@ def main():
               'cost_policy': manifest.get('cost_policy'), 'target_vus': args.target_vus,
               'recovery_policy_version': g.GkeObserver.recovery_policy_version,
               'cleanup_policy': dict(r.DEFAULT_CLEANUP_POLICY),
+              'trace_sampling_policy': trace_sampling,
               'runner_sources_sha256': {name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
                   for name in ('run-phase7-session.py', 'run-phase7-queue.py', 'phase7-gke-observer.py', 'prepare-phase7-environment.py', 'phase7-diagnostics.py', 'phase7-remote-generator.py', 'phase7-burst-observer.py', 'phase7-evidence-observer.py', 'collect-phase7-request-diagnostics.py', 'collect-phase7-redis-stats.py', 'phase7-tracing-observer.py', 'phase7-trace-stream.py', 'collect-phase7-traces.py', 'collect-phase7-numeric.py', 'phase7-numeric-observer.py', 'phase7-numeric-source.py', 'phase7-numeric-contract.py', 'phase7-trace-retention.py')}}
     diagnostic_lock = threading.Lock()
@@ -242,7 +260,7 @@ def main():
                                or a['sync'] != 'Synced' or a['health'] != 'Healthy' for a in preflight['argo'])):
                     raise ValueError('Pre-stage baseline/image gate failed')
                 preparation_step = 'tracing_profile'
-                observer_configuration(origin, preflight, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled, args.numeric_enabled)
+                observer_configuration(origin, preflight, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled, args.numeric_enabled, trace_sampling)
                 if args.numeric_enabled:
                     preparation_step = 'numeric_readiness'
                     module('numeric_preparation', 'phase7-numeric-observer.py').prepare(
@@ -288,14 +306,14 @@ def main():
                         previous_recovery_evidence=str(previous) if previous else None)
                     r.validate_manifest(stage_manifest, False)
                     preparation_step = 'observer_setup'
-                    observer = g.GkeObserver(observer_configuration(origin, baseline, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled, args.numeric_enabled),
+                    observer = g.GkeObserver(observer_configuration(origin, baseline, args.tracing_enabled, args.request_diagnostics_enabled, args.redis_stats_enabled, args.numeric_enabled, trace_sampling),
                         [json.loads(base64.urlsafe_b64decode(token.split('.')[1] + '=' * (-len(token.split('.')[1]) % 4)))['sub'] for token in tokens],
                         manifest['concert_id'], numeric_sink=event_sink)
                     if observer.requests:
                         observer.requests.sink = lambda record: (observer.numeric.note(record) if observer.numeric else None, event_sink(record))
                     if observer.trace_stream:
                         observer.trace_stream.sink = event_sink
-                    active_stage = runner_class(tokens, r.Transport(manifest['base_url']), observer,
+                    active_stage = runner_class(tokens, r.Transport(manifest['base_url'], trace_sampling=trace_sampling), observer,
                         concert_id=manifest['concert_id'], max_wait=max(120, math.ceil(expected / manifest['admission_policy']['admit-rate-per-second']) + 60), event_sink=event_sink)
                     finished = threading.Event()
                     progress = threading.Thread(target=heartbeat, args=(active_stage, finished), daemon=True)

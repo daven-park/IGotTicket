@@ -21,5 +21,5 @@ phase7Tracing:
 # Validation candidate only. No fresh binding: rendering must fail.
 phase7RolloutGuard:
   enabled: true
-  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-dee1f979f3d8-ci-38856163077-1@sha256:c35940d42f0ae88d7c7ccb891adc1f9a1cd0e06cad558c6abadbb3074a5205e4
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e
   bindingFile: files/phase7-rollout-binding.json

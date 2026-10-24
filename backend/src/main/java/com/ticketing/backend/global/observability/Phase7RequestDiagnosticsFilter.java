@@ -20,7 +20,8 @@ import java.util.regex.Pattern;
 @ConditionalOnProperty(name = "phase7.request-diagnostics.enabled", havingValue = "true")
 public class Phase7RequestDiagnosticsFilter extends OncePerRequestFilter {
     private static final Pattern NONCE = Pattern.compile("[0-9a-f]{32}");
-    private static final Pattern TRACEPARENT = Pattern.compile("00-[0-9a-f]{32}-[0-9a-f]{16}-01");
+    // Diagnostic correlation is independent of the OpenTelemetry sampled bit.
+    private static final Pattern TRACEPARENT = Pattern.compile("00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

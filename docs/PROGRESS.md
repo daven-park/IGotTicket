@@ -1,7 +1,31 @@
 # 구현 진행 현황
 
+2026-10-24 [새 active profile의 numeric/역사 guard fixture 수정·실패/VM 근거](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md)를 기록했다. 실제 target/앱 구현은 유지했고 same-target pin 상태에서 최종 PR head의 전체 CI를 확인한다.
+
+2026-10-24 [게시 이미지의 실제 bound 선언 검증·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. 다음은 PR122 최종 head 검사/병합 뒤 새 보존 영수증을 사용하는 guarded rollout이다. 현재 dev는 기존 backend를 유지하며 최신 용량·전체 Phase 완료와 구분한다.
+
+2026-10-24 [최종 VM417개/별도 mock20·Helm/workflow](evidence/phase7-single-pod/final-vm-validation-20261024/README.md)와 exact-head CI7개 뒤 [새 bounded 진단 이미지 게시/불변 pull](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)을 완료했다. 실제 dev는 기존 profile2/Pod1을 유지하며 다음 active 선언/guarded rollout은 [실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다.
+
+2026-10-24 [동일 JAR/JRE의 bounded numeric OFF·ON VM 검증](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)을 완료하고 게시 후보 source/JAR·근거 경로를 연결했다. [정제 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md)로 두 fixture 기대값을 수정했다. 원래 실패/UNKNOWN은 보존하며, 개별 표본 역할 누락 보완·최종 회귀·게시/실제 rollout은 [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
+
+2026-10-24 bounded 최종 정합 gate를 보완했다. unknown trace/중복/partial/미회수·coverage/역할·실제 accepted/sent delta와 고유 span 수를 대조하고 누락은 UNKNOWN/FAIL로 유지한다. 새 Pod의 lazy counter는 세션 계정 준비 전 calibration/full 도구 gate로 실제 관측한 뒤 사용한다. [표본/전체 진단 계약](PHASE7_BOUNDED_TRACE_PLAN.md)을 따르며 신규6개 회귀/실제 적용은 이 commit 시점 미실행이다.
+
+2026-10-24 [안전한 unittest 결과 기록](../scripts/ci/SAFE_UNITTEST.md)을 추가했다. 원시 FD출력/예외 메시지·subtest값을 버리고 test ID/고정 예외/소스 위치·UTC·원래 test exit/별도 저장 실패·skip/partial을 bounded JSON으로 남긴다. CI의 문서 helper/Phase7/인프라 회귀에 always artifact를 연결한다. 0개 테스트는 성공으로 쓰지 않는다. 이 commit 시점 신규 실제 canary 회귀/VM 실행은 미실행이다.
+
+2026-10-24 독립 리뷰의 [#123](https://github.com/daven-park/virtual_room_test/issues/123) 두 결함을 YAML 실구조 검사로 보완했다. quoted output과 실제 command/args·권한/volume 연결을 검증하고 주석 spoof·중복key/alias/파싱 budget 회귀 및 격리된 parser 의존성을 추가했다. [외부 영수증 계약](PHASE7_EXTERNAL_BINDING_PLAN.md)을 따르며 이 commit 시점 새 VM/CI 검증은 미실행이다.
+
+2026-10-24 병합 후 병렬 실행의 현재 순서/종료 범위는 [오늘 실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다. 실제 성공·후보·중단/미실행을 구분하며 원래 Phase7 전체 조건은 유지한다.
+
+2026-10-24 [외부 보존 영수증 opt-in 후보](PHASE7_EXTERNAL_BINDING_PLAN.md)를 구현했다. Git/CI의 배포 의도와 Sync 직전 operator의 실제 보존/독립 receipt를 분리해 #121의 TTL 결합을 보완한다. source target/전체 UID 기반 외부 CM명·named-Pod RBAC·승인 guard 게시/source13 proof를 검사하며 runtime13/TTL/기존 tracked 기본값은 유지한다. 이 commit 시점 신규7개 회귀·VM/CI/실제 외부 CM 적용은 미실행이며 static PASS는 runtime 영수증 PASS가 아니다.
+
+2026-10-24 [새 guard 실제 UID 차단·fresh 정상 full sync/복구](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)를 완료했다. 수정 이미지의 실제 인증/exec와 UID exit2·fresh exit0/2,563byte/9span 보존 검증을 확인했다. 각 case 후 원래 App/Project·소유 hook 정리·같은 Pod/두 앱 Healthy/Synced 복구가 PASS다. 빈 현재 trace에 대한 VM calibration1계정/enter1·세션 반납/logout/access폐기와 원격 안전 결과 정리도 완료했다. 원래 FAIL/SDK loss/최신 capacity UNKNOWN은 보존한다. 다음 실제 rollout에는 새 영수증이 필요하며, CI/병합 시간과 TTL의 결합 결함은 [#121](https://github.com/daven-park/virtual_room_test/issues/121)로 분리해 보완 중이다.
+
+2026-10-24 [제한된 trace 표본·전체 요청 진단 후보](PHASE7_BOUNDED_TRACE_PLAN.md)를 구현했다. 기본 full 모드를 유지하며 opt-in에서만 공유 quota/시간 bucket·cleanup 비표본과 전체 enter 고정 진단 coverage를 분리한다. 기존 guard runtime13개는 변경하지 않는다. 이 commit 시점 VM 회귀·새 앱 JAR/이미지·실제 적용/C5·capacity 검증은 미실행이며, 기존 published profile의 capability 불일치에서는 계정 준비 전에 거부한다.
+
+2026-10-24 PR #119 develop `85be4ef` 병합/필수7개와 #118/#120 Closed를 확인하고 [수정 guard CI 게시·불변 pull](evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md)을 완료했다. 새 source13/native15/smoke7·manifest/config·정리는 PASS다. 현재 두 앱 Synced/Healthy·backend/Collector Ready/restart0를 읽었으며10월22일 교체된 Pod를 새 기준으로 고정한다. UID/fresh 실제 gate와 profile3/runner/부하 검증은 이어서 진행하며 #116/#108·기존 실패/capacity UNKNOWN은 유지한다.
+
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-10-20
+> 마지막 업데이트: 2026-10-24
 
 2026-10-20 [Draft PR #119·Docker 시작 원인 확인/명시 subnet 수정·게시 OFF CI PASS](evidence/phase7-single-pod/guard-native-pr-119/README.md)를 완료했다. 실패 두 건과 VM/CI 차이·고정 진단·수정/정리 근거를 보존했다. #118/#120은 PR 종료 연결 후 병합을 기다리며 실제 gate가 남은 #116/#108은 Open이다. 다음은 PR 검토/병합 → 별도 새 guard 게시/digest·후보 proof 갱신 → UID/fresh 실제 gate/복구다. 실제 게시/GKE·계정/부하는 미실행, 기존 실제 FAIL/capacity UNKNOWN을 유지한다.
 

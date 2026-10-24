@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "passed": true,
+  "executed": true,
+  "raw_output_stored": false,
+  "exit_code": 0,
+  "stdout_bytes": 2921,
+  "stderr_bytes": 0,
+  "safe_remote_summary_saved": true,
+  "known_nonce_count": 1,
+  "remote_safe_result_retained": true,
+  "remote_summary_sha256": "9ed746c12073635b4dead766148bd45e44ea386de1cd6f948d281c4f3c315a0e"
+}

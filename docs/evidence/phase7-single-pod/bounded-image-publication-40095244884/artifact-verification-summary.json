@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "passed": true,
+  "run_id": 40095244884,
+  "head": "abeb77963f3d3621f24f9e96a5f9925be8d0c663",
+  "artifact_id": 12560905663,
+  "artifact_sha256": "9727757f69edb082e54177209ce86882ce71bee7af6ba86e2db40eecf647b5ae",
+  "files": {
+    "context-summary.json": "5e28901678e2b479f2f3d573080a84caea512290e2d61a79a32e4a14b50a959c",
+    "preparation-summary.json": "d28c821076b3b3dd49a2470e9599d87898f7f436f052206500af1ad5bb20e55a",
+    "publication-summary.json": "ce3fa94b2a416b7231a3f30635e5fbd5a9245343df9550bfe8645ed7e1fff078"
+  },
+  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-abeb77963f3d-request-ci-40095244884-1@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+  "raw_zip_stored": false,
+  "raw_logs_downloaded": false,
+  "observed_at": "2026-10-24T12:49:52.947247+00:00"
+}

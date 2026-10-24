@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "passed": true,
+  "observed_at": "2026-10-24T13:08:11.390318+00:00",
+  "applications": [
+    {
+      "name": "virtual-room-dev",
+      "uid": "f1dec93a-12fc-4c75-88d7-b2f0684a99fc",
+      "target_revision": "85be4ef5b81e3b70cd9ff166f8f31297c11ee389",
+      "retry_limit": 0,
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "85be4ef5b81e3b70cd9ff166f8f31297c11ee389"
+    },
+    {
+      "name": "echo-dev",
+      "uid": "1749a0ea-c5dc-407b-b6ca-b99bf18fc2cb",
+      "target_revision": "develop",
+      "retry_limit": 3,
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "85be4ef5b81e3b70cd9ff166f8f31297c11ee389"
+    }
+  ],
+  "backend": {
+    "name": "virtual-room-dev-backend-5f94cc5bfb-nqrkz",
+    "uid": "3fa0a5a4-b485-4c18-99db-1ee407d87a1e",
+    "ready": true,
+    "restart_count": 0,
+    "container_ids": {
+      "backend": "containerd://b4a05431ca8b1f4871223deb56b5d71388b39594acc54bb9c8f60c3e92c3d7b2",
+      "phase7-collector": "containerd://f46564c29faf89a1cd65b2ebe9e6c92e4a2e5e4cd1ec2f70e84226e1e5d91948"
+    }
+  },
+  "read_only": true,
+  "raw_output_stored": false,
+  "new_image_rollout_started": false,
+  "load_started": false
+}

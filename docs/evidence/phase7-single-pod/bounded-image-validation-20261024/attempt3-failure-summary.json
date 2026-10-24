@@ -1,0 +1,107 @@
+{
+  "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "archive_sha256": "27b18301c5ca9ebd08b8fc3f329332cea165395a028f5620f35dbee75485cd1e",
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "pushed": false,
+  "stages": {
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 1.639,
+      "discarded_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.04,
+      "discarded_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.033,
+      "discarded_bytes": 0
+    },
+    "base_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.065,
+      "discarded_bytes": 2554
+    },
+    "base_jre_release": {
+      "exit": 0,
+      "elapsed_seconds": 0.471,
+      "discarded_bytes": 1629
+    },
+    "base_jre_checksums": {
+      "exit": 0,
+      "elapsed_seconds": 0.567,
+      "discarded_bytes": 197
+    },
+    "backend_tests": {
+      "exit": 0,
+      "elapsed_seconds": 85.782,
+      "discarded_bytes": 12021
+    },
+    "local_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.078,
+      "discarded_bytes": 3310
+    },
+    "jre_numeric_off": {
+      "exit": 0,
+      "elapsed_seconds": 131.726,
+      "discarded_bytes": 4169
+    },
+    "jre_numeric_on": {
+      "exit": 1,
+      "elapsed_seconds": 135.077,
+      "discarded_bytes": 494
+    }
+  },
+  "passed": false,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_hashes_verified": 323,
+  "workers_before": 0,
+  "stage": "jre_numeric_on",
+  "focused_python": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 98
+  },
+  "python": {
+    "tests": 391,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100
+  },
+  "backend": {
+    "tests": 105,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "boot_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+  "base_jre_matches_dev": true,
+  "diagnostic": {
+    "class": "CalledProcessError",
+    "exit": 1,
+    "fixed_codes": [],
+    "compiler_locations": [],
+    "locations": [],
+    "classes": [
+      "AssertionError"
+    ],
+    "stderr_indicators": []
+  },
+  "finished_epoch_seconds": 1792843056.8228285,
+  "schema": 1,
+  "attempt": "attempt3",
+  "source_summary_sha256": "93744a3dddf6f8743d36f55dccbde08fd0256c1ff4c2ece64b313170c929ba2d",
+  "exact_failure_cause": "UNKNOWN",
+  "raw_stderr_retained": false
+}

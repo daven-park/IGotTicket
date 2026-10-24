@@ -1,0 +1,137 @@
+{
+  "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "archive_sha256": "bf2b34437cb5f09a500d53759e7ce352979a83a532e5891cae7df65a9097591c",
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "pushed": false,
+  "stages": {
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 2.367,
+      "discarded_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.117,
+      "discarded_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.056,
+      "discarded_bytes": 0
+    },
+    "base_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.096,
+      "discarded_bytes": 2554
+    },
+    "base_jre_release": {
+      "exit": 0,
+      "elapsed_seconds": 0.685,
+      "discarded_bytes": 1629
+    },
+    "base_jre_checksums": {
+      "exit": 0,
+      "elapsed_seconds": 0.956,
+      "discarded_bytes": 197
+    },
+    "backend_tests": {
+      "exit": 0,
+      "elapsed_seconds": 89.299,
+      "discarded_bytes": 12021
+    },
+    "local_image_inspect": {
+      "exit": 0,
+      "elapsed_seconds": 0.068,
+      "discarded_bytes": 3310
+    },
+    "jre_numeric_off": {
+      "exit": 1,
+      "elapsed_seconds": 138.414,
+      "discarded_bytes": 494
+    }
+  },
+  "passed": false,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "source_hashes_verified": 323,
+  "workers_before": 0,
+  "stage": "jre_numeric_off",
+  "focused_python": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 98
+  },
+  "base_image_id": "sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "base_jre": {
+    "implementor": "Eclipse Adoptium",
+    "java_runtime_version": "21.0.12.1+1-LTS",
+    "java_version": "21.0.12.1",
+    "os_arch": "x86_64",
+    "os_name": "Linux",
+    "file_sha256": {
+      "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+      "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+    }
+  },
+  "base_jre_matches_dev": true,
+  "backend": {
+    "tests": 105,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "backend_failure_locations": [],
+  "boot_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+  "image": {
+    "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+    "local_tag": "phase7-local:26cb3cad72c3",
+    "local_image_id": "sha256:d52a5127b93e8015dcef0d4082afd76eddc98b8c3e0c5b9e2d1808b01449b0ae",
+    "app_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+    "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca",
+    "entrypoint_verified": true,
+    "embedded_checksums_verified": true,
+    "registry_digest": null,
+    "pushed": false
+  },
+  "image_labels_verified": true,
+  "private_fixture": {
+    "original_sha256": "acce12cf13283ff8d193f514d987cf55c2255a3b202302447036de2e09810592",
+    "fixture_sha256": "603de44576f497e988443688183ded162f4f60589969ba3561fd45eb99b698b5",
+    "bounded_raw_log_tail_bytes": 262144,
+    "source_script_changed": false
+  },
+  "diagnostic": {
+    "class": "CalledProcessError",
+    "exit": 1,
+    "fixed_codes": [],
+    "compiler_locations": [],
+    "locations": [],
+    "classes": [
+      "AssertionError"
+    ],
+    "stderr_indicators": []
+  },
+  "owned_remaining_containers_removed": 0,
+  "final_container_count": 0,
+  "volumes_unchanged": true,
+  "local_image_removed": true,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "workers_after": 0,
+  "runner_unchanged": true,
+  "owned_remaining_processes_terminated": 0,
+  "fixture_tmp_removed": true,
+  "owned_source_removed": true,
+  "archive_removed": true,
+  "finished_epoch_seconds": 1792842512.561705
+}

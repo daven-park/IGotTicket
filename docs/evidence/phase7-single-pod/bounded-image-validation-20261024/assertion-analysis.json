@@ -1,0 +1,29 @@
+{
+  "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "first_failure_code": "VM_FIXTURE_ASSERT_019",
+  "fixture_line": 519,
+  "failure_condition": "unknown_error_headers_equals_zero_and_agent_error_headers_equals_zero",
+  "actual_error_header_counts": "UNKNOWN",
+  "actual_runtime_error_present": "UNKNOWN",
+  "static_contract_mismatch": {
+    "diagnostic_parser_max_input_bytes": 65536,
+    "private_fixture_log_tail_max_bytes": 262144,
+    "oversize_parser_result_observed": false,
+    "oversize_parser_result_has_header_counts": false,
+    "oversize_would_fail_same_assert": true
+  },
+  "runtime_input_bytes": "UNKNOWN",
+  "further_vm_execution": false,
+  "original_unknown_failures_preserved": true,
+  "raw_output_stored": false,
+  "next_diagnostic_safe_fields": [
+    "runtime_log_tail_bytes",
+    "runtime_markers_observed",
+    "scheduler_error_headers",
+    "agent_error_headers",
+    "unknown_error_headers",
+    "redis_timeout_type_present",
+    "query_timeout_type_present"
+  ],
+  "guard_runtime_source_changed": false
+}

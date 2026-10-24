@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "directories": [
+    {
+      "path": "phase7-final-validation-20261024T121443Z",
+      "passed": true,
+      "registered_files_removed": 6,
+      "uid_inode_fenced": true
+    },
+    {
+      "path": "phase7-final-validation-20261024T121724Z",
+      "passed": true,
+      "registered_files_removed": 8,
+      "uid_inode_fenced": true
+    }
+  ],
+  "raw_output_stored": false
+}

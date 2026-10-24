@@ -30,3 +30,11 @@ spec:
       kind: BackendConfig
     - group: monitoring.googleapis.com
       kind: PodMonitoring
+    - group: ""
+      kind: ServiceAccount
+    - group: batch
+      kind: Job
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

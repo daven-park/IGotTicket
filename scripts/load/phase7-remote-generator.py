@@ -165,7 +165,8 @@ class RemoteRunner:
                 event='remote_source_verified', sha256=expected))
             # Never put tokens in command arguments, environment, files, or logs.
             process.stdin.write(json.dumps(dict(tokens=self.tokens, base_url=self.transport.base_url,
-                concert_id=self.concert_id, max_wait=self.max_wait)) + '\n')
+                concert_id=self.concert_id, max_wait=self.max_wait,
+                trace_sampling=self.transport.trace_sampling.policy)) + '\n')
             process.stdin.flush()
             for line in process.stdout:
                 message = decode(line)
@@ -250,7 +251,8 @@ def worker():
                 error.evidence_metrics = r.diagnostics.safe_request_metrics(value['error'].get('request_evidence'))
                 raise error
             return value['sample']
-    stage = r.Runner(configuration['tokens'], r.Transport(configuration['base_url']), Observer(),
+    stage = r.Runner(configuration['tokens'], r.Transport(configuration['base_url'],
+        trace_sampling=configuration.get('trace_sampling')), Observer(),
         concert_id=configuration['concert_id'], max_wait=configuration['max_wait'],
         event_sink=lambda record: send(dict(kind='event', record=record)))
     for sig in (signal.SIGINT, signal.SIGTERM):

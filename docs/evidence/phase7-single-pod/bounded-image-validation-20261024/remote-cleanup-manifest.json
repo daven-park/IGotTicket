@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "evidence_kind": "safe_recorded_finally_checks",
+  "runner_unchanged_meaning": "runtime Python bytes and directory inode equal attempt baseline",
+  "attempts": [
+    {
+      "attempt": "attempt2",
+      "source_summary_sha256": "55767fe7a27b4878d4bf34935246ff4950ebf08340706f7f4fc48b426e6b1f1a",
+      "remote_owned_directory": "/home/buschanny/bounded-trace-validation-20261024T113837Z-attempt2",
+      "recorded_at_attempt_end": {
+        "initial_services": [
+          "inactive",
+          "inactive",
+          "inactive"
+        ],
+        "final_services": [
+          "inactive",
+          "inactive",
+          "inactive"
+        ],
+        "workers_before": 0,
+        "workers_after": 0,
+        "runner_unchanged": true,
+        "final_container_count": 0,
+        "volumes_unchanged": true,
+        "local_image_removed": true,
+        "owned_remaining_containers_removed": 0,
+        "owned_remaining_processes_terminated": 0,
+        "fixture_tmp_removed": true,
+        "owned_source_removed": true,
+        "archive_removed": true
+      },
+      "safe_remote_result_retained_at_attempt_end": true,
+      "remote_safe_result_filename": "image-validation-result.json",
+      "current_remote_directory_state": "UNKNOWN",
+      "remote_directory_removed_claimed": false
+    },
+    {
+      "attempt": "attempt3",
+      "source_summary_sha256": "93744a3dddf6f8743d36f55dccbde08fd0256c1ff4c2ece64b313170c929ba2d",
+      "remote_owned_directory": "/home/buschanny/bounded-trace-validation-20261024T113837Z-attempt3",
+      "recorded_at_attempt_end": {
+        "initial_services": [
+          "inactive",
+          "inactive",
+          "inactive"
+        ],
+        "final_services": [
+          "inactive",
+          "inactive",
+          "inactive"
+        ],
+        "workers_before": 0,
+        "workers_after": 0,
+        "runner_unchanged": true,
+        "final_container_count": 0,
+        "volumes_unchanged": true,
+        "local_image_removed": true,
+        "owned_remaining_containers_removed": 0,
+        "owned_remaining_processes_terminated": 0,
+        "fixture_tmp_removed": true,
+        "owned_source_removed": true,
+        "archive_removed": true
+      },
+      "safe_remote_result_retained_at_attempt_end": true,
+      "remote_safe_result_filename": "image-validation-result.json",
+      "current_remote_directory_state": "UNKNOWN",
+      "remote_directory_removed_claimed": false
+    },
+    {
+      "attempt": "on-diagnostic",
+      "source_summary_sha256": "fe5e5f6500ca4637de8ae79d867852b9815be26099c80fed994fcebe7b445ef7",
+      "remote_owned_directory": "/home/buschanny/bounded-trace-on-diagnostic-20261024T113837Z",
+      "recorded_at_attempt_end": {
+        "initial_services": [
+          "inactive",
+          "inactive",
+          "inactive"
+        ],
+        "final_services": [
+          "inactive",
+          "inactive",
+          "inactive"
+        ],
+        "workers_before": 0,
+        "workers_after": 0,
+        "runner_unchanged": true,
+        "final_container_count": 0,
+        "volumes_unchanged": true,
+        "local_image_removed": true,
+        "owned_remaining_containers_removed": 0,
+        "owned_remaining_processes_terminated": 0,
+        "fixture_tmp_removed": true,
+        "owned_source_removed": true,
+        "archive_removed": true
+      },
+      "safe_remote_result_retained_at_attempt_end": true,
+      "remote_safe_result_filename": "image-validation-result.json",
+      "current_remote_directory_state": "UNKNOWN",
+      "remote_directory_removed_claimed": false
+    },
+    {
+      "attempt": "on-recheck",
+      "source_summary_sha256": "2ac537e71697d351911a508f33e7aba66a876da3529bb3f01942e5ca330cb597",
+      "remote_owned_directory": "/home/buschanny/bounded-trace-on-recheck-20261024T113837Z",
+      "recorded_at_attempt_end": {
+        "initial_services": [
+          "inactive",
+          "inactive",
+          "inactive"
+        ],
+        "final_services": [
+          "inactive",
+          "inactive",
+          "inactive"
+        ],
+        "workers_before": 0,
+        "workers_after": 0,
+        "runner_unchanged": true,
+        "final_container_count": 0,
+        "volumes_unchanged": true,
+        "local_image_removed": true,
+        "owned_remaining_containers_removed": 0,
+        "owned_remaining_processes_terminated": 0,
+        "fixture_tmp_removed": true,
+        "owned_source_removed": true,
+        "archive_removed": true
+      },
+      "safe_remote_result_retained_at_attempt_end": true,
+      "remote_safe_result_filename": "image-validation-result.json",
+      "current_remote_directory_state": "UNKNOWN",
+      "remote_directory_removed_claimed": false
+    }
+  ],
+  "new_remote_queries_performed": false
+}

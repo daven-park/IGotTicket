@@ -82,13 +82,42 @@ class Phase7RequestDiagnosticsFilterTest {
         invokeIgnored(duplicateHeader);
         for (String parent : List.of("00-" + "a".repeat(32) + "-123456789abcdef0-01",
                 "00-" + NONCE + "-" + "0".repeat(16) + "-01",
-                "00-" + NONCE + "-123456789abcdef0-00")) {
+                "00-" + NONCE + "-123456789abcdef0-02",
+                "00-" + NONCE + "-123456789abcdef0-ff",
+                "01-" + NONCE + "-123456789abcdef0-00")) {
             MockHttpServletRequest request = markedRequest();
             request.removeHeader("traceparent");
             request.addHeader("traceparent", parent);
             invokeIgnored(request);
         }
         assertThat(messages()).isEmpty();
+    }
+
+    @Test
+    void unsampledRequestKeepsFailureCorrelationAndClearsContext() throws Exception {
+        // given: sampling controls span export, while every valid nonce keeps fixed events.
+        MockHttpServletRequest request = markedRequest();
+        request.removeHeader("traceparent");
+        request.addHeader("traceparent", "00-" + NONCE + "-123456789abcdef0-00");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        // when
+        filter.doFilter(request, response, (req, res) -> {
+            Phase7RequestDiagnostics.failure(Phase7RequestDiagnostics.Source.JWT_REVOCATION,
+                    new org.springframework.dao.QueryTimeoutException("private-key",
+                            new io.lettuce.core.RedisCommandTimeoutException("private-command")));
+            response.setStatus(503);
+        });
+
+        // then
+        assertThat(messages()).hasSize(3);
+        assertThat(messages().getFirst()).contains("event=BEGIN request_id=" + NONCE);
+        assertThat(messages().get(1)).endsWith("source=JWT_REVOCATION code=REDIS_TIMEOUT status=503");
+        assertThat(messages().getLast()).contains("event=END request_id=" + NONCE + " status=503");
+        assertThat(String.join("\n", messages())).doesNotContain("private-key", "private-command");
+        Phase7RequestDiagnostics.failure(Phase7RequestDiagnostics.Source.CONTROLLER,
+                new IllegalStateException("private"));
+        assertThat(messages()).hasSize(3);
     }
 
     @Test

@@ -21,8 +21,14 @@ p=importlib.util.module_from_spec(spec);spec.loader.exec_module(p)
 
 class NumericValuesTests(unittest.TestCase):
     def test_profile_and_dev_values_match_verified_publication(self):
-        pub=json.loads((ROOT/'docs/evidence/phase7-single-pod/numeric-ci-publication-38572890377/publication-summary.json').read_text())
         profile=json.loads(PROFILE.read_text())
+        publications=[json.loads(path.read_text()) for path in
+            (ROOT/'docs/evidence/phase7-single-pod').glob('*/publication-summary.json')]
+        matches=[value for value in publications if value.get('diagnostic_image')==profile['diagnostic_image']]
+        self.assertEqual(len(matches),1)
+        pub=matches[0]
+        for key in ('passed','pushed','manifest_hash_verified','pulled_artifact_verified'):
+            self.assertIs(pub[key],True)
         for key in ('diagnostic_image','backend_source_revision','backend_app_jar_sha256','java_agent_sha256','numeric'):
             self.assertEqual(profile[key],pub[key])
         self.assertEqual(profile['image_source_revision'],pub['source_revision'])
@@ -62,7 +68,10 @@ class NumericValuesTests(unittest.TestCase):
 @unittest.skipUnless(shutil.which('helm'),'helm required')
 class NumericRenderTests(unittest.TestCase):
     def render(self,chart=CHART,values=VALUES,*extra):
-        return subprocess.run(['helm','template','virtual-room-dev',str(chart),'-n','virtual-room-dev','-f',str(values),*extra],capture_output=True,text=True)
+        # Numeric template comparisons vary profile bytes intentionally. The
+        # active guard's exact target/source binding is tested separately.
+        return subprocess.run(['helm','template','virtual-room-dev',str(chart),'-n','virtual-room-dev','-f',str(values),
+            '--set','phase7RolloutGuard.enabled=false',*extra],capture_output=True,text=True)
     def documents(self,text):
         # Helm separators retain full object text; no PyYAML dependency needed.
         result={}
@@ -97,13 +106,16 @@ class NumericRenderTests(unittest.TestCase):
             self.assertEqual(hashlib.sha256(values.read_bytes()).hexdigest(),rollback['files']['deploy/envs/dev/virtual-room-values.yaml']['sha256'])
             again=self.render(chart,values);self.assertEqual(again.stdout,old.stdout)
     def test_bounded_profile_changes_only_the_exact_jvm_option(self):
-        baseline=self.render();self.assertEqual(baseline.returncode,0)
-        self.assertIn(p.numeric_contract.LEGACY_OPTIONS,baseline.stdout)
-        self.assertNotIn(',maxchunksize=',baseline.stdout)
         with tempfile.TemporaryDirectory() as directory:
             chart=Path(directory)/'chart';shutil.copytree(CHART,chart)
-            profile=json.loads(PROFILE.read_text());profile['numeric']['schema_version']=3
-            (chart/'files/phase7-request-profile.json').write_text(json.dumps(profile))
+            # Build the historical schema2 explicitly instead of assuming the
+            # currently published dev profile still uses legacy JVM options.
+            profile=json.loads(PROFILE.read_text());profile['numeric']['schema_version']=2
+            path=chart/'files/phase7-request-profile.json';path.write_text(json.dumps(profile))
+            baseline=self.render(chart);self.assertEqual(baseline.returncode,0,baseline.stderr)
+            self.assertIn(p.numeric_contract.LEGACY_OPTIONS,baseline.stdout)
+            self.assertNotIn(',maxchunksize=',baseline.stdout)
+            profile['numeric']['schema_version']=3;path.write_text(json.dumps(profile))
             bounded=self.render(chart);self.assertEqual(bounded.returncode,0,bounded.stderr)
             self.assertIn(p.numeric_contract.OPTIONS,bounded.stdout)
             self.assertEqual(bounded.stdout.replace(p.numeric_contract.OPTIONS,p.numeric_contract.LEGACY_OPTIONS),baseline.stdout)

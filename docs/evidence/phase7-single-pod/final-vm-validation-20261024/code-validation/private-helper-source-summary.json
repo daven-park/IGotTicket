@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "paths": {
+    "rollout-controller.py": "666cb8b2ae2f164262d482168bee88bd17652340ab286518c9436928163efdc2",
+    "test_rollout_controller.py": "fae477b9aac07f0e405675003062c1448175d14a33deab857547b4151a7e778b"
+  },
+  "operational_execution": false
+}
