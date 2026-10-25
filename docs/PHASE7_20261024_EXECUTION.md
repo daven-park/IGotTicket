@@ -1,5 +1,7 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
+2026-10-26 [유한 무삭제 실험의 진입 조건과 남은 VM 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 명시했다. bounded5/읽기 전용 누적 보존과 전체 C5 live 정리를 구분하며 #134의 저장 여유 검증 전100VU 이상은 보류한다.
+
 2026-10-26 [보존 검증의 TTL·옛 schema 후속 보완](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 기존 VM에서 통과했다. 최초 검증 한계와 후속 suite를 구분하며 bounded/C5 결합 검증을 이어간다.
 
 2026-10-25 [보존 도구 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 완료했다. bounded/C5 결합 후보는 최신 full5 PASS와 별도 failed 진단 집합에 맞춰 재검증 중이며 실제 bounded 부하는 아직 시작하지 않았다.
@@ -78,3 +80,11 @@ PR128 exact head 검사7개와 develop842e7e 병합을 확인하고, 새18파일
 2. 고정 조건·현재 Pod/Collector epoch·실제 최신 proof와 cleanup/회복 gate를 다시 읽고 bounded5/C5를 순서대로 실행한다. 과거 activation 시각을 고쳐 fresh proof로 재사용하지 않는다.
 3. bounded5/보관/회복/진단 gate 통과 뒤 최신 profile100 이상 단계별 부하를 재개한다. 첫 문제에서 증량을 멈추고 구체 원인·복구를 검토한다.
 4. 원래7-04/05 분산 안전성·확장 비교는 별도 남아 있다. 이 결과만으로 phase 완료나 replica/HPA 확장을 허용하지 않는다.
+
+## 2026-10-26 남은 절차와 이슈 범위 재확인
+
+보존 검증의 #131/#132는 실제 VM 실행·독립 검토 후 Closed를 재조회했다. #108은 실제 UID/fresh guard·기존 UID 자료 보존 후 Recreate가 원래 범위를 충족한 근거로 Closed를 재조회했다. 과거 미회수7span/SDK UNKNOWN·원래 FAIL은 보존하며 일반 C5와 #126 제어기 race는 별도다.
+
+현재는 최신 full5 PASS843개와 과거 FAIL269개를 분리한 bounded/C5 private 후보를 검증한다. 실제 실행 전 run ID 계약·고정 실패 진단(#133), 역사 백업 golden/proof pin(#135) 검토 지적을 기록했다. 이 후보 지적은 실제 서비스 장애나 새 실제 부하 실패가 아니다. 원본 후보를 보존하고 VM mock/독립 재검토 후에만 실제 bounded5를 실행한다.
+
+그 다음은 실제 bounded5의 전체 요청 진단·표본 trace·회복·worker0·누적0-offset 보존이다. 이는 읽기 전용 하위 gate이며 전체 live reclaim 완료로 쓰지 않는다. [별도 유한 실험 조건](PHASE7_BOUNDED_CAPACITY_ENTRY.md)의 #134 추가 VM fixture가 저장 여유를 입증한 뒤에100→200→300→500→750→1000(직전 결과에 따라1250/1500)의 각 단계를 검토한다. 첫 문제에서 증량을 멈춘다. 원래7-04/05의 분산 안전성/확장 비교는 그와 별도로 남아 있다.

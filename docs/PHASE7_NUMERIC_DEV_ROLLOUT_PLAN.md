@@ -161,6 +161,8 @@ sequence/collector/storage·Cloud SQL sample freshness·잔여 세션·memory/CP
 
 ## C5. live trace 보관 gate — 고부하 전 별도 구현/적용안
 
+2026-10-26 후속: [유한 무삭제 실험의 별도 진입 조건](PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 준비했다. bounded5·관측 안정 snapshot/독립 보존은 이 절의 전체 live reclaim 구현과 구분한다. #134의 실제 cap/drain/최악 경로/저장 여유 검증이 미완료이므로100VU 이상은 아직 실행하지 않는다.
+
 ACK dry-run은 저장량을 줄이지 않으며 현재 리허설은 writer가 종료된 VM만 대상으로 한다.
 따라서 C4 PASS만으로100~1000VU를 실행해 관측 실패를 반복하지 않는다. 20MiB gate를 유지한 상태에서
 live 저장량이 관리될 **실제** 근거가 먼저 필요하다.
