@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-10-26 [#134 격리 VM fixture 후보](PHASE7_BOUNDED_CAPACITY_ENTRY.md)를 구현하고 VM 단위 회귀를 통과했다. 실제 고정 이미지의 통합·저장 경계 검증과100VU 이상 진입은 아직 완료하지 않았다.
+
 2026-10-26 [실제 bounded5 측정·회복·종료 점검·누적 읽기 전용 보존 하위 gate](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md)를 통과했다. 다음은 [#134 유한 실험의 VM 저장 여유·중단 후 drain 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)이며100VU 이상·일반 C5·원래7-04/05는 아직 남아 있다.
 
 2026-10-26 [유한 무삭제 실험의 진입 조건과 남은 VM 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 명시했다. bounded5/읽기 전용 누적 보존과 전체 C5 live 정리를 구분하며 #134의 저장 여유 검증 전100VU 이상은 보류한다.

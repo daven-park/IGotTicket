@@ -1,6 +1,6 @@
 # 유한 무삭제 capacity 실험의 진입 조건
 
-2026-10-26 준비 문서다. 추가 VM fixture·Redis proxy는 **설계이며 구현·실행 전**이다.
+2026-10-26 진입 계약이다. 추가 VM fixture·Redis proxy 후보와 **VM 단위 회귀59개를 통과**했다. 실제 고정 JAR/Collector 통합·저장 경계는 검증 전이며 단위 결과와 구분한다.
 [#134](https://github.com/daven-park/virtual_room_test/issues/134)의 cap 동시성·in-flight drain·최악 요청 경로·중단 후 저장량 검증을 완료하기 전에는 실제100VU 이상 증량을 보류한다.
 이 문서는 기존 중단 조건을 완화하거나 C5 전체를 완료 처리하지 않는다.
 
@@ -41,7 +41,7 @@ cleanup enter는 비표본이어도 고정 서버 진단의 대상이다. 구현
 | [최신 full5·누적 보존](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md) | 해당 실행의 측정/회복/보존, 앞선 실패 집합과의 누적 근거 | bounded 고부하·전체 C5·최대 capacity, 과거 numeric 실패의 원인 확정 |
 | [보존 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md) | 합성 입력의 TTL·schema·identity 등 거부와 VM 소유 상태 보존 | 실제 live producer의 최악 출력량·동시 reclaim |
 | [실제 bounded5·읽기 전용 누적 보존](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md) | 동일5VU 측정/회복·전체 enter 진단/상세 표본·종료 점검·전체 누적 snapshot 검증 | cap 포화·4MiB 경계·최대 overshoot·일반 live reclaim·100VU 이상 용량 |
-| #134 추가 fixture | 계획만 준비 | 구현·VM 실행·PASS·고부하 진입 모두 미완료 |
+| #134 추가 fixture | 아래 후보 구현·VM59개 PASS(18proxy/26runtime/15경계), FAIL/ERROR/SKIP0·기존 runner/백업 불변 | 실제 통합·저장 경계 PASS·고부하 진입 미완료 |
 
 기존 ON 파일 전체에는 앞선 full 요청도 포함된다. bounded64개만의 byte/span으로 나누어 상한을 만들지 않는다.
 과거 FAIL·원인 UNKNOWN과 최신 성공을 별도 보존한다. 현재 상태는 [PROGRESS](PROGRESS.md)를 따른다.
@@ -88,7 +88,7 @@ SDK loss는 기존 계약대로 UNKNOWN이며 counter 일치로 무손실을 주
 2. **작은 VM 환경 한 번 기동**: 기존 `ticketing-k6-load`의 새 소유 디렉터리와 loopback에서 disposable SQL/Redis·고정 앱·Collector를 사용한다.
    numeric ON과 실제 agent/Collector 설정을 유지한다. 계정·JWT·세션은 이 fixture 메모리 안에서만 다루고 GKE·Cloud SQL·기존 Redis에는 연결하지 않는다.
    현재 [로컬 tracing fixture](../scripts/load/check-phase7-tracing-local.py)는 prebuilt JAR/cache를 요구하며 image 인자도 local tag로 제한한다.
-   immutable published image를 재사용할 새 adapter는 별도 구현/검토 대상이다. 기존 스크립트가 그대로 published image를 받는다고 가정하지 않는다.
+   immutable published image는 아래 새 adapter로 검증한다. 기존 스크립트가 그대로 published image를 받는다고 가정하지 않는다.
 
 3. **cap 경계 실제 HTTP**: production `Transport`/`TraceSampling`을 import한 fixture에서 quota 선택 뒤 barrier를 두고 실제 HTTP wave를 동시 해제한다.
    선택 cap에 도달한 요청과 초과 비표본 요청을 함께 확인하며 모든 enter의 서버 BEGIN/END/고정 실패를 대조한다.
@@ -100,7 +100,7 @@ SDK loss는 기존 계약대로 UNKNOWN이며 counter 일치로 무손실을 주
    [기존 통합 테스트](../backend/src/test/java/com/ticketing/backend/domain/queue/QueueLifecycleIntegrationTest.java)의 실제 주입점을 기준으로 한다.
    기존 테스트의 `StringRedisTemplate` 교체는 고정 JAR HTTP에서 최악 retry가 재현됐다는 증명이 아니다.
    새 loopback RESP proxy가 필요하면 실제 Redis 응답과 검증한 Lua/fixture keyspace만 대상으로 legal exit/recreate 순서를 제어한다.
-   proxy는 아직 미구현이며 timeout·소유 연결·payload 비노출·finally 종료를 따로 검증해야 한다.
+   proxy 후보의 timeout·소유 연결·payload 비노출·finally 종료와 실제 Lua/서버 attempt를 따로 검증해야 한다.
    경쟁 요청을 반복했어도 최대 attempt 도달을 관측하지 못하면 해당 경로는 미검증이다.
 
 5. **실제 저장 경계와 drain**: 같은 Collector epoch에서 실제 앱 요청만으로 파일을 누적한다.
@@ -123,7 +123,28 @@ SDK loss는 기존 계약대로 UNKNOWN이며 counter 일치로 무손실을 주
 
 ## 파일과 오류 기록
 
-추가 fixture/helper는 아직 없다. 구현 시 기존 fixture를 새 소유 경로에서 재사용하고 runtime guard/source 보호 목록을 변경하지 않는다.
+새 후보는 아래 파일에 있다. 기존 runner의 runtime guard/source 보호 목록은 변경하지 않는다.
+
+| 새 후보 | 책임과 검증 경계 |
+| --- | --- |
+| [bounded VM fixture](../scripts/load/check-phase7-bounded-capacity-local.py) | 실제 loopback HTTP·전체 고정 진단 연속 reader·numeric gate·공유 quota 경쟁·누적 저장량·strict 보존. Linux 명시 실행만 허용한다. |
+| [VM runtime helper](../scripts/load/phase7-vm-fixture-runtime.py) | 게시 digest/JAR/agent/entrypoint/JRE·고정 native/config 검증, exact owner/ID container 정리. pull/build/systemctl·기존 image/volume 삭제는 하지 않는다. |
+| [Redis fixture proxy](../scripts/load/phase7-redis-fixture-proxy.py) | 소유 loopback Redis의 정확한 pinned Lua·허용 fixture user/concert만 제어. 실제 reply/합법적 삭제·재생성·JWT 조회 지연을 사용하고 원시 RESP/키/토큰은 기록하지 않는다. |
+| [fixture 회귀](../scripts/load/tests/test_phase7_bounded_capacity_local.py)·[runtime 회귀](../scripts/load/tests/test_phase7_vm_fixture_runtime.py)·[proxy 회귀](../scripts/load/tests/test_phase7_redis_fixture_proxy.py) | 누적 진단·비밀값 폐기·inode/설정 변조·최초/후속 실패 분리·소유 정리·실제 loopback socket 프로토콜을 VM에서 검사한다. 단위 PASS는 실제 JAR의 경로 검증과 다르다. |
+
+cap fixture는 실제 `Transport` 공유 quota의 선택이 끝나 lock이 풀린 뒤 HTTP barrier를 해제한다. 합성 quota clock은 정책 bucket을 빠르게 진행할 뿐이며 실제 HTTP/Collector 시간·운영 RPS로 환산하지 않는다. 실제 기본 시간 bucket 검증은 별도다.
+
+저장 경계 근처에서는 앞선 HTTP cohort의 export와 별도 HTTP cohort의 DB 대기가 겹치도록 disposable SQL의 소유 lock을 사용할 수 있다. `pg_stat_activity.application_name`과 실제 granted lock을 대조하고, budget 중단 시 COMMIT→HTTP 종료→cleanup00→0/10/20초 파일·counter 안정→보존 순서를 기록한다. 실제 HTTP/선택 HTTP in-flight가 중단 시0이면 해당 필수 조건은 FAIL이며 단순 저장량 도달로 승격하지 않는다. 이 제어는 VM fixture 스케줄링이며 클라우드 장애 재현이나 최악 byte의 수학적 상한을 증명하지 않는다.
+
+운영자가 새0700·빈 출력 경로와 고정 source를 준비한 기존 VM에서만 다음 명시 실행을 사용한다. native binary 경로·현재 runner/백업·서비스의 전후 대조와 서비스 시작/원복은 외부 제어기의 책임이다. Mac fallback은 없다.
+
+```bash
+python3 scripts/load/check-phase7-bounded-capacity-local.py --execute \
+  --workdir /private-owned-empty-output \
+  --collector-bin /verified-existing-tools/otelcol-contrib-0.159.0
+```
+
+summary·허용 목록의 보존 payload/manifest는 새 소유 경로에만 생성한다. 최초 오류와 release/disarm/cleanup 오류를 구분하며 고정 오류 코드·UTC·예외class·허용 source 위치·명령 exit/폐기 byte 수를 보존한다. 일반 예외 문구·stderr·RESP·JWT·응답은 저장하지 않는다.
 
 | 기준 파일 | 재사용할 책임 |
 | --- | --- |
@@ -161,3 +182,11 @@ rotation/보존 한계까지 남은 여유는 검증한 설정과 실제 최종�
 이 준비 문서 자체는 실행 결과가 아니다. 현재 최신 진단 profile의 최대 용량과 다운 임계치는 미확정이며,
 과거 다른 profile의 성공 수치를 개선 성과로 합산하지 않는다. 원래7-04/7-05와 전체 C5의 남은 구현·비교는
 [ROADMAP](ROADMAP.md)과 [Phase7 계획](PHASE7_SINGLE_POD_CAPACITY.md)을 따른다.
+
+## 2026-10-26 후보 준비와 검증 이력
+
+게시 digest가 VM 캐시에 없어 최초 pull이 exit1로 실패했다. 당시 stdout0B/stderr289B를 폐기했고 앱/계정/부하는 시작하지 않았다. 후속 읽기에서 Docker 설정 없음·익명 manifest401·기존 VM 서비스 계정 인증200을 구분했다. 같은 VM 자격 증명을0700 임시 Docker 설정에만 연결한 새 pull은 성공했고 설정 삭제·서비스 inactive3 복귀를 확인했다. Mac credential 복사·IAM/scope 확대·새 build는 없다. 원래 stderr 원문이 없어 최초 실패의 배타적 세부 원인을 소급 확정하지 않는다.
+
+첫 VM 회귀 wrapper는 상대 경로만 허용하는 CLI에 절대 start-directory를 넘겨 보고서 생성 전 중단됐다. 원본 FileNotFoundError와 테스트0개를 보존하고 wrapper 인자만 고쳤다. 후속59개와 진단 보완 후 같은59개의 재실행을 모두 통과했다. 두 실행을118개 독립 성공으로 합산하지 않는다. 실제 socket proxy 회귀와 stub runtime/파일·로그 회귀이며 실제 게시 JAR/Collector 통합 PASS는 아니다.
+
+실행 전 독립 검토에서 빈0700 보존 대상 생성, 실제 설정 SHA/프로세스·binary fence, 실제 HTTP in-flight 확인, 최초 오류와 release/disarm/정리 오류의 분리·소유 SQL 자식 kill/reap을 보완했다. 최종 진단 중복 제거는 예외 객체의 강한 참조를 유지해 다른 후속 오류의 ID 재사용 누락을 막는다. 당시 발견은 실제 서비스 장애로 쓰지 않는다.
