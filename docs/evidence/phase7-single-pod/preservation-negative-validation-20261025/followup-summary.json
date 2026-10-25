@@ -1,0 +1,61 @@
+{
+  "passed": true,
+  "observed_at": "2026-10-25T15:04:13.400913+00:00",
+  "finished_at": "2026-10-25T15:04:14.166158+00:00",
+  "raw_output_stored": false,
+  "cloud_or_gke_calls": false,
+  "load_started": false,
+  "accounts_created": 0,
+  "before_verified": true,
+  "after_verified": true,
+  "baseline_unchanged": true,
+  "worker_count": 0,
+  "runner_source_count": 18,
+  "backup_source_counts": [
+    17,
+    18,
+    18
+  ],
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "owned_source_removed": true,
+  "test_exit_code": 0,
+  "ssh_exit_code": 0,
+  "input_sha256": {
+    "preserve-cumulative-full5.py": "f032ad62a4e348450280c0a2a8df04c87ad8aa937cb50e944c2fb8df64ee484a",
+    "test_post_stop_contract.py": "3ab9d9a1e44a91129a8fc23fbd5e8f8414cec2b5d6f40dc1630801a5602e06e7",
+    "expected-vm.json": "d52680a6e040ab2cc32b6bc837afaf140ed39ba000f349a1bb738327f87a2f35"
+  },
+  "mock": {
+    "passed": true,
+    "tests_run": 109,
+    "accepted_cases": 2,
+    "rejected_cases": 107,
+    "failures": [],
+    "synthetic_only": true
+  },
+  "focused_results": [
+    {
+      "test_id": "post_stale_isolated",
+      "passed": true,
+      "expected_rejection": true,
+      "error_class": null
+    },
+    {
+      "test_id": "post_ttl_boundary_accepts",
+      "passed": true,
+      "expected_rejection": false,
+      "error_class": null
+    },
+    {
+      "test_id": "old_consumer_schema_rejected",
+      "passed": true,
+      "expected_rejection": true,
+      "error_class": null
+    }
+  ],
+  "private_result_sha256": "a6dd2c85387af4704c167ac4e1cc48d0cffc0e178cb36819975176917018ee7b"
+}

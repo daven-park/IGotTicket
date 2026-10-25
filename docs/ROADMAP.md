@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-26 [보존 검증의 TTL·옛 schema 후속 보완](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 기존 VM에서 통과했다. 최초 검증 한계와 후속 suite를 구분하며 bounded/C5 결합 검증을 이어간다.
+
 2026-10-25 [보존 도구의 거부 경로 VM 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 완료했다. 다음은 최신 PASS/과거 FAIL 이력을 분리한 bounded/C5 후보 검증이다.
 
 2026-10-25 [PR128 병합·진단 runner 적용/동일5VU 측정·회복·누적 보존 PASS](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md)를 확인했다. 이전 numeric 오류는 미재현이며 과거 FAIL/원인 UNKNOWN을 유지한다. 다음은 bounded5/C5 후보 검증·실제 gate이며 증량과 원래7-04/05 확장 비교는 남아 있다.
