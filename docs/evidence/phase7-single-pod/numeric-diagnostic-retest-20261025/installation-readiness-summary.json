@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+  "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+  "raw_output_stored": false,
+  "install": {
+    "passed": true,
+    "installed_source_count": 18,
+    "installed_source_hashes_match": true,
+    "worker_count": 0,
+    "new_backup_private_0700": true,
+    "owned_source_removed": true,
+    "initial_services": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "final_services": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ]
+  },
+  "install_observed_at": "2026-10-25T00:45:20.030595+00:00",
+  "hello": {
+    "passed": true,
+    "hello_source_count": 18,
+    "expected_exit": 2,
+    "actual_exit": 2,
+    "credentials_or_config_sent": false,
+    "stdin_eof_sent": true,
+    "stderr_bytes_discarded": 0,
+    "raw_output_stored": false
+  },
+  "backup_fence": {
+    "passed": true,
+    "read_only": true,
+    "raw_output_stored": false,
+    "existing_backup_count": 2,
+    "existing_backups_unchanged": true,
+    "new_backup_preserved": true,
+    "worker_count": 0,
+    "matched_source_count": 18,
+    "services": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ]
+  },
+  "readiness": {
+    "started_at": "2026-10-25T00:47:58.323984+00:00",
+    "passed": true,
+    "duration_limit_seconds": 120,
+    "read_only": true,
+    "accounts_created": 0,
+    "queue_lifecycle_started": false,
+    "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+    "raw_output_stored": false,
+    "gc_coverage": "UNKNOWN",
+    "exclusive_cause": "UNKNOWN",
+    "purpose": "same_5vu_diagnostic_preflight_no_capacity_claim",
+    "baseline_sequence": 158309,
+    "elapsed_seconds": 122.05622025008779,
+    "samples": 13,
+    "baseline_pod_uid": "78c10669-6578-479f-80fa-40671803d1cb",
+    "final_sequence": 158923,
+    "cloudsql_sample_times": [
+      1792889160.0,
+      1792889220.0,
+      1792889220.0,
+      1792889280.0
+    ],
+    "request_final_metrics": {
+      "expected_requests": 0,
+      "arrivals": 0,
+      "completions": 0,
+      "pending_requests": 0
+    },
+    "request_follow_closed": true,
+    "request_threads_closed": true,
+    "numeric_follow_closed": true,
+    "numeric_sampler_closed": true,
+    "numeric_failure": null,
+    "same_container_identity_verified": true,
+    "owned_port_forward_context_closed": true,
+    "finished_at": "2026-10-25T00:50:06.091221+00:00",
+    "events_by_type": {
+      "numeric_event_evidence": 631,
+      "numeric_baseline": 1,
+      "idle_started": 1,
+      "numeric_observation_sample": 59,
+      "idle_sample": 13
+    },
+    "collected_samples": 13,
+    "observed_duration_seconds": 123.25772587500978
+  },
+  "proof_sha256": {
+    "actual-install-summary.json": "4d973ee0c6064aa4ff559b021a97eaea2bb0d0018c21312a3ba86c7f514b561f",
+    "actual-hello-summary.json": "68968b9bf7ce21c5958c61fdb9408af376a5896b73a256e054b61ba8e4eb97c9",
+    "two-backup-after-hello.json": "9a7592a15da034984c388c3bf16acbeb372ec9b7f60b9e528bcf9ea6702c4a2b",
+    "readiness-summary.json": "fff5e94c566fc81937f3620b244af50ecef5b3bd55c33e912b185046b83f42f0",
+    "actual-clock-review.json": "b9da5b5f1b18ea1c1b00bf813f47772cec1fec0d4de7956c25351a312d8b70dc"
+  },
+  "capacity_proven": false
+}

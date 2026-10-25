@@ -1,8 +1,12 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
-2026-10-25 KST [numeric 진단 보완·완전 VM 회귀와 읽기 전용 실관측](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 완료했다. 기존 gate/이미지/실제 설치 runner는 유지하며 과거 full5 원인 UNKNOWN·원래 FAIL은 보존한다. 새 진단 runner VM 설치/동일5VU 원인 재현과 bounded/C5·증량은 미실행이다.
+2026-10-25 [PR128 병합·진단 runner 적용/동일5VU 측정·회복·누적 보존 PASS](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md)를 확인했다. 이전 numeric 오류는 미재현이며 과거 FAIL/원인 UNKNOWN을 유지한다. 다음은 bounded5/C5 후보 검증·실제 gate이며 증량과 원래7-04/05 확장 비교는 남아 있다.
 
-2026-10-25 KST [full5 후속 결과/정리·보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md): 새 Pod에서 idle122초/13표본은 PASS였지만 VM5VU는 약118초에 `numeric_not_ready`로 중단했다. 마지막 heartbeat는 loop2/failure NONE/JFR 약0.92MiB이며 판정 시각 상한·RPC/세부 조건이 없어 원인 일부는 UNKNOWN이다. [#127](https://github.com/daven-park/virtual_room_test/issues/127)에 진단 공백을 기록하고5초 gate를 유지한 수치/고정 조건 로깅을 보완한다. bounded5/C5·100이상 증량은 실행하지 않는다. 최초 run/회복 결과와 종료 후 서비스 정상은 별도 기록한다.
+> 아래에서 「목표와 범위」 전까지는 과거 각 시점의 기록이다. 당시의 미실행·확인 중 표현은 당시 상태이며 현재 판정은 최상단의 최신 실행 근거를 따른다.
+
+앞선 새 runner 설치 전 준비 기록: 2026-10-25 KST [numeric 진단 보완·완전 VM 회귀와 읽기 전용 실관측](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 완료했다. 기존 gate/이미지/실제 설치 runner는 유지하며 과거 full5 원인 UNKNOWN·원래 FAIL은 보존한다. 새 진단 runner VM 설치/동일5VU 원인 재현과 bounded/C5·증량은 미실행이다.
+
+앞선 첫 full5 실패 기록: 2026-10-25 KST [full5 후속 결과/정리·보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md): 새 Pod에서 idle122초/13표본은 PASS였지만 VM5VU는 약118초에 `numeric_not_ready`로 중단했다. 마지막 heartbeat는 loop2/failure NONE/JFR 약0.92MiB이며 판정 시각 상한·RPC/세부 조건이 없어 원인 일부는 UNKNOWN이다. [#127](https://github.com/daven-park/virtual_room_test/issues/127)에 진단 공백을 기록하고5초 gate를 유지한 수치/고정 조건 로깅을 보완한다. bounded5/C5·100이상 증량은 실행하지 않는다. 최초 run/회복 결과와 종료 후 서비스 정상은 별도 기록한다.
 
 2026-10-25 KST [실제 guarded 전환 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)은 PASS다. 원래 제어기 FAIL/복구 UNKNOWN을 별도 보존했고 새 Sync 없이 동일 작업을 검증했다. 새 Pod 런타임·소유 hook/CM 정리를 확인하고 VM runner18 설치·hello·fresh preflight를 통과했다. idle·full5/C5·최신 단계별 capacity는 순차 확인 중이다.
 
@@ -62,10 +66,11 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 
 최종 보고에는 실제 완료/검증 수치·처음 실패 원인·회복·남은 권한/병합 또는 외부 제약만 정리한다. 미실행 또는 실패를 오늘 완료 목표에 맞추어 PASS로 바꾸지 않는다.
 
-## 2026-10-25 동일5VU 재진단의 남은 절차
+## 2026-10-25 동일5VU 재진단 이후 순서
 
-1. [PR128](https://github.com/daven-park/virtual_room_test/pull/128)의 exact head 필수7개·병합 revision을 확인한다. 이는 실패한 ready predicate의 진단 보완이며 과거 원인 확정/용량 개선 PR이 아니다.
-2. 새 private 실행 디렉터리에서 실제 같은 Pod/image·고정 자원/SQL/Redis/입장 정책·현재 VM runner18/두 backup·worker0를 다시 읽는다. 과거 activation/실패/설치 proof는 원래 SHA와 시각으로 보존한다. 옛900초 proof의 시간을 갱신해 재사용하지 않는다. 새 검토 source20/VM18개를 원자 설치하고 credential 없는 hello/clock/source·worker0를 확인한다. 새 backend 이미지나 Argo full Sync는 이 runner 진단에 필요하지 않다.
-3. 기존5초 freshness/4초 budget을 유지한 **동일5VU만** 새 run ID로 조사한다. 실제 upper·Pod 정수초/RPC·heartbeat/flush age와 고정 predicate를 수집하고 첫 실패에서 정리·원인/복구 검토로 돌아온다. bootstrap timeout에는 상세 값이 없을 수 있다.
-4. 실패한 첫 full5의269개 sampled nonce는 PASS 단계와 분리하되 전체 보존 집합에는 계속 포함한다. 실제 종료·worker0·잔여0과 독립 receipt를 연결하며 원래 stage/recovery/evidence FAIL을 유지한다. client 근거 없는 trace를 known ID로 역편입하지 않는다.
-5. 새 full5/회복/진단 정상과 원인 검토를 통과한 뒤에만 bounded5/C5·100이상 단계를 검토한다. 준비한 bounded 결합 도구는 독립 정적 검토만 완료했고 새12개 VM mock/실행은 미실행이다. 원래7-04/05 분산 안전성·확장 비교는 별도 남아 있다.
+PR128 exact head 검사7개와 develop842e7e 병합을 확인하고, 새18파일 설치/hello·실제 readiness·동일5VU full 측정/회복·종료 후 실제 worker0/서비스 점검·누적 보존을 완료했다. [실행 근거](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md)에서 준비 실패·최초 실패와 새 PASS를 구분한다. 새 numeric 상세 로깅으로 과거 누락 수치나 원인이 확정된 것은 아니다.
+
+1. bounded/C5 private 결합 후보의 PASS 선행 단계와 실패run 누적 nonce를 분리해 검토하고, 남은12개 VM mock·미결 config binding을 검증한다. 앞선 실패269개와 이번 정상843개 누적1,112개 보존은 확보했지만 C5 실제 gate PASS는 아니다.
+2. 고정 조건·현재 Pod/Collector epoch·실제 최신 proof와 cleanup/회복 gate를 다시 읽고 bounded5/C5를 순서대로 실행한다. 과거 activation 시각을 고쳐 fresh proof로 재사용하지 않는다.
+3. bounded5/보관/회복/진단 gate 통과 뒤 최신 profile100 이상 단계별 부하를 재개한다. 첫 문제에서 증량을 멈추고 구체 원인·복구를 검토한다.
+4. 원래7-04/05 분산 안전성·확장 비교는 별도 남아 있다. 이 결과만으로 phase 완료나 replica/HPA 확장을 허용하지 않는다.

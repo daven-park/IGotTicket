@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "purpose": "actual_fresh_inputs_used_by_successful_install_launcher",
+  "used_as_actual_install_fresh_input": true,
+  "collection": {
+    "passed": true,
+    "observed_at": "2026-10-25T00:42:08.564090+00:00"
+  },
+  "input_sha256": {
+    "vm-baseline.json": "89bc352a6a82a0fa12121e15b0ea6fe58a8975f203e95ac085ebed2d07d0a138",
+    "live-environment.json": "8d85104034f6b542219735afe2a0d3bbe66fe8923f69a57aa09787d282189caa",
+    "collection-summary.json": "764796038131ec700f35c2026fecd47e28d5638f8097414fb31aa5201799471d"
+  },
+  "actual_gate_validation_sha256": "77eb010d8d4161b3a32e5bfc89397a3c61fc1b85b16fcdf50d7ace84bdcb2951",
+  "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+  "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+  "private_original_initial_observation_preserved": true,
+  "raw_output_stored": false
+}
