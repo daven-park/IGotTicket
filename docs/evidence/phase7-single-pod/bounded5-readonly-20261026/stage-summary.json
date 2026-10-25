@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+  "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+  "stage": {
+    "run_id": "p7-bound5-20261025T153035Z-5vu",
+    "account_run_id": "p7-bound5-20261025T153035Z",
+    "started_epoch_seconds": 1792942451.2235327,
+    "warmup_seconds": 60,
+    "measurement_seconds": 300,
+    "configured_measurement_seconds": 300,
+    "stage_passed": true,
+    "recovery_passed": true,
+    "stop_reason": null,
+    "stop_trigger": null,
+    "counts": {
+      "requests": 4263,
+      "http_429": 0,
+      "http_5xx": 0,
+      "transport_timeout_or_error": 0,
+      "warmup_requests": 668,
+      "entered": 855,
+      "warmup_completed": 132,
+      "cleanup_verified": 855,
+      "completed_lifecycles": 852,
+      "measurement_requests": 3583,
+      "measurement_completed": 718,
+      "cleanup_attempts_started": 3,
+      "cleanup_exit_requests": 3,
+      "cleanup_rate_waits": 5,
+      "cleanup_snapshot_requests": 3,
+      "cleanup_attempts_succeeded": 3
+    },
+    "trace_sampling": {
+      "mode": "bounded",
+      "policy": {
+        "bucket_seconds": 10,
+        "max_sampled_enters": 64,
+        "samples_per_bucket": 1,
+        "version": "bounded-enter-v1"
+      },
+      "enter_requests": 855,
+      "sampled_enters": 36,
+      "unsampled_enters": 819,
+      "cleanup_enters": 0,
+      "excluded_trace_details": "UNKNOWN"
+    },
+    "pending_cleanup_count": 0,
+    "uncertain_enter_count": 0,
+    "measurement_rps": 11.943333333333333,
+    "measurement_p95_ms": 19.840232096612453,
+    "evidence_collection": {
+      "passed": true,
+      "request_evidence": {
+        "expected_requests": 855,
+        "arrivals": 855,
+        "completions": 855,
+        "pending_requests": 0,
+        "trace_evidence": {
+          "bytes_read": 89364,
+          "poll_bytes": 0,
+          "remaining_bytes": 0,
+          "partial_tail_bytes": 0,
+          "spans": 312,
+          "matched_spans": 312,
+          "duplicate_spans": 0,
+          "expected_requests": 36,
+          "server_traces": 36,
+          "orphan_spans": 0,
+          "coverage_complete": true,
+          "required_roles_present": true,
+          "elapsed_seconds": 0.286,
+          "sdk_loss": "UNKNOWN",
+          "collector_deltas": {
+            "otelcol_receiver_accepted_spans": 312.0,
+            "otelcol_exporter_sent_spans": 312.0
+          }
+        },
+        "numeric_evidence": {
+          "sequence": 428361,
+          "preserved_sequence": 428361,
+          "failure": null,
+          "exclusive_cause": "UNKNOWN"
+        }
+      }
+    },
+    "observation_failure_counts": {},
+    "diagnostic_events_dropped": 1261
+  },
+  "session": {
+    "finished_at": 1792942981.4527209,
+    "accounts_created": 5,
+    "accounts_deleted": 0,
+    "temporary_jwt_files_removed": true,
+    "runs": [
+      {
+        "vus": 5,
+        "stage_passed": true,
+        "recovery_passed": true,
+        "stop_reason": null
+      }
+    ]
+  },
+  "proof_sha256": {
+    "run/5-summary.json": "431300a73b96a489573b5086ecfa5b93cf3da644b909c1726c49a713b1a84627",
+    "run/session.json": "48647a84a8937e68f34bf80e7357c51bebb01681db8a94988a2ba77bc7c71282",
+    "run/5-diagnostics.jsonl": "011030f9ab4bb137e80791dbbff686caedaebd4db53a47d085ab8d0a099d6fd0",
+    "five-vu-controller-summary.json": "4cb1e02ddfa4b3bb84da209ff707dea828dde52cde614d974832d6e4d3ddff55"
+  },
+  "original_failed_run_remains_failed": true,
+  "SDK_loss": "UNKNOWN",
+  "capacity_proven": false,
+  "raw_output_stored": false
+}

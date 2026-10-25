@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+  "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+  "original_mock": {
+    "passed": false,
+    "tests_run": 44,
+    "failures": 0,
+    "errors": 4,
+    "cases": [
+      {
+        "test_id": "test_c5_failed_cli_not_promoted_or_retried",
+        "status": "ERROR",
+        "error_class": "KeyError",
+        "locations": [
+          {
+            "file": "test-private-c5.py",
+            "line": 86,
+            "function": "test_c5_failed_cli_not_promoted_or_retried"
+          },
+          {
+            "file": "test-private-c5.py",
+            "line": 79,
+            "function": "c5_case"
+          },
+          {
+            "file": "c5-preserve.py",
+            "line": 7,
+            "function": "main"
+          }
+        ]
+      },
+      {
+        "test_id": "test_c5_independent_verify_failure_preserves_receipt",
+        "status": "ERROR",
+        "error_class": "KeyError",
+        "locations": [
+          {
+            "file": "test-private-c5.py",
+            "line": 84,
+            "function": "test_c5_independent_verify_failure_preserves_receipt"
+          },
+          {
+            "file": "test-private-c5.py",
+            "line": 79,
+            "function": "c5_case"
+          },
+          {
+            "file": "c5-preserve.py",
+            "line": 7,
+            "function": "main"
+          }
+        ]
+      },
+      {
+        "test_id": "test_c5_receipt_discards_stderr_canary",
+        "status": "ERROR",
+        "error_class": "KeyError",
+        "locations": [
+          {
+            "file": "test-private-c5.py",
+            "line": 144,
+            "function": "test_c5_receipt_discards_stderr_canary"
+          },
+          {
+            "file": "test-private-c5.py",
+            "line": 79,
+            "function": "c5_case"
+          },
+          {
+            "file": "c5-preserve.py",
+            "line": 7,
+            "function": "main"
+          }
+        ]
+      },
+      {
+        "test_id": "test_c5_success_reads_full_union_and_one_cli",
+        "status": "ERROR",
+        "error_class": "KeyError",
+        "locations": [
+          {
+            "file": "test-private-c5.py",
+            "line": 82,
+            "function": "test_c5_success_reads_full_union_and_one_cli"
+          },
+          {
+            "file": "test-private-c5.py",
+            "line": 79,
+            "function": "c5_case"
+          },
+          {
+            "file": "c5-preserve.py",
+            "line": 7,
+            "function": "main"
+          }
+        ]
+      }
+    ]
+  },
+  "correction": {
+    "schema": 1,
+    "phase": "VM_synthetic_C5_fixture",
+    "original_tests_run": 44,
+    "original_failures": 0,
+    "original_errors": 4,
+    "original_passed_tests": 40,
+    "original_report_sha256": "4089a8b1776968e473ff7d5d6ccfaaad02357bf7496a8d438ab82ca1c3290c16",
+    "fixed_test_ids": [
+      "test_c5_failed_cli_not_promoted_or_retried",
+      "test_c5_independent_verify_failure_preserves_receipt",
+      "test_c5_receipt_discards_stderr_canary",
+      "test_c5_success_reads_full_union_and_one_cli"
+    ],
+    "fixed_error_class": "KeyError",
+    "fixed_source_location": {
+      "file": "c5-preserve.py",
+      "line": 7,
+      "function": "main"
+    },
+    "root_initial_hypothesis": "fixture_golden_missing",
+    "corrected_cause": "fixture_meta_source_sha256_missing",
+    "golden_present_in_original_fixture": true,
+    "corrective_change": "connect_explicit_synthetic_18_source_map_to_bind_stub_only",
+    "core_changed": false,
+    "load_started": false,
+    "accounts_created": 0,
+    "raw_output_stored": false,
+    "baseline_unchanged": true,
+    "owned_source_removed": true
+  },
+  "final_mock": {
+    "passed": true,
+    "tests_run": 44,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "synthetic_only": true,
+    "live_proof": false
+  },
+  "actual_vm": {
+    "observed_at": "2026-10-25T15:32:31.442653+00:00",
+    "finished_at": "2026-10-25T15:32:32.789313+00:00",
+    "before_verified": true,
+    "after_verified": true,
+    "baseline_unchanged": true,
+    "worker_count": 0,
+    "runner_source_count": 18,
+    "backup_source_counts": [
+      17,
+      18,
+      18
+    ],
+    "services": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "owned_source_removed": true,
+    "test_exit_code": 0,
+    "ssh_exit_code": 0
+  },
+  "proof_sha256": {
+    "vm-summary.json": "4089a8b1776968e473ff7d5d6ccfaaad02357bf7496a8d438ab82ca1c3290c16",
+    "vm-summary-v3.json": "43c3106d67e1d6f993d68fb95048379fa04468a89e880699a1ae1a67119c4239",
+    "fixture-correction-v3.json": "32aa6b9ef1f71f3d3008a8511bbb61bdfaf52dbbf6ee7f556ffca09f8abaf9da",
+    "preparation-manifest-v3.json": "cc4ae8a67ff703f62b59bafae9f0f3a6c3a3f8fe8b5ff3db9ec9ff0b91684922"
+  },
+  "raw_output_stored": false
+}

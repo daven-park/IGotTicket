@@ -40,6 +40,7 @@ cleanup enter는 비표본이어도 고정 서버 진단의 대상이다. 구현
 | [요청별 역할 gate](PHASE7_BOUNDED_TRACE_PLAN.md#bounded-최종-정합-gate) | 각 sampled nonce의 필수 역할을 검사하는 구현/회귀 | 과거 fixture의 누적 역할 union을 개별 요청 완전성으로 소급 해석 |
 | [최신 full5·누적 보존](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md) | 해당 실행의 측정/회복/보존, 앞선 실패 집합과의 누적 근거 | bounded 고부하·전체 C5·최대 capacity, 과거 numeric 실패의 원인 확정 |
 | [보존 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md) | 합성 입력의 TTL·schema·identity 등 거부와 VM 소유 상태 보존 | 실제 live producer의 최악 출력량·동시 reclaim |
+| [실제 bounded5·읽기 전용 누적 보존](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md) | 동일5VU 측정/회복·전체 enter 진단/상세 표본·종료 점검·전체 누적 snapshot 검증 | cap 포화·4MiB 경계·최대 overshoot·일반 live reclaim·100VU 이상 용량 |
 | #134 추가 fixture | 계획만 준비 | 구현·VM 실행·PASS·고부하 진입 모두 미완료 |
 
 기존 ON 파일 전체에는 앞선 full 요청도 포함된다. bounded64개만의 byte/span으로 나누어 상한을 만들지 않는다.

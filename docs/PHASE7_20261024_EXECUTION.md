@@ -1,10 +1,12 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
+2026-10-26 [실제 bounded5 측정·회복·종료 점검·누적 읽기 전용 보존 하위 gate](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md)를 통과했다. 다음은 [#134 유한 실험의 VM 저장 여유·중단 후 drain 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)이며100VU 이상·일반 C5·원래7-04/05는 아직 남아 있다.
+
 2026-10-26 [유한 무삭제 실험의 진입 조건과 남은 VM 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 명시했다. bounded5/읽기 전용 누적 보존과 전체 C5 live 정리를 구분하며 #134의 저장 여유 검증 전100VU 이상은 보류한다.
 
 2026-10-26 [보존 검증의 TTL·옛 schema 후속 보완](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 기존 VM에서 통과했다. 최초 검증 한계와 후속 suite를 구분하며 bounded/C5 결합 검증을 이어간다.
 
-2026-10-25 [보존 도구 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 완료했다. bounded/C5 결합 후보는 최신 full5 PASS와 별도 failed 진단 집합에 맞춰 재검증 중이며 실제 bounded 부하는 아직 시작하지 않았다.
+과거 준비 시점 기록: 2026-10-25 [보존 도구 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 완료했다. bounded/C5 결합 후보는 최신 full5 PASS와 별도 failed 진단 집합에 맞춰 재검증 중이며 실제 bounded 부하는 아직 시작하지 않았다.
 
 2026-10-25 [PR128 병합·진단 runner 적용/동일5VU 측정·회복·누적 보존 PASS](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md)를 확인했다. 이전 numeric 오류는 미재현이며 과거 FAIL/원인 UNKNOWN을 유지한다. 다음은 bounded5/C5 후보 검증·실제 gate이며 증량과 원래7-04/05 확장 비교는 남아 있다.
 
@@ -72,7 +74,9 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 
 최종 보고에는 실제 완료/검증 수치·처음 실패 원인·회복·남은 권한/병합 또는 외부 제약만 정리한다. 미실행 또는 실패를 오늘 완료 목표에 맞추어 PASS로 바꾸지 않는다.
 
-## 2026-10-25 동일5VU 재진단 이후 순서
+## 과거 계획: 2026-10-25 동일5VU 재진단 이후 순서
+
+아래 네 항목은 당시 계획이며 실제 bounded5·종료 점검·누적 보존 완료로 대체됐다. 재실행 지시가 아니다. 현재 다음 단계는 아래10월26일 절의 #134 VM 검증이며, 이 계획의3번만 보고100VU 이상을 실행하지 않는다.
 
 PR128 exact head 검사7개와 develop842e7e 병합을 확인하고, 새18파일 설치/hello·실제 readiness·동일5VU full 측정/회복·종료 후 실제 worker0/서비스 점검·누적 보존을 완료했다. [실행 근거](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md)에서 준비 실패·최초 실패와 새 PASS를 구분한다. 새 numeric 상세 로깅으로 과거 누락 수치나 원인이 확정된 것은 아니다.
 
@@ -85,6 +89,8 @@ PR128 exact head 검사7개와 develop842e7e 병합을 확인하고, 새18파일
 
 보존 검증의 #131/#132는 실제 VM 실행·독립 검토 후 Closed를 재조회했다. #108은 실제 UID/fresh guard·기존 UID 자료 보존 후 Recreate가 원래 범위를 충족한 근거로 Closed를 재조회했다. 과거 미회수7span/SDK UNKNOWN·원래 FAIL은 보존하며 일반 C5와 #126 제어기 race는 별도다.
 
-현재는 최신 full5 PASS843개와 과거 FAIL269개를 분리한 bounded/C5 private 후보를 검증한다. 실제 실행 전 run ID 계약·고정 실패 진단(#133), 역사 백업 golden/proof pin(#135) 검토 지적을 기록했다. 이 후보 지적은 실제 서비스 장애나 새 실제 부하 실패가 아니다. 원본 후보를 보존하고 VM mock/독립 재검토 후에만 실제 bounded5를 실행한다.
+최신 full5 PASS843개와 과거 FAIL269개를 분리한 bounded/C5 private 후보의 run ID/고정 진단(#133)과 역사 백업 golden/proof pin(#135)을 보완했다. 첫 VM mock40PASS/4ERROR의 stub source map 누락을 정정하고 같은44개를 전부 통과했다. 앱/source/기준은 유지했다. 이 후보 지적과 mock 오류는 실제 서비스 장애가 아니다.
 
-그 다음은 실제 bounded5의 전체 요청 진단·표본 trace·회복·worker0·누적0-offset 보존이다. 이는 읽기 전용 하위 gate이며 전체 live reclaim 완료로 쓰지 않는다. [별도 유한 실험 조건](PHASE7_BOUNDED_CAPACITY_ENTRY.md)의 #134 추가 VM fixture가 저장 여유를 입증한 뒤에100→200→300→500→750→1000(직전 결과에 따라1250/1500)의 각 단계를 검토한다. 첫 문제에서 증량을 멈춘다. 원래7-04/05의 분산 안전성/확장 비교는 그와 별도로 남아 있다.
+이후 [실제 bounded5·회복·post-stop·누적 읽기 전용 보존](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md)을 통과했다. 전체 enter 진단과 상세 표본, 제어기 원판정과 실제 종료 후 관측을 구분한다. #133/#135는 해결 범위·VM/실제 결과를 확인해 Closed로 재조회했다. #134는 Open이고 추가 VM fixture는 설계 단계다.
+
+다음은 [별도 유한 실험 조건](PHASE7_BOUNDED_CAPACITY_ENTRY.md)의 #134 추가 VM fixture 구현/검증이다. 저장 여유가 입증된 뒤100→200→300→500→750→1000(직전 결과에 따라1250/1500)을 각 단계별로 검토하며 첫 문제에서 증량을 멈춘다. 원래7-04/05 분산 안전성/확장 비교와 일반 C5 live retention은 별도 미완료다.
