@@ -657,6 +657,16 @@ EOF/stderr thread의 경합은 thread별50ms만 기다리며 fail을 성공으�
 source file/function/line은 observer의 기존 허용 위치를 따른다. 명령 인자·원문·JWT는 포함하지 않는다.
 소유 finally 종료는 자연 EOF와 구분하며 최초 실패코드를 후속 cleanup 오류로 덮어쓰지 않는다.
 
+2026-10-25 `NumericEvidence.ready()`의 `numeric_not_ready`에는 선택적인
+`readiness_diagnostic`을 남긴다. 실제 판정 upper/heartbeat sequence·observed/flush/loop/고정 failure,
+음수를 포함한 두 age와5000ms 한계·각 실패 조건 bool을 허용한다. 같은 upper를 만든 시계 probe가
+있을 때만 실제 Pod 정수초·RPC 왕복ms·계산 upper를 함께 기록한다. 계산은 기존
+`Pod초×1000+1000+int(RPC왕복ms)`이며5초 freshness/4초 sample budget·호출 횟수는 유지한다.
+숫자·고정 bool·허용 failure enum만 남기고 임의 문자열/중첩 payload/nonfinite는 버린다.
+이 값은 실제 시각 동기화·GC 단독 원인 증명이 아니다. bootstrap에서 heartbeat를 충분히 얻지 못한
+같은 오류 경로에는 상세 readiness 값이 없을 수 있다. 과거 수치가 없는 실패는 추정치로 채우지 않는다.
+실제 중단·별도 종료 점검은 [full5 근거](../../docs/evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)를 따른다.
+
 VM 실제17개 runner 교체와 credential 없는 hello는
 [C3-B 실행 계획](../../docs/PHASE7_NUMERIC_C3B_EXECUTION_PLAN.md)을 따른다.
 

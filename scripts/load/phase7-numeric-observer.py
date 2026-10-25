@@ -66,7 +66,13 @@ class NumericObserver:
             source_diagnostics=self.source.diagnostics()
         producer_failure=getattr(error,'producer_failure',None)
         if producer_failure is None:producer_failure=source_diagnostics.get('producer_failure')
+        readiness=reader.safe_readiness_diagnostic(getattr(error,'readiness_diagnostic',None))
+        clock_probe={key:value for key,value in (reader.safe_readiness_diagnostic(getattr(self.source,'last_clock_diagnostic',None)) or {}).items()
+            if key in ('raw_date_seconds','roundtrip_ms','clock_derived_upper_epoch_ms')}
+        if readiness and clock_probe and clock_probe.get('clock_derived_upper_epoch_ms')==readiness.get('server_upper_epoch_ms'):
+            readiness=reader.safe_readiness_diagnostic({**readiness,**clock_probe})
         try: self.sink(dict(event='numeric_observation_failed', code=self.failure, component='numeric_observer',
+            readiness_diagnostic=readiness,
             exception_class=kind, failure_locations=locations,source_diagnostics=source_diagnostics,
             producer_failure=producer_failure,pending_validation_failure=getattr(error,'prefix_failure',None),last_preserved_sequence=self.evidence.preserved_sequence,
             sequence_gap_before_failure=(max(0,producer_failure['seq']-self.evidence.preserved_sequence-1) if producer_failure else None)))

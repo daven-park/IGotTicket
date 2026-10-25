@@ -44,7 +44,7 @@ class PodLogSource:
         self.expected=expected
         self.snapshot_seen={};self.last_sequence=0;self.last_receipt=None;self.stderr_bytes=0
         self.stderr_classes=set();self.stderr_tail=b'';self.owned_termination=False
-        self.failure_phase=None;self.failure_utc=None;self.command_exit=None;self.producer_failure=None
+        self.failure_phase=None;self.failure_utc=None;self.command_exit=None;self.producer_failure=None;self.last_clock_diagnostic=None
 
     def fail(self, code, phase='follow', error=None):
         with self.lock:
@@ -208,7 +208,11 @@ class PodLogSource:
         began=self.clock();raw=self.command(['exec',self.pod,'-c','backend','--','/bin/date','+%s'])
         if not re.fullmatch(rb'[0-9]{10}\n',raw):raise reader.NumericFailure('numeric_clock_unknown')
         # Seconds precision and full round-trip are conservative freshness uncertainty, not overlap accuracy.
-        return int(raw)*1000+1000+int((self.clock()-began)*1000)
+        elapsed_ms=(self.clock()-began)*1000
+        upper=int(raw)*1000+1000+int(elapsed_ms)
+        self.last_clock_diagnostic=reader.safe_readiness_diagnostic(dict(raw_date_seconds=int(raw),
+            roundtrip_ms=elapsed_ms,clock_derived_upper_epoch_ms=upper))
+        return upper
 
     def close(self):
         self.closed=True

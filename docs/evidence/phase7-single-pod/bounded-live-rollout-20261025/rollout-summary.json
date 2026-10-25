@@ -1,0 +1,144 @@
+{
+  "schema": 1,
+  "merge_revision": "ef6ce97dc20c939d4db312322bd94a1342988216",
+  "pr_head": "02ef64f1b954667f55a8b4df44436eafa4642649",
+  "required_checks_passed": 7,
+  "first_activation": {
+    "started_at": "2026-10-24T16:00:37.618294+00:00",
+    "completed_at": "2026-10-24T16:01:14.784863+00:00",
+    "passed": false,
+    "failure": {
+      "code": "hook_not_in_owned_operation",
+      "error_class": "Stop"
+    },
+    "recovery": {
+      "passed": false,
+      "action": "keep_current_target_for_investigation",
+      "automatic_rollback": false,
+      "new_preservation_required": true,
+      "code": "command_failed_terminate_owned_operation",
+      "error_class": "Stop"
+    },
+    "failed_commands": [
+      {
+        "stage": "terminate_owned_operation",
+        "exit_code": 1,
+        "stdout_bytes": 0,
+        "stderr_bytes": 87,
+        "elapsed_seconds": 0.387,
+        "indicators": []
+      }
+    ]
+  },
+  "preservation": {
+    "cli_invocations": 1,
+    "passed": true,
+    "span_count": 9,
+    "validated_bytes": 2563,
+    "expected_requests": 1,
+    "independent_receipt_passed": true,
+    "binding_sha256": "e18ad8fd826ac1cf4692f72ffbb5dec5ea0f9a7dee47fca39692ccbe7766ebab"
+  },
+  "continuation": {
+    "started_at": "2026-10-24T16:04:30.519517+00:00",
+    "completed_at": "2026-10-24T16:04:59.195700+00:00",
+    "passed": true,
+    "first_failure_preserved": true,
+    "sync_started_by_continuation": false,
+    "recovery": {
+      "passed": true,
+      "action": "keep_reviewed_desired_target",
+      "automatic_rollback": false,
+      "project_guard_kinds_retained": true,
+      "owned_objects_removed": true
+    },
+    "guard": {
+      "passed": true,
+      "job_uid": "52c93578-44b0-49d5-af3e-73fbf0f8c9ee",
+      "pod_uid": "23ae60d5-ddd9-4800-a3ec-e6c5a3aad68c",
+      "guard": {
+        "passed": true,
+        "code": null,
+        "phase": "complete",
+        "diagnostic": null,
+        "client": {
+          "mode": "explicit_projected_refs",
+          "endpoint_valid": true,
+          "token_readable": true,
+          "ca_readable": true,
+          "namespace_matched": true,
+          "config_verified": true,
+          "config_removed": true,
+          "cleanup_failed": false,
+          "reason": null,
+          "file_error": null
+        },
+        "target_sha256": "d816c629b2d8449808b6618ce72b530f29e061ecc75eeacd3473044363767a6c",
+        "bytes_read": 2563
+      },
+      "exit_code": 0,
+      "image_digest": "sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+      "observed_at": "2026-10-24T16:04:40.494660+00:00",
+      "old_source_present_at_collection": false,
+      "source_final_fence": "verified_runtime_guard"
+    },
+    "new_backend": {
+      "passed": true,
+      "backend": {
+        "name": "virtual-room-dev-backend-648dd948cd-pm277",
+        "uid": "78c10669-6578-479f-80fa-40671803d1cb",
+        "template_spec_sha256": "d328bf0ff26e7b2dd9ba40535fd34f642b17e732593b801e40ba2a898ebd86c0",
+        "containers": [
+          {
+            "name": "backend",
+            "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-abeb77963f3d-request-ci-40095244884-1@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+            "container_id": "containerd://51950a8a8e0146b8babd853f4f54b4cb2c75b3f8f928efe79a5c14568e8fd6b5",
+            "started_at": "2026-10-24T16:01:38Z",
+            "ready": true,
+            "restart_count": 0
+          },
+          {
+            "name": "phase7-collector",
+            "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+            "container_id": "containerd://8304ff953456f50aa2acd99a53555b10b28fbcfa4c4d1072371308e71ac6ceeb",
+            "started_at": "2026-10-24T16:01:38Z",
+            "ready": true,
+            "restart_count": 0
+          }
+        ]
+      },
+      "deployment_uid": "03457fcd-37b2-434d-a039-b25535ada767",
+      "pod_template_sha256": "a7a86f9fde2838c915ae5857d6cb116fe3cb43632e0887f91d34243dedfda61e",
+      "request_profile_sha256": "f6528c8ac88584296f5d06ba731ca50eda4da29d3aec003d5c9bf9df7f71697d",
+      "numeric_runtime_verified": true,
+      "numeric_readiness": {
+        "passed": true,
+        "sequence": 708,
+        "clock_consistency_ms": 2.001359999999977,
+        "event_count": 18,
+        "gc_coverage": "UNKNOWN",
+        "exclusive_cause": "UNKNOWN"
+      },
+      "admission": {
+        "max-concurrent": 50,
+        "admit-rate-per-second": 5,
+        "token-ttl-seconds": 300,
+        "waiting-ttl-seconds": 900,
+        "ready-ttl-seconds": 300
+      },
+      "artifact_hashes_verified": true,
+      "jfr_repository_mode": "2700",
+      "jfr_repository_bytes": 498293,
+      "numeric_follow_closed": true,
+      "readiness_up": true,
+      "public_apis": {
+        "frontend": 200,
+        "concert": 200
+      }
+    },
+    "cleanup_passed": true
+  },
+  "capacity": "UNKNOWN",
+  "load_started": false,
+  "raw_output_stored": false
+}

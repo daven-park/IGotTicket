@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "hello_source_count": 18,
+  "expected_exit": 2,
+  "actual_exit": 2,
+  "credentials_or_config_sent": false,
+  "stdin_eof_sent": true,
+  "stderr_bytes_discarded": 0,
+  "raw_output_stored": false
+}

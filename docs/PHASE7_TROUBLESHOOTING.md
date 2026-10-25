@@ -1,5 +1,10 @@
 # Phase 7 — 문제로 설명하는 단일 Pod 용량과 확장
 
+## 2026-10-25 — numeric 준비 판정의 진단 누락
+
+[full5 중단/정리·보존 근거](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)에서 Pod/JFR 한도 초과와 구분되는 관측 준비 실패를 확인했다. 당시 계산 upper/왕복시간/세부 조건이 없어 단독 원인은 UNKNOWN이다. 실패 숫자와 고정 조건 로깅을 보완하고 기존 기준을 유지한다. 종료 후 서비스 정상·trace 독립 보존은 원래 run/회복 FAIL과 별도로 기록한다.
+
+
 2026-10-24 guard client 접속 결함은 [새 immutable 이미지의 실제 UID/fresh 재검증·복구](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)로 보완을 확인했다. 원래1250 VU 장애와 별개다. 후속 배포 준비에서 찾은 CI/receipt TTL 결합은 [#121](https://github.com/daven-park/virtual_room_test/issues/121)의 별도 구현 대상으로 기록한다.
 
 ## 2026-10-20 — CI Docker static IP/subnet 계약 차이와 복구

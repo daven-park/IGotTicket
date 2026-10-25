@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "kind": "diagnostic_only_numeric_readiness_regression",
+  "passed": true,
+  "tested_commit_base": "ef6ce97dc20c939d4db312322bd94a1342988216",
+  "diagnostic_commit": "ea0d16ebdf8abe00e1b085348573a6249a3fb3a0",
+  "overlay_source_sha256": {
+    "scripts/load/collect-phase7-numeric.py": "a2d9e6f82697e768488513177806cd0b2ec8ce3133d04237330875eddd966e0b",
+    "scripts/load/phase7-numeric-source.py": "9f8f6a22bfedd7ad1fd47aa544b12a6bb416ca3ec5a059bb60bf6fd52ded254c",
+    "scripts/load/phase7-numeric-observer.py": "4a943669991c6bfb9220860cb21de023cb984d4731072ac681790fba2c8d8cb7",
+    "scripts/load/tests/test_phase7_numeric_readiness.py": "29ba722bd0e009080b17a04c51b9a02e021eecda05780a02a281ca600ce70ec7"
+  },
+  "immutable_source_snapshot": {
+    "revision": "ef6ce97dc20c939d4db312322bd94a1342988216",
+    "archive_sha256": "048e17bab3ea0614da080fe620056ce4468ed9b7337410795a2daab6c2358fe2",
+    "compressed_bytes": 12596363,
+    "unpacked_bytes": 100876666,
+    "tracked_file_count": 1443,
+    "all_tracked_paths_present": true
+  },
+  "all_four_overlay_files_equal_diagnostic_commit_and_current_bytes": true,
+  "focused_first_pass": {
+    "new11": {
+      "tests_run": 11,
+      "passed": 11,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    },
+    "existing_numeric": {
+      "tests_run": 10,
+      "passed": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    },
+    "existing_source": {
+      "tests_run": 20,
+      "passed": 20,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    }
+  },
+  "first_incomplete_full_attempt": {
+    "passed": false,
+    "counts": {
+      "tests_run": 355,
+      "passed": 338,
+      "failures": 3,
+      "errors": 14,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    },
+    "cause": "Private selective archive omitted backend entrypoint, historical candidate and publication fixtures",
+    "implementation_changed_to_clear_failure": false,
+    "original_failure_preserved": true,
+    "runner_backups_services_unchanged": true,
+    "owned_remote_files_removed": true
+  },
+  "corrected_selective_full_attempt": {
+    "passed": true,
+    "counts": {
+      "tests_run": 378,
+      "passed": 378,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    }
+  },
+  "final_complete_snapshot": {
+    "passed": true,
+    "suite_counts": {
+      "full_load": {
+        "tests_run": 378,
+        "passed": 378,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "ci_helpers": {
+        "tests_run": 51,
+        "passed": 51,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      }
+    },
+    "unique_direct_tests": 429,
+    "focused_runs_are_subsets_not_extra_coverage": true,
+    "raw_output_stored": false,
+    "fail_on_skip": true
+  },
+  "VM_preservation": {
+    "baseline_unchanged": true,
+    "runner_source_count": 18,
+    "runner_and_two_backup_bytes_and_inode_unchanged": true,
+    "backup_count": 2,
+    "worker_count_before": 0,
+    "worker_count_after": 0,
+    "services_before": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "services_after": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "owned_source_and_safe_result_removed": true,
+    "reservation_returned": true
+  },
+  "result_sha256": {
+    "vm-regression-summary.json": "c87efacbab041d12e545024fd47c854e9b5172a610ccfd61ae98506665b5647d",
+    "vm-regression-summary-v2.json": "496803edb16a687297f1f72ab182288b3737387bfe8d104ee141b96e34f1b3f7",
+    "vm-regression-summary-complete.json": "092b867354023884e8d975bbff411bebaaf43fe9eb9ee257bf01eeb4afabe3a9"
+  },
+  "constructor_compatibility": {
+    "NumericFailure_code_single_argument_preserved": true,
+    "ready_signature_preserved": true,
+    "server_upper_return_integer_preserved": true
+  },
+  "thresholds_failure_codes_clock_formula_and_command_count_unchanged": true,
+  "original_full5_failure_preserved": true,
+  "original_full5_specific_readiness_predicate": "UNKNOWN",
+  "raw_output_stored": false,
+  "personal_paths_stored": false,
+  "credentials_or_account_identifiers_stored": false,
+  "business_or_GKE_API_calls": 0,
+  "account_creation_calls": 0,
+  "actual_load_started": false,
+  "app_image_changed": false,
+  "automatic_retry_started": false,
+  "limitation": "Regression PASS validates added safe diagnostics and preserves stop gates; it does not establish the exclusive cause of the prior full5 stop or capacity."
+}

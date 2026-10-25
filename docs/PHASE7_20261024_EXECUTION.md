@@ -1,5 +1,13 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
+2026-10-25 KST [numeric 진단 보완·완전 VM 회귀와 읽기 전용 실관측](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 완료했다. 기존 gate/이미지/실제 설치 runner는 유지하며 과거 full5 원인 UNKNOWN·원래 FAIL은 보존한다. 새 진단 runner VM 설치/동일5VU 원인 재현과 bounded/C5·증량은 미실행이다.
+
+2026-10-25 KST [full5 후속 결과/정리·보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md): 새 Pod에서 idle122초/13표본은 PASS였지만 VM5VU는 약118초에 `numeric_not_ready`로 중단했다. 마지막 heartbeat는 loop2/failure NONE/JFR 약0.92MiB이며 판정 시각 상한·RPC/세부 조건이 없어 원인 일부는 UNKNOWN이다. [#127](https://github.com/daven-park/virtual_room_test/issues/127)에 진단 공백을 기록하고5초 gate를 유지한 수치/고정 조건 로깅을 보완한다. bounded5/C5·100이상 증량은 실행하지 않는다. 최초 run/회복 결과와 종료 후 서비스 정상은 별도 기록한다.
+
+2026-10-25 KST [실제 guarded 전환 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)은 PASS다. 원래 제어기 FAIL/복구 UNKNOWN을 별도 보존했고 새 Sync 없이 동일 작업을 검증했다. 새 Pod 런타임·소유 hook/CM 정리를 확인하고 VM runner18 설치·hello·fresh preflight를 통과했다. idle·full5/C5·최신 단계별 capacity는 순차 확인 중이다.
+
+2026-10-25 KST 후속: PR122의 exact head `02ef64f` 필수7개 성공과 develop merge `ef6ce97`을 확인했다. 새 실제 보존은9span/2,563byte·독립 receipt PASS다. 실제 적용 제어기는 `hook_not_in_owned_operation`에서 중단했고 작업 종료 명령도 exit1로 실패했다. 이후 같은 Argo operation은 Succeeded·네 PreSync hook Succeeded·새 Pod 생성으로 관측됐다. 최초 제어기 FAIL/복구 UNKNOWN을 유지하며, guard 실제 출력·새 Pod 런타임·소유 자원 정리를 별도 재검증한다. 아직 계정/부하는 시작하지 않았다.
+
 최종 CI 후속: 새 active profile 전환에서 남아 있던 [numeric/역사 guard fixture 네 실패와 수정·VM 재검증](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md)을 보존했다. 실제 선언/target과 app 코드는 바꾸지 않았으며 최종 push head의 전체 CI를 별도로 확인한다. 현재 actual same-target pin은 유지하고, 새로운 rollout/계정·부하는 아직 미실행이다.
 
 현재 병합 전 준비: [실제 bound 선언/관련 회귀·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. dev App은 같은 immutable85be/retry0, 같은 Pod/두 앱 Healthy를 유지한다. PR122 최종 head 검사 뒤 병합→새 실제 보존/CM→guarded Recreate가 다음이며, 새 rollout/계정/부하는 아직 미실행이다.
@@ -53,3 +61,11 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 각 구현은 작은 task commit으로 나누고, 최초 실패·수정·재검증·cleanup을 같은 실행 근거에 보존한다. 계정은 run ID별 정책으로 관리하고 JWT/CSV/setup_data/원시 OTLP·JFR·stderr/응답은 Git에 저장하지 않는다. 재현된 실패 경로와 배타적인 근본 원인, 서비스 정상과 관측 정상, 도구 gate와 용량 PASS를 구분한다. 기존 과거 결과를 소급 수정하지 않는다.
 
 최종 보고에는 실제 완료/검증 수치·처음 실패 원인·회복·남은 권한/병합 또는 외부 제약만 정리한다. 미실행 또는 실패를 오늘 완료 목표에 맞추어 PASS로 바꾸지 않는다.
+
+## 2026-10-25 동일5VU 재진단의 남은 절차
+
+1. [PR128](https://github.com/daven-park/virtual_room_test/pull/128)의 exact head 필수7개·병합 revision을 확인한다. 이는 실패한 ready predicate의 진단 보완이며 과거 원인 확정/용량 개선 PR이 아니다.
+2. 새 private 실행 디렉터리에서 실제 같은 Pod/image·고정 자원/SQL/Redis/입장 정책·현재 VM runner18/두 backup·worker0를 다시 읽는다. 과거 activation/실패/설치 proof는 원래 SHA와 시각으로 보존한다. 옛900초 proof의 시간을 갱신해 재사용하지 않는다. 새 검토 source20/VM18개를 원자 설치하고 credential 없는 hello/clock/source·worker0를 확인한다. 새 backend 이미지나 Argo full Sync는 이 runner 진단에 필요하지 않다.
+3. 기존5초 freshness/4초 budget을 유지한 **동일5VU만** 새 run ID로 조사한다. 실제 upper·Pod 정수초/RPC·heartbeat/flush age와 고정 predicate를 수집하고 첫 실패에서 정리·원인/복구 검토로 돌아온다. bootstrap timeout에는 상세 값이 없을 수 있다.
+4. 실패한 첫 full5의269개 sampled nonce는 PASS 단계와 분리하되 전체 보존 집합에는 계속 포함한다. 실제 종료·worker0·잔여0과 독립 receipt를 연결하며 원래 stage/recovery/evidence FAIL을 유지한다. client 근거 없는 trace를 known ID로 역편입하지 않는다.
+5. 새 full5/회복/진단 정상과 원인 검토를 통과한 뒤에만 bounded5/C5·100이상 단계를 검토한다. 준비한 bounded 결합 도구는 독립 정적 검토만 완료했고 새12개 VM mock/실행은 미실행이다. 원래7-04/05 분산 안전성·확장 비교는 별도 남아 있다.

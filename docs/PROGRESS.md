@@ -1,5 +1,9 @@
 # 구현 진행 현황
 
+2026-10-25 [idle PASS·full5 numeric 중단/종료 후 점검·실패 trace 보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 기록했다. 원래 stage/recovery/evidence FAIL과 별도 worker0·세션0·서비스 정상을 구분한다. #127 진단 로깅·VM 회귀·읽기 전용 실관측을 완료했으며 새 VM 진단 실행과 증량은 보류한다.
+
+2026-10-25 [PR122 병합·실제 guarded 전환/최초 중단과 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)을 기록했다. 새 Pod 런타임·소유 자원 정리는 PASS이며 최초 제어기 FAIL/종료 오류 UNKNOWN은 보존한다. runner/idle·5VU와 C5·단계별 용량은 [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
+
 2026-10-24 [새 active profile의 numeric/역사 guard fixture 수정·실패/VM 근거](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md)를 기록했다. 실제 target/앱 구현은 유지했고 same-target pin 상태에서 최종 PR head의 전체 CI를 확인한다.
 
 2026-10-24 [게시 이미지의 실제 bound 선언 검증·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. 다음은 PR122 최종 head 검사/병합 뒤 새 보존 영수증을 사용하는 guarded rollout이다. 현재 dev는 기존 backend를 유지하며 최신 용량·전체 Phase 완료와 구분한다.

@@ -1,0 +1,24 @@
+{
+  "passed": false,
+  "started_at": "2026-10-24T16:08:55.039817+00:00",
+  "raw_output_stored": false,
+  "stdout_bytes_discarded": 0,
+  "stderr_bytes_discarded": 0,
+  "controller_deadline_seconds": 900,
+  "cleanup_grace_seconds": 675,
+  "remote_completion": "UNKNOWN",
+  "worker_zero_confirmed": false,
+  "temporary_jwt_files_removed": true,
+  "first_failure": "stage_failed",
+  "followup_failures": [
+    "owned_child_failed"
+  ],
+  "exit_code": 1,
+  "owned_group_absent": true,
+  "owned_group_live_members": 0,
+  "owned_group_zombie_members": 0,
+  "owned_process_exited": true,
+  "owned_pipes_closed": true,
+  "fixed_stderr_indicators": [],
+  "finished_at": "2026-10-24T16:16:31.238465+00:00"
+}

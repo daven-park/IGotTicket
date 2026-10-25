@@ -32,7 +32,24 @@ class NumericFailure(ValueError):
         self.producer_failure = None
         self.pending_lines = ()
         self.prefix_failure = None
+        self.readiness_diagnostic = None
         super().__init__(self.code)
+
+
+
+READINESS_INTEGER_FIELDS = frozenset({'server_upper_epoch_ms','heartbeat_sequence','heartbeat_observed_epoch_ms',
+    'jfr_flush_epoch_ms','loop_count','observed_age_ms','flush_age_ms','heartbeat_limit_ms',
+    'raw_date_seconds','clock_derived_upper_epoch_ms'})
+READINESS_FLAGS = frozenset({'heartbeat_missing','loop_count_zero','jfr_flush_missing','observed_future',
+    'observed_stale','flush_future','flush_stale'})
+
+def safe_readiness_diagnostic(value):
+    if not isinstance(value,dict):return None
+    result={key:v for key in READINESS_INTEGER_FIELDS if type(v:=value.get(key)) is int and -(2**63)<v<2**63}
+    result.update({key:v for key in READINESS_FLAGS if type(v:=value.get(key)) is bool})
+    if type(v:=value.get('roundtrip_ms')) in (int,float) and math.isfinite(v) and 0<=v<2**63:result['roundtrip_ms']=v
+    if isinstance(v:=value.get('heartbeat_failure'),str) and v in FAILURES:result['heartbeat_failure']=v
+    return result or None
 
 
 def unique(pairs):
@@ -158,7 +175,22 @@ class NumericEvidence:
         if (not h or not h['loop_count'] or not h['jfr_flush_epoch_ms']
                 or not 0 <= server_epoch_ms - h['observed_epoch_ms'] <= 5000
                 or not 0 <= server_epoch_ms - h['jfr_flush_epoch_ms'] <= 5000):
-            raise NumericFailure('numeric_not_ready')
+            observed_age=server_epoch_ms-h['observed_epoch_ms'] if h else None
+            flush_age=server_epoch_ms-h['jfr_flush_epoch_ms'] if h else None
+            error=NumericFailure('numeric_not_ready')
+            error.readiness_diagnostic=safe_readiness_diagnostic(dict(
+                server_upper_epoch_ms=server_epoch_ms,heartbeat_sequence=h['seq'] if h else None,
+                heartbeat_observed_epoch_ms=h['observed_epoch_ms'] if h else None,
+                jfr_flush_epoch_ms=h['jfr_flush_epoch_ms'] if h else None,
+                loop_count=h['loop_count'] if h else None,heartbeat_failure=h['failure'] if h else None,
+                observed_age_ms=observed_age,flush_age_ms=flush_age,heartbeat_limit_ms=5000,
+                heartbeat_missing=not bool(h),loop_count_zero=bool(h and not h['loop_count']),
+                jfr_flush_missing=bool(h and not h['jfr_flush_epoch_ms']),
+                observed_future=observed_age is not None and observed_age<0,
+                observed_stale=observed_age is not None and observed_age>5000,
+                flush_future=flush_age is not None and flush_age<0,
+                flush_stale=flush_age is not None and flush_age>5000))
+            raise error
         return True
 
     def overlap(self, start_ns, end_ns, server_epoch_ms, clock_error_ms=None):
