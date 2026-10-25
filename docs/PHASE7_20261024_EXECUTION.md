@@ -1,5 +1,7 @@
 # 2026-10-24 Phase 7 실행과 종료 판단
 
+2026-10-25 [보존 도구 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 완료했다. bounded/C5 결합 후보는 최신 full5 PASS와 별도 failed 진단 집합에 맞춰 재검증 중이며 실제 bounded 부하는 아직 시작하지 않았다.
+
 2026-10-25 [PR128 병합·진단 runner 적용/동일5VU 측정·회복·누적 보존 PASS](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md)를 확인했다. 이전 numeric 오류는 미재현이며 과거 FAIL/원인 UNKNOWN을 유지한다. 다음은 bounded5/C5 후보 검증·실제 gate이며 증량과 원래7-04/05 확장 비교는 남아 있다.
 
 > 아래에서 「목표와 범위」 전까지는 과거 각 시점의 기록이다. 당시의 미실행·확인 중 표현은 당시 상태이며 현재 판정은 최상단의 최신 실행 근거를 따른다.
