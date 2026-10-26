@@ -1,6 +1,6 @@
 # 유한 무삭제 capacity 실험의 진입 조건
 
-2026-10-26 진입 계약이다. 추가 VM fixture·Redis proxy 후보와 **VM 단위 회귀64개를 통과**했다. 첫 실제 통합은 calibration drain의 fixture 가정 오류로 FAIL했고, 수정 후 재검증 중이다. 저장 경계는 아직 통과하지 않았다.
+2026-10-26 진입 계약이다. 추가 VM fixture·Redis proxy 후보와 **VM 단위 회귀70개를 통과**했다. 첫 drain 실패와 두 번째 cap 중단을 보존하고, CREATED201/REUSED200 계약·개별 오류 집계·실패 후 drain을 보완해 실제 재검증 중이다. 저장 경계는 아직 통과하지 않았다.
 [#134](https://github.com/daven-park/virtual_room_test/issues/134)의 cap 동시성·in-flight drain·최악 요청 경로·중단 후 저장량 검증을 완료하기 전에는 실제100VU 이상 증량을 보류한다.
 이 문서는 기존 중단 조건을 완화하거나 C5 전체를 완료 처리하지 않는다.
 
@@ -41,7 +41,7 @@ cleanup enter는 비표본이어도 고정 서버 진단의 대상이다. 구현
 | [최신 full5·누적 보존](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md) | 해당 실행의 측정/회복/보존, 앞선 실패 집합과의 누적 근거 | bounded 고부하·전체 C5·최대 capacity, 과거 numeric 실패의 원인 확정 |
 | [보존 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md) | 합성 입력의 TTL·schema·identity 등 거부와 VM 소유 상태 보존 | 실제 live producer의 최악 출력량·동시 reclaim |
 | [실제 bounded5·읽기 전용 누적 보존](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md) | 동일5VU 측정/회복·전체 enter 진단/상세 표본·종료 점검·전체 누적 snapshot 검증 | cap 포화·4MiB 경계·최대 overshoot·일반 live reclaim·100VU 이상 용량 |
-| #134 추가 fixture | 아래 후보 구현·VM64개 PASS(18proxy/26runtime/20경계), FAIL/ERROR/SKIP0·기존 runner/백업 불변 | 실제 통합·저장 경계 PASS·고부하 진입 미완료 |
+| #134 추가 fixture | 아래 후보 구현·VM70개 PASS(18proxy/26runtime/26경계), FAIL/ERROR/SKIP0·기존 runner/백업 불변 | 실제 통합·저장 경계 PASS·고부하 진입 미완료 |
 
 기존 ON 파일 전체에는 앞선 full 요청도 포함된다. bounded64개만의 byte/span으로 나누어 상한을 만들지 않는다.
 과거 FAIL·원인 UNKNOWN과 최신 성공을 별도 보존한다. 현재 상태는 [PROGRESS](PROGRESS.md)를 따른다.

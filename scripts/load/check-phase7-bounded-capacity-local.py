@@ -6,6 +6,7 @@ owns only its new runtime, containers, loopback connections and evidence directo
 """
 import argparse
 import base64
+from collections import Counter
 from contextlib import contextmanager
 from concurrent.futures import ThreadPoolExecutor
 import datetime
@@ -344,7 +345,10 @@ class Fixture:
         nonce = trace['request_id']
         with self.lock:
             need(nonce not in self.clients, 'fixture_duplicate_client_nonce')
-            self.clients[nonce] = dict(status=status, selected=trace['trace_sampled'], elapsed_ms=elapsed)
+            self.clients[nonce] = dict(status=status, selected=trace['trace_sampled'], elapsed_ms=elapsed,
+                response_contract_valid=enter_response_valid(status, data),
+                transport_failure=(runner.diagnostics.safe_diagnostic(t.local.failure)
+                                   if getattr(t.local, 'failure', None) is not None else None))
             if status in (200, 201) and isinstance(data.get('uuid'), str):
                 self.pending[index] = data['uuid']
         return nonce, status
@@ -756,37 +760,88 @@ def start_collector(f, binary, otlp, health, name):
     f.incremental.initialize()  # Empty new epoch, no earlier file skipped.
 
 
+def enter_response_valid(status, data):
+    # QueueController: CREATED=201, REUSED=200. Accept only the matching DTO.
+    if status not in (200, 201) or not isinstance(data, dict):
+        return False
+    if type(data.get('reused')) is not bool or data['reused'] != (status == 200):
+        return False
+    try:
+        uuid.UUID(data['uuid'])
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return False
+    return True
+
+
+def request_aggregate(clients, rows):
+    """Fixed parsed fields only; never serialize nonce/session/JWT/body/message."""
+    statuses = Counter(str(x['status']) for x in clients.values())
+    server_statuses = Counter(str(x['status']) for x in rows.values() if 'status' in x)
+    failures, event_counts = Counter(), Counter()
+    for row in rows.values():
+        item = row.get('failure')
+        if item:
+            failures[(item['source'], item['code'], item['status'])] += 1
+        for event in row.get('events', []):
+            event_counts[(event['event'], event.get('attempt'))] += 1
+    return dict(client_status_counts=dict(sorted(statuses.items())),
+        server_status_counts=dict(sorted(server_statuses.items())),
+        fixed_server_failures=[dict(source=k[0], code=k[1], status=k[2], count=v)
+                               for k,v in sorted(failures.items())],
+        event_counts=[dict(event=k[0], attempt=k[1], count=v)
+                      for k,v in sorted(event_counts.items(), key=lambda x:(x[0][0],x[0][1] or 0))],
+        sampled=sum(x['selected'] for x in clients.values()),
+        unsampled=sum(not x['selected'] for x in clients.values()), raw_stored=False)
+
+
 def wave(f, count, gate=None, defer_cleanup=False, on_stop=None):
     barrier = threading.Barrier(count)
     transport = f.quota_transport(synthetic=True, barrier=barrier)
     f.transport = transport
-    failures = []
+    failures, results = [], {}
 
     def worker(i):
+        nonce = None
         try:
-            _, status = f.request(i % len(f.tokens), transport)
-            need(status == 201, 'fixture_wave_http')
+            nonce, status = f.request(i % len(f.tokens), transport)
+            need(f.clients[nonce]['response_contract_valid'], 'fixture_wave_http_contract')
         except Exception as error:
+            # Preserve each fixed child failure before raising the parent wave failure.
+            item = dict(worker=i, failure=safe_failure(error, 'wave_worker'))
+            if nonce is not None:
+                with f.lock:
+                    item.update(f.clients[nonce])
             with f.lock:
-                failures.append(error)
-    with ThreadPoolExecutor(max_workers=count) as pool:
-        futures = [pool.submit(worker, i) for i in range(count)]
-        while any(not future.done() for future in futures):
-            f.fence()
-            if gate and not f.stop_event.is_set():
-                row = f.milestone('inflight_observation')
-                try:
-                    gate.bounded_trace_budget(dict(trace_storage_kib=row['du_kib']))
-                except ValueError as error:
-                    need(getattr(error, 'safe_reason', None) == 'collector_storage_rotation_risk',
-                         'fixture_other_budget_first')
-                    f.stop_event.set()
-                    f.milestone('stop_requested')
-                    if on_stop:
-                        on_stop()
-            time.sleep(.2)
+                failures.append(item)
+        finally:
+            if nonce is not None:
+                with f.lock:
+                    results[nonce] = dict(f.clients[nonce])
+    try:
+        with ThreadPoolExecutor(max_workers=count) as pool:
+            futures = [pool.submit(worker, i) for i in range(count)]
+            while any(not future.done() for future in futures):
+                f.fence()
+                if gate and not f.stop_event.is_set():
+                    row = f.milestone('inflight_observation')
+                    try:
+                        gate.bounded_trace_budget(dict(trace_storage_kib=row['du_kib']))
+                    except ValueError as error:
+                        need(getattr(error, 'safe_reason', None) == 'collector_storage_rotation_risk',
+                             'fixture_other_budget_first')
+                        f.stop_event.set()
+                        f.milestone('stop_requested')
+                        if on_stop:
+                            on_stop()
+                time.sleep(.2)
+    finally:
+        quota = transport.trace_sampling.summary()
+        with f.log.lock:
+            aggregate = request_aggregate(results, {n:f.log.rows[n] for n in results if n in f.log.rows})
+        f.report['cases'].setdefault('wave_observations', []).append(dict(count=count,
+            completed_clients=len(results), shared_quota=quota, diagnostics=aggregate,
+            worker_failures=sorted(failures, key=lambda x:x['worker'])))
     need(not failures, 'fixture_wave_worker')
-    quota = transport.trace_sampling.summary()
     need(quota['sampled_enters'] == min(64,count) and quota['enter_requests'] == count
          and quota['unsampled_enters'] == max(0,count-64), 'fixture_cap_counts')
     f.report['cases'].setdefault('synthetic_waves', []).append(dict(
@@ -855,14 +910,15 @@ class SQLLock:
 
 def retry_cases(f):
     f.phase = 'retry_worst_paths'
-    for outcome, wanted_status, deletions in [('attempt3_success',201,2), ('attempt3_exhausted',503,3)]:
+    for outcome, wanted_status, deletions in [('attempt3_success',200,2), ('attempt3_exhausted',503,3)]:
         f.transport = f.quota_transport(synthetic=True)
         _, status = f.request(0)
         need(status == 201, 'fixture_retry_seed')
         f.proxy.arm_retry(f.user_ids[0], 1, outcome=outcome)
         with f.secondary_cleanup(f.proxy.disarm):
             nonce, status = f.request(0)
-            need(status == wanted_status, 'fixture_retry_http_status')
+            need(status == wanted_status and (status == 503 or f.clients[nonce]['response_contract_valid']),
+                 'fixture_retry_http_status')
             scenario = f.proxy.summary()['scenario']
             need(scenario['completed'] and scenario['attempts'] == 3
                  and scenario['legal_deletions'] == deletions and scenario['legal_recreations'] == 2,
@@ -881,7 +937,7 @@ def retry_cases(f):
             need(max(observed, default=0) == 3 and row['status'] == wanted_status,
                  'fixture_retry_attempt_not_observed')
             last = row['events'][-1]
-            need(last == dict(event='REUSED' if wanted_status == 201 else 'RETRY_EXHAUSTED', attempt=3),
+            need(last == dict(event='REUSED' if wanted_status == 200 else 'RETRY_EXHAUSTED', attempt=3),
                  'fixture_retry_completion_event')
             public_events = list(row['events'])
         f.report['cases'][outcome] = dict(passed=True, actual_http_status=status,
@@ -931,8 +987,13 @@ def finish(f):
             f.failure(error)
     if f.report['first_failure'] and f.incremental and f.incremental.known:
         try:
-            # Preserve whatever the real strict source can prove. Failure remains failure.
-            result = f.preserve('interrupted-preservation')
+            # HTTP return precedes asynchronous export. Try bounded observed drain first;
+            # its failure is secondary and never prevents a best-effort strict snapshot.
+            f.settle('interrupted_drain', strict=False)
+        except Exception as error:
+            f.failure(error)
+        try:
+            f.preserve('interrupted-preservation')
         except Exception as error:
             f.failure(error)
     if f.log.failure:
@@ -975,7 +1036,8 @@ def finish(f):
             all_statuses_match=matches,unknown_server_requests=unknown,
             numeric_records=f.log.numeric_records,baseline_sequence=f.log.numeric.baseline_sequence,
             final_sequence=f.log.numeric.sequence,discarded_raw_bytes=f.log.raw_bytes_discarded,
-            continuous_reader=True,raw_stored=False)
+            continuous_reader=True,raw_stored=False,
+            diagnostics=request_aggregate(f.clients, f.log.rows))
     if not matches or unknown:
         f.failure(FixtureFailure('fixture_final_request_coverage'))
     f.report['passed'] = bool(f.report['passed'] and f.report['first_failure'] is None)

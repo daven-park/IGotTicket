@@ -16,6 +16,129 @@ spec.loader.exec_module(fixture)
 
 
 class LocalBoundaryTests(unittest.TestCase):
+    def test_created_and_reused_require_matching_response_contract(self):
+        identifier = '11111111-1111-4111-8111-111111111111'
+        for status, reused in ((201,False),(200,True)):
+            self.assertTrue(fixture.enter_response_valid(status,dict(uuid=identifier,reused=reused)))
+        for status, data in ((200,dict(uuid=identifier,reused=False)),
+                             (201,dict(uuid=identifier,reused=True)),
+                             (503,dict(uuid=identifier,reused=False)),
+                             (201,dict(uuid='not-a-uuid',reused=False)),
+                             (201,dict(uuid=identifier,reused=0))):
+            self.assertFalse(fixture.enter_response_valid(status,data))
+
+    def test_wave_retains_individual_http_failure_and_accepts_reused(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        f.tokens = ['credential-canary']
+        f.fence = mock.Mock()
+        f.cleanup = mock.Mock()
+        quota = dict(sampled_enters=2,enter_requests=2,unsampled_enters=0)
+        transport = mock.Mock()
+        transport.trace_sampling.summary.return_value = quota
+        f.quota_transport = lambda **_:transport
+        def request(index, transport):
+            with f.lock:
+                nonce = f'{len(f.clients)+1:032x}'
+                status = 200 if not f.clients else 503
+                f.clients[nonce] = dict(status=status,selected=True,elapsed_ms=42,
+                    response_contract_valid=status==200,
+                    transport_failure=dict(category='NONE',code='NONE'))
+                f.log.rows[nonce] = dict(events=[],status=status)
+            return nonce,status
+        f.request = request
+        with self.assertRaisesRegex(fixture.FixtureFailure,'fixture_wave_worker'):
+            fixture.wave(f,2)
+        row = f.report['cases']['wave_observations'][0]
+        self.assertEqual(row['diagnostics']['client_status_counts'],{'200':1,'503':1})
+        self.assertEqual(len(row['worker_failures']),1)
+        self.assertEqual(row['worker_failures'][0]['status'],503)
+        self.assertEqual(row['worker_failures'][0]['failure']['code'],'fixture_wave_http_contract')
+        encoded = json.dumps(row)
+        self.assertNotIn('credential-canary',encoded)
+        for nonce in f.clients:self.assertNotIn(nonce,encoded)
+        f.cleanup.assert_not_called()
+
+    def test_wave_observation_failure_still_records_completed_workers(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        f.tokens = ['credential-canary']
+        transport = mock.Mock()
+        transport.trace_sampling.summary.return_value = dict(sampled_enters=1,enter_requests=1,unsampled_enters=0)
+        f.quota_transport = lambda **_:transport
+        started,release = threading.Event(),threading.Event()
+        nonce = '11111111111111111111111111111111'
+        def request(*_):
+            started.set()
+            release.wait(2)
+            f.clients[nonce] = dict(status=200,selected=True,response_contract_valid=True)
+            return nonce,200
+        def fence():
+            started.wait(2)
+            release.set()
+            raise fixture.FixtureFailure('synthetic_observation_failed')
+        f.request,f.fence = request,fence
+        with self.assertRaisesRegex(fixture.FixtureFailure,'synthetic_observation_failed'):
+            fixture.wave(f,1)
+        row = f.report['cases']['wave_observations'][0]
+        self.assertEqual(row['completed_clients'],1)
+        self.assertEqual(row['diagnostics']['client_status_counts'],{'200':1})
+        self.assertNotIn(nonce,json.dumps(row))
+
+    def test_retry_last_success_uses_reused_200_and_exhaustion_503(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        f.tokens,f.user_ids = ['credential-canary'],['synthetic-user']
+        f.proxy = mock.Mock()
+        scenario = {}
+        def arm(*args, outcome):
+            scenario.update(completed=True,attempts=3,legal_deletions=2 if outcome=='attempt3_success' else 3,
+                            legal_recreations=2,outcome=outcome)
+        f.proxy.arm_retry.side_effect = arm
+        f.proxy.summary.side_effect = lambda:dict(scenario=dict(scenario))
+        f.quota_transport = mock.Mock()
+        f.cleanup = lambda:scenario.clear()
+        f.settle = mock.Mock()
+        def request(index):
+            nonce = f'{len(f.clients)+1:032x}'
+            injected = bool(scenario)
+            status = (200 if scenario['outcome']=='attempt3_success' else 503) if injected else 201
+            f.clients[nonce] = dict(status=status,selected=True,response_contract_valid=status!=503)
+            f.log.rows[nonce] = dict(status=status,completion='RETURNED',events=[dict(
+                event='REUSED' if status==200 else 'RETRY_EXHAUSTED' if status==503 else 'CREATED',
+                attempt=3 if injected else 1)])
+            return nonce,status
+        f.request = request
+        fixture.retry_cases(f)
+        self.assertEqual(f.report['cases']['attempt3_success']['actual_http_status'],200)
+        self.assertEqual(f.report['cases']['attempt3_exhausted']['actual_http_status'],503)
+
+    def test_aggregate_preserves_fixed_server_errors_without_request_ids(self):
+        reader = fixture.RequestLog()
+        nonce = '11111111111111111111111111111111'
+        for line in (f'event=BEGIN request_id={nonce} epoch_ms=123',
+                     f'event=RETRY_EXHAUSTED request_id={nonce} attempt=3',
+                     f'event=FAILURE request_id={nonce} source=CONTROLLER code=DB_TIMEOUT status=503',
+                     f'event=END request_id={nonce} status=503 elapsed_us=42 completion=RETURNED'):
+            reader.line(('phase7_request '+line+'\n').encode())
+        row = fixture.request_aggregate({nonce:dict(status=503,selected=True)},reader.rows)
+        self.assertEqual(row['fixed_server_failures'],[dict(source='CONTROLLER',code='DB_TIMEOUT',status=503,count=1)])
+        self.assertEqual(row['event_counts'],[dict(event='RETRY_EXHAUSTED',attempt=3,count=1)])
+        self.assertNotIn(nonce,json.dumps(row))
+
+    def test_failed_drain_does_not_prevent_preservation_or_mask_original_failure(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        f.incremental = mock.Mock(known={'synthetic'})
+        f.failure(fixture.FixtureFailure('synthetic_original'))
+        calls = []
+        def settle(*args,**kwargs):
+            calls.append('drain')
+            raise fixture.FixtureFailure('fixture_drain_deadline')
+        f.settle = settle
+        f.preserve = lambda _:calls.append('preserve')
+        f.runtime.cleanup.return_value = dict(passed=True)
+        fixture.finish(f)
+        self.assertEqual(calls,['drain','preserve'])
+        self.assertEqual(f.report['first_failure']['code'],'synthetic_original')
+        self.assertEqual(f.report['secondary_failures'][0]['code'],'fixture_drain_deadline')
+
     def test_drain_allows_real_export_before_complete_stability_window(self):
         window = fixture.DrainWindow()
         self.assertFalse(window.observe(('empty',None),0,False))

@@ -1,6 +1,6 @@
 # #134 격리 VM 저장 경계 검증과 첫 drain 실패
 
-2026-10-26 KST 기록이다. [bounded5 실제 결과](../bounded5-readonly-20261026/README.md) 다음의 [유한 실험 진입 계약](../../../PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 구현했다. **첫 실제 통합은 fixture의 drain 가정 오류로 FAIL했으며 수정한 통합은 재검증 중**이다. 저장량 경계·최악 경로·#134 전체 PASS와100VU 이상 용량은 아직 미확인이다.
+2026-10-26 KST 기록이다. [bounded5 실제 결과](../bounded5-readonly-20261026/README.md) 다음의 [유한 실험 진입 계약](../../../PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 구현했다. **첫 통합의 drain 가정 오류와 두 번째 cap 중단을 보존했고, 응답 계약·실패 진단 수정 후 재검증 중**이다. 저장량 경계·최악 경로·#134 전체 PASS와100VU 이상 용량은 아직 미확인이다.
 
 ## 범위와 고정 조건
 
@@ -46,3 +46,16 @@ old fixture는 첫 snapshot부터 동일해야 한다고 요구했다. 두 관�
 최초 오류와 release/disarm/정리 오류를 나누고, 실패 때도 최종 계정 수·전체 enter/서버 도착·완료·status 정합을 남기도록 보완했다. JWT/응답/원시 stderr·RESP·OTLP/JFR는 기록하지 않는다. 현재 수정한 source의 전체 회귀/실제 재검증은 진행 중이며 최종 결과는 별도 갱신한다.
 
 통합 통과 뒤에도 fresh 실제 Pod/Collector/source/누적 저장 여유를 다시 확인한 한 단계만 실행한다. #134 전100VU 이상, 일반 C5 live retention/reclaim, 원래7-04/05 분산 안전성·확장 비교는 미완료다.
+
+
+## 두 번째 실제 통합: cap wave 중단과 진단 보완
+
+[두 번째 원판정·수치](second-integration-cap-failure.json)는 전체 Python 회귀442개 PASS 후 calibration drain·실제 bucket 정책을 통과했다. 이어진72 HTTP/8계정 cap wave에서 `fixture_wave_worker`로 중단했다. 마지막까지83/83개 요청의 서버 도착·완료·client/server status가 일치했고 numeric538개·reader 오류0, cleanup 세션0·소유 container/process/연결 정리와 기존 runner/백업·image/volume·inactive3 복귀는 PASS다. retry·저장 경계·JWT 별도 epoch는 실행하지 않았다.
+
+조사에서 검증 코드의 계약 결함을 확인했다. `QueueController.enter`는 CREATED201·REUSED200을 반환하지만 wave는201만 허용했다.8계정을 반복 사용하는 동시 요청에서 정상 재사용도 거부할 수 있었다. 뒤의 attempt3 성공 주입 역시 최종 REUSED를 만들면서201을 기대하는 같은 결함이 있었다. **이전 실행은 상태별 분포와 개별 worker 오류를 보관하지 않아, 이 결함이 두 번째 중단의 유일한 원인이었는지는 UNKNOWN이다.** 실제503/timeout이라고 소급 확정하지 않는다.
+
+원래 실패 보존은 export 안정 전 실행돼 `preservation_coverage` FAIL(66개 표본/947span/234,932B)이었다. 종료 후 닫힌 파일은251,450B/1,013span·66개 coverage를 읽기 전용으로 확인했다. 이는 늦게 추가된 export가 있음을 보여주지만 마지막 counter 관측이 없으므로 원래 FAIL 영수증을 PASS로 바꾸지 않는다. HTTP span 최대4,694.090ms·Redis span 최대1,177.024ms를 관측했다. 이 시간만으로 Redis timeout·DB 병목·Nagle을 원인으로 단정하지 않는다. 정제 reader에는 HTTP status가 없어 trace로 원래 상태 분포를 복구할 수 없다.
+
+수정 후보는201/200과 DTO `reused`·UUID 계약을 함께 검사하고, wave별 status/표본 수·각 worker의 고정 오류·전송 분류·서버 FAILURE source/code/status·retry event/attempt 건수를 기록한다. 관측 함수 자체의 예외에도 완료한 worker 집계를 finally에 남긴다. nonce/세션/JWT·응답/원시 stderr는 집계에 없다. 실패 후에도 bounded drain을 먼저 관측하고 strict 보존을 시도하며, drain 실패가 원판정을 덮거나 보존 시도를 막지 않게 한다. TCP_NODELAY 변경은 적용하지 않아 이번 재검증의 변경 변수에 섞지 않는다. 수정본의 실제 검증 결과는 별도 근거로 이어서 기록한다.
+
+[응답 계약·실패 진단 보완 후 VM70개](enter-contract-validation-summary.json)는 proxy18/runtime26/경계26·FAIL/ERROR/SKIP0이며 기존 runner/백업·inactive3 불변을 확인했다. 동일한70개를 앞선64/68/69와 중복 합산하지 않는다. 실제 통합 판정은 이 단위 회귀와 구분한다.
