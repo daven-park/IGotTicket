@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-26 [#134 첫 실제 VM 통합의 drain FAIL·직접 원인·수정 검증](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 기록했다. 원래 실패·별도 보존/정리 PASS를 유지하며 수정 통합은 재검증 중이다.100VU 이상은 보류한다.
+
 2026-10-26 [#134 격리 VM fixture 후보](PHASE7_BOUNDED_CAPACITY_ENTRY.md)를 구현하고 VM 단위 회귀를 통과했다. 실제 고정 이미지의 통합·저장 경계 검증과100VU 이상 진입은 아직 완료하지 않았다.
 
 2026-10-26 [실제 bounded5 측정·회복·종료 점검·누적 읽기 전용 보존 하위 gate](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md)를 통과했다. 다음은 [#134 유한 실험의 VM 저장 여유·중단 후 drain 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)이며100VU 이상·일반 C5·원래7-04/05는 아직 남아 있다.

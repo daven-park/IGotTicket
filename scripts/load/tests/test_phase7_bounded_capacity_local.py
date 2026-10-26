@@ -16,6 +16,40 @@ spec.loader.exec_module(fixture)
 
 
 class LocalBoundaryTests(unittest.TestCase):
+    def test_drain_allows_real_export_before_complete_stability_window(self):
+        window = fixture.DrainWindow()
+        self.assertFalse(window.observe(('empty',None),0,False))
+        self.assertFalse(window.observe(('actual-nine-spans',9),10,True))
+        self.assertFalse(window.observe(('actual-nine-spans',9),20,True))
+        self.assertTrue(window.observe(('actual-nine-spans',9),30,True))
+
+    def test_drain_changed_file_resets_window_and_incomplete_never_passes(self):
+        window = fixture.DrainWindow()
+        for now in (0,10,20):
+            self.assertFalse(window.observe(('same-empty',None),now,False))
+        self.assertFalse(window.observe(('prefix',9),30,True))
+        self.assertFalse(window.observe(('prefix',9),40,True))
+        self.assertFalse(window.observe(('longer',18),50,True))
+        self.assertFalse(window.observe(('longer',18),60,True))
+        self.assertTrue(window.observe(('longer',18),70,True))
+
+    def test_three_immediate_samples_do_not_prove_drain(self):
+        window = fixture.DrainWindow()
+        for now in (0,.1,.2,10,10.1,19.999):
+            self.assertFalse(window.observe(('complete',9),now,True))
+        self.assertTrue(window.observe(('complete',9),20,True))
+
+    def test_drain_observation_over_deadline_cannot_pass(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        f.fence = lambda:None
+        f.files = mock.Mock(inventory=lambda _:('synthetic',[]))
+        f.incremental = mock.Mock()
+        f.milestone = lambda _:dict(counters={},http_inflight=0)
+        with mock.patch.object(fixture.time,'monotonic',side_effect=[0,0,0,61]):
+            with self.assertRaisesRegex(fixture.FixtureFailure,'fixture_drain_deadline'):
+                f.settle('synthetic',strict=False)
+        self.assertNotIn('synthetic',f.report['cases'])
+
     def test_continuous_reader_retains_events_beyond_old_tail(self):
         reader = fixture.RequestLog()
         clients = {}

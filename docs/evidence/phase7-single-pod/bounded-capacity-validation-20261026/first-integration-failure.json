@@ -1,0 +1,217 @@
+{
+  "schema": 1,
+  "passed": false,
+  "phase": "VM_regression_and_isolated_integration",
+  "raw_output_stored": false,
+  "cloud_or_gke_calls": false,
+  "implementation_revision": "692c848-plus-interruption-guard",
+  "before_verified": true,
+  "full_frozen_source_verified": true,
+  "fixture_exit_code": 1,
+  "fixture_stdout_bytes_discarded": 4067,
+  "fixture_stderr_bytes_discarded": 0,
+  "fixture_elapsed_seconds": 131.77047896105796,
+  "fixture": {
+    "artifacts": {
+      "artifact_sha256_verified": true,
+      "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-abeb77963f3d-request-ci-40095244884-1@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+      "image_id": "sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+      "jfr_module_present": true,
+      "jre": {
+        "implementor": "Eclipse Adoptium",
+        "java_runtime_version": "21.0.12.1+1-LTS",
+        "java_version": "21.0.12.1",
+        "os_arch": "x86_64",
+        "os_name": "Linux"
+      },
+      "jre_file_sha256": {
+        "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d",
+        "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb"
+      },
+      "numeric_enabled_contract": true,
+      "passed": true,
+      "raw_output_stored": false
+    },
+    "capacity_proven": false,
+    "cases": {
+      "interrupted-preservation": {
+        "atomic_source_snapshot": false,
+        "bytes_read": 2723,
+        "code": null,
+        "deletion_count": 0,
+        "durable_ack": false,
+        "expected_requests": 1,
+        "independent_verification_passed": true,
+        "manifest_sha256": "57152b5a8ba4ad44b669c12839439a6085cd33fb33b5bc396633e7733bfe889c",
+        "passed": true,
+        "payload_sha256": "767732f166e684366bb7733c65ef4a979afb162acff38440a17b302f2876dddb",
+        "phase": "complete",
+        "pinned_bytes": 2723,
+        "rollout_ready": false,
+        "sdk_loss": "UNKNOWN",
+        "span_count": 9,
+        "state": "OBSERVED_STABLE_SNAPSHOT",
+        "unpreserved_bytes": 0,
+        "validated_bytes": 2723
+      }
+    },
+    "collector_artifact": {
+      "archive_reverified": false,
+      "binary_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+      "collector_config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+      "downloaded": false,
+      "fixed_prior_binary_sha_verified": true,
+      "passed": true,
+      "raw_output_stored": false,
+      "version": "0.159.0"
+    },
+    "first_failure": {
+      "code": "fixture_drain_unstable",
+      "error_class": "FixtureFailure",
+      "locations": [
+        {
+          "file": "check-phase7-bounded-capacity-local.py",
+          "function": "main",
+          "line": 496
+        },
+        {
+          "file": "check-phase7-bounded-capacity-local.py",
+          "function": "execute",
+          "line": 628
+        },
+        {
+          "file": "check-phase7-bounded-capacity-local.py",
+          "function": "settle",
+          "line": 422
+        },
+        {
+          "file": "check-phase7-bounded-capacity-local.py",
+          "function": "need",
+          "line": 59
+        }
+      ],
+      "observed_at": "2026-10-26T00:05:35.204956+00:00",
+      "phase": "real_bucket_calibration"
+    },
+    "general_live_retention_implemented": false,
+    "last_cleanup": {
+      "pending": 0,
+      "policy": {
+        "backoff_seconds": 0.5,
+        "max_attempts_per_account": 3,
+        "max_backoff_seconds": 2,
+        "requests_per_second": 25,
+        "version": "bounded-cleanup-v1",
+        "workers": 8
+      },
+      "uncertain": 0,
+      "verified": 8
+    },
+    "local_only": true,
+    "milestones": [
+      {
+        "counters": {
+          "accepted": null,
+          "failed": null,
+          "filtered": null,
+          "receiver_failed": null,
+          "refused": null,
+          "sent": null
+        },
+        "du_kib": 4,
+        "elapsed_seconds": 118.830937,
+        "file_count": 0,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1708973.289837018,
+        "known_sampled": 1,
+        "logical_bytes": 0,
+        "phase": "calibration",
+        "selected_http_inflight": 0,
+        "unique_spans": 0,
+        "uptime_seconds": 110.915291469
+      },
+      {
+        "counters": {
+          "accepted": 9,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 9
+        },
+        "du_kib": 8,
+        "elapsed_seconds": 128.853693,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1708983.312593098,
+        "known_sampled": 1,
+        "logical_bytes": 2723,
+        "phase": "calibration",
+        "selected_http_inflight": 0,
+        "unique_spans": 9,
+        "uptime_seconds": 120.939446162
+      }
+    ],
+    "passed": false,
+    "proxy_after_cleanup": {
+      "active_connections": 0,
+      "closed": true,
+      "connections_total": 2,
+      "first_failure": null,
+      "forwarded_commands": 260,
+      "live_proof": false,
+      "raw_output_stored": false,
+      "scenario": null,
+      "schema": 1,
+      "scope": "disposable_vm_redis_fixture"
+    },
+    "raw_output_stored": false,
+    "runtime_cleanup": {
+      "containers_removed": 3,
+      "existing_volumes_removed": 0,
+      "failures": [],
+      "images_removed": 0,
+      "passed": true,
+      "processes_exited": 2,
+      "raw_output_stored": false,
+      "remaining_owned_containers": 0,
+      "unresolved_pending_creates": 0
+    },
+    "schema": 1,
+    "sdk_loss": "UNKNOWN",
+    "secondary_failures": []
+  },
+  "fixture_summary_sha256": "e654225c187b0897421c88f6f3ab2b944708637d024c3aa26d4f11505b47b3de",
+  "containers_unchanged": true,
+  "volumes_unchanged": true,
+  "image_inventory_unchanged": true,
+  "service_restore_exit": 0,
+  "baseline_unchanged": true,
+  "finished_at": "2026-10-26T00:05:38.919200+00:00",
+  "archive_sha256": "57bbfe5944c0729a52c40e0d8b7407148dc0577c4ceb29b7190763b16dfe2d35",
+  "ssh_exit_code": 1,
+  "controller_stderr_bytes_discarded": 0,
+  "regression": {
+    "exit_code": 0,
+    "stdout_bytes_discarded": 295,
+    "stderr_bytes_discarded": 0,
+    "result": {
+      "schema": 1,
+      "passed": true,
+      "counts": {
+        "tests_run": 438,
+        "passed": 438,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "exit_code": 0,
+      "started_at_utc": "2026-10-26T00:02:21.663080+00:00",
+      "completed_at_utc": "2026-10-26T00:03:23.572458+00:00",
+      "raw_output_stored": false
+    }
+  },
+  "proof_sha256": "01056637b6c91800e534a87818dbfe791c394c7bab5265e6a9652124fa1a5cbd"
+}

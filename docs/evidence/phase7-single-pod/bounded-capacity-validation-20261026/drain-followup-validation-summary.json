@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "passed": true,
+  "actual_VM": true,
+  "integration_proven": false,
+  "capacity_proven": false,
+  "archive_sha256": "48005c76b1bc41ffa25da4b63bcc7af7efe5bbf2e0f957ab2177b714b6bcba33",
+  "base_revision": "76000ebb9c6b75368f7d4446a02c78845bf3883a",
+  "current_overlay_not_a_full_commit_archive": true,
+  "source_sha256": {
+    "scripts/load/check-phase7-bounded-capacity-local.py": "e0d909ac79aed05b5966060cf35caebec94009bf9596e4e52c12485eba97ff4b",
+    "scripts/load/tests/test_phase7_bounded_capacity_local.py": "ef23d7c025b90cdf41e57777020d4ccbe96925cbefc8fc1dfb0ac5dd1a675f54"
+  },
+  "suites": [
+    {
+      "pattern": "test_phase7_redis_fixture_proxy.py",
+      "exit_code": 0,
+      "counts": {
+        "tests_run": 18,
+        "passed": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      }
+    },
+    {
+      "pattern": "test_phase7_vm_fixture_runtime.py",
+      "exit_code": 0,
+      "counts": {
+        "tests_run": 26,
+        "passed": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      }
+    },
+    {
+      "pattern": "test_phase7_bounded_capacity_local.py",
+      "exit_code": 0,
+      "counts": {
+        "tests_run": 20,
+        "passed": 20,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      }
+    }
+  ],
+  "baseline_unchanged": true,
+  "ssh_exit_code": 0,
+  "raw_output_stored": false,
+  "proof_sha256": "a01c0cc51e053e717f9b27e2631b8478d3c482f135128a7c1fa45ca0cbdbe01d"
+}

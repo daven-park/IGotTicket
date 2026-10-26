@@ -1,0 +1,48 @@
+# #134 격리 VM 저장 경계 검증과 첫 drain 실패
+
+2026-10-26 KST 기록이다. [bounded5 실제 결과](../bounded5-readonly-20261026/README.md) 다음의 [유한 실험 진입 계약](../../../PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 구현했다. **첫 실제 통합은 fixture의 drain 가정 오류로 FAIL했으며 수정한 통합은 재검증 중**이다. 저장량 경계·최악 경로·#134 전체 PASS와100VU 이상 용량은 아직 미확인이다.
+
+## 범위와 고정 조건
+
+기존 `ticketing-k6-load`에 새 소유 source/출력 경로와 loopback PostgreSQL/Redis를 사용했다. 실제 GKE·Cloud SQL·Memorystore 계정/부하·replica/HPA·앱 배포는 변경하지 않았다. VM 자체도 원래 RUNNING을 유지하며 Docker/socket/containerd는 각 작업 후 inactive로 돌린다. 기존 runner18개와 백업17/18/18의 hash/inode/mode를 전후 대조한다.
+
+- 앱은 기존 게시 digest `058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571`, JAR `a945f1af…`, agent `bbf83c15…`, entrypoint `e9d2a50e…`와 동일 JRE의 SHA를 실제 검증한다. 앱 자원은750m/768Mi·numeric ON이다.
+- native Collector0.159.0의 기존 고정 SHA `977816fd…`와 실제 config `aad0c21a…`를 검증한다. absent failed counter를0으로 보충하지 않는다.
+- 단위 테스트의 Docker/I/O stub, 실제 loopback RESP socket, 실제 게시 JAR/Collector HTTP 통합은 각각 다른 근거다.
+- [VM runtime](../../../../scripts/load/phase7-vm-fixture-runtime.py)·[proxy](../../../../scripts/load/phase7-redis-fixture-proxy.py)·[통합 fixture](../../../../scripts/load/check-phase7-bounded-capacity-local.py)는 기존 runtime 보호 목록을 바꾸지 않는다. 합성 quota clock은 정책 경쟁을 빨리 만들기 위한 변수이며 운영 RPS/VU로 환산하지 않는다.
+
+## 준비 실패와 VM 회귀
+
+[이미지 획득 근거](artifact-acquisition-summary.json)에 최초 pull exit1/stdout0B·stderr289B 폐기와 후속 진단을 분리했다. Docker 설정 없음·익명 manifest401·기존 VM 서비스 계정 인증200을 관측한 뒤, VM 자체 자격 증명의 임시 private Docker 설정으로 같은 digest를 가져왔다. 임시 설정 삭제·inactive3 복귀는 수집한 안전 summary의 실제 판정이다. 원본 stderr가 없어 그289B의 배타적 세부 오류를 후속401로 소급 확정하지 않는다. Mac cloud credentials 복사·권한/scope 확대·새 build는 없다.
+
+첫 회귀 wrapper는 상대 start-directory만 받는 CLI에 절대 경로를 전달해 보고서 생성 전에 중단됐다. 원본 FileNotFoundError·테스트0개를 보존하고 호출 인자만 수정했다.
+
+| 근거 | 판정과 범위 |
+| --- | --- |
+| 최초 준비 후59개 | 실제 VM PASS·FAIL/ERROR/SKIP0. 같은59개의 반복 결과를118개 독립 성공으로 합산하지 않는다. |
+| [중단 신호 보완 후60개](focused-validation-summary.json) | 실제 socket/RESP18 + Docker/I/O stub runtime26 + 진단/파일/신호 경계16. 실제 앱 통합과 구분한다. |
+| 첫 실제 통합 전 전체 Python 부하 도구 | 438개 PASS·FAIL/ERROR/SKIP0. 위60개가 포함되므로498개로 합산하지 않는다. |
+| [drain 보완 후64개](drain-followup-validation-summary.json) | 18/26/20개 PASS·FAIL/ERROR/SKIP0. 불완전→완전 export, window reset, 즉시3표본 거부, 관측 실행시간의60초 경계 실패를 추가했다. |
+
+source-v4 archive는 base `692c848`와 검증한 overlay이며 실행·테스트6개 bytes는 `76000eb`와 일치한다. archive 전체가 그 commit이라고 단정하지 않는다. 이후 drain 후보 역시 base/overlay·개별 source SHA를 별도 기록한다. 모든 회귀 전후 runner/백업과 inactive3는 불변이며 frozen VM source는 후속 검증용으로 아직 보관 중이다.
+
+## 첫 실제 통합 실패와 직접 원인
+
+[원판정과 전체 허용 수치](first-integration-failure.json)를 보존했다. `real_bucket_calibration`의 `fixture_drain_unstable`가 첫 실패다. 실제 cap72 HTTP·재시도 최악 경로·4MiB·별도 JWT503 epoch에는 진입하지 않았다.
+
+| 실제 관측 | 파일/논리 byte | 고유 span | accepted/sent | 의미 |
+| --- | --- | --- | --- | --- |
+| cleanup 직후 첫 snapshot | 0/0B | 0 | null/null | 아직 lazy counter/trace가 관측되지 않음.0으로 추론하지 않음 |
+| 약10.02초 뒤 snapshot | 1/2723B | 9 | 9/9 | 그 사이 실제 export·파일 생성이 관측됨 |
+
+old fixture는 첫 snapshot부터 동일해야 한다고 요구했다. 두 관측의 inventory/counter 변화가 그 assert를 직접 실패시킨 것을 코드 위치와 수치로 확인했다. **HTTP 종료 직후 export가 이미 끝났다는 fixture 가정이 원인**이며 앱 다운·Collector 손실을 확정한 결과가 아니다. 정확한 export 완료 시각·단독 지연 원인·SDK 손실은 UNKNOWN이다.
+
+원래 통합 FAIL은 유지했다. 별도0-offset 보존은 표본1개/9span/2723B·미보존0·독립 verify PASS이고 ACK/rollout false·삭제0·SDK UNKNOWN이다. 이후 SQL/Redis/app3개 container·소유2개 process와 proxy 연결/worker를 정리했고, 기존 source/백업·image/volume inventory·서비스 원복도 PASS다. probe는 이미지 사전 검증에서 별도로 제거됐다. 실패 뒤 보존/서비스 정상은 원래 통합 PASS를 뜻하지 않는다.
+
+## 수정과 재검증 기준
+
+새 DrainWindow는 불완전한 관측을 DRAINING으로 보존한다. actual accepted=sent=고유 span·client coverage·remaining/partial/duplicate0·HTTP in-flight0과 정상 epoch의 요청별 역할을 확인한 뒤, 같은 실제 inventory/counter3개가 실제20초에 걸쳐 유지돼야 통과한다. 파일이나 counter가 바뀌면 안정 구간을 다시 시작하며 처음 관측을 지우거나 시각을 갱신하지 않는다. 관측 실행시간까지 포함한60초 PASS 경계를 검사한다. 숫자 gate5초·reader4초·저장4MiB·역할/보존 기준은 완화하지 않았다.
+
+최초 오류와 release/disarm/정리 오류를 나누고, 실패 때도 최종 계정 수·전체 enter/서버 도착·완료·status 정합을 남기도록 보완했다. JWT/응답/원시 stderr·RESP·OTLP/JFR는 기록하지 않는다. 현재 수정한 source의 전체 회귀/실제 재검증은 진행 중이며 최종 결과는 별도 갱신한다.
+
+통합 통과 뒤에도 fresh 실제 Pod/Collector/source/누적 저장 여유를 다시 확인한 한 단계만 실행한다. #134 전100VU 이상, 일반 C5 live retention/reclaim, 원래7-04/05 분산 안전성·확장 비교는 미완료다.

@@ -243,6 +243,24 @@ class SyntheticQuotaClock:
         return value
 
 
+class DrainWindow:
+    """Three complete, identical observations spanning real 0/10/20 seconds."""
+    def __init__(self):
+        self.key = None
+        self.started = self.last = None
+        self.samples = 0
+
+    def observe(self, key, now, complete):
+        if not complete:
+            self.key, self.started, self.last, self.samples = None, None, None, 0
+            return False
+        if self.started is None or key != self.key:
+            self.key, self.started, self.last, self.samples = key, now, now, 1
+        elif now-self.last >= 10:
+            self.last, self.samples = now, self.samples+1
+        return self.samples >= 3 and now-self.started >= 20
+
+
 class Fixture:
     def __init__(self, runtime, collector_binary, evidence, proxy_module):
         self.runtime, self.collector_binary, self.evidence = runtime, collector_binary, evidence
@@ -407,21 +425,35 @@ class Fixture:
                                            verified=clean.counts['cleanup_verified'])
 
     def settle(self, name, strict=True):
-        observations, comparison = [], None
+        observations, window = [], DrainWindow()
         # Observed drain only: no assertion that the unobservable SDK queue is empty.
         began = time.monotonic()
-        for offset in (0, 10, 20):
+        for offset in range(0, 61, 10):
             delay = began+offset-time.monotonic()
             if delay > 0:
                 time.sleep(delay)
+            need(time.monotonic()-began < 60, 'fixture_drain_deadline')
             self.fence()
             row = self.milestone(name)
             _, files = self.files.inventory(4)
             key = (files, row['counters'])
-            if comparison is not None:
-                need(key == comparison, 'fixture_drain_unstable')
-            comparison = key
+            need(time.monotonic()-began <= 60, 'fixture_drain_deadline')
+            metrics = self.incremental.last_metrics
+            complete = (metrics.get('coverage_complete') is True
+                and all(metrics.get(k) == 0 for k in ('remaining_bytes','partial_tail_bytes','duplicate_spans'))
+                and row['counters']['accepted'] == row['counters']['sent'] == len(self.incremental.spans)
+                and row['http_inflight'] == 0)
+            if complete and strict:
+                coverage = preservation.check_coverage(list(self.incremental.spans.values()), self.incremental.known)
+                complete = coverage['coverage_complete'] and coverage['required_roles_present']
+            stable = window.observe(key, time.monotonic(), complete)
+            row['drain_state'] = 'STABLE' if stable else 'DRAINING'
+            row['complete_evidence_observed'] = complete
+            row['stable_observations'] = window.samples
             observations.append(row)
+            if stable:
+                break
+        need(stable, 'fixture_drain_deadline')
         self.log.check(self.clients)
         if strict:
             _, values, _ = self.files.metrics()
@@ -447,6 +479,7 @@ class Fixture:
                                     for name,key in (('accepted','otelcol_receiver_accepted_spans'),
                                                      ('sent','otelcol_exporter_sent_spans'))})
                 gate.bounded_trace_integrity(current)
+        need(time.monotonic()-began <= 60, 'fixture_drain_deadline')
         self.report['cases'][name] = dict(passed=True, observations=observations,
                                           sdk_queue_state='UNKNOWN')
         return observations[-1]
@@ -928,7 +961,25 @@ def finish(f):
         worker.join(timeout=5)
         if worker.is_alive():
             f.failure(FixtureFailure('fixture_log_worker_alive'))
+    f.report['account_count'] = len(f.tokens)
+    f.report['all_enter_count'] = len(f.clients)
+    f.report['pending_cleanup_count'] = len(f.pending)
+    with f.log.lock:
+        matches = all((row := f.log.rows.get(nonce, {})).get('completion') == 'RETURNED'
+                      and 'start_epoch_ms' in row and row.get('status') == item['status']
+                      for nonce,item in f.clients.items())
+        unknown = len(set(f.log.rows)-set(f.clients))
+        f.report['request_log_at_finally'] = dict(expected=len(f.clients),parsed=len(f.log.rows),
+            arrivals=sum('start_epoch_ms' in f.log.rows.get(n,{}) for n in f.clients),
+            completions=sum('completion' in f.log.rows.get(n,{}) for n in f.clients),
+            all_statuses_match=matches,unknown_server_requests=unknown,
+            numeric_records=f.log.numeric_records,baseline_sequence=f.log.numeric.baseline_sequence,
+            final_sequence=f.log.numeric.sequence,discarded_raw_bytes=f.log.raw_bytes_discarded,
+            continuous_reader=True,raw_stored=False)
+    if not matches or unknown:
+        f.failure(FixtureFailure('fixture_final_request_coverage'))
     f.report['passed'] = bool(f.report['passed'] and f.report['first_failure'] is None)
+    f.tokens.clear()
 
 
 if __name__ == '__main__':

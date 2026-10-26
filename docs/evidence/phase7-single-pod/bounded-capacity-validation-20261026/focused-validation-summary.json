@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "implementation_revision": "76000ebb9c6b75368f7d4446a02c78845bf3883a",
+  "passed": true,
+  "actual_VM": true,
+  "integration_proven": false,
+  "capacity_proven": false,
+  "archive_sha256": "57bbfe5944c0729a52c40e0d8b7407148dc0577c4ceb29b7190763b16dfe2d35",
+  "implementation_file_sha256": {
+    "scripts/load/check-phase7-bounded-capacity-local.py": "1b1b995cd5018c2046d3098dc29b7b0c90f7f080bb8231a57a03ea019137f1c3",
+    "scripts/load/phase7-redis-fixture-proxy.py": "828d7def304997138fb135df1840cf3d085b5bedc7508886cf7138ea93828a69",
+    "scripts/load/phase7-vm-fixture-runtime.py": "c9f21cd2c22b4e793ec3cdd0048473a40ccdb93ef14c6c231a10500105b495b0",
+    "scripts/load/tests/test_phase7_bounded_capacity_local.py": "9c968ee2ff15ad92dd3e0ae492766f45443cbfa945addcb20005018ab3e46681",
+    "scripts/load/tests/test_phase7_redis_fixture_proxy.py": "be8dc90d12b67a3feeefd2ad7b47527b7f8adf83ef38c26eb15c68313835414b",
+    "scripts/load/tests/test_phase7_vm_fixture_runtime.py": "92de50e73b21f64592ba946ce0007a9c7f195dbd94a931da4ca583897e4ed667"
+  },
+  "suites": [
+    {
+      "pattern": "test_phase7_redis_fixture_proxy.py",
+      "exit_code": 0,
+      "counts": {
+        "tests_run": 18,
+        "passed": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "started_at": "2026-10-26T00:01:00.038013+00:00",
+      "completed_at": "2026-10-26T00:01:05.876848+00:00"
+    },
+    {
+      "pattern": "test_phase7_vm_fixture_runtime.py",
+      "exit_code": 0,
+      "counts": {
+        "tests_run": 26,
+        "passed": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "started_at": "2026-10-26T00:01:06.029857+00:00",
+      "completed_at": "2026-10-26T00:01:06.323567+00:00"
+    },
+    {
+      "pattern": "test_phase7_bounded_capacity_local.py",
+      "exit_code": 0,
+      "counts": {
+        "tests_run": 16,
+        "passed": 16,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "started_at": "2026-10-26T00:01:06.431933+00:00",
+      "completed_at": "2026-10-26T00:01:06.625358+00:00"
+    }
+  ],
+  "before_verified": true,
+  "baseline_unchanged": true,
+  "ssh_exit_code": 0,
+  "raw_output_stored": false,
+  "prior_wrapper_failure": {
+    "original_report_sha256": "af6f400888cf28fb5b6d75d5f195e1d25d98304562a9a0127e41fcdc7cf696f8",
+    "error_class": "FileNotFoundError",
+    "test_report_count": 0,
+    "corrected_cause": "absolute_start_directory_rejected_by_relative_cli_choices"
+  },
+  "prior59": {
+    "passed": true,
+    "independent_case_total": 59,
+    "reruns_not_summed": true,
+    "report_sha256": "3d6ecb160d9c60317ef741bd96d8a265f4584651c22520832d559e6d20897c67"
+  },
+  "proof_sha256": {
+    "VM-focused-v4.json": "9e10e971ddf2f4d59eb5fa515939884ef9373fae91beaa2e1c5e3459930d1bf2",
+    "source-v4-manifest.json": "66443b9f94013c425d5fe5693faa3df0bdfb2ebf92c43c45a6d6f83bcc20e055",
+    "harness-correction-v2.json": "a6febf1e332fab13182a2b0589b28b62d97938a654efb8667ed87aae98668a1e"
+  }
+}
