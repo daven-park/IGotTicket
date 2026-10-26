@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-26 [#134 실제 cap72·retry3 확인/통제 중단과 저장 경계 guard·VM73개](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. 원래 통합 중단과 별도 보존/정리 PASS를 유지하며 실제 저장 경계는 재검증 중이다.
+
 2026-10-26 [#134 두 번째 cap 중단·응답 계약/진단 보완과 VM70개 회귀](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. 최초 FAIL과 개별 상태 분포 UNKNOWN을 유지하며 실제 통합은 재검증 중이다. 저장 경계 검증 전100VU 이상은 보류한다.
 
 2026-10-26 [#134 첫 실제 VM 통합의 drain FAIL·직접 원인·수정 검증](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 기록했다. 원래 실패·별도 보존/정리 PASS를 유지하며 수정 통합은 재검증 중이다.100VU 이상은 보류한다.

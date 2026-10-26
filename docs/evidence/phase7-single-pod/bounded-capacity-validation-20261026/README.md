@@ -59,3 +59,16 @@ old fixture는 첫 snapshot부터 동일해야 한다고 요구했다. 두 관�
 수정 후보는201/200과 DTO `reused`·UUID 계약을 함께 검사하고, wave별 status/표본 수·각 worker의 고정 오류·전송 분류·서버 FAILURE source/code/status·retry event/attempt 건수를 기록한다. 관측 함수 자체의 예외에도 완료한 worker 집계를 finally에 남긴다. nonce/세션/JWT·응답/원시 stderr는 집계에 없다. 실패 후에도 bounded drain을 먼저 관측하고 strict 보존을 시도하며, drain 실패가 원판정을 덮거나 보존 시도를 막지 않게 한다. TCP_NODELAY 변경은 적용하지 않아 이번 재검증의 변경 변수에 섞지 않는다. 수정본의 실제 검증 결과는 별도 근거로 이어서 기록한다.
 
 [응답 계약·실패 진단 보완 후 VM70개](enter-contract-validation-summary.json)는 proxy18/runtime26/경계26·FAIL/ERROR/SKIP0이며 기존 runner/백업·inactive3 불변을 확인했다. 동일한70개를 앞선64/68/69와 중복 합산하지 않는다. 실제 통합 판정은 이 단위 회귀와 구분한다.
+
+
+## 세 번째 실제 통합: 정상200·최악 재시도 확인 후 검토 중단
+
+[전체 회귀448개와 통제 중단 근거](third-integration-controlled-stop.json)에서 VM72 HTTP는 신규201 8건·재사용200 64건, selected64/unsampled8, CREATED8/REUSED64·worker 오류0이었다. 이 실행은201-only 결함의 수정 효과를 확인한다. 다만 누락된 두 번째 실행의 개별 status를 소급 복원한 결과는 아니다. 기본 clock의3enter/2표본/1비표본, cap epoch의 drain·개별 역할/전체 counter 정합을 통과했다.
+
+실제 proxy 주입에서 attempt3 성공은 STATUS_SNAPSHOT_MISSING1·2→REUSED3/HTTP200, 소진은 MISSING1·2·3→RETRY_EXHAUSTED3/HTTP503이었다. 의도한 소진503을 앱의 자연 발생 장애나 운영 실패율로 환산하지 않는다. fixture 전용 삭제/재생성 횟수와 서버 attempt를 함께 대조했다.
+
+독립 검토가 저장 경계 직전 fast64의 감시 누락을 발견했다. 이미4MiB를 넘은 뒤 새8 HTTP를 시작해 in-flight PASS를 만들 수 있는 수락 공백이었다. 저장 경계 실행 전에 정확한 소유 argv/uid를 다시 확인해 SIGTERM으로 정상 중단했다. retry drain 중 `fixture_interrupted` 원판정은 유지한다. 실패 경로의 bounded drain과70표본/957span/238,483B·미보존0·독립 보존 PASS, 세션0·소유3container/2process/연결 정리·기존 runner/backup·image/volume·inactive3 불변을 별도 확인했다. 이 통제 중단은 앱 다운이 아니다.
+
+후속 후보는 fast64에도 같은 budget gate를 적용하고 관측된 stop 뒤 새 wave를 차단한다. SQL lock 획득 후에도 새 worker를 발행하기 전 실제 저장량을 다시 읽는다. 이미 초과한 상태에서 in-flight0이면 그대로 실패하며 새 요청으로 성공 조건을 만들지 않는다. 첫 초과 관측·stop snapshot을 남기고 span 한도 선행 중단은 저장량 중단과 구분한다. 이 검사는 polling이며 비동기 파일의 물리적 최초 byte 초과 시각이나 이미 제출된 worker의 HTTP 시작0을 증명하지 않는다. TCP 변경은 적용하지 않았다.
+
+[저장 경계 guard 후 VM73개](storage-stop-validation-summary.json)는 proxy18/runtime26/경계29개·FAIL/ERROR/SKIP0과 기존 runner/백업·inactive3 불변을 확인했다. 관측된 초과 후 신규 worker 발행 차단, fast cohort의 동일 gate, 대체 span 한도 분류 회귀를 추가했다. 실제 전체 통합은 별도 재검증 중이다.

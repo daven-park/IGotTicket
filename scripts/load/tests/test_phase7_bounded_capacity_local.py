@@ -83,6 +83,43 @@ class LocalBoundaryTests(unittest.TestCase):
         self.assertEqual(row['diagnostics']['client_status_counts'],{'200':1})
         self.assertNotIn(nonce,json.dumps(row))
 
+    def test_observed_storage_crossing_prevents_any_new_http(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        f.milestone = lambda name:dict(phase=name,du_kib=4096,http_inflight=0,selected_http_inflight=0)
+        f.quota_transport = mock.Mock()
+        gate = mock.Mock()
+        error = ValueError('discard-canary')
+        error.safe_reason = 'collector_storage_rotation_risk'
+        gate.bounded_trace_budget.side_effect = error
+        fixture.wave(f,8,gate=gate)
+        f.quota_transport.assert_not_called()
+        self.assertTrue(f.stop_event.is_set())
+        self.assertEqual(f.report['cases']['storage_first_stop']['first_observed_threshold']['phase'],'before_http_wave')
+        with self.assertRaisesRegex(fixture.FixtureFailure,'fixture_http_launch_after_stop'):
+            fixture.wave(f,8)
+
+    def test_near_boundary_fast_cohort_is_guarded_and_stop_skips_new_cohort(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        gate = mock.Mock()
+        def wave(*args,**kwargs):
+            self.assertIs(kwargs['gate'],gate)
+            self.assertTrue(kwargs['defer_cleanup'])
+            f.stop_event.set()
+        with mock.patch.object(fixture,'wave',side_effect=wave) as called, mock.patch.object(fixture,'SQLLock') as lock:
+            fixture.near_boundary_wave(f,gate,1234)
+        self.assertEqual(called.call_count,1)
+        lock.assert_not_called()
+
+    def test_alternate_span_budget_is_not_reported_as_storage_stop(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        gate = mock.Mock()
+        error = ValueError('discard-canary');error.safe_reason='trace_stream_capacity'
+        gate.bounded_trace_budget.side_effect = error
+        with self.assertRaisesRegex(fixture.FixtureFailure,'trace_stream_capacity'):
+            fixture.storage_checkpoint(f,gate,dict(du_kib=123))
+        self.assertFalse(f.stop_event.is_set())
+        self.assertNotIn('storage_first_stop',f.report['cases'])
+
     def test_retry_last_success_uses_reused_200_and_exhaustion_503(self):
         f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
         f.tokens,f.user_ids = ['credential-canary'],['synthetic-user']

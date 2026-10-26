@@ -370,6 +370,7 @@ class Fixture:
             return selected
         t.trace_sampling.choose = choose
         original_opener = t.opener
+        t.fixture_peak_inflight = dict(all=0, selected=0)
         owner = self
 
         class Response:
@@ -393,6 +394,9 @@ class Fixture:
                 if nonce:
                     with owner.lock:
                         owner.inflight[nonce] = t.local.trace['trace_sampled']
+                        t.fixture_peak_inflight['all'] = max(t.fixture_peak_inflight['all'],len(owner.inflight))
+                        t.fixture_peak_inflight['selected'] = max(t.fixture_peak_inflight['selected'],
+                            sum(owner.inflight.values()))
                 try:
                     response = original_opener.open(request, timeout=timeout)
                 except Exception:
@@ -684,22 +688,14 @@ def execute(f, runtime_module):
     gate.sampling_sink = None
     for wave_number in range(96):
         row = f.milestone('before_wave')
-        try:
-            gate.bounded_trace_budget(dict(trace_storage_kib=row['du_kib']))
-        except ValueError as error:
-            need(getattr(error,'safe_reason',None) == 'collector_storage_rotation_risk',
-                 'fixture_other_budget_first')
-            stop = f.milestone('stop_requested')
+        if storage_checkpoint(f, gate, row):
+            stop = f.report['cases']['storage_first_stop']['stop']
             break
         # Concurrent HTTP stays in flight while the real production gate is polled.
         if row['du_kib'] >= 4000:
             # Export the fast cohort while a second real HTTP cohort waits on a
             # verified owned SQL lock. Release that lock only after the stop.
-            wave(f, 64, defer_cleanup=True)
-            f.sql_lock = SQLLock(f, sqlport)
-            f.sql_lock.acquire()
-            with f.secondary_cleanup(f.sql_lock.release):
-                wave(f, 8, gate=gate, on_stop=f.sql_lock.release)
+            near_boundary_wave(f, gate, sqlport)
         else:
             wave(f, 8 if row['du_kib'] >= 3500 else 64, gate=gate)
         if f.stop_event.is_set():
@@ -794,7 +790,46 @@ def request_aggregate(clients, rows):
         unsampled=sum(not x['selected'] for x in clients.values()), raw_stored=False)
 
 
+def storage_checkpoint(f, gate, row, on_stop=None):
+    if f.stop_event.is_set():
+        return True
+    try:
+        gate.bounded_trace_budget(dict(trace_storage_kib=row['du_kib']))
+    except ValueError as error:
+        reason = getattr(error, 'safe_reason', None)
+        if reason != 'collector_storage_rotation_risk':
+            # Preserve the known alternate gate instead of mislabeling it as storage.
+            if reason == 'trace_stream_capacity':
+                raise FixtureFailure('trace_stream_capacity') from None
+            raise
+        f.stop_event.set()
+        stop = f.milestone('stop_requested')
+        f.report['cases']['storage_first_stop'] = dict(
+            first_observed_threshold=row, stop=stop, polling_not_continuous=True,
+            new_wave_after_observed_stop=False)
+        if on_stop:
+            on_stop()
+        return True
+    return False
+
+
+def near_boundary_wave(f, gate, sqlport):
+    # The fast cohort must have the same gate as every other HTTP wave.
+    wave(f, 64, gate=gate, defer_cleanup=True)
+    if f.stop_event.is_set():
+        return
+    f.sql_lock = SQLLock(f, sqlport)
+    f.sql_lock.acquire()
+    with f.secondary_cleanup(f.sql_lock.release):
+        # wave() performs a fresh checkpoint AFTER SQL lock acquisition and BEFORE
+        # issuing any new HTTP. A completed earlier crossing cannot earn in-flight PASS.
+        wave(f, 8, gate=gate, on_stop=f.sql_lock.release)
+
+
 def wave(f, count, gate=None, defer_cleanup=False, on_stop=None):
+    need(not f.stop_event.is_set(), 'fixture_http_launch_after_stop')
+    if gate and storage_checkpoint(f, gate, f.milestone('before_http_wave'), on_stop):
+        return
     barrier = threading.Barrier(count)
     transport = f.quota_transport(synthetic=True, barrier=barrier)
     f.transport = transport
@@ -824,15 +859,7 @@ def wave(f, count, gate=None, defer_cleanup=False, on_stop=None):
                 f.fence()
                 if gate and not f.stop_event.is_set():
                     row = f.milestone('inflight_observation')
-                    try:
-                        gate.bounded_trace_budget(dict(trace_storage_kib=row['du_kib']))
-                    except ValueError as error:
-                        need(getattr(error, 'safe_reason', None) == 'collector_storage_rotation_risk',
-                             'fixture_other_budget_first')
-                        f.stop_event.set()
-                        f.milestone('stop_requested')
-                        if on_stop:
-                            on_stop()
+                    storage_checkpoint(f, gate, row, on_stop)
                 time.sleep(.2)
     finally:
         quota = transport.trace_sampling.summary()
@@ -840,6 +867,7 @@ def wave(f, count, gate=None, defer_cleanup=False, on_stop=None):
             aggregate = request_aggregate(results, {n:f.log.rows[n] for n in results if n in f.log.rows})
         f.report['cases'].setdefault('wave_observations', []).append(dict(count=count,
             completed_clients=len(results), shared_quota=quota, diagnostics=aggregate,
+            peak_http_inflight=dict(vars(transport).get('fixture_peak_inflight', {})),
             worker_failures=sorted(failures, key=lambda x:x['worker'])))
     need(not failures, 'fixture_wave_worker')
     need(quota['sampled_enters'] == min(64,count) and quota['enter_requests'] == count
