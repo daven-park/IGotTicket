@@ -1,0 +1,173 @@
+{
+  "VM_after": {
+    "historical_backups": {
+      "17": {
+        "identity": [
+          2049,
+          439782
+        ],
+        "mode": 448,
+        "source_count": 17,
+        "source_map_sha256": "09166312ea1fa9dc0482eda4cb6a2045f97d19c2616b502c3b0612483b569f3d"
+      },
+      "18": {
+        "identity": [
+          2049,
+          439885
+        ],
+        "mode": 448,
+        "source_count": 18,
+        "source_map_sha256": "fce967d9216c1939d7632fe5bbeaaab54fba49e30c6d09d9780ebd9e2d716f2c"
+      }
+    },
+    "historical_backups_verified": true,
+    "installed_source_sha256_verified": true,
+    "new_backup": {
+      "identity": [
+        2049,
+        433860
+      ],
+      "mode": 448,
+      "source_count": 18,
+      "source_map_sha256": "4b8d34fb02899e66021ae38a59b3a8de4e99095d87c5076b9e8edf6dea523153"
+    },
+    "new_backup_verified": true,
+    "observed_at": "2026-10-25T15:44:25.835475+00:00",
+    "passed": true,
+    "raw_output_stored": false,
+    "read_only": true,
+    "runner_identity": [
+      2049,
+      433896
+    ],
+    "runner_mode": 448,
+    "runner_source_count": 18,
+    "runner_source_map_sha256": "9dc749dfebf96d7b37766d2d72442050a7ce1541d4ae3820e7a76b277fea20a3",
+    "services": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "ssh_exit_code": 0,
+    "stderr_bytes_discarded": 0,
+    "worker_count": 0
+  },
+  "VM_before": {
+    "historical_backups": {
+      "17": {
+        "identity": [
+          2049,
+          439782
+        ],
+        "mode": 448,
+        "source_count": 17,
+        "source_map_sha256": "09166312ea1fa9dc0482eda4cb6a2045f97d19c2616b502c3b0612483b569f3d"
+      },
+      "18": {
+        "identity": [
+          2049,
+          439885
+        ],
+        "mode": 448,
+        "source_count": 18,
+        "source_map_sha256": "fce967d9216c1939d7632fe5bbeaaab54fba49e30c6d09d9780ebd9e2d716f2c"
+      }
+    },
+    "historical_backups_verified": true,
+    "installed_source_sha256_verified": true,
+    "new_backup": {
+      "identity": [
+        2049,
+        433860
+      ],
+      "mode": 448,
+      "source_count": 18,
+      "source_map_sha256": "4b8d34fb02899e66021ae38a59b3a8de4e99095d87c5076b9e8edf6dea523153"
+    },
+    "new_backup_verified": true,
+    "observed_at": "2026-10-25T15:44:16.269231+00:00",
+    "passed": true,
+    "raw_output_stored": false,
+    "read_only": true,
+    "runner_identity": [
+      2049,
+      433896
+    ],
+    "runner_mode": 448,
+    "runner_source_count": 18,
+    "runner_source_map_sha256": "9dc749dfebf96d7b37766d2d72442050a7ce1541d4ae3820e7a76b277fea20a3",
+    "services": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "ssh_exit_code": 0,
+    "stderr_bytes_discarded": 0,
+    "worker_count": 0
+  },
+  "VM_unchanged_during_collection": true,
+  "accounts_created": 0,
+  "baseline_comparison_source": "reviewed_stage_readiness",
+  "baseline_sha256": "1785f5ea2d12bfefa47af8e5c73ee97a2e461f5965730a2cc7a6a21a897161d4",
+  "controller_exited": true,
+  "controller_pipes_closed": true,
+  "finished_at": "2026-10-25T15:44:25.983920+00:00",
+  "input_failures": [],
+  "input_integrity_passed": true,
+  "live": {
+    "backend_identity_sha256": "4f712c04ad5e0ce33ee773f40f89273ad69619e850430979b24bfdcfcea56504",
+    "checks": {
+      "SQL_observations_fresh": true,
+      "fixed_admission_policy": true,
+      "fixed_db_spec": true,
+      "fixed_redis_spec": true,
+      "health_up": true,
+      "hikari_pending_zero": true,
+      "hikari_timeouts_unchanged": true,
+      "no_HPA": true,
+      "no_last_OOM": true,
+      "one_backend": true,
+      "public_APIs_200": true,
+      "queue_empty": true,
+      "ready": true,
+      "restarts_zero": true,
+      "same_backend_and_containers": true,
+      "same_containers_after_API": true,
+      "same_image": true,
+      "same_pod_uid": true,
+      "same_public_origin": true,
+      "same_resources": true,
+      "two_apps_merged_healthy": true
+    },
+    "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+    "observed_at": "2026-10-25T15:44:22.608108+00:00",
+    "passed": true,
+    "pod_uid": "78c10669-6578-479f-80fa-40671803d1cb",
+    "public_API_statuses": {
+      "concert": 200,
+      "frontend": 200
+    },
+    "queue": {
+      "active": 0.0,
+      "waiting": 0.0
+    },
+    "raw_output_stored": false,
+    "read_only": true,
+    "restarts": 0,
+    "two_expected_apps_verified": true
+  },
+  "load_started": false,
+  "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+  "old_proof_timestamps_not_refreshed": true,
+  "original_recovery_passed": true,
+  "original_stage_passed": true,
+  "passed": true,
+  "prior_failed_run_preserved": true,
+  "raw_output_stored": false,
+  "read_only": true,
+  "schema": 1,
+  "source20_verified": true,
+  "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+  "started_at": "2026-10-25T15:44:12.443152+00:00",
+  "proof_sha256": "12d8e65066959c4a955ced8f38b9d8c1ed64559ea34f46d9150b1a51c27461d8"
+}

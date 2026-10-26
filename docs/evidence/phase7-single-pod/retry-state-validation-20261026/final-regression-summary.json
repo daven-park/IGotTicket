@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "passed": true,
+  "scope": "VM_all_python_load_regression",
+  "counts": {
+    "tests_run": 459,
+    "passed": 459,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0
+  },
+  "exit_code": 0,
+  "baseline_unchanged": true,
+  "base_revision": "86c6415bc7dc175a309ed75e4080230914d2bfe0",
+  "source_archive_sha256": "3134b68736df5bb6cbf70bab75a5cd1b9bddf47c34ef6a665b4654cd3f963280",
+  "source_kind": "base_plus_worktree_overlay_not_whole_commit",
+  "verified_code_sha256": {
+    "scripts/load/check-phase7-bounded-capacity-local.py": "07036cd66bce4e254573c40db37084fb4549745f2ea9db893d7ebf2c063cf642",
+    "scripts/load/phase7-redis-fixture-proxy.py": "411a2eb610242475038240fe10e7e6d4753ed300183a89ae6aa5928939998fb5",
+    "scripts/load/phase7-vm-fixture-runtime.py": "c9f21cd2c22b4e793ec3cdd0048473a40ccdb93ef14c6c231a10500105b495b0",
+    "scripts/load/tests/test_phase7_bounded_capacity_local.py": "45ba6aef459d88aa6c475fff9ff279d2f71fd703b854984f494c530be97133c0",
+    "scripts/load/tests/test_phase7_redis_fixture_proxy.py": "f25db7bea1aa343499910a50950e6bd5516e0ed08f6dd971955fb4dabe77063a",
+    "scripts/load/tests/test_phase7_vm_fixture_runtime.py": "92de50e73b21f64592ba946ce0007a9c7f195dbd94a931da4ca583897e4ed667"
+  },
+  "executed_code_commit": "c53d09569abd028684dd89383fb157b3ce47e64c",
+  "proof_sha256": "54885c5d241c6a5043374b81b839e7c0678ab07e8a8fcde91738fab99f359837",
+  "no_skips": true
+}

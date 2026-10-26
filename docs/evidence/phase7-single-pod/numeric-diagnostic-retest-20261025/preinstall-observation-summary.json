@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+  "pr_number": 128,
+  "pr_head": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+  "required_checks_success": 7,
+  "source20_equal_merged": true,
+  "worker18_changes": 3,
+  "app_helm_profile_changes": 0,
+  "observed_at": "2026-10-25T00:29:30.970341+00:00",
+  "read_only": true,
+  "accounts_created": 0,
+  "load_started": false,
+  "vm": {
+    "worker_count": 0,
+    "runner_identity": [
+      2049,
+      433860
+    ],
+    "runner_files": {
+      "prepare-phase7-environment.py": "818b9cad01b912e0ef1676eaace90acec1be10d8dac400dde2e8acaf30901518",
+      "phase7-evidence-observer.py": "6b22f8a58acacd0f6c6e7fb0ff48b0b2521caf979e56af696b21612c18954f95",
+      "phase7-numeric-contract.py": "dcfc1bbeaedae31747dbcbcd140e11c5138c77410104962bc9960706ce9fb834",
+      "phase7-numeric-source.py": "76c020f6463c522b11c8c0b0392815efac512ac6649c64c6077ec80d79ae2e44",
+      "phase7-tracing-observer.py": "338c9375c8d396776e9176f1665238ddc50865e15bd09a65326c90755d3b05ac",
+      "phase7-trace-stream.py": "f40f7317ee4a194ccb01cf76bb7aa8ea740084c4bb0dd2660aab256cfc1d13ed",
+      "phase7-request-source.py": "ea06f4aba525ec2147cabc662ae3e6eb1b0e1bd3cf84b48e4664e88c68ea9cfd",
+      "phase7-numeric-observer.py": "5a172ad82168c00b9a513365c51a2a0eb5ed9b45a4859dc2c31792644d22ab76",
+      "run-phase7-queue.py": "c253da1870b095d1a1be95c43a45bfb7eb252277e776cd60aff2efb88378f3fd",
+      "phase7-burst-observer.py": "f4f7ef0e9fd3c62a9f0740858f4db9c9d6a2a61b01eabf3944a777549ad744b3",
+      "phase7-trace-retention.py": "e533a85b574da10e754a1535a91149b3f98cd5604ccf191752bbdcca5b3c4c27",
+      "phase7-remote-generator.py": "65eba4c5c77785cb6cac7e3a9746d5f6c7459387149ff9bf7cd35aa8aac2ced6",
+      "collect-phase7-numeric.py": "198227308682951723600a6ddfa2c44125168da94999058a55880aa0426265f8",
+      "phase7-gke-observer.py": "52baf7831575d320444d1236bd3908ebe7b199ff068bae2d3e4c13c341f13b43",
+      "collect-phase7-redis-stats.py": "cea1c79f933ad3e51928f6941b08a72a38db813f929a999c0d1289938a453a63",
+      "collect-phase7-traces.py": "ee729bdde3b55b0889e0f3020af88a32cac696c0ab0b24ba737f90b56852c000",
+      "phase7-diagnostics.py": "abb6b5a900216ac5f5c6b7f7d33aeb9467d2dc1914149888f7da743eeb12d901",
+      "collect-phase7-request-diagnostics.py": "101835224a648acd0cc4f3d1d3d2563c7172bd6ec05f3b916269364d453048ef"
+    },
+    "services": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "backups": [
+      {
+        "label": "first",
+        "identity": [
+          2049,
+          439885
+        ],
+        "mode": 448,
+        "source_count": 18
+      },
+      {
+        "label": "older",
+        "identity": [
+          2049,
+          439782
+        ],
+        "mode": 448,
+        "source_count": 17
+      }
+    ]
+  },
+  "pod": {
+    "uid": "78c10669-6578-479f-80fa-40671803d1cb",
+    "ready": true,
+    "restarts": 0,
+    "backend_replicas": 1,
+    "hpa_enabled": false
+  },
+  "argo": [
+    {
+      "name": "echo-dev",
+      "target": "develop",
+      "revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "target": "develop",
+      "revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "queue": {
+    "waiting": 0.0,
+    "active": 0.0
+  },
+  "old_failed_run_preserved": true,
+  "capacity_proven": false,
+  "raw_output_stored": false,
+  "purpose": "initial_read_only_observation_superseded_before_install",
+  "used_as_actual_install_fresh_input": false
+}

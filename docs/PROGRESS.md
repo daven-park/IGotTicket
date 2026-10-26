@@ -1,6 +1,34 @@
 # 구현 진행 현황
 
-2026-10-25 [idle PASS·full5 numeric 중단/종료 후 점검·실패 trace 보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 기록했다. 원래 stage/recovery/evidence FAIL과 별도 worker0·세션0·서비스 정상을 구분한다. #127 진단 로깅·VM 회귀·읽기 전용 실관측을 완료했으며 새 VM 진단 실행과 증량은 보류한다.
+2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
+
+2026-10-26 [#134 실제 READY→ZRANK 생략→proxy 거부/서버503 재현·보존/정리와 VM81개](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 기록했다. 원래 재현 FAIL과 과거 상태 UNKNOWN을 유지한다. VM 전용 WAITING 제어 조건의 저장 경계 통합을 진행 중이며 실제 GKE 부하 증량은 없다.
+
+2026-10-26 [#134 READY/WAITING 재현 모드·VM80개 회귀](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 완료하고 같은 고정 이미지의 READY 재현을 진행 중이다. 실제 GKE 부하·저장 경계 성공과 구분하며 과거 FAIL/누락 상태 UNKNOWN을 유지한다.
+
+2026-10-26 [#134 최종 VM454개 회귀·4개 보존 영수증 재검증·소유 source 정리/기존 상태 보존](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 완료했다. 최신 실제 앱 통합은 WAITING 주입 전제 FAIL이며 하위 조건 진단 추가 후 재실행하지 않았다. 저장 경계/#134 전체·100VU 이상·일반 C5·7-04/05는 미완료이고 다음은 [현재 중단과 다음 순서](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)다.
+
+2026-10-26 [#134 실제 cap72 peak72/표본64·재시도 주입 FAIL·원인/보존·VM76개 진단 회귀](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. WAITING 사전조건의 과거 하위 값은 UNKNOWN이며 관측 보완 후 실제 부하 재실행은 보류한다. 다음은 [전제 재현→저장 경계→fresh 실제 한 단계](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)다.100VU 이상·일반 C5·원래7-04/05는 미완료다.
+
+2026-10-26 [#134 실제 cap72·retry3 확인/통제 중단과 저장 경계 guard·VM73개](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. 원래 통합 중단과 별도 보존/정리 PASS를 유지하며 실제 저장 경계는 재검증 중이다.
+
+2026-10-26 [#134 두 번째 cap 중단·응답 계약/진단 보완과 VM70개 회귀](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. 최초 FAIL과 개별 상태 분포 UNKNOWN을 유지하며 실제 통합은 재검증 중이다. 저장 경계 검증 전100VU 이상은 보류한다.
+
+2026-10-26 [#134 첫 실제 VM 통합의 drain FAIL·직접 원인·수정 검증](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 기록했다. 원래 실패·별도 보존/정리 PASS를 유지하며 수정 통합은 재검증 중이다.100VU 이상은 보류한다.
+
+2026-10-26 [#134 격리 VM fixture 후보](PHASE7_BOUNDED_CAPACITY_ENTRY.md)를 구현하고 VM 단위 회귀를 통과했다. 실제 고정 이미지의 통합·저장 경계 검증과100VU 이상 진입은 아직 완료하지 않았다.
+
+2026-10-26 [실제 bounded5 측정·회복·종료 점검·누적 읽기 전용 보존 하위 gate](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md)를 통과했다. 다음은 [#134 유한 실험의 VM 저장 여유·중단 후 drain 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)이며100VU 이상·일반 C5·원래7-04/05는 아직 남아 있다.
+
+2026-10-26 [유한 무삭제 실험의 진입 조건과 남은 VM 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 명시했다. bounded5/읽기 전용 누적 보존과 전체 C5 live 정리를 구분하며 #134의 저장 여유 검증 전100VU 이상은 보류한다.
+
+2026-10-26 [보존 검증의 TTL·옛 schema 후속 보완](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 기존 VM에서 통과했다. 최초 검증 한계와 후속 suite를 구분하며 bounded/C5 결합 검증을 이어간다.
+
+2026-10-25 [보존 도구의 거부 경로 VM 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 완료했다. 다음은 최신 PASS/과거 FAIL 이력을 분리한 bounded/C5 후보 검증이다.
+
+2026-10-25 [PR128 병합·진단 runner 적용/동일5VU 측정·회복·누적 보존 PASS](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md)를 확인했다. 이전 numeric 오류는 미재현이며 과거 FAIL/원인 UNKNOWN을 유지한다. 다음은 bounded5/C5 후보 검증·실제 gate이며 증량과 원래7-04/05 확장 비교는 남아 있다.
+
+앞선 실행/진단 준비 시점 기록: 2026-10-25 [idle PASS·full5 numeric 중단/종료 후 점검·실패 trace 보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 기록했다. 원래 stage/recovery/evidence FAIL과 별도 worker0·세션0·서비스 정상을 구분한다. #127 진단 로깅·VM 회귀·읽기 전용 실관측을 완료했으며 새 VM 진단 실행과 증량은 보류한다.
 
 2026-10-25 [PR122 병합·실제 guarded 전환/최초 중단과 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)을 기록했다. 새 Pod 런타임·소유 자원 정리는 PASS이며 최초 제어기 FAIL/종료 오류 UNKNOWN은 보존한다. runner/idle·5VU와 C5·단계별 용량은 [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
 
@@ -29,7 +57,7 @@
 2026-10-24 PR #119 develop `85be4ef` 병합/필수7개와 #118/#120 Closed를 확인하고 [수정 guard CI 게시·불변 pull](evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md)을 완료했다. 새 source13/native15/smoke7·manifest/config·정리는 PASS다. 현재 두 앱 Synced/Healthy·backend/Collector Ready/restart0를 읽었으며10월22일 교체된 Pod를 새 기준으로 고정한다. UID/fresh 실제 gate와 profile3/runner/부하 검증은 이어서 진행하며 #116/#108·기존 실패/capacity UNKNOWN은 유지한다.
 
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-10-24
+> 마지막 업데이트: 2026-10-25
 
 2026-10-20 [Draft PR #119·Docker 시작 원인 확인/명시 subnet 수정·게시 OFF CI PASS](evidence/phase7-single-pod/guard-native-pr-119/README.md)를 완료했다. 실패 두 건과 VM/CI 차이·고정 진단·수정/정리 근거를 보존했다. #118/#120은 PR 종료 연결 후 병합을 기다리며 실제 gate가 남은 #116/#108은 Open이다. 다음은 PR 검토/병합 → 별도 새 guard 게시/digest·후보 proof 갱신 → UID/fresh 실제 gate/복구다. 실제 게시/GKE·계정/부하는 미실행, 기존 실제 FAIL/capacity UNKNOWN을 유지한다.
 

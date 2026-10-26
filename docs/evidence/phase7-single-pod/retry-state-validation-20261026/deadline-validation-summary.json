@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "passed": true,
+  "scope": "VM_seed_response_deadline_regression",
+  "counts": {
+    "tests_run": 81,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "groups": [
+    {
+      "pattern": "test_phase7_redis_fixture_proxy.py",
+      "counts": {
+        "tests_run": 21,
+        "passed": 21,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "exit_code": 0
+    },
+    {
+      "pattern": "test_phase7_vm_fixture_runtime.py",
+      "counts": {
+        "tests_run": 26,
+        "passed": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "exit_code": 0
+    },
+    {
+      "pattern": "test_phase7_bounded_capacity_local.py",
+      "counts": {
+        "tests_run": 34,
+        "passed": 34,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "exit_code": 0
+    }
+  ],
+  "baseline_unchanged": true,
+  "base_revision": "86c6415bc7dc175a309ed75e4080230914d2bfe0",
+  "source_archive_sha256": "3134b68736df5bb6cbf70bab75a5cd1b9bddf47c34ef6a665b4654cd3f963280",
+  "source_kind": "base_plus_worktree_overlay_not_whole_commit",
+  "verified_code_sha256": {
+    "scripts/load/check-phase7-bounded-capacity-local.py": "07036cd66bce4e254573c40db37084fb4549745f2ea9db893d7ebf2c063cf642",
+    "scripts/load/tests/test_phase7_bounded_capacity_local.py": "45ba6aef459d88aa6c475fff9ff279d2f71fd703b854984f494c530be97133c0"
+  },
+  "finished_at": "2026-10-26T02:35:48.961337+00:00",
+  "actual_integration": "WAITING_CONTROL_IN_PROGRESS",
+  "capacity_proven": false
+}

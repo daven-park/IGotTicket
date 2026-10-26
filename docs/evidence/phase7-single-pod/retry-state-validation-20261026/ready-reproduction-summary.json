@@ -1,0 +1,1072 @@
+{
+  "schema": 1,
+  "scope": "VM_READY_guard_reproduction_only",
+  "original_integration_passed": false,
+  "expected_guard_reproduced": true,
+  "fixture": {
+    "account_count": 8,
+    "all_enter_count": 85,
+    "artifacts": {
+      "artifact_sha256_verified": true,
+      "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-abeb77963f3d-request-ci-40095244884-1@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+      "image_id": "sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+      "jfr_module_present": true,
+      "jre": {
+        "implementor": "Eclipse Adoptium",
+        "java_runtime_version": "21.0.12.1+1-LTS",
+        "java_version": "21.0.12.1",
+        "os_arch": "x86_64",
+        "os_name": "Linux"
+      },
+      "jre_file_sha256": {
+        "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d",
+        "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb"
+      },
+      "numeric_enabled_contract": true,
+      "passed": true,
+      "raw_output_stored": false
+    },
+    "calibration": {
+      "actual_counters": {
+        "accepted": 10,
+        "failed": null,
+        "filtered": 0,
+        "receiver_failed": 0,
+        "refused": 0,
+        "sent": 10
+      },
+      "baseline_is_observed": true,
+      "sampled": 1
+    },
+    "capacity_proven": false,
+    "cases": {
+      "calibration": {
+        "observations": [
+          {
+            "complete_evidence_observed": false,
+            "counters": {
+              "accepted": null,
+              "failed": null,
+              "filtered": null,
+              "receiver_failed": null,
+              "refused": null,
+              "sent": null
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 4,
+            "elapsed_seconds": 119.344391,
+            "file_count": 0,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717448.588782394,
+            "known_sampled": 1,
+            "logical_bytes": 0,
+            "phase": "calibration",
+            "selected_http_inflight": 0,
+            "stable_observations": 0,
+            "unique_spans": 0,
+            "uptime_seconds": 111.044660806
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 10,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 10
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 8,
+            "elapsed_seconds": 129.34052,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717458.585024678,
+            "known_sampled": 1,
+            "logical_bytes": 2818,
+            "phase": "calibration",
+            "selected_http_inflight": 0,
+            "stable_observations": 1,
+            "unique_spans": 10,
+            "uptime_seconds": 121.040582631
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 10,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 10
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 8,
+            "elapsed_seconds": 139.347377,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717468.591761975,
+            "known_sampled": 1,
+            "logical_bytes": 2818,
+            "phase": "calibration",
+            "selected_http_inflight": 0,
+            "stable_observations": 2,
+            "unique_spans": 10,
+            "uptime_seconds": 131.04715522
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 10,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 10
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 8,
+            "elapsed_seconds": 149.346785,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717478.591181565,
+            "known_sampled": 1,
+            "logical_bytes": 2818,
+            "phase": "calibration",
+            "selected_http_inflight": 0,
+            "stable_observations": 2,
+            "unique_spans": 10,
+            "uptime_seconds": 141.046142917
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 10,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 10
+            },
+            "drain_state": "STABLE",
+            "du_kib": 8,
+            "elapsed_seconds": 159.345608,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717488.5899928,
+            "known_sampled": 1,
+            "logical_bytes": 2818,
+            "phase": "calibration",
+            "selected_http_inflight": 0,
+            "stable_observations": 3,
+            "unique_spans": 10,
+            "uptime_seconds": 151.045337204
+          }
+        ],
+        "passed": true,
+        "sdk_queue_state": "UNKNOWN"
+      },
+      "cap_http_competition": {
+        "observations": [
+          {
+            "complete_evidence_observed": false,
+            "counters": {
+              "accepted": 851,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 851
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 212,
+            "elapsed_seconds": 165.614087,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717494.858480852,
+            "known_sampled": 66,
+            "logical_bytes": 210909,
+            "phase": "cap_http_competition",
+            "selected_http_inflight": 0,
+            "stable_observations": 0,
+            "unique_spans": 851,
+            "uptime_seconds": 157.312981514
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 888,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 888
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 220,
+            "elapsed_seconds": 175.608841,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717504.853227309,
+            "known_sampled": 66,
+            "logical_bytes": 220273,
+            "phase": "cap_http_competition",
+            "selected_http_inflight": 0,
+            "stable_observations": 1,
+            "unique_spans": 888,
+            "uptime_seconds": 167.308613871
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 888,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 888
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 220,
+            "elapsed_seconds": 185.601383,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717514.845763126,
+            "known_sampled": 66,
+            "logical_bytes": 220273,
+            "phase": "cap_http_competition",
+            "selected_http_inflight": 0,
+            "stable_observations": 1,
+            "unique_spans": 888,
+            "uptime_seconds": 177.301314277
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 888,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 888
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 220,
+            "elapsed_seconds": 195.595053,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717524.839424259,
+            "known_sampled": 66,
+            "logical_bytes": 220273,
+            "phase": "cap_http_competition",
+            "selected_http_inflight": 0,
+            "stable_observations": 2,
+            "unique_spans": 888,
+            "uptime_seconds": 187.295198602
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 888,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 888
+            },
+            "drain_state": "STABLE",
+            "du_kib": 220,
+            "elapsed_seconds": 205.597088,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717534.841463755,
+            "known_sampled": 66,
+            "logical_bytes": 220273,
+            "phase": "cap_http_competition",
+            "selected_http_inflight": 0,
+            "stable_observations": 3,
+            "unique_spans": 888,
+            "uptime_seconds": 197.297231687
+          }
+        ],
+        "passed": true,
+        "sdk_queue_state": "UNKNOWN"
+      },
+      "interrupted-preservation": {
+        "atomic_source_snapshot": false,
+        "bytes_read": 226547,
+        "code": null,
+        "deletion_count": 0,
+        "durable_ack": false,
+        "expected_requests": 68,
+        "independent_verification_passed": true,
+        "manifest_sha256": "f8a60f33fa1307c334db33605ae7a03280789735bbd29e07cce0dba38e15ce98",
+        "passed": true,
+        "payload_sha256": "44ca62a23cb8d5c4fadf1693bb4993c5beb09e643e6d845c5b3df20dc0549458",
+        "phase": "complete",
+        "pinned_bytes": 226547,
+        "rollout_ready": false,
+        "sdk_loss": "UNKNOWN",
+        "span_count": 910,
+        "state": "OBSERVED_STABLE_SNAPSHOT",
+        "unpreserved_bytes": 0,
+        "validated_bytes": 226547
+      },
+      "interrupted_drain": {
+        "observations": [
+          {
+            "complete_evidence_observed": false,
+            "counters": {
+              "accepted": 910,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 908
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 228,
+            "elapsed_seconds": 210.107408,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717539.351783442,
+            "known_sampled": 68,
+            "logical_bytes": 225803,
+            "phase": "interrupted_drain",
+            "selected_http_inflight": 0,
+            "stable_observations": 0,
+            "unique_spans": 908,
+            "uptime_seconds": 201.806739472
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 910,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 910
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 228,
+            "elapsed_seconds": 220.099232,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717549.343614223,
+            "known_sampled": 68,
+            "logical_bytes": 226547,
+            "phase": "interrupted_drain",
+            "selected_http_inflight": 0,
+            "stable_observations": 1,
+            "unique_spans": 910,
+            "uptime_seconds": 211.798924368
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 910,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 910
+            },
+            "drain_state": "DRAINING",
+            "du_kib": 228,
+            "elapsed_seconds": 230.099679,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717559.344071299,
+            "known_sampled": 68,
+            "logical_bytes": 226547,
+            "phase": "interrupted_drain",
+            "selected_http_inflight": 0,
+            "stable_observations": 2,
+            "unique_spans": 910,
+            "uptime_seconds": 221.79908801
+          },
+          {
+            "complete_evidence_observed": true,
+            "counters": {
+              "accepted": 910,
+              "failed": null,
+              "filtered": 0,
+              "receiver_failed": 0,
+              "refused": 0,
+              "sent": 910
+            },
+            "drain_state": "STABLE",
+            "du_kib": 228,
+            "elapsed_seconds": 240.102183,
+            "file_count": 1,
+            "http_inflight": 0,
+            "inflight_observed_monotonic": 1717569.346566948,
+            "known_sampled": 68,
+            "logical_bytes": 226547,
+            "phase": "interrupted_drain",
+            "selected_http_inflight": 0,
+            "stable_observations": 3,
+            "unique_spans": 910,
+            "uptime_seconds": 231.801935024
+          }
+        ],
+        "passed": true,
+        "sdk_queue_state": "UNKNOWN"
+      },
+      "real_bucket": {
+        "actual_policy": {
+          "cleanup_enters": 0,
+          "enter_requests": 3,
+          "excluded_trace_details": "UNKNOWN",
+          "mode": "bounded",
+          "policy": {
+            "bucket_seconds": 10,
+            "max_sampled_enters": 64,
+            "samples_per_bucket": 1,
+            "version": "bounded-enter-v1"
+          },
+          "sampled_enters": 2,
+          "unsampled_enters": 1
+        },
+        "passed": true,
+        "synthetic_clock": false
+      },
+      "retry_attempt_observations": [
+        {
+          "actual_http_status": 503,
+          "expected_http_status": 200,
+          "injection": {
+            "attempts": 1,
+            "completed": false,
+            "jwt_reply_delays": 0,
+            "legal_deletions": 0,
+            "legal_recreations": 0,
+            "mode": "attempt3_success",
+            "require_waiting": true,
+            "snapshot_replies": 0,
+            "waiting_precondition": {
+              "attempt": 1,
+              "session_status": "NOT_READ",
+              "zrank_seen": false
+            }
+          },
+          "outcome": "attempt3_success"
+        }
+      ],
+      "retry_seed_observations": [
+        {
+          "elapsed_seconds": 0.226406,
+          "observed": "READY",
+          "outcome": "attempt3_success",
+          "passed": true,
+          "polls": 2,
+          "requested": "READY"
+        }
+      ],
+      "synthetic_waves": [
+        {
+          "actual_http": true,
+          "barrier_after_quota": true,
+          "count": 72,
+          "real_http_elapsed_not_capacity": true,
+          "shared_quota": {
+            "cleanup_enters": 0,
+            "enter_requests": 72,
+            "excluded_trace_details": "UNKNOWN",
+            "mode": "bounded",
+            "policy": {
+              "bucket_seconds": 10,
+              "max_sampled_enters": 64,
+              "samples_per_bucket": 1,
+              "version": "bounded-enter-v1"
+            },
+            "sampled_enters": 64,
+            "unsampled_enters": 8
+          },
+          "synthetic_quota_clock": true
+        }
+      ],
+      "wave_observations": [
+        {
+          "completed_clients": 72,
+          "count": 72,
+          "diagnostics": {
+            "client_status_counts": {
+              "200": 64,
+              "201": 8
+            },
+            "event_counts": [
+              {
+                "attempt": 1,
+                "count": 8,
+                "event": "CREATED"
+              },
+              {
+                "attempt": 1,
+                "count": 64,
+                "event": "REUSED"
+              }
+            ],
+            "fixed_server_failures": [],
+            "raw_stored": false,
+            "sampled": 64,
+            "server_status_counts": {
+              "200": 64,
+              "201": 8
+            },
+            "unsampled": 8
+          },
+          "peak_http_inflight": {
+            "all": 72,
+            "selected": 64
+          },
+          "shared_quota": {
+            "cleanup_enters": 0,
+            "enter_requests": 72,
+            "excluded_trace_details": "UNKNOWN",
+            "mode": "bounded",
+            "policy": {
+              "bucket_seconds": 10,
+              "max_sampled_enters": 64,
+              "samples_per_bucket": 1,
+              "version": "bounded-enter-v1"
+            },
+            "sampled_enters": 64,
+            "unsampled_enters": 8
+          },
+          "worker_failures": []
+        }
+      ]
+    },
+    "collector_artifact": {
+      "archive_reverified": false,
+      "binary_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+      "collector_config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+      "downloaded": false,
+      "fixed_prior_binary_sha_verified": true,
+      "passed": true,
+      "raw_output_stored": false,
+      "version": "0.159.0"
+    },
+    "completed_requested_scope": false,
+    "first_failure": {
+      "code": "fixture_retry_http_status",
+      "error_class": "FixtureFailure",
+      "locations": [
+        {
+          "file": "check-phase7-bounded-capacity-local.py",
+          "function": "secondary_cleanup",
+          "line": 307
+        },
+        {
+          "file": "check-phase7-bounded-capacity-local.py",
+          "function": "retry_cases",
+          "line": 996
+        },
+        {
+          "file": "check-phase7-bounded-capacity-local.py",
+          "function": "need",
+          "line": 60
+        }
+      ],
+      "observed_at": "2026-10-26T02:28:10.026332+00:00",
+      "phase": "retry_worst_paths"
+    },
+    "fixture_controls": {
+      "production_settings_changed": false,
+      "retry_seed_state": "ready",
+      "scheduler_override": null
+    },
+    "full_fixture_completed": false,
+    "general_live_retention_implemented": false,
+    "last_cleanup": {
+      "pending": 0,
+      "policy": {
+        "backoff_seconds": 0.5,
+        "max_attempts_per_account": 3,
+        "max_backoff_seconds": 2,
+        "requests_per_second": 25,
+        "version": "bounded-cleanup-v1",
+        "workers": 8
+      },
+      "uncertain": 0,
+      "verified": 8
+    },
+    "local_only": true,
+    "milestones": [
+      {
+        "complete_evidence_observed": false,
+        "counters": {
+          "accepted": null,
+          "failed": null,
+          "filtered": null,
+          "receiver_failed": null,
+          "refused": null,
+          "sent": null
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 4,
+        "elapsed_seconds": 119.344391,
+        "file_count": 0,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717448.588782394,
+        "known_sampled": 1,
+        "logical_bytes": 0,
+        "phase": "calibration",
+        "selected_http_inflight": 0,
+        "stable_observations": 0,
+        "unique_spans": 0,
+        "uptime_seconds": 111.044660806
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 10,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 10
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 8,
+        "elapsed_seconds": 129.34052,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717458.585024678,
+        "known_sampled": 1,
+        "logical_bytes": 2818,
+        "phase": "calibration",
+        "selected_http_inflight": 0,
+        "stable_observations": 1,
+        "unique_spans": 10,
+        "uptime_seconds": 121.040582631
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 10,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 10
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 8,
+        "elapsed_seconds": 139.347377,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717468.591761975,
+        "known_sampled": 1,
+        "logical_bytes": 2818,
+        "phase": "calibration",
+        "selected_http_inflight": 0,
+        "stable_observations": 2,
+        "unique_spans": 10,
+        "uptime_seconds": 131.04715522
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 10,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 10
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 8,
+        "elapsed_seconds": 149.346785,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717478.591181565,
+        "known_sampled": 1,
+        "logical_bytes": 2818,
+        "phase": "calibration",
+        "selected_http_inflight": 0,
+        "stable_observations": 2,
+        "unique_spans": 10,
+        "uptime_seconds": 141.046142917
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 10,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 10
+        },
+        "drain_state": "STABLE",
+        "du_kib": 8,
+        "elapsed_seconds": 159.345608,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717488.5899928,
+        "known_sampled": 1,
+        "logical_bytes": 2818,
+        "phase": "calibration",
+        "selected_http_inflight": 0,
+        "stable_observations": 3,
+        "unique_spans": 10,
+        "uptime_seconds": 151.045337204
+      },
+      {
+        "complete_evidence_observed": false,
+        "counters": {
+          "accepted": 851,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 851
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 212,
+        "elapsed_seconds": 165.614087,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717494.858480852,
+        "known_sampled": 66,
+        "logical_bytes": 210909,
+        "phase": "cap_http_competition",
+        "selected_http_inflight": 0,
+        "stable_observations": 0,
+        "unique_spans": 851,
+        "uptime_seconds": 157.312981514
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 888,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 888
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 220,
+        "elapsed_seconds": 175.608841,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717504.853227309,
+        "known_sampled": 66,
+        "logical_bytes": 220273,
+        "phase": "cap_http_competition",
+        "selected_http_inflight": 0,
+        "stable_observations": 1,
+        "unique_spans": 888,
+        "uptime_seconds": 167.308613871
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 888,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 888
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 220,
+        "elapsed_seconds": 185.601383,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717514.845763126,
+        "known_sampled": 66,
+        "logical_bytes": 220273,
+        "phase": "cap_http_competition",
+        "selected_http_inflight": 0,
+        "stable_observations": 1,
+        "unique_spans": 888,
+        "uptime_seconds": 177.301314277
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 888,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 888
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 220,
+        "elapsed_seconds": 195.595053,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717524.839424259,
+        "known_sampled": 66,
+        "logical_bytes": 220273,
+        "phase": "cap_http_competition",
+        "selected_http_inflight": 0,
+        "stable_observations": 2,
+        "unique_spans": 888,
+        "uptime_seconds": 187.295198602
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 888,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 888
+        },
+        "drain_state": "STABLE",
+        "du_kib": 220,
+        "elapsed_seconds": 205.597088,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717534.841463755,
+        "known_sampled": 66,
+        "logical_bytes": 220273,
+        "phase": "cap_http_competition",
+        "selected_http_inflight": 0,
+        "stable_observations": 3,
+        "unique_spans": 888,
+        "uptime_seconds": 197.297231687
+      },
+      {
+        "complete_evidence_observed": false,
+        "counters": {
+          "accepted": 910,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 908
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 228,
+        "elapsed_seconds": 210.107408,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717539.351783442,
+        "known_sampled": 68,
+        "logical_bytes": 225803,
+        "phase": "interrupted_drain",
+        "selected_http_inflight": 0,
+        "stable_observations": 0,
+        "unique_spans": 908,
+        "uptime_seconds": 201.806739472
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 910,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 910
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 228,
+        "elapsed_seconds": 220.099232,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717549.343614223,
+        "known_sampled": 68,
+        "logical_bytes": 226547,
+        "phase": "interrupted_drain",
+        "selected_http_inflight": 0,
+        "stable_observations": 1,
+        "unique_spans": 910,
+        "uptime_seconds": 211.798924368
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 910,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 910
+        },
+        "drain_state": "DRAINING",
+        "du_kib": 228,
+        "elapsed_seconds": 230.099679,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717559.344071299,
+        "known_sampled": 68,
+        "logical_bytes": 226547,
+        "phase": "interrupted_drain",
+        "selected_http_inflight": 0,
+        "stable_observations": 2,
+        "unique_spans": 910,
+        "uptime_seconds": 221.79908801
+      },
+      {
+        "complete_evidence_observed": true,
+        "counters": {
+          "accepted": 910,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 910
+        },
+        "drain_state": "STABLE",
+        "du_kib": 228,
+        "elapsed_seconds": 240.102183,
+        "file_count": 1,
+        "http_inflight": 0,
+        "inflight_observed_monotonic": 1717569.346566948,
+        "known_sampled": 68,
+        "logical_bytes": 226547,
+        "phase": "interrupted_drain",
+        "selected_http_inflight": 0,
+        "stable_observations": 3,
+        "unique_spans": 910,
+        "uptime_seconds": 231.801935024
+      }
+    ],
+    "passed": false,
+    "pending_cleanup_count": 0,
+    "proxy_after_cleanup": {
+      "active_connections": 0,
+      "closed": true,
+      "connections_total": 32,
+      "first_failure": "fixture_waiting_required",
+      "forwarded_commands": 1947,
+      "live_proof": false,
+      "raw_output_stored": false,
+      "scenario": {
+        "attempts": 1,
+        "completed": false,
+        "jwt_reply_delays": 0,
+        "legal_deletions": 0,
+        "legal_recreations": 0,
+        "mode": "attempt3_success",
+        "require_waiting": true,
+        "snapshot_replies": 0,
+        "waiting_precondition": {
+          "attempt": 1,
+          "session_status": "NOT_READ",
+          "zrank_seen": false
+        }
+      },
+      "schema": 1,
+      "scope": "disposable_vm_redis_fixture"
+    },
+    "raw_output_stored": false,
+    "request_log_at_finally": {
+      "all_statuses_match": true,
+      "arrivals": 85,
+      "baseline_sequence": 1,
+      "completions": 85,
+      "continuous_reader": true,
+      "diagnostics": {
+        "client_status_counts": {
+          "200": 65,
+          "201": 19,
+          "503": 1
+        },
+        "event_counts": [
+          {
+            "attempt": 1,
+            "count": 19,
+            "event": "CREATED"
+          },
+          {
+            "attempt": 1,
+            "count": 65,
+            "event": "REUSED"
+          }
+        ],
+        "fixed_server_failures": [
+          {
+            "code": "REDIS_TIMEOUT",
+            "count": 1,
+            "source": "CONTROLLER",
+            "status": 503
+          }
+        ],
+        "raw_stored": false,
+        "sampled": 68,
+        "server_status_counts": {
+          "200": 65,
+          "201": 19,
+          "503": 1
+        },
+        "unsampled": 17
+      },
+      "discarded_raw_bytes": 452325,
+      "expected": 85,
+      "final_sequence": 869,
+      "numeric_records": 869,
+      "parsed": 85,
+      "raw_stored": false,
+      "unknown_server_requests": 0
+    },
+    "requested_scope": "retry",
+    "runtime_cleanup": {
+      "containers_removed": 3,
+      "existing_volumes_removed": 0,
+      "failures": [],
+      "images_removed": 0,
+      "passed": true,
+      "processes_exited": 2,
+      "raw_output_stored": false,
+      "remaining_owned_containers": 0,
+      "unresolved_pending_creates": 0
+    },
+    "schema": 1,
+    "sdk_loss": "UNKNOWN",
+    "secondary_failures": [
+      {
+        "code": "fixture_proxy_failed",
+        "error_class": "FixtureFailure",
+        "locations": [
+          {
+            "file": "check-phase7-bounded-capacity-local.py",
+            "function": "finish",
+            "line": 1086
+          },
+          {
+            "file": "check-phase7-bounded-capacity-local.py",
+            "function": "need",
+            "line": 60
+          }
+        ],
+        "observed_at": "2026-10-26T02:28:42.293997+00:00",
+        "phase": "finally_cleanup"
+      }
+    ]
+  },
+  "regression_counts": {
+    "tests_run": 458,
+    "passed": 458,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0
+  },
+  "fixture_exit_code": 1,
+  "fixture_elapsed_seconds": 241.88750643492676,
+  "baseline_unchanged": true,
+  "containers_unchanged": true,
+  "volumes_unchanged": true,
+  "image_inventory_unchanged": true,
+  "service_restore_exit": 0,
+  "fixture_summary_sha256": "6c1c49bce4f5a861490fac7a9af0838f17cdab2b5629acabc37f0b86aa7b0a34",
+  "archive_sha256": "1ee392216a40ff155d64b9bbc4ecd8807a9c36bdacd33228b34b80f4ab602fd2",
+  "finished_at": "2026-10-26T02:28:43.813755+00:00",
+  "executed_code_commit": "86c6415",
+  "archive_is_whole_commit": false,
+  "previous_run_state": "UNKNOWN",
+  "capacity_proven": false,
+  "storage_boundary_executed": false
+}

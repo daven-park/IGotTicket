@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "read_only": true,
+  "raw_output_stored": false,
+  "independent_process": true,
+  "receipts": [
+    {
+      "run": 1,
+      "name": "interrupted-preservation",
+      "receipt_integrity_verified": true,
+      "original_passed": true,
+      "original_code": null,
+      "manifest_sha256": "57152b5a8ba4ad44b669c12839439a6085cd33fb33b5bc396633e7733bfe889c",
+      "span_count": 9,
+      "expected_requests": 1,
+      "bytes_read": 2723,
+      "unpreserved_bytes": 0,
+      "durable_ack": false,
+      "rollout_ready": false,
+      "deletion_count": 0
+    },
+    {
+      "run": 2,
+      "name": "interrupted-preservation",
+      "receipt_integrity_verified": true,
+      "original_passed": false,
+      "original_code": "preservation_coverage",
+      "manifest_sha256": "2f4b05d8bc53be7f462c7b78c0dfde163fc48b3b7efb981a72b06236176b6853",
+      "span_count": 947,
+      "expected_requests": 66,
+      "bytes_read": 234932,
+      "unpreserved_bytes": 0,
+      "durable_ack": false,
+      "rollout_ready": false,
+      "deletion_count": 0
+    },
+    {
+      "run": 3,
+      "name": "interrupted-preservation",
+      "receipt_integrity_verified": true,
+      "original_passed": true,
+      "original_code": null,
+      "manifest_sha256": "cef56e82570547112e76f9251754022c11b7bec1c2ec28c1d9746d8057550d3f",
+      "span_count": 957,
+      "expected_requests": 70,
+      "bytes_read": 238483,
+      "unpreserved_bytes": 0,
+      "durable_ack": false,
+      "rollout_ready": false,
+      "deletion_count": 0
+    },
+    {
+      "run": 4,
+      "name": "interrupted-preservation",
+      "receipt_integrity_verified": true,
+      "original_passed": true,
+      "original_code": null,
+      "manifest_sha256": "daf18c2a82175005b539e5f9cf73a1f2f0b2c28e380e819f37c563a4508f85cb",
+      "span_count": 1072,
+      "expected_requests": 70,
+      "bytes_read": 267173,
+      "unpreserved_bytes": 0,
+      "durable_ack": false,
+      "rollout_ready": false,
+      "deletion_count": 0
+    }
+  ],
+  "passed": true,
+  "ssh_exit_code": 0,
+  "stderr_bytes_discarded": 0
+}

@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "read_only": true,
+  "raw_output_stored": false,
+  "independent_process": true,
+  "receipts": [
+    {
+      "run": 5,
+      "name": "interrupted-preservation",
+      "receipt_integrity_verified": true,
+      "original_passed": true,
+      "original_code": null,
+      "manifest_sha256": "f8a60f33fa1307c334db33605ae7a03280789735bbd29e07cce0dba38e15ce98",
+      "span_count": 910,
+      "expected_requests": 68,
+      "bytes_read": 226547,
+      "unpreserved_bytes": 0,
+      "durable_ack": false,
+      "rollout_ready": false,
+      "deletion_count": 0,
+      "closed_native_source_matches_pinned_bytes": true
+    },
+    {
+      "run": 6,
+      "name": "jwt-failure-preservation",
+      "receipt_integrity_verified": true,
+      "original_passed": false,
+      "original_code": "preservation_roles",
+      "manifest_sha256": "4c6ecc333a9334cc2dfdb21d9393cbb8f40ff51218a858637424a3002086f73c",
+      "span_count": 2,
+      "expected_requests": 1,
+      "bytes_read": 744,
+      "unpreserved_bytes": 0,
+      "durable_ack": false,
+      "rollout_ready": false,
+      "deletion_count": 0,
+      "closed_native_source_matches_pinned_bytes": true
+    },
+    {
+      "run": 6,
+      "name": "normal-preservation",
+      "receipt_integrity_verified": true,
+      "original_passed": true,
+      "original_code": null,
+      "manifest_sha256": "2b351c3116cdff29d33e03d7e37b5180985910c3dff7c2543db358195d0d4d3e",
+      "span_count": 17444,
+      "expected_requests": 1374,
+      "bytes_read": 4319674,
+      "unpreserved_bytes": 0,
+      "durable_ack": false,
+      "rollout_ready": false,
+      "deletion_count": 0,
+      "closed_native_source_matches_pinned_bytes": true
+    }
+  ],
+  "passed": true,
+  "ssh_exit_code": 0,
+  "stderr_bytes_discarded": 0
+}
