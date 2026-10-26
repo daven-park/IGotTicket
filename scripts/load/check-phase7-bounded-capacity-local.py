@@ -263,16 +263,23 @@ class DrainWindow:
 
 
 class Fixture:
-    def __init__(self, runtime, collector_binary, evidence, proxy_module):
+    def __init__(self, runtime, collector_binary, evidence, proxy_module, retry_seed_state="natural", through_case="all"):
         self.runtime, self.collector_binary, self.evidence = runtime, collector_binary, evidence
         self.proxy_module = proxy_module
+        need(retry_seed_state in ("natural", "waiting", "ready") and through_case in ("all", "retry"),
+             "fixture_invalid_replay_mode")
+        self.retry_seed_state, self.through_case = retry_seed_state, through_case
         self.clients, self.tokens, self.user_ids = {}, [], []
         self.pending, self.workers = {}, []
         self.lock = threading.Lock()
         self.log = RequestLog()
         self.report = dict(schema=1, passed=False, local_only=True, capacity_proven=False,
                            general_live_retention_implemented=False, sdk_loss='UNKNOWN', raw_output_stored=False,
-                           first_failure=None, secondary_failures=[], cases={}, milestones=[])
+                           first_failure=None, secondary_failures=[], cases={}, milestones=[],
+                           requested_scope=through_case, completed_requested_scope=False, full_fixture_completed=False,
+                           fixture_controls=dict(retry_seed_state=retry_seed_state,
+                               scheduler_override='false' if retry_seed_state == 'waiting' else None,
+                               production_settings_changed=False))
         self.phase = 'prepare'
         self.files = self.incremental = self.collector = self.proxy = None
         self.transport = self.cleanup_runner = None
@@ -521,6 +528,10 @@ def main():
     parser.add_argument('--execute', action='store_true')
     parser.add_argument('--workdir', type=Path, required=True)
     parser.add_argument('--collector-bin', type=Path, required=True)
+    parser.add_argument('--retry-seed-state', choices=('natural','waiting','ready'), default='natural',
+                        help='VM fixture only: waiting disables its scheduler; ready observes READY before arming')
+    parser.add_argument('--through-case', choices=('all','retry'), default='all',
+                        help='Explicit partial replay never proves the full storage/JWT fixture')
     args = parser.parse_args()
     need(args.execute and sys.platform == 'linux', 'fixture_explicit_linux_execution_required')
     os.umask(0o077)
@@ -531,11 +542,13 @@ def main():
     runtime_module = module('capacity_vm_runtime', 'phase7-vm-fixture-runtime.py')
     proxy_module = module('capacity_vm_proxy', 'phase7-redis-fixture-proxy.py')
     runtime = runtime_module.Runtime(work, ROOT)
-    fixture = Fixture(runtime, args.collector_bin, work, proxy_module)
+    fixture = Fixture(runtime, args.collector_bin, work, proxy_module, args.retry_seed_state, args.through_case)
     with interruption_guard(fixture):
         try:
             execute(fixture, runtime_module)
             fixture.report['passed'] = True
+            fixture.report['completed_requested_scope'] = True
+            fixture.report['full_fixture_completed'] = args.through_case == 'all'
         except Exception as error:
             fixture.failure(error)
         finally:
@@ -616,6 +629,9 @@ def execute(f, runtime_module):
              'JWT_SECRET','SPRING_PROFILES_ACTIVE','SERVER_PORT','SERVER_ADDRESS','PHASE7_NUMERIC_ENABLED',
              'PHASE7_NUMERIC_REPOSITORY','JAVA_TOOL_OPTIONS','OTEL_JAVAAGENT_CONFIGURATION_FILE',
              'OTEL_EXPORTER_OTLP_TRACES_ENDPOINT','PHASE7_REQUEST_DIAGNOSTICS_ENABLED']
+    if f.retry_seed_state == 'waiting':
+        env['QUEUE_SCHEDULER_ENABLED'] = 'false'
+        names.append('QUEUE_SCHEDULER_ENABLED')
     args = ['--network=host', '--cpus=.75', '--memory=768m', '--volume', '/var/lib/phase7-jfr',
             '--mount', 'type=bind,source='+str(ROOT/'deploy/helm/virtual-room/files/phase7-agent.properties')
                 +',target=/opt/phase7/config/agent.properties,readonly']
@@ -680,6 +696,9 @@ def execute(f, runtime_module):
     wave(f, 72)
     f.settle('cap_http_competition')
     retry_cases(f)
+    if f.through_case == 'retry':
+        f.preserve('retry-replay-preservation')
+        return
     f.phase = 'storage_boundary'
     stop = None
     gate = object.__new__(gke.GkeObserver)
@@ -936,18 +955,46 @@ class SQLLock:
             need(child.returncode == 0, 'fixture_sql_lock_release')
 
 
+def observe_retry_seed(f, outcome):
+    desired = f.retry_seed_state
+    if desired == 'natural':
+        return
+    started = time.monotonic()
+    observed, polls = None, 0
+    item = dict(outcome=outcome, requested=desired.upper(), observed=None, polls=0,
+                elapsed_seconds=0, passed=False)
+    f.report['cases'].setdefault('retry_seed_observations', []).append(item)
+    while time.monotonic()-started < 15:
+        f.fence()
+        status, data, _ = f.transport.request('GET', '/api/queue/status/'+f.pending[0]+'/snapshot', f.tokens[0])
+        polls += 1
+        value = data.get('status')
+        observed = value if value in ('WAITING','READY','EXPIRED') else 'OTHER'
+        item.update(observed=observed, polls=polls, elapsed_seconds=round(time.monotonic()-started,6))
+        need(status == 200 and observed in ('WAITING','READY'), 'fixture_retry_seed_snapshot')
+        if observed == desired.upper():
+            item['passed'] = True
+            return
+        need(desired == 'ready', 'fixture_retry_seed_unexpected_ready')
+        time.sleep(.1)
+    raise FixtureFailure('fixture_retry_seed_deadline')
+
+
 def retry_cases(f):
     f.phase = 'retry_worst_paths'
     for outcome, wanted_status, deletions in [('attempt3_success',200,2), ('attempt3_exhausted',503,3)]:
         f.transport = f.quota_transport(synthetic=True)
         _, status = f.request(0)
         need(status == 201, 'fixture_retry_seed')
+        observe_retry_seed(f, outcome)
         f.proxy.arm_retry(f.user_ids[0], 1, outcome=outcome)
         with f.secondary_cleanup(f.proxy.disarm):
             nonce, status = f.request(0)
+            scenario = f.proxy.summary()['scenario']
+            f.report['cases'].setdefault('retry_attempt_observations', []).append(dict(
+                outcome=outcome, actual_http_status=status, expected_http_status=wanted_status, injection=scenario))
             need(status == wanted_status and (status == 503 or f.clients[nonce]['response_contract_valid']),
                  'fixture_retry_http_status')
-            scenario = f.proxy.summary()['scenario']
             need(scenario['completed'] and scenario['attempts'] == 3
                  and scenario['legal_deletions'] == deletions and scenario['legal_recreations'] == 2,
                  'fixture_retry_injection_unverified')

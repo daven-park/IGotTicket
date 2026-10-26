@@ -210,3 +210,14 @@ proxy summary의 `scenario.waiting_precondition`에 마지막 검사 attempt·ZR
 4. 단계별 용량과 최초 병목을 확정하고 원래7-04 분산 안전성 gate를 구현·검증한 뒤7-05 확장 비교로 이어간다. 일반 C5 live reclaim/ACK/unlink는 별도 미완료다.
 
 최종 진단 후보는 [VM 전체454개·FAIL/ERROR/SKIP0 및 임시 source 정리/기존 상태 보존](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 완료했다. 위76개가 전체 회귀에 포함된다. actual 앱 통합의 최신 원판정은 FAIL이며 진단 추가 후 실제 재실행과 저장 경계 PASS는 아직 없다.
+
+
+## 2026-10-26 후속 재현 계획 — READY와 WAITING 분리
+
+사용자 후속 요청으로 기존 VM의 격리 재현을 재개한다. 고정 이미지/JAR/agent/JRE·750m/768Mi·Collector/config·입력 계정8개·오류/저장/보존 gate는 유지한다. 실행은 GKE·Cloud SQL·Memorystore와 연결하지 않는다. 기존 runner/백업과 Docker 상태는 매 실행 전후 대조한다.
+
+1. **READY 재현**: `--retry-seed-state ready --through-case retry`로 기본 admission scheduler를 유지하고, seed의 실제 HTTP snapshot이 READY임을 확인한 뒤 기존 WAITING 주입을 arm한다. READY에서는 QueueService의 WAITING용 ZRANK가 생략되므로 proxy guard의 거부를 가설로 둔다. snapshot enum·주입 전제·서버 고정 오류가 맞는지 검사하고 원래 FAIL·cleanup/보존을 그대로 기록한다. 이 의도적 거부의 확인만 다음 제어 실험의 근거가 되며 실제 용량/저장 경계 성공이 아니다.
+2. **WAITING 제어 검증**: READY 재현/정리를 확인한 뒤 `--retry-seed-state waiting`을 별도 실행한다. 이 옵션은 VM 소유 앱에만 `QUEUE_SCHEDULER_ENABLED=false`를 명시해 background admission과 주입 사이의 경합을 제거한다. seed snapshot이 WAITING이 아니면 arm하지 않고 FAIL한다. 기존 proxy의 WAITING/ZRANK·3attempt/삭제·재생성 검사는 유지한다. 실제 dev 정책이나 배포 값을 수정하는 옵션이 아니다.
+3. WAITING 조건에서만 실제 저장 경계·in-flight stop/증가량·drain·정상 누적 보존과 JWT 별도 epoch를 확인한다. 이 결과는 WAITING 경로의 controlled VM fixture로 한정한다. 기본 admission ON의 과거 cap/실제 bounded5 근거와 구분하고 hard byte bound·GKE capacity·일반 C5를 선언하지 않는다. 예상 밖 오류나 다른 gate 선행 중단이면 복구·증거 수집까지만 진행한다.
+
+`--through-case retry`는 요청 범위를 summary에 기록하고 해당 범위 완료와 전체 fixture 완료를 별도 필드로 남긴다. 부분 replay가 성공해도 `full_fixture_completed=false`이며 #134 전체를 완료하지 않는다. seed의 실제 UUID/응답/JWT는 메모리에서만 사용하고 보고서에는 요청 상태·poll 수·경과 시간과 고정 주입 관측만 남긴다. 이 재현으로 이전 네 번째 실행의 누락된 상태를 소급 복구하지 않는다.

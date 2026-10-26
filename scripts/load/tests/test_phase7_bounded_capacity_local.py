@@ -16,6 +16,54 @@ spec.loader.exec_module(fixture)
 
 
 class LocalBoundaryTests(unittest.TestCase):
+    def test_retry_seed_modes_are_explicit_and_never_change_production(self):
+        for mode, override in (('natural',None),('ready',None),('waiting','false')):
+            f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None,mode,'retry')
+            self.assertEqual(f.report['fixture_controls']['scheduler_override'],override)
+            self.assertFalse(f.report['fixture_controls']['production_settings_changed'])
+            self.assertFalse(f.report['full_fixture_completed'])
+        with self.assertRaisesRegex(fixture.FixtureFailure,'fixture_invalid_replay_mode'):
+            fixture.Fixture(mock.Mock(),None,Path('/unused'),None,'invalid','all')
+
+    def test_ready_seed_observes_real_snapshot_before_arming_and_discards_body(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None,'ready','retry')
+        f.pending,f.tokens = {0:'private-session-canary'},['private-token-canary']
+        f.fence = mock.Mock()
+        f.transport = mock.Mock()
+        f.transport.request.side_effect = [(200,dict(status='WAITING',uuid='private-body-canary'),1),
+                                           (200,dict(status='READY',uuid='private-body-canary'),1)]
+        with mock.patch.object(fixture.time,'sleep'):
+            fixture.observe_retry_seed(f,'attempt3_success')
+        row = f.report['cases']['retry_seed_observations'][0]
+        self.assertTrue(row['passed'])
+        self.assertEqual((row['observed'],row['polls']),('READY',2))
+        self.assertNotIn('private-',json.dumps(row))
+
+    def test_waiting_seed_rejects_ready_instead_of_weakening_guard(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None,'waiting','retry')
+        f.pending,f.tokens = {0:'private-session-canary'},['private-token-canary']
+        f.fence = mock.Mock()
+        f.transport = mock.Mock()
+        f.transport.request.return_value = (200,dict(status='READY'),1)
+        with self.assertRaisesRegex(fixture.FixtureFailure,'fixture_retry_seed_unexpected_ready'):
+            fixture.observe_retry_seed(f,'attempt3_success')
+        self.assertFalse(f.report['cases']['retry_seed_observations'][0]['passed'])
+
+    def test_partial_replay_success_never_claims_full_fixture_completed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work=Path(tmp);work.chmod(0o700)
+            f = fixture.Fixture(mock.Mock(),None,work,None,'ready','retry')
+            args=['fixture','--execute','--workdir',str(work),'--collector-bin','/unused',
+                  '--retry-seed-state','ready','--through-case','retry']
+            with mock.patch.object(fixture.sys,'argv',args), mock.patch.object(fixture.sys,'platform','linux'), \
+                 mock.patch.object(fixture,'module',return_value=mock.Mock()), \
+                 mock.patch.object(fixture,'Fixture',return_value=f), mock.patch.object(fixture,'execute'), \
+                 mock.patch.object(fixture,'finish'), mock.patch('builtins.print'):
+                self.assertEqual(fixture.main(),0)
+            self.assertTrue(f.report['completed_requested_scope'])
+            self.assertFalse(f.report['full_fixture_completed'])
+            self.assertFalse(f.report['capacity_proven'])
+
     def test_created_and_reused_require_matching_response_contract(self):
         identifier = '11111111-1111-4111-8111-111111111111'
         for status, reused in ((201,False),(200,True)):
