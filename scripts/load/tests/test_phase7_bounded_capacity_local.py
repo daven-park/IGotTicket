@@ -39,6 +39,20 @@ class LocalBoundaryTests(unittest.TestCase):
         self.assertEqual((row['observed'],row['polls']),('READY',2))
         self.assertNotIn('private-',json.dumps(row))
 
+    def test_late_ready_response_cannot_pass_seed_deadline(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None,'ready','retry')
+        f.pending,f.tokens = {0:'private-session-canary'},['private-token-canary']
+        f.fence = mock.Mock()
+        f.transport = mock.Mock()
+        f.transport.request.return_value = (200,dict(status='READY'),1)
+        with mock.patch.object(fixture.time,'monotonic',side_effect=[0,0,16]):
+            with self.assertRaisesRegex(fixture.FixtureFailure,'fixture_retry_seed_deadline'):
+                fixture.observe_retry_seed(f,'attempt3_success')
+        row=f.report['cases']['retry_seed_observations'][0]
+        self.assertEqual(row['actual_http_status'],200)
+        self.assertEqual(row['elapsed_seconds'],16)
+        self.assertFalse(row['passed'])
+
     def test_waiting_seed_rejects_ready_instead_of_weakening_guard(self):
         f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None,'waiting','retry')
         f.pending,f.tokens = {0:'private-session-canary'},['private-token-canary']

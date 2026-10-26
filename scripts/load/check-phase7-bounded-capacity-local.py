@@ -962,7 +962,7 @@ def observe_retry_seed(f, outcome):
     started = time.monotonic()
     observed, polls = None, 0
     item = dict(outcome=outcome, requested=desired.upper(), observed=None, polls=0,
-                elapsed_seconds=0, passed=False)
+                elapsed_seconds=0, actual_http_status=None, passed=False)
     f.report['cases'].setdefault('retry_seed_observations', []).append(item)
     while time.monotonic()-started < 15:
         f.fence()
@@ -970,7 +970,9 @@ def observe_retry_seed(f, outcome):
         polls += 1
         value = data.get('status')
         observed = value if value in ('WAITING','READY','EXPIRED') else 'OTHER'
-        item.update(observed=observed, polls=polls, elapsed_seconds=round(time.monotonic()-started,6))
+        elapsed = time.monotonic()-started
+        item.update(observed=observed, polls=polls, elapsed_seconds=round(elapsed,6), actual_http_status=status)
+        need(elapsed <= 15, 'fixture_retry_seed_deadline')
         need(status == 200 and observed in ('WAITING','READY'), 'fixture_retry_seed_snapshot')
         if observed == desired.upper():
             item['passed'] = True
