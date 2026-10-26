@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
+
 2026-10-26 [#134 실제 READY→ZRANK 생략→proxy 거부/서버503 재현·보존/정리와 VM81개](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 기록했다. 원래 재현 FAIL과 과거 상태 UNKNOWN을 유지한다. VM 전용 WAITING 제어 조건의 저장 경계 통합을 진행 중이며 실제 GKE 부하 증량은 없다.
 
 2026-10-26 [#134 READY/WAITING 재현 모드·VM80개 회귀](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 완료하고 같은 고정 이미지의 READY 재현을 진행 중이다. 실제 GKE 부하·저장 경계 성공과 구분하며 과거 FAIL/누락 상태 UNKNOWN을 유지한다.

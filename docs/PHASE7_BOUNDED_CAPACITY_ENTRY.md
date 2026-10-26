@@ -1,7 +1,7 @@
 # 유한 무삭제 capacity 실험의 진입 조건
 
-2026-10-26 진입 계약이다. 추가 VM fixture·Redis proxy 후보와 **VM 단위 회귀76개를 통과**했다. 첫 drain/두 번째 cap 실패·세 번째 통제 중단을 보존하고 CREATED201/REUSED200 계약과 실제 cap72를 확인했다. 네 번째 통합은 retry 주입의 WAITING 사전조건 실패로 중단했다. 하위 조건 진단을 보완했고 저장 경계 재개는 보류한다.
-[#134](https://github.com/daven-park/virtual_room_test/issues/134)의 cap 동시성·in-flight drain·최악 요청 경로·중단 후 저장량 검증을 완료하기 전에는 실제100VU 이상 증량을 보류한다.
+2026-10-26 현재 [READY 전제 재현과 controlled WAITING 전체 VM 선행 검증](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 저장 budget 중단·in-flight drain/증가량·정상 누적 보존과 별도 JWT 역할 FAIL을 검증했으며 과거 FAIL/누락 상태 UNKNOWN은 유지한다.
+[#134](https://github.com/daven-park/virtual_room_test/issues/134)의 VM 선행 근거를 준비했지만 실제100VU 이상은 아직 실행하지 않았다. 변경 검토/병합과 fresh 실제 Pod/Collector/source·누적 저장 여유·한 단계 실행 gate가 남아 있다.
 이 문서는 기존 중단 조건을 완화하거나 C5 전체를 완료 처리하지 않는다.
 
 ## 개념: 표본 제한, 유한 실험, 전체 C5
@@ -21,7 +21,7 @@ cleanup enter는 비표본이어도 고정 서버 진단의 대상이다. 구현
 
 | 범위 | 필요한 보장 | 현재 판단 |
 | --- | --- | --- |
-| 유한 무삭제 실험 입구 | 고정 시간·한 단계·고정 표본 정책, 실제 누적 저장 여유, 중단 후 drain/회복/누적 보존, live 파일 삭제0 | 별도 준비 중. #134 VM 선행 검증과 fresh 실제 gate가 필요하다. |
+| 유한 무삭제 실험 입구 | 고정 시간·한 단계·고정 표본 정책, 실제 누적 저장 여유, 중단 후 drain/회복/누적 보존, live 파일 삭제0 | controlled WAITING VM 선행 근거 확인. 변경 검토/병합과 fresh 실제 gate가 남아 있다. |
 | 전체 C5 live retention/reclaim | writer와 동시 보존·ACK·소유권·quarantine/inode 재확인·crash 복구·감사·제한된 unlink의 구현/적용 | [원래 C5](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md#c5-live-trace-보관-gate--고부하-전-별도-구현적용안) 전체 실행 guard는 미구현이다. |
 | Phase7 전체 종료 | 단일 Pod 용량 근거와 원래7-04 분산 안전성·7-05 확장 비교 | [원래 Phase 계획](PHASE7_SINGLE_POD_CAPACITY.md)에 따라 별도로 남아 있다. |
 
@@ -41,7 +41,7 @@ cleanup enter는 비표본이어도 고정 서버 진단의 대상이다. 구현
 | [최신 full5·누적 보존](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md) | 해당 실행의 측정/회복/보존, 앞선 실패 집합과의 누적 근거 | bounded 고부하·전체 C5·최대 capacity, 과거 numeric 실패의 원인 확정 |
 | [보존 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md) | 합성 입력의 TTL·schema·identity 등 거부와 VM 소유 상태 보존 | 실제 live producer의 최악 출력량·동시 reclaim |
 | [실제 bounded5·읽기 전용 누적 보존](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md) | 동일5VU 측정/회복·전체 enter 진단/상세 표본·종료 점검·전체 누적 snapshot 검증 | cap 포화·4MiB 경계·최대 overshoot·일반 live reclaim·100VU 이상 용량 |
-| #134 추가 fixture | 아래 후보 구현·VM76개 PASS(21proxy/26runtime/29경계), FAIL/ERROR/SKIP0·기존 runner/백업 불변 | 실제 통합·저장 경계 PASS·고부하 진입 미완료 |
+| #134 추가 fixture | [controlled WAITING 전체 VM·최종 회귀/보존/정리](evidence/phase7-single-pod/retry-state-validation-20261026/README.md) 통과 | READY 기본 정책 전체 동등성·hard bound·실제 고부하 용량 미확인 |
 
 기존 ON 파일 전체에는 앞선 full 요청도 포함된다. bounded64개만의 byte/span으로 나누어 상한을 만들지 않는다.
 과거 FAIL·원인 UNKNOWN과 최신 성공을 별도 보존한다. 현재 상태는 [PROGRESS](PROGRESS.md)를 따른다.
@@ -200,21 +200,21 @@ rotation/보존 한계까지 남은 여유는 검증한 설정과 실제 최종�
 
 ## 현재 중단과 다음 순서
 
-네 번째 실제 VM 실행은 cap72 peak72/선택64·정상200/201·최대3회 성공200을 확인한 뒤, 소진 주입의 WAITING 사전조건 오류로 중단했다. 실제 GKE 부하나 저장 경계에 진입하지 않았다. [원판정·서버 CONTROLLER/REDIS_TIMEOUT·보존/정리 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 따른다. 과거 receipt의 상태 분포 누락과 WAITING 하위 조건 UNKNOWN을 유지한다.
+[실제 READY 전제 거부 재현·controlled WAITING 전체 VM 결과](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 현재 기준으로 삼는다. READY를 관측하면 WAITING 전용 ZRANK가 생략돼 기존 proxy guard의 거부/서버503이 재현됨을 확인했다. 이전 네 번째 실행의 누락 상태는 UNKNOWN으로 유지한다.
 
-proxy summary의 `scenario.waiting_precondition`에 마지막 검사 attempt·ZRANK 관측 여부·세션 상태 enum(WAITING/READY/EXPIRED/ABSENT/OTHER/NOT_READ)을 남긴다. ZRANK가 없으면 기존 short circuit대로 HGET을 추가하지 않고 NOT_READ를 기록한다. 임의 상태 원문·UUID·key·JWT는 저장하지 않는다. 기존 guard/실패 코드를 유지한 VM 회귀76개를 통과했으며 진단 추가 후 실제 앱 통합은 재실행하지 않았다.
+VM 전용 scheduler OFF는 상태 경합을 제거하기 위한 명시 제어이며 production 정책/배포·기존 proxy/오류/보존 gate는 유지했다. `scenario.waiting_precondition`의 고정 enum과 seed의 실제 snapshot HTTP 상태/경과 시간을 남긴다. 응답 후에도 seed deadline을 검사하고 부분 scope 성공을 전체 fixture/용량 성공과 분리한다.
 
-1. 새 진단으로 WAITING/READY 전제 거부와 scheduler 경쟁 가설을 분리해 재현하고 fixture 상태 제어를 검증한다. 기존 실패를 READY 원인으로 소급 확정하거나 production 입장 정책/실패 gate를 완화하지 않는다.
-2. #134의 실제4MiB 경계·첫 초과 관측의 in-flight·중단 후 증가량/최종 여유·정상 누적 보존·별도 JWT503 epoch를 완료한다.
-3. 변경 검토/병합 뒤 실제 Pod/Collector epoch·기존 누적 보존/저장 여유와 runner 관측 gate를 fresh 점검하고 한 단계 부하를 실행한다. 현재 단위/VM cap 결과를100VU 또는1,000VU 성공으로 환산하지 않는다.
-4. 단계별 용량과 최초 병목을 확정하고 원래7-04 분산 안전성 gate를 구현·검증한 뒤7-05 확장 비교로 이어간다. 일반 C5 live reclaim/ACK/unlink는 별도 미완료다.
+1. **완료**: READY 전제 거부 재현, WAITING snapshot 확인·최악3attempt 성공/소진, 실제 저장 budget/in-flight stop·관측 drain/증가량/최종 여유·정상 전체 누적 보존·별도 JWT503 예상 역할 FAIL·독립 receipt/종료 점검. 정확한 수치는 위 기준 기록을 따른다.
+2. **다음**: 구현 변경 검토/병합과 #134 해결 범위/이슈 state 대조. VM 결과의 원판정과 수락 범위를 유지한다.
+3. **실제 증량 전**: 현재 Pod/Collector epoch·전체 기존 nonce의 누적 보존/실저장 여유·runner 관측·회복/정리·한 단계 시간과 계정을 fresh 검증하고100VU 한 단계 실행을 판단한다. 과거 snapshot이나 VM 합성 quota를 실제 fresh PASS로 대체하지 않는다.
+4. 단계별 용량과 최초 병목을 확정한 후 원래7-04 분산 안전성 gate와7-05 확장 비교로 이어간다. 일반 C5 live reclaim/ACK/unlink는 별도 미완료다.
 
-최종 진단 후보는 [VM 전체454개·FAIL/ERROR/SKIP0 및 임시 source 정리/기존 상태 보존](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 완료했다. 위76개가 전체 회귀에 포함된다. actual 앱 통합의 최신 원판정은 FAIL이며 진단 추가 후 실제 재실행과 저장 경계 PASS는 아직 없다.
+controlled WAITING 결과는 READY 기본 정책의 전체 저장/drain 동등성·SDK 무손실·수학적 hard byte bound·최대 capacity를 증명하지 않는다. 기본 scheduler ON cap/drain의 [앞선 실제 결과](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)는 별도로 연결한다. VM 선행 PASS만으로 실제 증량이나 replica/HPA 변경을 자동 실행하지 않는다.
 
 
 ## 2026-10-26 후속 재현 계획 — READY와 WAITING 분리
 
-사용자 후속 요청으로 기존 VM의 격리 재현을 재개한다. 고정 이미지/JAR/agent/JRE·750m/768Mi·Collector/config·입력 계정8개·오류/저장/보존 gate는 유지한다. 실행은 GKE·Cloud SQL·Memorystore와 연결하지 않는다. 기존 runner/백업과 Docker 상태는 매 실행 전후 대조한다.
+아래는 사용자 후속 요청으로 확정했던 실행 전 계획이며, 실제 결과는 위 현재 기준 기록으로 연결한다. 기존 VM의 격리 재현을 대상으로 했다. 고정 이미지/JAR/agent/JRE·750m/768Mi·Collector/config·입력 계정8개·오류/저장/보존 gate는 유지한다. 실행은 GKE·Cloud SQL·Memorystore와 연결하지 않는다. 기존 runner/백업과 Docker 상태는 매 실행 전후 대조한다.
 
 1. **READY 재현**: `--retry-seed-state ready --through-case retry`로 기본 admission scheduler를 유지하고, seed의 실제 HTTP snapshot이 READY임을 확인한 뒤 기존 WAITING 주입을 arm한다. READY에서는 QueueService의 WAITING용 ZRANK가 생략되므로 proxy guard의 거부를 가설로 둔다. snapshot enum·주입 전제·서버 고정 오류가 맞는지 검사하고 원래 FAIL·cleanup/보존을 그대로 기록한다. 이 의도적 거부의 확인만 다음 제어 실험의 근거가 되며 실제 용량/저장 경계 성공이 아니다.
 2. **WAITING 제어 검증**: READY 재현/정리를 확인한 뒤 `--retry-seed-state waiting`을 별도 실행한다. 이 옵션은 VM 소유 앱에만 `QUEUE_SCHEDULER_ENABLED=false`를 명시해 background admission과 주입 사이의 경합을 제거한다. seed snapshot이 WAITING이 아니면 arm하지 않고 FAIL한다. 기존 proxy의 WAITING/ZRANK·3attempt/삭제·재생성 검사는 유지한다. 실제 dev 정책이나 배포 값을 수정하는 옵션이 아니다.

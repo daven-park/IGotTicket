@@ -1,8 +1,8 @@
 # 문서 지도
 
-후속 #134의 [READY/WAITING 전제 분리·VM 검증](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 이어간다. 실제 GKE 부하 증량과 구분한다.
+현재 #134의 [READY 전제 재현·controlled WAITING VM 선행 검증/보존·종료 근거](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 확인한다. 실제 증량 전 절차는 [현재 진입 조건](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)을 따른다.
 
-현재 #134의 [격리 VM 통합 실패·진단 보완·최종 회귀/정리 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 확인한다. 실제 저장 경계와100VU 이상 검증은 아직 완료하지 않았다.
+앞선 #134의 [격리 VM 통합 실패·진단 보완·회귀/정리 이력](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)은 보존한다. 당시 저장 경계 미완료 상태와 위 후속 조건부 선행 검증을 구분한다.
 
 2026-10-26 [#134 첫 실제 VM 통합의 drain FAIL·직접 원인·수정 검증](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 기록했다. 원래 실패·별도 보존/정리 PASS를 유지하며 수정 통합은 재검증 중이다.100VU 이상은 보류한다.
 
