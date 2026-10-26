@@ -50,6 +50,8 @@ class FakeRedis:
         self.address = self.listener.getsockname()
         self.threads, self.sockets = [], []
         self.uuid = U0
+        self.session_status = b'WAITING'
+        self.status_reads = 0
         self.snapshot_noscript = snapshot_noscript
         self.hang = hang
         self.create_calls = self.delete_calls = 0
@@ -84,8 +86,10 @@ class FakeRedis:
             return b':0\r\n'
         if op == b'HGET':
             field = parts[2]
+            if field == b'status':
+                self.status_reads += 1
             return bulk(None if self.uuid is None else {b'userId': b'1', b'concertId': b'1',
-                        b'status': b'WAITING', b'ownerClientId': b'PRIVATE_CLIENT_CANARY'}.get(field))
+                        b'status': self.session_status, b'ownerClientId': b'PRIVATE_CLIENT_CANARY'}.get(field))
         if op == b'ZRANK':
             return b':0\r\n' if self.uuid is not None else b'$-1\r\n'
         if op not in (b'EVAL', b'EVALSHA'):
@@ -203,6 +207,8 @@ class RedisFixtureProxyTests(unittest.TestCase):
                     self.assertEqual(value['scenario']['legal_recreations'], 2)
                     self.assertEqual(value['scenario']['snapshot_replies'], 3)
                     self.assertIs(value['scenario']['require_waiting'], True)
+                    self.assertEqual(value['scenario']['waiting_precondition'], dict(
+                        attempt=2 if outcome == 'attempt3_success' else 3, zrank_seen=True, session_status='WAITING'))
                     self.assertEqual(upstream.uuid, U3 if outcome == 'attempt3_success' else None)
                     self.assertNotIn('PRIVATE_', json.dumps(value)); self.assertNotIn(U0.decode(), json.dumps(value))
                     proxy.disarm()
@@ -219,6 +225,46 @@ class RedisFixtureProxyTests(unittest.TestCase):
 
     def test_real_noscript_fallback_does_not_repeat_legal_delete(self):
         self.run_retry('attempt3_exhausted', noscript=True)
+
+    def precondition_failure(self, *, zrank, status):
+        with FakeRedis(self.scripts) as upstream:
+            with self.proxy(upstream.address) as proxy:
+                proxy.arm_retry(1, 1, outcome='attempt3_exhausted')
+                client = Client(proxy.address)
+                try:
+                    existing = client.request(self.create(U1))[1][2:]
+                    if zrank:
+                        client.request([b'ZRANK', b'queue:{1}:waiting', existing])
+                    with upstream.lock:
+                        upstream.session_status = status
+                    self.assertIsNone(client.request(self.snapshot(existing)))
+                    wait_for(lambda: proxy.summary()['first_failure'] is not None)
+                    value = proxy.summary()
+                    self.assertEqual(value['first_failure'], 'fixture_waiting_required')
+                    self.assertEqual(value['scenario']['attempts'], 1)
+                    self.assertEqual(value['scenario']['snapshot_replies'], 0)
+                    self.assertEqual(value['scenario']['legal_deletions'], 0)
+                    self.assertEqual(upstream.delete_calls, 0)
+                    self.assertEqual(upstream.status_reads, 1 if zrank else 0)
+                    self.assertNotIn('PRIVATE_', json.dumps(value)); self.assertNotIn(existing.decode(), json.dumps(value))
+                    proxy.disarm()
+                    self.assertEqual(proxy.summary()['scenario'], value['scenario'])
+                    return value['scenario']['waiting_precondition']
+                finally:
+                    client.close()
+
+    def test_missing_zrank_records_not_read_without_extra_redis_command(self):
+        self.assertEqual(self.precondition_failure(zrank=False, status=b'READY'),
+                         dict(attempt=1, zrank_seen=False, session_status='NOT_READ'))
+
+    def test_ready_after_zrank_records_exact_enum_and_keeps_guard_failure(self):
+        self.assertEqual(self.precondition_failure(zrank=True, status=b'READY'),
+                         dict(attempt=1, zrank_seen=True, session_status='READY'))
+
+    def test_other_absent_and_expired_preconditions_never_persist_raw_value(self):
+        for value, expected in ((b'PRIVATE_STATUS_CANARY', 'OTHER'), (None, 'ABSENT'), (b'EXPIRED', 'EXPIRED')):
+            self.assertEqual(self.precondition_failure(zrank=True, status=value),
+                             dict(attempt=1, zrank_seen=True, session_status=expected))
 
     def test_source_and_individual_lua_pins_reject_tampering(self):
         with self.assertRaisesRegex(p.FixtureFailure, '^fixture_script_pin$'):

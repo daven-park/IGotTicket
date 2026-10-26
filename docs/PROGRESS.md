@@ -1,5 +1,9 @@
 # 구현 진행 현황
 
+2026-10-26 [#134 최종 VM454개 회귀·4개 보존 영수증 재검증·소유 source 정리/기존 상태 보존](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 완료했다. 최신 실제 앱 통합은 WAITING 주입 전제 FAIL이며 하위 조건 진단 추가 후 재실행하지 않았다. 저장 경계/#134 전체·100VU 이상·일반 C5·7-04/05는 미완료이고 다음은 [현재 중단과 다음 순서](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)다.
+
+2026-10-26 [#134 실제 cap72 peak72/표본64·재시도 주입 FAIL·원인/보존·VM76개 진단 회귀](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. WAITING 사전조건의 과거 하위 값은 UNKNOWN이며 관측 보완 후 실제 부하 재실행은 보류한다. 다음은 [전제 재현→저장 경계→fresh 실제 한 단계](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)다.100VU 이상·일반 C5·원래7-04/05는 미완료다.
+
 2026-10-26 [#134 실제 cap72·retry3 확인/통제 중단과 저장 경계 guard·VM73개](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. 원래 통합 중단과 별도 보존/정리 PASS를 유지하며 실제 저장 경계는 재검증 중이다.
 
 2026-10-26 [#134 두 번째 cap 중단·응답 계약/진단 보완과 VM70개 회귀](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. 최초 FAIL과 개별 상태 분포 UNKNOWN을 유지하며 실제 통합은 재검증 중이다. 저장 경계 검증 전100VU 이상은 보류한다.

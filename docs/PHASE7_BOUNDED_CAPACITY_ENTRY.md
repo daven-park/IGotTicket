@@ -1,6 +1,6 @@
 # 유한 무삭제 capacity 실험의 진입 조건
 
-2026-10-26 진입 계약이다. 추가 VM fixture·Redis proxy 후보와 **VM 단위 회귀73개를 통과**했다. 첫 drain 실패와 두 번째 cap 중단을 보존하고, CREATED201/REUSED200 계약·개별 오류 집계·실패 후 drain을 보완해 실제 재검증 중이다. 저장 경계는 아직 통과하지 않았다.
+2026-10-26 진입 계약이다. 추가 VM fixture·Redis proxy 후보와 **VM 단위 회귀76개를 통과**했다. 첫 drain/두 번째 cap 실패·세 번째 통제 중단을 보존하고 CREATED201/REUSED200 계약과 실제 cap72를 확인했다. 네 번째 통합은 retry 주입의 WAITING 사전조건 실패로 중단했다. 하위 조건 진단을 보완했고 저장 경계 재개는 보류한다.
 [#134](https://github.com/daven-park/virtual_room_test/issues/134)의 cap 동시성·in-flight drain·최악 요청 경로·중단 후 저장량 검증을 완료하기 전에는 실제100VU 이상 증량을 보류한다.
 이 문서는 기존 중단 조건을 완화하거나 C5 전체를 완료 처리하지 않는다.
 
@@ -41,7 +41,7 @@ cleanup enter는 비표본이어도 고정 서버 진단의 대상이다. 구현
 | [최신 full5·누적 보존](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md) | 해당 실행의 측정/회복/보존, 앞선 실패 집합과의 누적 근거 | bounded 고부하·전체 C5·최대 capacity, 과거 numeric 실패의 원인 확정 |
 | [보존 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md) | 합성 입력의 TTL·schema·identity 등 거부와 VM 소유 상태 보존 | 실제 live producer의 최악 출력량·동시 reclaim |
 | [실제 bounded5·읽기 전용 누적 보존](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md) | 동일5VU 측정/회복·전체 enter 진단/상세 표본·종료 점검·전체 누적 snapshot 검증 | cap 포화·4MiB 경계·최대 overshoot·일반 live reclaim·100VU 이상 용량 |
-| #134 추가 fixture | 아래 후보 구현·VM73개 PASS(18proxy/26runtime/29경계), FAIL/ERROR/SKIP0·기존 runner/백업 불변 | 실제 통합·저장 경계 PASS·고부하 진입 미완료 |
+| #134 추가 fixture | 아래 후보 구현·VM76개 PASS(21proxy/26runtime/29경계), FAIL/ERROR/SKIP0·기존 runner/백업 불변 | 실제 통합·저장 경계 PASS·고부하 진입 미완료 |
 
 기존 ON 파일 전체에는 앞선 full 요청도 포함된다. bounded64개만의 byte/span으로 나누어 상한을 만들지 않는다.
 과거 FAIL·원인 UNKNOWN과 최신 성공을 별도 보존한다. 현재 상태는 [PROGRESS](PROGRESS.md)를 따른다.
@@ -193,6 +193,20 @@ rotation/보존 한계까지 남은 여유는 검증한 설정과 실제 최종�
 
 후속으로 SIGTERM/SIGINT도 고정 `fixture_interrupted`로 기록하고 finally 정리·summary 저장까지 이어가도록 보완했다. 정리 중 두 번째 신호는 후속 오류로 남기고 정리를 재중단하지 않는다. 실제 신호 회귀1개를 추가한 같은 후보의 VM60개(18/26/16)·FAIL/ERROR/SKIP0와 runner/백업·inactive3 불변을 확인했다. 앞선59개 성공도 보존한다. 강제 SIGKILL이나 VM 자체 소실의 정리 성공까지 주장하지 않는다.
 
-첫 실제 VM 통합은 [calibration drain FAIL·직접 원인·정리 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)에 기록했다. 전체 Python438개 PASS와 실제 통합 FAIL을 분리하며, 원래 파일0/None→2723B/9span 변화와 별도 보존 PASS를 유지한다. complete 증거를 관측한 뒤 실제20초·동일 snapshot3개를 요구하는 DrainWindow와60초 PASS 경계·오류 후 최종 요청 진단을 보완했고 VM64개 회귀가 PASS했다. 실제 수정 통합/저장 경계는 재검증 중이며100VU 이상은 보류다.
+첫 실제 VM 통합은 [calibration drain FAIL·직접 원인·정리 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)에 기록했다. 전체 Python438개 PASS와 실제 통합 FAIL을 분리하며, 원래 파일0/None→2723B/9span 변화와 별도 보존 PASS를 유지한다. complete 증거를 관측한 뒤 실제20초·동일 snapshot3개를 요구하는 DrainWindow와60초 PASS 경계·오류 후 최종 요청 진단을 보완했고 VM64개 회귀가 PASS했다. 당시 실제 수정 통합/저장 경계는 재검증 전이었고 이후 실제 판정과 현재 보류 상태는 아래에 기록한다.
 
-후속 실제 실행은 cap72의201 8건·200 64건과 retry3 성공200/소진503을 확인한 뒤 저장 경계 수락 공백을 발견해 통제 중단했다. 원래 중단과 보존·정리 PASS를 [실제 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)에 구분했다. fast64 감시·관측된 stop 뒤 새 wave 차단·SQL lock 이후 신규 HTTP 직전 gate·최초 초과 관측을 보완한 VM73개 회귀가 PASS했고 실제 전체 통합은 재검증 중이다. 이 guard는 polling이며 연속 감시·이미 제출된 HTTP 시작0의 증명은 아니다.
+후속 실제 실행은 cap72의201 8건·200 64건과 retry3 성공200/소진503을 확인한 뒤 저장 경계 수락 공백을 발견해 통제 중단했다. 원래 중단과 보존·정리 PASS를 [실제 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)에 구분했다. fast64 감시·관측된 stop 뒤 새 wave 차단·SQL lock 이후 신규 HTTP 직전 gate·최초 초과 관측을 보완한 VM73개 회귀가 PASS했다. 뒤이은 실제 통합은 아래 WAITING 사전조건으로 중단했다. 이 guard는 polling이며 연속 감시·이미 제출된 HTTP 시작0의 증명은 아니다.
+
+
+## 현재 중단과 다음 순서
+
+네 번째 실제 VM 실행은 cap72 peak72/선택64·정상200/201·최대3회 성공200을 확인한 뒤, 소진 주입의 WAITING 사전조건 오류로 중단했다. 실제 GKE 부하나 저장 경계에 진입하지 않았다. [원판정·서버 CONTROLLER/REDIS_TIMEOUT·보존/정리 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 따른다. 과거 receipt의 상태 분포 누락과 WAITING 하위 조건 UNKNOWN을 유지한다.
+
+proxy summary의 `scenario.waiting_precondition`에 마지막 검사 attempt·ZRANK 관측 여부·세션 상태 enum(WAITING/READY/EXPIRED/ABSENT/OTHER/NOT_READ)을 남긴다. ZRANK가 없으면 기존 short circuit대로 HGET을 추가하지 않고 NOT_READ를 기록한다. 임의 상태 원문·UUID·key·JWT는 저장하지 않는다. 기존 guard/실패 코드를 유지한 VM 회귀76개를 통과했으며 진단 추가 후 실제 앱 통합은 재실행하지 않았다.
+
+1. 새 진단으로 WAITING/READY 전제 거부와 scheduler 경쟁 가설을 분리해 재현하고 fixture 상태 제어를 검증한다. 기존 실패를 READY 원인으로 소급 확정하거나 production 입장 정책/실패 gate를 완화하지 않는다.
+2. #134의 실제4MiB 경계·첫 초과 관측의 in-flight·중단 후 증가량/최종 여유·정상 누적 보존·별도 JWT503 epoch를 완료한다.
+3. 변경 검토/병합 뒤 실제 Pod/Collector epoch·기존 누적 보존/저장 여유와 runner 관측 gate를 fresh 점검하고 한 단계 부하를 실행한다. 현재 단위/VM cap 결과를100VU 또는1,000VU 성공으로 환산하지 않는다.
+4. 단계별 용량과 최초 병목을 확정하고 원래7-04 분산 안전성 gate를 구현·검증한 뒤7-05 확장 비교로 이어간다. 일반 C5 live reclaim/ACK/unlink는 별도 미완료다.
+
+최종 진단 후보는 [VM 전체454개·FAIL/ERROR/SKIP0 및 임시 source 정리/기존 상태 보존](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 완료했다. 위76개가 전체 회귀에 포함된다. actual 앱 통합의 최신 원판정은 FAIL이며 진단 추가 후 실제 재실행과 저장 경계 PASS는 아직 없다.

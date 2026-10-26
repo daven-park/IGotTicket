@@ -347,8 +347,17 @@ class RedisFixtureProxy:
         q = b'queue:{' + p['concert'] + b'}:'
         u = p['existing']
         if p['require_waiting']:
-            require(p['zranks'] > 0 and self._control([b'HGET', b'queue:session:' + u, b'status']) == b'WAITING',
-                    'fixture_waiting_required')
+            # Preserve the original short circuit: no extra Redis read without
+            # an observed ZRANK. Record only fixed enums, never the actual value.
+            observed = dict(attempt=p['attempts'], zrank_seen=p['zranks'] > 0, session_status='NOT_READ')
+            p['waiting_precondition'] = observed
+            require(observed['zrank_seen'], 'fixture_waiting_required')
+            status = self._control([b'HGET', b'queue:session:' + u, b'status'])
+            observed['session_status'] = (
+                'ABSENT' if status is None else
+                {b'WAITING': 'WAITING', b'READY': 'READY', b'EXPIRED': 'EXPIRED'}.get(status, 'OTHER')
+                if type(status) is bytes else 'OTHER')
+            require(status == b'WAITING', 'fixture_waiting_required')
         keys = [q + b'waiting', q + b'active', q + b'waiting:expires', q + b'ready:expires',
                 b'queue:session:' + u, q + b'user:' + p['user'] + b':session']
         value = self._control([b'EVAL', self.scripts[DELETE], b'6', *keys, u, b'queue:token:'])
@@ -515,10 +524,17 @@ class RedisFixtureProxy:
 
     @staticmethod
     def _safe_scenario(p):
+        observed = p.get('waiting_precondition')
+        safe = None
+        if isinstance(observed, dict):
+            attempt, zrank, status = observed.get('attempt'), observed.get('zrank_seen'), observed.get('session_status')
+            safe = dict(attempt=attempt if type(attempt) is int and 0 <= attempt <= 3 else None,
+                        zrank_seen=zrank if type(zrank) is bool else None,
+                        session_status=status if status in ('WAITING', 'READY', 'EXPIRED', 'ABSENT', 'OTHER', 'NOT_READ') else 'OTHER')
         return dict(mode=p['mode'], completed=p['completed'], attempts=p.get('attempts', 0),
                     legal_deletions=p.get('deletions', 0), legal_recreations=p.get('recreations', 0),
                     snapshot_replies=p.get('snapshots', 0), require_waiting=p.get('require_waiting'),
-                    jwt_reply_delays=p.get('delays', 0))
+                    jwt_reply_delays=p.get('delays', 0), waiting_precondition=safe)
 
     def summary(self):
         with self.plan_lock, self.lock:

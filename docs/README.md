@@ -1,6 +1,6 @@
 # 문서 지도
 
-현재 #134의 [격리 VM 통합 실패·계약/진단 보완·재검증 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 확인한다. 실제 저장 경계와100VU 이상 검증은 아직 완료하지 않았다.
+현재 #134의 [격리 VM 통합 실패·진단 보완·최종 회귀/정리 근거](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 확인한다. 실제 저장 경계와100VU 이상 검증은 아직 완료하지 않았다.
 
 2026-10-26 [#134 첫 실제 VM 통합의 drain FAIL·직접 원인·수정 검증](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 기록했다. 원래 실패·별도 보존/정리 PASS를 유지하며 수정 통합은 재검증 중이다.100VU 이상은 보류한다.
 

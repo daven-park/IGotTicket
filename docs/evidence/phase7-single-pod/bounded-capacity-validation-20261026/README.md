@@ -1,6 +1,6 @@
 # #134 격리 VM 저장 경계 검증과 첫 drain 실패
 
-2026-10-26 KST 기록이다. [bounded5 실제 결과](../bounded5-readonly-20261026/README.md) 다음의 [유한 실험 진입 계약](../../../PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 구현했다. **첫 통합의 drain 가정 오류와 두 번째 cap 중단을 보존했고, 응답 계약·실패 진단 수정 후 재검증 중**이다. 저장량 경계·최악 경로·#134 전체 PASS와100VU 이상 용량은 아직 미확인이다.
+2026-10-26 KST 기록이다. [bounded5 실제 결과](../bounded5-readonly-20261026/README.md) 다음의 [유한 실험 진입 계약](../../../PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 구현했다. **최신 실제 통합은 WAITING 주입 사전조건 오류로 중단했고, 원판정과 관측 보완을 기록**이다. 저장량 경계·최악 경로·#134 전체 PASS와100VU 이상 용량은 아직 미확인이다.
 
 ## 범위와 고정 조건
 
@@ -24,7 +24,7 @@
 | 첫 실제 통합 전 전체 Python 부하 도구 | 438개 PASS·FAIL/ERROR/SKIP0. 위60개가 포함되므로498개로 합산하지 않는다. |
 | [drain 보완 후64개](drain-followup-validation-summary.json) | 18/26/20개 PASS·FAIL/ERROR/SKIP0. 불완전→완전 export, window reset, 즉시3표본 거부, 관측 실행시간의60초 경계 실패를 추가했다. |
 
-source-v4 archive는 base `692c848`와 검증한 overlay이며 실행·테스트6개 bytes는 `76000eb`와 일치한다. archive 전체가 그 commit이라고 단정하지 않는다. 이후 drain 후보 역시 base/overlay·개별 source SHA를 별도 기록한다. 모든 회귀 전후 runner/백업과 inactive3는 불변이며 frozen VM source는 후속 검증용으로 아직 보관 중이다.
+source-v4 archive는 base `692c848`와 검증한 overlay이며 실행·테스트6개 bytes는 `76000eb`와 일치한다. archive 전체가 그 commit이라고 단정하지 않는다. 이후 drain 후보 역시 base/overlay·개별 source SHA를 별도 기록한다. 모든 회귀 전후 runner/백업과 inactive3는 불변이었다. frozen VM source는 후속 검증 때까지 보관한 뒤 마지막 종료 점검에서 소유 범위만 정리했다.
 
 ## 첫 실제 통합 실패와 직접 원인
 
@@ -43,7 +43,7 @@ old fixture는 첫 snapshot부터 동일해야 한다고 요구했다. 두 관�
 
 새 DrainWindow는 불완전한 관측을 DRAINING으로 보존한다. actual accepted=sent=고유 span·client coverage·remaining/partial/duplicate0·HTTP in-flight0과 정상 epoch의 요청별 역할을 확인한 뒤, 같은 실제 inventory/counter3개가 실제20초에 걸쳐 유지돼야 통과한다. 파일이나 counter가 바뀌면 안정 구간을 다시 시작하며 처음 관측을 지우거나 시각을 갱신하지 않는다. 관측 실행시간까지 포함한60초 PASS 경계를 검사한다. 숫자 gate5초·reader4초·저장4MiB·역할/보존 기준은 완화하지 않았다.
 
-최초 오류와 release/disarm/정리 오류를 나누고, 실패 때도 최종 계정 수·전체 enter/서버 도착·완료·status 정합을 남기도록 보완했다. JWT/응답/원시 stderr·RESP·OTLP/JFR는 기록하지 않는다. 현재 수정한 source의 전체 회귀/실제 재검증은 진행 중이며 최종 결과는 별도 갱신한다.
+최초 오류와 release/disarm/정리 오류를 나누고, 실패 때도 최종 계정 수·전체 enter/서버 도착·완료·status 정합을 남기도록 보완했다. JWT/응답/원시 stderr·RESP·OTLP/JFR는 기록하지 않는다. 당시 수정 source의 재검증 계획이었으며 후속 실제 판정은 아래 실행별 기록으로 이어진다.
 
 통합 통과 뒤에도 fresh 실제 Pod/Collector/source/누적 저장 여유를 다시 확인한 한 단계만 실행한다. #134 전100VU 이상, 일반 C5 live retention/reclaim, 원래7-04/05 분산 안전성·확장 비교는 미완료다.
 
@@ -71,4 +71,31 @@ old fixture는 첫 snapshot부터 동일해야 한다고 요구했다. 두 관�
 
 후속 후보는 fast64에도 같은 budget gate를 적용하고 관측된 stop 뒤 새 wave를 차단한다. SQL lock 획득 후에도 새 worker를 발행하기 전 실제 저장량을 다시 읽는다. 이미 초과한 상태에서 in-flight0이면 그대로 실패하며 새 요청으로 성공 조건을 만들지 않는다. 첫 초과 관측·stop snapshot을 남기고 span 한도 선행 중단은 저장량 중단과 구분한다. 이 검사는 polling이며 비동기 파일의 물리적 최초 byte 초과 시각이나 이미 제출된 worker의 HTTP 시작0을 증명하지 않는다. TCP 변경은 적용하지 않았다.
 
-[저장 경계 guard 후 VM73개](storage-stop-validation-summary.json)는 proxy18/runtime26/경계29개·FAIL/ERROR/SKIP0과 기존 runner/백업·inactive3 불변을 확인했다. 관측된 초과 후 신규 worker 발행 차단, fast cohort의 동일 gate, 대체 span 한도 분류 회귀를 추가했다. 실제 전체 통합은 별도 재검증 중이다.
+[저장 경계 guard 후 VM73개](storage-stop-validation-summary.json)는 proxy18/runtime26/경계29개·FAIL/ERROR/SKIP0과 기존 runner/백업·inactive3 불변을 확인했다. 관측된 초과 후 신규 worker 발행 차단, fast cohort의 동일 gate, 대체 span 한도 분류 회귀를 추가했다. 이후 실제 통합은 아래 네 번째 FAIL 기록으로 이어진다.
+
+
+## 네 번째 실제 통합: WAITING 주입 전제 불충족으로 중단
+
+[네 번째 원판정과 전체 허용 수치](fourth-integration-injection-failure.json)에서 전체 회귀451개 PASS 후 cap72는 신규201 8건·재사용200 64건, 실제 HTTP in-flight peak72/선택64와 표본64/비표본8을 확인했다. 모든 cap 응답과 서버 진단이 일치했고 해당 wave의 예기치 않은503은0이다. WAITING_MEMBER_MISSING28건 후 attempt2 재사용28건도 관측해 단순201/200 집계와 실제 경로를 구분했다. 이 수치는 VM 합성 quota의 짧은 경쟁 검증이며72VU 지속 용량이나 GKE 성능이 아니다.
+
+attempt3 성공200 주입은 다시 확인했으나 소진 주입에서 proxy의 `fixture_waiting_required`가 먼저 발생했다. proxy는 attempt1·snapshot0·삭제0·재생성0에서 중단했고 앱은 `CONTROLLER / REDIS_TIMEOUT / 503`을 기록했다. fixture는 HTTP503만으로 의도한3회 소진을 성공 처리하지 않고 `fixture_retry_injection_unverified`로 실패했다. 원래 서버503과 주입 실패·최종 proxy 오류는 모두 보존한다. 실제 GKE Redis 또는 Cloud SQL 장애로 분류하지 않는다.
+
+직접 실패 조건은 `_delete`의 `zranks>0 AND session status=WAITING` 거부다. 이 함수가 실패하면 proxy의 소유 연결이 닫히고 앱 Redis 요청이 정상 완료되지 않는 경로를 코드와 고정 오류로 확인했다. 다만 두 하위 조건을 기존 summary가 기록하지 않아 **순위 조회 부재와 실제 세션 상태는 NOT_RECORDED**, scheduler가 READY로 전환했는지는 UNKNOWN이다. scheduler 활성 상태의 경쟁이 가능한 것은 실제 코드의 가설이며 이번 실행의 배타적 원인 확정은 아니다. disposable Redis/앱은 finally에서 정리돼 원래 세션 상태를 사후 조회할 수 없다.
+
+실패 후 bounded drain과70표본/1,072span/267,173B·미보존0·독립 보존 PASS,87/87 서버 도착·완료·status 정합, numeric928개·reader 오류0을 확인했다. 소유3container/2process·연결과 세션0, 기존 runner/backup·image/volume 불변·inactive3 복귀는 PASS다. 저장 경계·JWT 별도 epoch는 실행하지 않았다. #134 전체/100VU 이상과 원래 Phase 완료는 pending이다.
+
+[새 프로세스에서 다시 연4개 보존 영수증](independent-receipts-summary.json)은 각각 pinned manifest/payload와 byte/span/coverage 판정을 재검증했다. 두 번째 `preservation_coverage` FAIL도 그대로 확인했으며 다른 보존 PASS로 덮지 않았다. 모든 receipt의 ACK/rollout false·삭제0을 유지한다. 이후에는 WAITING 사전조건의 attempt·실제 ZRANK 관측 수·허용 enum 세션 상태를 실패 전에 남기도록 보완하고, 상태 경합을 재현/제어한 다음 저장 경계 실험을 재개해야 한다. guard를 완화하거나 production 입장 정책을 바꾸어 통과시키지 않는다.
+
+
+## 진단 보완과 현재 결론
+
+[WAITING 진단 후 VM76개](waiting-diagnostic-validation-summary.json)는 proxy21/runtime26/경계29개·FAIL/ERROR/SKIP0과 기존 runner/백업·inactive3 불변이다. 실패 전 attempt·ZRANK 관측 여부·허용 enum 세션 상태를 보관하고, ZRANK 부재일 때 기존 short circuit과 추가 Redis 읽기0을 유지한다. READY/EXPIRED/ABSENT/임의 상태·canary 비노출을 실제 loopback socket 회귀로 확인했다. guard와 TCP 설정·production 정책은 바꾸지 않았다. 새 진단은 과거 값을 복구하지 않으며 실제 앱 통합은 추가 실행하지 않았다.
+
+현재 #134는 OPEN이며 실제 저장 경계·최종 overshoot/여유·별도 JWT503 epoch가 pending이다. 다음은 WAITING/READY 전제 재현과 상태 제어 검증 후 해당 경계를 다시 실행하는 것이다. 이후 fresh 실제 누적/Pod/Collector gate와 한 단계 부하, 원래7-04/05가 남는다. 실제1,000VU/다운 임계치·확장 효과 또는 Phase7 전체 완료로 기록하지 않는다.
+
+
+## 최종 회귀·종료 상태
+
+[최종 VM 전체 회귀454개](final-regression-summary.json)는 FAIL/ERROR/SKIP0이며 위76개가 포함된다. 앞선451/448/442/438개 결과와 중복 합산하지 않는다. source-v12는 base `c4588f3`와 검증한 overlay이고 실행·회귀6개 파일 SHA를 각각 기록했다. archive 전체가 최종 commit이라고 단정하지 않는다. 진단 변경 후 실제 앱 통합은 재실행하지 않았으며 최신 실제 원판정은 네 번째 FAIL이다.
+
+[소유 임시 source12개 정리](owned-source-cleanup-summary.json)는 모든 원본 file map/SHA·소유자·0700·symlink 부재·활성 실행 부재를 확인한 뒤 해당 source 디렉터리와 생성 Python cache만 제거했다. 원래 runner18개·backup17/18/18의 hash/inode/mode·기존 worker0·서비스 inactive3는 전후 동일했다. 정제 trace/보존 영수증·과거 FAIL 자료는 삭제0이며 기존 image/volume/cache를 prune하지 않았다. Docker는 종료됐고 VM은 원래 RUNNING을 유지한다. 실제 GKE/Cloud SQL/Redis 상태를 이번 종료 점검에서 새로 조회한 것은 아니다.
