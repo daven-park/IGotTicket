@@ -181,6 +181,26 @@ class LocalBoundaryTests(unittest.TestCase):
         self.assertIsNone(lock.child)
         self.assertNotIn('discard-this-canary',json.dumps(f.report))
 
+    def test_interruption_runs_finally_and_does_not_interrupt_cleanup_again(self):
+        f = fixture.Fixture(mock.Mock(),None,Path('/unused'),None)
+        previous = fixture.signal.getsignal(fixture.signal.SIGTERM)
+        finally_ran = False
+        with fixture.interruption_guard(f):
+            with self.assertRaisesRegex(fixture.FixtureFailure,'fixture_interrupted'):
+                try:
+                    os.kill(os.getpid(),fixture.signal.SIGTERM)
+                except fixture.FixtureFailure as error:
+                    f.failure(error)
+                    raise
+                finally:
+                    finally_ran = True
+                    f.phase = 'finally_cleanup'
+                    os.kill(os.getpid(),fixture.signal.SIGTERM)
+        self.assertTrue(finally_ran and f.stop_event.is_set())
+        self.assertEqual(f.report['first_failure']['code'],'fixture_interrupted')
+        self.assertEqual(f.report['secondary_failures'][0]['code'],'fixture_interrupted_during_cleanup')
+        self.assertIs(fixture.signal.getsignal(fixture.signal.SIGTERM),previous)
+
 
 if __name__ == '__main__':
     unittest.main()

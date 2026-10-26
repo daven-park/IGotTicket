@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import signal
 import socket
 import subprocess
 import sys
@@ -490,16 +491,33 @@ def main():
     proxy_module = module('capacity_vm_proxy', 'phase7-redis-fixture-proxy.py')
     runtime = runtime_module.Runtime(work, ROOT)
     fixture = Fixture(runtime, args.collector_bin, work, proxy_module)
-    try:
-        execute(fixture, runtime_module)
-        fixture.report['passed'] = True
-    except Exception as error:
-        fixture.failure(error)
-    finally:
-        finish(fixture)
-    write_json(work/'summary.json', fixture.report)
+    with interruption_guard(fixture):
+        try:
+            execute(fixture, runtime_module)
+            fixture.report['passed'] = True
+        except Exception as error:
+            fixture.failure(error)
+        finally:
+            finish(fixture)
+        write_json(work/'summary.json', fixture.report)
     print(json.dumps(fixture.report, allow_nan=False))
     return 0 if fixture.report['passed'] else 1
+
+
+@contextmanager
+def interruption_guard(fixture):
+    def interrupted(signum, frame):
+        fixture.stop_event.set()
+        if fixture.phase == 'finally_cleanup':
+            fixture.failure(FixtureFailure('fixture_interrupted_during_cleanup'))
+            return
+        raise FixtureFailure('fixture_interrupted')
+    previous = {sig:signal.signal(sig, interrupted) for sig in (signal.SIGTERM,signal.SIGINT)}
+    try:
+        yield
+    finally:
+        for sig, handler in previous.items():
+            signal.signal(sig,handler)
 
 
 def execute(f, runtime_module):

@@ -1,6 +1,6 @@
 # 유한 무삭제 capacity 실험의 진입 조건
 
-2026-10-26 진입 계약이다. 추가 VM fixture·Redis proxy 후보와 **VM 단위 회귀59개를 통과**했다. 실제 고정 JAR/Collector 통합·저장 경계는 검증 전이며 단위 결과와 구분한다.
+2026-10-26 진입 계약이다. 추가 VM fixture·Redis proxy 후보와 **VM 단위 회귀60개를 통과**했다. 실제 고정 JAR/Collector 통합·저장 경계는 검증 전이며 단위 결과와 구분한다.
 [#134](https://github.com/daven-park/virtual_room_test/issues/134)의 cap 동시성·in-flight drain·최악 요청 경로·중단 후 저장량 검증을 완료하기 전에는 실제100VU 이상 증량을 보류한다.
 이 문서는 기존 중단 조건을 완화하거나 C5 전체를 완료 처리하지 않는다.
 
@@ -41,7 +41,7 @@ cleanup enter는 비표본이어도 고정 서버 진단의 대상이다. 구현
 | [최신 full5·누적 보존](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md) | 해당 실행의 측정/회복/보존, 앞선 실패 집합과의 누적 근거 | bounded 고부하·전체 C5·최대 capacity, 과거 numeric 실패의 원인 확정 |
 | [보존 거부 경로 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md) | 합성 입력의 TTL·schema·identity 등 거부와 VM 소유 상태 보존 | 실제 live producer의 최악 출력량·동시 reclaim |
 | [실제 bounded5·읽기 전용 누적 보존](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md) | 동일5VU 측정/회복·전체 enter 진단/상세 표본·종료 점검·전체 누적 snapshot 검증 | cap 포화·4MiB 경계·최대 overshoot·일반 live reclaim·100VU 이상 용량 |
-| #134 추가 fixture | 아래 후보 구현·VM59개 PASS(18proxy/26runtime/15경계), FAIL/ERROR/SKIP0·기존 runner/백업 불변 | 실제 통합·저장 경계 PASS·고부하 진입 미완료 |
+| #134 추가 fixture | 아래 후보 구현·VM60개 PASS(18proxy/26runtime/16경계), FAIL/ERROR/SKIP0·기존 runner/백업 불변 | 실제 통합·저장 경계 PASS·고부하 진입 미완료 |
 
 기존 ON 파일 전체에는 앞선 full 요청도 포함된다. bounded64개만의 byte/span으로 나누어 상한을 만들지 않는다.
 과거 FAIL·원인 UNKNOWN과 최신 성공을 별도 보존한다. 현재 상태는 [PROGRESS](PROGRESS.md)를 따른다.
@@ -190,3 +190,5 @@ rotation/보존 한계까지 남은 여유는 검증한 설정과 실제 최종�
 첫 VM 회귀 wrapper는 상대 경로만 허용하는 CLI에 절대 start-directory를 넘겨 보고서 생성 전 중단됐다. 원본 FileNotFoundError와 테스트0개를 보존하고 wrapper 인자만 고쳤다. 후속59개와 진단 보완 후 같은59개의 재실행을 모두 통과했다. 두 실행을118개 독립 성공으로 합산하지 않는다. 실제 socket proxy 회귀와 stub runtime/파일·로그 회귀이며 실제 게시 JAR/Collector 통합 PASS는 아니다.
 
 실행 전 독립 검토에서 빈0700 보존 대상 생성, 실제 설정 SHA/프로세스·binary fence, 실제 HTTP in-flight 확인, 최초 오류와 release/disarm/정리 오류의 분리·소유 SQL 자식 kill/reap을 보완했다. 최종 진단 중복 제거는 예외 객체의 강한 참조를 유지해 다른 후속 오류의 ID 재사용 누락을 막는다. 당시 발견은 실제 서비스 장애로 쓰지 않는다.
+
+후속으로 SIGTERM/SIGINT도 고정 `fixture_interrupted`로 기록하고 finally 정리·summary 저장까지 이어가도록 보완했다. 정리 중 두 번째 신호는 후속 오류로 남기고 정리를 재중단하지 않는다. 실제 신호 회귀1개를 추가한 같은 후보의 VM60개(18/26/16)·FAIL/ERROR/SKIP0와 runner/백업·inactive3 불변을 확인했다. 앞선59개 성공도 보존한다. 강제 SIGKILL이나 VM 자체 소실의 정리 성공까지 주장하지 않는다.
