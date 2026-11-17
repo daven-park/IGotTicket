@@ -9,6 +9,7 @@ import time
 import uuid
 
 from operations import Database, command, promote, restore_check, seed
+from journey import cleanup_owned_user
 
 
 def main(output):
@@ -43,9 +44,27 @@ def main(output):
         repeated = promote(pg, identifier, digest, True)
         if preview['changed'] or not changed['changed'] or repeated['changed']:
             raise RuntimeError('promotion_contract_failed')
+        account = int(pg.query("INSERT INTO users(email,password,name,role,created_at,updated_at) "
+                               "VALUES('journey@example.invalid','<REQUIRED_SECRET>','CI Journey','USER',now(),now()) RETURNING id"))
+        account_digest = hashlib.sha256(b'journey@example.invalid').hexdigest()
+        booking = int(pg.query(f"INSERT INTO bookings(user_id,concert_id,seat_id,status,total_price,booked_at) "
+                               f"SELECT {account},concert_id,id,'CONFIRMED',price,now() FROM seats ORDER BY id LIMIT 1 RETURNING id"))
+        try:
+            cleanup_owned_user(pg, account, account_digest)
+        except RuntimeError:
+            pass
+        else:
+            raise RuntimeError('confirmed_booking_cleanup_not_refused')
+        if pg.query(f'SELECT count(*) FROM users WHERE id={account}') != '1':
+            raise RuntimeError('cleanup_changed_confirmed_account')
+        pg.query(f"UPDATE bookings SET status='CANCELLED',cancelled_at=now() WHERE id={booking}")
+        cleanup_owned_user(pg, account, account_digest)
+        if pg.query(f'SELECT count(*) FROM users WHERE id={account}') != '0':
+            raise RuntimeError('owned_cleanup_failed')
         with tempfile.TemporaryDirectory(prefix='demo-restore-') as directory:
             recovery = restore_check(pg, directory)
-        result = {'status': 'PASS', 'seed': first, 'idempotent': True, 'promotion_identity_checked': True, 'recovery': recovery}
+        result = {'status': 'PASS', 'seed': first, 'idempotent': True, 'promotion_identity_checked': True,
+                  'confirmed_booking_cleanup_refused': True, 'owned_cleanup_confirmed': True, 'recovery': recovery}
         Path(output).write_text(json.dumps(result, indent=2) + '\n')
     finally:
         if created:
