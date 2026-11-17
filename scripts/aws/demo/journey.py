@@ -74,6 +74,21 @@ COMMIT;""")
         raise RuntimeError('owned_account_cleanup_not_confirmed')
 
 
+def exit_session(client, session):
+    try:
+        client.request('POST', '/api/queue/exit', {'uuid': session})
+    except RuntimeError as error:
+        if str(error) != 'api_status_404':
+            raise
+    try:
+        client.request('GET', '/api/queue/status/' + session + '/snapshot')
+    except RuntimeError as error:
+        if str(error) == 'api_status_404':
+            return
+        raise
+    raise RuntimeError('demo_session_cleanup_failed')
+
+
 def exercise(client, concert, repeat_booking=False):
     seats = client.request('GET', '/api/concerts/' + str(concert['id']) + '/seats')
     seat = next((row for row in seats if row['status'] == 'AVAILABLE'), None)
@@ -112,7 +127,7 @@ def exercise(client, concert, repeat_booking=False):
             client.completed_cycles += 1
         finally:
             if session:
-                client.request('POST', '/api/queue/exit', {'uuid': session})
+                exit_session(client, session)
     return completed
 
 

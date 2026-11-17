@@ -1,6 +1,7 @@
 """Exercise seed idempotence and restore with a disposable, network-isolated CI database."""
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -63,8 +64,21 @@ def main(output):
             raise RuntimeError('owned_cleanup_failed')
         with tempfile.TemporaryDirectory(prefix='demo-restore-') as directory:
             recovery = restore_check(pg, directory)
+        edge_spec = importlib.util.spec_from_file_location('demo_edge', Path(__file__).with_name('edge-config.py'))
+        edge = importlib.util.module_from_spec(edge_spec)
+        edge_spec.loader.exec_module(edge)
+        command(['docker', 'pull', 'caddy:2-alpine'], 'official_edge_image_pull_failed')
+        image = json.loads(command(['docker', 'image', 'inspect', 'caddy:2-alpine'], 'official_edge_image_inspect_failed'))[0]
+        digest = next(item for item in image['RepoDigests'] if item.startswith('caddy@sha256:'))
+        config = edge.configuration('demo.example.invalid', digest)
+        with tempfile.TemporaryDirectory(prefix='demo-edge-') as directory:
+            path = Path(directory) / 'Caddyfile'
+            path.write_text(config['caddyfile'])
+            command(['docker', 'run', '--rm', '--network', 'none', '-v', str(path) + ':/etc/caddy/Caddyfile:ro',
+                     digest, 'caddy', 'validate', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'], 'edge_configuration_invalid')
         result = {'status': 'PASS', 'seed': first, 'idempotent': True, 'promotion_identity_checked': True,
-                  'confirmed_booking_cleanup_refused': True, 'owned_cleanup_confirmed': True, 'recovery': recovery}
+                  'confirmed_booking_cleanup_refused': True, 'owned_cleanup_confirmed': True, 'recovery': recovery,
+                  'edge_configuration_valid': True, 'edge_image': digest, 'certificate_requested': False}
         Path(output).write_text(json.dumps(result, indent=2) + '\n')
     finally:
         if created:
