@@ -55,6 +55,11 @@
   :root:not(.dark) ::-webkit-scrollbar-thumb:hover { background: #aaaaaa; }
 }
 
+@keyframes stepEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0);   }
+}
+
 @layer utilities {
   .font-display {
     font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif;
