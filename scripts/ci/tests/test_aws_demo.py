@@ -111,6 +111,27 @@ class JourneySafetyTests(unittest.TestCase):
                 module.cleanup_owned_user(pg, identifier, digest)
         pg.query.assert_not_called()
 
+    def test_DEMO_04_consumed_session_is_already_clean_only_when_snapshot_is_gone(self):
+        module = self.module()
+        client = mock.Mock()
+        client.request.side_effect = [RuntimeError('api_status_404'), RuntimeError('api_status_404')]
+        module.exit_session(client, 'a' * 32)
+        self.assertEqual(client.request.call_count, 2)
+
+    def test_DEMO_04_exit_error_is_not_hidden(self):
+        module = self.module()
+        client = mock.Mock()
+        client.request.side_effect = RuntimeError('api_status_500')
+        with self.assertRaisesRegex(RuntimeError, '^api_status_500$'):
+            module.exit_session(client, 'a' * 32)
+
+    def test_DEMO_04_successful_exit_must_remove_snapshot(self):
+        module = self.module()
+        client = mock.Mock()
+        client.request.side_effect = [None, {'status': 'READY'}]
+        with self.assertRaisesRegex(RuntimeError, '^demo_session_cleanup_failed$'):
+            module.exit_session(client, 'a' * 32)
+
 
 class EdgeConfigurationTests(unittest.TestCase):
     def module(self):
