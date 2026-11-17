@@ -124,3 +124,17 @@ class CoverageGateTests(unittest.TestCase):
     def test_TOOL_04_diff_hunks_only_count_added_and_modified_lines(self):
         diff = '@@ -2,2 +2,3 @@\n-old\n+new\n+new\n@@ -9,2 +10,0 @@\n-removed\n'
         self.assertEqual(GATE.hunk_lines(diff), {2, 3, 4})
+
+    def test_TOOL_02_missing_production_file_cannot_be_hidden_by_high_totals(self):
+        expected = {'frontend/src/a.ts', 'frontend/src/b.ts'}
+        with self.assertRaises(ValueError):
+            GATE.require_inventory(expected, {'frontend/src/a.ts'}, expected)
+        with self.assertRaises(ValueError):
+            GATE.require_inventory(expected, expected, {'src/a.ts', 'src/b.ts'})
+        self.assertEqual(GATE.require_inventory(expected, expected, expected), 2)
+
+    def test_TOOL_02_unexpected_and_empty_inventory_fail_closed(self):
+        with self.assertRaises(ValueError):
+            GATE.require_inventory({'frontend/src/a.ts'}, {'frontend/src/a.ts', 'frontend/src/test.ts'}, {'frontend/src/a.ts'})
+        with self.assertRaises(ValueError):
+            GATE.require_inventory(set(), set(), set())
