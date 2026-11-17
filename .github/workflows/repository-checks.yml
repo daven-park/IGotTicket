@@ -6,6 +6,32 @@ on:
 permissions:
   contents: read
 jobs:
+  aws-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.3'
+          terraform_wrapper: false
+      - uses: azure/setup-helm@v4.3.0
+        with:
+          version: 'v3.18.3'
+      - name: Install isolated Ansible parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/aws-validation-python"
+          "$RUNNER_TEMP/aws-validation-python/bin/python" -m pip install --disable-pip-version-check ansible-core==2.19.3
+          echo "$RUNNER_TEMP/aws-validation-python/bin" >> "$GITHUB_PATH"
+      - name: Validate isolated AWS candidate without cloud credentials
+        run: python3 scripts/aws/validate.py > "$RUNNER_TEMP/aws-validation.json"
+      - name: Preserve safe AWS validation evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: aws-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aws-validation.json
+          if-no-files-found: error
+          retention-days: 7
   documents:
     runs-on: ubuntu-latest
     steps:
