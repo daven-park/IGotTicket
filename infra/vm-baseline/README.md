@@ -1,5 +1,9 @@
 # VM Baseline Terraform
 
+현재 실행 기준은 [AWS 전환 문서](../../docs/CLOUD_TRANSITION.md)를 따른다.
+이 문서의 GCP, GKE, GCE 구성과 명령은 이전에 수행한 구현과 검증 이력으로 보존하며 현재 적용 대상으로 사용하지 않는다.
+AWS 후보와 실제 운영 상태를 이 과거 선언에서 추정하지 않는다.
+
 단일 GCE VM에 Docker Compose 기반으로 애플리케이션, PostgreSQL, Redis를 같이 올리는 최소 배포 환경이다. 목적은 운영 최종 구조가 아니라 Phase 1 부하 테스트에서 병목을 일부러 드러내고, 이후 Cloud SQL, Memorystore, GKE, HPA로 확장하는 비교 기준을 만드는 것이다.
 
 ## 구성

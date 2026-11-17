@@ -1,3 +1,4 @@
+# Legacy GCP workflow retained as history. Current platform: docs/CLOUD_TRANSITION.md
 name: Phase7 diagnostic image publication
 on:
   workflow_call:
@@ -6,6 +7,7 @@ permissions:
   id-token: write
 jobs:
   publish:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

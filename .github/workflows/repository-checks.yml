@@ -36,6 +36,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install isolated workflow parser for cloud transition checks
+        run: |
+          python3 -m venv "$RUNNER_TEMP/documents-ci-python"
+          "$RUNNER_TEMP/documents-ci-python/bin/python" -m pip install --disable-pip-version-check -r scripts/ci/requirements-rollout.txt
+          echo "$RUNNER_TEMP/documents-ci-python/bin" >> "$GITHUB_PATH"
       - run: python3 scripts/ci/check-doc-links.py
       - name: Create private test evidence directory
         run: mkdir -m 700 "$RUNNER_TEMP/phase7-test-evidence"

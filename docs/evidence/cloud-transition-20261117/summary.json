@@ -1,0 +1,112 @@
+{
+  "observed_at_utc": "2026-11-17T07:29:08.235686+00:00",
+  "region": "ap-northeast-2",
+  "gcp_shutdown_basis": "user_confirmation_20261117",
+  "gcp_resource_deletion_performed": false,
+  "gcp_full_inventory_verified": false,
+  "aws_application": [
+    {
+      "name": "ticketing-aws-baseline-app",
+      "state": "running",
+      "type": "t3.small"
+    }
+  ],
+  "aws_runtime_services": {
+    "services": [
+      {
+        "service": "ticketing-backend",
+        "image": "ticketing-aws-baseline/backend:develop-873233efadf1c856ae37d1d5cd4fd7b3371bd66a-1794804656-1",
+        "status": "running"
+      },
+      {
+        "service": "ticketing-frontend",
+        "image": "ticketing-aws-baseline/frontend:develop-873233efadf1c856ae37d1d5cd4fd7b3371bd66a-1794804656-1",
+        "status": "running"
+      },
+      {
+        "service": "ticketing-postgres",
+        "image": "postgres:16",
+        "status": "running"
+      },
+      {
+        "service": "ticketing-redis",
+        "image": "redis:7",
+        "status": "running"
+      }
+    ],
+    "observed_at_utc": "2026-11-17T07:16:22.648826+00:00"
+  },
+  "eks_clusters": [],
+  "rds_instances": [],
+  "ecr_repositories": [
+    {
+      "name": "ticketing-aws-baseline/backend",
+      "tag_mutability": "IMMUTABLE"
+    },
+    {
+      "name": "ticketing-aws-baseline/frontend",
+      "tag_mutability": "IMMUTABLE"
+    }
+  ],
+  "github_workflows": [
+    {
+      "name": "Build and Push Images",
+      "path": ".github/workflows/build-images.yml",
+      "state": "disabled_manually"
+    },
+    {
+      "name": "Deploy Dev VM",
+      "path": ".github/workflows/deploy-dev-vm.yml",
+      "state": "disabled_manually"
+    },
+    {
+      "name": "Deploy Production VM",
+      "path": ".github/workflows/deploy-production-vm.yml",
+      "state": "disabled_manually"
+    },
+    {
+      "name": "PR CI",
+      "path": ".github/workflows/pr-ci.yml",
+      "state": "active"
+    },
+    {
+      "name": "Repository safety checks",
+      "path": ".github/workflows/repository-checks.yml",
+      "state": "active"
+    }
+  ],
+  "github_variables": {
+    "CLOUD_PLATFORM": "aws",
+    "LEGACY_GCP_EXECUTION_ENABLED": "false",
+    "AWS_REGION": "ap-northeast-2",
+    "AWS_ECR_BACKEND_REPOSITORY": "ticketing-aws-baseline/backend",
+    "AWS_ECR_FRONTEND_REPOSITORY": "ticketing-aws-baseline/frontend"
+  },
+  "aws_image_oidc_role_configured": false,
+  "aws_frontend_api_configured": false,
+  "aws_candidate_source": "a754266",
+  "deployment_performed": false,
+  "data_migration_performed": false,
+  "cloud_apply_performed": false,
+  "image_publication_performed": false,
+  "new_cloud_resources_created": false,
+  "validation_status": "PENDING_GITHUB_ACTIONS",
+  "preservation_check": {
+    "baseline": "6050ac2",
+    "unchanged_historical_evidence_and_diagrams": 1010,
+    "gcp_workflow_original_definitions_preserved": 5,
+    "unchanged_existing_infra_and_deploy_source_files": 74
+  },
+  "preparation_notes": [
+    {
+      "stage": "repository_variable_observation",
+      "initial": "INCOMPLETE_FIRST_PAGE",
+      "followup": "EXPLICIT_PER_PAGE_100_VERIFIED"
+    },
+    {
+      "stage": "workflow_yaml_static_parse",
+      "initial": "LOCAL_PYTHON_YAML_MODULE_UNAVAILABLE",
+      "followup": "RUBY_YAML_PARSE_PASS_AND_ISOLATED_CI_PARSER_CONFIGURED"
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+# Legacy GCP workflow retained as history. Current platform: docs/CLOUD_TRANSITION.md
 name: Build and Push Images
 
 on:
@@ -38,14 +39,14 @@ env:
 
 jobs:
   phase7-input-conflict:
-    if: ${{ github.event_name == 'workflow_dispatch' && ((inputs.phase7_guard && inputs.phase7_diagnostic) || (inputs.phase7_guard_publish && !inputs.phase7_guard)) }}
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' && ((inputs.phase7_guard && inputs.phase7_diagnostic) || (inputs.phase7_guard_publish && !inputs.phase7_guard))) }}
     runs-on: ubuntu-latest
     steps:
       - run: |
           echo 'Select exactly one Phase7 image path; guard publish requires guard mode' >&2
           exit 2
   changes:
-    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.phase7_diagnostic && !inputs.phase7_guard && !inputs.phase7_guard_publish) }}
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || (!inputs.phase7_diagnostic && !inputs.phase7_guard && !inputs.phase7_guard_publish)) }}
     name: Detect deploy-relevant changes
     runs-on: ubuntu-latest
     outputs:
@@ -76,6 +77,7 @@ jobs:
               - '.github/workflows/deploy-dev-vm.yml'
 
   metadata:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' }}
     name: Compute image metadata
     runs-on: ubuntu-latest
     needs: changes
@@ -145,7 +147,7 @@ jobs:
     needs:
       - changes
       - metadata
-    if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.backend == 'true' }}
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || needs.changes.outputs.backend == 'true') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -183,7 +185,7 @@ jobs:
     needs:
       - changes
       - metadata
-    if: ${{ github.ref == 'refs/heads/main' || needs.changes.outputs.frontend == 'true' }}
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || needs.changes.outputs.frontend == 'true') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -221,14 +223,14 @@ jobs:
   # deploy-dev-vm.yml remains for explicit manual baseline experiments.
 
   phase7-diagnostic:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic && !inputs.phase7_guard && !inputs.phase7_guard_publish }}
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic && !inputs.phase7_guard && !inputs.phase7_guard_publish) }}
     uses: ./.github/workflows/phase7-diagnostic-image.yml
     permissions:
       contents: read
       id-token: write
 
   phase7-guard:
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.phase7_guard && !inputs.phase7_diagnostic }}
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' && inputs.phase7_guard && !inputs.phase7_diagnostic) }}
     uses: ./.github/workflows/phase7-guard-image.yml
     with:
       expected_revision: ${{ inputs.phase7_guard_revision }}

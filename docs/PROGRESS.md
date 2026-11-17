@@ -1,5 +1,11 @@
 # 구현 진행 현황
 
+## 현재 AWS 전환 상태
+
+2026-11-17 사용자가 기존 GCP 환경에서 AWS로 전환해 진행하도록 요청했다.
+현재 AWS 상태, 중단한 GCP 자동화, AWS 후보와 후속 작업은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+GCP에서 수행한 실험과 당시 미완료 결과는 아래 과거 기록으로 보존하며 현재 실행 명령으로 재사용하지 않는다.
+
 2026-11-17 독립 검증 에이전트와 별도 실행기를 구성하고 새 AWS 서버에서 실제 clean check를 재현했다.
 수치 검증 외에 발견한 snapshot query JWT 계약 누락을 수정한 뒤 전체 회귀와 gate를 재확인하고 임시 자원을 삭제했다.
 [독립 검증 근거](evidence/backend-test-coverage-independent-20261117/README.md)에 이전 수치 재현과 원래 회귀 실패, 최종 결과를 분리했다.
@@ -16,6 +22,8 @@ Mac 테스트와 빌드, 실제 GitHub Actions 실행과 배포는 수행하지 
 2026-11-17 [AWS SSM 권한 적용 후 확인](../infra/aws/README.md)을 완료했다. 정책 읽기, 명령 실행, 결과 조회 PASS와 명령 exit0을 확인했다. Terraform, Helm, Ansible은 미설치이며 도구 준비와 원격 회귀는 미실행이다.
 
 2026-11-17 [AWS 이전 구현 후보와 검증 제약](../infra/aws)을 기록했다. 노드2대/RDS/ECR Terraform, 독립 AWS Helm, Ansible 후보·안전한 preflight/원격 검증기를 작성했다. 인증/무료 플랜 읽기는 PASS, VPC DryRun은 UnauthorizedOperation이다. fmt/AST/JSON만 확인했으며 원격 회귀·실제 생성은 미실행이다.
+
+## GCP에서 수행한 과거 기록
 
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
 

@@ -1,5 +1,10 @@
 # AWS EKS 이전 구현·검증 진입점
 
+현재 전체 실행 기준은 [GCP에서 AWS로 전환한 기준](../../docs/CLOUD_TRANSITION.md)을 따른다.
+기존 준비 브랜치의 커밋을 백엔드 검증 작업과 통합했으며 원래 AWS worktree는 변경하지 않았다.
+현재 EC2 앱과 아래 EKS 후보는 별개이고 실제 EKS, RDS 생성과 cloud apply는 미실행이다.
+아래 날짜별 준비, 실패, 회복 기록은 그 시점 근거로 보존한다.
+
 ## 현재 상태
 
 2026-11-17 [수락한 노드2대 구성](../../docs/AWS_EKS_MIGRATION_PLAN.md)을

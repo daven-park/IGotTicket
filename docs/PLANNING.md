@@ -1,5 +1,14 @@
 # Project Planning — 운영형 콘서트 예매 플랫폼
 
+## 현재 AWS 기준
+
+이전에는 GCP에서 구현과 운영 검증을 수행했고 2026-11-17 사용자 확인에 따라 현재 작업 기준을 AWS로 전환했다.
+실제 AWS EC2 상태, EKS 준비와 미실행 범위, 현재 자동화는 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+아래 GCP VM, GKE, Cloud SQL, Memorystore와 당시 운영 명령, 수치는 이전 설계와 검증 기록으로 보존한다.
+이를 AWS 배포 완료나 현재 실행 지시로 해석하지 않는다.
+
+## 이전 설계와 실행 기록
+
 > 본 문서는 프로젝트의 제품/기획 관점을 정리한다.  
 > 상세 구현 명세는 `API_SPEC.md`, `BACKEND_SPEC.md`, `FRONTEND_SPEC.md`, `DEVOPS_SPEC.md`, `GITOPS_SPEC.md`, `OBSERVABILITY_SPEC.md`, `RUNBOOK_SPEC.md`를 따른다.
 

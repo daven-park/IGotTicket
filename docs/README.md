@@ -1,10 +1,23 @@
 # 문서 지도
 
+현재 실행 기준은 AWS다. 이전 GCP 수행 내용과 전환 배경은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+AWS EC2의 실제 상태, EKS 후보와 다음 작업은 구분하며 GCP 기록을 AWS 성과로 바꾸지 않는다.
+
+- [현재 AWS 실행과 전환 기준](CLOUD_TRANSITION.md)
+- [AWS 인프라와 검증 진입점](../infra/aws/README.md)
+- [AWS EKS 준비 계획](AWS_EKS_MIGRATION_PLAN.md)
+
+## AWS 준비와 검증 기록
+
 2026-11-17 [Controller 권한과 runtime Secret 후보의 원격 검증](evidence/aws-eks/controller-secret-20261117/README.md)을 기록했다. [Controller 설정](../deploy/controllers/README.md), [Secret 주입](../scripts/aws/RUNTIME_SECRET.md) 계약과 실패 보고서 보존 회귀를 추가했으며 실제 설치/주입은 미실행이다.
 
 2026-11-17 [AWS 검증 VM 도구 준비와 원격 회귀](evidence/aws-eks/20261117/README.md)를 완료했다. 최초 ensurepip 실패와 복구, 단위/mock16개 PASS, 설정 재적용 changed0, provider lock을 기록했다. 실제 AWS 자원 생성과 앱 배포는 미실행이다.
 
 2026-11-17 [AWS EKS 노드2대 비용 절감 이전](AWS_EKS_MIGRATION_PLAN.md)을 사용자 수락 후 별도 워크트리에서 구현 중이다. [AWS 구현/검증 진입점](../infra/aws)을 따른다. 실제 생성·부하·GCP 전환은 미실행이며 과거 Phase7 실행 지시를 재개하지 않는다.
+
+## 이전 GCP 시기의 진입 기록
+
+아래 내용은 GCP에서 진행하던 당시 단계다. 현재 AWS에서 실행하라는 지시가 아니다.
 
 현재 #134의 [READY 전제 재현·controlled WAITING VM 선행 검증/보존·종료 근거](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 확인한다. 실제 증량 전 절차는 [현재 진입 조건](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)을 따른다.
 
@@ -71,7 +84,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - 검증: [부하](PHASE6_GKE_LOAD_TEST.md), [Redis 장애](PHASE6_REDIS_FAULT.md), [probe 분리](PHASE6_HEALTH_PROBES.md)
 - [테스트 데이터 보존 정책](PHASE6_TEST_DATA_POLICY.md): 기한 경과는 자동 삭제가 아님
 
-## Phase 7 실행 기록과 남은 계획
+## Phase 7 GCP 실행 기록과 당시 남은 계획
 
 - [새 active profile의 fixture 회귀 수정](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md): 안전 CI artifact의 네 실패·과거 numeric/guard 가정 분리·같은 코드의 VM 재검증
 

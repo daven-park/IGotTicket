@@ -1,5 +1,9 @@
 # Phase 6 Terraform Bootstrap
 
+현재 실행 기준은 [AWS 전환 문서](../../docs/CLOUD_TRANSITION.md)를 따른다.
+이 문서의 GCP, GKE, GCE 구성과 명령은 이전에 수행한 구현과 검증 이력으로 보존하며 현재 적용 대상으로 사용하지 않는다.
+AWS 후보와 실제 운영 상태를 이 과거 선언에서 추정하지 않는다.
+
 This is the first **actual** Phase 6 infrastructure unit. It enables required GCP APIs and creates a versioned, private GCS bucket for Terraform remote state. It does not create GKE, Cloud SQL, Memorystore, or application workloads yet.
 
 ## Why this exists separately

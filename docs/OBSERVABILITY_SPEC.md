@@ -1,5 +1,14 @@
 # Observability Specification — 콘서트 티켓팅 시스템
 
+## 현재 AWS 기준
+
+이전에는 GCP에서 구현과 운영 검증을 수행했고 2026-11-17 사용자 확인에 따라 현재 작업 기준을 AWS로 전환했다.
+실제 AWS EC2 상태, EKS 준비와 미실행 범위, 현재 자동화는 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+아래 GCP VM, GKE, Cloud SQL, Memorystore와 당시 운영 명령, 수치는 이전 설계와 검증 기록으로 보존한다.
+이를 AWS 배포 완료나 현재 실행 지시로 해석하지 않는다.
+
+## 이전 설계와 실행 기록
+
 > 목적: Phase별 병목과 개선 효과를 수치로 설명하기 위한 관측성 설계.
 > 기준 환경: GCP + GKE, Cloud SQL PostgreSQL, Memorystore Redis, OpenTelemetry Collector.
 > 현재 Compose observability 구성은 GKE 이전 dev/pre-GKE 검증 환경이다. GKE 운영 전환 시에는 Cloud Logging과 Managed Service for Prometheus를 우선 사용하고, self-hosted 수집기는 필요할 때만 `virtual-room-observe` namespace에 배치한다.
