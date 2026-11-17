@@ -138,3 +138,37 @@ class CoverageGateTests(unittest.TestCase):
             GATE.require_inventory({'frontend/src/a.ts'}, {'frontend/src/a.ts', 'frontend/src/test.ts'}, {'frontend/src/a.ts'})
         with self.assertRaises(ValueError):
             GATE.require_inventory(set(), set(), set())
+
+    def test_TOOL_02_branch_record_omission_is_not_no_changed_branches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / 'summary.json'
+            lcov = Path(directory) / 'lcov.info'
+            counts = {'lines': {'covered': 1, 'total': 1}, 'branches': {'covered': 1, 'total': 2}}
+            summary.write_text(json.dumps({'total': counts, 'frontend/src/a.ts': counts}))
+            lcov.write_text('SF:frontend/src/a.ts\nDA:1,1\nend_of_record\n')
+            with self.assertRaises(ValueError):
+                GATE.verify_consistency(summary, lcov, 'frontend')
+            lcov.write_text('SF:frontend/src/a.ts\nDA:1,1\nBRDA:1,0,0,1\nBRDA:1,0,1,0\nend_of_record\n')
+            GATE.verify_consistency(summary, lcov, 'frontend')
+
+    def test_TOOL_02_empty_frontend_record_does_not_match_nonempty_summary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            summary = Path(directory) / 'summary.json'
+            lcov = Path(directory) / 'lcov.info'
+            counts = {'lines': {'covered': 1, 'total': 1}, 'branches': {'covered': 1, 'total': 2}}
+            summary.write_text(json.dumps({'total': counts, 'frontend/src/a.ts': counts}))
+            lcov.write_text('SF:frontend/src/a.ts\nend_of_record\n')
+            with self.assertRaises(ValueError):
+                GATE.verify_consistency(summary, lcov, 'frontend')
+
+    def test_TOOL_02_jacoco_root_branch_counter_does_not_hide_missing_line_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / 'report.xml'
+            root = '<counter type="LINE" covered="1" missed="0"/><counter type="BRANCH" covered="1" missed="1"/>'
+            prefix = '<report><package name="sample"><sourcefile name="Example.java">'
+            suffix = root + '</sourcefile></package>' + root + '</report>'
+            report.write_text(prefix + '<line nr="1" ci="1" mi="0"/>' + suffix)
+            with self.assertRaises(ValueError):
+                GATE.verify_consistency(report, report, 'backend')
+            report.write_text(prefix + '<line nr="1" ci="1" mi="0" cb="1" mb="1"/>' + suffix)
+            GATE.verify_consistency(report, report, 'backend')
