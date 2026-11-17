@@ -198,6 +198,13 @@ class Ec2ReleaseTests(unittest.TestCase):
                 self.assertNotIn('postgres', command)
                 self.assertNotIn('redis', command)
 
+    def test_seed_skip_reports_history_instead_of_this_runs_baseline_mode(self):
+        self.baseline = False
+        self.execute(apply=True)
+        release = next((self.app / 'releases').iterdir())
+        result = json.loads((release / 'result.json').read_text())
+        self.assertTrue(result['development_seed_skipped'])
+
     def test_start_failure_rolls_back_pinned_images_without_restoring_database(self):
         self.baseline = True
         self.fail_start = True
