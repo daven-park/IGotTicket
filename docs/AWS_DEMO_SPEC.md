@@ -14,6 +14,7 @@ EKS, RDS, ALB 생성과 서버 증설, 다중 backend와 실제 부하 실험은
 | DEMO-05 | 소유자가 정한 도메인에 HTTPS로 접속하고 HTTP는 HTTPS로 전환한다. `/api/*` 경로는 prefix를 보존해 backend로, 나머지는 frontend로 보낸다. SSE를 버퍼링하지 않고 query token을 access log에 남기지 않는다. | `deploy/aws-demo/Caddyfile`, config 검증과 외부 HTTPS 확인 |
 | DEMO-06 | frontend의 API origin은 같은 HTTPS 도메인으로 빌드한다. TLS 인증 성공, 화면/API/SSE 경로 확인 후 이전 public 앱 포트 노출을 닫는다. 전환 실패 시 기존 앱 경로를 보존한다. | edge 배포 절차, CORS와 실제 브라우저 확인 |
 | DEMO-07 | 고정 digest 배포와 이전 앱 이미지 복구 절차를 명시한다. 복구 검증은 데이터 복원과 구분하고 실제 실행한 범위만 PASS로 기록한다. | [배포 계약](AWS_EC2_RELEASE.md), 데모 실행 근거 |
+| DEMO-08 | 취소 이력을 보존하면서 같은 좌석을 다시 예매할 수 있다. CONFIRMED 예매는 같은 좌석당 최대 1개이며 DB에도 강제한다. 기존 Hibernate/Flyway 제약 이름 모두 migration을 통과해야 한다. | `BookingApiIntegrationTest`, V4 migration, 반복 API journey |
 
 실제 서비스에서 DEMO-04는 부하 검사가 아닌 합성 계정 1개의 순차 기능 확인이다. 반복 부하나 다중 사용자 증량은 하지 않는다.
 대기열 API 경로와 브라우저에서 여유가 있을 때의 직접 예매 경로는 구분해 기록한다.
