@@ -82,7 +82,7 @@ export default function InquiryPage() {
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="문의 제목을 입력하세요"
                 required
-                className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
+                className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all"
               />
             </div>
             <div>
@@ -93,7 +93,7 @@ export default function InquiryPage() {
                 placeholder="문의 내용을 자세히 입력해주세요"
                 required
                 rows={5}
-                className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all resize-none"
+                className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all resize-none"
               />
             </div>
             <button
@@ -133,7 +133,7 @@ export default function InquiryPage() {
       ) : inquiries.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-32 text-center">
           <p className="text-xl text-zinc-400 font-medium mb-2">문의 내역이 없습니다</p>
-          <p className="text-sm text-zinc-400 dark:text-zinc-600">궁금한 점이 있으면 문의를 남겨주세요</p>
+          <p className="text-sm text-zinc-400 dark:text-zinc-400">궁금한 점이 있으면 문의를 남겨주세요</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -159,7 +159,7 @@ export default function InquiryPage() {
                   <span className="text-sm font-medium text-zinc-900 dark:text-white truncate">{inquiry.title}</span>
                 </div>
                 <div className="flex items-center gap-3 flex-shrink-0">
-                  <span className="text-xs text-zinc-400 dark:text-zinc-600">{formatDate(inquiry.createdAt)}</span>
+                  <span className="text-xs text-zinc-400 dark:text-zinc-400">{formatDate(inquiry.createdAt)}</span>
                   <svg
                     className={`w-4 h-4 text-zinc-400 dark:text-zinc-500 transition-transform ${expandedId === inquiry.id ? 'rotate-180' : ''}`}
                     fill="none" stroke="currentColor" viewBox="0 0 24 24"

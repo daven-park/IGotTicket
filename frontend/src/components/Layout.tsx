@@ -45,28 +45,36 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
 
   return (
-    <div className="min-h-screen bg-[#f4f5fc] dark:bg-[#0a0a0f] text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
+    <div className="min-h-screen bg-white dark:bg-[#0a0a0b] text-[#0a0a0a] dark:text-[#f5f5f7] transition-colors duration-200">
       {/* Header */}
-      <header className="sticky top-0 z-50 border-b border-zinc-200/80 dark:border-zinc-800/60 bg-white/95 dark:bg-[#0a0a0f]/90 backdrop-blur-md shadow-sm transition-colors duration-200">
+      <header className="sticky top-0 z-50 border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-white/98 dark:bg-[#0a0a0b]/98 backdrop-blur-sm transition-colors duration-200">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex h-16 items-center justify-between">
+          <div className="flex h-14 items-center justify-between">
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-2 group flex-shrink-0">
-              <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors duration-200">
-                TICKET<span className="text-indigo-600 dark:text-indigo-400">VAULT</span>
+            <Link to="/" className="flex-shrink-0 flex items-start leading-none">
+              <span className="font-logo text-[17px] font-black tracking-tighter text-[#0a0a0a] dark:text-white leading-none">
+                IGoT
               </span>
+              <div className="flex flex-col items-start leading-none">
+                <span className="font-logo text-[17px] font-black tracking-tighter text-[#e8003d] dark:text-[#ff2d55] leading-none">
+                  T
+                </span>
+                <span className="font-logo text-[8px] font-bold tracking-[0.15em] text-[#8e8e93] leading-none mt-0.5">
+                  icket
+                </span>
+              </div>
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-0.5 mx-6">
+            <nav className="hidden md:flex items-center gap-7 mx-8">
               {navLinks.map((link) => (
                 <Link
                   key={link.to}
                   to={link.to}
-                  className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  className={`text-[13px] font-medium transition-colors duration-150 py-1 border-b ${
                     isActive(link.to)
-                      ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-400/10 font-semibold'
-                      : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                      ? 'text-[#e8003d] dark:text-[#ff2d55] border-[#e8003d] dark:border-[#ff2d55]'
+                      : 'text-[#666666] dark:text-[#8e8e93] border-transparent hover:text-[#0a0a0a] dark:hover:text-white'
                   }`}
                 >
                   {link.label}
@@ -74,16 +82,16 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               ))}
             </nav>
 
-            {/* Auth buttons + Theme toggle */}
-            <div className="hidden md:flex items-center gap-2">
+            {/* Auth + Theme */}
+            <div className="hidden md:flex items-center gap-4">
               {user ? (
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-zinc-500 dark:text-zinc-400">
-                    <span className="text-zinc-900 dark:text-white font-semibold">{user.name}</span>님
+                <div className="flex items-center gap-4">
+                  <span className="text-[13px] text-[#666666] dark:text-[#8e8e93]">
+                    <span className="text-[#0a0a0a] dark:text-white font-semibold">{user.name}</span>님
                   </span>
                   <button
                     onClick={logout}
-                    className="px-4 py-1.5 text-sm rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-all duration-200"
+                    className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
                   >
                     로그아웃
                   </button>
@@ -92,42 +100,39 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <>
                   <Link
                     to="/login"
-                    className="px-4 py-1.5 text-sm rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors duration-200"
+                    className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
                   >
                     로그인
                   </Link>
                   <Link
                     to="/signup"
-                    className="px-4 py-1.5 text-sm rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-500 transition-colors duration-200 shadow-sm"
+                    className="px-4 py-1.5 text-[13px] font-bold bg-[#e8003d] dark:bg-[#ff2d55] text-white hover:bg-[#c20033] dark:hover:bg-[#e8003d] transition-colors"
                   >
                     회원가입
                   </Link>
                 </>
               )}
-
-              {/* Theme toggle */}
               <button
                 onClick={toggle}
                 aria-label={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-                className="ml-1 p-1.5 rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200"
+                className="p-1.5 text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
               >
                 {isDark ? <SunIcon /> : <MoonIcon />}
               </button>
             </div>
 
-            {/* Mobile hamburger */}
-            <div className="md:hidden flex items-center gap-2">
-              {/* Mobile theme toggle */}
+            {/* Mobile */}
+            <div className="md:hidden flex items-center gap-1">
               <button
                 onClick={toggle}
                 aria-label={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-                className="p-2 rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                className="p-2 text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
               >
                 {isDark ? <SunIcon /> : <MoonIcon />}
               </button>
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
-                className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                className="p-2 text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
               >
                 <div className="w-5 h-4 flex flex-col justify-between">
                   <span className={`block h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'rotate-45 translate-y-1.5' : ''}`} />
@@ -141,26 +146,26 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div className="md:hidden border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-[#0a0a0f] px-4 py-3 space-y-1 transition-colors duration-200 shadow-lg">
+          <div className="md:hidden border-t border-[#e0e0e0] dark:border-[#2a2a2e] bg-white dark:bg-[#0a0a0b] px-4 py-4 space-y-0.5">
             {navLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
                 onClick={() => setMenuOpen(false)}
-                className={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+                className={`block px-2 py-2.5 text-[13px] font-medium transition-colors ${
                   isActive(link.to)
-                    ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-400/10 font-semibold'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                    ? 'text-[#e8003d] dark:text-[#ff2d55]'
+                    : 'text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white'
                 }`}
               >
                 {link.label}
               </Link>
             ))}
-            <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800 mt-2">
+            <div className="pt-3 border-t border-[#e0e0e0] dark:border-[#2a2a2e] mt-2 space-y-1">
               {user ? (
                 <button
                   onClick={() => { setMenuOpen(false); logout(); }}
-                  className="w-full text-left px-3 py-2 rounded-lg text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                  className="w-full text-left px-2 py-2.5 text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
                 >
                   로그아웃
                 </button>
@@ -169,14 +174,14 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <Link
                     to="/login"
                     onClick={() => setMenuOpen(false)}
-                    className="block px-3 py-2 rounded-lg text-sm text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                    className="block px-2 py-2.5 text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
                   >
                     로그인
                   </Link>
                   <Link
                     to="/signup"
                     onClick={() => setMenuOpen(false)}
-                    className="block px-3 py-2 mt-1 rounded-lg text-sm bg-indigo-600 text-white font-semibold text-center hover:bg-indigo-500 transition-colors"
+                    className="block px-4 py-2.5 text-[13px] font-bold bg-[#e8003d] text-white text-center hover:bg-[#c20033] transition-colors mt-1"
                   >
                     회원가입
                   </Link>
@@ -187,18 +192,34 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      {/* Main content */}
       <main>{children}</main>
 
-      {/* Footer */}
-      <footer className="border-t border-zinc-200/60 dark:border-zinc-800/60 mt-20 py-8 bg-white dark:bg-[#0a0a0f] transition-colors duration-200">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <span className="font-display text-sm font-bold text-zinc-400 dark:text-zinc-600">
-            TICKET<span className="text-indigo-500 dark:text-indigo-700">VAULT</span>
-          </span>
-          <p className="text-xs text-zinc-400 dark:text-zinc-600">
-            학습/포트폴리오용 프로젝트 — 실제 결제 처리 없음
-          </p>
+      <footer className="border-t border-[#e0e0e0] dark:border-[#2a2a2e] mt-20 py-10 bg-white dark:bg-[#0a0a0b] transition-colors">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-col sm:flex-row items-start justify-between gap-8">
+            <div>
+              <div className="flex items-start leading-none">
+                <span className="font-logo text-[15px] font-black tracking-tighter text-[#0a0a0a] dark:text-[#f5f5f7] leading-none">
+                  IGoT
+                </span>
+                <div className="flex flex-col items-start leading-none">
+                  <span className="font-logo text-[15px] font-black tracking-tighter text-[#e8003d] dark:text-[#ff2d55] leading-none">
+                    T
+                  </span>
+                  <span className="font-logo text-[7px] font-bold tracking-[0.15em] text-[#8e8e93] leading-none mt-0.5">
+                    icket
+                  </span>
+                </div>
+              </div>
+              <p className="text-xs text-[#8e8e93] mt-2 leading-relaxed">
+                학습/포트폴리오용 프로젝트<br />실제 결제 처리 없음
+              </p>
+            </div>
+            <div className="text-xs text-[#8e8e93] space-y-1">
+              <p className="font-semibold text-[#0a0a0a] dark:text-[#f5f5f7]">고객센터 운영시간</p>
+              <p>평일 09:00 — 18:00</p>
+            </div>
+          </div>
         </div>
       </footer>
     </div>

@@ -1,33 +1,30 @@
 @import "tailwindcss";
 
-/* Tailwind v4: class-based dark mode */
 @variant dark (&:where(.dark, .dark *));
 
 @layer base {
-  /* ── Light mode (default / NOL-inspired) ── */
   :root {
-    --color-bg: #f4f5fc;          /* 청회색 페이지 배경 */
-    --color-surface: #ffffff;      /* 흰색 카드/서피스 */
-    --color-surface-2: #eceef8;   /* 보조 서피스 */
-    --color-border: #dde1f0;      /* 연한 테두리 */
-    --color-text: #111827;        /* 진한 텍스트 */
-    --color-text-muted: #6b7280;  /* 보조 텍스트 */
-    --color-primary: #4f46e5;     /* 인디고 primary */
-    --color-primary-hover: #4338ca;
-    --color-accent: #e11d48;      /* 장미색 강조(가격 등) */
+    --color-bg: #ffffff;
+    --color-surface: #f7f7f7;
+    --color-surface-2: #eeeeee;
+    --color-border: #e0e0e0;
+    --color-text: #0a0a0a;
+    --color-text-muted: #666666;
+    --color-primary: #e8003d;
+    --color-primary-hover: #c20033;
+    --color-accent: #e8003d;
   }
 
-  /* ── Dark mode ── */
   .dark {
-    --color-bg: #0a0a0f;
-    --color-surface: #18181b;
-    --color-surface-2: #27272a;
-    --color-border: #3f3f46;
-    --color-text: #f4f4f5;
-    --color-text-muted: #a1a1aa;
-    --color-primary: #818cf8;
-    --color-primary-hover: #a5b4fc;
-    --color-accent: #fb7185;
+    --color-bg: #0a0a0b;
+    --color-surface: #141416;
+    --color-surface-2: #1c1c1f;
+    --color-border: #2a2a2e;
+    --color-text: #f5f5f7;
+    --color-text-muted: #8e8e93;
+    --color-primary: #ff2d55;
+    --color-primary-hover: #e8003d;
+    --color-accent: #ff2d55;
   }
 
   * {
@@ -41,28 +38,30 @@
   body {
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+    font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     transition: background-color 0.2s ease, color 0.2s ease;
   }
 
-  /* Scrollbar - dark */
   .dark ::-webkit-scrollbar { width: 6px; }
-  .dark ::-webkit-scrollbar-track { background: #18181b; }
-  .dark ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
-  .dark ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+  .dark ::-webkit-scrollbar-track { background: #141416; }
+  .dark ::-webkit-scrollbar-thumb { background: #2a2a2e; border-radius: 2px; }
+  .dark ::-webkit-scrollbar-thumb:hover { background: #3a3a3e; }
 
-  /* Scrollbar - light */
   :root:not(.dark) ::-webkit-scrollbar { width: 6px; }
-  :root:not(.dark) ::-webkit-scrollbar-track { background: #eceef8; }
-  :root:not(.dark) ::-webkit-scrollbar-thumb { background: #c7cae8; border-radius: 3px; }
-  :root:not(.dark) ::-webkit-scrollbar-thumb:hover { background: #a5aad6; }
+  :root:not(.dark) ::-webkit-scrollbar-track { background: #f0f0f0; }
+  :root:not(.dark) ::-webkit-scrollbar-thumb { background: #c8c8c8; border-radius: 2px; }
+  :root:not(.dark) ::-webkit-scrollbar-thumb:hover { background: #aaaaaa; }
 }
 
 @layer utilities {
   .font-display {
-    font-family: 'DM Serif Display', Georgia, serif;
+    font-family: 'Pretendard Variable', Pretendard, 'Noto Sans KR', system-ui, sans-serif;
+  }
+
+  .font-logo {
+    font-family: 'Noto Sans KR', system-ui, sans-serif;
   }
 
   .font-mono {
