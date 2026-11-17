@@ -50,6 +50,37 @@ export interface ConcertFormData {
 }
 ```
 
+### 콘텐츠 확장 타입 (계획 — 미구현)
+
+[GENRE/OPEN/RANK 명세](../CONTENT_SPEC.md)를 구현할 때 위 타입에 반영한다.
+
+```typescript
+export type ConcertGenre = 'CONCERT' | 'MUSICAL' | 'CLASSIC' | 'FESTIVAL';
+
+// Concert에 추가
+//   genre: ConcertGenre;
+//   ticketOpenAt: string | null; // ISO 8601, null이면 즉시 오픈
+
+export interface UpcomingConcertsResponse {
+  serverTime: string; // 카운트다운 시계 보정용 (OPEN-04)
+  content: Concert[];
+}
+
+export type RankingPeriod = 'DAILY' | 'WEEKLY';
+
+export interface RankingItem {
+  rank: number;         // 1부터
+  concert: Concert;
+  bookingCount: number; // 기간 안의 CONFIRMED 수
+}
+
+export interface RankingResponse {
+  period: RankingPeriod;
+  generatedAt: string;  // 캐시 생성 시각 (RANK-03)
+  items: RankingItem[];
+}
+```
+
 ---
 
 ## 구현 내역
