@@ -1,5 +1,7 @@
 # 문서 지도
 
+2026-11-17 [AWS EC2 데모 수락 기준](AWS_DEMO_SPEC.md)에 따라 HTTPS, 관리자 온보딩, 데모 공연과 기능/복구 검증을 진행한다. 아직 완료 판정이 아니며 기존 실행 결과를 보존한다.
+
 2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
 
 현재 실행 기준은 AWS다. 이전 GCP 수행 내용과 전환 배경은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
