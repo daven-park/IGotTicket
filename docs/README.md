@@ -34,6 +34,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 - [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md): 누락 회귀 보완, 전체 production 측정과 CI gate, 실행 제약
 - [백엔드 AWS 검증 근거](evidence/backend-test-coverage-20261117/README.md): 최초 실패와 수정, 전체 회귀와 커버리지, 임시 자원 정리
+- [독립 에이전트 검증](evidence/backend-test-coverage-independent-20261117/README.md): 별도 실행기의 실제 재현, 계약 누락 발견과 수정, 최종 gate와 정리
 
 - [진행 현황](PROGRESS.md), [로드맵](ROADMAP.md), [미구현 기능](PENDING_FEATURES.md)
 - [Git 규칙](GIT_RULES.md), [코딩 규칙](CODING_CONVENTIONS.md), [아키텍처 안내](ARCHITECTURE_READINESS.md)
