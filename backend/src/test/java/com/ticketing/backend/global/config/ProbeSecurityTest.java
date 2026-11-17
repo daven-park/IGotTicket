@@ -13,11 +13,17 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = ProbeSecurityTest.ProbeController.class,
@@ -46,10 +52,60 @@ class ProbeSecurityTest {
         }
     }
 
+    @Test
+    void allowsCorsPreflightFromConfiguredOrigin() throws Exception {
+        mvc.perform(options("/api/queue/test").header("Origin", "http://localhost")
+                        .header("Access-Control-Request-Method", "GET")
+                        .header("Access-Control-Request-Headers", "Authorization,X-Queue-Token"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost"))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
+        verifyNoInteractions(tokenRevocationService, queueAdmissionService);
+    }
+
+    @Test
+    void rejectsCorsPreflightFromUnconfiguredOrigin() throws Exception {
+        mvc.perform(options("/api/queue/test").header("Origin", "https://untrusted.example")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isForbidden())
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void ordinaryUserCannotAccessAdminRoutesOrCreateConcerts() throws Exception {
+        mvc.perform(get("/api/admin/test"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.success").value(false));
+        mvc.perform(post("/api/concerts"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminCanAccessAdminRoutesAndCreateConcerts() throws Exception {
+        mvc.perform(get("/api/admin/test")).andExpect(status().isOk());
+        mvc.perform(post("/api/concerts")).andExpect(status().isOk());
+    }
+
+    @Test
+    void authenticationErrorsUseJsonContract() throws Exception {
+        mvc.perform(get("/api/queue/test"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("인증이 필요합니다."));
+    }
+
     @RestController
     static class ProbeController {
         @GetMapping({"/actuator/health/liveness", "/actuator/health/readiness",
                 "/actuator/health/db", "/actuator/env", "/api/queue/test"})
         String probe() { return "ok"; }
+
+        @GetMapping("/api/admin/test")
+        String admin() { return "admin"; }
+
+        @PostMapping("/api/concerts")
+        String createConcert() { return "created"; }
     }
 }
