@@ -29,8 +29,13 @@ async function clearRound(page: Page, round: number) {
   await expect(page.getByText(`라운드 ${round} 성공`)).toBeVisible();
 }
 
-test('PRAC-01 공연장 3곳 중 하나를 골라 1라운드를 시작한다', async ({ page }) => {
+test('PRAC-01 흐름 5개와 공연장 3곳 중에서 골라 1라운드를 시작한다', async ({ page }) => {
   await page.goto(`/practice?seed=${SEED}`);
+  for (const name of ['기본 연습', 'NOL티켓', '인터파크 티켓', '멜론티켓', 'YES24 티켓']) {
+    await expect(page.getByRole('radio', { name })).toBeVisible();
+  }
+  // 흐름 기본값은 기본 연습 (CAPTCHA → SEAT_SELECT). 아래 테스트들은 이 기본값을 전제로 한다
+  await expect(page.getByRole('radio', { name: '기본 연습' })).toBeChecked();
   for (const name of ['KSPO DOME', '고척스카이돔', '올림픽홀']) {
     await expect(page.getByRole('radio', { name })).toBeVisible();
   }
@@ -117,8 +122,8 @@ test('PRAC-08 클리어한 라운드를 공연장별 최고 기록으로 저장�
   const best = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('ticketvault-practice-best') ?? 'null')
   );
-  expect(best['kspo-dome'].round).toBe(1);
-  expect(best['kspo-dome'].totalMs).toBeGreaterThanOrEqual(0);
+  expect(best['basic:kspo-dome'].round).toBe(1);
+  expect(best['basic:kspo-dome'].totalMs).toBeGreaterThanOrEqual(0);
 });
 
 test('PRAC-08 저장소 쓰기가 실패해도 게임은 동작한다', async ({ page }) => {
