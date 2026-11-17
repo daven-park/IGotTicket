@@ -60,6 +60,10 @@
 
 ---
 
+## 병행 작업 — 테스트 기준 정렬
+
+[테스트 정책](TEST_POLICY.md) 7장의 T-0(측정 도구, baseline) → [콘텐츠 확장](CONTENT_SPEC.md#구현-순서) → 6장의 기존 기능 리팩토링 R-1~R-5 순서로 진행한다. Phase 7 gate와 별개이며, booking·queue 리팩토링(R-4)은 부하 회귀 기준을 함께 확인한다.
+
 ## 현재 진행 Phase
 
 2026-10-20 [Draft PR #119·Docker 시작 원인 확인/명시 subnet 수정·게시 OFF CI PASS](evidence/phase7-single-pod/guard-native-pr-119/README.md)를 완료했다. 실패 두 건과 VM/CI 차이·고정 진단·수정/정리 근거를 보존했다. #118/#120은 PR 종료 연결 후 병합을 기다리며 실제 gate가 남은 #116/#108은 Open이다. 다음은 PR 검토/병합 → 별도 새 guard 게시/digest·후보 proof 갱신 → UID/fresh 실제 gate/복구다. 실제 게시/GKE·계정/부하는 미실행, 기존 실제 FAIL/capacity UNKNOWN을 유지한다.
