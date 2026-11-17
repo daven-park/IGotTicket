@@ -251,7 +251,7 @@ class BookingServiceTest {
     }
 
     private User createUser(Long id) {
-        User user = User.builder().email("user@test.com").password("encoded-password")
+        User user = User.builder().email("user@test.com").password(java.util.UUID.randomUUID().toString())
                 .name("테스트유저").role(UserRole.USER).build();
         ReflectionTestUtils.setField(user, "id", id);
         return user;
