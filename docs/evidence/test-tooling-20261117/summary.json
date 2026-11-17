@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "red_green": [
+    {
+      "run_id": 44052626437,
+      "passed": false,
+      "counts": {
+        "tests_run": 81,
+        "passed": 80,
+        "failures": 0,
+        "errors": 1,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "non_pass": [
+        {
+          "phase": "import",
+          "status": "ERROR",
+          "exception_class": "FileNotFoundError",
+          "locations": [
+            {
+              "path": "scripts/ci/run-safe-unit-tests.py",
+              "line": 215,
+              "function": "_get_module_from_name"
+            },
+            {
+              "path": "scripts/ci/tests/test_coverage_gate.py",
+              "line": 10,
+              "function": "<module>"
+            }
+          ]
+        },
+        {
+          "phase": "test",
+          "test_id": "unittest.loader._FailedTest.test_coverage_gate",
+          "status": "ERROR",
+          "exception_class": "ImportError",
+          "locations": []
+        }
+      ]
+    },
+    {
+      "run_id": 44052902187,
+      "passed": true,
+      "counts": {
+        "tests_run": 88,
+        "passed": 88,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "non_pass": []
+    },
+    {
+      "run_id": 44053206048,
+      "passed": false,
+      "counts": {
+        "tests_run": 91,
+        "passed": 88,
+        "failures": 0,
+        "errors": 3,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "non_pass": [
+        {
+          "phase": "test",
+          "test_id": "test_coverage_gate.CoverageGateTests.test_TOOL_05_cannot_lower_baseline_in_same_change",
+          "status": "ERROR",
+          "exception_class": "AttributeError",
+          "locations": [
+            {
+              "path": "scripts/ci/tests/test_coverage_gate.py",
+              "line": 68,
+              "function": "test_TOOL_05_cannot_lower_baseline_in_same_change"
+            }
+          ]
+        },
+        {
+          "phase": "test",
+          "test_id": "test_coverage_gate.CoverageGateTests.test_TOOL_05_invalid_base_revision_does_not_enable_bootstrap",
+          "status": "ERROR",
+          "exception_class": "AttributeError",
+          "locations": [
+            {
+              "path": "scripts/ci/tests/test_coverage_gate.py",
+              "line": 92,
+              "function": "test_TOOL_05_invalid_base_revision_does_not_enable_bootstrap"
+            }
+          ]
+        },
+        {
+          "phase": "test",
+          "test_id": "test_coverage_gate.CoverageGateTests.test_TOOL_05_missing_baseline_at_valid_bootstrap_base_is_allowed",
+          "status": "ERROR",
+          "exception_class": "AttributeError",
+          "locations": [
+            {
+              "path": "scripts/ci/tests/test_coverage_gate.py",
+              "line": 82,
+              "function": "test_TOOL_05_missing_baseline_at_valid_bootstrap_base_is_allowed"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "frontend_baseline": {
+    "source_sha": "8dee50f29d460c70a1cdcb69f007fb857e031bd0",
+    "run_id": 44052902187,
+    "test_count": 14,
+    "passed": 14,
+    "failed": 0,
+    "skipped": 0,
+    "production_files": 28,
+    "lines": {
+      "covered": 64,
+      "total": 3008
+    },
+    "branches": {
+      "covered": 15,
+      "total": 40
+    }
+  },
+  "mac_tests_or_builds": false,
+  "application_deployment": false,
+  "all_refactoring_complete": false
+}
