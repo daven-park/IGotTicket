@@ -36,7 +36,6 @@ export default function ConcertDetail() {
   const [concert, setConcert] = useState<Concert | null>(null);
   const [loading, setLoading] = useState(true);
   const [availableSeats, setAvailableSeats] = useState<number>(0);
-  const [bookingComplete, setBookingComplete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
   const fetchConcert = useCallback(async () => {
@@ -59,15 +58,14 @@ export default function ConcertDetail() {
 
   useEffect(() => {
     const handler = (e: MessageEvent) => {
-      if (e.data?.type === 'BOOKING_COMPLETE') {
-        setBookingComplete(true);
-        setAvailableSeats((prev) => Math.max(0, prev - 1));
-        setTimeout(() => setBookingComplete(false), 5000);
+      if (e.origin !== window.location.origin) return;
+      if (e.data?.type === 'QUEUE_ADMITTED') {
+        navigate(`/booking-room/${id}`, { state: { queueToken: e.data.token ?? null } });
       }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, []);
+  }, [id, navigate]);
 
   const handleDelete = async () => {
     if (!concert) return;
@@ -88,9 +86,9 @@ export default function ConcertDetail() {
       return;
     }
     window.open(
-      `/booking-room/${id}`,
-      'booking_room',
-      'width=560,height=820,resizable=no,scrollbars=yes'
+      `/queue/${id}`,
+      'queue_window',
+      'width=420,height=640,resizable=no,scrollbars=yes'
     );
   };
 
@@ -123,13 +121,6 @@ export default function ConcertDetail() {
 
   return (
     <div>
-      {/* Toast */}
-      {bookingComplete && (
-        <div className="fixed top-16 right-6 z-50 bg-[#e8003d] text-white font-bold px-5 py-3 shadow-xl text-sm">
-          예매가 완료되었습니다
-        </div>
-      )}
-
       {/* Full-width hero */}
       <div
         className="relative h-72 sm:h-[400px] overflow-hidden"

@@ -12,6 +12,7 @@ import ConcertDetail from './pages/ConcertDetail';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
 import BookingRoom from './pages/BookingRoom';
+import QueueWait from './pages/QueueWait';
 import BookingList from './pages/BookingList';
 import MyPage from './pages/MyPage';
 import Inquiry from './pages/Inquiry';
@@ -24,8 +25,8 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        {/* BookingRoom: no Layout (popup window) */}
-        <Route path="/booking-room/:concertId" element={<BookingRoom />} />
+        {/* QueueWait: no Layout (popup window) */}
+        <Route path="/queue/:concertId" element={<QueueWait />} />
 
         {/* All other routes wrapped in Layout */}
         <Route
@@ -35,6 +36,14 @@ createRoot(document.getElementById('root')!).render(
               <Routes>
                 <Route path="/" element={<ConcertList />} />
                 <Route path="/concerts/:id" element={<ConcertDetail />} />
+                <Route
+                  path="/booking-room/:concertId"
+                  element={
+                    <ProtectedRoute>
+                      <BookingRoom />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/login" element={<Login />} />
                 <Route path="/signup" element={<Signup />} />
                 <Route
