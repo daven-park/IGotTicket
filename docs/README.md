@@ -7,6 +7,7 @@
 현재 실행 기준은 AWS다. 이전 GCP 수행 내용과 전환 배경은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
 AWS EC2의 실제 상태, EKS 후보와 다음 작업은 구분하며 GCP 기록을 AWS 성과로 바꾸지 않는다.
 
+- [AWS 데모 실행과 운영](AWS_DEMO_RUNBOOK.md)
 - [현재 AWS 실행과 전환 기준](CLOUD_TRANSITION.md)
 - [AWS 인프라와 검증 진입점](../infra/aws/README.md)
 - [AWS EKS 준비 계획](AWS_EKS_MIGRATION_PLAN.md)

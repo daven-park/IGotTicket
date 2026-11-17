@@ -1,0 +1,124 @@
+{
+  "observed_at": "2026-11-17T11:40:29.823305+00:00",
+  "app_source_before_fix": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+  "entries": [
+    {
+      "operation": "aws-demo-operations-session",
+      "status": "Success",
+      "exit_code": 0,
+      "safe_results": [
+        {
+          "bundle_prepared": true,
+          "files": 2
+        },
+        {
+          "operation": "restore-check",
+          "backup_bytes": 15442,
+          "restored_tables": 5,
+          "fingerprints_equal": true,
+          "temporary_database_removed": true,
+          "source_database_untouched": true,
+          "off_host_backup": false
+        },
+        {
+          "operation": "seed",
+          "apply": true,
+          "demo_concerts": 2,
+          "demo_seats": 32,
+          "inventory_matches": true
+        },
+        {
+          "operation": "seed",
+          "apply": true,
+          "demo_concerts": 2,
+          "demo_seats": 32,
+          "inventory_matches": true
+        },
+        {
+          "operation": "restore-check",
+          "backup_bytes": 15792,
+          "restored_tables": 5,
+          "fingerprints_equal": true,
+          "temporary_database_removed": true,
+          "source_database_untouched": true,
+          "off_host_backup": false
+        }
+      ]
+    },
+    {
+      "operation": "aws-demo-journey-session",
+      "status": "Failed",
+      "exit_code": 1,
+      "safe_results": [
+        {
+          "bundle_prepared": true,
+          "files": 3
+        },
+        {
+          "status": "FAIL",
+          "classification": "api_status_404",
+          "synthetic_users": 1,
+          "completed_booking_cancel_cycles": 1,
+          "cleanup_confirmed": true,
+          "credentials_persisted": false,
+          "load_test": false,
+          "browser_journey": false
+        }
+      ]
+    },
+    {
+      "operation": "aws-demo-journey-recheck-session",
+      "status": "Failed",
+      "exit_code": 1,
+      "safe_results": [
+        {
+          "bundle_prepared": true,
+          "files": 3
+        },
+        {
+          "status": "PASS",
+          "classification": null,
+          "synthetic_users": 1,
+          "completed_booking_cancel_cycles": 1,
+          "cleanup_confirmed": true,
+          "credentials_persisted": false,
+          "load_test": false,
+          "browser_journey": false
+        },
+        {
+          "status": "FAIL",
+          "classification": "api_status_409",
+          "synthetic_users": 1,
+          "completed_booking_cancel_cycles": 1,
+          "cleanup_confirmed": true,
+          "credentials_persisted": false,
+          "load_test": false,
+          "browser_journey": false
+        }
+      ]
+    }
+  ],
+  "ui": {
+    "concert_count": 2,
+    "both_demo_titles_rendered": true
+  },
+  "pending": {
+    "dns_name": true,
+    "security_group_permission": true,
+    "https_certificate": true,
+    "owner_admin_promotion": true,
+    "cancelled_seat_rebooking_fix": true
+  },
+  "network_dry_run": {
+    "classification": "UnauthorizedOperation",
+    "applied": false
+  },
+  "boundaries": {
+    "new_ec2_instances": 0,
+    "instance_resized": false,
+    "real_load_test": false,
+    "raw_data_exported": false,
+    "default_admin_created": false,
+    "source_database_restored": false
+  }
+}

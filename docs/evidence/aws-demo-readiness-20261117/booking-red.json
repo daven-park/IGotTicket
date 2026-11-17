@@ -1,0 +1,12 @@
+{
+  "source": "ad0abfa",
+  "run_id": 44075801019,
+  "exit_code": 1,
+  "counts": {
+    "tests": 2,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 0
+  },
+  "raw_output_stored": false
+}
