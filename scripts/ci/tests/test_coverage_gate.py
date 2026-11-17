@@ -65,9 +65,10 @@ class CoverageGateTests(unittest.TestCase):
             subprocess.run(['git', '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', 'baseline'], cwd=repository, check=True)
             lowered = {'lines': {'covered': 8, 'total': 10}, 'branches': {'covered': 2, 'total': 4}}
             baseline.write_text(json.dumps({'modules': {'frontend': {'counts': lowered}}}))
-            floors = GATE.load_baselines(baseline, 'frontend', 'HEAD', repository)
-            self.assertEqual(floors, [lowered, old])
-            self.assertFalse(all(GATE.compare(lowered, floor)['passed'] for floor in floors))
+            # Refuse the lowered manifest itself, even if this PR's actual run remains high.
+            self.assertTrue(GATE.compare(old, old)['passed'])
+            with self.assertRaises(ValueError):
+                GATE.load_baselines(baseline, 'frontend', 'HEAD', repository)
 
     def test_TOOL_05_missing_baseline_at_valid_bootstrap_base_is_allowed(self):
         import subprocess
@@ -90,3 +91,36 @@ class CoverageGateTests(unittest.TestCase):
             baseline.write_text(json.dumps({'modules': {'frontend': {'counts': {'lines': {'covered': 1, 'total': 2}, 'branches': {'covered': 1, 'total': 2}}}}}))
             with self.assertRaises(ValueError):
                 GATE.load_baselines(baseline, 'frontend', 'missing-revision', repository)
+
+    def test_TOOL_04_changed_backend_branch_requires_95_percent(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / 'jacoco.xml'
+            report.write_text('<report><package name="com/example"><sourcefile name="Example.java"><line nr="10" cb="1" mb="1"/><line nr="20" cb="0" mb="2"/></sourcefile></package></report>')
+            changed = {'backend/src/main/java/com/example/Example.java': {10}}
+            counts = GATE.read_changed_branches(report, 'backend', changed)
+            self.assertEqual(counts, {'covered': 1, 'total': 2})
+            self.assertFalse(GATE.branch_result(counts)['passed'])
+
+    def test_TOOL_04_frontend_lcov_uses_changed_lines_and_branch_hits(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / 'lcov.info'
+            report.write_text('SF:frontend/src/auth.ts\nBRDA:10,0,0,5\nBRDA:10,0,1,-\nBRDA:20,1,0,0\nend_of_record\n')
+            counts = GATE.read_changed_branches(report, 'frontend', {'frontend/src/auth.ts': {10}})
+            self.assertEqual(counts, {'covered': 1, 'total': 2})
+            self.assertFalse(GATE.branch_result(counts)['passed'])
+
+    def test_TOOL_04_all_changed_branch_arms_pass_and_no_points_is_explicit(self):
+        self.assertTrue(GATE.branch_result({'covered': 19, 'total': 20})['passed'])
+        self.assertFalse(GATE.branch_result({'covered': 18, 'total': 20})['passed'])
+        self.assertEqual(GATE.branch_result({'covered': 0, 'total': 0}), {'covered': 0, 'total': 0, 'passed': True, 'applicable': False})
+
+    def test_TOOL_04_invalid_lcov_branch_counts_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / 'lcov.info'
+            report.write_text('SF:frontend/src/auth.ts\nBRDA:10,0,0,-1\nend_of_record\n')
+            with self.assertRaises(ValueError):
+                GATE.read_changed_branches(report, 'frontend', {'frontend/src/auth.ts': {10}})
+
+    def test_TOOL_04_diff_hunks_only_count_added_and_modified_lines(self):
+        diff = '@@ -2,2 +2,3 @@\n-old\n+new\n+new\n@@ -9,2 +10,0 @@\n-removed\n'
+        self.assertEqual(GATE.hunk_lines(diff), {2, 3, 4})
