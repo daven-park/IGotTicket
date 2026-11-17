@@ -142,6 +142,105 @@ class BookingServiceTest {
         verify(seatReservationService).releaseConfirmed(7L);
     }
 
+    @Test
+    void createBookingRejectsMissingAndUnsupportedAuthenticationBeforeRedis() {
+        BookingCreateRequest request = new BookingCreateRequest(1L, 1L);
+        assertThrows(com.ticketing.backend.global.exception.UnauthorizedException.class,
+                () -> bookingService.createBooking(null, request));
+        Authentication unsupported = new UsernamePasswordAuthenticationToken("not-a-domain-user", null);
+        assertThrows(com.ticketing.backend.global.exception.UnauthorizedException.class,
+                () -> bookingService.createBooking(unsupported, request));
+        verifyNoInteractions(seatReservationService, bookingPersistenceService);
+    }
+
+    @Test
+    void bookingQueriesRejectDeletedUser() {
+        when(userRepository.findById(1L)).thenReturn(java.util.Optional.empty());
+        assertThrows(jakarta.persistence.EntityNotFoundException.class,
+                () -> bookingService.getMyBookings(authentication(createUser(1L))));
+        verifyNoInteractions(bookingRepository);
+    }
+
+    @Test
+    void cancellationRejectsMissingBooking() {
+        User user = createUser(1L);
+        when(userRepository.findById(1L)).thenReturn(java.util.Optional.of(user));
+        when(bookingRepository.findWithDetailsById(3L)).thenReturn(java.util.Optional.empty());
+        assertThrows(jakarta.persistence.EntityNotFoundException.class,
+                () -> bookingService.cancelBooking(authentication(user), 3L));
+        verifyNoInteractions(concertRepository, seatReservationService);
+    }
+
+    @Test
+    void failedInventoryRestorationDoesNotReleaseRedisReservation() {
+        User user = createUser(1L);
+        Booking booking = org.mockito.Mockito.mock(Booking.class);
+        Seat seat = org.mockito.Mockito.mock(Seat.class);
+        Concert concert = org.mockito.Mockito.mock(Concert.class);
+        when(userRepository.findById(1L)).thenReturn(java.util.Optional.of(user));
+        when(bookingRepository.findWithDetailsById(3L)).thenReturn(java.util.Optional.of(booking));
+        when(booking.getUser()).thenReturn(user);
+        when(booking.getSeat()).thenReturn(seat);
+        when(booking.getConcert()).thenReturn(concert);
+        when(concert.getId()).thenReturn(9L);
+        when(concertRepository.increaseAvailableSeats(9L)).thenReturn(0);
+        assertThrows(IllegalStateException.class, () -> bookingService.cancelBooking(authentication(user), 3L));
+        verifyNoInteractions(seatReservationService);
+    }
+
+    @Test
+    void cancellationDefersRedisReleaseUntilSuccessfulCommit() {
+        User user = createUser(1L);
+        Booking booking = org.mockito.Mockito.mock(Booking.class);
+        Seat seat = org.mockito.Mockito.mock(Seat.class);
+        Concert concert = org.mockito.Mockito.mock(Concert.class);
+        when(userRepository.findById(1L)).thenReturn(java.util.Optional.of(user));
+        when(bookingRepository.findWithDetailsById(3L)).thenReturn(java.util.Optional.of(booking));
+        when(booking.getUser()).thenReturn(user);
+        when(booking.getSeat()).thenReturn(seat);
+        when(booking.getConcert()).thenReturn(concert);
+        when(seat.getId()).thenReturn(7L);
+        when(concert.getId()).thenReturn(9L);
+        when(concertRepository.increaseAvailableSeats(9L)).thenReturn(1);
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            bookingService.cancelBooking(authentication(user), 3L);
+            verifyNoInteractions(seatReservationService);
+            var callbacks = org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations();
+            assertEquals(1, callbacks.size());
+            callbacks.get(0).afterCommit();
+            verify(seatReservationService).releaseConfirmed(7L);
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    @Test
+    void rolledBackCancellationNeverReleasesConfirmedReservation() {
+        User user = createUser(1L);
+        Booking booking = org.mockito.Mockito.mock(Booking.class);
+        Seat seat = org.mockito.Mockito.mock(Seat.class);
+        Concert concert = org.mockito.Mockito.mock(Concert.class);
+        when(userRepository.findById(1L)).thenReturn(java.util.Optional.of(user));
+        when(bookingRepository.findWithDetailsById(3L)).thenReturn(java.util.Optional.of(booking));
+        when(booking.getUser()).thenReturn(user);
+        when(booking.getSeat()).thenReturn(seat);
+        when(booking.getConcert()).thenReturn(concert);
+        when(seat.getId()).thenReturn(7L);
+        when(concert.getId()).thenReturn(9L);
+        when(concertRepository.increaseAvailableSeats(9L)).thenReturn(1);
+        org.springframework.transaction.support.TransactionSynchronizationManager.initSynchronization();
+        try {
+            bookingService.cancelBooking(authentication(user), 3L);
+            var callbacks = org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations();
+            callbacks.forEach(callback -> callback.afterCompletion(
+                    org.springframework.transaction.support.TransactionSynchronization.STATUS_ROLLED_BACK));
+            verifyNoInteractions(seatReservationService);
+        } finally {
+            org.springframework.transaction.support.TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
     private SeatReservationService.Reservation reservation(Long seatId, Long userId) {
         return new SeatReservationService.Reservation(seatId, "PENDING:" + userId, "CONFIRMED:" + userId);
     }

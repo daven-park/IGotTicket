@@ -182,4 +182,90 @@ class ConcertInventoryConcurrencyIntegrationTest extends IntegrationTestSupport 
                 .filter(booking -> booking.getStatus() == BookingStatus.CANCELLED)
                 .count());
     }
+
+    @Test
+    void concurrentBookingsOfSameSeatCommitExactlyOneBooking() throws Exception {
+        User user = concurrentUser();
+        ConcertResponse created = oneSeatConcert();
+        Seat seat = seatRepository.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(created.id()).get(0);
+        List<Boolean> outcomes = race(6, () -> {
+            try {
+                bookingPersistenceService.createBooking(user.getId(), new BookingCreateRequest(created.id(), seat.getId()));
+                return true;
+            } catch (com.ticketing.backend.global.exception.BookingConflictException expected) {
+                return false;
+            }
+        });
+        assertEquals(1, outcomes.stream().filter(Boolean::booleanValue).count());
+        assertEquals(1, bookingRepository.count());
+        assertEquals(SeatStatus.SOLD, seatRepository.findById(seat.getId()).orElseThrow().getStatus());
+        Concert concert = concertRepository.findById(created.id()).orElseThrow();
+        assertEquals(0, concert.getAvailableSeats());
+        assertEquals(ConcertStatus.SOLD_OUT, concert.getStatus());
+    }
+
+    @Test
+    void concurrentCancellationOfSameBookingRestoresInventoryExactlyOnce() throws Exception {
+        User user = concurrentUser();
+        ConcertResponse created = oneSeatConcert();
+        Seat seat = seatRepository.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(created.id()).get(0);
+        BookingResponse booking = bookingPersistenceService.createBooking(user.getId(),
+                new BookingCreateRequest(created.id(), seat.getId()));
+        AuthenticatedUser principal = AuthenticatedUser.from(user);
+        Authentication authentication = new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
+        List<Boolean> outcomes = race(6, () -> {
+            try {
+                bookingService.cancelBooking(authentication, booking.id());
+                return true;
+            } catch (com.ticketing.backend.global.exception.BookingConflictException expected) {
+                return false;
+            }
+        });
+        assertEquals(1, outcomes.stream().filter(Boolean::booleanValue).count());
+        assertEquals(BookingStatus.CANCELLED, bookingRepository.findById(booking.id()).orElseThrow().getStatus());
+        assertEquals(SeatStatus.AVAILABLE, seatRepository.findById(seat.getId()).orElseThrow().getStatus());
+        Concert concert = concertRepository.findById(created.id()).orElseThrow();
+        assertEquals(1, concert.getAvailableSeats());
+        assertEquals(ConcertStatus.AVAILABLE, concert.getStatus());
+    }
+
+    private List<Boolean> race(int workers, Callable<Boolean> operation) throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(workers);
+        CountDownLatch ready = new CountDownLatch(workers);
+        CountDownLatch start = new CountDownLatch(1);
+        try {
+            List<Future<Boolean>> futures = new ArrayList<>();
+            for (int i = 0; i < workers; i++) {
+                futures.add(executor.submit(() -> {
+                    ready.countDown();
+                    if (!start.await(10, TimeUnit.SECONDS)) {
+                        throw new IllegalStateException("concurrency start deadline exceeded");
+                    }
+                    return operation.call();
+                }));
+            }
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+            List<Boolean> results = new ArrayList<>();
+            for (Future<Boolean> future : futures) {
+                results.add(future.get(30, TimeUnit.SECONDS));
+            }
+            return results;
+        } finally {
+            start.countDown();
+            executor.shutdownNow();
+            assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS));
+        }
+    }
+
+    private User concurrentUser() {
+        return userRepository.save(User.builder().email(java.util.UUID.randomUUID() + "@example.test")
+                .password(java.util.UUID.randomUUID().toString()).name("Concurrency").build());
+    }
+
+    private ConcertResponse oneSeatConcert() {
+        return concertService.createConcert(new ConcertCreateRequest("Single seat", "Artist", "Venue",
+                LocalDateTime.now().plusDays(1), 10000, null, ConcertStatus.AVAILABLE,
+                List.of(new SeatPlanRequest("A", SeatGrade.VIP, 10000, 1, 1))));
+    }
 }

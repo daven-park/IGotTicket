@@ -25,6 +25,11 @@ import java.time.LocalDateTime;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.never;
+import com.ticketing.backend.global.exception.BookingConflictException;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -58,6 +63,62 @@ class BookingPersistenceServiceTest {
         verify(bookingRepository).save(captor.capture());
         assertEquals(user, captor.getValue().getUser());
         assertEquals(seat, captor.getValue().getSeat());
+    }
+
+    @Test
+    void missingUserDoesNotLockSeat() {
+        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThrows(EntityNotFoundException.class,
+                () -> bookingPersistenceService.createBooking(99L, new BookingCreateRequest(1L, 1L)));
+        org.mockito.Mockito.verifyNoInteractions(seatService, bookingRepository, concertRepository);
+    }
+
+    @Test
+    void unbookableConcertDoesNotSellSeatOrChangeInventory() {
+        User user = user(1L);
+        Concert ended = concert(1L);
+        ReflectionTestUtils.setField(ended, "status", ConcertStatus.ENDED);
+        Seat seat = seat(1L, ended);
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(seatService.lockAvailableSeat(1L, 1L)).thenReturn(seat);
+        assertThrows(BookingConflictException.class,
+                () -> bookingPersistenceService.createBooking(1L, new BookingCreateRequest(1L, 1L)));
+        assertEquals(SeatStatus.AVAILABLE, seat.getStatus());
+        org.mockito.Mockito.verifyNoInteractions(concertRepository, bookingRepository);
+    }
+
+    @Test
+    void unavailableSeatReturnedByDependencyIsRejected() {
+        Seat seat = seat(1L, concert(1L));
+        seat.confirm();
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L)));
+        when(seatService.lockAvailableSeat(1L, 1L)).thenReturn(seat);
+        assertThrows(BookingConflictException.class,
+                () -> bookingPersistenceService.createBooking(1L, new BookingCreateRequest(1L, 1L)));
+        org.mockito.Mockito.verifyNoInteractions(concertRepository, bookingRepository);
+    }
+
+    @Test
+    void inventoryUpdateFailureDoesNotSaveBooking() {
+        Seat seat = seat(1L, concert(1L));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L)));
+        when(seatService.lockAvailableSeat(1L, 1L)).thenReturn(seat);
+        when(concertRepository.decreaseAvailableSeats(1L)).thenReturn(0);
+        assertThrows(BookingConflictException.class,
+                () -> bookingPersistenceService.createBooking(1L, new BookingCreateRequest(1L, 1L)));
+        verify(bookingRepository, never()).save(any());
+        org.mockito.Mockito.verifyNoInteractions(entityManager);
+    }
+
+    @Test
+    void databaseUniquenessFailureIsTranslatedToBookingConflict() {
+        Seat seat = seat(1L, concert(1L));
+        when(userRepository.findById(1L)).thenReturn(Optional.of(user(1L)));
+        when(seatService.lockAvailableSeat(1L, 1L)).thenReturn(seat);
+        when(concertRepository.decreaseAvailableSeats(1L)).thenReturn(1);
+        when(bookingRepository.save(any())).thenThrow(new DataIntegrityViolationException("duplicate"));
+        assertThrows(BookingConflictException.class,
+                () -> bookingPersistenceService.createBooking(1L, new BookingCreateRequest(1L, 1L)));
     }
 
     private User user(Long id) {
