@@ -1,4 +1,5 @@
 import contextlib
+import base64
 import importlib.util
 import io
 import hashlib
@@ -86,6 +87,7 @@ class Ec2ReleaseTests(unittest.TestCase):
             stack.enter_context(mock.patch.object(MODULE, 'wait_backend'))
             stack.enter_context(mock.patch.object(MODULE, 'wait_frontend'))
             stack.enter_context(mock.patch.object(MODULE, 'smoke'))
+            stack.enter_context(mock.patch.object(MODULE, 'registry_password', return_value=b''))
             stack.enter_context(mock.patch.object(MODULE.subprocess, 'run', side_effect=self.fake_process))
             stack.enter_context(mock.patch.object(MODULE.shutil, 'disk_usage', return_value=mock.Mock(free=8 * 1024**3)))
             stack.enter_context(mock.patch.object(MODULE, 'run', side_effect=self.fake_run))
@@ -136,6 +138,15 @@ class Ec2ReleaseTests(unittest.TestCase):
         with mock.patch.object(MODULE.subprocess, 'run', return_value=mock.Mock(returncode=1, stderr=b'private-marker')):
             with self.assertRaisesRegex(RuntimeError, '^image_pull_failed$'):
                 MODULE.run(['docker', 'pull'], 'image_pull_failed')
+
+    def test_registry_auth_for_other_account_is_rejected(self):
+        with self.assertRaisesRegex(RuntimeError, '^unreviewed_registry_auth$'):
+            MODULE.decode_registry_auth({'authorizationData': [{'proxyEndpoint': 'https://unreviewed.invalid'}]})
+
+    def test_registry_auth_must_use_expected_username(self):
+        with self.assertRaisesRegex(RuntimeError, '^invalid_registry_auth$'):
+            MODULE.decode_registry_auth({'authorizationData': [{'proxyEndpoint': 'https://' + MODULE.REPOSITORY.split('/')[0],
+                                                               'authorizationToken': base64.b64encode(b'unrelated').decode()}]})
 
     def test_initial_baseline_is_followed_by_false_and_data_containers_are_preserved(self):
         self.baseline = True

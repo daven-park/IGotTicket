@@ -23,7 +23,7 @@ manifest는 source, backend/frontend의 ECR digest, 검토한 이전 이미지�
 배포 전 기존 이미지와 Compose 설정, backend health, 디스크 여유를 확인한다.
 서버 내부 전용 release 디렉터리는 700, manifest와 DB 백업은 600으로 저장한다.
 DB dump는 EC2 밖으로 전송하거나 Git, CI artifact에 저장하지 않는다. 백업은 `pg_restore --list`로 형식을 확인하지만
-실제 복원 훈련 완료로 기록하지 않는다. Docker registry 인증은 임시 설정 디렉터리에만 보관하고 제거한다.
+실제 복원 훈련 완료로 기록하지 않는다. Docker registry 인증은 기존 Python boto3와 IMDSv2의 EC2 역할로 얻으며, 임시 Docker 설정 디렉터리에만 보관하고 제거한다. AWS CLI 추가 설치나 Mac 자격 증명 복사는 하지 않는다.
 
 관측 시 기존 DB는 업무 테이블 5개가 모두 비어 있고 Flyway history가 없었다.
 기존 V1과 동등한 컬럼, 길이, nullability, identity, timestamp와 제약을 읽기로 대조한다.

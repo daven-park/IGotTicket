@@ -1,5 +1,6 @@
 """Run on the existing EC2 host; preserve data and replace only reviewed app images."""
 import argparse
+import base64
 import datetime
 import fcntl
 import hashlib
@@ -44,6 +45,33 @@ def inspect(name):
 def save(path, value):
     with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), 'w') as output:
         json.dump(value, output, indent=2)
+
+
+def decode_registry_auth(data):
+    rows = data.get('authorizationData', [])
+    if len(rows) != 1 or rows[0].get('proxyEndpoint') != 'https://' + REPOSITORY.split('/')[0]:
+        raise RuntimeError('unreviewed_registry_auth')
+    decoded = base64.b64decode(rows[0]['authorizationToken'], validate=True)
+    if not decoded.startswith(b'AWS:') or len(decoded) <= 4:
+        raise RuntimeError('invalid_registry_auth')
+    return decoded[4:]
+
+
+def registry_password():
+    # The host already has boto3. Use its instance profile, never copied operator credentials.
+    import boto3
+    from botocore.config import Config
+    from botocore.utils import InstanceMetadataFetcher
+
+    credentials = InstanceMetadataFetcher(timeout=3, num_attempts=2,
+                                          config={'ec2_metadata_v1_disabled': True}).retrieve_iam_role_credentials()
+    if credentials.get('role_name') != 'ticketing-aws-baseline-ec2' or not credentials.get('token'):
+        raise RuntimeError('unexpected_instance_role')
+    client = boto3.client('ecr', region_name='ap-northeast-2',
+                          aws_access_key_id=credentials['access_key'], aws_secret_access_key=credentials['secret_key'],
+                          aws_session_token=credentials['token'],
+                          config=Config(connect_timeout=3, read_timeout=10, retries={'max_attempts': 2}))
+    return decode_registry_auth(client.get_authorization_token())
 
 
 def status(url):
@@ -157,6 +185,7 @@ def main():
     print(json.dumps({'preflight': 'PASS', 'source': source, 'baseline_required': baseline, 'apply': args.apply}), flush=True)
     if not args.apply:
         return
+    password = registry_password()
     release = APP / 'releases' / (source[:12] + '-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ'))
     release.mkdir(parents=True, mode=0o700, exist_ok=False)
     save(release / 'manifest.json', manifest)
@@ -187,7 +216,6 @@ def main():
     rollback_override = release / 'rollback-compose.json'
     save(rollback_override, {'services': {s: {'image': old_images[s]} for s in SERVICES}})
     with tempfile.TemporaryDirectory(prefix='aws-ecr-') as docker_config:
-        password = run(['aws', '--region', 'ap-northeast-2', 'ecr', 'get-login-password'], 'registry_auth_failed')
         run(['docker', '--config', docker_config, 'login', '--username', 'AWS', '--password-stdin', REPOSITORY.split('/')[0]],
             'registry_login_failed', input=password)
         password = None
