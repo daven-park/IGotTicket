@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "passed": true,
+  "scope": "only_owned_frozen_source_cleanup",
+  "raw_output_stored": false,
+  "trace_evidence_deleted": 0,
+  "images_deleted": 0,
+  "volumes_deleted": 0,
+  "removed": [
+    {
+      "version": "v8",
+      "source_files": 1485,
+      "source_bytes": 101210485,
+      "generated_python_cache_files": 20
+    },
+    {
+      "version": "v10",
+      "source_files": 1487,
+      "source_bytes": 101238718,
+      "generated_python_cache_files": 20
+    },
+    {
+      "version": "v5",
+      "source_files": 1480,
+      "source_bytes": 101178276,
+      "generated_python_cache_files": 20
+    },
+    {
+      "version": "v1",
+      "source_files": 1480,
+      "source_bytes": 101160451,
+      "generated_python_cache_files": 0
+    },
+    {
+      "version": "v6",
+      "source_files": 1480,
+      "source_bytes": 101179096,
+      "generated_python_cache_files": 71
+    },
+    {
+      "version": "v2",
+      "source_files": 1480,
+      "source_bytes": 101166578,
+      "generated_python_cache_files": 20
+    },
+    {
+      "version": "v3",
+      "source_files": 1480,
+      "source_bytes": 101169720,
+      "generated_python_cache_files": 20
+    },
+    {
+      "version": "v7",
+      "source_files": 1485,
+      "source_bytes": 101208793,
+      "generated_python_cache_files": 20
+    },
+    {
+      "version": "v4",
+      "source_files": 1480,
+      "source_bytes": 101173841,
+      "generated_python_cache_files": 71
+    },
+    {
+      "version": "v12",
+      "source_files": 1489,
+      "source_bytes": 101286545,
+      "generated_python_cache_files": 71
+    },
+    {
+      "version": "v9",
+      "source_files": 1485,
+      "source_bytes": 101211837,
+      "generated_python_cache_files": 71
+    },
+    {
+      "version": "v11",
+      "source_files": 1487,
+      "source_bytes": 101239137,
+      "generated_python_cache_files": 71
+    }
+  ],
+  "before_verified": true,
+  "all_sources_matched_frozen_manifests": true,
+  "baseline_unchanged": true,
+  "finished_at": "2026-10-26T00:48:38.405831+00:00",
+  "ssh_exit_code": 0,
+  "stderr_bytes_discarded": 0
+}

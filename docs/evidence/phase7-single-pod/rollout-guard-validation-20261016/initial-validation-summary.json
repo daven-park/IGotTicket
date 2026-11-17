@@ -1,0 +1,57 @@
+{
+  "stages": {},
+  "passed": false,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "archive_sha256": "a7175efad75c6b4f0b5d42f6f4a0ac7469190ec7b6bf30609a7a901d8016c19c",
+  "source_sha256": {
+    ".github/workflows/repository-checks.yml": "86994e246c3ae42e9eb43591b49a9c836e1d3ff41d8446267269323776b7b602",
+    "deploy/candidates/phase7-profile3/project-dev.yaml": "cabd3a3f3b0f80da05115b89504a74fa5473b40ea15b2b7425e12abb60491192",
+    "deploy/candidates/phase7-profile3/request-profile.json": "d7b651d5ed83dadb53f58395140851f8a1c889c6d2aa8d26606504c3459cde10",
+    "deploy/candidates/phase7-profile3/rollback.json": "d4785b71149efa4b5dfcabd40a38a13f4ce017b0e3744bb1f4bc2e34caabc418",
+    "deploy/candidates/phase7-profile3/values.yaml": "5bd74209a1eb25bbe40c9c3a8c83f210616c5cd52cc7b9647f21422128ee28b3",
+    "deploy/helm/virtual-room/templates/_phase7-rollout.tpl": "8731679fa6247af3c02a6f987c1de3839b3e29eabe8e28f48e0ead4b46a21b5c",
+    "deploy/helm/virtual-room/templates/backend.yaml": "88355264e6ef9a0dadacb9ae252a769ab4fc43f2630f5abf3ebabff099fe2e28",
+    "deploy/helm/virtual-room/templates/phase7-rollout-guard.yaml": "4ef96c97f09857aac548d5d61d5844c4435658ade50ab27802d58dc4da363da9",
+    "deploy/helm/virtual-room/values.yaml": "7f5da3e2e3dbc8c57b02759ca8d01e82879e07f29dc31197c9be983151161ac9",
+    "scripts/ci/check-phase7-rollout.py": "1df08e4a8eda07254c5d47ba79a9bae4b815d3d272ab4ed0045c1335668bd16f",
+    "scripts/ci/phase7-rollout-policy.json": "e62d635fecd6a99e27489096d92feee99da0bda7bd9ca3c2af9e4fc49f8a337e",
+    "scripts/load/phase7-rollout-guard.py": "518dcdad2ee7bc8df05fb8fe269b6c1b759bb9968ede54893c22b5a7d599b985",
+    "scripts/load/rollout-guard-image/Dockerfile": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
+    "scripts/load/tests/test_phase7_rollout_guard.py": "7c84cc52122977706ff2570534f3b541acdf944b1721eab6697a3f3026189e7e"
+  },
+  "failures": [
+    {
+      "test": "test_phase7_rollout_guard.HelmGuardTests.test_hook_order_exact_pod_rbac_deadline_and_target_change_blocked",
+      "class": "AssertionError",
+      "locations": [
+        {
+          "file": "test_phase7_rollout_guard.py",
+          "line": 171,
+          "function": "test_hook_order_exact_pod_rbac_deadline_and_target_change_blocked"
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "test": "test_phase7_traces.CollectorPrivacyTests.test_real_collector_strips_metadata_and_drops_linked_spans",
+      "class": "FileNotFoundError",
+      "locations": [
+        {
+          "file": "test_phase7_traces.py",
+          "line": 155,
+          "function": "test_real_collector_strips_metadata_and_drops_linked_spans"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "count": 316,
+    "failures": 1,
+    "errors": 1,
+    "skips": 0,
+    "discarded_bytes": 1805
+  },
+  "owned_source_removed": true
+}

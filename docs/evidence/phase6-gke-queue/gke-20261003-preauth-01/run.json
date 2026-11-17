@@ -1,0 +1,22 @@
+{
+  "run_id": "gke-20261003-preauth-01",
+  "base_url": "http://136.69.111.25",
+  "preparation_started_utc": "2026-10-03T03:40:49.140669+00:00",
+  "user_count": 100,
+  "account_pattern": "queue-load-gke-20261003-preauth-01-1..100@load.test",
+  "runs": [
+    {
+      "vus": 5,
+      "started_utc": "2026-10-03T03:41:20.225086+00:00",
+      "finished_utc": "2026-10-03T03:41:22.890679+00:00",
+      "exit_code": 0
+    },
+    {
+      "vus": 100,
+      "started_utc": "2026-10-03T03:41:32.895733+00:00",
+      "finished_utc": "2026-10-03T03:41:54.644828+00:00",
+      "exit_code": 0
+    }
+  ],
+  "finished_utc": "2026-10-03T03:41:54.646972+00:00"
+}

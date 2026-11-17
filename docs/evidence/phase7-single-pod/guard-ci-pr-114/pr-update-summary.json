@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "operation": "update_existing_draft_pr_body",
+  "pr_number": 114,
+  "initial_command": "gh pr edit --body-file",
+  "initial_exit": 1,
+  "failure_category": "github_graphql_classic_projects_deprecated",
+  "stderr_bytes": 206,
+  "raw_stderr_stored": false,
+  "recovery": "github_rest_pull_patch_with_structured_body",
+  "recovery_passed": true,
+  "remote_body_exact_match": true,
+  "pr_is_draft": true,
+  "pr_state": "OPEN",
+  "cloud_or_runtime_changes": false
+}

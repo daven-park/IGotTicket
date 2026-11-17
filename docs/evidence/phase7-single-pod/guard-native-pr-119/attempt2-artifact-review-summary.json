@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "artifact_review_passed": true,
+  "ci_passed": false,
+  "artifact_id": 12238749630,
+  "artifact_name": "phase7-guard-39365688269-1",
+  "zip_sha256": "12a5f6e5c569cce8b4df59749c3cc7c837e7f9c06107ba8e97d8a277d2d63262",
+  "files": [
+    {
+      "name": "cleanup-summary.json",
+      "bytes": 187,
+      "sha256": "6fd851422ed33178e0102849908376fed92ce1ea341472028429d0de7bd04116"
+    },
+    {
+      "name": "context-summary.json",
+      "bytes": 253,
+      "sha256": "bc0c5f9a12a0d947f134c84d60efd56a33bcb21016b9313595a6bff92c336877"
+    },
+    {
+      "name": "preparation-summary.json",
+      "bytes": 4723,
+      "sha256": "5c83cd50c2bf76ddc98b6188cbb02b4601f77971272fcf9cd8cec22ff0a0a972"
+    },
+    {
+      "name": "workflow-summary.json",
+      "bytes": 194,
+      "sha256": "7d3489f7cc5316a76a64da2fe72a195fdcf2c2a8ee41e503b9f6dbdd1e200817"
+    }
+  ],
+  "source_revision": "0bba7588fdfc525e2d6ed3fceca1e6a0d5c469ff",
+  "candidate_sha256": "a5c30c4c48a718882aec229ee4e12827922bbfe22208224d49ff8b8501636370",
+  "source_files_matched": 13,
+  "runtime_matches_vm": true,
+  "native_cases_recorded": 0,
+  "native_cases_passed": 0,
+  "smokes_recorded": 0,
+  "cloud_authentication_skipped": true,
+  "registry_publication_skipped": true,
+  "normal_app_jobs_skipped": true,
+  "cleanup_passed": true,
+  "owned_network_removed": true,
+  "private_build_directory_removed": true,
+  "raw_logs_downloaded": false,
+  "artifact_received_bytes_preserved": true,
+  "observed_at": "2026-10-20T03:42:58.316508+00:00"
+}

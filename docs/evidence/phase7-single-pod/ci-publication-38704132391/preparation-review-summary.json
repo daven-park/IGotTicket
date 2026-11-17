@@ -1,0 +1,24 @@
+{
+  "checked_at_utc": "2026-10-15T08:13:09.318951+00:00",
+  "execution_revision": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+  "candidate_sha256": "8b4eead0886a1919d4e8a185f9604058be8988fe144e95fad1a7abd8c224ff20",
+  "source_paths_match": {
+    "backend/src/main": true,
+    "backend/build.gradle": true,
+    "backend/settings.gradle": true,
+    "backend/gradlew": true,
+    "backend/gradle/wrapper": true,
+    "backend/Dockerfile.phase7-observe": true,
+    "backend/phase7-entrypoint.sh": true
+  },
+  "workflow_candidate_evidence_active_values_match_remote": true,
+  "numeric_schema_version": 3,
+  "same_dev_jre_evidence_passed": true,
+  "backend_tests": {
+    "tests": 104,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "passed": true
+}

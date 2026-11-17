@@ -1,0 +1,25 @@
+{
+  "source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "boot_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+  "gradle_exit": 0,
+  "tests": {
+    "tests": 105,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca",
+  "runtime_fixture_passed": true,
+  "runtime_validation_source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "jre_match_dev": true,
+  "numeric_schema_version": 3,
+  "backend_base_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "jre_file_sha256": {
+    "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+    "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+  },
+  "java_runtime_version": "21.0.12.1+1-LTS",
+  "passed": true,
+  "raw_output_stored": false,
+  "cloud_load_executed": false
+}

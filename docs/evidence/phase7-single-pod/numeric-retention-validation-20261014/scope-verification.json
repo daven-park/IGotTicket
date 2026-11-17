@@ -1,0 +1,18 @@
+{
+  "base_revision": "2cbd67057ce1d6f4f107853d5343b3b52e7e2d27",
+  "implementation_revision": "6ec10e3a7dc4265874d2c366334c83d5c7756849",
+  "active_declarations_changed": [],
+  "active_file_sha256": {
+    "deploy/envs/dev/virtual-room-values.yaml": "3a36886e01871371161f62add83808dc5598bcca87f4efbb706debe2d9c878c2",
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "9218b62f5a984b029f5a7dc6c58d4fedd6091c8ae2cea26903734f910be804f9",
+    "deploy/helm/virtual-room/files/phase7-tools.lock.json": "631f73cd3ed41ac9601a1e00f72584f01a08fcae01e8f22cba273e52473fe441",
+    "scripts/ci/phase7-publication-candidate.json": "01331d37e7e4f0a405f45ed46197dfebfa5d825aa3085dc426e3d92292f56151"
+  },
+  "live_cloud_status_rechecked": false,
+  "new_image_published": false,
+  "dev_deployed": false,
+  "cloud_accounts_or_load_created": false,
+  "replicas_or_hpa_changed": false,
+  "gke_retention_mutation_executed": false,
+  "pushed": false
+}

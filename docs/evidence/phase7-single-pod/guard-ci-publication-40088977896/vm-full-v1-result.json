@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "mode": "full",
+  "observed_at": "2026-10-24T11:18:43.082208+00:00",
+  "passed": true,
+  "raw_output_stored": false,
+  "cloud_load": false,
+  "archive_sha256": "48e01d835427b48e3c9e27ec07962cd54aebd60f4f0abb56461074b36271689b",
+  "tests": {
+    "passed": true,
+    "count": 375,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_output_bytes": 100
+  },
+  "helm": {
+    "baseline_exit": 0,
+    "unarmed_exit": 1,
+    "armed_exit": 0,
+    "ordinary_bytes_identical": true,
+    "baseline_sha256": "f2d3c2a01a68c944a2c3190a52f4bfbe8c9a40f0b9f23224254ae8157d958762",
+    "ordinary_sha256": "f2d3c2a01a68c944a2c3190a52f4bfbe8c9a40f0b9f23224254ae8157d958762",
+    "profile_bytes_identical": true,
+    "guard_immutable_image_present": true,
+    "raw_output_stored": false
+  },
+  "owned_source_removed": true
+}

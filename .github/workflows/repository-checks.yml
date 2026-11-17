@@ -1,0 +1,125 @@
+name: Repository safety checks
+on:
+  pull_request:
+    branches: [develop, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  aws-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.3'
+          terraform_wrapper: false
+      - uses: azure/setup-helm@v4.3.0
+        with:
+          version: 'v3.18.3'
+      - name: Install isolated Ansible parser
+        run: |
+          python3 -m venv "$RUNNER_TEMP/aws-validation-python"
+          "$RUNNER_TEMP/aws-validation-python/bin/python" -m pip install --disable-pip-version-check ansible-core==2.19.3
+          echo "$RUNNER_TEMP/aws-validation-python/bin" >> "$GITHUB_PATH"
+      - name: Validate isolated AWS candidate without cloud credentials
+        run: python3 scripts/aws/validate.py > "$RUNNER_TEMP/aws-validation.json"
+      - name: Preserve safe AWS validation evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: aws-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/aws-validation.json
+          if-no-files-found: error
+          retention-days: 7
+  documents:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install isolated workflow parser for cloud transition checks
+        run: |
+          python3 -m venv "$RUNNER_TEMP/documents-ci-python"
+          "$RUNNER_TEMP/documents-ci-python/bin/python" -m pip install --disable-pip-version-check -r scripts/ci/requirements-rollout.txt
+          echo "$RUNNER_TEMP/documents-ci-python/bin" >> "$GITHUB_PATH"
+      - run: python3 scripts/ci/check-doc-links.py
+      - name: Create private test evidence directory
+        run: mkdir -m 700 "$RUNNER_TEMP/phase7-test-evidence"
+      - name: Run CI helper tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern 'test_*.py' --output "$RUNNER_TEMP/phase7-test-evidence/ci-helpers.json"
+      - name: Preserve safe CI helper test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase7-unit-${{ github.run_id }}-${{ github.run_attempt }}-documents
+          path: ${{ runner.temp }}/phase7-test-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 7
+  phase7-runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install isolated rollout parser
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/phase7-test-evidence"
+          python3 -m venv "$RUNNER_TEMP/phase7-ci-python"
+          "$RUNNER_TEMP/phase7-ci-python/bin/python" -m pip install --disable-pip-version-check -r scripts/ci/requirements-rollout.txt
+          echo "$RUNNER_TEMP/phase7-ci-python/bin" >> "$GITHUB_PATH"
+      - name: Run Phase7 tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern 'test_*.py' --output "$RUNNER_TEMP/phase7-test-evidence/phase7-runner.json"
+      - name: Preserve safe Phase7 test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase7-unit-${{ github.run_id }}-${{ github.run_attempt }}-phase7-runner
+          path: ${{ runner.temp }}/phase7-test-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 7
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+          cache: false
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: bash scripts/ci/check-secrets.sh history
+  infrastructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install isolated rollout parser
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/phase7-test-evidence"
+          python3 -m venv "$RUNNER_TEMP/phase7-ci-python"
+          "$RUNNER_TEMP/phase7-ci-python/bin/python" -m pip install --disable-pip-version-check -r scripts/ci/requirements-rollout.txt
+          echo "$RUNNER_TEMP/phase7-ci-python/bin" >> "$GITHUB_PATH"
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.15.3'
+          terraform_wrapper: false
+      - uses: azure/setup-helm@v4.3.0
+        with:
+          version: 'v3.18.3'
+      - name: Run tracing-helm tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern test_phase7_tracing_helm.py --output "$RUNNER_TEMP/phase7-test-evidence/tracing-helm.json"
+      - name: Run numeric-values tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern test_phase7_numeric_values.py --output "$RUNNER_TEMP/phase7-test-evidence/numeric-values.json"
+      - name: Run rollout-guard tests with safe evidence
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern test_phase7_rollout_guard.py --output "$RUNNER_TEMP/phase7-test-evidence/rollout-guard.json"
+      - run: python3 scripts/ci/check-phase7-rollout.py
+        env:
+          PHASE7_ROLLOUT_BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+      - run: bash scripts/ci/check-infra.sh
+      - name: Preserve safe rollout test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase7-unit-${{ github.run_id }}-${{ github.run_attempt }}-infrastructure
+          path: ${{ runner.temp }}/phase7-test-evidence/*.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "checked_at": 1791090039.066862,
+  "environment": "gke-dev",
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "pod": {
+    "pod_uid": "c2aeddd4-0fde-4e4a-8cef-503b1f6db500",
+    "pod_name": "virtual-room-dev-backend-6b858f7b57-gfn65",
+    "node_name": "gke-virtual-room-dev-dev-pool-021e785c-k193",
+    "ready": true,
+    "restarts": 0,
+    "oom_last_termination": false,
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6505959-otel2311@sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f",
+    "image_id": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f",
+    "pod_resources": {
+      "limits": {
+        "cpu": "750m",
+        "memory": "768Mi"
+      },
+      "requests": {
+        "cpu": "250m",
+        "memory": "512Mi"
+      }
+    },
+    "hikari_config": {
+      "SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE": "10",
+      "SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE": "5",
+      "SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT": "30000"
+    },
+    "approved_tracing_configuration": true,
+    "external_configuration_present": false,
+    "queue_env_overrides": {}
+  },
+  "argo": [
+    {
+      "name": "echo-dev",
+      "target": "develop",
+      "revision": "3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "target": "develop",
+      "revision": "3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "base_url": "http://136.69.111.25",
+  "db_spec": {
+    "databaseVersion": "POSTGRES_16",
+    "name": "virtual-room-dev-postgres",
+    "settings": {
+      "availabilityType": "ZONAL",
+      "dataDiskSizeGb": "10",
+      "tier": "db-f1-micro"
+    },
+    "state": "RUNNABLE"
+  },
+  "redis_spec": {
+    "memorySizeGb": 1,
+    "name": "projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis",
+    "redisVersion": "REDIS_7_2",
+    "state": "READY",
+    "tier": "BASIC"
+  },
+  "admission_policy": {
+    "max-concurrent": 50,
+    "admit-rate-per-second": 5,
+    "token-ttl-seconds": 300,
+    "waiting-ttl-seconds": 900,
+    "ready-ttl-seconds": 300
+  },
+  "app": {
+    "observed_at": 1791090037.78254,
+    "health_up": true,
+    "hikari_active": 1.0,
+    "hikari_idle": 5.0,
+    "hikari_total": 6.0,
+    "hikari_max": 10.0,
+    "hikari_min": 5.0,
+    "hikari_pending": 0.0,
+    "hikari_timeouts": 0.0,
+    "waiting": 0.0,
+    "active": 0.0,
+    "redis_command_seconds_sum": 4.030015233,
+    "redis_command_count": 4098.0
+  },
+  "container": {
+    "cpu_cores": 0.06113149577058689,
+    "cpu_throttled_ratio": 0.0,
+    "memory_bytes": 466071552
+  },
+  "container_counters": {
+    "cpu_seconds": 82.593119,
+    "periods": 3098,
+    "throttled_periods": 872,
+    "memory_bytes": 466071552,
+    "observed_at": 1791090038.134539
+  },
+  "container_metric_source": "direct-read-only-cgroup",
+  "db_cpu": {
+    "value": 0.09135487952238085,
+    "observed_at": 1791089880.0,
+    "age_seconds": 158.03231692314148,
+    "series_count": 1
+  },
+  "db_connections": {
+    "value": 8,
+    "observed_at": 1791089940.0,
+    "age_seconds": 97.92320513725281,
+    "series_count": 4,
+    "by_database": {
+      "cloudsqladmin": {
+        "value": 2,
+        "observed_at": 1791089940.0,
+        "age_seconds": 97.92320895195007,
+        "series_count": 1
+      },
+      "postgres": {
+        "value": 0,
+        "observed_at": 1791089940.0,
+        "age_seconds": 97.92321109771729,
+        "series_count": 1
+      },
+      "template1": {
+        "value": 0,
+        "observed_at": 1791089940.0,
+        "age_seconds": 97.92321300506592,
+        "series_count": 1
+      },
+      "ticketing": {
+        "value": 6,
+        "observed_at": 1791089940.0,
+        "age_seconds": 97.92321419715881,
+        "series_count": 1
+      }
+    }
+  },
+  "fast_observation_ready": true,
+  "strict_15_second_cloud_gate_passed": false,
+  "execution_ready": false,
+  "remaining_gates": [
+    "cost_ceiling",
+    "run_accounts_and_tokens",
+    "observer_supervisor",
+    "generator_saturation_and_session_integrity",
+    "metric_freshness_policy"
+  ]
+}

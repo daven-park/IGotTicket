@@ -1,0 +1,82 @@
+# Legacy GCP workflow retained as history. Current platform: docs/CLOUD_TRANSITION.md
+name: Phase7 preservation guard image candidate
+on:
+  workflow_call:
+    inputs:
+      expected_revision:
+        description: 'Exact reviewed checkout SHA (40 hex)'
+        required: true
+        type: string
+      publish:
+        description: 'Publish the reviewed guard image only; no deployment'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: phase7-guard-image-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  guard-image:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      EXPECTED_REVISION: ${{ inputs.expected_revision }}
+      PHASE7_GUARD_APPROVED: ${{ inputs.publish }}
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Reject wrong context/source/VM evidence before cloud authentication
+        id: context
+        run: python3 scripts/ci/publish-phase7-guard-image.py validate --work-dir "$RUNNER_TEMP/phase7-guard"
+      - name: Rebuild immutable inputs and run isolated guard smoke
+        id: prepare
+        run: python3 scripts/ci/publish-phase7-guard-image.py prepare --work-dir "$RUNNER_TEMP/phase7-guard"
+      - uses: google-github-actions/auth@v2
+        id: auth
+        if: ${{ inputs.publish }}
+        with:
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          cleanup_credentials: true
+      - uses: google-github-actions/setup-gcloud@v2
+        id: sdk
+        if: ${{ inputs.publish }}
+      - name: Publish dedicated guard tag and verify immutable pull
+        id: publish
+        if: ${{ inputs.publish }}
+        run: python3 scripts/ci/publish-phase7-guard-image.py publish --work-dir "$RUNNER_TEMP/phase7-guard"
+      - name: Preserve workflow stage and clean owned local tags
+        if: ${{ always() }}
+        env:
+          CONTEXT_OUTCOME: ${{ steps.context.outcome }}
+          PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
+          AUTH_OUTCOME: ${{ steps.auth.outcome }}
+          SDK_OUTCOME: ${{ steps.sdk.outcome }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          work = Path(os.environ['RUNNER_TEMP']) / 'phase7-guard'
+          work.mkdir(mode=0o700, exist_ok=True)
+          stages = {n: os.environ.get(n.upper() + '_OUTCOME', 'unknown') for n in ('context', 'prepare', 'auth', 'sdk', 'publish')}
+          failed = next((n for n, v in stages.items() if v not in ('success', 'skipped')), None)
+          (work / 'workflow-summary.json').write_text(json.dumps({'passed': failed is None, 'first_failed_stage': failed, 'stages': stages, 'raw_output_stored': False}) + '\n')
+          PY
+          python3 scripts/ci/publish-phase7-guard-image.py cleanup --work-dir "$RUNNER_TEMP/phase7-guard"
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: phase7-guard-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/phase7-guard/*-summary.json
+          if-no-files-found: error
+          retention-days: 7

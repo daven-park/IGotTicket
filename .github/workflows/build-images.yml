@@ -1,3 +1,4 @@
+# Legacy GCP workflow retained as history. Current platform: docs/CLOUD_TRANSITION.md
 name: Build and Push Images
 
 on:
@@ -6,23 +7,147 @@ on:
       - develop
       - main
   workflow_dispatch:
+    inputs:
+      phase7_diagnostic:
+        description: 'Publish reviewed Phase7 diagnostic image only (no deployment)'
+        type: boolean
+        required: false
+        default: false
+      phase7_guard:
+        description: 'Build/verify standalone Phase7 preservation guard only'
+        type: boolean
+        default: false
+      phase7_guard_revision:
+        description: 'Exact reviewed guard checkout SHA (40 hex)'
+        type: string
+        default: ''
+      phase7_guard_publish:
+        description: 'Publish the reviewed guard after build/verification'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
   id-token: write
 
 concurrency:
-  group: build-images-${{ github.ref }}
-  cancel-in-progress: true
+  group: build-images-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic && '-phase7-diagnostic' || '' }}${{ github.event_name == 'workflow_dispatch' && (inputs.phase7_guard || inputs.phase7_guard_publish) && '-phase7-guard' || '' }}
+  cancel-in-progress: ${{ !inputs.phase7_guard && !inputs.phase7_guard_publish }}
+
+env:
+  IMAGE_PREFIX: ${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}
 
 jobs:
-  build:
-    name: Build and push Docker images
+  phase7-input-conflict:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' && ((inputs.phase7_guard && inputs.phase7_diagnostic) || (inputs.phase7_guard_publish && !inputs.phase7_guard))) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo 'Select exactly one Phase7 image path; guard publish requires guard mode' >&2
+          exit 2
+  changes:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name != 'workflow_dispatch' || (!inputs.phase7_diagnostic && !inputs.phase7_guard && !inputs.phase7_guard_publish)) }}
+    name: Detect deploy-relevant changes
     runs-on: ubuntu-latest
     outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      deploy: ${{ steps.filter.outputs.deploy }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect changed paths
+        id: filter
+        uses: dorny/paths-filter@v4
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+            frontend:
+              - 'frontend/**'
+            deploy:
+              - 'docker-compose.deploy.yml'
+              - 'docker-compose.observability.yml'
+              - 'observability/**'
+              - 'scripts/ci/**'
+              - '.github/workflows/build-images.yml'
+              - '.github/workflows/deploy-dev-vm.yml'
+
+  metadata:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' }}
+    name: Compute image metadata
+    runs-on: ubuntu-latest
+    needs: changes
+    outputs:
+      branch: ${{ steps.meta.outputs.branch }}
+      image_tag: ${{ steps.meta.outputs.image_tag }}
       backend_image: ${{ steps.meta.outputs.backend_image }}
       frontend_image: ${{ steps.meta.outputs.frontend_image }}
-      image_tag: ${{ steps.meta.outputs.image_tag }}
+      backend_latest_image: ${{ steps.meta.outputs.backend_latest_image }}
+      frontend_latest_image: ${{ steps.meta.outputs.frontend_latest_image }}
+      frontend_api_base_url: ${{ steps.frontend_env.outputs.api_base_url }}
+    steps:
+      - name: Compute image metadata
+        id: meta
+        env:
+          BACKEND_CHANGED: ${{ needs.changes.outputs.backend }}
+          FRONTEND_CHANGED: ${{ needs.changes.outputs.frontend }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${GITHUB_SHA::7}"
+          BRANCH="${GITHUB_REF_NAME//\//-}"
+          BACKEND_IMAGE="${IMAGE_PREFIX}/backend:${BRANCH}-${SHORT_SHA}"
+          FRONTEND_IMAGE="${IMAGE_PREFIX}/frontend:${BRANCH}-${SHORT_SHA}"
+
+          # main production deployment continues to require a matched pair of SHA-tagged images.
+          # develop can reuse the unchanged service's branch-latest image.
+          if [ "$BRANCH" != "main" ] && [ "$BACKEND_CHANGED" != "true" ]; then
+            BACKEND_IMAGE="${IMAGE_PREFIX}/backend:${BRANCH}-latest"
+          fi
+          if [ "$BRANCH" != "main" ] && [ "$FRONTEND_CHANGED" != "true" ]; then
+            FRONTEND_IMAGE="${IMAGE_PREFIX}/frontend:${BRANCH}-latest"
+          fi
+
+          {
+            echo "branch=${BRANCH}"
+            echo "image_tag=${BRANCH}-${SHORT_SHA}"
+            echo "backend_image=${BACKEND_IMAGE}"
+            echo "frontend_image=${FRONTEND_IMAGE}"
+            echo "backend_latest_image=${IMAGE_PREFIX}/backend:${BRANCH}-latest"
+            echo "frontend_latest_image=${IMAGE_PREFIX}/frontend:${BRANCH}-latest"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Resolve frontend API base URL
+        id: frontend_env
+        env:
+          DEV_VITE_API_BASE_URL: ${{ vars.DEV_VITE_API_BASE_URL }}
+          PROD_VITE_API_BASE_URL: ${{ vars.PROD_VITE_API_BASE_URL }}
+        run: |
+          set -euo pipefail
+          API_BASE_URL="$DEV_VITE_API_BASE_URL"
+          # The Phase 6 GKE Ingress exposes frontend and /api from one origin.
+          if [ "$GITHUB_REF_NAME" = "develop" ] || [ "$GITHUB_REF_NAME" = "phase6-gke" ]; then
+            echo "api_base_url=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$GITHUB_REF_NAME" = "main" ] && [ -n "${PROD_VITE_API_BASE_URL:-}" ]; then
+            API_BASE_URL="$PROD_VITE_API_BASE_URL"
+          fi
+          if [ -z "$API_BASE_URL" ]; then
+            API_BASE_URL="http://localhost:8080"
+          fi
+          echo "api_base_url=$API_BASE_URL" >> "$GITHUB_OUTPUT"
+
+  backend:
+    name: Build and push backend image
+    runs-on: ubuntu-latest
+    needs:
+      - changes
+      - metadata
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || needs.changes.outputs.backend == 'true') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,54 +161,80 @@ jobs:
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker "${{ vars.GAR_LOCATION }}-docker.pkg.dev" --quiet
 
-      - name: Compute image metadata
-        id: meta
-        run: |
-          set -euo pipefail
-          SHORT_SHA="${GITHUB_SHA::7}"
-          BRANCH="${GITHUB_REF_NAME//\//-}"
-          PREFIX="${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}"
-          echo "image_tag=${BRANCH}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "backend_image=${PREFIX}/backend:${BRANCH}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "frontend_image=${PREFIX}/frontend:${BRANCH}-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+      - name: Build and push backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          push: true
+          tags: |
+            ${{ needs.metadata.outputs.backend_image }}
+            ${{ needs.metadata.outputs.backend_latest_image }}
+          cache-from: type=gha,scope=backend-${{ needs.metadata.outputs.branch }}
+          cache-to: type=gha,mode=max,scope=backend-${{ needs.metadata.outputs.branch }}
 
-      - name: Resolve frontend API base URL
-        id: frontend_env
-        env:
-          DEV_VITE_API_BASE_URL: ${{ vars.DEV_VITE_API_BASE_URL }}
-          PROD_VITE_API_BASE_URL: ${{ vars.PROD_VITE_API_BASE_URL }}
-        run: |
-          set -euo pipefail
-          API_BASE_URL="$DEV_VITE_API_BASE_URL"
-          if [ "$GITHUB_REF_NAME" = "main" ] && [ -n "${PROD_VITE_API_BASE_URL:-}" ]; then
-            API_BASE_URL="$PROD_VITE_API_BASE_URL"
-          fi
-          if [ -z "$API_BASE_URL" ]; then
-            API_BASE_URL="http://localhost:8080"
-          fi
-          echo "api_base_url=$API_BASE_URL" >> "$GITHUB_OUTPUT"
+  frontend:
+    name: Build and push frontend image
+    runs-on: ubuntu-latest
+    needs:
+      - changes
+      - metadata
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.ref == 'refs/heads/main' || needs.changes.outputs.frontend == 'true') }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Build backend image
-        run: |
-          docker build \
-            -t "${{ steps.meta.outputs.backend_image }}" \
-            -t "${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/backend:${{ github.ref_name }}-latest" \
-            ./backend
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
 
-      - name: Build frontend image
-        run: |
-          docker build \
-            --build-arg VITE_API_BASE_URL="${{ steps.frontend_env.outputs.api_base_url }}" \
-            -t "${{ steps.meta.outputs.frontend_image }}" \
-            -t "${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/frontend:${{ github.ref_name }}-latest" \
-            ./frontend
+      - name: Set up gcloud
+        uses: google-github-actions/setup-gcloud@v2
 
-      - name: Push images
-        run: |
-          docker push "${{ steps.meta.outputs.backend_image }}"
-          docker push "${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/backend:${{ github.ref_name }}-latest"
-          docker push "${{ steps.meta.outputs.frontend_image }}"
-          docker push "${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}/frontend:${{ github.ref_name }}-latest"
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ vars.GAR_LOCATION }}-docker.pkg.dev" --quiet
+
+      - name: Build and push frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: ./frontend/Dockerfile
+          push: true
+          build-args: |
+            VITE_API_BASE_URL=${{ needs.metadata.outputs.frontend_api_base_url }}
+          tags: |
+            ${{ needs.metadata.outputs.frontend_image }}
+            ${{ needs.metadata.outputs.frontend_latest_image }}
+          cache-from: type=gha,scope=frontend-${{ needs.metadata.outputs.branch }}
+          cache-to: type=gha,mode=max,scope=frontend-${{ needs.metadata.outputs.branch }}
+
+  # develop deploys through Argo CD and deploy/envs/dev values.
+  # deploy-dev-vm.yml remains for explicit manual baseline experiments.
+
+  phase7-diagnostic:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' && inputs.phase7_diagnostic && !inputs.phase7_guard && !inputs.phase7_guard_publish) }}
+    uses: ./.github/workflows/phase7-diagnostic-image.yml
+    permissions:
+      contents: read
+      id-token: write
+
+  phase7-guard:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' && inputs.phase7_guard && !inputs.phase7_diagnostic) }}
+    uses: ./.github/workflows/phase7-guard-image.yml
+    with:
+      expected_revision: ${{ inputs.phase7_guard_revision }}
+      publish: ${{ inputs.phase7_guard_publish }}
+    permissions:
+      contents: read
+      id-token: write

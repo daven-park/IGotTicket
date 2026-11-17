@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+  "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+  "stage": {
+    "run_id": "phase7-full5-20261025T004520Z-5vu",
+    "account_run_id": "phase7-full5-20261025T004520Z",
+    "started_epoch_seconds": 1792889443.2465017,
+    "warmup_seconds": 60,
+    "measurement_seconds": 300,
+    "configured_measurement_seconds": 300,
+    "stage_passed": true,
+    "recovery_passed": true,
+    "stop_reason": null,
+    "stop_trigger": null,
+    "counts": {
+      "requests": 4205,
+      "http_429": 0,
+      "http_5xx": 0,
+      "transport_timeout_or_error": 0,
+      "warmup_requests": 639,
+      "entered": 843,
+      "warmup_completed": 126,
+      "cleanup_verified": 843,
+      "completed_lifecycles": 838,
+      "measurement_requests": 3556,
+      "measurement_completed": 712,
+      "cleanup_attempts_started": 5,
+      "cleanup_exit_requests": 5,
+      "cleanup_rate_waits": 9,
+      "cleanup_snapshot_requests": 5,
+      "cleanup_attempts_succeeded": 5
+    },
+    "trace_sampling": {
+      "mode": "full",
+      "policy": null,
+      "enter_requests": 843,
+      "sampled_enters": 843,
+      "unsampled_enters": 0,
+      "cleanup_enters": 0,
+      "excluded_trace_details": "not_excluded"
+    },
+    "pending_cleanup_count": 0,
+    "uncertain_enter_count": 0,
+    "measurement_rps": 11.853333333333333,
+    "measurement_p95_ms": 19.373860908672214,
+    "evidence_collection": {
+      "passed": true,
+      "request_evidence": {
+        "expected_requests": 843,
+        "arrivals": 843,
+        "completions": 843,
+        "pending_requests": 0,
+        "trace_evidence": {
+          "bytes_read": 1849436,
+          "poll_bytes": 0,
+          "remaining_bytes": 0,
+          "partial_tail_bytes": 0,
+          "spans": 7195,
+          "matched_spans": 7195,
+          "duplicate_spans": 0,
+          "expected_requests": 843,
+          "server_traces": 843,
+          "orphan_spans": 0,
+          "coverage_complete": true,
+          "required_roles_present": true,
+          "elapsed_seconds": 0.393,
+          "sdk_loss": "UNKNOWN",
+          "collector_deltas": {
+            "otelcol_receiver_accepted_spans": 7195.0,
+            "otelcol_exporter_sent_spans": 7195.0
+          }
+        },
+        "numeric_evidence": {
+          "sequence": 162005,
+          "preserved_sequence": 162005,
+          "failure": null,
+          "exclusive_cause": "UNKNOWN"
+        }
+      }
+    },
+    "observation_failure_counts": {}
+  },
+  "session": {
+    "finished_at": 1792889948.099478,
+    "accounts_created": 5,
+    "temporary_jwt_files_removed": true,
+    "runs": [
+      {
+        "vus": 5,
+        "stage_passed": true,
+        "recovery_passed": true,
+        "stop_reason": null
+      }
+    ]
+  },
+  "proof_sha256": {
+    "probe-run/5-summary.json": "efbdffcc814e699d82a031ed9712756fdf355d06a67f9c0346d152f454ffb17f",
+    "probe-run/session.json": "5c687f92a4057631f9013d296634353379e3ecaeead5132ecb6a061191994394",
+    "five-vu-controller-summary.json": "d67b18b129eb33acf3cf6f3cb5daa3e695ab54077eb0236abee4e21c4fb06d12"
+  },
+  "original_failed_run_remains_failed": true,
+  "original_failure_exclusive_cause": "UNKNOWN",
+  "numeric_not_ready_reproduced": false,
+  "capacity_proven": false,
+  "raw_output_stored": false,
+  "diagnostic_log": {
+    "jsonl_rows": 14060,
+    "summary_ring_events_dropped": 1208,
+    "numeric_observation_failed": 0,
+    "numeric_pending_prefix_failed": 0,
+    "jsonl_sha256": "cdcc9fccd883e943866aadcc403234e50b11aaef5414e855be8e84fb7c35ee5c"
+  }
+}

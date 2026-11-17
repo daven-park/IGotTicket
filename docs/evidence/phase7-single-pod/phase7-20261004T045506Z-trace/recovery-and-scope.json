@@ -1,0 +1,10 @@
+{
+  "observed_at": "2026-10-04T04:59:39.436427+00:00",
+  "accounts_created": 0,
+  "load_started": false,
+  "temporary_jwt_files_removed": true,
+  "load_vm_stop_returncode": 0,
+  "preflight_recheck_passed": true,
+  "original_preparation_cause": "UNKNOWN: original evidence only contract_error; read-only/dry preflight passed",
+  "no_1250_or_1500_load": true
+}

@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "candidate_kind": "private_future_controller_only",
+  "operational_controller_executed": false,
+  "original_controller_sha256": "666cb8b2ae2f164262d482168bee88bd17652340ab286518c9436928163efdc2",
+  "candidate_source_sha256": {
+    "rollout-controller.py": "3d02b8b5f05eaabb9933ae49234879e1fa73a8ef5166740966841237c59f2ae5",
+    "test_rollout_controller.py": "ffb8a145373c4f96ada29a825fe5c61e92da9c28a5c70c276dca52f95cedd2b9"
+  },
+  "independent_review": {
+    "mode": "read_only_source_and_safe_evidence",
+    "critical_findings": [],
+    "reviewed_guards": [
+      "pending_registration_15_second_budget",
+      "pending_UID_content_and_disappearance_fence",
+      "same_App_UID_startedAt_normalized_operation_before_and_after_reads",
+      "no_cleanup_claim_before_Argo_resource_proof",
+      "fixed_command_classification_no_raw_stderr",
+      "only_conflict_or_explicit_JSON_test_failure_retry_maximum_three",
+      "terminal_operation_no_patch",
+      "foreign_operation_never_terminated",
+      "receipt_TTL_and_runtime13_unmodified"
+    ]
+  },
+  "first_control_attempt": {
+    "passed": false,
+    "phase": "archive_extraction",
+    "code": "private_mock_validation_failed",
+    "error_class": "AssertionError",
+    "tests_started": false,
+    "cause": "Git_tar_directory_entry_was_incorrectly_required_to_be_a_regular_file",
+    "owned_remote_directory_removed": true
+  },
+  "fixed_VM_mock": {
+    "passed": true,
+    "test_exit_code": 0,
+    "tests_run": 29,
+    "passed_tests": 29,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "operational_subprocess_calls_mocked": true,
+    "safe_test_ids": [
+      "ControllerTests.test_actual_ingress_drift_blocks",
+      "ControllerTests.test_changed_or_unknown_source_cannot_rollback_or_delete",
+      "ControllerTests.test_changed_pending_sync_is_never_removed",
+      "ControllerTests.test_changed_running_operation_is_never_terminated",
+      "ControllerTests.test_cleanup_cannot_claim_previously_unregistered_hook",
+      "ControllerTests.test_error_classification_is_fixed_and_does_not_infer_from_byte_count",
+      "ControllerTests.test_full_sync_normalizes_explicit_and_automatic",
+      "ControllerTests.test_full_sync_rejects_partial_prune_force_retry_and_syncoptions",
+      "ControllerTests.test_hook_content_real_command_mount_and_named_rbac",
+      "ControllerTests.test_hook_creation_before_operation_is_never_claimed",
+      "ControllerTests.test_hook_requires_same_argo_operation_resource",
+      "ControllerTests.test_merged_gate_requires_exact_pr_head_merge_and_all_seven_checks",
+      "ControllerTests.test_missing_registration_has_fifteen_second_budget_and_no_job_claim",
+      "ControllerTests.test_operation_change_between_object_reads_blocks_pending_registration",
+      "ControllerTests.test_operation_first_start_captured_and_other_start_refused",
+      "ControllerTests.test_operation_uid_and_request_drift_refused",
+      "ControllerTests.test_origin_http_and_verified_https",
+      "ControllerTests.test_origin_rejects_credentials_path_query_fragment_and_drift",
+      "ControllerTests.test_pending_hook_disappearance_is_not_reinterpreted_as_first_observation",
+      "ControllerTests.test_pending_hook_uid_or_content_change_fails_without_claim",
+      "ControllerTests.test_pending_registration_waits_for_same_operation_resource_without_new_sync",
+      "ControllerTests.test_pin_partial_success_never_authorizes_or_reverts_develop",
+      "ControllerTests.test_pin_success_keeps_verified_pin",
+      "ControllerTests.test_success_keeps_desired_target_without_spec_restore",
+      "ControllerTests.test_termination_conflict_terminal_refresh_does_not_patch_again",
+      "ControllerTests.test_termination_permission_or_unclassified_failure_is_not_retried",
+      "ControllerTests.test_termination_retries_only_three_times_and_never_foreign_operation",
+      "ControllerTests.test_timestamp_fraction_same_second_and_timezone_are_strict",
+      "ControllerTests.test_unknown_running_operation_is_never_terminated"
+    ]
+  },
+  "VM_preservation": {
+    "baseline_unchanged": true,
+    "worker_count_before": 0,
+    "worker_count_after": 0,
+    "runner_source_count": 18,
+    "runner_identity_and_all_file_bytes_unchanged": true,
+    "backup_count": 2,
+    "backup_identity_and_all_file_bytes_unchanged": true,
+    "all_backups_private_0700": true,
+    "services_before": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "services_after": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "owned_source_and_safe_result_removed": true,
+    "reservation_returned": true
+  },
+  "evidence_sha256": {
+    "vm-mock-summary.json": "d3959b2aca3f587fa765c4e71163e79f74205e29fe3741bebf2f1a8fb400f05e",
+    "vm-mock-summary-v2.json": "ca5af36216e784c356fad09d6947b44130ee00c18f8dc38f6c5227491335bc8d"
+  },
+  "original_activation_failure_preserved": true,
+  "original_termination_cause": "UNKNOWN",
+  "past_stderr_87_bytes_not_classified_retroactively": true,
+  "issue_126_closed": false,
+  "raw_output_stored": false,
+  "personal_paths_stored": false,
+  "tokens_or_account_identifiers_stored": false,
+  "GKE_or_business_API_calls": 0,
+  "accounts_created": 0,
+  "load_started": false,
+  "automatic_rollout_retry": false,
+  "limitation": "Private candidate mock PASS does not repair the repository controller or change the original activation FAIL and recovery UNKNOWN."
+}

@@ -16,19 +16,14 @@ spring:
   # JPA
   jpa:
     hibernate:
-      ddl-auto: create            # 개발 초기: create / 스키마 확정 후: validate
+      # 스키마 변경은 Flyway migration으로만 적용하고, 엔티티와 DB 스키마의 불일치만 검증한다.
+      ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
         format_sql: true
         dialect: org.hibernate.dialect.PostgreSQLDialect
     open-in-view: false
-    defer-datasource-initialization: true
-
-  sql:
-    init:
-      mode: always
-
   # Redis
   data:
     redis:
@@ -37,8 +32,24 @@ spring:
       password: ${REDIS_PASSWORD:ticketing}
       timeout: 3000ms
 
+queue:
+  max-concurrent: 50
+  admit-rate-per-second: 5
+  token-ttl-seconds: 300
+  scheduler-delay-ms: 1000
+  sse-timeout-ms: 1800000          # 30분
+  waiting-ttl-seconds: 900          # 15분
+  ready-ttl-seconds: 300            # 5분
+  expired-session-retention-seconds: 60  # EXPIRED 조회를 위한 보관 시간
+
+
 server:
   port: 8080
+
+booking:
+  reservation:
+    # The key expires when DB confirmation cannot finish; confirmed keys remain until cancellation.
+    ttl: ${BOOKING_RESERVATION_TTL:90s}
 
 # CORS
 cors:
@@ -50,12 +61,18 @@ jwt:
   access-token-expiry: 1800000   # 30분 (ms)
   refresh-token-expiry: 604800000 # 7일 (ms)
 
+auth:
+  login:
+    # e2-micro에서 BCrypt burst가 DB/Redis 요청까지 적체시키지 않도록 login만 빠르게 429 처리한다.
+    max-concurrent: 8
+    retry-after-seconds: 1
+
 # Actuator
 management:
   endpoints:
     web:
       exposure:
-        include: health, info, metrics
+        include: health, info, metrics, prometheus
   endpoint:
     health:
       show-details: always
@@ -63,6 +80,6 @@ management:
 # Logging
 logging:
   level:
-    com.ticketing: DEBUG
-    org.hibernate.SQL: DEBUG
+    com.ticketing: INFO
+    org.hibernate.SQL: OFF
     org.springframework.security: INFO

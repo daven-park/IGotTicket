@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "implementation_revision": "44aeb3b57198c6af2cf3e85ad7f501042e65d680",
+  "final_validation_revision": "19d09e1832afe9199532fbacc5bf338f556cc4a3",
+  "archive_sha256": "6dd2c2ff612d06079d6fd42e5412e0433e9a5aed2134cfab39e242eb21ad8b1d",
+  "initial_archive_sha256": "c189320b14be27888cd9bddad10402b5b0f63600d72b53aad040abc92ef6ed27",
+  "execution_location": "ticketing-k6-load VM",
+  "scope": "Approved cleanup retry control implementation, VM mock/regression, documentation and local commits only",
+  "cleanup_policy": {
+    "version": "bounded-cleanup-v1",
+    "workers": 8,
+    "requests_per_second": 25,
+    "max_attempts_per_account": 3,
+    "backoff_seconds": 0.5,
+    "max_backoff_seconds": 2
+  },
+  "final_suite_tests": 121,
+  "failures": 0,
+  "errors": 0,
+  "skips": 0,
+  "initial_suite_tests": 120,
+  "suites_not_added_together": true,
+  "runtime_hashes_equal_between_suites": true,
+  "default_policy_mock": {
+    "uncertain_accounts": 1250,
+    "elapsed_seconds": 155.033,
+    "recovery_limit_seconds": 300,
+    "http_requests": 3750,
+    "cleanup_verified": 1250,
+    "observations": 32,
+    "remaining_pending": 0,
+    "remaining_uncertain": 0,
+    "remaining_sessions": 0,
+    "passed": true
+  },
+  "regression_contracts": [
+    "bounded stopped-finally and retry HTTP concurrency",
+    "shared HTTP pacing across enter, exit and snapshot",
+    "three-attempt cap with unresolved accounts retained",
+    "backoff and first-attempt fairness",
+    "shared finally/recovery deadline and hard cutoff",
+    "lost enter/exit response with authenticated 404 cleanup proof",
+    "observation proceeds while cleanup is active",
+    "private tokens/session identifiers absent from summary",
+    "original failure reason preserved"
+  ],
+  "real_gke_load_account_creation_image_build_push_pr_deploy_or_scaling_executed": false,
+  "historical_live_fail_and_unknown_root_cause_preserved": true,
+  "limitations": [
+    "Default-policy mock transport delay is one millisecond; real Redis outage cleanup success is not established.",
+    "25 starts/second and eight concurrent calls are initial runner controls, not proven production settings.",
+    "Live stopped requests already in flight are not canceled retroactively.",
+    "Server failure-code logging, trace storage/drain and GC/Lettuce observability remain later work."
+  ],
+  "raw_test_output_credentials_logs_or_otlp_stored": false,
+  "repository_checks": {
+    "document_links": 602,
+    "staged_gitleaks": "passed",
+    "whitespace": "passed",
+    "github_ci_run": false,
+    "document_link_failures": 0,
+    "source_hashes_and_artifact_schema": "passed"
+  },
+  "remote_cleanup": "passed",
+  "vm_status": "RUNNING",
+  "owned_validation_processes_remaining": 0,
+  "load_workers_remaining": 0
+}

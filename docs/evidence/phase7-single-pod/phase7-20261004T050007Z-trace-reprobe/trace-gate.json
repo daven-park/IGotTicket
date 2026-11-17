@@ -1,0 +1,37 @@
+{
+  "passed": true,
+  "stage_passed": true,
+  "recovery_passed": true,
+  "expected_requests": 862,
+  "server_traces": 862,
+  "coverage_complete": true,
+  "orphan_spans": 0,
+  "roles": {
+    "http.request": {
+      "span_count": 862,
+      "maximum_duration_ms": 409.335235
+    },
+    "db.acquire": {
+      "span_count": 862,
+      "maximum_duration_ms": 13.77495
+    },
+    "db.query": {
+      "span_count": 1467,
+      "maximum_duration_ms": 64.42406
+    },
+    "redis.command": {
+      "span_count": 1724,
+      "maximum_duration_ms": 66.99022
+    },
+    "internal": {
+      "span_count": 2586,
+      "maximum_duration_ms": 381.937675
+    }
+  },
+  "collector_received_spans": 7501.0,
+  "collector_sent_spans": 7501.0,
+  "collector_storage_kib": 1916,
+  "initial_preparation_failure_cause": "UNKNOWN, not reproduced; enhanced failure logging added",
+  "historical_1250_timeout_cause": "UNKNOWN",
+  "limitation": "Trace coverage validates this sampled run, not SDK immediate-loss counters or historical timeout cause. Agent/Collector overhead changes baseline."
+}

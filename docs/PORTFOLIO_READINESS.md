@@ -3,6 +3,8 @@
 # Portfolio Readiness Notes
 
 > 목적: 포트폴리오/문서 후속 작업자가 현재 프로젝트의 강점, 제약, 다음 보강 포인트를 빠르게 이어받도록 정리한다.
+>
+> 2026-10-07: 최신 이력서 문장·사례·검증 조건·미완료 범위는 [프로젝트 정리 초안](PORTFOLIO_PROJECT_STORY.md)을 따른다. 아래 날짜별 기록은 당시 상태를 보존한다.
 
 ---
 
@@ -35,8 +37,8 @@
 
 ## 3. 문서화 제약과 주의점
 
-- 현재 Phase는 Phase 2 착수 단계이므로, GKE MSA와 AX 자동화는 **목표 아키텍처**로 표현한다.
-- `deploy/`와 `runbooks/` 디렉토리는 아직 실제 산출물로 존재하지 않으므로, 구현 완료처럼 쓰지 않는다.
+- Phase 6 GKE/GitOps 단일 backend dev baseline까지 완료됐다. 100 VU queue lifecycle 성공, API p95 1.02초, 429/5xx=0이며 최대 처리량·동시 예매 수치는 아니다. [조건과 근거](PHASE6_GKE_LOAD_TEST.md). 다중 Pod와 production은 후속 범위다.
+- `deploy/`에는 실제 Helm/Argo CD 산출물이 있다. Runbook/AX 자동화는 목표 설계와 실제 구현을 구분해 표현한다.
 - Backend는 현재 단일 Spring Boot 모듈이 기준이며, 서비스 분리는 GKE/GitOps 단계의 후속 작업으로 설명한다.
 - 장애 대응 자동화는 자동 복구가 아니라 읽기 전용 증거 수집, Runbook 추천, 상태 추적 중심으로 설명한다.
 - Secret, Terraform state, `.env`, `terraform.tfvars` 같은 민감/로컬 파일은 포트폴리오 예시에도 포함하지 않는다.
@@ -48,9 +50,9 @@
 | 우선순위 | 작업 | 목적 |
 |----------|------|------|
 | P0 | README에 5문장 프로젝트 요약 추가 | 방문자가 프로젝트 의도를 즉시 이해하도록 함 |
-| P0 | Phase 1/2 부하 테스트 결과를 표와 그래프로 정리 | 병목 재현 → 개선 근거를 포트폴리오 핵심 서사로 사용 |
+| P0 | Phase 1~5 부하 테스트 결과를 표와 그래프로 정리 | 병목 재현 → 개선 근거를 포트폴리오 핵심 서사로 사용 |
 | P1 | GKE target architecture 다이어그램 설명 보강 | `docs/architecture/` 이미지를 문서 흐름과 연결 |
-| P1 | Virtual Room API/Redis contract 문서 보강 | Phase 4 구현 전에 서비스 경계를 명확히 함 |
+| P1 | 단일 Pod 한계와 확장 전후 비교 문서화 | Phase 7에서 측정한 결과만 capacity 근거로 사용 |
 | P1 | Runbook 샘플 1개 작성 | AX 장애 대응 방향을 실제 예시로 증명 |
 | P2 | 포트폴리오용 Trouble Shooting 섹션 작성 | DB lock, Redis, queue, HPA 실험 결과를 사례화 |
 
@@ -58,4 +60,15 @@
 
 ## 5. 대기 상태
 
-Task 5의 문서/포트폴리오 초기 준비 범위는 완료되었다. 다음 문서 작업은 리더가 README, 부하 테스트 결과 정리, Runbook 샘플, 또는 GKE/GitOps 산출물 중 우선순위를 지정한 뒤 진행한다.
+2026-10-03 기준 Phase 6 GKE/GitOps dev baseline 기록을 반영했다. 다음은 Phase 7 단일 Pod 한계 측정과 확장 비교 결과를 추가하는 작업이다. 측정 전에는 최대 처리량을 주장하지 않는다.
+
+## Phase 7 — 문제와 기술 선택의 검증 근거
+
+1,000 VU를 감당하는 구조가 목표다. [트러블슈팅](PHASE7_TROUBLESHOOTING.md)에
+증상·사용자 영향·재현 조건·안전 로그·원인/가설·대안·선택 이유·변경·동일조건 검증·남은 한계를 누적한다.
+초기 기록 시점에는 단일 Pod 300 VU까지 정상 검증했다. 후속 VM 1,000 VU 성공과 조건별 1,250 VU 성공/실패는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)을 따른다. 관측 실패만으로 Pod 한계나 확장 효과를 주장하지 않는다.
+단일 Pod 용량이 부족하면 분산 안전성 검증 후 Pod를 늘리고 같은 시나리오의 개선 근거를 남긴다.
+
+Phase 7에서는 정상 유휴 Hikari 연결까지 세던 회복 오탐을 실제 SQL/Hikari 지표와
+배포된 라이브러리 설정으로 설명하고 수정 후 회복을 검증했다. 관측 명령 실패는 아직 Open으로
+구분하며, 단일 Pod 한계·증설 필요성으로 확대 해석하지 않는다.

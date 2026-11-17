@@ -1,0 +1,46 @@
+frontend:
+  image: ""
+  replicas: 1
+backend:
+  # Enable only after deploying an image that permits the exact probe endpoints.
+  separatedProbes: false
+  image: ""
+  replicas: 1
+  cloudSqlHost: ""
+  redisHost: ""
+  redisPort: 6379
+  hikariMaximumPoolSize: 10
+  hikariMinimumIdle: 5
+  hikariConnectionTimeoutMs: 30000
+ingress:
+  enabled: true
+monitoring:
+  enabled: false
+  interval: 30s
+resources:
+  frontend:
+    requests: { cpu: 25m, memory: 32Mi }
+    limits: { cpu: 100m, memory: 64Mi }
+  backend:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { cpu: 750m, memory: 768Mi }
+# Tracing is off for every normal deployment, including production.
+phase7Tracing:
+  numericEnabled: false
+  enabled: false
+  requestDiagnosticsEnabled: false
+  collectorImage: otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc
+  collectorResources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 100m, memory: 128Mi }
+phase7RolloutGuard:
+  enabled: false
+  inspectTarget: false
+  image: ""
+  # tracked preserves the original Git receipt chain. externalConfigMap separates
+  # reviewed deployment intent from a fresh operator-verified runtime receipt.
+  bindingMode: tracked
+  bindingFile: files/phase7-rollout-binding.json
+  externalBindingConfigMap: ""
+  sourcePodName: ""
+  sourcePodUid: ""

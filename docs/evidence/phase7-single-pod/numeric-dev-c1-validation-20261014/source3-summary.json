@@ -1,0 +1,141 @@
+{
+  "source_revision": "41c7905ee916006f38c34c0c2059fd9dbafaec9a",
+  "archive_sha256": "8d4d9fe4dec588066d9b54a311b954148aa12300926ec1d4a297ccf2f88c55e2",
+  "raw_output_stored": false,
+  "cloud_load_executed": false,
+  "stages": {
+    "docker_start": {
+      "exit": 0,
+      "elapsed_seconds": 1.666,
+      "discarded_bytes": 0
+    },
+    "initial_containers": {
+      "exit": 0,
+      "elapsed_seconds": 0.036,
+      "discarded_bytes": 0
+    },
+    "initial_volumes": {
+      "exit": 0,
+      "elapsed_seconds": 0.031,
+      "discarded_bytes": 0
+    },
+    "publisher_local_verify": {
+      "exit": 0,
+      "elapsed_seconds": 0.682,
+      "discarded_bytes": 277
+    },
+    "helm_lint": {
+      "exit": 0,
+      "elapsed_seconds": 0.084,
+      "discarded_bytes": 282
+    }
+  },
+  "passed": true,
+  "initial_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "stage": "helm_lint",
+  "python": {
+    "tests": 201,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "discarded_bytes": 100
+  },
+  "backend": {
+    "tests": 103,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "jar_sha256": "5fb23b4711b9d1c6ea453188438f5c8bd55b74460b65e2cf67ffee88d89dc439",
+  "backend_reused_unchanged_source": true,
+  "backend_source_revision": "45ad52284aa00866adcd132918994db818511dfb",
+  "jre_runtime_validation_source_revision": "67fe7a0fec0176f7cc7531b4130e3dce697fb022",
+  "jre_runtime_reused_unchanged_fixture": true,
+  "image": {
+    "source_revision": "41c7905ee916006f38c34c0c2059fd9dbafaec9a",
+    "local_tag": "phase7-local:41c7905ee916",
+    "local_image_id": "sha256:7a3a1607e805f55fdf0320925a986eecc93010f0ae3fb3503ffd9a6c266f752f",
+    "app_jar_sha256": "5fb23b4711b9d1c6ea453188438f5c8bd55b74460b65e2cf67ffee88d89dc439",
+    "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+    "entrypoint_sha256": "85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596",
+    "entrypoint_verified": true,
+    "embedded_checksums_verified": true,
+    "registry_digest": null,
+    "pushed": false
+  },
+  "publication_local_verify": {
+    "passed": true,
+    "entrypoint_sha256": "85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596",
+    "auth_executed": false,
+    "push_executed": false
+  },
+  "entrypoint_rejections": [
+    {
+      "case": "wrong_profile",
+      "exit": 70,
+      "fixed_code": "numeric_profile_rejected",
+      "passed": true,
+      "raw_output_stored": false
+    },
+    {
+      "case": "wrong_repository",
+      "exit": 70,
+      "fixed_code": "numeric_repository_rejected",
+      "passed": true,
+      "raw_output_stored": false
+    },
+    {
+      "case": "wrong_options",
+      "exit": 70,
+      "fixed_code": "numeric_options_rejected",
+      "passed": true,
+      "raw_output_stored": false
+    },
+    {
+      "case": "absent_mount",
+      "exit": 70,
+      "fixed_code": "numeric_mount_rejected",
+      "passed": true,
+      "raw_output_stored": false
+    },
+    {
+      "case": "existing_repository",
+      "exit": 70,
+      "fixed_code": "numeric_repository_not_empty",
+      "passed": true,
+      "raw_output_stored": false
+    },
+    {
+      "case": "symlink_repository",
+      "exit": 70,
+      "fixed_code": "numeric_repository_not_empty",
+      "passed": true,
+      "raw_output_stored": false
+    },
+    {
+      "case": "symlink_parent",
+      "exit": 70,
+      "fixed_code": "numeric_mount_rejected",
+      "passed": true,
+      "raw_output_stored": false
+    }
+  ],
+  "owned_testcontainers_removed": 0,
+  "final_container_count": 0,
+  "final_volume_count": 0,
+  "final_services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "owned_source_directories_removed": 3,
+  "owned_source_artifacts_remaining": 0,
+  "owned_jvm_or_collector_processes_remaining": 0,
+  "real_runner_workers": 0,
+  "finished_epoch_seconds": 1791982406.9304407,
+  "summary_filename_corrected": true
+}

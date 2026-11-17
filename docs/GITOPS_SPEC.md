@@ -1,5 +1,21 @@
 # GitOps Specification — 콘서트 티켓팅 시스템
 
+## 현재 AWS 기준
+
+이전에는 GCP에서 구현과 운영 검증을 수행했고 2026-11-17 사용자 확인에 따라 현재 작업 기준을 AWS로 전환했다.
+실제 AWS EC2 상태, EKS 준비와 미실행 범위, 현재 자동화는 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+아래 GCP VM, GKE, Cloud SQL, Memorystore와 당시 운영 명령, 수치는 이전 설계와 검증 기록으로 보존한다.
+이를 AWS 배포 완료나 현재 실행 지시로 해석하지 않는다.
+
+## 이전 설계와 실행 기록
+
+2026-11-17 [AWS EKS 이전 후보](../infra/aws/README.md)를 별도 구현 중이다. GCP 선언과 독립된 AWS chart이며 현재 미배포이며 원격 검증과 남은 gate는 해당 진입점을 따른다. 실제 적용 상태는 해당 진입점의 검증 기록을 따른다.
+
+> 현재 상태 (2026-10-03): [Phase 6 단일 backend GKE dev baseline](PHASE6_EXIT_CRITERIA.md) 완료.
+> 실제 앱은 Cloud SQL/Memorystore와 연결되고 Argo CD는 `phase6-gke`의 Helm 선언을 추적한다.
+> 아래 VM 흐름은 기존 배포 경로, MSA/prod 구조는 목표 설계다. PR 병합만으로 Argo 추적 브랜치가 전환되지는 않는다.
+> 다음은 [Phase 7 단일 Pod 한계 측정 → 안전한 확장 비교](PHASE7_SINGLE_POD_CAPACITY.md).
+
 > 목적: GKE 배포를 수동 명령이 아닌 Git 변경과 Argo CD 동기화로 관리한다.
 > 기준 환경: GitHub Actions, Artifact Registry, Helm, Argo CD, GKE.
 
@@ -73,7 +89,7 @@ GKE 전환 후에는 예매/대기열/장애 대응 기능을 서비스별 워�
 
 | 그룹 | 서비스 | 배포 전략 |
 |------|--------|----------|
-| 사용자 서비스 | frontend, auth-service, concert-service, booking-service, queue-service | 서비스별 image tag, HPA, readiness/liveness probe 관리 |
+| 사용자 서비스 | frontend, auth-service, concert-service, booking-service, queue-service | 서비스별 image tag, readiness/liveness probe 관리. 초기 backend HPA는 1/1로 고정하고 다중 Pod 안전 게이트 뒤 활성화 |
 | 운영 자동화 서비스 | incident-service, alert-ingestor, diagnosis-service, runbook-service, notification-service | `virtual-room-ops` namespace에 독립 배포, 알림/런북 설정 Git 관리 |
 | 관측성 | prometheus/grafana/otel-collector | dashboard, alert rule, service monitor를 GitOps로 관리 |
 
@@ -83,6 +99,7 @@ GKE 전환 후에는 예매/대기열/장애 대응 기능을 서비스별 워�
 - Argo CD Application은 app 서비스 그룹과 ops 서비스 그룹을 분리한다.
 - 장애 대응 서비스 배포 변경은 예매 서비스 배포와 독립적으로 rollback 가능해야 한다.
 - `diagnosis-service`는 Argo CD API 또는 Application 상태를 읽어 장애 이벤트에 최근 sync revision을 첨부한다.
+- `backend`의 최초 dev values는 replica 1, HPA min/max 1을 명시한다. Redis/gateway 전역 login limiter, queue SSE Pub/Sub fan-out, scheduler leadership의 2 Pod 검증 전에는 이 값을 높이지 않는다.
 
 ---
 
@@ -126,7 +143,10 @@ backend:
 
 ---
 
-## GCP Secret 연결
+## GCP Secret 연결 (목표 방식)
+
+현재 dev는 bootstrap으로 Secret Manager 값을 Kubernetes runtime Secret에 주입했다.
+아래 External Secrets/CSI 연동은 미구현 목표다. [실행 기록](PHASE6_MANAGED_DATA_AND_APP_DEPLOYMENT.md).
 
 | 항목 | 방식 |
 |------|------|
@@ -159,4 +179,3 @@ backend:
 - CI는 이미지를 만들고 CD는 Git 상태를 GKE에 수렴시킨다.
 - Secret과 cloud 권한은 Workload Identity로 분리해 장기 키 노출을 피한다.
 - 배포 안정성은 Argo CD diff, probe, HPA, PDB, rollback 가능한 image tag로 확보한다.
-

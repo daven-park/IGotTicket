@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-10-14T23:09:40.866573+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "credentials_copied_to_vm": false,
+  "network_rule_changed": false,
+  "passed": false,
+  "failure": {
+    "code": "private_route_configuration_invalid",
+    "class": "KeyError"
+  }
+}

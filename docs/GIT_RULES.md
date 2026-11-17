@@ -4,7 +4,11 @@
 
 ## 브랜치 전략
 
-- `main`은 GCP 배포 가능한 안정 브랜치로 유지한다.
+현재 환경별 실행 경로는 [배포 브랜치 기준](DEPLOYMENT_BRANCHES.md)을 따른다.
+이전에는 GCP의 GKE dev와 VM production 경로를 운영했고 현재는 AWS 기준이다.
+현재 AWS 실행과 준비 후보, 과거 GCP 자료의 보존은 [전환 기준](CLOUD_TRANSITION.md)을 따른다.
+
+- `main`은 선택한 AWS 대상에 대해 배포 가능성을 검증한 안정 브랜치로 유지한다.
 - `develop`은 로컬/테스트 환경 통합 브랜치로 사용한다.
 - 기능 단위로 `feature/*`, `fix/*`, `chore/*` 브랜치를 생성하고, 먼저 `develop`에 병합한다.
 - `develop`에서 빌드/로컬 테스트/필요 시 dev 배포를 검증한 뒤 `main`으로 반영한다.
@@ -15,8 +19,8 @@
 
 | 브랜치 | 역할 | 포함 가능 항목 | 배포 대상 |
 |--------|------|----------------|----------|
-| `main` | 운영/포트폴리오 기준 안정 브랜치 | 배포 가능한 backend/frontend 소스, Dockerfile, 운영 compose/Terraform, 운영 문서 | GCP prod-like VM/GKE |
-| `develop` | 로컬/테스트 통합 브랜치 | 실험 기능, 로컬 helper, k6 스크립트, dev Terraform/GitOps 설정, dummy/feature-flagged 기능 | local, dev VM/GKE |
+| `main` | 운영/포트폴리오 기준 안정 브랜치 | 배포 가능한 backend/frontend 소스, Dockerfile, 운영 compose/Terraform, 운영 문서 | 검토된 AWS 대상 |
+| `develop` | 로컬/테스트 통합 브랜치 | 실험 기능, 로컬 helper, k6 스크립트, dev Terraform/GitOps 설정, dummy/feature-flagged 기능 | local 개발, AWS dev 검증과 후보 |
 | `feature/*` | 기능 개발 | 기능 단위 변경 | 없음 |
 | `fix/*` | 버그 수정 | 결함 수정과 회귀 테스트 | 없음 |
 | `chore/*` | 설정/문서/정리 | 빌드, IaC, 문서, 저장소 정리 | 없음 |
@@ -31,6 +35,14 @@
 
 ### 환경 매핑
 
+
+현재 환경은 [AWS 전환 기준](CLOUD_TRANSITION.md)을 따른다. local은 compose, dev 검증은 AWS 원격,
+EKS 후보 IaC는 `infra/aws/envs/dev`, chart는 `deploy/helm/virtual-room-aws`다.
+후보 선언을 production 적용 완료로 취급하지 않는다.
+
+<details>
+<summary>이전 GCP 시기의 환경 매핑, 실행 이력 보존용</summary>
+
 | 환경 | Git 기준 | Terraform | GitOps/배포 선언 |
 |------|----------|-----------|------------------|
 | local | `develop` | 필요 시 로컬 compose | `docker-compose.yml`, develop-only helper |
@@ -39,11 +51,13 @@
 
 초기 GCE 단일 VM baseline 단계에서는 `infra/vm-baseline`을 `main` 배포 기준으로 사용할 수 있다. 이후 GKE/GitOps 단계로 넘어가면 `infra/envs/{dev,prod}`와 `deploy/envs/{dev,prod}`를 추가해 환경별 선언을 분리한다.
 
+</details>
+
 ---
 
 ## main 유지 기준
 
-`main`은 언제든 GCP에 배포 가능한 상태여야 한다.
+`main`은 선택한 AWS 대상과 rollback 경로를 검증한 상태로 유지한다. GCP 자동 배포는 재활성화하지 않는다.
 
 ### main에 유지
 
@@ -83,11 +97,12 @@ main에 코드가 존재하더라도 운영에서 아직 노출하면 안 되는
 - **함수/로직 단위로 짧게** 커밋 (한 커밋에 여러 기능 묶지 않기)
 - 형식: `type: 설명`
 - 이슈 완료 처리는 이슈 번호 기반으로 자동화한다.
-  - 커밋 메시지/PR 본문에 `Closes #이슈번호`, `Fixes #이슈번호`, `Resolves #이슈번호` 중 하나를 반드시 포함
-  - 여러 이슈를 함께 처리할 경우 각각 번호를 명시
-    - 예: `Closes #12, Fixes #14`
-  - 자동 완료는 **PR이 main에 merge될 때** 실행됨
-  - merge 전 즉시 완료가 필요하면 `gh issue close <번호>`로 수동 처리
+  - PR 생성 시 해결한 이슈마다 **PR 본문**에 `Closes #이슈번호`, `Fixes #이슈번호`, `Resolves #이슈번호`를 명시한다. 커밋 메시지만으로 대체하지 않는다.
+  - 여러 이슈는 각각 닫기 키워드를 붙인다. 예: `Closes #12, Fixes #14`.
+  - 기본 브랜치는 현재 `main`이다. 기본 브랜치가 아닌 `develop` 대상 PR은 닫기 키워드만으로 Development 연결/자동 종료가 되지 않는다. [GitHub 공식 동작](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)을 따른다.
+  - develop PR에서도 해결 이슈 번호를 본문에 적고, 이슈 본문의 해결 PR 또는 Development에 실제 PR을 연결한다.
+  - **병합 후** 해당 head의 검사·해결 범위와 이슈 state를 확인한다. 해결이 검증됐는데 열려 있으면 `gh issue close <번호> --reason completed`로 닫고 Closed를 재조회한다. 사용자의 2026-10-15 후속 요청에 따른 기본 절차다.
+  - 미해결/부분 해결·별도 후속 범위는 닫기 키워드에서 제외하고 열린 이슈로 보존한다. 이슈를 삭제하지 않는다.
 
 | 타입 | 용도 |
 |------|------|
@@ -136,7 +151,12 @@ docs: update auth service implementation notes
 6. 원격 푸시
    git push -u origin feat/{기능명}
 
-7. PR 생성 (develop 대상)
+   - [테스트 정책](TEST_POLICY.md): 스펙 커밋 → 테스트 커밋(red) → 구현 커밋(green) 순서를 지킨다.
+
+7. 구현 변경이 완료됐을 때만 PR 생성 (develop 대상)
+   - PR 본문에 요구사항 ID, red/green 실행 요약, 커버리지(라인·분기, 변경 코드)를 적는다. 측정하지 않았으면 "미측정"으로 적는다.
+   - 문서 또는 테스트만 변경한 커밋으로는 독립 PR을 만들지 않는다.
+   - 문서·테스트 커밋은 해당 문제를 실제로 해결하거나 검증하는 코드/설정 변경과 같은 브랜치에 포함한다.
    gh pr create --base develop --head feat/{기능명}
 
 8. PR 머지 후 정리
@@ -175,8 +195,9 @@ docker compose config
 terraform -chdir=infra/vm-baseline validate
 ```
 
-> 현재 `./gradlew test`는 PostgreSQL 의존 테스트가 있어 DB가 떠 있지 않으면 실패할 수 있다.
-> Testcontainers 또는 테스트 DB 구성이 추가되면 `test`를 main merge gate로 승격한다.
+> 현재 Testcontainers PostgreSQL/Redis 통합 테스트가 있으며 Docker 실행 환경이 필요하다.
+> 실제 PR 테스트·환경 설정은 [PR CI](../.github/workflows/pr-ci.yml)를 기준으로 확인한다.
+> 위 bootJar 예시는 테스트를 대체하지 않는다.
 
 ### 백엔드 기본 원칙
 - 백엔드 기능 구현은 기본적으로 `worktree` 기반으로 진행한다.
@@ -187,11 +208,29 @@ terraform -chdir=infra/vm-baseline validate
 
 ## PR 생성 규칙
 
-### 1. 커밋 기능별 분리
+### 1. PR을 만드는 변경 단위
+
+PR은 `develop` 병합과 dev 배포가 필요한 **실제 구현 단위**에만 생성한다. 여기서 실제 구현 단위는
+기능 추가, 버그 수정, 성능/안정성 개선을 위한 코드·설정·인프라 변경, 또는 가설을 검증하기 위해
+동작을 바꾸는 구현 시도를 뜻한다.
+
+| 변경 종류 | 독립 PR | 처리 방식 |
+|---|---|---|
+| 기능, 버그 수정, 성능/안정성 개선 코드 | 생성 | 구현·회귀 테스트·문서를 같은 PR에 포함 |
+| CI/CD, IaC, 의존성 변경처럼 배포/실행 동작을 바꾸는 변경 | 생성 | 영향 범위와 검증 결과를 PR 본문에 명시 |
+| 테스트 코드만 추가·정리 | 생성하지 않음 | 다음 실제 해결 PR의 별도 테스트 커밋으로 포함 |
+| 문서, 테스트 결과, 트러블슈팅 기록만 변경 | 생성하지 않음 | 로컬/브랜치 커밋으로 보관하고 다음 실제 해결 PR에 포함 |
+| 코드 변경 없는 조사·측정 | 생성하지 않음 | 이슈 또는 작업 로그/트러블슈팅 문서에 기록 |
+
+이 규칙의 목적은 문서·테스트만 merge되어 이미지 build와 dev VM 배포가 반복되는 것을 막는 것이다.
+단, 문서/테스트 변경이 이미 열린 실제 해결 PR의 근거 또는 회귀 방지라면 반드시 그 PR에 포함한다.
+
+### 2. 커밋 기능별 분리
 - 하나의 PR에 여러 기능이 포함된 경우 기능 단위로 커밋을 나눌 것
 - 커밋 메시지는 위의 커밋 규칙을 따를 것
+- 구현, 테스트, 문서는 각각 짧은 커밋으로 나눌 수 있다. 단, 테스트/문서 커밋만 남긴 독립 PR은 만들지 않는다.
 
-### 2. PR 생성 전 대상 브랜치 최신화 확인 (필수)
+### 3. PR 생성 전 대상 브랜치 최신화 확인 (필수)
 
 PR 생성 전에 아래 절차를 반드시 수행한다.
 
@@ -226,7 +265,7 @@ git push
 
 `main` 대상 PR은 release/promote 성격으로만 생성한다. 이때 PR 본문에는 develop 검증 결과와 배포 대상 환경을 포함한다.
 
-### 3. PR 본문 포함 항목
+### 4. PR 본문 포함 항목
 
 ```
 ## Summary

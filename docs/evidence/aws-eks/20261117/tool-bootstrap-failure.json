@@ -1,0 +1,27 @@
+{
+  "status": "Failed",
+  "exit": 2,
+  "stdout_bytes": 405,
+  "stderr_bytes": 37,
+  "safe_report": {
+    "schema": 1,
+    "steps": [
+      {
+        "name": "create_isolated_ansible_venv",
+        "exit": 1,
+        "elapsed_seconds": 0.075,
+        "stdout_bytes": 417,
+        "stderr_bytes": 0,
+        "categories": [
+          "ENSUREPIP_MISSING"
+        ]
+      }
+    ],
+    "passed": false,
+    "source_revision": "e7ce804fa97e5f7054f30e14a29daa7ca1e56279",
+    "source_archive_sha256": "4efa0a16f1433d75878dadd2b9c8198c70ca76330ae434176d81e4de82900739",
+    "resource_creations": 0,
+    "failure": "step_failed"
+  },
+  "stderr_category": "NONEMPTY_STDERR"
+}

@@ -1,0 +1,15 @@
+<configuration>
+    <!-- Gatling의 HTTP/Netty DEBUG는 실행 요약을 가린다. 실패 원인 분석 때만 DEBUG로 올린다. -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="io.gatling" level="INFO"/>
+    <logger name="io.netty" level="WARN"/>
+
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

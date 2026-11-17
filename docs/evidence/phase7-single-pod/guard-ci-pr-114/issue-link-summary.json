@@ -1,0 +1,10 @@
+{
+  "number": 108,
+  "title": "improvement: preserve trace evidence before single-Pod GitOps recreate",
+  "url": "https://github.com/daven-park/virtual_room_test/issues/108",
+  "state": "OPEN",
+  "pr_url": "https://github.com/daven-park/virtual_room_test/pull/114",
+  "pr_link_present": true,
+  "partial_implementation": true,
+  "closed_by_this_task": false
+}

@@ -1,0 +1,30 @@
+{
+  "reviewed_files": [
+    {
+      "file": "vm-before-summary.json",
+      "sha256": "76f5e278e29b5bed41b89de5d53d90af94fe1700efe212b34cfe425113fb83ce"
+    },
+    {
+      "file": "image-verification-summary.json",
+      "sha256": "b109b20baff02b06ef5b601c29a0175d95d57d9e503439a9ffd093d0eee39b28"
+    },
+    {
+      "file": "probe-v1-summary.json",
+      "sha256": "85f3ac6c8ccc7c79ae8e4b5d177ea0f216f0d8ec323858ca5e11ebc904bbbdcb"
+    },
+    {
+      "file": "label-diagnosis-summary.json",
+      "sha256": "01467194fcecbed6e5cb89407bbff231f764de2dd6b8c2e326cab9550e263c0a"
+    },
+    {
+      "file": "full-v2-summary.json",
+      "sha256": "28d1efbf7a2ab0125e71decaf07664225a531bcc6d976f9bee1038b258d80f71"
+    },
+    {
+      "file": "full-v3-summary.json",
+      "sha256": "028ab5a26ccfb0699f9fc2fca54c4ef42d1841ca12a43256214c706cbd58b4ca"
+    }
+  ],
+  "raw_output_stored": false,
+  "review": "fixed classifications, numeric counters, identities and source hashes only"
+}

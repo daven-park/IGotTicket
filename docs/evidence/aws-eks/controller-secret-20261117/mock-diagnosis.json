@@ -1,0 +1,19 @@
+{
+  "status": "Success",
+  "exit": 0,
+  "stdout_bytes": 217,
+  "stderr_bytes": 0,
+  "safe_report": {
+    "source_tree": "28c0646d8c48b6653480f787d41b677d4b73a1ca",
+    "diagnostics": [
+      {
+        "code": "Unknown condition value",
+        "file": "tests/safety.tftest.hcl",
+        "line": 86,
+        "mentions_apply": true
+      }
+    ],
+    "init_exit": 0,
+    "test_exit": 1
+  }
+}

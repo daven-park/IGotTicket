@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "mode": "targeted",
+  "observed_at": "2026-10-20T03:03:59.741525+00:00",
+  "passed": false,
+  "raw_output_stored": false,
+  "cloud_load": false,
+  "archive_sha256": "f33b9d5d9fa40b9a19818636c190be6ed3bd7a5eef29a331247686bad5dda197",
+  "errors": [
+    {
+      "test": "diagnostics_tests.GuardImageTests.test_native_output_timeout_retains_partial_counts_and_fixed_classification",
+      "error_class": "TypeError",
+      "locations": [
+        {
+          "file": "test_phase7_guard_image.py",
+          "line": 63,
+          "function": "test_native_output_timeout_retains_partial_counts_and_fixed_classification"
+        },
+        {
+          "file": "build-phase7-guard-image.py",
+          "line": 266,
+          "function": "verify_native"
+        },
+        {
+          "file": "build-phase7-guard-image.py",
+          "line": 209,
+          "function": "native_output_evidence"
+        },
+        {
+          "file": "phase7-diagnostics.py",
+          "line": 18,
+          "function": "exception_diagnostic"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "passed": false,
+    "count": 7,
+    "failures": 0,
+    "errors": 1,
+    "skips": 0,
+    "discarded_output_bytes": 3084
+  },
+  "owned_source_removed": true
+}

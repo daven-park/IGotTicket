@@ -1,0 +1,73 @@
+{
+  "checks": {
+    "db_application_connections": {
+      "actual": 10,
+      "limit": 10.0,
+      "passed": true
+    },
+    "db_management_connections": {
+      "actual": 2,
+      "limit": 4,
+      "passed": true
+    },
+    "hikari_total": {
+      "actual": 10.0,
+      "limit": 10.0,
+      "passed": true
+    },
+    "hikari_idle": {
+      "actual": 9.0,
+      "limit": 10.0,
+      "passed": true
+    },
+    "db_cpu": {
+      "actual": 0.09833224482317746,
+      "limit": 0.5,
+      "passed": true
+    },
+    "hikari_pending": {
+      "actual": 0.0,
+      "limit": 0,
+      "passed": true
+    },
+    "hikari_active": {
+      "actual": 1.0,
+      "limit": 2.0,
+      "passed": true
+    },
+    "hikari_timeouts": {
+      "actual": 0.0,
+      "limit": 0.0,
+      "passed": true
+    },
+    "cpu_cores": {
+      "actual": 0.022912329594932685,
+      "limit": 0.375,
+      "passed": true
+    },
+    "memory_bytes": {
+      "actual": 630861824,
+      "limit": 624405708.8,
+      "passed": false
+    },
+    "waiting": {
+      "actual": 0.0,
+      "limit": 0.0,
+      "passed": true
+    },
+    "active": {
+      "actual": 0.0,
+      "limit": 0.0,
+      "passed": true
+    },
+    "post_load_db_sample": {
+      "actual": 1791429360.0,
+      "limit": 1791429096.4274707,
+      "passed": true
+    }
+  },
+  "post_run_metrics_recovered": false,
+  "original_stage_recovery_passed": false,
+  "original_fail_preserved": true,
+  "collector_storage_gate_separate": true
+}

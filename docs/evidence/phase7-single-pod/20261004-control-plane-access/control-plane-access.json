@@ -1,0 +1,11 @@
+{
+  "observed_at": "2026-10-04T03:12:57.001044+00:00",
+  "cluster_status": "RUNNING",
+  "public_ip_matches_master_authorized_network": false,
+  "authorized_network_count": 1,
+  "dns_external_traffic_allowed": false,
+  "action": "read_only_diagnosis_no_cluster_network_changes",
+  "public_endpoint_enabled": true,
+  "gcp_public_cidrs_access_enabled": false,
+  "private_endpoint_enforcement_enabled": true
+}

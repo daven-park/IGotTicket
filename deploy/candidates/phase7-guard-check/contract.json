@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "status": "unarmed-validation-only",
+  "scope": "profile2 target unchanged; no live application",
+  "guard_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+  "publication_evidence": "docs/evidence/phase7-single-pod/guard-ci-publication-40088977896/ci-publication-summary.json",
+  "target_sha256": "87b80f16790b125b94e6cd1353903c592c0e86a3643f2c9c5adbad483ce95ea7",
+  "baseline_files": {
+    "deploy/envs/dev/virtual-room-values.yaml": "0fb2d5684fed841449eb7ca1d40c4fa0de2dcf96fd54254f3d4d89dedec82987",
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "f413bce0394d709b97c99cb9472848a299792905eaafb89a3145dfe1338b853c"
+  },
+  "fresh_binding_present": false,
+  "actual_argo_gate": "NOT_RUN",
+  "rollout_ready": false,
+  "validation_revision": null,
+  "live_gate_ready": false,
+  "negative_fixture_route": {
+    "strategy": "separately_reviewed_immutable_test_commits",
+    "application_candidate": "deploy/candidates/phase7-guard-check/application.json",
+    "active_develop_values_unchanged": true,
+    "cases": [
+      "missing",
+      "stale",
+      "uid_mismatch",
+      "fresh_real_receipt"
+    ],
+    "negative_receipts_are_test_only_not_ci_verified": true,
+    "same_backend_target_required": true,
+    "restore_original_application_source_after_capture": true
+  }
+}

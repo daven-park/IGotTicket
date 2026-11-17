@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "region": "ap-northeast-2",
+  "lookup_date": "2026-11-17",
+  "deployment_verified": false,
+  "kubernetes_version": "1.35",
+  "support_status": "STANDARD_SUPPORT",
+  "node_ami_release_version": "1.35.9-20261112",
+  "db_engine_version": "16.15",
+  "availability_zones": [
+    "ap-northeast-2a",
+    "ap-northeast-2c"
+  ],
+  "addon_versions": {
+    "vpc_cni": "v1.22.4-eksbuild.14",
+    "kube_proxy": "v1.35.3-eksbuild.69",
+    "coredns": "v1.13.2-eksbuild.75",
+    "pod_identity": "v1.4.1-eksbuild.3",
+    "ebs_csi": "v1.68.0-eksbuild.1"
+  }
+}

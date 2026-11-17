@@ -1,0 +1,156 @@
+{{- if .Values.phase7RolloutGuard.enabled }}
+{{- if or (ne .Release.Namespace "virtual-room-dev") (ne .Release.Name "virtual-room-dev") (ne (int .Values.backend.replicas) 1) (not .Values.phase7Tracing.enabled) }}
+{{- fail "Phase7 rollout guard requires the dev single Pod tracing release" }}
+{{- end }}
+{{- if not (regexMatch "^[a-z0-9./:_-]+@sha256:[0-9a-f]{64}$" .Values.phase7RolloutGuard.image) }}
+{{- fail "Phase7 rollout guard requires a verified immutable runtime image" }}
+{{- end }}
+{{- if ne .Values.phase7RolloutGuard.bindingFile "files/phase7-rollout-binding.json" }}
+{{- fail "Phase7 rollout guard binding path is fixed" }}
+{{- end }}
+{{- $mode := .Values.phase7RolloutGuard.bindingMode | default "tracked" }}
+{{- if not (has $mode (list "tracked" "externalConfigMap")) }}
+{{- fail "Phase7 rollout guard binding mode rejected" }}
+{{- end }}
+{{- $target := include "virtual-room.rolloutTarget" . }}
+{{- $raw := "" }}
+{{- $sourcePod := "" }}
+{{- $bindingName := printf "%s-preservation-guard" .Release.Name }}
+{{- if eq $mode "tracked" }}
+{{- if or .Values.phase7RolloutGuard.externalBindingConfigMap .Values.phase7RolloutGuard.sourcePodName .Values.phase7RolloutGuard.sourcePodUid }}
+{{- fail "Phase7 rollout guard binding modes cannot be mixed" }}
+{{- end }}
+{{- $raw = .Files.Get .Values.phase7RolloutGuard.bindingFile }}
+{{- if or (empty $raw) (gt (len $raw) 262144) }}
+{{- fail "Phase7 rollout guard requires a compact reviewed binding" }}
+{{- end }}
+{{- $binding := $raw | fromJson }}
+{{- if or (ne (int $binding.schema) 1) (ne $binding.target_sha256 $target) (not (regexMatch "^[a-z0-9][a-z0-9.-]{0,252}$" ($binding.pod | default ""))) }}
+{{- fail "Phase7 rollout guard target or source binding rejected" }}
+{{- end }}
+{{- $sourcePod = $binding.pod }}
+{{- else }}
+{{- if .Files.Get .Values.phase7RolloutGuard.bindingFile }}
+{{- fail "Phase7 external binding cannot include a tracked receipt" }}
+{{- end }}
+{{- $sourcePod = .Values.phase7RolloutGuard.sourcePodName | default "" }}
+{{- $sourceUid := .Values.phase7RolloutGuard.sourcePodUid | default "" }}
+{{- if or (not (regexMatch (printf "^%s-backend-[a-z0-9]+-[a-z0-9]+$" .Release.Name) $sourcePod)) (gt (len $sourcePod) 253) (not (regexMatch "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$" $sourceUid)) }}
+{{- fail "Phase7 external binding source identity rejected" }}
+{{- end }}
+{{- $expectedName := printf "phase7-preservation-approved-%s-%s" (trunc 12 $target) (trunc 12 (replace "-" "" $sourceUid)) }}
+{{- $bindingName = .Values.phase7RolloutGuard.externalBindingConfigMap | default "" }}
+{{- if ne $bindingName $expectedName }}
+{{- fail "Phase7 external binding name must match target and source UID" }}
+{{- end }}
+{{- end }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name }}-preservation-guard
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "-20"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Release.Name }}-preservation-guard
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "-20"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    resourceNames: [{{ $sourcePod | quote }}]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    resourceNames: [{{ $sourcePod | quote }}]
+    verbs: [get, create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Release.Name }}-preservation-guard
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "-20"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Release.Name }}-preservation-guard
+    namespace: virtual-room-dev
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Release.Name }}-preservation-guard
+{{- if eq $mode "tracked" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-preservation-guard
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "-20"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+data:
+  binding.json: {{ $raw | quote }}
+{{- end }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-preservation-guard
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/sync-wave: "-10"
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    phase7.virtual-room/binding-mode: {{ $mode | quote }}
+{{- if eq $mode "externalConfigMap" }}
+    phase7.virtual-room/external-binding-config-map: {{ $bindingName | quote }}
+    phase7.virtual-room/source-pod-name: {{ $sourcePod | quote }}
+    phase7.virtual-room/source-pod-uid: {{ .Values.phase7RolloutGuard.sourcePodUid | quote }}
+{{- end }}
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 120
+  template:
+    spec:
+      serviceAccountName: {{ .Release.Name }}-preservation-guard
+      automountServiceAccountToken: true
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: guard
+          image: {{ .Values.phase7RolloutGuard.image | quote }}
+          command: [python3, /opt/guard/phase7-rollout-guard.py]
+          args: [check, --binding, /etc/guard/binding.json, --target-sha256, {{ $target | quote }}]
+          env:
+            - {name: KUBECONFIG, value: /dev/null}
+            - {name: HOME, value: /tmp}
+            - {name: PYTHONDONTWRITEBYTECODE, value: "1"}
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          volumeMounts:
+            - {name: binding, mountPath: /etc/guard, readOnly: true}
+            - {name: scratch, mountPath: /tmp}
+      volumes:
+        - name: binding
+          configMap: {name: {{ $bindingName }}}
+        - name: scratch
+          emptyDir: {sizeLimit: 8Mi}
+{{- end }}

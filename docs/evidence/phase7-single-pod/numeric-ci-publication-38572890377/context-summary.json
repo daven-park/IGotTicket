@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-14T13:34:35.636823+00:00",
+  "passed": true,
+  "pushed": false,
+  "push_attempted": false,
+  "registry_digest": null,
+  "stage": "context",
+  "failure_code": null,
+  "context_validated": true,
+  "candidate_validated": true,
+  "candidate_sha256": "3fd50cf43fe881f3dfab5cedfb9e0f6c9af1b5e12c3b0fd100b8ad6bdc9f49b9",
+  "backend_source_revision": "45ad52284aa00866adcd132918994db818511dfb",
+  "validation_evidence": "docs/evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/backend-summary.json",
+  "finished_at": "2026-10-14T13:34:35.637302+00:00",
+  "elapsed_seconds": 0.0
+}

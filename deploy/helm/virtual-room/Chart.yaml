@@ -1,0 +1,6 @@
+apiVersion: v2
+name: virtual-room
+description: Virtual Room frontend and backend for the Phase 6 GKE dev environment
+type: application
+version: 0.1.0
+appVersion: "phase6-gke"

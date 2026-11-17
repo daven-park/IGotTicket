@@ -1,0 +1,7 @@
+all:
+  children:
+    aws_runner:
+      hosts:
+        reviewed_runner:
+          ansible_host: '<REVIEWED_HOST>'
+          ansible_user: '<REVIEWED_SSH_USER>'

@@ -12,7 +12,8 @@ const bookingCreated = new Counter('booking_created');
 const bookingConflict = new Counter('booking_conflict');
 const bookingUnexpected = new Counter('booking_unexpected');
 
-http.setResponseCallback(http.expectedStatuses(201, 409, 500, 503));
+// setup()의 로그인 성공(200)도 http_req_failed에서 정상으로 집계한다.
+http.setResponseCallback(http.expectedStatuses(200, 201, 409, 500, 503));
 
 export const options = {
   scenarios: {

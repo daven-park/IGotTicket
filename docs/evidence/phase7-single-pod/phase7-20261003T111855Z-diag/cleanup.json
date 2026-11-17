@@ -1,0 +1,25 @@
+{
+  "finished_at": 1791028260.290942,
+  "vm_status": "TERMINATED",
+  "vm_status_verified": true,
+  "stages_run": [
+    5,
+    1250
+  ],
+  "stage1500_executed": false,
+  "temporary_jwt_files_removed": true,
+  "accounts_created": 1255,
+  "accounts_deleted": 0,
+  "phase7_accounts_retained_total": 5310,
+  "account_retention_days": 7,
+  "backend_ready": true,
+  "backend_restarts": 0,
+  "pod_uid": "c4e85a25-688c-4127-9692-09381b6d965f",
+  "health_up": true,
+  "waiting": 0.0,
+  "active": 0.0,
+  "backend_rollout_or_scaling": false,
+  "OpenTelemetry_deployed": false,
+  "JFR_recording_started": false,
+  "IaC_apply_or_full_reset": false
+}

@@ -1,0 +1,19 @@
+{
+  "passed": true,
+  "raw_output_stored": false,
+  "vm_stop_requested": false,
+  "cloud_load_executed": false,
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "worker_count": 0,
+  "owned_generated_paths_removed": 36,
+  "raw_jfr_files_remaining": 0,
+  "source_archives_remaining": 0,
+  "remaining_generated_directories": 0,
+  "actual_runner_preserved": true,
+  "collector_binary_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+  "finished_epoch_seconds": 1791950167.3273885
+}

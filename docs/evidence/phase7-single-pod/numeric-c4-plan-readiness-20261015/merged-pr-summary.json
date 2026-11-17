@@ -1,0 +1,51 @@
+{
+  "baseRefName": "develop",
+  "headRefOid": "03d91eee9fc9f3b030638bf197ed29f848efac51",
+  "isDraft": false,
+  "mergeCommit": {
+    "oid": "7b219dde4dd28b87b3e25a3a69248b4a1d9263dc"
+  },
+  "mergedAt": "2026-10-15T00:13:39Z",
+  "number": 109,
+  "state": "MERGED",
+  "statusCheckRollup": [
+    {
+      "name": "Backend test and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "documents",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "Frontend build and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "phase7-runner",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "secrets",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "infrastructure",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS"
+    }
+  ],
+  "url": "https://github.com/daven-park/virtual_room_test/pull/109",
+  "all_checks_passed": true,
+  "observed_at": "2026-10-15T00:41:46.848657+00:00"
+}

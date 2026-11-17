@@ -1,0 +1,114 @@
+{
+  "stage_vus": 1250,
+  "measurement_seconds": 0,
+  "stage_passed": false,
+  "recovery_passed": true,
+  "stop_reason": "cleanup_failed",
+  "stop_elapsed_seconds": 5.876,
+  "safe_failure_timeline": [
+    {
+      "run_id": "phase7-20261003T100725Z-1250vu",
+      "vus": 1250,
+      "epoch_seconds": 1791022791.6538901,
+      "elapsed_seconds": 5.874,
+      "phase": "warmup",
+      "event": "http_failure",
+      "operation": "enter",
+      "http_status": 0,
+      "latency_ms": 5007.374,
+      "cleanup": false,
+      "diagnostic": {
+        "category": "timeout"
+      }
+    },
+    {
+      "run_id": "phase7-20261003T100725Z-1250vu",
+      "vus": 1250,
+      "epoch_seconds": 1791022792.1208296,
+      "elapsed_seconds": 6.341,
+      "phase": "warmup",
+      "event": "http_failure",
+      "operation": "enter",
+      "http_status": 0,
+      "latency_ms": 5004.836,
+      "cleanup": false,
+      "diagnostic": {
+        "category": "timeout"
+      }
+    }
+  ],
+  "full_diagnostic_event_counts": {
+    "stage_preparation_started": 1,
+    "remote_source_verified": 1,
+    "generator_fd_budget": 1,
+    "http_expected": 1260,
+    "http_failure": 2,
+    "stop_requested": 1,
+    "recovery_sample": 23,
+    "recovery_passed": 1
+  },
+  "summary_diagnostic_events_dropped": 287,
+  "recovery_last_observation": {
+    "observed_at": 1791022921.566407,
+    "restarts": 0,
+    "oom_events": 0,
+    "residual_sessions": 0,
+    "error_rate": 0,
+    "ready": true,
+    "health_up": true,
+    "integrity_ok": true,
+    "metrics_recovered": true,
+    "cpu_cores": 0.010172648550902816,
+    "cpu_throttled_ratio": 0.0,
+    "memory_bytes": 536244224,
+    "hikari_active": 1.0,
+    "hikari_pending": 0.0,
+    "hikari_timeouts": 0,
+    "db_cpu_ratio": 0.09552846519848875,
+    "db_connections": 12,
+    "redis_latency_ms": 0.4517723125019302,
+    "waiting": 0,
+    "active": 0,
+    "generator_cpu_ratio": 0.0165,
+    "generator_memory_bytes": 49836032,
+    "generator_saturated": 0,
+    "db_observed_at": 1791022800.0,
+    "db_application_connections": 10,
+    "db_management_connections": 2,
+    "hikari_idle": 9.0,
+    "hikari_total": 10.0,
+    "hikari_max": 10.0,
+    "hikari_min": 5.0,
+    "component_seconds": {
+      "generator": 0.0184,
+      "pod": 0.1211,
+      "cgroup": 0.1777,
+      "app": 0.0782,
+      "redis": 0.186,
+      "cloudsql": 0.5693
+    }
+  },
+  "confirmed": [
+    "2 client-side enter timeouts after about 5 seconds",
+    "no HTTP5xx/429",
+    "no observed OOM/restarts or UID change",
+    "1250 failed during warmup; no measurement",
+    "1500 not executed",
+    "uncertain sessions resolved; residual0 and recovery passed",
+    "LB enter filter returned1262 nontruncated logs, all200/201, max logged latency2.712517s"
+  ],
+  "not_confirmed": [
+    "exact delay source: public ingress/network vs backend CPU/Tomcat vs Redis",
+    "1250 sustained capacity",
+    "Pod-down threshold",
+    "scaling backend or Redis would fix the failure",
+    "backend took longer than5seconds for the2 timed-out requests"
+  ],
+  "limitations": [
+    "CloudSQL samples are delayed and not simultaneous with the 6-second burst",
+    "generator CPU uses process lifetime average; instantaneous saturation is not ruled out",
+    "Lettuce interval mean includes application/network delay; not Redis server latency alone",
+    "summary keeps only last1000 events; full JSONL retains the initial stop and timeouts",
+    "LB latency is not client end-to-end elapsed; no per-request correlation with the2 client timeouts"
+  ]
+}

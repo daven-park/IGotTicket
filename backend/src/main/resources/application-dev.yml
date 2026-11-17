@@ -1,0 +1,10 @@
+# Numeric diagnostics dev profile preserves the existing production logging policy.
+spring:
+  config:
+    activate:
+      on-profile: dev
+logging:
+  level:
+    com.ticketing: INFO
+    org.hibernate.SQL: OFF
+    org.springframework.security: WARN

@@ -1,0 +1,9 @@
+{
+  "stage": "initial_baseline_read",
+  "first_exit": 1,
+  "reproduced_exit": 1,
+  "fixed_indicator_unknown_limit_flag": true,
+  "failure_before_cloud_read": true,
+  "recovery": "use_supported_chunk_size_and_reject_continuation",
+  "raw_output_stored": false
+}

@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-10-15T06:10:58.152702+00:00",
+  "read_only": true,
+  "metadata_jvm_executed": false,
+  "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "passed": true,
+  "jre": {
+    "implementor": "Eclipse Adoptium",
+    "java_runtime_version": "21.0.12.1+1-LTS",
+    "java_version": "21.0.12.1",
+    "os_arch": "x86_64",
+    "os_name": "Linux",
+    "file_sha256": {
+      "/opt/java/openjdk/release": "3e6ce5c24e14abc9bca426664169bd446e69e4940038ccfba76068e223ea53cb",
+      "/opt/java/openjdk/lib/server/libjvm.so": "de7896a32b772072b07d91113b5444708d02e0799662c56c2e6ff384acbf750d"
+    }
+  }
+}

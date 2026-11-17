@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "passed": false,
+  "mode": "baseline",
+  "code": "guard_observer_contract",
+  "diagnostic": {
+    "category": "contract_error"
+  },
+  "read_only": true,
+  "raw_output_stored": false,
+  "rollout_ready": false,
+  "partial": {}
+}

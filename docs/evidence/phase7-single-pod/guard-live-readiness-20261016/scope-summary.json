@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "recorded_at": "2026-10-16T14:26:30.221932+00:00",
+  "revision": "68461eb01481cc6e5f6561f76bcd9411b9de5368",
+  "scope": "merged-readiness-and-reviewable-live-gate-proposal",
+  "new_gke_or_vm_write": false,
+  "new_cloud_load_or_accounts": false,
+  "new_registry_publication": false,
+  "new_validation_refs_created_or_pushed": false,
+  "actual_argo_gate": "NOT_RUN",
+  "next_step": "user_review_of_concrete_project_application_exec_sync_and_restore_scope",
+  "current_pod_preserved": true,
+  "vm_runner_and_backups_preserved": true,
+  "issue_108": "OPEN",
+  "capacity": "UNKNOWN",
+  "new_regression_tests_or_builds": "NOT_RUN_DOCUMENT_AND_READINESS_ONLY",
+  "preparation_observation_failures": 0,
+  "source_lookup_correction": {
+    "stage": "template_reference_lookup",
+    "initial_path_existed": false,
+    "corrected_path": "deploy/helm/virtual-room/templates/phase7-rollout-guard.yaml",
+    "read_only": true,
+    "product_or_experiment_failure": false
+  },
+  "raw_output_stored": false,
+  "static_verification": {
+    "document_links": 1536,
+    "link_failures": 0,
+    "patch_roundtrip_and_scope_review_passed": true,
+    "staged_secret_scan_passed": true,
+    "history_secret_scan_passed": true,
+    "history_commits": 351,
+    "whitespace_passed": true,
+    "risk_pattern_review": "documentation_literal_setup_data_only",
+    "new_head_ci_and_gitguardian": "NOT_RUN_LOCAL_DOCUMENT_COMMIT"
+  }
+}

@@ -1,0 +1,1253 @@
+{
+  "archive_sha256": "a83ae3822ffe5fdc624f18c87d0da599207fe97b5b114d13e35afa03c0727cb7",
+  "files": [
+    {
+      "sha256": "c2f7b333eb801ab46c430cf2c034ea5779255338b5ff3a55bb8d9b9abad43855",
+      "path": ".github/workflows/build-images.yml"
+    },
+    {
+      "sha256": "4c13f167d834a25d6d771e472104f50830af21641f2bde563e057cf1c5d1a2ba",
+      "path": ".github/workflows/deploy-dev-vm.yml"
+    },
+    {
+      "sha256": "b9f250036b27eece563861c5aa095d1795fb6f2e94b03db59182bc8282e8af89",
+      "path": ".github/workflows/deploy-production-vm.yml"
+    },
+    {
+      "sha256": "f8e9afefbf5ed8b29fc3a6093708428c89d65c26e4719bae195e899a9fcd188f",
+      "path": ".github/workflows/phase7-diagnostic-image.yml"
+    },
+    {
+      "sha256": "662d1417315f9421fe475f04117258b9d1d07c355737c00954f4a8a0adeb1a64",
+      "path": ".github/workflows/phase7-guard-image.yml"
+    },
+    {
+      "sha256": "566c2befaa70feec7ef62f35325b39a5c872aef94b20aeb6bd8d8822de7f74d7",
+      "path": ".github/workflows/pr-ci.yml"
+    },
+    {
+      "sha256": "951428e2ce78bcfd14ff1ebe1345df357aa2e9344c3d4d957050483c6c528e00",
+      "path": ".github/workflows/repository-checks.yml"
+    },
+    {
+      "sha256": "9b56fc1913f394108cf78f3aa56761d1206c752fc562089dbf474a83adfa31e1",
+      "path": "backend/.dockerignore"
+    },
+    {
+      "sha256": "193fbf6c445dea576a6f238c5262320931945a2ea03bae24b161b30856919a09",
+      "path": "backend/.gitattributes"
+    },
+    {
+      "sha256": "14eed2085e98af070fecd78418c84da021bf2082cebb1e2127bf71583de7dbe3",
+      "path": "backend/Dockerfile"
+    },
+    {
+      "sha256": "ddb7d37dc18ee0da8803606da41cd89479dc567b473d295dd66b94371f17c875",
+      "path": "backend/Dockerfile.phase7-observe"
+    },
+    {
+      "sha256": "15f62905bc852576cb006a3b15e94fabf7f9eeb88869eb3aa05d81761bae87e1",
+      "path": "backend/build.gradle"
+    },
+    {
+      "sha256": "55243ef57851f12b070ad14f7f5bb8302daceeebc5bce5ece5fa6edb23e1145c",
+      "path": "backend/gradle/wrapper/gradle-wrapper.jar"
+    },
+    {
+      "sha256": "70fa201501995e6f45c0c475def71093f8115849344c48322ca997cfddba8534",
+      "path": "backend/gradle/wrapper/gradle-wrapper.properties"
+    },
+    {
+      "sha256": "aed171fb114f82e6eaea4970a245a200e0582a7dcc8ec0891ca41b6e4a62b754",
+      "path": "backend/gradlew"
+    },
+    {
+      "sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca",
+      "path": "backend/phase7-entrypoint.sh"
+    },
+    {
+      "sha256": "e03828fa8c89ed13b6ae3ed2ac54b4a4eed2a6e86f69dc70dd07bb7ec0c4ab81",
+      "path": "backend/settings.gradle"
+    },
+    {
+      "sha256": "b835eb0c4542b990d162441278775f3ce13cff86056f7f51cdc31d151dff746d",
+      "path": "backend/src/main/java/com/ticketing/backend/BackendApplication.java"
+    },
+    {
+      "sha256": "a715ecf9bb2653ea881daf792231ed597d2d4036fc2b98c84b992bb9b6596d9a",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/config/AuthLoginProperties.java"
+    },
+    {
+      "sha256": "b7d3233e2b14fb3bebc90351ee72e965a61bc24e7c7953696338fc6b509c492d",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/controller/AuthController.java"
+    },
+    {
+      "sha256": "1492a3439d2cd82acb018eb0c35798476ec430fa7b3e139c4724ef482192cdfc",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/dto/AccessTokenResponse.java"
+    },
+    {
+      "sha256": "6999048319c62254f87503f18cbdfaf40351f1781d963579872ab769802e50c5",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/dto/AuthUserResponse.java"
+    },
+    {
+      "sha256": "dc1ede87f67756e4501dab55bbc8fa5f7bc6607ddf4b36f4736c8d421c779915",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/dto/LoginRequest.java"
+    },
+    {
+      "sha256": "8af033436c9852bc3a22ec540196a2d7dab4f339daf0b8cf87a1352c06156586",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/dto/LoginResponse.java"
+    },
+    {
+      "sha256": "2fb3ed7e30d0a572db6b8874e339bb405de62367bf8852fbde9ecf66a8f086f7",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/dto/LogoutRequest.java"
+    },
+    {
+      "sha256": "93b9771c728cbe439869c33f75efbf4cea1f242dd314b02d745dc804a4f20c63",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/dto/RefreshTokenRequest.java"
+    },
+    {
+      "sha256": "2aa6c0da28206c2707a81b2eaa3e9939d8111385c77a3e056a8e31a543326efa",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/dto/SignupRequest.java"
+    },
+    {
+      "sha256": "ac3e334944fd1c986ae454bfdae3dc0bf7c42d2b7fc6aafbd0a2388eeaf11faf",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/service/AuthService.java"
+    },
+    {
+      "sha256": "dba84526ebe6d414d2645baebd3bc7be6e1e250251789d119f92bcbf35f2e08b",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/service/LoginConcurrencyLimiter.java"
+    },
+    {
+      "sha256": "53c7af6197926d0b25863dc3fac819f0772f5295526878a0119c6264652a0c9a",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/auth/service/TokenRevocationService.java"
+    },
+    {
+      "sha256": "c41661eb3dddce7ab57b341443f317810ed54898d0120958dea2430344802dcd",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/controller/BookingController.java"
+    },
+    {
+      "sha256": "0bf5fbaa5a11ffa5780f04a22d48a6aa44e5a393bf6cf98c416d7af40e6a5c25",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/dto/BookingCreateRequest.java"
+    },
+    {
+      "sha256": "d54b70e1e9ffffbfaf222ae86dda348f77a88e72a952e4f521186cf8b9b7f415",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/dto/BookingResponse.java"
+    },
+    {
+      "sha256": "d6057324a5429b444819bc7ef53a6778533d03df562be8a902a2c9b23f1363cd",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/entity/Booking.java"
+    },
+    {
+      "sha256": "9823fb4d63e53f12cda7ce30fac547d66dcb2af1f9d554605eab2a29da8699d3",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/entity/BookingStatus.java"
+    },
+    {
+      "sha256": "5c63a3eb49fdef920d081020a02cfdc687e902b5028ff13451ff8e2cfd07fc25",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/repository/BookingRepository.java"
+    },
+    {
+      "sha256": "0f4cfc45896eca169e3988b87191d8842dd96d1827186dc0ae52e9b7886ccbcb",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/service/BookingPersistenceService.java"
+    },
+    {
+      "sha256": "01b9f95211fc8f2b9e6b6ba2f1be52d7d7c5b6da3000d317f89e420b8c8c1791",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/service/BookingService.java"
+    },
+    {
+      "sha256": "f1c1409dda7ec315cfd9873cf7cd037e635d0e29338029afb78745fd5e1364e4",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/booking/service/SeatReservationService.java"
+    },
+    {
+      "sha256": "c02928f45d06943925209f5679b13af617b36349f41378809d464aea8638f8c0",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/controller/ConcertController.java"
+    },
+    {
+      "sha256": "6f17e9b79e7a830a900d02c0afd4c8fd567311dd555501d672250248c9b0c2cb",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/dto/ConcertAvailabilityResponse.java"
+    },
+    {
+      "sha256": "f2c0b477b1a13bc35fbd92c264989979e4b2ee34ffd33a3b7d3e5fb616ce131a",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/dto/ConcertCreateRequest.java"
+    },
+    {
+      "sha256": "f495fd34eb5cb51d6773f8ee6f5b053312cb5fc50b7773602bdce941b9f507b0",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/dto/ConcertResponse.java"
+    },
+    {
+      "sha256": "78fa77d186d5ccdd9daddc7255ff4ee19a8cc823b2fcaf41bb63c82db2794661",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/dto/ConcertUpdateRequest.java"
+    },
+    {
+      "sha256": "436140bac6ba689a89752f8a3256ca345711188eddf956ee75a7bc517be2c4d1",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/dto/SeatPlanRequest.java"
+    },
+    {
+      "sha256": "8149dfb06ee3cb418d92f6050b995b63a65524f5df5fea3254644b779641b68a",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/dto/SeatResponse.java"
+    },
+    {
+      "sha256": "74f3cc31377d14fb31cfa3bb4298ff5ed82be86d1bfcd66d504a6044cf1e9759",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/entity/Concert.java"
+    },
+    {
+      "sha256": "a4376121f9bb2f22c257f3849246aff2fd49f998f8a067740546410fc1556629",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/entity/ConcertStatus.java"
+    },
+    {
+      "sha256": "7846c73cbf1176b2a61276e60c776df2ee179c5c716d542330edc43311420ec4",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/entity/Seat.java"
+    },
+    {
+      "sha256": "93380d0bc73f1fe4582a25903c9a412d88c1d33fb9cb372647ac5b5e19e1fb4e",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/entity/SeatGrade.java"
+    },
+    {
+      "sha256": "ae01eeb5ff0776aacab825a2ae5fad7650dd17b8b885389883a7444b3b8f0132",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/entity/SeatStatus.java"
+    },
+    {
+      "sha256": "eaae943298227dc7b214b1c6df2ed3e8de29fb7ce74cbdfa94e4b98f19fb8bed",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/repository/ConcertRepository.java"
+    },
+    {
+      "sha256": "52cd80a6ef409c4350d24b1714e663711999b676a0377924cfce5a7658c9bf25",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/repository/SeatRepository.java"
+    },
+    {
+      "sha256": "4e321458aca5e7a644008513814d364e1d3570221ba7aa164884974c334876e1",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/service/ConcertService.java"
+    },
+    {
+      "sha256": "23f5811db9bbf429a8f64db76a1db21fc8dd1b59746f052fdee1530a10482f0e",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/concert/service/SeatService.java"
+    },
+    {
+      "sha256": "5e7e43fa8b1a88fc2c89d703186d9e0bb0959468f1755287dfd2c2ef7e5ded81",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/inquiry/entity/Inquiry.java"
+    },
+    {
+      "sha256": "7c0e0f61181891cf49775cf753aa8987a387cc0fde4c23e7ffb8d04368e8d81a",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/inquiry/entity/InquiryStatus.java"
+    },
+    {
+      "sha256": "19aadbc31231bae1c2908baf3ab9f6d219cc5ce632716d66c821eeb7d67a5207",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/config/QueueProperties.java"
+    },
+    {
+      "sha256": "4e425f0b47c55ee000a3d7572f1ab240f9a4bc4c7cb4c4435c78456301168f63",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/controller/QueueController.java"
+    },
+    {
+      "sha256": "24417b3e7422c1ec8c7f611307816c4c6c5bbfa9ee6700d1798dfaffd3598186",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/dto/QueueEnterRequest.java"
+    },
+    {
+      "sha256": "d627dee60b7011ae3bc6f7a9d06bf46394a9268e8ed9474644d6254737979521",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/dto/QueueEnterResponse.java"
+    },
+    {
+      "sha256": "0defc579eae253ade952a2d3e6b637ea2bb60bb460e8d25b0164dc3aa220e772",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/dto/QueueExitRequest.java"
+    },
+    {
+      "sha256": "aa0003dec34c236d71eb0dfa72ab0545260564f80c38b69003ec53ffb8ca604c",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/dto/QueueReplaceRequest.java"
+    },
+    {
+      "sha256": "1cb3303c20e7bf08e084ca9ba4fb8e9fa31dcca8523266ec9dc40f380cce3cd2",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/dto/QueueStatusResponse.java"
+    },
+    {
+      "sha256": "122dd7309210dbf6c89cb518d58c2cbf3c99bcf396a11cba0b7528314764f57b",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/dto/QueueTakeoverRequest.java"
+    },
+    {
+      "sha256": "2c8d48fa1aa499166998e57d6094f14e44d1ca2711843ebe78f0208426a8e30b",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/dto/QueueTokenResponse.java"
+    },
+    {
+      "sha256": "7978dbc820b45add3a719a10f4812e909f942be25c1234af8897b9528ed02d9b",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/infrastructure/redis/QueueRedisKeys.java"
+    },
+    {
+      "sha256": "491a136d662d5eca93a3c418eb837bda4bf59590f7101e1c07f1f3a4ef4bde2f",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/model/QueueAdmission.java"
+    },
+    {
+      "sha256": "419fddc2e498eea58b77ece60f8b7587eeb3d9b9b4d13ea3f8425f1dd90786f4",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/model/QueueSessionStatus.java"
+    },
+    {
+      "sha256": "70826a77b5d3b6bc942b9d4094ba24a176deb7c32a46b37389e1769ac2c0609b",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/scheduler/QueueAdmissionScheduler.java"
+    },
+    {
+      "sha256": "44e363e36a853c3b3a5001d3f5c1c4aedfc6622d634eaf765148bc998fc456b5",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/service/QueueAdmissionService.java"
+    },
+    {
+      "sha256": "93aeefba31f6737c95e1e3999b400de0b072c4a9f8fbd348fb78ac4ad8215eb4",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/service/QueueAvailabilityService.java"
+    },
+    {
+      "sha256": "563d3bef75ae10ba5fd41a5e586760dec907f6422056ff55668757b08165cd86",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/service/QueueService.java"
+    },
+    {
+      "sha256": "1b3b1f657d16210e5583515658ea4d18bf482c8a42a621b4fea0235614b95191",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/queue/sse/QueueSseEmitterRegistry.java"
+    },
+    {
+      "sha256": "5c250765b8453842686ddf9e281143fe6417323dc26ceeafeeed8a3c477a0450",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/user/controller/UserController.java"
+    },
+    {
+      "sha256": "f72a8571a181932e6994410aa9abceb08121e655c0e718a83668665ecb0208d7",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/user/dto/UpdateMyProfileRequest.java"
+    },
+    {
+      "sha256": "683dd7bcbfee817260aa7500669a863a6ba5a35a4d5b2a599ee920beec5511de",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/user/dto/UserResponse.java"
+    },
+    {
+      "sha256": "c1c64d266c1c971034e0f03bbb338555aeaea96a87cac2dd91235c983840cba7",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/user/entity/User.java"
+    },
+    {
+      "sha256": "da5a20355233ec11e87f100b23a79d968f2db55ec5833aa6b57e40f68b2d4233",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/user/entity/UserRole.java"
+    },
+    {
+      "sha256": "6b4d1c67743480234daf892c6c624f2224d094401b1774cf02e20e3ca12fa8b7",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/user/repository/UserRepository.java"
+    },
+    {
+      "sha256": "1e60b0704c0a763aafb3239bdf0f2761aa80c5813b59ddd21645a64dabdf84af",
+      "path": "backend/src/main/java/com/ticketing/backend/domain/user/service/UserService.java"
+    },
+    {
+      "sha256": "11d73e0432a51609ac6e5c142ca44f9f78ec1feb4fdca31259d5242fa88b1f76",
+      "path": "backend/src/main/java/com/ticketing/backend/global/config/JacksonConfig.java"
+    },
+    {
+      "sha256": "2865f6822aeb32096e647b145d860c214c90addab22815c30db168803aefe032",
+      "path": "backend/src/main/java/com/ticketing/backend/global/config/JpaAuditingConfig.java"
+    },
+    {
+      "sha256": "8cbf3760b7f154565cea6a88ec8109bb56d14db820500e46b61ad8fa9b45bf3e",
+      "path": "backend/src/main/java/com/ticketing/backend/global/config/WebSecurityConfig.java"
+    },
+    {
+      "sha256": "90c9a17b3655f8508d68f751376e82698350189611bc71758c38fbb2b31afbff",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/BookingConflictException.java"
+    },
+    {
+      "sha256": "8e001da4984aa34805d46bd289d7235b6512607a7ade3430f792ca569e752353",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/ConcertUpdateNotAllowedException.java"
+    },
+    {
+      "sha256": "3647762b6f2443f6ed49dd36f02f7c7bbb0b27ae4b8ce0c2d811c8a064d02079",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/DuplicateEmailException.java"
+    },
+    {
+      "sha256": "6e4715ec5cbb457b9b84063746fc749a0f3ce5b06ba8e97a8448f570ebfd9629",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/ForbiddenException.java"
+    },
+    {
+      "sha256": "5ec0266715e25b6dea61b401f5850523559e1e8715f9f1cf57ea2499410b31a4",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/GlobalExceptionHandler.java"
+    },
+    {
+      "sha256": "8b82b4763d4f248705b23ecca738ea4faa884a096037eebff29db63a471979ec",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/LoginOverloadedException.java"
+    },
+    {
+      "sha256": "d98cecda5a4ed84215c1ad8fd990ae5f0cc8bb3dffcc0bc7bb0749e04747a93d",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/QueueAdmissionDeniedException.java"
+    },
+    {
+      "sha256": "9e5fb689d586cbdfe2ab4195738d60ea0989111e2fdceb585e1053fae16421fa",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/QueueAdmissionNotReadyException.java"
+    },
+    {
+      "sha256": "4046434275f085eb3c339d4305604ec4e3c21752d35305b549e4be790ade78ad",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/QueueEntryContendedException.java"
+    },
+    {
+      "sha256": "219adc95919d558ed16ad2ae06be7dc60f5101a52a29250e31ba91103c670a95",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/QueueSessionExpiredException.java"
+    },
+    {
+      "sha256": "e3c58e40d17c9b7157bb508ca83552bd012644f16855057b132f09661f30c678",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/ReservationUnavailableException.java"
+    },
+    {
+      "sha256": "35b0ad7540a6be896c25ccfb8095e5156fe88517ed9193c344fd84f9d01604fd",
+      "path": "backend/src/main/java/com/ticketing/backend/global/exception/UnauthorizedException.java"
+    },
+    {
+      "sha256": "c91739aa1c01c9479cf7d8aec04c36019e2b8ef61d0734b281f7457c84e52927",
+      "path": "backend/src/main/java/com/ticketing/backend/global/filter/JwtAuthenticationFilter.java"
+    },
+    {
+      "sha256": "68f645ab6feecdc8e70562aaafbb7cf2194dfbd1cd84633c9a7cc46a371ffaab",
+      "path": "backend/src/main/java/com/ticketing/backend/global/filter/QueueAdmissionFilter.java"
+    },
+    {
+      "sha256": "6e00f050055a4b379ef13498233e0732dff9a9c831112d316a6ac1e217ef631e",
+      "path": "backend/src/main/java/com/ticketing/backend/global/observability/Phase7GcStream.java"
+    },
+    {
+      "sha256": "ea5382571fb378844e122280a0e9f27ca972bd869305443e30e9c067941670b5",
+      "path": "backend/src/main/java/com/ticketing/backend/global/observability/Phase7NumericBuffer.java"
+    },
+    {
+      "sha256": "e726a4e6aedfb8cb59f55319ab62907ffc3050193a871066954614bff42a6392",
+      "path": "backend/src/main/java/com/ticketing/backend/global/observability/Phase7NumericConfiguration.java"
+    },
+    {
+      "sha256": "c4608136eda5df32febbe0d1555be99e3ade25ac5a4f2ac123c28499fd726eb0",
+      "path": "backend/src/main/java/com/ticketing/backend/global/observability/Phase7NumericMonitor.java"
+    },
+    {
+      "sha256": "8cf6c2596ce4430ff99426e0fdca3c408fafb0521c2f506f8f4b159fa2229b06",
+      "path": "backend/src/main/java/com/ticketing/backend/global/observability/Phase7RedisLatency.java"
+    },
+    {
+      "sha256": "a12d1c35fc1b87111e8c9ed4653d7286fcce89964716880a41af2e039447f8e6",
+      "path": "backend/src/main/java/com/ticketing/backend/global/observability/Phase7RequestDiagnostics.java"
+    },
+    {
+      "sha256": "b7b61a2fb725f8cd6dd2c6bf8a37d66b5439eff3b15943a6153b5e0a449c0335",
+      "path": "backend/src/main/java/com/ticketing/backend/global/observability/Phase7RequestDiagnosticsFilter.java"
+    },
+    {
+      "sha256": "8f3f766bd3fe191229ddd2d80e4451d383e359c85218946bb60e2e3d9bf4e30b",
+      "path": "backend/src/main/java/com/ticketing/backend/global/observability/TicketingMetrics.java"
+    },
+    {
+      "sha256": "012e04e07f06d94824cb5d60401b28486f539be1719de1005597cfb62771863e",
+      "path": "backend/src/main/java/com/ticketing/backend/global/response/ApiResponse.java"
+    },
+    {
+      "sha256": "d6e53a2a95fda985629f7797a6ea1fe553ef5ce0dadafeacdccd577bb1663630",
+      "path": "backend/src/main/java/com/ticketing/backend/global/response/PageResponse.java"
+    },
+    {
+      "sha256": "6a43e992241a5572caa3844a986d0aecbd17cdfda951fd6ed0a8ab1a9fcf73ed",
+      "path": "backend/src/main/java/com/ticketing/backend/global/security/AuthenticatedUser.java"
+    },
+    {
+      "sha256": "a5e7a827a8a63aa5df504d97f28a6252730a6e05d4bfa997fb7a6a8cc04a621b",
+      "path": "backend/src/main/java/com/ticketing/backend/global/security/RestAccessDeniedHandler.java"
+    },
+    {
+      "sha256": "2b176a944cf177f6e3c6e6a2ce5d32788a14a11eee25b02422dbe87160afecdc",
+      "path": "backend/src/main/java/com/ticketing/backend/global/security/RestAuthenticationEntryPoint.java"
+    },
+    {
+      "sha256": "e532ba5200da377bc667a533ace314532f3294e212ea1fcb1732fcee917f02de",
+      "path": "backend/src/main/java/com/ticketing/backend/global/util/JwtUtil.java"
+    },
+    {
+      "sha256": "4522e62e7d7e4d3280ee7ff3fa0fb4a5407acf4376c4edaec4badfcf84e90718",
+      "path": "backend/src/main/resources/application-dev.yml"
+    },
+    {
+      "sha256": "513d4c23f7ebc4ac751d8d39956c56bd1d76ab43fbb11a3e23d50e59cce8e4ad",
+      "path": "backend/src/main/resources/application-local.yml"
+    },
+    {
+      "sha256": "b0ab480e63a360bd4ca48c1864d6485f1fd757e4549334a20fb4b6778e49b648",
+      "path": "backend/src/main/resources/application-production.yml"
+    },
+    {
+      "sha256": "043e6896184eab30dfbd2a43737dcc39555afd513334f537ef2284f78916e4ce",
+      "path": "backend/src/main/resources/application-vm-load.yml"
+    },
+    {
+      "sha256": "e1fb2ba6b5aaffae4f1311e6696e6c0bea72b312828e167e4fbcafef9b0700d1",
+      "path": "backend/src/main/resources/application.yml"
+    },
+    {
+      "sha256": "c2e513d83c24d165a7a561773afd843899cc2be04b8f94e16d6f12c88607f79a",
+      "path": "backend/src/main/resources/db/migration/V1__initial_schema.sql"
+    },
+    {
+      "sha256": "3da8b510bfe55fa4c6c44f7213713ef865793d29ddef78665d3810420b7c12f1",
+      "path": "backend/src/main/resources/db/migration/V2__seed_development_data.sql"
+    },
+    {
+      "sha256": "d8efd974a082287b3de46c8e07b7f79b6efe48dd86544d9a106e9ac65278ab6f",
+      "path": "backend/src/main/resources/db/migration/V3__reconcile_concert_seat_inventory.sql"
+    },
+    {
+      "sha256": "8dc78ba68b0096c80ad68be8b08c22117c2f1ac89c2a4079aa1a69ce7300f2af",
+      "path": "backend/src/test/java/com/ticketing/backend/BackendApplicationTests.java"
+    },
+    {
+      "sha256": "5dfd3ebe4ee8ff91275b9a6e52e3c822010e511b3c1c016db1d0b2833f2ef774",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/auth/AuthLogoutIntegrationTest.java"
+    },
+    {
+      "sha256": "04e0762d9abaf203ba3fc5a78e4ede7f651faf7d59e626c3807e674273262cb1",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/auth/service/LoginConcurrencyLimiterTest.java"
+    },
+    {
+      "sha256": "3bf66e8626894b828f10c2eb2e5b70c9f8011366f01421d2ccdfdf103e71e741",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/booking/service/BookingPersistenceServiceTest.java"
+    },
+    {
+      "sha256": "aa5c7b1f8e401b494b8baec5ce38e998c3294696bab2ff4553d0bf93c005049e",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/booking/service/BookingServiceTest.java"
+    },
+    {
+      "sha256": "945c5a89d18156255fce065a69ac18c52635211f9da9952a79595396598cb852",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/booking/service/ConcertInventoryConcurrencyIntegrationTest.java"
+    },
+    {
+      "sha256": "038474f1c996a5c2545ba3f9b391333f988f38ccb65afc86fb579f0756e8ae15",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/booking/service/SeatReservationServiceTest.java"
+    },
+    {
+      "sha256": "f58ab386623adc3d972fe36bd341de23707f985b866be728bf8f940006b30db5",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/concert/service/ConcertServiceTest.java"
+    },
+    {
+      "sha256": "17fcfe50494aa52fdfccc6deb35ef664073da9a1af1623e218ffd9d750cbdded",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/concert/service/SeatServiceTest.java"
+    },
+    {
+      "sha256": "2720a6874a9f91d97f474247cd1a7db9d044cef62ab849926ef57ba1c7d18ac7",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/queue/QueueAdmissionFilterIntegrationTest.java"
+    },
+    {
+      "sha256": "305cdfa5533ddbed9914dd5842fc84fb8b9f5de0a0aef67e3c871e15a1b54a5d",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/queue/QueueAvailabilityIntegrationTest.java"
+    },
+    {
+      "sha256": "ad106e8e50ed8931f1b4c7688f3e0df43c57fd357a549adef8ba71a28dc4b773",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/queue/QueueControllerIntegrationTest.java"
+    },
+    {
+      "sha256": "559c5cb21b38cccdfeb3e31f9f31becce915c9d5303d8194617d364a4a46b2bc",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/queue/QueueLifecycleIntegrationTest.java"
+    },
+    {
+      "sha256": "89c5aaad0932723f44940966df315b3b313e3045a074ce9bc00dea1bea4144db",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/queue/QueueSseAsyncTimeoutIntegrationTest.java"
+    },
+    {
+      "sha256": "3b077a3946d9112a93e05ea7e99f516a50061fe47bfd5b0c0d8c18fe03f73ede",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/queue/controller/QueueControllerTest.java"
+    },
+    {
+      "sha256": "aeb20251388cc524b3370341167518206b859bd19f5be484b607b068ab43b5af",
+      "path": "backend/src/test/java/com/ticketing/backend/domain/queue/sse/QueueSseEmitterRegistryTest.java"
+    },
+    {
+      "sha256": "5c7d7f68fd77ed1b6770ef3d74a6c86c42a8c1e191a8e9505c548982f3caee52",
+      "path": "backend/src/test/java/com/ticketing/backend/global/config/ProbeSecurityTest.java"
+    },
+    {
+      "sha256": "29badbdba9c3f64afa2f38280110f77e7c93807c5c8caadd8ca15374fe5cd45c",
+      "path": "backend/src/test/java/com/ticketing/backend/global/exception/GlobalExceptionHandlerTest.java"
+    },
+    {
+      "sha256": "ebd3d5e35c5474f40fafd54f0de31337665a64954de094a3ed01c96ed5d55a9d",
+      "path": "backend/src/test/java/com/ticketing/backend/global/filter/JwtAuthenticationFilterTest.java"
+    },
+    {
+      "sha256": "36666bfda5b9cc1e98976ba7b4a4329659c33287a317bef84852ad967b92e4eb",
+      "path": "backend/src/test/java/com/ticketing/backend/global/observability/Phase7GcStreamProbe.java"
+    },
+    {
+      "sha256": "85d6de21d53533732f0e57f29e7a740b9c91bdc6971a84716bff81b99adba009",
+      "path": "backend/src/test/java/com/ticketing/backend/global/observability/Phase7NumericTest.java"
+    },
+    {
+      "sha256": "7f40ea5e6731d48cdacc0aeafd7ea98fd078ddf1b302cc15058a31fddf08a73b",
+      "path": "backend/src/test/java/com/ticketing/backend/global/observability/Phase7RequestDiagnosticsFilterTest.java"
+    },
+    {
+      "sha256": "1598e949351902c59f7260ed2195e47fd8504680094c72e6be5d7993603e1a9d",
+      "path": "backend/src/test/java/com/ticketing/backend/global/observability/TicketingMetricsTest.java"
+    },
+    {
+      "sha256": "84d152bfcc35b26609dc67bb2456c66afc79f2016ad9200d9a47b9efd90804cf",
+      "path": "backend/src/test/java/com/ticketing/backend/support/IntegrationTestSupport.java"
+    },
+    {
+      "sha256": "dfe8616b1e2440b62d40a81c5887d7c5d62d27b013e80167c26ee87463a62bf3",
+      "path": "deploy/README.md"
+    },
+    {
+      "sha256": "f2ff2aad9bf8414658d57f901a95ec5af77769af6b95fb7fc68925a40ab25694",
+      "path": "deploy/argocd/README.md"
+    },
+    {
+      "sha256": "9e5f09d967905b8830d60bd19be73f636efb1809a5b91207cec2908bb0597a1e",
+      "path": "deploy/argocd/echo-dev.yaml"
+    },
+    {
+      "sha256": "6f29de27b51f47a31b178fa940d43206257bc84e5065be318cb7d65ba4497736",
+      "path": "deploy/argocd/project-dev.yaml"
+    },
+    {
+      "sha256": "b6e257a4a47187615fd6918ffeaa0ec75b66d8c2fbbcedbc7c3bd6e19d696fbc",
+      "path": "deploy/argocd/redis-fault.yaml"
+    },
+    {
+      "sha256": "6055838f0132afd2e7a632b2f5f168ec962cedcb03df2c29cad48af8c6a2fcd4",
+      "path": "deploy/argocd/values-dev.yaml"
+    },
+    {
+      "sha256": "1e4bb07a228dedb1fb813b584f8d8bf42418ce03c2b70021d70b156bab2cd65e",
+      "path": "deploy/argocd/virtual-room-dev.yaml"
+    },
+    {
+      "sha256": "6f7cceecbfb9700290a122b129fb330b8f9168d8bf8f5860110d94e3d8c85e52",
+      "path": "deploy/candidates/phase7-guard-check/application.json"
+    },
+    {
+      "sha256": "fd192ddde9bc888750a1ee30cafe5d299cdda28079916021ff8581c3281b646b",
+      "path": "deploy/candidates/phase7-guard-check/contract.json"
+    },
+    {
+      "sha256": "cabd3a3f3b0f80da05115b89504a74fa5473b40ea15b2b7425e12abb60491192",
+      "path": "deploy/candidates/phase7-guard-check/project-dev.yaml"
+    },
+    {
+      "sha256": "f827af42203a6bbee7d2d9ffefa1092c19d9587046c71c4a00d11fb57d57bde4",
+      "path": "deploy/candidates/phase7-guard-check/values.yaml"
+    },
+    {
+      "sha256": "888e58e3a3f0e63dccdcdaf09dcc86ef39a83f9439c8ffd72fb14729212d108c",
+      "path": "deploy/candidates/phase7-profile3/application.yaml"
+    },
+    {
+      "sha256": "cabd3a3f3b0f80da05115b89504a74fa5473b40ea15b2b7425e12abb60491192",
+      "path": "deploy/candidates/phase7-profile3/project-dev.yaml"
+    },
+    {
+      "sha256": "d7b651d5ed83dadb53f58395140851f8a1c889c6d2aa8d26606504c3459cde10",
+      "path": "deploy/candidates/phase7-profile3/request-profile.json"
+    },
+    {
+      "sha256": "af92d8e51978a56f910dff8283dfdc653129133a2d38a2e7370b968bfae4d440",
+      "path": "deploy/candidates/phase7-profile3/rollback-values.yaml"
+    },
+    {
+      "sha256": "d4785b71149efa4b5dfcabd40a38a13f4ce017b0e3744bb1f4bc2e34caabc418",
+      "path": "deploy/candidates/phase7-profile3/rollback.json"
+    },
+    {
+      "sha256": "5bd74209a1eb25bbe40c9c3a8c83f210616c5cd52cc7b9647f21422128ee28b3",
+      "path": "deploy/candidates/phase7-profile3/values.yaml"
+    },
+    {
+      "sha256": "007cf5ee8b0bf845291ceb1ad52069f363eead7fa337c3c1dada00ff0dfa5ea3",
+      "path": "deploy/cloudbuild/phase6-backend.yaml"
+    },
+    {
+      "sha256": "238dd7517d56617789fed8d3bdea081547edf21b1c3266a1831244a62e0f7f9c",
+      "path": "deploy/cloudbuild/phase6-gke-images.yaml"
+    },
+    {
+      "sha256": "5d5589a2aa04ee7ebf0a14e2ddb9f92592e7583ade3b21547a4da6b03eb4b8cc",
+      "path": "deploy/envs/dev/echo-values.yaml"
+    },
+    {
+      "sha256": "2f7ea37421d66042c9843678e8cb9ce34476fb42f578d32490e803fbd19b4a91",
+      "path": "deploy/envs/dev/phase7-tracing-values.example.yaml"
+    },
+    {
+      "sha256": "0fb2d5684fed841449eb7ca1d40c4fa0de2dcf96fd54254f3d4d89dedec82987",
+      "path": "deploy/envs/dev/virtual-room-values.yaml"
+    },
+    {
+      "sha256": "894a3700edbb01f80ec00f1a2b04931c33b895b4099033aefb4ee3fe15e05225",
+      "path": "deploy/envs/experiments/redis-fault-values.yaml"
+    },
+    {
+      "sha256": "ee431b625b3b65703a0878a7c30c9e15f92639eefa850345dd83f4236cad1d8c",
+      "path": "deploy/experiments/redis-fault/data.yaml"
+    },
+    {
+      "sha256": "977b6340cbab3b007c7ab9ab6e03dfaf7b18ae0bd0ba53c8cff20962d31da8e8",
+      "path": "deploy/experiments/redis-fault/network-policy.yaml"
+    },
+    {
+      "sha256": "7c74b34736b9dc38455e7fb86bbe3636ef57e2f87069a7092aab23038d79c165",
+      "path": "deploy/helm/gke-echo/Chart.yaml"
+    },
+    {
+      "sha256": "798605d74dbccd47e05273bb1bba12f467eea09a6b6e6ac12295730d90a1fa30",
+      "path": "deploy/helm/gke-echo/templates/configmap.yaml"
+    },
+    {
+      "sha256": "fda45e15325b336f86c97f9e26377629ce9aecc1d4e4ccbd1d37ddb0447462ae",
+      "path": "deploy/helm/gke-echo/templates/deployment.yaml"
+    },
+    {
+      "sha256": "6b79e7f95003eec438c0ea044ad414f66296e403a1b8359f85bfe2aa1b0406d7",
+      "path": "deploy/helm/gke-echo/templates/ingress.yaml"
+    },
+    {
+      "sha256": "eebd84d9072a9592826576ef6024b36a2f407fc17193604e780c0e0e0601ba50",
+      "path": "deploy/helm/gke-echo/templates/service.yaml"
+    },
+    {
+      "sha256": "afae1444cbcf2f30ff8dff17785db946c07ec6ba254705cf48022b61d4242ab6",
+      "path": "deploy/helm/gke-echo/values.yaml"
+    },
+    {
+      "sha256": "e4e2a9a97f4aa7a7ec857f641712ab67e8963e3a130171d83954727215ce0672",
+      "path": "deploy/helm/virtual-room/Chart.yaml"
+    },
+    {
+      "sha256": "ef1846ee85818240408634d30b89559891f009d40c958dd2c3bbf9c2c5c6838a",
+      "path": "deploy/helm/virtual-room/files/phase7-agent.properties"
+    },
+    {
+      "sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+      "path": "deploy/helm/virtual-room/files/phase7-collector.yaml"
+    },
+    {
+      "sha256": "fba65adbde79d19ad64ec22862106a5e1c3ccc70ae01e6a2801014c53edce2b5",
+      "path": "deploy/helm/virtual-room/files/phase7-numeric-rollback.json"
+    },
+    {
+      "sha256": "f413bce0394d709b97c99cb9472848a299792905eaafb89a3145dfe1338b853c",
+      "path": "deploy/helm/virtual-room/files/phase7-request-profile.json"
+    },
+    {
+      "sha256": "631f73cd3ed41ac9601a1e00f72584f01a08fcae01e8f22cba273e52473fe441",
+      "path": "deploy/helm/virtual-room/files/phase7-tools.lock.json"
+    },
+    {
+      "sha256": "8731679fa6247af3c02a6f987c1de3839b3e29eabe8e28f48e0ead4b46a21b5c",
+      "path": "deploy/helm/virtual-room/templates/_phase7-rollout.tpl"
+    },
+    {
+      "sha256": "88355264e6ef9a0dadacb9ae252a769ab4fc43f2630f5abf3ebabff099fe2e28",
+      "path": "deploy/helm/virtual-room/templates/backend.yaml"
+    },
+    {
+      "sha256": "55206092e9bda1e2be7f022bb3c62acc90261baa42414822f71af2824343026a",
+      "path": "deploy/helm/virtual-room/templates/frontend.yaml"
+    },
+    {
+      "sha256": "face9ed0f26886fc5d4714a28fa375614679bcda5f317d74a7df609b4805a25e",
+      "path": "deploy/helm/virtual-room/templates/ingress.yaml"
+    },
+    {
+      "sha256": "e17f5661c85f4c35aa0021265636bc541a53d7c450dc62eb1ab53f940b66aec4",
+      "path": "deploy/helm/virtual-room/templates/phase7-rollout-guard.yaml"
+    },
+    {
+      "sha256": "227d9bbf781d0a210cba59b5b65e7a714d161de9a9bef84c811ce80657174a4a",
+      "path": "deploy/helm/virtual-room/templates/phase7-tracing.yaml"
+    },
+    {
+      "sha256": "5e28d900a74c58ce08f53d3452d84450ce898283275c30342e797e65d7e65008",
+      "path": "deploy/helm/virtual-room/templates/podmonitoring.yaml"
+    },
+    {
+      "sha256": "7f5da3e2e3dbc8c57b02759ca8d01e82879e07f29dc31197c9be983151161ac9",
+      "path": "deploy/helm/virtual-room/values.yaml"
+    },
+    {
+      "sha256": "99ed74e9321bb26997d996b79bb9209803a15574da3158553345d7f6594a0495",
+      "path": "deploy/verify-echo.sh"
+    },
+    {
+      "sha256": "4b57e8366df2e4dbb684dc8d6b81e06ea84292f56e1124cc44deea326c5910a3",
+      "path": "deploy/verify-virtual-room.sh"
+    },
+    {
+      "sha256": "9532fa9fae5b50818fc19d813f97e445d6f743bfce41a55d93747b6c0e466c3e",
+      "path": "docs/evidence/phase7-single-pod/ci-publication-38704132391/publication-summary.json"
+    },
+    {
+      "sha256": "7689cbe798cbf5abd600eaf4e7aa73a6e04ae305219f9112b6ced029e00ed0a6",
+      "path": "docs/evidence/phase7-single-pod/guard-ci-publication-38856163077/ci-publication-summary.json"
+    },
+    {
+      "sha256": "c30c14c9ceef0f1f152a725474a6e973bacf711ea9afb081ba1de34762a43a2a",
+      "path": "docs/evidence/phase7-single-pod/guard-client-validation-20261017/image-summary.json"
+    },
+    {
+      "sha256": "46f5bea0a4c77fd716dd07fcc3572746fb09a41e20b6fb62e5aa5ad95925c936",
+      "path": "docs/evidence/phase7-single-pod/guard-docker-start-validation-20261020/image-summary.json"
+    },
+    {
+      "sha256": "e6ad9ff39c01edafea67678ff92647401b1fc2173080d0cfac2d3e81ff7e945f",
+      "path": "docs/evidence/phase7-single-pod/guard-image-validation-20261016/image-summary.json"
+    },
+    {
+      "sha256": "a376054021eafe177937b103ab32ee822b7d1fe510c708a886e9de94c7af8d1d",
+      "path": "docs/evidence/phase7-single-pod/guard-native-diagnostics-20261020/image-summary.json"
+    },
+    {
+      "sha256": "9ab707891bf0988e43ecabb22c76d2fb450d923722d44dbe81adc646676ff989",
+      "path": "docs/evidence/phase7-single-pod/guard-network-ipam-validation-20261020/image-summary.json"
+    },
+    {
+      "sha256": "4a9dafadb4f8a6ddcd1f42f5acd24b09fa0a588df40239e6c4c6b9b903a04048",
+      "path": "docs/evidence/phase7-single-pod/jfr-image-validation-20261015/backend-summary.json"
+    },
+    {
+      "sha256": "011588269c482b030972aadabf3fa7d9098bba16f315c61e41ad80c3beafa8f0",
+      "path": "docs/evidence/phase7-single-pod/numeric-ci-publication-38572890377/publication-summary.json"
+    },
+    {
+      "sha256": "192b505e8075a30f37d17ea1b38baa1154a9e55cf49d09cfac06c445a9201b64",
+      "path": "scripts/ci/check-doc-links.py"
+    },
+    {
+      "sha256": "de8adf8960147852779aae4d20d837537946a440f1c43530303efc1f3e1e6d2b",
+      "path": "scripts/ci/check-infra.sh"
+    },
+    {
+      "sha256": "be0499e65380132f91c0909b10c93f73f51e6ae3b1040d719e31a8e1d119cfa2",
+      "path": "scripts/ci/check-mvp-ci-config.sh"
+    },
+    {
+      "sha256": "1562ed701d2c6c60386e82407d7012a323ba8427ea38a655398ba4d2ce25fa0a",
+      "path": "scripts/ci/check-phase7-rollout.py"
+    },
+    {
+      "sha256": "eb3968438c09473a204160d3c8eaaa5371231a8034439280e6eb31ad70aa9b41",
+      "path": "scripts/ci/check-secrets.sh"
+    },
+    {
+      "sha256": "c9f1871be303b6163f2dbbd71e494c872ab6285434aea9ea9c1b3926addbfad0",
+      "path": "scripts/ci/phase7-guard-publication-candidate.json"
+    },
+    {
+      "sha256": "8b4eead0886a1919d4e8a185f9604058be8988fe144e95fad1a7abd8c224ff20",
+      "path": "scripts/ci/phase7-jfr-publication-candidate.json"
+    },
+    {
+      "sha256": "3fd50cf43fe881f3dfab5cedfb9e0f6c9af1b5e12c3b0fd100b8ad6bdc9f49b9",
+      "path": "scripts/ci/phase7-publication-candidate.json"
+    },
+    {
+      "sha256": "ad2a5bbfd325413adc8752cb99a75b817c1f5f4e00339ca421f1b1b6181dbbf5",
+      "path": "scripts/ci/phase7-rollout-policy.json"
+    },
+    {
+      "sha256": "63b617db937285699f00f23a68872ab39d19bc0b9f34c720ce07fef567a48aa5",
+      "path": "scripts/ci/publish-phase7-diagnostic-image.py"
+    },
+    {
+      "sha256": "7fe77bba134fa89776e63e674a50be99d2e66052dec614ff42f8ad72631faaa1",
+      "path": "scripts/ci/publish-phase7-guard-image.py"
+    },
+    {
+      "sha256": "c0d28c22a2d23784bd2616f7487dbe941611835dffecd19f304caca693a381d6",
+      "path": "scripts/ci/set-github-actions-vars.sh"
+    },
+    {
+      "sha256": "729191b9b1fdf0db8e22123738ffc68122d0e0db3c61a37e5af40751ae1ec2cd",
+      "path": "scripts/ci/setup-gcp-mvp-ci.sh"
+    },
+    {
+      "sha256": "f93ee67a0e0cc858f123b9ce9f6985f5e1c089ca1d7f5b0ece90ca2de8bcceb4",
+      "path": "scripts/ci/tests/test_doc_links.py"
+    },
+    {
+      "sha256": "dada39ba4d7db7c3154a6cc9e8aaadc0c552e22314ff87734360c220e637ea8d",
+      "path": "scripts/ci/tests/test_phase7_guard_image.py"
+    },
+    {
+      "sha256": "2d1a728f83c0d5cb5bde4dde2659ab85577e50c42a1c10176e19cd60405aaa71",
+      "path": "scripts/ci/tests/test_phase7_publication.py"
+    },
+    {
+      "sha256": "d89524b3498e902ae8051a5d6e2fd1db52317a397c1e572034fb6a2c05ad3264",
+      "path": "scripts/ci/vm-deploy-compose.sh"
+    },
+    {
+      "sha256": "8f3a95fd070b3ebac8a0449324a92f23d5a05b7edb0f8256f128b6db6694ac3f",
+      "path": "scripts/ci/vm-reset-dev-data.sh"
+    },
+    {
+      "sha256": "999aaaee2b6299fddd8e31c1b19b93a210999ff59ce24fbd4e9b5b09a0f2822a",
+      "path": "scripts/ci/vm-reset-postgres-volume.sh"
+    },
+    {
+      "sha256": "3b8f9c9762e492a34ccf2113c290012233193e787a43b641554c531c9aece651",
+      "path": "scripts/ci/vm-smoke-check.sh"
+    },
+    {
+      "sha256": "d270e8f0501f392dec568ea627ffcf2416948cc3da8cc95ad95e19067a4dd6d5",
+      "path": "scripts/load/PHASE7_NUMERIC_RETENTION.md"
+    },
+    {
+      "sha256": "ca501a28a22402f8d34df9e8d742c07cb42c86b7f3b2fa50ef836626072080b6",
+      "path": "scripts/load/PHASE7_ROLLOUT_GUARD.md"
+    },
+    {
+      "sha256": "b95a99f19cc0031baa98b416a0deb4de59c3ee52e3a152f56d0780709afd39f0",
+      "path": "scripts/load/PHASE7_RUNNER.md"
+    },
+    {
+      "sha256": "5e3e40a9d4f6298a4ac6c8e36cb9a846d3e5832b552652d3393b4090a79cbf37",
+      "path": "scripts/load/PHASE7_TRACE_PRESERVATION.md"
+    },
+    {
+      "sha256": "606b379fb75abac961bc11a29d1cc19dc15db1ab35de0e068ccf193f6663fe62",
+      "path": "scripts/load/build-phase7-guard-image.py"
+    },
+    {
+      "sha256": "09ed8ea69650b2ee11e7b989993236270c17905c8b0d9a47b4d848df6837134d",
+      "path": "scripts/load/build-phase7-observe-image.py"
+    },
+    {
+      "sha256": "bd485eccf9a684b582e3fe9e58c97a8ede0f050bf8c494522f9dac371d5c60e6",
+      "path": "scripts/load/check-phase7-counter-contract.py"
+    },
+    {
+      "sha256": "c1a428683f98268d21ddcd13ff81a47029c2e92507a390da49fbac533a65b12c",
+      "path": "scripts/load/check-phase7-jfr-repository.py"
+    },
+    {
+      "sha256": "e1c3db688db744c18c037fbcb33c0618423b974e7a92beee2679a0d03f0b8d21",
+      "path": "scripts/load/check-phase7-retention-local.py"
+    },
+    {
+      "sha256": "acce12cf13283ff8d193f514d987cf55c2255a3b202302447036de2e09810592",
+      "path": "scripts/load/check-phase7-tracing-local.py"
+    },
+    {
+      "sha256": "63aad70fd05a72fb6cbdc1088383d7ba2e46140a41e330be8122531b47ea56fd",
+      "path": "scripts/load/collect-phase7-ingress.py"
+    },
+    {
+      "sha256": "198227308682951723600a6ddfa2c44125168da94999058a55880aa0426265f8",
+      "path": "scripts/load/collect-phase7-numeric.py"
+    },
+    {
+      "sha256": "cea1c79f933ad3e51928f6941b08a72a38db813f929a999c0d1289938a453a63",
+      "path": "scripts/load/collect-phase7-redis-stats.py"
+    },
+    {
+      "sha256": "101835224a648acd0cc4f3d1d3d2563c7172bd6ec05f3b916269364d453048ef",
+      "path": "scripts/load/collect-phase7-request-diagnostics.py"
+    },
+    {
+      "sha256": "ee729bdde3b55b0889e0f3020af88a32cac696c0ab0b24ba737f90b56852c000",
+      "path": "scripts/load/collect-phase7-traces.py"
+    },
+    {
+      "sha256": "a8aa85e934de8dab4808ff6fa5f3bc65133129642b20ce1e26a36eca4e6a3e18",
+      "path": "scripts/load/deploy-phase7-runner.py"
+    },
+    {
+      "sha256": "c13a0bb95af641fe10661e39904adbe081bdb73e6261b5a9e62c7f9ea86c4e15",
+      "path": "scripts/load/fixtures/Phase7JfrRepositoryProbe.java"
+    },
+    {
+      "sha256": "4878675ca9ec36fe36234a60555af358a7ad820876c109b4c8ddf58790c04093",
+      "path": "scripts/load/fixtures/Phase7NumericFixture.java"
+    },
+    {
+      "sha256": "c0876cd3458500f33bd6f8f2a4b2c2c7a26d926e0ab50953d80d455173acdb23",
+      "path": "scripts/load/guard-native-client-fixture.py"
+    },
+    {
+      "sha256": "c582e65813839576fb8f8115c81b7362b9944935cf3afad32a107118d4770053",
+      "path": "scripts/load/phase1-concert-booking.js"
+    },
+    {
+      "sha256": "600ec3b0c98449e17514c054737869435a631ebd6ec297bbd0285394c8523cd0",
+      "path": "scripts/load/phase1-single-seat-smoke.js"
+    },
+    {
+      "sha256": "295dc55b99a810fad9c1a06b111ec6c709f41802c5e78a8f61e0d7c48f9572ea",
+      "path": "scripts/load/phase1-single-seat.js"
+    },
+    {
+      "sha256": "87e201667ed1c8a443b4d6d189b6ee7fc995540786dc32ea5d62b9a6a2f0a64c",
+      "path": "scripts/load/phase1-smoke.js"
+    },
+    {
+      "sha256": "f6e8d95b997d98692db9a7686e1fe377b9068cc6d6af994e53edb9ad61431075",
+      "path": "scripts/load/phase2-seat-lock-smoke.js"
+    },
+    {
+      "sha256": "d547bdca253d80ffe5eecc50aa797a97baa295e3504f9463b3be6018a8cacffb",
+      "path": "scripts/load/phase4-queue-admission-only.js"
+    },
+    {
+      "sha256": "7c755093da78d252ae2d1f212ee1ca3d71451e7e9bdf104be5b54286be77f5b1",
+      "path": "scripts/load/phase4-queue-enter.js"
+    },
+    {
+      "sha256": "8e191658160db027fa60f1600625ff836532090b5002fe99a19fcd2d655b65b5",
+      "path": "scripts/load/phase4-queue-spike.js"
+    },
+    {
+      "sha256": "d33d7e090fe8a4675dcc37579acff0ef1fe8557ceee70974b8b14f0678dc94b6",
+      "path": "scripts/load/phase6-login-spike.js"
+    },
+    {
+      "sha256": "f4f7ef0e9fd3c62a9f0740858f4db9c9d6a2a61b01eabf3944a777549ad744b3",
+      "path": "scripts/load/phase7-burst-observer.py"
+    },
+    {
+      "sha256": "59adc7b0ee3d796119d67e717dadb65c1d6c87d26aa89296398bec23004ec450",
+      "path": "scripts/load/phase7-collector-counters.py"
+    },
+    {
+      "sha256": "abb6b5a900216ac5f5c6b7f7d33aeb9467d2dc1914149888f7da743eeb12d901",
+      "path": "scripts/load/phase7-diagnostics.py"
+    },
+    {
+      "sha256": "6b22f8a58acacd0f6c6e7fb0ff48b0b2521caf979e56af696b21612c18954f95",
+      "path": "scripts/load/phase7-evidence-observer.py"
+    },
+    {
+      "sha256": "3ee0e12253b8957b6d3f16e37fbd6831e3013f60dd01f38737c59737af39d213",
+      "path": "scripts/load/phase7-gke-observer.py"
+    },
+    {
+      "sha256": "3e005c2bf88dcec596d3a14a1602052cbecd64a11046861cfc2f404677ffbaf8",
+      "path": "scripts/load/phase7-guard-observer.py"
+    },
+    {
+      "sha256": "3f5060a9fa84820d0e87a63cc0557d14732c5e547ea35a8dd0742e036173647e",
+      "path": "scripts/load/phase7-jre-runtime.py"
+    },
+    {
+      "sha256": "dcfc1bbeaedae31747dbcbcd140e11c5138c77410104962bc9960706ce9fb834",
+      "path": "scripts/load/phase7-numeric-contract.py"
+    },
+    {
+      "sha256": "5a172ad82168c00b9a513365c51a2a0eb5ed9b45a4859dc2c31792644d22ab76",
+      "path": "scripts/load/phase7-numeric-observer.py"
+    },
+    {
+      "sha256": "76c020f6463c522b11c8c0b0392815efac512ac6649c64c6077ec80d79ae2e44",
+      "path": "scripts/load/phase7-numeric-source.py"
+    },
+    {
+      "sha256": "b7b5163687f2cabc6241f7b9261079fdfc838e086d179c4bccd51168eb1e6f75",
+      "path": "scripts/load/phase7-remote-generator.py"
+    },
+    {
+      "sha256": "ea06f4aba525ec2147cabc662ae3e6eb1b0e1bd3cf84b48e4664e88c68ea9cfd",
+      "path": "scripts/load/phase7-request-source.py"
+    },
+    {
+      "sha256": "087b2aea0b7ed6fa02747601b884ba08a1206aad21b0707aeb20792336da642f",
+      "path": "scripts/load/phase7-rollout-guard.py"
+    },
+    {
+      "sha256": "61537f474335c9c42f216b60c2e8bdce2fe6aa4a308fec4b7ebab77834789ebd",
+      "path": "scripts/load/phase7-run-manifest.example.json"
+    },
+    {
+      "sha256": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
+      "path": "scripts/load/phase7-trace-preservation-source.py"
+    },
+    {
+      "sha256": "e533a85b574da10e754a1535a91149b3f98cd5604ccf191752bbdcca5b3c4c27",
+      "path": "scripts/load/phase7-trace-retention.py"
+    },
+    {
+      "sha256": "f40f7317ee4a194ccb01cf76bb7aa8ea740084c4bb0dd2660aab256cfc1d13ed",
+      "path": "scripts/load/phase7-trace-stream.py"
+    },
+    {
+      "sha256": "338c9375c8d396776e9176f1665238ddc50865e15bd09a65326c90755d3b05ac",
+      "path": "scripts/load/phase7-tracing-observer.py"
+    },
+    {
+      "sha256": "20f91839d9efe21d3022731a87f1dff1822f8b544727b5ae5c04ef4c89b6a9f6",
+      "path": "scripts/load/prepare-phase4-queue-tokens.sh"
+    },
+    {
+      "sha256": "818b9cad01b912e0ef1676eaace90acec1be10d8dac400dde2e8acaf30901518",
+      "path": "scripts/load/prepare-phase7-environment.py"
+    },
+    {
+      "sha256": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
+      "path": "scripts/load/preserve-phase7-traces.py"
+    },
+    {
+      "sha256": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
+      "path": "scripts/load/rollout-guard-image/Dockerfile"
+    },
+    {
+      "sha256": "f6d93d16aedff833258a630eca03435c0399018215eb1a9d52e85d86e62899cb",
+      "path": "scripts/load/rollout-guard-image/README.md"
+    },
+    {
+      "sha256": "3c1170750eb56ce574cba317e0838cee5a900a0f1dd70dd734c819ebf8bca372",
+      "path": "scripts/load/rollout-guard-image/inputs.lock.json"
+    },
+    {
+      "sha256": "28d26b3f5aea6de07636d30c9a2e4b377e15d8ba14cdf7ed7139f982c21c47a7",
+      "path": "scripts/load/run-phase6-gke-queue.py"
+    },
+    {
+      "sha256": "48bb59098e70c0523205b1cd5431a810796236e87bbd3fe0558830b030d80ad3",
+      "path": "scripts/load/run-phase7-queue.py"
+    },
+    {
+      "sha256": "57c47388a35f5e923d155b01e4a4d4dce213a8911d280de272c2333546a56cbb",
+      "path": "scripts/load/run-phase7-session.py"
+    },
+    {
+      "sha256": "600d79220dd22074ad030276ec2036b290b9dc99611e6144a881855ea1f6f6e8",
+      "path": "scripts/load/run-with-observability.sh"
+    },
+    {
+      "sha256": "501f6523d26b896dad99d3bde05341e6859090c429d0cf1fb2997d9b1d231729",
+      "path": "scripts/load/seed-phase4-queue-users.sh"
+    },
+    {
+      "sha256": "da2f473d84bd743d4ace49136a28309a047136130b1656b53e443b2d316771f4",
+      "path": "scripts/load/tests/test_phase7_burst_observer.py"
+    },
+    {
+      "sha256": "44bd148e82343b2a7f0cf9eb7bede5c69cd2ec7572d22aee6d64231a63cab5ef",
+      "path": "scripts/load/tests/test_phase7_cleanup.py"
+    },
+    {
+      "sha256": "2ceb40cc7e284bf533b2055d824890ce4841c35d12342d996d7e30a30c0bd44a",
+      "path": "scripts/load/tests/test_phase7_collector_counters.py"
+    },
+    {
+      "sha256": "7dfaea79f7ad158ab0d2fb100139d1d29d1bb0aad2a38889001ce433a19dcaea",
+      "path": "scripts/load/tests/test_phase7_diagnostics.py"
+    },
+    {
+      "sha256": "2236dffbd2c7b494ae37c4d97ec094eda40f9dac0702accbd42d0266d041da8f",
+      "path": "scripts/load/tests/test_phase7_entrypoint.py"
+    },
+    {
+      "sha256": "186f39ad7ee1eb82a21f5399439ccc632d41fa6b975bf7e4d8aa308b7f8beabc",
+      "path": "scripts/load/tests/test_phase7_environment.py"
+    },
+    {
+      "sha256": "4a591a3b16a5cd0379d53360428ed262f59ba86a1447cee073a6c4ad39b86e4d",
+      "path": "scripts/load/tests/test_phase7_evidence_observer.py"
+    },
+    {
+      "sha256": "59987ec6bad36945e76b3dd5c48ad553bdd1b010d4a47fd0423199ceeedde57d",
+      "path": "scripts/load/tests/test_phase7_gke_observer.py"
+    },
+    {
+      "sha256": "e1f1b649268875fb115db2384a7239036a17d41f76b9f9261638b247803892ad",
+      "path": "scripts/load/tests/test_phase7_guard_observer.py"
+    },
+    {
+      "sha256": "f9123e93ee7eee4ff164455d5a73b87cd8a4859800cb3f04d522a17e84a4a623",
+      "path": "scripts/load/tests/test_phase7_image_build.py"
+    },
+    {
+      "sha256": "1fc25ce64a94ef3dc55522073dc40211c9c5fb4e2afa7b868aa5fad432cd66a5",
+      "path": "scripts/load/tests/test_phase7_ingress.py"
+    },
+    {
+      "sha256": "efa20b77909ddf982e427d667d75458464f784e8e47e4c39df9938c4a637e39d",
+      "path": "scripts/load/tests/test_phase7_jfr_probe.py"
+    },
+    {
+      "sha256": "c49450e7e67abcab65b7703b2ad3a295b47f9475c1d133294bb94d83539b3fcb",
+      "path": "scripts/load/tests/test_phase7_jre_runtime.py"
+    },
+    {
+      "sha256": "de18b6e45507d5b6b2d4056ad2661adfae996db39038f1208d9e186b8a431ced",
+      "path": "scripts/load/tests/test_phase7_numeric.py"
+    },
+    {
+      "sha256": "5ed43543dd7d95e74645b50201f0856828fb1af1b1f29863a1b0a506dc639242",
+      "path": "scripts/load/tests/test_phase7_numeric_source.py"
+    },
+    {
+      "sha256": "c36b3b8f031ca8027db904c53c3a5e703555adf18bb95e7eb8a8b22c91f969fc",
+      "path": "scripts/load/tests/test_phase7_numeric_values.py"
+    },
+    {
+      "sha256": "d9c5d82db4a5fcf8d7b1814864558e11dd579bd322fd5b73ac779bd1adfcd5e2",
+      "path": "scripts/load/tests/test_phase7_redis_stats.py"
+    },
+    {
+      "sha256": "7ccbd321d8f0b267241b2b59f58d469dded33df7ff60344880c5507bba9910e3",
+      "path": "scripts/load/tests/test_phase7_remote_generator.py"
+    },
+    {
+      "sha256": "ea5317a84b160f4f6366c0f52de60b64c902c855a90c3f9f3cafdcdcaa8df622",
+      "path": "scripts/load/tests/test_phase7_request_diagnostics.py"
+    },
+    {
+      "sha256": "ad021da2d2f1233509c1f3be87afe273d7d1017321ac0657c61031e69daf3378",
+      "path": "scripts/load/tests/test_phase7_request_source.py"
+    },
+    {
+      "sha256": "bbec31ed20dcacc4d6f83bb08b2a135486af30ee2bb19cfd38a63f956d3d69df",
+      "path": "scripts/load/tests/test_phase7_retention.py"
+    },
+    {
+      "sha256": "ce4e206d7611cd246868524956abc36d8d9691cfd0fc83fde87008ea7e2759dc",
+      "path": "scripts/load/tests/test_phase7_rollout_guard.py"
+    },
+    {
+      "sha256": "820fcfd3ed77554c14bf40c59813dd7344478fbba41b231e307280f9c3a9eb5f",
+      "path": "scripts/load/tests/test_phase7_runner.py"
+    },
+    {
+      "sha256": "02cc789310a9cd8fd844f7ce7c1679cd02b50f7deb051e183fc1abb2249b56f7",
+      "path": "scripts/load/tests/test_phase7_runner_deployment.py"
+    },
+    {
+      "sha256": "28c52bc88d6c1b7edc8ba1ac0b31f40863efc76a305aa6bb59f773db819bc46d",
+      "path": "scripts/load/tests/test_phase7_session.py"
+    },
+    {
+      "sha256": "0c07e20dd5057f0f8a49747f01cbfe25d005d38d4c0ea423493f313d6c6c3c68",
+      "path": "scripts/load/tests/test_phase7_stop_cause.py"
+    },
+    {
+      "sha256": "20c43d4ebffdf3acb524090df58d6a03dafad292ddecd1ba827b0e3308dbf7b6",
+      "path": "scripts/load/tests/test_phase7_trace_preservation.py"
+    },
+    {
+      "sha256": "24389929664551f2ae96ed7ea5f64d4f7b949d4e0fd19c89a79aa53db7777152",
+      "path": "scripts/load/tests/test_phase7_trace_preservation_source.py"
+    },
+    {
+      "sha256": "2deaeace774de9fddc0ee5e7ed7fbeeaf5f1105338e089290fc43aa04e22edb0",
+      "path": "scripts/load/tests/test_phase7_trace_stream.py"
+    },
+    {
+      "sha256": "4e6598b57a670f947d62c05a312cd4e808163ef56b18f586f2d29732b5e3e3ed",
+      "path": "scripts/load/tests/test_phase7_traces.py"
+    },
+    {
+      "sha256": "600fb7c3f90c221abab04e026730e422d00fdc5cc68754a7a5dea5ca3dc21e99",
+      "path": "scripts/load/tests/test_phase7_tracing_helm.py"
+    },
+    {
+      "sha256": "7092b5bdf1154e3e7c91dda07f8c57745e46cf45783ff90be93cb007727a661e",
+      "path": "scripts/load/tests/test_phase7_tracing_observer.py"
+    },
+    {
+      "sha256": "4a106aea4ae9f7aff3f384d6c27ecfde6cc920c840cf2b9b9bd231089f3efd4d",
+      "path": "scripts/test/phase1-phase2-gate.sh"
+    },
+    {
+      "sha256": "1db996e716f6e916d94b799de90594428a2ba35fb214673d520d97d254d6e2e1",
+      "path": "scripts/test/phase3-redis-gate.sh"
+    },
+    {
+      "sha256": "a20809f4e4b7cb216aba0f085f3e6e4ba97fe42292188b73899d88aeed5d4e52",
+      "path": "scripts/test/phase6-redis-fault.py"
+    }
+  ]
+}

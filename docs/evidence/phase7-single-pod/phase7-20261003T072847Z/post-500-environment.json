@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "checked_at": 1791013854.189533,
+  "environment": "gke-dev",
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "pod": {
+    "pod_uid": "c4e85a25-688c-4127-9692-09381b6d965f",
+    "pod_name": "virtual-room-dev-backend-6b95bc6677-dgckt",
+    "node_name": "gke-virtual-room-dev-dev-pool-021e785c-k193",
+    "ready": true,
+    "restarts": 0,
+    "oom_last_termination": false,
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase6-gke-efae53c",
+    "image_id": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+    "pod_resources": {
+      "limits": {
+        "cpu": "750m",
+        "memory": "768Mi"
+      },
+      "requests": {
+        "cpu": "250m",
+        "memory": "512Mi"
+      }
+    },
+    "hikari_config": {
+      "SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE": "10",
+      "SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE": "5",
+      "SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT": "30000"
+    },
+    "external_configuration_present": false,
+    "queue_env_overrides": {}
+  },
+  "argo": [
+    {
+      "name": "echo-dev",
+      "target": "develop",
+      "revision": "6505959da70e71334543019021bc44adeb545db2",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "target": "develop",
+      "revision": "6505959da70e71334543019021bc44adeb545db2",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "base_url": "http://136.69.111.25",
+  "db_spec": {
+    "databaseVersion": "POSTGRES_16",
+    "name": "virtual-room-dev-postgres",
+    "settings": {
+      "availabilityType": "ZONAL",
+      "dataDiskSizeGb": "10",
+      "tier": "db-f1-micro"
+    },
+    "state": "RUNNABLE"
+  },
+  "redis_spec": {
+    "memorySizeGb": 1,
+    "name": "projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis",
+    "redisVersion": "REDIS_7_2",
+    "state": "READY",
+    "tier": "BASIC"
+  },
+  "admission_policy": {
+    "max-concurrent": 50,
+    "admit-rate-per-second": 5,
+    "token-ttl-seconds": 300,
+    "waiting-ttl-seconds": 900,
+    "ready-ttl-seconds": 300
+  },
+  "app": {
+    "observed_at": 1791013853.7421188,
+    "health_up": true,
+    "hikari_active": 1.0,
+    "hikari_pending": 0.0,
+    "hikari_timeouts": 0.0,
+    "waiting": 0.0,
+    "active": 0.0,
+    "redis_command_seconds_sum": 818.559452888,
+    "redis_command_count": 715421.0
+  },
+  "container": {
+    "cpu_cores": 0.009976396311794245,
+    "cpu_throttled_ratio": 0.0,
+    "memory_bytes": 490430464
+  },
+  "container_counters": {
+    "cpu_seconds": 679.283104,
+    "periods": 94162,
+    "throttled_periods": 2114,
+    "memory_bytes": 490430464,
+    "observed_at": 1791013853.905555
+  },
+  "container_metric_source": "direct-read-only-cgroup",
+  "db_cpu": {
+    "value": 0.08194290643041313,
+    "observed_at": 1791013740.0,
+    "age_seconds": 113.90544891357422,
+    "series_count": 1
+  },
+  "db_connections": {
+    "value": 11,
+    "observed_at": 1791013740.0,
+    "age_seconds": 113.90525007247925,
+    "series_count": 4
+  },
+  "fast_observation_ready": true,
+  "strict_15_second_cloud_gate_passed": false,
+  "execution_ready": false,
+  "remaining_gates": [
+    "cost_ceiling",
+    "run_accounts_and_tokens",
+    "observer_supervisor",
+    "generator_saturation_and_session_integrity",
+    "metric_freshness_policy"
+  ]
+}

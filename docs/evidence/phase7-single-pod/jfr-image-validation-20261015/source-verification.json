@@ -1,0 +1,16 @@
+{
+  "image_source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+  "image_archive_sha256": "2b2b33ff2dff4761219ad71c84f53f551e99cdc291e33eacb928607afd819b84",
+  "candidate_regression_archive_sha256": "c7ac6132c54fb49e233227311251b9d85701edb565a635f456410b22d6858947",
+  "code_sha256": {
+    "scripts/ci/publish-phase7-diagnostic-image.py": "63b617db937285699f00f23a68872ab39d19bc0b9f34c720ce07fef567a48aa5",
+    "scripts/ci/tests/test_phase7_publication.py": "2d1a728f83c0d5cb5bde4dde2659ab85577e50c42a1c10176e19cd60405aaa71",
+    "scripts/ci/phase7-jfr-publication-candidate.json": "8b4eead0886a1919d4e8a185f9604058be8988fe144e95fad1a7abd8c224ff20",
+    "scripts/load/phase7-jre-runtime.py": "3f5060a9fa84820d0e87a63cc0557d14732c5e547ea35a8dd0742e036173647e",
+    "scripts/load/check-phase7-tracing-local.py": "acce12cf13283ff8d193f514d987cf55c2255a3b202302447036de2e09810592",
+    "scripts/load/tests/test_phase7_jre_runtime.py": "c49450e7e67abcab65b7703b2ad3a295b47f9475c1d133294bb94d83539b3fcb"
+  },
+  "passed": true,
+  "backend_source_paths_unchanged": true,
+  "historical_candidate_unchanged": true
+}

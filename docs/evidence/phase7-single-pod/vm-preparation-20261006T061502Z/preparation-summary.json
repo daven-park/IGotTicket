@@ -1,0 +1,330 @@
+{
+  "run_id": "vm-preparation-20261006T061502Z",
+  "recorded_utc": "2026-10-06T06:49:24.823095+00:00",
+  "scope": "existing VM local diagnostic image build and isolated tests; no GKE load or rollout",
+  "image_build": {
+    "vm_only": true,
+    "source_revision": "608c10e",
+    "stages": [],
+    "build": {
+      "passed": true,
+      "source_revision": "608c10eaa0781c43fc5693affa6c8a7dbc8a273f",
+      "local_tag": "phase7-local:608c10eaa078",
+      "local_image_id": "sha256:36459cd14b6adbe4875f21169c3a782b6e1e086bb82a310e22dad8da384d978c",
+      "app_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+      "agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+      "embedded_checksums_verified": true,
+      "registry_digest": null,
+      "pushed": false
+    },
+    "passed": true,
+    "services_stopped": true
+  },
+  "initial_validation": {
+    "source_revision": "5d865e8156978c786b3efd832398c6773bc30a2b",
+    "archive_sha256": "66fcbb7e511dbe021ba0212e6e4019fb21918eb57df839daf37b0916717ebe02",
+    "vm_only": true,
+    "stages": [
+      {
+        "stage": "backend",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 91.629,
+        "output_bytes": 12552,
+        "junit": {
+          "tests": 92,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        },
+        "failure_types": [],
+        "indicators": {
+          "dependency_resolution_failed": false,
+          "docker_environment_failed": false,
+          "docker_api_incompatible": false,
+          "compilation_failed": false
+        },
+        "boot_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+        "passed": true
+      },
+      {
+        "stage": "python_suite",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 10.571,
+        "output_bytes": 205,
+        "tests": 104,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "exception_classes": [],
+        "passed": true
+      },
+      {
+        "stage": "tracing_fixture",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 50.006,
+        "output_bytes": 1170,
+        "safe_summary": {
+          "local_only": true,
+          "required_roles": [
+            "db.acquire",
+            "db.query",
+            "http.request",
+            "internal",
+            "redis.command"
+          ],
+          "role_max_ms": {
+            "redis.command": 445.685,
+            "db.query": 1310.177,
+            "db.acquire": 1348.606,
+            "internal": 1364.785,
+            "http.request": 1576.187
+          },
+          "known_request_ids": 4,
+          "schemas": [
+            "https://opentelemetry.io/schemas/1.24.0",
+            "https://opentelemetry.io/schemas/1.41.0"
+          ],
+          "agent_logs_mention_error": false,
+          "coverage_complete": true,
+          "request_event_coverage_complete": true,
+          "request_event_count": 4,
+          "redis_numeric_interval": {
+            "commands": {
+              "evalsha": {
+                "calls": 16,
+                "failed_calls": 3,
+                "usec": 1455,
+                "rejected_calls": 0,
+                "mean_cpu_usec_per_call": 90.9375
+              },
+              "eval": {
+                "calls": 3,
+                "failed_calls": 0,
+                "usec": 835,
+                "rejected_calls": 0,
+                "mean_cpu_usec_per_call": 278.3333333333333
+              },
+              "get": {
+                "calls": 16,
+                "failed_calls": 0,
+                "usec": 86,
+                "rejected_calls": 0,
+                "mean_cpu_usec_per_call": 5.375
+              }
+            },
+            "total_commands_processed_delta": 172,
+            "used_cpu_user_main_thread_delta": 0.04768,
+            "used_cpu_sys_delta": 0.004957000000000003,
+            "used_cpu_sys_main_thread_delta": 0.005477999999999997,
+            "used_cpu_user_delta": 0.048200999999999994
+          },
+          "container_image_smoke": true,
+          "cleanup_complete": true
+        },
+        "passed": true
+      }
+    ],
+    "remaining_container_count": 0,
+    "test_images": [
+      "redis:7 sha256:17e1d479466f88e2d8fe48f21f44aba1572bf3bbc207be16b09870072b83b005",
+      "postgres:16 sha256:42df6755a4110ea9e324bfaefd02eb2f6afc0f0b9bc063c55c9f73dc29d25770",
+      "redis:7-alpine sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "testcontainers/ryuk:0.14.0 sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0"
+    ],
+    "docker_stop_returncode": 0,
+    "docker_service_state": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "disk_available_bytes": 13152083968,
+    "passed": true
+  },
+  "followup_validation": {
+    "source_revision": "5488d2c1fe5896aa1ba3181033ecdbf03d7d7964",
+    "archive_sha256": "969ee5a4e4414769dcd7d72f52a389c263c517c5e889258741c24af81aaf55fd",
+    "vm_only": true,
+    "stages": [
+      {
+        "stage": "python_suite",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 10.868,
+        "output_bytes": 208,
+        "tests": 107,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "exception_classes": [],
+        "passed": true
+      },
+      {
+        "stage": "tracing_fixture",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 48.096,
+        "output_bytes": 1274,
+        "failure_indicators": {
+          "server_events_missing": false,
+          "collector_roles_missing": false,
+          "delay_attribution_failed": false,
+          "app_not_ready": false,
+          "redis_numeric_failed": false,
+          "redis_errorstats_disabled": false
+        },
+        "safe_summary": {
+          "local_only": true,
+          "required_roles": [
+            "db.acquire",
+            "db.query",
+            "http.request",
+            "internal",
+            "redis.command"
+          ],
+          "role_max_ms": {
+            "redis.command": 451.017,
+            "db.acquire": 1243.62,
+            "db.query": 1222.921,
+            "http.request": 1458.634,
+            "internal": 1267.216
+          },
+          "known_request_ids": 4,
+          "schemas": [
+            "https://opentelemetry.io/schemas/1.24.0",
+            "https://opentelemetry.io/schemas/1.41.0"
+          ],
+          "agent_logs_mention_error": false,
+          "coverage_complete": true,
+          "request_event_coverage_complete": true,
+          "request_event_count": 4,
+          "redis_numeric_interval": {
+            "commands": {
+              "evalsha": {
+                "failed_calls": 3,
+                "usec": 1500,
+                "rejected_calls": 0,
+                "calls": 18,
+                "mean_cpu_usec_per_call": 83.33333333333333
+              },
+              "get": {
+                "failed_calls": 0,
+                "usec": 96,
+                "rejected_calls": 0,
+                "calls": 18,
+                "mean_cpu_usec_per_call": 5.333333333333333
+              },
+              "eval": {
+                "failed_calls": 0,
+                "usec": 715,
+                "rejected_calls": 0,
+                "calls": 3,
+                "mean_cpu_usec_per_call": 238.33333333333334
+              }
+            },
+            "error_prefix_counts": {
+              "NOSCRIPT": 3
+            },
+            "total_error_replies_delta": 3,
+            "total_commands_processed_delta": 188,
+            "used_cpu_user_delta": 0.04560700000000001,
+            "used_cpu_user_main_thread_delta": 0.04440099999999997,
+            "used_cpu_sys_main_thread_delta": 0.009681000000000002,
+            "used_cpu_sys_delta": 0.00847400000000001
+          },
+          "container_image_smoke": true,
+          "cleanup_complete": true
+        },
+        "passed": true
+      }
+    ],
+    "verified_app_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+    "backend_validation_reference": "5d865e8156978c786b3efd832398c6773bc30a2b",
+    "remaining_container_count": 0,
+    "test_images": [
+      "redis:7 sha256:17e1d479466f88e2d8fe48f21f44aba1572bf3bbc207be16b09870072b83b005",
+      "postgres:16 sha256:42df6755a4110ea9e324bfaefd02eb2f6afc0f0b9bc063c55c9f73dc29d25770",
+      "redis:7-alpine sha256:858f009f9709ce576febc734aa78b8f6d624b82571f9ddb6bda4377c833b3499",
+      "testcontainers/ryuk:0.14.0 sha256:7c1a8a9a47c780ed0f983770a662f80deb115d95cce3e2daa3d12115b8cd28f0"
+    ],
+    "docker_stop_returncode": 0,
+    "docker_service_state": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "disk_available_bytes": 13071134720,
+    "passed": true
+  },
+  "cleanup": {
+    "remaining_containers": 0,
+    "remaining_volumes": 0,
+    "retained_local_image": "sha256:36459cd14b6adbe4875f21169c3a782b6e1e086bb82a310e22dad8da384d978c",
+    "remaining_java_collector_processes": 0,
+    "registry_temp_directories": 0,
+    "image_temp_directories": 0,
+    "fixture_temp_directories": 0,
+    "buildx_version": "github.com/docker/buildx v0.37.1 0b265a9f62db554fa9aba6dd19e1bd5704bc7d8a",
+    "services_stopped": true,
+    "service_states": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "service_autostart": [
+      "disabled",
+      "disabled",
+      "disabled"
+    ],
+    "disk_available_bytes": 13062713344,
+    "vm_stop_requested": false,
+    "passed": true
+  },
+  "actions": {
+    "registry_base_read_http_status": 200,
+    "image_push": false,
+    "pr_created": false,
+    "dev_values_changed": false,
+    "gke_traffic": false,
+    "cloud_accounts_created": false,
+    "iam_changed": false,
+    "backend_scaled": false,
+    "vm_status": "RUNNING"
+  },
+  "final_python_validation": {
+    "source_revision": "6aebc7bfe17e7d094de012fa3ce09b4417cc0b7b",
+    "archive_sha256": "0451bff8bc6721e954b3f85bbf2ad671847ad19598c3914397bbce65198cf434",
+    "vm_only": true,
+    "stages": [
+      {
+        "stage": "python_suite",
+        "returncode": 0,
+        "timed_out": false,
+        "elapsed_seconds": 10.822,
+        "output_bytes": 2617,
+        "tests": 108,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "failed_tests": [],
+        "exception_classes": [],
+        "passed": true
+      }
+    ],
+    "verified_app_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+    "backend_validation_reference": "5d865e8156978c786b3efd832398c6773bc30a2b",
+    "docker_started_for_this_validation": false,
+    "docker_service_state": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "remaining_java_collector_processes": 0,
+    "passed": true
+  },
+  "passed": true
+}

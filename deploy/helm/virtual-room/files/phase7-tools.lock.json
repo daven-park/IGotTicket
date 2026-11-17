@@ -1,0 +1,18 @@
+{
+  "java_agent": {
+    "version": "2.31.1",
+    "url": "https://github.com/open-telemetry/opentelemetry-java-instrumentation/releases/download/v2.31.1/opentelemetry-javaagent.jar",
+    "sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba"
+  },
+  "collector": {
+    "version": "0.159.0",
+    "linux_amd64_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.159.0/otelcol-contrib_0.159.0_linux_amd64.tar.gz",
+    "linux_amd64_archive_sha256": "9d589f6349f01179957a2052bc7307a99db2efc971e14e00575941a77122eaaf",
+    "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+    "darwin_arm64_url": "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v0.159.0/otelcol-contrib_0.159.0_darwin_arm64.tar.gz",
+    "darwin_arm64_archive_sha256": "7e317b75b1b087ba2150bf95d79e39a394d0d091f1231af6bbebee895d200375"
+  },
+  "backend_base_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:00c961746e7841101b70649991512a22ec791b6d2c835b5bcd8d44ccf7fb11cd",
+  "backend_app_jar_sha256": "b1435764be9ab7faa508c2dcab292ef14e0f8542cdd5738488c5f9501b4a65be",
+  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6505959-otel2311@sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f"
+}

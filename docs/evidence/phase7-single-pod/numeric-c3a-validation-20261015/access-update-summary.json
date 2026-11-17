@@ -1,0 +1,20 @@
+{
+  "observed_at": "2026-10-14T21:49:59.171109+00:00",
+  "raw_output_stored": false,
+  "credentials_stored": false,
+  "changed_fields": [
+    "masterAuthorizedNetworksConfig"
+  ],
+  "network_rule_changed": true,
+  "before_count": 3,
+  "current_egress_already_authorized": false,
+  "operation_status": "DONE",
+  "update_accepted": true,
+  "existing_entries_preserved_in_request": true,
+  "passed": true,
+  "last_checked_at": "2026-10-14T21:50:30.723265+00:00",
+  "after_count": 4,
+  "exact_desired_config": true,
+  "existing_entries_preserved": true,
+  "added_count": 1
+}

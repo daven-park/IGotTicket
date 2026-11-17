@@ -1,0 +1,25 @@
+# Images are updated only after their digest/tag is built and pushed to Artifact Registry.
+frontend:
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/frontend:phase6-gke-bce177e
+backend:
+  image: asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-7408b9cf6b26-request-ci-38704132391-1@sha256:c1dfebfd5d31f792e4cf831587cba1848db84102f62c02dade7e711531d03bd6
+  separatedProbes: true
+  cloudSqlHost: 10.92.176.3
+  redisHost: 10.92.182.11
+ingress:
+  enabled: true
+monitoring:
+  enabled: true
+  interval: 30s
+
+# Phase 7 diagnostic rollout: backend remains one Pod; production values are unchanged.
+phase7Tracing:
+  enabled: true
+  requestDiagnosticsEnabled: true
+  numericEnabled: true
+
+# Unarmed candidate: missing guard image and fresh receipt intentionally block render.
+phase7RolloutGuard:
+  enabled: true
+  image: ""
+  bindingFile: files/phase7-rollout-binding.json

@@ -5,7 +5,7 @@ type Theme = 'dark' | 'light';
 function getInitialTheme(): Theme {
   const saved = localStorage.getItem('theme') as Theme | null;
   if (saved === 'dark' || saved === 'light') return saved;
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  return 'light'; // 기본은 흰 배경. index.html 초기 스크립트와 같은 규칙
 }
 
 export function useTheme() {

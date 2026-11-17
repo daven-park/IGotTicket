@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-20T03:54:53.993028+00:00",
+  "head_revision": "cb5f2a9d149e0d20a18adf3720e824bc14356f79",
+  "base_branch": "develop",
+  "pr_number": 119,
+  "pr_url": "https://github.com/daven-park/virtual_room_test/pull/119",
+  "state": "OPEN",
+  "draft": true,
+  "mergeable": "MERGEABLE",
+  "all_seven_checks_passed": true,
+  "checks": [
+    {
+      "name": "Backend test and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-20T03:50:46Z",
+      "completedAt": "2026-10-20T03:54:47Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/39366410620/job/118444170837",
+      "workflowName": "PR CI"
+    },
+    {
+      "name": "documents",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-20T03:50:47Z",
+      "completedAt": "2026-10-20T03:50:55Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/39366410653/job/118444170782",
+      "workflowName": "Repository safety checks"
+    },
+    {
+      "name": "Frontend build and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-20T03:50:46Z",
+      "completedAt": "2026-10-20T03:51:26Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/39366410620/job/118444170532",
+      "workflowName": "PR CI"
+    },
+    {
+      "name": "phase7-runner",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-20T03:50:47Z",
+      "completedAt": "2026-10-20T03:51:33Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/39366410653/job/118444170964",
+      "workflowName": "Repository safety checks"
+    },
+    {
+      "name": "secrets",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-20T03:50:47Z",
+      "completedAt": "2026-10-20T03:52:22Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/39366410653/job/118444170987",
+      "workflowName": "Repository safety checks"
+    },
+    {
+      "name": "infrastructure",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-20T03:50:46Z",
+      "completedAt": "2026-10-20T03:51:16Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/39366410653/job/118444170907",
+      "workflowName": "Repository safety checks"
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-20T03:50:42Z",
+      "completedAt": "2026-10-20T03:50:54Z",
+      "detailsUrl": "https://dashboard.gitguardian.com",
+      "workflowName": ""
+    }
+  ]
+}

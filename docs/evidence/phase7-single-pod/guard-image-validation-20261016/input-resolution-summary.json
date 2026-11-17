@@ -1,0 +1,23 @@
+{
+  "passed": true,
+  "stage": "public_manifest_resolution",
+  "raw_output_stored": false,
+  "observed_at": "2026-10-16T02:31:58.354392+00:00",
+  "platform": "linux/amd64",
+  "images": {
+    "python": {
+      "image": "docker.io/library/python@sha256:2ed6491b93cd49272ee6de2b5a38440c3448360322c089fc23e370722d74179d",
+      "resolved_tag": "3.12-slim-bookworm",
+      "index_sha256": "sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258",
+      "manifest_sha256": "sha256:2ed6491b93cd49272ee6de2b5a38440c3448360322c089fc23e370722d74179d"
+    },
+    "kubectl": {
+      "image": "registry.k8s.io/kubectl@sha256:1891ac23c7a8d63ef6f1c34fc5770c0e891aa72fb866a3456930ed4a067f5a88",
+      "resolved_tag": "v1.35.9",
+      "index_sha256": "sha256:436cbaa8a019152063d638f412cf9d73ec29e56061529d28cbc231c6ab1b37a4",
+      "manifest_sha256": "sha256:1891ac23c7a8d63ef6f1c34fc5770c0e891aa72fb866a3456930ed4a067f5a88"
+    }
+  },
+  "kubectl_version": "v1.35.9",
+  "kubectl_binary_sha256": "3cfeaf80be482b435b0aa214aff6e0b2c312ee23c0ff20810c75517b6004c6eb"
+}

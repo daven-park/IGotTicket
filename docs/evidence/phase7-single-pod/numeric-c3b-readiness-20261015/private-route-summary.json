@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-10-14T23:10:35.120017+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "credentials_copied_to_vm": false,
+  "network_rule_changed": false,
+  "vm_running": true,
+  "private_endpoint_present": true,
+  "same_vpc": false,
+  "private_endpoint_authorized_network_enforcement": true,
+  "exec_auth_only": true,
+  "exec_auth_command_approved": true,
+  "exec_environment_empty": true,
+  "route_candidate_ready": false,
+  "passed": true
+}

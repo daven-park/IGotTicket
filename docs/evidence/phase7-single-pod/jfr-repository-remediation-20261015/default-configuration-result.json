@@ -1,0 +1,295 @@
+{
+  "mode": "legacy",
+  "passed": true,
+  "logical_max_age_seconds": 60,
+  "logical_max_size_bytes": 8388608,
+  "repository_limit_bytes": 16777216,
+  "chunk_option": "default",
+  "stack_trace": false,
+  "selected_event_types": 3,
+  "raw_chunks_exported": false,
+  "rows": [
+    {
+      "elapsed_seconds": 1.99191078,
+      "epoch_ms": 1792043449624,
+      "repository_bytes": 7937,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 7937,
+          "modified_epoch_ms": 1792043449280
+        }
+      ],
+      "events": 0,
+      "max_event_delivery_lag_ns": 0,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 0,
+      "heap_bytes": 8608240,
+      "process_cpu_ns": 2270000000
+    },
+    {
+      "elapsed_seconds": 2.469735937,
+      "epoch_ms": 1792043450102,
+      "repository_bytes": 110577,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 110577,
+          "modified_epoch_ms": 1792043449944
+        }
+      ],
+      "events": 0,
+      "max_event_delivery_lag_ns": 0,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 0,
+      "heap_bytes": 10165832,
+      "process_cpu_ns": 2550000000
+    },
+    {
+      "elapsed_seconds": 2.671247325,
+      "epoch_ms": 1792043450304,
+      "repository_bytes": 110577,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 110577,
+          "modified_epoch_ms": 1792043449944
+        }
+      ],
+      "events": 4,
+      "max_event_delivery_lag_ns": 941882189,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450263,
+      "heap_bytes": 11144048,
+      "process_cpu_ns": 2670000000
+    },
+    {
+      "elapsed_seconds": 2.872629878,
+      "epoch_ms": 1792043450505,
+      "repository_bytes": 110577,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 110577,
+          "modified_epoch_ms": 1792043449944
+        }
+      ],
+      "events": 4,
+      "max_event_delivery_lag_ns": 941882189,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450263,
+      "heap_bytes": 11155328,
+      "process_cpu_ns": 2680000000
+    },
+    {
+      "elapsed_seconds": 3.073792231,
+      "epoch_ms": 1792043450706,
+      "repository_bytes": 110577,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 110577,
+          "modified_epoch_ms": 1792043449944
+        }
+      ],
+      "events": 4,
+      "max_event_delivery_lag_ns": 941882189,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450263,
+      "heap_bytes": 11177600,
+      "process_cpu_ns": 2740000000
+    },
+    {
+      "elapsed_seconds": 3.275305713,
+      "epoch_ms": 1792043450908,
+      "repository_bytes": 110577,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 110577,
+          "modified_epoch_ms": 1792043449944
+        }
+      ],
+      "events": 4,
+      "max_event_delivery_lag_ns": 941882189,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450263,
+      "heap_bytes": 11219960,
+      "process_cpu_ns": 2770000000
+    },
+    {
+      "elapsed_seconds": 3.476640348,
+      "epoch_ms": 1792043451109,
+      "repository_bytes": 111012,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 111012,
+          "modified_epoch_ms": 1792043450944
+        }
+      ],
+      "events": 16,
+      "max_event_delivery_lag_ns": 996565726,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450953,
+      "heap_bytes": 11279552,
+      "process_cpu_ns": 2770000000
+    },
+    {
+      "elapsed_seconds": 3.678270693,
+      "epoch_ms": 1792043451311,
+      "repository_bytes": 111012,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 111012,
+          "modified_epoch_ms": 1792043450944
+        }
+      ],
+      "events": 16,
+      "max_event_delivery_lag_ns": 996565726,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450953,
+      "heap_bytes": 11294400,
+      "process_cpu_ns": 2780000000
+    },
+    {
+      "elapsed_seconds": 3.879879317,
+      "epoch_ms": 1792043451512,
+      "repository_bytes": 111012,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 111012,
+          "modified_epoch_ms": 1792043450944
+        }
+      ],
+      "events": 16,
+      "max_event_delivery_lag_ns": 996565726,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450953,
+      "heap_bytes": 11301824,
+      "process_cpu_ns": 2780000000
+    },
+    {
+      "elapsed_seconds": 4.081056939,
+      "epoch_ms": 1792043451714,
+      "repository_bytes": 111012,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 111012,
+          "modified_epoch_ms": 1792043450944
+        }
+      ],
+      "events": 16,
+      "max_event_delivery_lag_ns": 996565726,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450953,
+      "heap_bytes": 11309248,
+      "process_cpu_ns": 2780000000
+    },
+    {
+      "elapsed_seconds": 4.282457858,
+      "epoch_ms": 1792043451915,
+      "repository_bytes": 111012,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 111012,
+          "modified_epoch_ms": 1792043450944
+        }
+      ],
+      "events": 16,
+      "max_event_delivery_lag_ns": 996565726,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043450953,
+      "heap_bytes": 11316672,
+      "process_cpu_ns": 2780000000
+    },
+    {
+      "elapsed_seconds": 4.483795128,
+      "epoch_ms": 1792043452116,
+      "repository_bytes": 111107,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 111107,
+          "modified_epoch_ms": 1792043451944
+        }
+      ],
+      "events": 16,
+      "max_event_delivery_lag_ns": 996565726,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043451951,
+      "heap_bytes": 11324096,
+      "process_cpu_ns": 2790000000
+    },
+    {
+      "elapsed_seconds": 4.685860541,
+      "epoch_ms": 1792043452318,
+      "repository_bytes": 111107,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 111107,
+          "modified_epoch_ms": 1792043451944
+        }
+      ],
+      "events": 16,
+      "max_event_delivery_lag_ns": 996565726,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043451951,
+      "heap_bytes": 11331520,
+      "process_cpu_ns": 2790000000
+    },
+    {
+      "elapsed_seconds": 4.887399177,
+      "epoch_ms": 1792043452520,
+      "repository_bytes": 111107,
+      "files": [
+        {
+          "inode": 528102,
+          "bytes": 111107,
+          "modified_epoch_ms": 1792043451944
+        }
+      ],
+      "events": 16,
+      "max_event_delivery_lag_ns": 996565726,
+      "loss_events": 0,
+      "stream_errors": 0,
+      "flush_epoch_ms": 1792043451951,
+      "heap_bytes": 11338944,
+      "process_cpu_ns": 2790000000
+    },
+    {
+      "closed": true,
+      "remaining_recordings": 0
+    }
+  ],
+  "fixture_sha256": "c13a0bb95af641fe10661e39904adbe081bdb73e6261b5a9e62c7f9ea86c4e15",
+  "compile_exit": 0,
+  "effective_max_chunk_size": "12.0 MB",
+  "configuration_read_exit": 0,
+  "exit": 0,
+  "discarded_stderr_bytes": 0,
+  "jdk_version": "21.0.12",
+  "max_repository_bytes": 111107,
+  "stop_reason": "duration_complete",
+  "distinct_chunks": 1,
+  "removed_chunks": 0,
+  "owned_workspace_removed": true
+}

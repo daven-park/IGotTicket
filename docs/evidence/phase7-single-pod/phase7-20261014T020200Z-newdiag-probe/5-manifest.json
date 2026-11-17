@@ -1,0 +1,59 @@
+{
+  "run_id": "phase7-20261014T020200Z-newdiag-probe-5vu",
+  "environment": "gke-dev",
+  "base_url": "http://136.69.111.25",
+  "concert_id": 1,
+  "vus": 5,
+  "revision": "53fe06a33e4df7c69bf9f6d0ed4de32cd32cfa6c",
+  "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:84c094ea722344cb8b40fd2779f9626720fae6d46639957792a151f35404eb12",
+  "pod_resources": {
+    "limits": {
+      "cpu": "750m",
+      "memory": "768Mi"
+    },
+    "requests": {
+      "cpu": "250m",
+      "memory": "512Mi"
+    }
+  },
+  "db_spec": {
+    "databaseVersion": "POSTGRES_16",
+    "name": "virtual-room-dev-postgres",
+    "settings": {
+      "availabilityType": "ZONAL",
+      "dataDiskSizeGb": "10",
+      "tier": "db-f1-micro"
+    },
+    "state": "RUNNABLE"
+  },
+  "redis_spec": {
+    "memorySizeGb": 1,
+    "name": "projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis",
+    "redisVersion": "REDIS_7_2",
+    "state": "READY",
+    "tier": "BASIC"
+  },
+  "admission_policy": {
+    "max-concurrent": 50,
+    "admit-rate-per-second": 5,
+    "token-ttl-seconds": 300,
+    "waiting-ttl-seconds": 900,
+    "ready-ttl-seconds": 300
+  },
+  "generator_location": {
+    "kind": "existing-load-vm",
+    "instance": "ticketing-k6-load",
+    "zone": "asia-northeast3-a"
+  },
+  "account_run_id": "phase7-20261014T020200Z-newdiag-probe",
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "cost_ceiling": null,
+  "cost_currency": null,
+  "max_runtime_seconds": 660,
+  "approval_reference": "2026-10-14 \ud6c4\uc18d \uc9c4\ud589\ud574\uc918: \uc9c1\uc804 \uc124\uba85\ud55c #103 \uac80\ud1a0\u00b7\ubcd1\ud569\u2192\uc0c8 image \ud655\uc778\u2192VM runner/idle\u00b75VU \uc21c\uc11c \uc218\ub77d\uc73c\ub85c \ud574\uc11d; \uc0c8 \uc804\uc6a95\uacc4\uc815\u00b75VU \ud55c \ub2e8\uacc4, \uc790\ub3d9 \uc99d\ub7c9 \uc5c6\uc74c.",
+  "previous_recovery_evidence": null,
+  "cost_policy": "user-managed-no-agent-ceiling",
+  "tracing_enabled": true,
+  "recovery_policy_version": "pool-aware-v2"
+}

@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "passed": true,
+  "scope": "VM_storage_stop_guard_regression",
+  "counts": {
+    "tests_run": 73,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "groups": [
+    {
+      "pattern": "test_phase7_redis_fixture_proxy.py",
+      "counts": {
+        "tests_run": 18,
+        "passed": 18,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "exit_code": 0
+    },
+    {
+      "pattern": "test_phase7_vm_fixture_runtime.py",
+      "counts": {
+        "tests_run": 26,
+        "passed": 26,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "exit_code": 0
+    },
+    {
+      "pattern": "test_phase7_bounded_capacity_local.py",
+      "counts": {
+        "tests_run": 29,
+        "passed": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "exit_code": 0
+    }
+  ],
+  "baseline_unchanged": true,
+  "base_revision": "c9b82b0f2339c6da465bdeb31b16aaf849213700",
+  "source_archive_sha256": "3d5074b7131b1c0dc416743e6563af9fb8a73fa0fd95075195e7db097897639b",
+  "source_kind": "base_plus_worktree_overlay_not_whole_commit",
+  "verified_code_sha256": {
+    "scripts/load/check-phase7-bounded-capacity-local.py": "cc4f7b0ee5467e766a667eb570568ed8a350152fcd9c2ad45cca56b50aee1615",
+    "scripts/load/phase7-redis-fixture-proxy.py": "828d7def304997138fb135df1840cf3d085b5bedc7508886cf7138ea93828a69",
+    "scripts/load/phase7-vm-fixture-runtime.py": "c9f21cd2c22b4e793ec3cdd0048473a40ccdb93ef14c6c231a10500105b495b0",
+    "scripts/load/tests/test_phase7_bounded_capacity_local.py": "53dfd2731fa7d3f40ce18594e0577184c62b3e200f60ec876fe213a3b086142f",
+    "scripts/load/tests/test_phase7_redis_fixture_proxy.py": "be8dc90d12b67a3feeefd2ad7b47527b7f8adf83ef38c26eb15c68313835414b",
+    "scripts/load/tests/test_phase7_vm_fixture_runtime.py": "92de50e73b21f64592ba946ce0007a9c7f195dbd94a931da4ca583897e4ed667"
+  },
+  "finished_at": "2026-10-26T00:35:21.435130+00:00",
+  "actual_integration": "RETEST_IN_PROGRESS",
+  "tcp_nodelay_change_applied": false
+}

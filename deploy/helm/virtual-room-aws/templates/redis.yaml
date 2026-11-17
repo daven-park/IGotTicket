@@ -1,0 +1,75 @@
+{{- if not (regexMatch "@sha256:[a-f0-9]{64}$" .Values.redis.image) }}
+{{- fail "redis.image must pin a reviewed sha256 digest" }}
+{{- end }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-redis
+spec:
+  clusterIP: None
+  selector: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: redis}
+  ports: [{name: redis, port: 6379, targetPort: redis}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ .Release.Name }}-redis
+spec:
+  serviceName: {{ .Release.Name }}-redis
+  replicas: 1
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: redis}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/instance: {{ .Release.Name }}, app.kubernetes.io/component: redis}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/arch: amd64}
+      securityContext: {runAsUser: 999, runAsGroup: 999, fsGroup: 999, runAsNonRoot: true}
+      containers:
+        - name: redis
+          image: {{ .Values.redis.image | quote }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          command: [sh, -ec]
+          args:
+            - |
+              umask 077
+              case "$REDISCLI_AUTH" in ''|*[!A-Za-z0-9_-]*) exit 64;; esac
+              {
+                printf 'bind 0.0.0.0\nprotected-mode yes\nport 6379\ndir /data\n'
+                printf 'appendonly yes\nappendfsync everysec\nmaxmemory {{ .Values.redis.maxmemory }}\nmaxmemory-policy noeviction\n'
+                printf 'requirepass %s\n' "$REDISCLI_AUTH"
+              } > /run/redis/redis.conf
+              exec redis-server /run/redis/redis.conf
+          env:
+            - name: REDISCLI_AUTH
+              valueFrom:
+                secretKeyRef: {name: {{ .Values.runtimeSecret }}, key: REDIS_PASSWORD}
+          ports: [{name: redis, containerPort: 6379}]
+          startupProbe:
+            exec: {command: [sh, -ec, 'test "$(redis-cli ping)" = PONG']}
+            failureThreshold: 30
+            periodSeconds: 5
+          readinessProbe:
+            exec: {command: [sh, -ec, 'test "$(redis-cli ping)" = PONG']}
+          livenessProbe:
+            exec: {command: [sh, -ec, 'test "$(redis-cli ping)" = PONG']}
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: runtime, mountPath: /run/redis}
+      volumes:
+        - name: runtime
+          emptyDir: {medium: Memory, sizeLimit: 1Mi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: {{ .Values.redis.storageClass }}
+        resources:
+          requests: {storage: {{ .Values.redis.storage }}}

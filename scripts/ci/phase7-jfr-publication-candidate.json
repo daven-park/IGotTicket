@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "status": "reviewed-local-pending-publication",
+  "backend_source_revision": "26cb3cad72c3352af27c6e22b734fa2ffd59ee47",
+  "backend_app_jar_sha256": "a945f1af88f9f03217d9c4c8b77f8aefd7ac36fd1802bf5c624d06743051b37c",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "validation_evidence": "docs/evidence/phase7-single-pod/bounded-image-validation-20261024/backend-summary.json",
+  "numeric": {
+    "schema_version": 3,
+    "enabled": true,
+    "repository": "/var/lib/phase7-jfr/repository",
+    "spring_profile": "dev",
+    "entrypoint_sha256": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca"
+  }
+}

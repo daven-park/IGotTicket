@@ -1,0 +1,38 @@
+{
+  "observed_at": "2026-10-06T14:54:58.306541+00:00",
+  "archive_sha256": "636e7fd29eb9d526d7348165db9d2a03ef48363cd8197615534114c70c67d565",
+  "passed": true,
+  "stage": "actionlint",
+  "unit_tests": {
+    "tests": 12,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": true
+  },
+  "unit_failed_test_names": [],
+  "normal_concurrency_group_preserved": true,
+  "diagnostic_concurrency_isolated": true,
+  "existing_normal_pipeline_unchanged": true,
+  "actionlint": {
+    "version": "1.7.12",
+    "archive_sha256": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8",
+    "returncode": 0
+  },
+  "source_revision": "7b7cd26",
+  "ci_authorization_read_checks": {
+    "artifact_registry_writer_at_project": true,
+    "provider_enabled": true,
+    "repository_condition_matches": true,
+    "workload_identity_user_repository_binding": true,
+    "iam_changed": false
+  },
+  "first_validation_attempt": {
+    "passed": false,
+    "tests_executed": false,
+    "failure_code": "vm_ci_validation_failed",
+    "exception_type": "Other",
+    "tar_filter_supported_on_vm": false,
+    "resolution": "validate_paths_before_portable_archive_extract"
+  }
+}

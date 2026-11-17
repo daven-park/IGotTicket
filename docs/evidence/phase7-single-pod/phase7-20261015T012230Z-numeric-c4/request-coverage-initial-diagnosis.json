@@ -1,0 +1,197 @@
+{
+  "client_requests": 296,
+  "server_unique": 296,
+  "missing_or_partial": [
+    {
+      "request_id": "39df379b32864a6e9f1384311e427431",
+      "client_epoch_seconds": 1792027721.4323575,
+      "client_started": 1792027721.4087837,
+      "client_status": 201,
+      "client_latency_ms": 23.362,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027721.4087837,
+        "request_id": "39df379b32864a6e9f1384311e427431",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "4cb908cf3fe24817aade10ffbcdc9289",
+      "client_epoch_seconds": 1792027721.8137457,
+      "client_started": 1792027721.7928834,
+      "client_status": 201,
+      "client_latency_ms": 20.652,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027721.7928834,
+        "request_id": "4cb908cf3fe24817aade10ffbcdc9289",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "e77ab2a595114fb0bc0ee5e4add3da62",
+      "client_epoch_seconds": 1792027721.9887383,
+      "client_started": 1792027721.9667573,
+      "client_status": 201,
+      "client_latency_ms": 21.767,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027721.9667573,
+        "request_id": "e77ab2a595114fb0bc0ee5e4add3da62",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "28ccde4c51924d67950572ad5655366a",
+      "client_epoch_seconds": 1792027722.263527,
+      "client_started": 1792027722.2424335,
+      "client_status": 201,
+      "client_latency_ms": 20.876,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027722.2424335,
+        "request_id": "28ccde4c51924d67950572ad5655366a",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "25f9f3dd9ee5483ab042ed93f251ba06",
+      "client_epoch_seconds": 1792027722.7105303,
+      "client_started": 1792027722.6822217,
+      "client_status": 201,
+      "client_latency_ms": 28.094,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027722.6822217,
+        "request_id": "25f9f3dd9ee5483ab042ed93f251ba06",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "4dcff406b9474cfc9e71a067780295b0",
+      "client_epoch_seconds": 1792027723.5615573,
+      "client_started": 1792027723.5373712,
+      "client_status": 201,
+      "client_latency_ms": 23.784,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027723.5373712,
+        "request_id": "4dcff406b9474cfc9e71a067780295b0",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "278f6ac1c99f4d909a65636d64c8fb35",
+      "client_epoch_seconds": 1792027723.9618442,
+      "client_started": 1792027723.934585,
+      "client_status": 201,
+      "client_latency_ms": 27.08,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027723.934585,
+        "request_id": "278f6ac1c99f4d909a65636d64c8fb35",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "bbcb4277a32640e9bba80e916b68ea7c",
+      "client_epoch_seconds": 1792027724.2132967,
+      "client_started": 1792027724.1515594,
+      "client_status": 201,
+      "client_latency_ms": 61.557,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027724.1515594,
+        "request_id": "bbcb4277a32640e9bba80e916b68ea7c",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "31b8f7ea0184481f92881bd89356ac40",
+      "client_epoch_seconds": 1792027724.4141026,
+      "client_started": 1792027724.3730237,
+      "client_status": 201,
+      "client_latency_ms": 40.914,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027724.3730237,
+        "request_id": "31b8f7ea0184481f92881bd89356ac40",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    },
+    {
+      "request_id": "3031738b36434ffa8df68a47b3e2458e",
+      "client_epoch_seconds": 1792027724.868839,
+      "client_started": 1792027724.8414,
+      "client_status": 201,
+      "client_latency_ms": 27.19,
+      "server_evidence": {
+        "run_id": "phase7-20261015T012230Z-numeric-c4-5vu",
+        "vus": 5,
+        "event": "request_server_evidence",
+        "epoch_seconds": 1792027803.651548,
+        "client_http_status": 201,
+        "client_request_started_at": 1792027724.8414,
+        "request_id": "3031738b36434ffa8df68a47b3e2458e",
+        "events": [],
+        "arrival_present": false,
+        "completion_present": false
+      }
+    }
+  ],
+  "observed_at_epoch": 1792027804.725445
+}

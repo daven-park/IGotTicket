@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "exact_bytes_copied": true,
+  "raw_output_stored": false,
+  "files": {
+    "backend-summary.json": "c83f704b931d65c59285131d9c32117f93de5e1cdc2dc97a7525d5be46b4675a",
+    "off-on-validation-summary.json": "5c9f1cd4122ba63980b055adcbf8c605078ef01fcd95f843680d217820dcd051",
+    "on-recheck-summary.json": "2ac537e71697d351911a508f33e7aba66a876da3529bb3f01942e5ca330cb597",
+    "first-off-failure.json": "55767fe7a27b4878d4bf34935246ff4950ebf08340706f7f4fc48b426e6b1f1a",
+    "off-pass-on-failure.json": "93744a3dddf6f8743d36f55dccbde08fd0256c1ff4c2ece64b313170c929ba2d",
+    "on-assert019-failure.json": "fe5e5f6500ca4637de8ae79d867852b9815be26099c80fed994fcebe7b445ef7",
+    "assertion-analysis.json": "bda16437737fa208b0673e730e39f028c566fe9f887789f8cf44a25829805432",
+    "fixture-population-interpretation.json": "43109fd756426c7e69a51383c23fd90ccbaa85ad07e5070027ea921cc1566684",
+    "attempt2-failure-summary.json": "856ea502315f8b9cd67869394e758d557c89e3573eeeece2b4607a6ac5392c31",
+    "attempt3-failure-summary.json": "2fe4208f50480b2bc075c7cd9366f9afcc78af343040f5093a833608ca936943",
+    "remote-cleanup-manifest.json": "c2a93f420316e1cb26c5cd30dfb0759e6e38ee650bf5c49ebf0989c2a4570fca"
+  }
+}

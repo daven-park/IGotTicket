@@ -1,0 +1,510 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-10-07T04:56:55.813973+00:00",
+  "scope": "read-only-post-pr101-idle",
+  "accounts_created": 0,
+  "load_executed": false,
+  "raw_responses_stored": false,
+  "checks": {
+    "revision": true,
+    "public_routes": true,
+    "freshness": true,
+    "idle_app": false,
+    "idle_pool": true,
+    "redis_interval": true,
+    "backend_clock": true,
+    "bounded_request_log": true,
+    "pod_stability": true
+  },
+  "failures": [],
+  "argo": [
+    {
+      "name": "echo-dev",
+      "target": "develop",
+      "revision": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "target": "develop",
+      "revision": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "pod": {
+    "pod_uid": "79c6e9c7-53a7-4f5e-97d5-c62ba26528c3",
+    "pod_name": "virtual-room-dev-backend-84bcb66f6f-jt9nx",
+    "ready": true,
+    "restarts": 0,
+    "oom_last_termination": false,
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-f3b0566c7561-request-ci-37483356577-1@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+    "image_id": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+    "pod_resources": {
+      "limits": {
+        "cpu": "750m",
+        "memory": "768Mi"
+      },
+      "requests": {
+        "cpu": "250m",
+        "memory": "512Mi"
+      }
+    },
+    "approved_tracing_configuration": true,
+    "request_diagnostics_enabled": true,
+    "external_configuration_present": false,
+    "queue_env_overrides": []
+  },
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "db_spec": {
+    "databaseVersion": "POSTGRES_16",
+    "name": "virtual-room-dev-postgres",
+    "settings": {
+      "availabilityType": "ZONAL",
+      "dataDiskSizeGb": "10",
+      "tier": "db-f1-micro"
+    },
+    "state": "RUNNABLE"
+  },
+  "redis_spec": {
+    "memorySizeGb": 1,
+    "name": "projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis",
+    "redisVersion": "REDIS_7_2",
+    "state": "READY",
+    "tier": "BASIC"
+  },
+  "admission_policy": {
+    "max-concurrent": 50,
+    "admit-rate-per-second": 5,
+    "token-ttl-seconds": 300,
+    "waiting-ttl-seconds": 900,
+    "ready-ttl-seconds": 300
+  },
+  "container": {
+    "cpu_cores": 0.03170433339439777,
+    "cpu_throttled_ratio": 0.0,
+    "memory_bytes": 500510720
+  },
+  "db_cpu": {
+    "value": 0.08541853964998154,
+    "observed_at": 1791348900.0,
+    "age_seconds": 122.99981904029846,
+    "series_count": 1
+  },
+  "db_connections": {
+    "value": 8,
+    "observed_at": 1791348960.0,
+    "age_seconds": 63.1277220249176,
+    "series_count": 4,
+    "by_database": {
+      "cloudsqladmin": {
+        "value": 2,
+        "observed_at": 1791348960.0,
+        "age_seconds": 63.12773394584656,
+        "series_count": 1
+      },
+      "postgres": {
+        "value": 0,
+        "observed_at": 1791348960.0,
+        "age_seconds": 63.12774205207825,
+        "series_count": 1
+      },
+      "template1": {
+        "value": 0,
+        "observed_at": 1791348960.0,
+        "age_seconds": 63.12774705886841,
+        "series_count": 1
+      },
+      "ticketing": {
+        "value": 6,
+        "observed_at": 1791348960.0,
+        "age_seconds": 63.12775182723999,
+        "series_count": 1
+      }
+    }
+  },
+  "artifact_sha_verified": true,
+  "public_routes": {
+    "/": {
+      "http_status": 200
+    },
+    "/actuator/health": {
+      "http_status": 200,
+      "status": "UP"
+    },
+    "/api/concerts": {
+      "http_status": 200
+    }
+  },
+  "redis": {
+    "samples": [
+      {
+        "observed_at": 1791349024.290803,
+        "collection_seconds": 0.3611,
+        "server": {
+          "commands": {
+            "hset": {
+              "calls": 43401,
+              "usec": 284810,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "hgetall": {
+              "calls": 891731,
+              "usec": 4630167,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "eval": {
+              "calls": 5,
+              "usec": 23334,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "evalsha": {
+              "calls": 3567956,
+              "usec": 181555950,
+              "rejected_calls": 0,
+              "failed_calls": 5
+            },
+            "zrank": {
+              "calls": 851294,
+              "usec": 9324432,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "hget": {
+              "calls": 2233043,
+              "usec": 2776829,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "get": {
+              "calls": 3312714,
+              "usec": 7032374,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "eval_ro": {
+              "calls": 1302,
+              "usec": 4294264,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            }
+          },
+          "latency_percentiles_usec": {
+            "hset": {
+              "p50": 4.015,
+              "p99": 36.095
+            },
+            "hgetall": {
+              "p50": 4.015,
+              "p99": 21.119
+            },
+            "eval": {
+              "p50": 557.055,
+              "p99": 21495.807
+            },
+            "evalsha": {
+              "p50": 46.079,
+              "p99": 160.767
+            },
+            "zrank": {
+              "p50": 7.007,
+              "p99": 49.151
+            },
+            "hget": {
+              "p50": 1.003,
+              "p99": 6.015
+            },
+            "get": {
+              "p50": 2.007,
+              "p99": 6.015
+            },
+            "eval_ro": {
+              "p50": 1040.383,
+              "p99": 16318.463
+            }
+          },
+          "error_prefix_counts": {
+            "ERR": 52,
+            "NOAUTH": 1,
+            "NOSCRIPT": 5,
+            "WRONGPASS": 40339
+          },
+          "uptime_in_seconds": 1391769,
+          "connected_clients": 7,
+          "blocked_clients": 0,
+          "total_commands_processed": 33545254,
+          "total_error_replies": 40397,
+          "used_cpu_sys": 2577.247997,
+          "used_cpu_user": 3227.308935,
+          "used_cpu_sys_main_thread": 2181.008626,
+          "used_cpu_user_main_thread": 2815.370455
+        }
+      },
+      {
+        "observed_at": 1791349030.382821,
+        "collection_seconds": 0.3177,
+        "server": {
+          "commands": {
+            "hset": {
+              "calls": 43401,
+              "usec": 284810,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "hgetall": {
+              "calls": 891731,
+              "usec": 4630167,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "eval": {
+              "calls": 5,
+              "usec": 23334,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "evalsha": {
+              "calls": 3567968,
+              "usec": 181556595,
+              "rejected_calls": 0,
+              "failed_calls": 5
+            },
+            "zrank": {
+              "calls": 851294,
+              "usec": 9324432,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "hget": {
+              "calls": 2233043,
+              "usec": 2776829,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "get": {
+              "calls": 3312726,
+              "usec": 7032404,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            },
+            "eval_ro": {
+              "calls": 1302,
+              "usec": 4294264,
+              "rejected_calls": 0,
+              "failed_calls": 0
+            }
+          },
+          "latency_percentiles_usec": {
+            "hset": {
+              "p50": 4.015,
+              "p99": 36.095
+            },
+            "hgetall": {
+              "p50": 4.015,
+              "p99": 21.119
+            },
+            "eval": {
+              "p50": 557.055,
+              "p99": 21495.807
+            },
+            "evalsha": {
+              "p50": 46.079,
+              "p99": 160.767
+            },
+            "zrank": {
+              "p50": 7.007,
+              "p99": 49.151
+            },
+            "hget": {
+              "p50": 1.003,
+              "p99": 6.015
+            },
+            "get": {
+              "p50": 2.007,
+              "p99": 6.015
+            },
+            "eval_ro": {
+              "p50": 1040.383,
+              "p99": 16318.463
+            }
+          },
+          "error_prefix_counts": {
+            "ERR": 52,
+            "NOAUTH": 1,
+            "NOSCRIPT": 5,
+            "WRONGPASS": 40339
+          },
+          "uptime_in_seconds": 1391775,
+          "connected_clients": 7,
+          "blocked_clients": 0,
+          "total_commands_processed": 33545369,
+          "total_error_replies": 40397,
+          "used_cpu_sys": 2577.256151,
+          "used_cpu_user": 3227.327419,
+          "used_cpu_sys_main_thread": 2181.015101,
+          "used_cpu_user_main_thread": 2815.387314
+        }
+      }
+    ],
+    "interval": {
+      "commands": {
+        "hset": {
+          "calls": 0,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "usec": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "hgetall": {
+          "calls": 0,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "usec": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "eval": {
+          "calls": 0,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "usec": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "evalsha": {
+          "calls": 12,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "usec": 645,
+          "mean_cpu_usec_per_call": 53.75
+        },
+        "zrank": {
+          "calls": 0,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "usec": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "hget": {
+          "calls": 0,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "usec": 0,
+          "mean_cpu_usec_per_call": null
+        },
+        "get": {
+          "calls": 12,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "usec": 30,
+          "mean_cpu_usec_per_call": 2.5
+        },
+        "eval_ro": {
+          "calls": 0,
+          "rejected_calls": 0,
+          "failed_calls": 0,
+          "usec": 0,
+          "mean_cpu_usec_per_call": null
+        }
+      },
+      "error_prefix_counts": {
+        "ERR": 0,
+        "NOAUTH": 0,
+        "NOSCRIPT": 0,
+        "WRONGPASS": 0
+      },
+      "used_cpu_user_delta": 0.018484000000171363,
+      "total_error_replies_delta": 0,
+      "used_cpu_user_main_thread_delta": 0.016858999999840307,
+      "total_commands_processed_delta": 115,
+      "used_cpu_sys_main_thread_delta": 0.006475000000136788,
+      "used_cpu_sys_delta": 0.008154000000104134
+    }
+  },
+  "collector": {
+    "samples": [
+      {
+        "otelcol_process_memory_rss": 194084864.0,
+        "otelcol_process_uptime": 5485.047648292,
+        "trace_storage_kib": 4
+      },
+      {
+        "otelcol_process_memory_rss": 194084864.0,
+        "otelcol_process_uptime": 5491.238283924,
+        "trace_storage_kib": 4
+      }
+    ],
+    "trace_coverage_verified": false,
+    "limitation": "Idle collector availability is not request event or trace coverage evidence."
+  },
+  "app": {
+    "observed_at": 1791349031.274739,
+    "health_up": true,
+    "hikari_active": 1.0,
+    "hikari_idle": 5.0,
+    "hikari_total": 6.0,
+    "hikari_max": 10.0,
+    "hikari_min": 5.0,
+    "hikari_pending": 0.0,
+    "hikari_timeouts": 0.0,
+    "waiting": 0.0,
+    "active": 0.0,
+    "redis_command_seconds_sum": 30.834186002000003,
+    "redis_command_count": 55205.0
+  },
+  "freshness": {
+    "fast_age_seconds": 0.5272009372711182,
+    "fast_limit_seconds": 15,
+    "cloudsql_cpu_age_seconds": 131.80194902420044,
+    "cloudsql_connections_age_seconds": 71.80195188522339,
+    "cloudsql_limit_seconds": 240,
+    "legacy_strict15_cloud_gate": false,
+    "legacy_strict15_is_current_gate": false
+  },
+  "pool_aware_idle_checks": {
+    "db_application_connections": {
+      "actual": 6,
+      "limit": 10.0,
+      "passed": true
+    },
+    "db_management_connections": {
+      "actual": 2,
+      "limit": 4,
+      "passed": true
+    },
+    "hikari_total": {
+      "actual": 6.0,
+      "limit": 10.0,
+      "passed": true
+    },
+    "hikari_idle": {
+      "actual": 5.0,
+      "limit": 10.0,
+      "passed": true
+    }
+  },
+  "backend_clock": {
+    "round_trip_seconds": 0.44777512550354004,
+    "maximum_offset_seconds": 0,
+    "limit_seconds": 5
+  },
+  "request_log_reader": {
+    "available": true,
+    "bytes_read": 0,
+    "limit_bytes": 65536,
+    "raw_log_stored": false,
+    "request_event_coverage_verified": false
+  },
+  "manifest_prepared": true,
+  "idle_checks_passed": false,
+  "execution_ready": false,
+  "remaining_gates": [
+    "remote-source-verification",
+    "5-vu-execution-scope",
+    "request-event-and-trace-coverage",
+    "finally-cleanup-and-post-load-recovery"
+  ]
+}

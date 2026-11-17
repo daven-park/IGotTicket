@@ -1,0 +1,20 @@
+{
+  "uid": "c2aeddd4-0fde-4e4a-8cef-503b1f6db500",
+  "phase": "Running",
+  "containers": [
+    {
+      "name": "backend",
+      "ready": true,
+      "restarts": 0,
+      "current_reason": null,
+      "previous_reason": null
+    },
+    {
+      "name": "phase7-collector",
+      "ready": true,
+      "restarts": 0,
+      "current_reason": null,
+      "previous_reason": null
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "read_only": true,
+  "authenticated_requests_sent": false,
+  "global_config_changed": false,
+  "candidates": [
+    {
+      "python_executable": "/Library/Frameworks/Python.framework/Versions/3.9/bin/python3",
+      "python_version": "3.9.1",
+      "openssl": "OpenSSL 1.1.1g  21 Apr 2020",
+      "trust_store": {
+        "x509": 0,
+        "crl": 0,
+        "x509_ca": 0
+      },
+      "ca_file_exists": false,
+      "certificate_verification_disabled": false,
+      "tls_verified": false,
+      "error_class": "URLError",
+      "reason_class": "SSLCertVerificationError",
+      "verify_code": 20,
+      "fixed_reason": "missing_local_issuer"
+    },
+    {
+      "python_executable": "/opt/homebrew/opt/python@3.14/bin/python3.14",
+      "python_version": "3.14.5",
+      "openssl": "OpenSSL 3.6.3 9 Jun 2026",
+      "trust_store": {
+        "x509": 188,
+        "crl": 0,
+        "x509_ca": 188
+      },
+      "ca_file_exists": true,
+      "certificate_verification_disabled": false,
+      "tls_verified": true,
+      "http_status": 404
+    }
+  ]
+}

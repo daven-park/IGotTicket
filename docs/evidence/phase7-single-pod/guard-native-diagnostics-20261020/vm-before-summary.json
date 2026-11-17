@@ -1,0 +1,21 @@
+{
+  "observed_at": "2026-10-20T02:59:28.067558+00:00",
+  "worker_count": 0,
+  "source_count": 18,
+  "all_source_sha_match": true,
+  "target_identity_unchanged": true,
+  "backup_hashes_match": true,
+  "backup_identity_unchanged": true,
+  "backup_private_0700": true,
+  "previous_backup_retained": true,
+  "install_report_private_0600": true,
+  "shared_collector_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "raw_output_stored": false,
+  "passed": true,
+  "vm_status": "RUNNING"
+}

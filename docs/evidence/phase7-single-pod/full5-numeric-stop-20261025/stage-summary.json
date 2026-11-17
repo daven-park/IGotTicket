@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "started_epoch_seconds": 1792858169.8231406,
+  "measurement_seconds": 58.528331158915535,
+  "warmup_seconds": 60,
+  "configured_measurement_seconds": 300,
+  "recovery_limit_seconds": 300,
+  "vus": 5,
+  "stop_reason": "observation_failed",
+  "trace_sampling": {
+    "mode": "full",
+    "policy": null,
+    "enter_requests": 269,
+    "sampled_enters": 269,
+    "unsampled_enters": 0,
+    "cleanup_enters": 0,
+    "excluded_trace_details": "not_excluded"
+  },
+  "recovery_passed": false,
+  "cleanup_attempted_accounts": 5,
+  "cleanup_attempt_exhausted_accounts": 0,
+  "pending_cleanup_count": 0,
+  "uncertain_enter_count": 0,
+  "stage_passed": false,
+  "counts": {
+    "requests": 1328,
+    "http_429": 0,
+    "http_5xx": 0,
+    "transport_timeout_or_error": 0,
+    "warmup_requests": 634,
+    "entered": 269,
+    "warmup_completed": 127,
+    "cleanup_verified": 269,
+    "completed_lifecycles": 264,
+    "measurement_requests": 684,
+    "measurement_completed": 137,
+    "cleanup_attempts_started": 5,
+    "cleanup_exit_requests": 5,
+    "cleanup_rate_waits": 9,
+    "cleanup_snapshot_requests": 5,
+    "cleanup_attempts_succeeded": 5
+  },
+  "observation_failure_counts": {
+    "observer_numeric_contract_failed": 33,
+    "observer_pod_command_failed": 1
+  },
+  "diagnostic_events_dropped": 0,
+  "warmup_p95_ms": 138.13891797326505,
+  "measurement_p95_ms": 28.051453176885843,
+  "ready_observed_p95_ms": 2256.685640895739,
+  "measurement_rps": 11.686647926844353,
+  "evidence_collection": {
+    "passed": false,
+    "code": "observer_numeric_contract_failed",
+    "diagnostic": {
+      "category": "contract_error"
+    },
+    "request_evidence": {
+      "expected_requests": 269,
+      "arrivals": 269,
+      "completions": 269,
+      "pending_requests": 0
+    },
+    "trace_evidence": {
+      "bytes_read": 604593,
+      "poll_bytes": 0,
+      "remaining_bytes": 0,
+      "partial_tail_bytes": 0,
+      "spans": 2324,
+      "matched_spans": 2324,
+      "duplicate_spans": 0,
+      "expected_requests": 269,
+      "server_traces": 269,
+      "orphan_spans": 0,
+      "elapsed_seconds": 0.3722,
+      "coverage_complete": true,
+      "required_roles_present": true,
+      "sdk_loss": "UNKNOWN",
+      "collector_deltas": {}
+    },
+    "numeric_evidence": {
+      "sequence": 2823,
+      "failure": "numeric_not_ready",
+      "exclusive_cause": "UNKNOWN",
+      "preserved_sequence": 2823
+    }
+  },
+  "run_id": "phase7-full5-20261024T160512Z-5vu",
+  "account_run_id": "phase7-full5-20261024T160512Z",
+  "max_wait_seconds": 120,
+  "partial_measurement": true,
+  "capacity_proven": false,
+  "raw_output_stored": false
+}

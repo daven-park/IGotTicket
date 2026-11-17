@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-10-14T23:14:48.352216+00:00",
+  "raw_output_stored": false,
+  "credentials_copied_to_vm": false,
+  "network_rule_changed": true,
+  "authorized_scope": "preserve_original_three_replace_owned_current_mac_ipv4_32",
+  "passed": true,
+  "operation_status": "DONE",
+  "before_count": 4,
+  "desired_count": 4,
+  "original_three_preserved": true,
+  "owned_entry_replaced": true,
+  "egress_stable_across_three_samples": true,
+  "update_accepted": true,
+  "last_checked_at": "2026-10-14T23:16:11.463021+00:00",
+  "after_count": 4,
+  "exact_desired_config": true
+}

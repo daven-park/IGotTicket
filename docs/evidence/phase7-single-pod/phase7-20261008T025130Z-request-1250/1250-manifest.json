@@ -1,0 +1,62 @@
+{
+  "run_id": "phase7-20261008T025130Z-request-1250-1250vu",
+  "environment": "gke-dev",
+  "base_url": "http://136.69.111.25",
+  "concert_id": 1,
+  "vus": 1250,
+  "revision": "d358a2edf0686ca18e50859dd8c947bd278cb37e",
+  "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+  "pod_resources": {
+    "limits": {
+      "cpu": "750m",
+      "memory": "768Mi"
+    },
+    "requests": {
+      "cpu": "250m",
+      "memory": "512Mi"
+    }
+  },
+  "db_spec": {
+    "databaseVersion": "POSTGRES_16",
+    "name": "virtual-room-dev-postgres",
+    "settings": {
+      "availabilityType": "ZONAL",
+      "dataDiskSizeGb": "10",
+      "tier": "db-f1-micro"
+    },
+    "state": "RUNNABLE"
+  },
+  "redis_spec": {
+    "memorySizeGb": 1,
+    "name": "projects/virtual-room-504602/locations/asia-northeast3/instances/virtual-room-dev-redis",
+    "redisVersion": "REDIS_7_2",
+    "state": "READY",
+    "tier": "BASIC"
+  },
+  "admission_policy": {
+    "max-concurrent": 50,
+    "admit-rate-per-second": 5,
+    "token-ttl-seconds": 300,
+    "waiting-ttl-seconds": 900,
+    "ready-ttl-seconds": 300
+  },
+  "generator_location": {
+    "kind": "existing-load-vm",
+    "instance": "ticketing-k6-load",
+    "zone": "asia-northeast3-a"
+  },
+  "account_run_id": "phase7-20261008T025130Z-request-1250",
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "cost_ceiling": null,
+  "cost_currency": null,
+  "max_runtime_seconds": 660,
+  "approval_reference": "User accepted the proposed 1250 VU existing-VM/single-Pod diagnostic rerun, dedicated 1250 accounts, first-problem stop and recovery/evidence collection on 2026-10-08.",
+  "previous_recovery_evidence": "/Users/buschanny/orca/workspaces/virtual_room/phase7-single-pod-capacity/docs/evidence/phase7-single-pod/phase7-20261003T090502Z/1000-summary.json",
+  "cost_policy": "user-managed-no-agent-ceiling",
+  "experiment_type": "historical-failure-diagnostic-rerun",
+  "diagnostic_probe_evidence": "docs/evidence/phase7-single-pod/phase7-20261007T131746Z-request-probe/completion-summary.json",
+  "prior_capacity_is_new_profile_guarantee": false,
+  "recovery_policy_version": "pool-aware-v2",
+  "tracing_enabled": true
+}

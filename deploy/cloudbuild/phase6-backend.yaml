@@ -1,0 +1,13 @@
+# Submit with: gcloud builds submit backend --config=deploy/cloudbuild/phase6-backend.yaml ...
+# The source root is backend/, not the repository root.
+substitutions:
+  _TAG: phase6-gke-local
+steps:
+  - name: gcr.io/cloud-builders/docker
+    env: [DOCKER_BUILDKIT=1]
+    args:
+      - build
+      - --tag=asia-northeast3-docker.pkg.dev/$PROJECT_ID/virtual-room/backend:${_TAG}
+      - .
+images:
+  - asia-northeast3-docker.pkg.dev/$PROJECT_ID/virtual-room/backend:${_TAG}

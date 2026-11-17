@@ -50,8 +50,8 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | Method | URL | Request Body | Response | 비고 |
 |--------|-----|-------------|----------|------|
 | POST | `/api/auth/signup` | `SignupRequest` | `User` | |
-| POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` | JWT 발급 |
-| POST | `/api/auth/logout` | - | - | |
+| POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` | JWT 발급. 동시 로그인 처리 한도 초과 시 `429` + `Retry-After` 반환 |
+| POST | `/api/auth/logout` | `{ "refreshToken": string }` | - | 인증된 현재 access token과 refresh token을 Redis에 만료 시각까지 폐기 |
 | POST | `/api/auth/refresh` | `{ "refreshToken": string }` | `{ "accessToken": string }` | |
 
 ```json
@@ -151,6 +151,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 - 프론트는 섹션 단위 입력만 수행한다. (`section`, `grade`, `price`, `seatCount`, `seatsPerRow`)
 - 백엔드는 `seatPlans`를 기반으로 좌석을 자동 생성한다.
 - `totalSeats`, `availableSeats`는 요청으로 받지 않고 백엔드에서 계산한다.
+- `SOLD_OUT`은 관리자가 등록/수정 요청으로 지정하지 않는다. 잔여 좌석이 0이 될 때 백엔드가 자동 설정하고, 취소로 좌석이 복구되면 `AVAILABLE`로 되돌린다.
 - `row`는 숫자 문자열 기준으로 생성한다. (`"1"`, `"2"`, `"3"` ...)
 - 각 row의 seat number는 `1..seatsPerRow`로 자동 부여된다.
 
@@ -189,10 +190,21 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 | Method | URL | Request Body | Response | 인증 | 비고 |
 |--------|-----|-------------|----------|------|------|
-| POST | `/api/queue/enter` | `{ "concertId": number }` | `QueueEnterResponse` | O | |
-| GET | `/api/queue/status/:uuid` | - | `QueueStatus` (SSE) | O | EventSource |
-| GET | `/api/queue/token/:uuid` | - | `QueueToken` | O | READY 상태일 때 |
+| POST | `/api/queue/enter` | `{ "concertId": number, "clientId": string }` | `QueueEnterResponse` | O | 신규 `201`, 기존 세션 재사용 `200` |
+| GET | `/api/queue/status/:uuid` | - | `QueueStatus` (SSE) | O | EventSource는 이 경로에서만 `?token={JWT}` 허용 |
+| GET | `/api/queue/status/:uuid/snapshot` | - | `QueueStatus` (JSON) | O | Bearer header 필요, query JWT만 전달하면 `401` |
+| GET | `/api/queue/token/:uuid` | `X-Queue-Client-Id` header | `QueueToken` | O | READY owner 탭만 발급 가능 |
 | POST | `/api/queue/exit` | `{ "uuid": string }` | - | O | 세션 반납 |
+| POST | `/api/queue/replace` | `{ "uuid": string, "concertId": number, "clientId": string }` | `QueueEnterResponse` | O | 기존 권한을 취소하고 새 WAITING 세션 생성 |
+| POST | `/api/queue/takeover` | `{ "uuid": string, "clientId": string }` | `QueueEnterResponse` | O | 명시적으로 owner 탭 이전, 기존 token 무효화 |
+
+### 동일 계정의 다중 탭 정책
+
+- 동일 사용자·동일 콘서트에 대해 Queue session은 하나만 허용한다.
+- 중복 `enter`는 새 UUID를 만들지 않고 기존 세션 식별자·상태·owner 여부를 반환한다. `WAITING`은 여러 탭에서 조회할 수 있지만, `READY` 상태의 token 발급과 예매는 owner 탭 하나만 수행한다.
+- `POST /api/queue/enter`: 기존 세션 재조회와 퇴장이 계속 경합하면 제한된 재시도 후 `503`과 `Retry-After: 1`을 반환한다. 동일 계정·콘서트·clientId로 재시도한다. 상세 정책은 [대기열 계약](services/queue.md)을 따른다.
+- `clientId`는 탭 구분용 식별자이며, 서버 session HASH의 `ownerClientId`와 대조한다. JWT 사용자 검증을 대체하는 보안 credential은 아니다.
+- 기존 admission을 포기하고 새 대기열을 시작할 때는 `replace`를 사용한다. 기존 token·active slot·세션·중복 index 정리와 새 WAITING 생성이 하나의 서비스 연산으로 처리된다.
 
 ```json
 // POST /api/queue/enter → Response
@@ -200,8 +212,15 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
   "uuid": "550e8400-e29b-41d4-a716-446655440000",
   "position": 342,
   "totalWaiting": 1200,
-  "estimatedWaitSeconds": 68
+  "estimatedWaitSeconds": 68,
+  "status": "WAITING",
+  "reused": false,
+  "owner": true,
+  "ownerClientId": "tab-client-id"
 }
+
+// 기존 READY 세션 재사용 시 position/totalWaiting/estimatedWaitSeconds는 null
+// owner=false인 탭은 GET /api/queue/token 요청이 403으로 거절된다.
 
 // SSE: GET /api/queue/status/:uuid
 // Content-Type: text/event-stream
@@ -218,7 +237,29 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ---
 
-## 문의 API
+## 콘텐츠 확장 API (계획 — 미구현)
+
+> 수락 기준과 테스트는 [콘텐츠 명세](CONTENT_SPEC.md)를 따른다. 티켓팅 연습 게임은 API가 없다.
+
+| Method | URL | Query/Body | Response | 인증 | ID |
+|--------|-----|-----------|----------|------|----|
+| GET | `/api/concerts` | 기존 + `genre` | `PageResponse<Concert>` | X | GENRE-02 |
+| GET | `/api/concerts/upcoming` | `page`, `size` | `{ serverTime, content: Concert[] }` | X | OPEN-02 |
+| GET | `/api/concerts/ranking` | `period=DAILY\|WEEKLY`, `limit` (1~50, 기본 10) | `{ period, generatedAt, items: RankingItem[] }` | X | RANK-01 |
+| PUT | `/api/wishlists/:concertId` | - | `204` (멱등) | O | WISH-01 |
+| DELETE | `/api/wishlists/:concertId` | - | `204` (없어도 204) | O | WISH-01 |
+| GET | `/api/wishlists/me` | `page`, `size` | `PageResponse<Concert>` | O | WISH-03 |
+
+- `Concert` 응답에 `genre`, `ticketOpenAt`(nullable ISO 8601)을 추가한다. 타입은 [공연](services/concert.md)을 따른다.
+- 오픈 전에 `GET /api/concerts/:id/availability`, 대기열 진입, `POST /api/bookings`를 호출하면
+  `409`와 `code: "TICKET_NOT_OPEN"`을 반환한다 (OPEN-03).
+
+---
+
+## 문의 API (계획 — backend 미구현)
+
+프런트 타입·API 호출 코드는 있으나 backend Controller/Service는 없다. 현재 호출 가능한 API로 간주하지 않는다.
+문의 화면은 feature flag로 제어한다. [미구현 목록](PENDING_FEATURES.md) 참조.
 
 | Method | URL | Request Body | Response | 인증 |
 |--------|-----|-------------|----------|------|
@@ -235,7 +276,9 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ---
 
-## 관리자 API
+## 관리자 API (계획 — 백엔드 미구현)
+
+> 아래 관리자 큐 API는 프론트엔드 타입/화면 계획에만 존재하며, 현재 Phase 4 백엔드에는 구현되지 않았다. 구현하거나 다음 Phase로 명시적으로 이관하기 전에는 호출 가능한 API로 간주하지 않는다.
 
 | Method | URL | Request Body | Response | 인증 |
 |--------|-----|-------------|----------|------|
@@ -296,7 +339,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
                             (헤더: X-Queue-Token: {token} — Phase 4~)
                                         │
                             ┌───────────┴────────┐
-                         성공 (200)           실패
+                         성공 (201)           실패
                             │                   └─ 에러 표시
                             ▼
                      step: PAYMENT (더미 결제)
@@ -314,7 +357,11 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 | Key 패턴 | Type | 용도 |
 |----------|------|------|
-| `waiting_queue:{serviceId}` | Sorted Set | 대기열 (score = 입장 timestamp) |
-| `active_session:{serviceId}` | Set | 현재 활성 세션 UUID |
-| `token:{token}` | String (TTL) | 입장 허가 토큰 |
-| `queue_config:{serviceId}` | Hash | maxConcurrent, admitRate, tokenTtl |
+| `queue:{concertId}:waiting` | Sorted Set | 콘서트별 대기 세션 UUID (score = 증가 순번) |
+| `queue:{concertId}:sequence` | String | 콘서트별 대기 순번 증가 시퀀스 |
+| `queue:session:{uuid}` | Hash | 사용자·콘서트·상태·생성 시각을 담은 대기 세션 |
+| `queue:{concertId}:user:{userId}:session` | String | 동일 사용자의 콘서트별 현재 세션 UUID |
+| `queue:{concertId}:active` | Set | 입장 권한(READY)을 받은 세션 UUID |
+| `queue:token:{token}` | String (TTL) | 입장 허가 토큰 → 세션 UUID 매핑 |
+
+Phase7 JWT/controller timeout의 고정 서버 실패 코드는 [로그 계약](../scripts/load/PHASE7_RUNNER.md#fixed-failure-v1-구현-2026-10-12)을 따른다. 기존503·Retry-After·응답 body는 유지하며 진단 코드가 API payload에 추가되는 것은 아니다.

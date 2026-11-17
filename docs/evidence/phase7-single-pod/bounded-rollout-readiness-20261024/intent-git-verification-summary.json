@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "mode": "external_binding_intent_verified",
+  "enforced_live": false,
+  "target_sha256": "d816c629b2d8449808b6618ce72b530f29e061ecc75eeacd3473044363767a6c",
+  "external_binding_config_map": "phase7-preservation-approved-d816c629b2d8-3fa0a5a4b485",
+  "source_pod_name": "virtual-room-dev-backend-5f94cc5bfb-nqrkz",
+  "source_pod_uid": "3fa0a5a4-b485-4c18-99db-1ee407d87a1e",
+  "guard_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+  "binding_provenance": "operator_receipt_required",
+  "runtime_binding": "NOT_VERIFIED",
+  "rollout_ready": false,
+  "declaration_revision": "5040f5519c7fa8b73d51d0276cbf7c45f145720a",
+  "declaration_files": {
+    "deploy/helm/virtual-room/values.yaml": "d5261a857561b4a274f8992709f0ce6ea7676988b358373140e439d9c53a1381",
+    "deploy/helm/virtual-room/Chart.yaml": "e4e2a9a97f4aa7a7ec857f641712ab67e8963e3a130171d83954727215ce0672",
+    "deploy/helm/virtual-room/templates/ingress.yaml": "face9ed0f26886fc5d4714a28fa375614679bcda5f317d74a7df609b4805a25e",
+    "deploy/helm/virtual-room/templates/phase7-tracing.yaml": "227d9bbf781d0a210cba59b5b65e7a714d161de9a9bef84c811ce80657174a4a",
+    "deploy/helm/virtual-room/templates/phase7-rollout-guard.yaml": "dacb34fc48a4916b27af25b56ba278d912578bf0a9659dbd247d821d530c1d05",
+    "deploy/helm/virtual-room/templates/backend.yaml": "88355264e6ef9a0dadacb9ae252a769ab4fc43f2630f5abf3ebabff099fe2e28",
+    "deploy/helm/virtual-room/templates/frontend.yaml": "55206092e9bda1e2be7f022bb3c62acc90261baa42414822f71af2824343026a",
+    "deploy/helm/virtual-room/templates/podmonitoring.yaml": "5e28d900a74c58ce08f53d3452d84450ce898283275c30342e797e65d7e65008",
+    "deploy/helm/virtual-room/templates/_phase7-rollout.tpl": "8731679fa6247af3c02a6f987c1de3839b3e29eabe8e28f48e0ead4b46a21b5c",
+    "deploy/helm/virtual-room/files/phase7-numeric-rollback.json": "fba65adbde79d19ad64ec22862106a5e1c3ccc70ae01e6a2801014c53edce2b5",
+    "deploy/helm/virtual-room/files/phase7-tools.lock.json": "631f73cd3ed41ac9601a1e00f72584f01a08fcae01e8f22cba273e52473fe441",
+    "deploy/helm/virtual-room/files/phase7-agent.properties": "ef1846ee85818240408634d30b89559891f009d40c958dd2c3bbf9c2c5c6838a",
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "f6528c8ac88584296f5d06ba731ca50eda4da29d3aec003d5c9bf9df7f71697d",
+    "deploy/helm/virtual-room/files/phase7-collector.yaml": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+    "deploy/envs/dev/virtual-room-values.yaml": "5fca8a0b67369cbf50fcac1edebd78e09db913bf4b1086b10a45e009b28a8774"
+  },
+  "base_revision": "abeb77963f3d3621f24f9e96a5f9925be8d0c663",
+  "declaration_overrides_sha256": {
+    "deploy/argocd/project-dev.yaml": "cabd3a3f3b0f80da05115b89504a74fa5473b40ea15b2b7425e12abb60491192",
+    "deploy/argocd/virtual-room-dev.yaml": "287d7c36f171d0082645ec538af092a2f660ee8ee4d4e8dde4e9033dc7be9d2c",
+    "deploy/envs/dev/virtual-room-values.yaml": "5fca8a0b67369cbf50fcac1edebd78e09db913bf4b1086b10a45e009b28a8774",
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "f6528c8ac88584296f5d06ba731ca50eda4da29d3aec003d5c9bf9df7f71697d",
+    "scripts/load/tests/test_phase7_rollout_guard.py": "2049b8294b856ac77e6dc9de4229112927b71cc3f1298d00c8df5b456e069102",
+    "scripts/load/tests/test_phase7_tracing_helm.py": "30fb5f647ab0e368d1cf2e5b8983f6b424962e148a03138995be75b73c0fb063"
+  },
+  "vm_intent_original_sha256": "e61b62a6ab71f42f1f5b4c4c0a5b7d02c9355e0ad01a47f5718ccc3392950f3c"
+}

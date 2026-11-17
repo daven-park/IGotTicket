@@ -1,0 +1,16 @@
+{
+  "raw_output_stored": false,
+  "exit": 1,
+  "discarded_bytes": 1558,
+  "source_lines": [
+    41
+  ],
+  "exception_classes": [
+    "io.lettuce.core.RedisConnectionException"
+  ],
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}

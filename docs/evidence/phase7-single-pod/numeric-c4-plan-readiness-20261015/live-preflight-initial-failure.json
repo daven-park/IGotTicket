@@ -1,0 +1,12 @@
+{
+  "observed_at": "2026-10-15T00:42:30.959917+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_accounts_created": false,
+  "passed": false,
+  "failure": {
+    "class": "URLError",
+    "code": "live_preflight_failed",
+    "http_status": null
+  }
+}

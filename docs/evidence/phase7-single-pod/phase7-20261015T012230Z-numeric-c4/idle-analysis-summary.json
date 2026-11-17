@@ -1,0 +1,42 @@
+{
+  "passed": true,
+  "samples": 13,
+  "numeric_kinds": {
+    "heartbeat": 125,
+    "event_loop_lag": 249,
+    "redis_client_window": 245,
+    "gc_pause": 3,
+    "gc_cycle": 3
+  },
+  "cpu_cores_range": [
+    0.01968157768049201,
+    0.048639774567915524
+  ],
+  "memory_bytes_range": [
+    539447296,
+    542580736
+  ],
+  "repository_bytes_range": [
+    6269247,
+    6375719
+  ],
+  "numeric_clock_consistency_ms_max": 2.000329000000079,
+  "trace_storage_kib_max": 4,
+  "redis_error_reply_deltas": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "incremental_instrumentation_overhead": "UNKNOWN",
+  "gc_coverage": "UNKNOWN",
+  "capacity_passed": false
+}

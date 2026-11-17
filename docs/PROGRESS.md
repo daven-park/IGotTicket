@@ -1,7 +1,206 @@
 # 구현 진행 현황
 
+## 리팩토링 T-0 작업
+
+2026-11-17 사용자가 리팩토링을 하위 에이전트에 위임했다. [측정 도구 계약](TEST_TOOLING_SPEC.md)을 먼저 작성하고
+테스트 red 이후 Vitest/V8, Testing Library와 baseline 비교기를 구현했다. [원격 실행 근거](evidence/test-tooling-20261117/README.md)에
+최초 frontend 측정과 원래 실패를 기록했다. baseline 비하락과 diff95 gate의 최종 PR CI는 대기 중이며,
+T-0d와 R-1~R-5, 전체 모듈95% 달성은 미완료다. 이 브랜치는 AWS 앱 배포와 분리한다.
+
+## 현재 AWS 전환 상태
+
+2026-11-17 사용자가 기존 GCP 환경에서 AWS로 전환해 진행하도록 요청했다.
+현재 AWS 상태, 중단한 GCP 자동화, AWS 후보와 후속 작업은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+GCP에서 수행한 실험과 당시 미완료 결과는 아래 과거 기록으로 보존하며 현재 실행 명령으로 재사용하지 않는다.
+
+2026-11-17 GCP 이력과 기존 AWS 후보를 통합하고 자동 GCP 실행을 차단했다.
+PR #140의 통합 CI 7개 job을 통과했으며, 과거 고정 unit fixture의 GitGuardian 경고는 독립 분류 후 사용자 수동 검토 중이다.
+[실행과 보존 근거](evidence/cloud-transition-20261117/README.md)에 현재 AWS 관측과 검사 head, 미배포 범위를 기록했다.
+
+2026-11-17 독립 검증 에이전트와 별도 실행기를 구성하고 새 AWS 서버에서 실제 clean check를 재현했다.
+수치 검증 외에 발견한 snapshot query JWT 계약 누락을 수정한 뒤 전체 회귀와 gate를 재확인하고 임시 자원을 삭제했다.
+[독립 검증 근거](evidence/backend-test-coverage-independent-20261117/README.md)에 이전 수치 재현과 원래 회귀 실패, 최종 결과를 분리했다.
+
+2026-11-17 최신 develop 기준 누락 회귀 테스트와 JaCoCo, PR CI coverage gate를 보완했다.
+AWS 임시 서버의 전체 테스트와 커버리지 gate를 통과했고 최초 CORS fixture 실패와 수정, 임시 자원 삭제를 기록했다.
+측정값과 실행 소스, 남은 미검증 범위는 [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 따른다.
+초기 AWS 백엔드 검증 당시에는 Mac 테스트와 빌드, GitHub Actions 실행과 배포를 수행하지 않았다. 후속 통합 CI는 위 기록을 따른다.
+
+2026-11-17 [AWS Controller/Secret 후보와 원격 회귀](evidence/aws-eks/controller-secret-20261117/README.md)를 완료했다. 최초 fixture 실패와 helper 실패 보고서 소실을 보완해 검증했다. 실제 IAM 생성, Controller 설치, 비밀값 읽기/쓰기와 cloud plan/apply는 미실행이다. 아래 같은 날짜 기록은 각 시점의 이력이다.
+
+2026-11-17 [AWS 원격 회귀](evidence/aws-eks/20261117/README.md)를 기존 Ubuntu EC2에서 통과했다. 단위/mock16개와 Ansible 구문 PASS, 재적용 changed0, provider6.73.0 lock 후 mock4개 재검증 PASS다. 최초 설치 실패와 서비스 관측 한계도 보존했다. 실제 cloud plan/apply, 앱 배포, 부하, CI는 미실행이다.
+
+2026-11-17 [AWS SSM 권한 적용 후 확인](../infra/aws/README.md)을 완료했다. 정책 읽기, 명령 실행, 결과 조회 PASS와 명령 exit0을 확인했다. Terraform, Helm, Ansible은 미설치이며 도구 준비와 원격 회귀는 미실행이다.
+
+2026-11-17 [AWS 이전 구현 후보와 검증 제약](../infra/aws)을 기록했다. 노드2대/RDS/ECR Terraform, 독립 AWS Helm, Ansible 후보·안전한 preflight/원격 검증기를 작성했다. 인증/무료 플랜 읽기는 PASS, VPC DryRun은 UnauthorizedOperation이다. fmt/AST/JSON만 확인했으며 원격 회귀·실제 생성은 미실행이다.
+
+## 같은 날짜의 UI와 테스트 정책 기록
+
+2026-11-17 [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md)를 작성하고 결과 화면 요구사항 PRAC-11을 추가했다. UI 리팩토링의 VM 빌드 확인과 T-0 측정 도구 도입은 GCP 프로젝트 결제 비활성으로 VM에 접근할 수 없어 보류했다. Mac에서 대신 빌드하지 않았다.
+
+2026-11-17 [테스트 정책](TEST_POLICY.md)을 제정했다. 스펙 선작성(SDD), 테스트 선작성(TDD), 라인·분기 커버리지 95%가 기준이다. 측정 도구(JaCoCo, Vitest)는 아직 도입하지 않아 현재 커버리지는 미측정이다. 다음은 T-0 도구 도입과 baseline 측정이다.
+
+2026-11-17 UI refresh 1차: 흰 배경 기본 테마, `brand-*` 팔레트(`#4154FF`), Pretendard 폰트를 적용했다 ([디자인 토큰](FRONTEND_SPEC.md#디자인-토큰-ui-refresh)). Mac에는 의존성이 설치되어 있지 않아 build/E2E를 실행하지 않았고, VM에서 검증해야 한다. 예매 새 창과 콘서트 등록 폼의 라이트 전환은 남아 있다.
+
+2026-11-17 [콘텐츠 확장 명세](CONTENT_SPEC.md)와 PRD 5.5를 작성했다. 티켓팅 연습 게임은 엔진·화면 테스트를 먼저 작성했지만 구현이 없어 실행하지 않았고, 실행하면 red가 예상된다. 장르·오픈 예정·찜·랭킹은 수락 기준과 테스트 케이스 이름까지만 정했다.
+
+위 테스트 정책의 미측정 기록은 작성 당시 상태다. 백엔드 JaCoCo baseline은 위 검증에서 측정했으며, 새 정책의 95% 목표와 baseline 비하락, diff coverage gate는 아직 충족하거나 구현하지 않았다. 프런트엔드 커버리지도 미측정이다.
+
+## GCP에서 수행한 과거 기록
+
+2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
+
+2026-10-26 [#134 실제 READY→ZRANK 생략→proxy 거부/서버503 재현·보존/정리와 VM81개](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 기록했다. 원래 재현 FAIL과 과거 상태 UNKNOWN을 유지한다. VM 전용 WAITING 제어 조건의 저장 경계 통합을 진행 중이며 실제 GKE 부하 증량은 없다.
+
+2026-10-26 [#134 READY/WAITING 재현 모드·VM80개 회귀](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 완료하고 같은 고정 이미지의 READY 재현을 진행 중이다. 실제 GKE 부하·저장 경계 성공과 구분하며 과거 FAIL/누락 상태 UNKNOWN을 유지한다.
+
+2026-10-26 [#134 최종 VM454개 회귀·4개 보존 영수증 재검증·소유 source 정리/기존 상태 보존](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 완료했다. 최신 실제 앱 통합은 WAITING 주입 전제 FAIL이며 하위 조건 진단 추가 후 재실행하지 않았다. 저장 경계/#134 전체·100VU 이상·일반 C5·7-04/05는 미완료이고 다음은 [현재 중단과 다음 순서](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)다.
+
+2026-10-26 [#134 실제 cap72 peak72/표본64·재시도 주입 FAIL·원인/보존·VM76개 진단 회귀](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. WAITING 사전조건의 과거 하위 값은 UNKNOWN이며 관측 보완 후 실제 부하 재실행은 보류한다. 다음은 [전제 재현→저장 경계→fresh 실제 한 단계](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)다.100VU 이상·일반 C5·원래7-04/05는 미완료다.
+
+2026-10-26 [#134 실제 cap72·retry3 확인/통제 중단과 저장 경계 guard·VM73개](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. 원래 통합 중단과 별도 보존/정리 PASS를 유지하며 실제 저장 경계는 재검증 중이다.
+
+2026-10-26 [#134 두 번째 cap 중단·응답 계약/진단 보완과 VM70개 회귀](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)를 기록했다. 최초 FAIL과 개별 상태 분포 UNKNOWN을 유지하며 실제 통합은 재검증 중이다. 저장 경계 검증 전100VU 이상은 보류한다.
+
+2026-10-26 [#134 첫 실제 VM 통합의 drain FAIL·직접 원인·수정 검증](evidence/phase7-single-pod/bounded-capacity-validation-20261026/README.md)을 기록했다. 원래 실패·별도 보존/정리 PASS를 유지하며 수정 통합은 재검증 중이다.100VU 이상은 보류한다.
+
+2026-10-26 [#134 격리 VM fixture 후보](PHASE7_BOUNDED_CAPACITY_ENTRY.md)를 구현하고 VM 단위 회귀를 통과했다. 실제 고정 이미지의 통합·저장 경계 검증과100VU 이상 진입은 아직 완료하지 않았다.
+
+2026-10-26 [실제 bounded5 측정·회복·종료 점검·누적 읽기 전용 보존 하위 gate](evidence/phase7-single-pod/bounded5-readonly-20261026/README.md)를 통과했다. 다음은 [#134 유한 실험의 VM 저장 여유·중단 후 drain 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)이며100VU 이상·일반 C5·원래7-04/05는 아직 남아 있다.
+
+2026-10-26 [유한 무삭제 실험의 진입 조건과 남은 VM 검증](PHASE7_BOUNDED_CAPACITY_ENTRY.md)을 명시했다. bounded5/읽기 전용 누적 보존과 전체 C5 live 정리를 구분하며 #134의 저장 여유 검증 전100VU 이상은 보류한다.
+
+2026-10-26 [보존 검증의 TTL·옛 schema 후속 보완](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 기존 VM에서 통과했다. 최초 검증 한계와 후속 suite를 구분하며 bounded/C5 결합 검증을 이어간다.
+
+2026-10-25 [보존 도구의 거부 경로 VM 검증](evidence/phase7-single-pod/preservation-negative-validation-20261025/README.md)을 완료했다. 다음은 최신 PASS/과거 FAIL 이력을 분리한 bounded/C5 후보 검증이다.
+
+2026-10-25 [PR128 병합·진단 runner 적용/동일5VU 측정·회복·누적 보존 PASS](evidence/phase7-single-pod/numeric-diagnostic-retest-20261025/README.md)를 확인했다. 이전 numeric 오류는 미재현이며 과거 FAIL/원인 UNKNOWN을 유지한다. 다음은 bounded5/C5 후보 검증·실제 gate이며 증량과 원래7-04/05 확장 비교는 남아 있다.
+
+앞선 실행/진단 준비 시점 기록: 2026-10-25 [idle PASS·full5 numeric 중단/종료 후 점검·실패 trace 보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 기록했다. 원래 stage/recovery/evidence FAIL과 별도 worker0·세션0·서비스 정상을 구분한다. #127 진단 로깅·VM 회귀·읽기 전용 실관측을 완료했으며 새 VM 진단 실행과 증량은 보류한다.
+
+2026-10-25 [PR122 병합·실제 guarded 전환/최초 중단과 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)을 기록했다. 새 Pod 런타임·소유 자원 정리는 PASS이며 최초 제어기 FAIL/종료 오류 UNKNOWN은 보존한다. runner/idle·5VU와 C5·단계별 용량은 [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
+
+2026-10-24 [새 active profile의 numeric/역사 guard fixture 수정·실패/VM 근거](evidence/phase7-single-pod/current-profile-fixture-validation-20261024/README.md)를 기록했다. 실제 target/앱 구현은 유지했고 same-target pin 상태에서 최종 PR head의 전체 CI를 확인한다.
+
+2026-10-24 [게시 이미지의 실제 bound 선언 검증·same-target pin](evidence/phase7-single-pod/bounded-rollout-readiness-20261024/README.md)을 완료했다. 다음은 PR122 최종 head 검사/병합 뒤 새 보존 영수증을 사용하는 guarded rollout이다. 현재 dev는 기존 backend를 유지하며 최신 용량·전체 Phase 완료와 구분한다.
+
+2026-10-24 [최종 VM417개/별도 mock20·Helm/workflow](evidence/phase7-single-pod/final-vm-validation-20261024/README.md)와 exact-head CI7개 뒤 [새 bounded 진단 이미지 게시/불변 pull](evidence/phase7-single-pod/bounded-image-publication-40095244884/README.md)을 완료했다. 실제 dev는 기존 profile2/Pod1을 유지하며 다음 active 선언/guarded rollout은 [실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다.
+
+2026-10-24 [동일 JAR/JRE의 bounded numeric OFF·ON VM 검증](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)을 완료하고 게시 후보 source/JAR·근거 경로를 연결했다. [정제 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md)로 두 fixture 기대값을 수정했다. 원래 실패/UNKNOWN은 보존하며, 개별 표본 역할 누락 보완·최종 회귀·게시/실제 rollout은 [현재 실행 순서](PHASE7_20261024_EXECUTION.md)를 따른다.
+
+2026-10-24 bounded 최종 정합 gate를 보완했다. unknown trace/중복/partial/미회수·coverage/역할·실제 accepted/sent delta와 고유 span 수를 대조하고 누락은 UNKNOWN/FAIL로 유지한다. 새 Pod의 lazy counter는 세션 계정 준비 전 calibration/full 도구 gate로 실제 관측한 뒤 사용한다. [표본/전체 진단 계약](PHASE7_BOUNDED_TRACE_PLAN.md)을 따르며 신규6개 회귀/실제 적용은 이 commit 시점 미실행이다.
+
+2026-10-24 [안전한 unittest 결과 기록](../scripts/ci/SAFE_UNITTEST.md)을 추가했다. 원시 FD출력/예외 메시지·subtest값을 버리고 test ID/고정 예외/소스 위치·UTC·원래 test exit/별도 저장 실패·skip/partial을 bounded JSON으로 남긴다. CI의 문서 helper/Phase7/인프라 회귀에 always artifact를 연결한다. 0개 테스트는 성공으로 쓰지 않는다. 이 commit 시점 신규 실제 canary 회귀/VM 실행은 미실행이다.
+
+2026-10-24 독립 리뷰의 [#123](https://github.com/daven-park/virtual_room_test/issues/123) 두 결함을 YAML 실구조 검사로 보완했다. quoted output과 실제 command/args·권한/volume 연결을 검증하고 주석 spoof·중복key/alias/파싱 budget 회귀 및 격리된 parser 의존성을 추가했다. [외부 영수증 계약](PHASE7_EXTERNAL_BINDING_PLAN.md)을 따르며 이 commit 시점 새 VM/CI 검증은 미실행이다.
+
+2026-10-24 병합 후 병렬 실행의 현재 순서/종료 범위는 [오늘 실행 진입점](PHASE7_20261024_EXECUTION.md)을 따른다. 실제 성공·후보·중단/미실행을 구분하며 원래 Phase7 전체 조건은 유지한다.
+
+2026-10-24 [외부 보존 영수증 opt-in 후보](PHASE7_EXTERNAL_BINDING_PLAN.md)를 구현했다. Git/CI의 배포 의도와 Sync 직전 operator의 실제 보존/독립 receipt를 분리해 #121의 TTL 결합을 보완한다. source target/전체 UID 기반 외부 CM명·named-Pod RBAC·승인 guard 게시/source13 proof를 검사하며 runtime13/TTL/기존 tracked 기본값은 유지한다. 이 commit 시점 신규7개 회귀·VM/CI/실제 외부 CM 적용은 미실행이며 static PASS는 runtime 영수증 PASS가 아니다.
+
+2026-10-24 [새 guard 실제 UID 차단·fresh 정상 full sync/복구](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)를 완료했다. 수정 이미지의 실제 인증/exec와 UID exit2·fresh exit0/2,563byte/9span 보존 검증을 확인했다. 각 case 후 원래 App/Project·소유 hook 정리·같은 Pod/두 앱 Healthy/Synced 복구가 PASS다. 빈 현재 trace에 대한 VM calibration1계정/enter1·세션 반납/logout/access폐기와 원격 안전 결과 정리도 완료했다. 원래 FAIL/SDK loss/최신 capacity UNKNOWN은 보존한다. 다음 실제 rollout에는 새 영수증이 필요하며, CI/병합 시간과 TTL의 결합 결함은 [#121](https://github.com/daven-park/virtual_room_test/issues/121)로 분리해 보완 중이다.
+
+2026-10-24 [제한된 trace 표본·전체 요청 진단 후보](PHASE7_BOUNDED_TRACE_PLAN.md)를 구현했다. 기본 full 모드를 유지하며 opt-in에서만 공유 quota/시간 bucket·cleanup 비표본과 전체 enter 고정 진단 coverage를 분리한다. 기존 guard runtime13개는 변경하지 않는다. 이 commit 시점 VM 회귀·새 앱 JAR/이미지·실제 적용/C5·capacity 검증은 미실행이며, 기존 published profile의 capability 불일치에서는 계정 준비 전에 거부한다.
+
+2026-10-24 PR #119 develop `85be4ef` 병합/필수7개와 #118/#120 Closed를 확인하고 [수정 guard CI 게시·불변 pull](evidence/phase7-single-pod/guard-ci-publication-40088977896/README.md)을 완료했다. 새 source13/native15/smoke7·manifest/config·정리는 PASS다. 현재 두 앱 Synced/Healthy·backend/Collector Ready/restart0를 읽었으며10월22일 교체된 Pod를 새 기준으로 고정한다. UID/fresh 실제 gate와 profile3/runner/부하 검증은 이어서 진행하며 #116/#108·기존 실패/capacity UNKNOWN은 유지한다.
+
 > 기능 구현 완료 시 이 파일을 업데이트한다.
-> 마지막 업데이트: 2026-07-18
+> 마지막 업데이트: 2026-10-25
+
+2026-10-20 [Draft PR #119·Docker 시작 원인 확인/명시 subnet 수정·게시 OFF CI PASS](evidence/phase7-single-pod/guard-native-pr-119/README.md)를 완료했다. 실패 두 건과 VM/CI 차이·고정 진단·수정/정리 근거를 보존했다. #118/#120은 PR 종료 연결 후 병합을 기다리며 실제 gate가 남은 #116/#108은 Open이다. 다음은 PR 검토/병합 → 별도 새 guard 게시/digest·후보 proof 갱신 → UID/fresh 실제 gate/복구다. 실제 게시/GKE·계정/부하는 미실행, 기존 실제 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-20 수락한 [#118 안전 native 출력/시작 실패 진단·기존 VM 재현/회귀](evidence/phase7-single-pod/guard-native-diagnostics-20261020/README.md)를 완료했다. #117 병합을 반영하고 최초 timeout/시작 실패의 진단 결함과 수정·정리/기존 runner 보존을 기록했다. 원래 CI 실패는 VM에서 미재현·원인 UNKNOWN이다. 다음은 구현 push/Draft PR·정확한 head/게시 OFF CI 검토이며 실제 게시/GKE·계정/부하는 미실행, #118/#116/#108 Open·기존 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-19 [Draft PR #117·정확한 head 검사7개/게시 OFF CI 실패](evidence/phase7-single-pod/guard-client-pr-117/README.md)를 기록했다. 필수7개는 PASS지만 수동 CI의 native 출력 gate가 FAIL해 게시/실제 재검증을 중단했다. 구체 조건·원인은 UNKNOWN이며 #118의 안전 진단·기존 VM 재현/회귀·새 proof 보완이 다음이다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지하며 이번 GKE/VM 접속·게시·부하는 없다.
+
+2026-10-17 수락한 [#116 명시 client 설정·안전 진단/native 회귀·새 guard 후보 VM 검증](evidence/phase7-single-pod/guard-client-validation-20261017/README.md)을 완료했다. 집중54개/전체364개·native TLS15개/기존 smoke7개와 source13개·소유 자원/기존 dev·runner/backup 보존을 확인했다. 최초 private umask build 실패와0444 복사 보완도 보존했다. 다음은 구현 push/Draft PR·head CI/게시 OFF CI 범위 확인이다. 새 CI 게시·권한/Argo 재실행·Pod/runner·부하는 미실행이고 #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-17 수락한 [실제 guard 검증·중단/복구·VM 원인 재현](evidence/phase7-single-pod/guard-live-execution-20261017/README.md)을 수행했다. missing/stale은 예상 차단을 확인했지만 UID는 kubectl source 접속 실패로 FAIL, 정상 fresh는 미실행이다. 같은 native 바이너리 A/B에서 timeout override의 localhost fallback을 재현해 #116을 등록/#108에 연결했다. 원래 App/Project·소유 hook 정리·동일 Pod/Argo/runner·backup 복구는 PASS다. 다음은 [client 설정·안전 진단/native 회귀·VM 검증 후보](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완) 수락 범위이며 실제 재시도·새 이미지/프로필·부하는 진행하지 않는다. #116/#108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-16 [#115 병합 후 읽기 점검·적용/복구 diff](evidence/phase7-single-pod/guard-live-readiness-20261016/README.md)를 완료했다. develop 병합 tree/검사와 같은 Pod·두 앱 Synced/Healthy·VM runner/backup 보존을 확인했다. [실제 guard 검증 계획](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md)에 Project/한 Pod exec·Application/전체 Sync·실패 판정과 조건부 복구를 준비했다. 다음은 사용자 요청의 계획→수락 순서에 따른 실제 검증 범위 확인이다. 실제 권한/Sync·새 trace 회수·부하와 validation ref 생성/push는 미실행이며 #108 Open·원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-16 후속 진행으로 [Draft PR #115·정확한 구현 head 검사7개/보안·부분 이슈 연결](evidence/phase7-single-pod/guard-check-pr-115/README.md)을 완료했다. #108 본문에 실제 PR 링크를 추가하고 Open을 재조회했다. 다음은 리뷰/병합 확인 후 별도 불변 validation revision·권한/Argo 차단/Pod 보존 범위 제시다. 이번에는 GKE/VM 조회·변경, 게시·계정/부하 없이 Git/GitHub와 정적 검사만 수행했다. 실제 gate NOT_RUN·원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-16 후속 수락의 [profile2 guard 후보·안전 관측 구현/기존 VM 검증](evidence/phase7-single-pod/guard-check-validation-20261016/README.md)을 완료했다. 별도 unarmed Application/Project/values와 operation/Job/Pod identity·Python 전/후 실패 분류·부분 근거 보존을 준비했다. 실제 사전/종료 읽기에서 같은 Pod·Argo/설정 유지와 기존 VM runner/backup 보존을 확인했다. 최초 수집기 준비 실패는 원인/보완과 함께 기록한다. 실제 권한/Sync·Pod/runner 적용·계정/부하는 미실행이며 다음은 구현 push/Draft PR·정확한 head CI 검토 제안이다. #108 Open과 원래 FAIL/capacity UNKNOWN은 유지한다.
+
+2026-10-16 PR #114의 develop `dee1f97` 병합과 head 검사/동일 tree를 확인하고 [guard 전용 이미지 CI 게시·불변 pull/정리](evidence/phase7-single-pod/guard-ci-publication-38856163077/README.md)를 완료했다. 안전 summary5개·source/runtime/manifest/config와 인증/소유 tag 정리를 통과했다. 실제 권한/Argo/Pod/runner 적용·부하는 미실행이며 #108 Open과 원래 FAIL/capacity UNKNOWN을 유지한다. 다음 제안은 [profile2 target의 검증 후보/안전 수집기·기존 VM 검증 준비](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md#게시-이후-실제-gate-전-준비)이며 live 권한/Sync 범위는 그 결과로 제시한다.
+
+2026-10-16 후속 수락으로 [Draft PR #114·실제 게시 OFF CI/안전 artifact](evidence/phase7-single-pod/guard-ci-pr-114/README.md)를 완료했다. 구현a1bc3a3의 필수7개·수동run38848154516 native/smoke7개·source12개 대조·tag 정리를 통과했고 auth/SDK/publish·일반 앱 job은 skipped다. #108은 부분 구현으로 실제 연결/Open을 확인했다. PR은 Draft/미병합이며 실제 게시·권한/GKE/runner 적용·계정/부하는 없다. 다음은 PR 검토/병합과 별도 guard 게시/불변 pull 수락 범위이며 실제 Argo gate·원래 FAIL/capacity UNKNOWN은 유지한다.
+
+2026-10-16 수락한 [guard CI 게시 경로 준비](PHASE7_GUARD_IMAGE_PUBLICATION_PLAN.md)를 완료했다. 기존 dispatcher에 전용 수동 선택·기본 게시 OFF·잘못된 입력/정확한 source/VM 근거의 인증 전 검사를 추가했다. [VM native/격리7개·전체327개·actionlint/Helm·source/종료 근거](evidence/phase7-single-pod/guard-image-validation-20261016/README.md)를 통과했다. 실제 CI dispatch/인증/push·PR·registry 게시·권한/Argo/Pod/runner 적용·부하는 미실행이다. 다음 제안은 구현 push/Draft PR·게시 OFF CI 검증 범위 확인이며 #108의 실제 강제 확인과 원래 FAIL/capacity UNKNOWN은 유지한다.
+
+2026-10-16 후속 수락의 [guard 실행 이미지 VM build/smoke](../scripts/load/rollout-guard-image/README.md)를 완료했다. 불변 입력·모듈9개/native kubectl SHA·비root/read-only 및 synthetic 정상/차단7개를 통과했다. 소유 tag/context 정리·Docker 재중지를 확인했고 active profile/values·runner는 유지한다. 이 commit 단계에서 실제 CI 게시/권한/GKE 적용·계정/부하는 미실행이며 다음은 게시 경로/회귀 근거 정리다. #108의 실제 강제 gate는 남아 있다.
+
+2026-10-16 후속 수락으로 [보존 영수증 guard·Argo PreSync/CI·profile3/rollback 후보](../scripts/load/PHASE7_ROLLOUT_GUARD.md)를 구현했다. [기존 VM 최종319개·최초 실패·source/종료 근거](evidence/phase7-single-pod/rollout-guard-validation-20261016/README.md)에서 회귀/mock HTTP·receipt 재열기·Helm lint와 기본 OFF의 기존 렌더링 대조를 통과했다. 최초 테스트/실행기 준비 실패는 별도 보존한다. 활성 profile2/values·기존 runner는 유지하며 실제 guard 이미지 build/게시·AppProject/RBAC/Argo 적용·부하는 미실행이다. 다음은 동일 VM의 guard runtime 이미지 검증/게시 경로 준비 제안이며 실제 강제 확인 전 #108은 Open이다.
+
+2026-10-16 후속 수락으로 [수정 계약의 실제 trace 보존·독립 receipt/종료 검증](evidence/phase7-single-pod/trace-preservation-recheck-20261016/README.md)을 완료했다. 전체 byte·935nonce/8,066span과 조건부 counter 대조가 PASS이며 미회수0이다. raw failed=null과 원래 FAIL은 유지한다. snapshot PASS와 배포 강제를 분리해 #108은 Open이다. 다음은 보존 영수증을 실제 배포 진입 조건으로 연결하는 guard 구현/기존 VM 검증·후보 준비 제안이며 Pod/runner 적용·부하는 미실행이다.
+
+2026-10-16 후속 수락으로 [동일 Collector VM 재현·조건부 counter 판정 보완](evidence/phase7-single-pod/counter-contract-validation-20261016/README.md)을 완료했다. 최종301개·실제 정상/쓰기 실패/새 lifecycle 재현·원래 실제 FAIL 재열기 검증을 통과했다. raw null은 유지하고 pinned runtime/config·strict series·전체 건수 대조로 제한한다. 초기 준비/label 실패와 최종 정리·기존 runner 보존도 기록했다. 다음은 fresh spec/전체 nonce의 실제 읽기 전용 보존 제안이며 GKE 재실행·적용/부하는 미실행이다. #108 Open과 원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-16 수락한 [실제 읽기 전용 trace 보존](evidence/phase7-single-pod/trace-preservation-read-20261016/README.md)을 한 번 실행했다. 전체 byte/935nonce·8,066span의 정제 자료 fsync/reopen·독립 receipt verify를 통과했으나 필수 exporter failed counter 미노출로 `preservation_counter_unknown` FAIL이다. 최초 FAIL을 보존하고 실제 재시도·Pod 교체/부하로 넘어가지 않았다. 다음은 같은 image의 기존 VM counter 재현/계약 보완 제안이며 #108 미해결·원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-16 사용자 수락으로 [현재 접속 지점 `/32` 유지·관리 API 복구](evidence/phase7-single-pod/control-plane-access-20261016/README.md)를 완료했다. 기존 항목과 기타 설정 보존·operation DONE·같은 Pod/Argo 조회 성공을 확인했다. 자주 쓰는 접속 지점의 추가 항목은 유지하며 다음 IaC 전 drift 검토가 필요하다. 후속은 이미 수락한 fresh spec/전체 nonce 대조·읽기 전용 trace 보존이다. 앱 용량·원래 FAIL과 #108 보존 gate는 이번 접근 복구로 바꾸지 않는다.
+
+2026-10-15 후속 수락으로 실제 trace 보존 사전 점검을 시작했으나 [Pod metadata timeout·관리 API 접근 진단](evidence/phase7-single-pod/trace-preservation-access-20261015/README.md)에서 중단했다. 현재 출구 IP 미허용·TCP timeout을 확인했고 실제 보존 CLI/trace 본문 회수는 미실행이다. 다음은 기준 계획의 제한된 접근 복구 수락·검증 후 fresh spec 재점검이다. Pod/runner/네트워크 변경·부하는 수행하지 않았으며 #108 미해결과 기존 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-15 후속 수락으로 [#108 trace 보존 helper/읽기 전용 adapter·CLI](../scripts/load/PHASE7_TRACE_PRESERVATION.md)를 구현하고 [기존 VM 최종287개·source SHA/종료 점검](evidence/phase7-single-pod/trace-preservation-validation-20261015/README.md)을 통과했다. source/Collector lifecycle·정제 prefix/최초 실패·fsync/reopen/외부 receipt·lazy counter UNKNOWN을 분리한다. 다음은 [fresh spec 검토·실제 읽기 전용 회수 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이며 실제 GKE trace 내용 회수·Pod/runner 적용·부하는 미실행이다. #108 Open과 원래 FAIL/capacity UNKNOWN을 유지한다.
+
+2026-10-15 후속 수락으로 [profile3 진단 이미지 CI 게시·digest/JRE·종료 검증](evidence/phase7-single-pod/ci-publication-38704132391/README.md)을 완료했다. 실제 CI JAR 재현·tag/manifest·immutable pull/내부5개 파일·정리를 통과했고 현재 dev/VM runner·trace metadata는 유지했다. 다음은 [#108 보존 gate 코드·기존 VM 검증 제안](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)이며 실제 trace 회수/Pod/runner 적용·새 계정/부하는 미실행이다. #112 Closed·#108 Open과 원래 FAIL/capacity UNKNOWN을 보존한다.
+
+2026-10-15 #113의 develop `7408b9c` 병합·검사7개/후보 소스 동일성을 확인하고 #112를 해결 범위 대조 후 Closed로 재조회했다. [현재 dev/VM 읽기 점검](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md)에서 같은 Pod/기존 이미지·runner/worker0를 확인했다. [다음 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)을 작성했으며 다음 수락 범위는 진단 이미지 CI 게시·digest 검증만이다. 실제 새 진단 게시/적용·계정/부하·증량은 미실행이고 #108 보존 gate와 원래 FAIL/capacity UNKNOWN을 유지한다.
+
+
+2026-10-15 수락한 [동일 JRE 진단 이미지·게시 후보 준비/종료 점검](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 완료했다. dev와 같은 JRE·agent의 격리 Boot+agent OFF/ON, 전체 backend/runner 회귀를 확인하고 별도 profile3 게시 후보와 JRE 검증 guard를 준비했다. 종료 후 trace metadata 조회 최초 실패의 구체 원인UNKNOWN과 재조회 성공을 구분해 보존했다. 후속 수락으로 push와 [Draft fix PR #113·검사](evidence/phase7-single-pod/jfr-fix-pr-113/README.md)를 진행했다. `Closes #112`/이슈 본문 연결과 병합 전 Open을 확인했으며, 다음은 PR 검토/병합 후 별도 게시·적용 계획이다. 게시/배포·실제 부하는 미실행이다.
+
+2026-10-15 수락한 [#112 JFR 보완·기존 VM 검증·종료 점검](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md)을 완료했다. 기존 설정의 초과를 재현하고 profile3 chunk 옵션·최초 실패/정상 pending prefix·독립 최종 집계를 보완했다. 실제 dev/runner·trace와 원래 C4R1 FAIL/capacity UNKNOWN은 유지한다. 다음은 [동일 JRE 이미지 검증·검토 준비 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)이며 PR/push·게시/배포·새 부하는 미실행이다.
+
+2026-10-15 수락한 [C4R1 실제 실행·원인 확정·종료 점검](evidence/phase7-single-pod/phase7-20261015T044738Z-request-c4r1/README.md)을 완료했다. idle은PASS, VM5VU는 JFR 물리 repository 한도 초과의 numeric 관측 실패로 중단했고 원래 회복/최종 evidence는FAIL이다. request639/639·trace639nonce coverage를 별도 확인했다. 계정/세션·JWT/worker 정리와 같은Pod·서비스 정상은 종료 후 점검으로 보존했다. [#112/JFR 보완 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)이 다음 수락 범위이며 새 부하/배포·증량은 없다. #108과 capacity UNKNOWN은 유지한다.
+
+2026-10-15 #111 develop `9bcc68c` 병합·검사7개 PASS와 실제 dev/VM18개 SHA·worker0를 확인했다. #110은 해결 범위 대조 후 Closed 재조회했고 #108은 Open이다. [읽기 점검·근거](evidence/phase7-single-pod/request-c4-recheck-readiness-20261015/README.md)를 보존하고 [다음 request 수집 C4 idle/VM5VU 재검증 계획](PHASE7_REQUEST_C4_RECHECK_PLAN.md)을 작성했다. 현재는 준비/문서 commit 단계이며 실제 idle·계정/부하 재실행은 미실행이다. 계획 설명→수락→실행 순서를 유지한다.
+
+2026-10-15 구현 완료 당시 기록: 수락한 [#110 request 연속 수집 구현·VM 회귀/실제 runner 적용](evidence/phase7-single-pod/request-stream-validation-20261015/README.md)을 완료했다. 최종242개 회귀·Helm PASS, 동일 검증 source/archive의18개 runner atomic 교체·전체 hello SHA/credential 없는 EOF·worker0·private backup/정리를 확인했다. 최초 archive 준비 FAIL도 보존했다. [Draft fix PR #111](https://github.com/daven-park/virtual_room_test/pull/111)에 `Closes #110`을 명시하고 이슈에 연결했다. 다음은 PR 검토/병합 후 별도 C4 계획이며 실제 부하/계정 재실행은 미실행이다. 원래 C4 FAIL·#108과 capacity UNKNOWN을 유지한다.
+
+2026-10-15 수락한 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 완료했다. idle은 PASS, VM5VU·원래 회복 gate는 request event 증거 누락으로 FAIL이었다. Cloud Logging에서 누락 요청의 BEGIN/END·201을 회수해 snapshot 노출 범위 단절을 직접 원인으로 확인했다. 종료 후 같은 Pod·서비스 정상/queue0·worker0·JWT 임시 정리를 별도로 확인했으며 재시도/증량은 하지 않았다. [#110 수집 보완 계획](PHASE7_REQUEST_EVENT_STREAM_PLAN.md)을 다음 수락 범위로 따른다. #108과 기존1250VU 원인·새 profile capacity UNKNOWN은 유지한다.
+
+2026-10-15 C4 시작 당시 기록: 사용자 후속 수락으로 [C4 실제 실행](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 진행했다. fresh preflight와 idle gate를 통과하고 기존 VM5VU 한 번을 시작했다. 이 시작 기록 시점의 부하/회복 최종 결과는 미확정이며 새 증량은 하지 않는다.
+
+2026-10-15 C4 준비 당시 기록: #109의 develop `7b219dd` 병합·검사7개와 #107 해결 PR 연결/Closed를 확인했다. [C4 계획 사전 점검](evidence/phase7-single-pod/numeric-c4-plan-readiness-20261015/README.md)에서 같은 Pod/VM17개 source를 확인하고, 기본 Python의 빈CA로 발생한 관측 TLS 실패를 기존 정상CA 인터프리터로 재검증했다. [다음 idle/VM5VU 실행 계획](PHASE7_NUMERIC_C4_EXECUTION_PLAN.md)을 작성했다. 실제 idle/5VU·계정 생성은 미실행이며 계획 수락 뒤 진행한다. #108·기존 trace 미회수 FAIL/원인 UNKNOWN과 고부하 전 C5 gate는 유지한다.
+
+2026-10-15 C3-B 완료 당시 기록: 후속 수락 범위의 follow timeout/실패 진단 수정·기존 VM 회귀·실제 numeric source 읽기·runner 교체를 완료했다. [실행·최초 FAIL 보존·동일 commit/archive·backup/hello/정리 근거](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다. [Draft fix PR #109](https://github.com/daven-park/virtual_room_test/pull/109)는 미병합이다. 기존 trace 미회수 FAIL·#108과 capacity 원인 UNKNOWN을 유지하며 새 부하/증량은 미실행이다. 다음은 PR 검토/병합 뒤 C4 idle/5VU 계획 수락이며 고부하 전 C5 보존 gate를 따른다.
+
+2026-10-14 후속 진행으로 #103 병합·develop `53fe06a` 실제 새 image/JAR·Ready/restart0·VM runner12개 source/backup·idle을 확인했다. [실행·최초 idle 미완료 진단·다음5VU 조건](evidence/phase7-single-pod/request-dev-rollout-20261014/README.md)을 따른다. 후속 [새profile VM5VU 도구 gate·정리/회복](evidence/phase7-single-pod/phase7-20261014T020200Z-newdiag-probe/README.md)까지 통과했다. [고부하 전 관측·보관 보완 계획](PHASE7_HIGH_LOAD_OBSERVABILITY_PLAN.md)을 작성했다. 사용자 수락 후 A→B 수치 관측·durable ACK 후보 구현/VM 검증을 완료했다. [backend102·runner/CI187·실제 JFR/Redis/Boot+agent·rotation/정리 근거](evidence/phase7-single-pod/numeric-retention-validation-20261014/README.md)를 보존한다. [C 적용 준비 계획](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)을 코드와 대조해 정리했다. 사용자 수락 후 C1 구현·기존 VM 검증을 완료했다. [backend103·최종 runner/CI201·JRE ON/OFF·연속 source/오류 요청 대조·최초 FAIL/정리 근거](evidence/phase7-single-pod/numeric-dev-c1-validation-20261014/README.md)를 따른다. 사용자 후속 수락으로 C2 게시·구현 PR 준비도 완료했다. [PR #104·run38572890377 digest/pull/정리 근거](evidence/phase7-single-pod/numeric-ci-publication-38572890377/README.md)를 따른다. 후속 #104 병합·develop `9ea7784`를 확인하고 [C3 구체 계획/읽기 점검](PHASE7_NUMERIC_C3_ROLLOUT_PLAN.md)을 작성했다. 후속 사용자 수락으로 [S0·C3-A 구현/VM223개·실패/복구 근거](evidence/phase7-single-pod/numeric-c3a-validation-20261015/README.md)를 완료했다. 관리 API 복구·기존 dev Healthy/UID 유지·worker0를 확인했고 후보/rollback·atomic runner 배치 도구를 준비했다. C3-A 완료 당시 실제 rollout은 기존 trace 미회수/partial UNKNOWN으로 보류했다. 이후 실제 상태와 남은 작업은 위 후속 점검을 따른다.
+
+2026-10-14 준비 시점 기록: #102 develop 병합 `9259063` 후 [4단계 values 준비·VM 검증](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-14-4단계-values-준비vm-검증-완료)을 완료했다. [VM33개 회귀·image1경로 diff·ON rollback·live 기존 artifact](evidence/phase7-single-pod/diagnostic-values-preparation-20261014/README.md)를 확인했고 [Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 생성했다. 최신 CI는 PR checks를 따른다. 실제 runner source는 아직 불일치하며 배포·runner 교체·idle/5VU·부하는 미실행이다.
+
+사용자가 수락한 정리 제어 [bounded-cleanup-v1](../scripts/load/PHASE7_RUNNER.md#bounded-cleanup-v1--2026-10-12)의 구현·기존 VM 회귀와 기본 policy mock 검증을 완료했다. [안전한 검증 근거](evidence/phase7-single-pod/cleanup-policy-validation-20261012/README.md)를 따른다. 후속 고정 실패 코드·trace 점진 회수 구현도 완료했다. 실제 새 부하·배포·확장은 미실행이고 아래 dev 상태는 마지막 실행 근거다.
+
+[진단 구현 계획](PHASE7_DIAGNOSTIC_IMPLEMENTATION_PLAN.md)의 A→B 구현·VM 회귀·IO/flush mock·정리를 완료했다. [실행 근거와 다음 경계](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)를 따른다. 완료 당시 새 이미지/VM 실제 runner 적용·PR/push·추가 부하는 미실행이었으며 후속 상태는 아래 3단계 기록을 따른다.
+
+[새 진단 이미지·VM runner 적용 계획](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md)을 실제 publisher/profile/Helm guard와 대조해 준비했다. 사용자가 수락한 1~2단계 게시 후보 분리·VM 회귀/로컬 이미지·격리 timeout fixture 검증을 완료했다. [근거와 다음 게시 경계](evidence/phase7-single-pod/publication-candidate-validation-20261012/README.md)를 따른다. 1~2단계 완료 당시 게시·dev 적용·live 관측/부하는 미실행이었으며 후속 게시 결과는 아래 3단계 기록을 따른다.
+
+2026-10-13 후속 진행 지시에 따른 [적용 계획 3단계](PHASE7_DIAGNOSTIC_ROLLOUT_PLAN.md#2026-10-13-3단계-완료)를 완료했다. [Draft 구현 PR #102](https://github.com/daven-park/virtual_room_test/pull/102)의 실행 SHA 검사7개와 [새 진단 이미지 CI 게시·digest/pull·정리](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 통과했다. 구현 PR은 미병합이며 활성 dev profile/values·실제 runner·Pod·부하는 그대로다. 다음은 구현 PR 검토/병합 후 별도 values/runner 적용 계획4단계 준비다. 용량 목표와 확장 gate는 기준 계획을 따른다.
+
+2026-10-08 develop `d358a2e` 새 request profile의 승인된 VM 1,250 VU 진단은 최초 enter의 JWT Redis timeout→503에서 중단했다. 직접 실패 경로는 확인했고 exclusive한 JVM/Redis 원인과 과거 timeout/500 원인은 남아 있다. 세션·JWT·worker 정리를 확인했으며 원래 부하·회복 FAIL과 종료 후 서비스 health 정상은 구분한다. [실행·한계·다음 구현 후보](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-08-새-request-profile-1250-vu-진단-중단)를 현재 기준으로 따른다. 추가 부하·확장은 미실행이고 사용자 VM은 RUNNING 유지다.
+
+선행 [새 profile VM 5 VU 도구 gate](PHASE7_REQUEST_DEV_ROLLOUT.md#2026-10-07-새-request-profile-vm-5-vu-도구-gate-pass)는 PASS 기록으로 보존한다. 후속 실패를 삭제하거나 capacity 보증으로 이월하지 않는다.
+
+#98 반영·회복과 #101 준비/retarget 검증은 [과거 반영 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-pr-98-병합-반영과-pr-101-develop-전환)을 보존한다.
+
+문서 진입점은 [문서 지도](README.md), 작업 규칙은 [AGENTS.md](../AGENTS.md)를 따른다.
+2026-10-08 요청별 실패 경로 확인까지 반영한 [이력서·포트폴리오 초안](PORTFOLIO_PROJECT_STORY.md)을 작성했다. 프로젝트 성과와 미확정 범위를 구분하며 실행 상태를 변경하지 않는다.
+2026-10-07 Argo CD 접속에서 현재 Mac IP와 관리 API 허용 목록의 불일치를 확인한 뒤 사용자 승인으로 기존 항목을 유지하고 현재 `/32`를 추가했다. API 복구·Argo Pod Ready/restart 0·두 앱 Synced/Healthy·localhost UI 200을 확인했다. [조사·복구 기록](PHASE7_TROUBLESHOOTING.md#2026-10-07-argo-cd-접속-시-관리-api-timeout-재발)을 따른다. 앱 rollout·부하는 수행하지 않았다.
+2026-10-07 준비 당시 사용자 수락 후 #98 최신 head 검사 7개 통과를 확인하고 별도 [Draft values PR #101](https://github.com/daven-park/virtual_room_test/pull/101)을 준비했다. 후속 브랜치의 VM Phase7 111개·CI 13개와 image/flag 두 경로·rollback 렌더 검증이 통과했다. #98 선행 반영과 #101 base 전환·재검증 전에는 두 PR 모두 미병합·dev 미배포였다. 후속 적용 상태는 위 현재 기준을 따른다.
+Phase 7 착수 전 현재 기준·미래 계획·과거 기록을 분류하고 DB/API/리뷰 상태 안내를 코드와 재대조했다.
+Phase 7 지속 queue runner와 5 VU mock/중단·회복 회귀 검증을 준비했다.
+실제 dev 고정 조건과 읽기 전용 관측 경로를 점검하고 GKE adapter/환경 설정을 준비했다.
+사용자 후속 지시로 비용 확인 gate를 해제하고 실제 5 VU 예비 검사를 시작했다.
+첫 관측 중단은 회복했고 sampler를 수정했다. 이후 300 VU까지 부하·회복을 통과했다.
+과거 Mac500 VU 관측 실패와 SQL 회복 오탐을 조사하고, 기존 VM 발생기로500→750→1,000 VU 부하·회복을 통과했다. 기존 load VM은 다시 중지했다.
+완료 결과·실패·계정 보존은 [Phase 7 실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)을 따른다.
+[착수 기록과 남은 gate](PHASE7_SINGLE_POD_CAPACITY.md)를 따른다.
+
+저장소 보안·문서·IaC 검사와 안내 전용 학습 스킬을 준비했다.
+검증 범위와 결과는 [저장소 검사 기록](REPOSITORY_CHECKS.md)을 따른다. GitHub CI 실행은 아직 미검증이다.
 
 ---
 
@@ -29,6 +228,7 @@
 | Admin 대시보드 | ✅ 완료 | 통계, 설정 슬라이더, 대기열 초기화 |
 | 빌드 검증 (`npm run build`) | ✅ 성공 | 에러 0 |
 | 런타임 동작 확인 | ✅ 완료 | 콘서트목록/로그인/상세/대기창 스크린샷 확인 |
+| 예매 대기열 E2E (Playwright) | ✅ 완료 | API 계약 모킹 브라우저 테스트: 일반 입장 및 `429 → enter → SSE READY → token → booking` |
 
 ---
 
@@ -37,12 +237,13 @@
 | 항목 | 상태 | 비고 |
 |------|------|------|
 | 프로젝트 초기 설정 (Spring Boot 4.0.6) | ✅ 완료 | `backend/` Gradle + Security/JPA/Redis 기본 설정 |
-| PostgreSQL 연동 | ⬜ 미착수 | |
+| PostgreSQL 연동 | ✅ 완료 | Spring Data JPA 운영 구성 및 Testcontainers PostgreSQL 16 통합 테스트 사용 |
 | 인증 API (JWT) | ✅ 완료 | `signup/login/refresh/logout`, JwtFilter, `/api/users/me` |
-| 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), `data.sql` 시드 데이터, 리뷰 이슈(#8/#9) 개선 반영 |
+| 콘서트 API | ✅ 완료 | 목록/검색/상세/좌석조회 + CRUD(ADMIN), Flyway `V2` 개발 시드 데이터, 리뷰 이슈(#8/#9) 개선 반영 |
+| DB schema migration | ✅ 완료 | Flyway `V1` 초기 스키마 + `V2` 개발 시드 + `V3` concert inventory 보정/constraint, Hibernate `ddl-auto=validate`로 엔티티/스키마 불일치 검증 |
 | 예매 API (Phase 2 — 좌석 비관적 락) | ✅ 완료 | `POST /api/bookings`에서 `SeatService.lockAvailableSeat()` + `PESSIMISTIC_WRITE` 적용, 로컬 Phase 1/2 게이트 통과 |
-| Redis 연동 | ⬜ 미착수 | |
-| 대기열 API (Phase 4) | ⬜ 미착수 | |
+| Redis 좌석 선점 (Phase 3) | ✅ 완료 | `SET NX EX`/Lua 선점, DB 최종 확정, 취소 보상, 100 VU p95 308.89ms |
+| 대기열 API (Phase 4) | ✅ 완료 | 콘서트별 Redis 대기열, Scheduler, SSE, READY 토큰, 예매 QueueFilter, availability 429 구현. Lua lifecycle 원자화, Testcontainers/MockMvc·실제 Tomcat SSE timeout ASYNC 통합 테스트, Playwright E2E 통과. 내부망 500 VU REST lifecycle·100 req/s×5초 spike·SSE 500 연결에서 enter/READY/exit 500/500/500, HTTP 실패 0 확인 |
 
 ---
 
@@ -52,12 +253,32 @@
 |-------|---------|------|----------|
 | Phase 1 | API/단일 좌석 smoke | ✅ Smoke 통과 | VM baseline: 공개 API p95 199.62ms, 단일 좌석 201 1건/409 89건 |
 | Phase 2 | 좌석 락 로컬 게이트 | ✅ 로컬 게이트 통과 / GCP 대규모 재테스트 대기 | `./gradlew test` 11개 통과, k6 script inspect 통과, 500/1000 VU는 dev VM 배포 후 실행 |
-| Phase 3 | Redis 캐싱 후 재테스트 | ⬜ 미실시 | - |
-| Phase 4 | 가상 대기실 적용 후 재테스트 | ⬜ 미실시 | - |
+| Phase 3 | Redis 단일 좌석 선점 100 VU / 30초 | ✅ 통과 | 성공 1건·409 11,936건, 387.14 req/s, p95 308.89ms, Hikari pending/PG lock wait 0 |
+| Phase 4 | 가상 대기실 L3/L4 admission | ✅ 완료 | login overload 보호: 의도된 429로 HTTP 실패 0%, p99 1.8s. 순수 queue 500 VU REST lifecycle·100 req/s×5초 spike·SSE 500 연결은 모두 enter/READY/exit 500/500/500, Redis/Hikari 오류·잔여 queue key 0. 상세: `docs/PHASE4_LOAD_TEST_TROUBLESHOOTING.md` |
+| Phase 5 | VM 관측성·정합성·timeout 보상 재검증 | ✅ VM 기능 gate 완료 / ⛔ 다중 Pod capacity gate 보류 | `develop-0046bd3`: L0/L1 통과, L2에서 booking 6·SOLD 6·available 0 일치, 500 0건, Redis `PENDING` 0. e2-micro 1,000 VU p95 24.4초이므로 GKE에서 재측정. |
+| Phase 6 | GKE 사전 인증 100 VU queue baseline | ✅ dev baseline 완료 | enter/READY/exit/삭제 확인 100/100/100/100, API p95 1021.06ms, READY 관측 p95 20.40초, 429/5xx=0. 단일 replica·단기 burst로 최대 capacity나 동시 예매 수치가 아님. |
 
 ---
 
 ## DevOps / SRE 문서
+
+### Phase 6 GKE·GitOps dev baseline — 2026-10-03 완료
+
+- PR #87 develop 병합 후 실제 앱·echo Argo CD 추적을 develop으로 전환했다.
+  revision `6505959`, 두 Application Synced/Healthy, 앱 Pod UID 유지·restart=0, 공개 응답 정상.
+  [브랜치 전환 기록](DEPLOYMENT_BRANCHES.md). 전환 시점에는 Phase 7 부하를 실행하지 않았으며 후속 결과는 Phase 7 실행 기록을 따른다.
+
+- `infra/bootstrap/`: 2026-09-20 apply 완료(13 added), bucket 보안 설정 및 후속 plan 변경 없음 확인.
+- `infra/modules/network/`, `infra/modules/gke/`, `infra/envs/dev/`: 실제 apply 완료. `virtual-room-dev` / `asia-northeast3-a`, private `e2-standard-2` 노드 1개 Ready, Cloud NAT, Workload Identity, 관리자 /32 API 접근 제한.
+- Terraform validate 및 mock plan 테스트 4개 통과. 실제 dev 후속 plan도 변경 없음(exit 0). 생성 중 zone 중복 설정 오류를 보정했으며 결과는 `docs/PHASE6_GKE_DEPLOYMENT.md`에 기록.
+- 2026-09-21 Helm echo 배포 및 GCE Ingress 외부 HTTP 검증 완료: Pod 1/1, backend HEALTHY, `http://34.49.101.79/`에서 고정 응답 확인. Chart/dev values 및 재검증 스크립트는 `deploy/`, 상세는 `docs/PHASE6_GKE_DEPLOYMENT.md`.
+- 2026-09-21 Argo CD 설치·개인 비공개 repo 읽기 전용 Deploy Key 연결·echo 자동 sync 및 Git revert 복구 검증 완료. 상세: `docs/PHASE6_GITOPS_DEPLOYMENT.md`.
+- 예매 앱의 GKE 배포와 Cloud SQL/Memorystore 연결 완료. Argo CD `Synced/Healthy`, 이미지 태그와 Helm values로 rollout/revert 검증.
+- Calico NetworkPolicy 실제 적용·차단 검증, Managed Prometheus 앱 지표와 Terraform 대시보드 완료.
+- CPU/Hikari/격리 Redis 장애·복구 기록 완료. 생존/의존성 probe를 분리해 Redis 장애 80초 이상에서도 restart=0 확인 후 dev 배포.
+- 2026-10-03 사전 인증 100 VU lifecycle 및 삭제 확인 통과. 계정 100개는 7일 보존 정책에 따라 DB에 남기고 JWT 임시 파일·queue session은 정리.
+- 완료 범위와 다음 단계: `docs/PHASE6_EXIT_CRITERIA.md`, 수치: `docs/PHASE6_GKE_LOAD_TEST.md`, 정책: `docs/PHASE6_TEST_DATA_POLICY.md`.
+- 다음은 [Phase 7 단일 Pod 한계 측정](PHASE7_SINGLE_POD_CAPACITY.md). 단계별 지속 부하·병목·복구를 먼저 기록한 뒤 scheduler·SSE·login limiter 분산화, 2 Pod 검증, HPA 비교 순서로 진행한다. production 승격·MSA 분리·최대 capacity는 Phase 6 완료 범위가 아니다.
 
 | 항목 | 상태 | 비고 |
 |------|------|------|
@@ -67,8 +288,159 @@
 | VM Baseline 배포 | ✅ 완료 | GCE `ticketing-vm-baseline-app`, frontend/backend/PostgreSQL/Redis health 확인 |
 | VM Baseline 배포 회고 | ✅ 완료 | `docs/VM_BASELINE_DEPLOYMENT_RETROSPECTIVE.md` |
 | GitOps 상세 설계 | ✅ 완료 | `docs/GITOPS_SPEC.md` |
-| GitHub Actions CI/image build + dev VM 배포 MVP | ✅ 완료 | `.github/workflows/`, `scripts/ci/`, `docker-compose.deploy.yml`, `frontend/nginx.conf`, `docs/CI_CD_SPEC.md`; dev VM `.env`는 GCP Secret Manager 기반 자동 생성으로 전환 |
+| GitHub Actions CI/image build + dev/production VM 배포 MVP | ✅ 완료 | develop→dev VM, main→production VM workflow 분리; Buildx cache + 병렬 image build 최적화; Secret Manager `.env`, health/API smoke gate, dev Postgres-only 및 Postgres+Redis clean reset 옵션, observability 배포 옵션 |
 | Phase 1/2 트러블슈팅 리포트 | ✅ 완료 | `docs/PHASE1_PHASE2_TROUBLESHOOTING.md`, `scripts/test/phase1-phase2-gate.sh` |
-| 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md` |
+| Docker image build 트러블슈팅 | ✅ 완료 | `docs/DOCKER_BUILD_TROUBLESHOOTING.md`; 변경 전 baseline 3m07s, 최적화 후 cold/warm cache 측정 슬롯 준비 |
+| 관측성 설계 | ✅ 완료 | `docs/OBSERVABILITY_SPEC.md`, `docs/OBSERVABILITY_OPERATIONS.md`; Dev VM 검증과 GKE 관리형 관측성 전환 경계 정의 |
+| Metric contract 및 애플리케이션 계측 | ✅ 완료 | `TicketingMetrics`; booking/queue Counter·Gauge 계약과 구현, Prometheus scrape, Grafana dashboard provisioning, alert rule 5개 로컬 runtime 검증 완료. Dev VM 부하 결과는 Phase 5 완료 gate로 별도 기록 |
+| Phase 5 Dev VM 부하 검증 | ✅ VM 기능 gate 완료 | `develop-0046bd3`: clean reset, L0/L1, L2, recovery를 완료했다. JWT/queue/seat Redis timeout은 503으로 수렴하고 500은 0건이며 Redis pending key도 0. 1,000 VU p95 24.4초 capacity gate는 GKE에서 재검증한다. |
 | 부하 테스트 설계 | ✅ 완료 | `docs/LOAD_TEST_SPEC.md` |
+| 로컬 로그 대시보드 | ✅ 완료 | `docker-compose.observability.yml`, `observability/`; Grafana + Loki + Promtail로 `ticketing-*` 컨테이너 로그 수집. Phase 5부터는 부하 검증 시에만 실행 |
 | 런북/AIOps 설계 | ✅ 완료 | `docs/RUNBOOK_SPEC.md` |
+
+Phase 7 후속 실행에 안전한 JSONL 실패 진단·회복 actual/limit 기록을 구현했다.
+[진단 계약](../scripts/load/PHASE7_RUNNER.md)을 따른다. 진단 로깅 구현 시점에는 실제 추가 클라우드 부하를 실행하지 않았다.
+
+Phase 7 후속 조사: 기존 기준의 500 VU 조사와 pool-aware-v2 수정 후 500 VU 재검증을 완료했다.
+SQL 회복 오탐은 해소됐으나 관측 API/exec 경로 실패로 단계는 통과하지 못했다.
+문제와 기술 선택 근거는 [Phase 7 트러블슈팅](PHASE7_TROUBLESHOOTING.md)에 누적한다.
+
+같은 backend 1 Pod에서 VM 발생기로500→750→1,000 VU를 통과했다. 다운 임계치는 미측정이며 replica/HPA 증설 필요는 입증되지 않았다.
+사용자가 기존 `ticketing-k6-load` VM 재사용을 승인해 시작했다. VM 부하·Mac 관측 분리로 비교했고 실험 후 VM을 다시 중지했다. 결과는 Phase 7 결과/트러블슈팅 문서에 기록한다.
+
+후속 승인 실행은 1,250 VU 초기 enter의 5초 timeout 2건에서 중단했고 회복을 통과했다. 1,500 VU는 미실행이며 VM은 다시 중지했다. 지연 경로와 증설 효과는 미확정이다. 선행 성공·회복 검토와 첫 문제 구간 중단·기록 기준은 [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md)을 따른다.
+
+
+1250 VU 원인 확정 전 증량을 보류한다. 요청 구간 진단은 로컬 검증했고 실제 재시험은 미실행이다.
+사용자의 관측 도구 준비 요청에 따라 [원인 조사용 도구·재시험 gate](PHASE7_TROUBLESHOOTING.md)를 먼저 준비한다.
+
+후속 관측 준비: backend 변경 없이 요청 구간·server JVM/GC/Lettuce·VM interval/TCP 진단을 구현했고
+실제 5 VU 부하·회복 및 입장 871건 LB 대조를 통과했다. OpenTelemetry/JFR recording은 미적용이다.
+[후속 검증 근거](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)를 따라 1250 VU 원인 조사 후 판정한다.
+
+
+후속 진단1250 VU 측정·회복은 PASS다. 과거 초기 timeout은 미재현·원인 미확정으로 보존하고
+1500 VU는 보류했다. VM 재중지·세션/JWT 정리까지 완료했다.
+현재 수치·관측 한계·다음 내부 trace gate는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)을 따른다.
+
+
+서버 내부 추적 후속 준비는 [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md)을 따른다.
+agent/Collector·안전한 trace reader·Helm guard는 로컬 구현이며 실제 배포는 미실행이다.
+Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를 구현했다.
+필수 span의 로컬 지연 주입·요청 coverage는 PASS다. 실제 적용과 5 VU 도구 gate는 미실행이며
+그 검증 전 부하 증량하지 않는다.
+
+
+사용자 승인 후 진단 이미지 push·digest 검증과 develop 대상 [draft PR #88](https://github.com/daven-park/virtual_room_test/pull/88) 생성을 완료했다.
+이미지 목적·정보 보호·성능 영향·적용/rollback 순서는 [서버 추적 문서](PHASE7_SERVER_TRACING.md)에 정리했다.
+활성 dev values는 기존 backend 태그/tracing OFF를 유지하며 실제 rollout·부하 재실행은 미실행이다.
+
+2026-10-04 PR #88 검토에서 발견한 승인 agent의 preflight 거부 문제를 수정했다.
+[트러블슈팅 근거](PHASE7_TROUBLESHOOTING.md)를 따르며 실제 rollout·부하 재실행은 미실행이다.
+
+
+2026-10-04 PR #88을 develop에 병합했다. dev tracing 활성화 전 관리 API 접속이 차단됐고
+현재 Mac IP의 허용 목록 불일치를 확인했다. 앱 HTTP 200·health UP이며 tracing 적용·부하는 미실행이다.
+[접속 중단 원인과 복구 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
+세션/원격 runner의 tracing 감시 전달을 보완했고 로컬 회귀 테스트 77개 PASS다.
+
+2026-10-04 사용자가 현재 Mac /32 추가를 승인했고 기존 허용 항목을 유지하여 변경했다.
+관리 API 복구 확인 후 dev 진단 profile을 적용하고 5 VU gate부터 검증한다.
+
+2026-10-04 dev tracing 적용을 완료했다. 첫 5 VU 준비는 계정 0개/부하 시작 전 중단됐고
+원인은 미재현·미확정이다. VM 재중지와 임시 JWT 정리를 완료했다.
+[중단 기록과 강화한 준비 로그](PHASE7_TROUBLESHOOTING.md)를 따라 5 VU 도구 gate부터 재검증한다.
+
+2026-10-04 dev 서버 tracing 5 VU 도구 gate PASS, JWT 정리·VM 재중지를 완료했다.
+[관측·회복 근거](PHASE7_SERVER_TRACING.md)를 따라 1250 VU 원인 조사 재시험을 준비한다.
+과거 timeout/첫 준비 실패 원인은 미확정이며 1500 VU와 replica 증가는 보류한다.
+
+2026-10-04 서버 tracing 1250 진단은 warmup timeout/cleanup gate로 중단했다.
+LB 선택 실패·Tomcat 포화·입장 500과 관측기 gauge 오판을 구별해 기록했다.
+VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했으며 원래 FAIL은 유지한다.
+[확정 사실·미확정 원인과 다음 gate](PHASE7_TROUBLESHOOTING.md)를 따른다.
+#96 원인 조사와 관측 보완 전 추가 부하/1500/replica 증가는 하지 않는다.
+
+2026-10-04 로그/관측 보완 PR #93을 develop에 병합했고 dev GitOps 정상·Pod 유지·VM 중지를 확인했다.
+[최종 점검과 미해결 원인 조사](PHASE7_TROUBLESHOOTING.md)를 따른다. 최종 배포 점검 기록은 로컬 문서 커밋으로 보존한다.
+
+
+### 2026-10-04 원인 검사 후속
+
+입장 Lua `E:` 반환과 Java 재조회 사이 정상 퇴장이 교차할 때 기록된 생성 예외를
+실제 로컬 Redis로 재현했다. 대기열 통합 테스트 15개 PASS이며 앱 수정/배포는 하지 않았다.
+클라우드 당시 경합 순서는 미확정이고 #96은 미해결이다. 최초 timeout 중단과 별도 500을
+구분한다. 다음은 bounded 재시도/원자 snapshot 설계와 관측 보완이며 추가 부하·확장은 보류한다.
+상세 근거·검증·다음 gate는 [원인 검사 기록](PHASE7_TROUBLESHOOTING.md#2026-10-04-원인-검사--입장퇴장-경합-로컬-재현-96)을 따른다.
+
+
+### 2026-10-04 입장 경합 수정 로컬 구현
+
+#96 재현 경로를 최대 3회 재시도/제한 소진 503으로 수정하고 고정 counter/WARN을 추가했다.
+owner·READY token 보존 및 제한 소진을 포함한 backend 전체 테스트 87개 PASS. 아직 미배포이며 실제 클라우드의
+500 원인 확정과 최초 timeout 해결은 별개다. 추가 부하 전 관측 공백과 다음 gate는
+[경합 수정 기록](PHASE7_TROUBLESHOOTING.md#2026-10-04-입장-재사용-경합-수정--로컬-구현-미배포)을 따른다.
+
+
+### 2026-10-06 요청 진단 문맥 로컬 구현
+
+입장 요청의 검증된 nonce와 서버 진입/완료/시도별 고정 사유를 연결했다. 기본 OFF·미배포다.
+전체 source 컴파일과 선택된 JUnit 12개 PASS이며, 소켓 제한으로 Gradle/통합 회귀는 미실행이다.
+[진단 계약·검증 제약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-진단-로그-연결--로컬-구현-기본-off)을 따른다.
+다음은 원시 서버 로그를 저장하지 않는 reader와 누락 검증이다. 추가 부하/확장은 보류한다.
+
+
+### 2026-10-06 서버 event 정제 reader
+
+known nonce의 고정 event만 메모리에서 추출하는 reader와 fail-closed/누락 검증 7개 PASS.
+[reader 계약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-event-reader--로컬mock-검증)을 따르며
+실제 GKE 수집과 교차 대조는 미실행이다. 다음은 Redis 서버 숫자 집계 준비다.
+
+
+### 2026-10-06 Redis 숫자 관측 reader 준비
+
+Redis INFO의 고정 숫자/command 집계·counter 차이를 읽는 도구와 테스트 6개 PASS.
+실제 연결·runner 통합은 미실행이다. 선택 JUnit/신규 reader는 통과했으나 소켓 제한으로
+전체 회귀는 완료되지 않았다. [관측 보완과 다음 gate](PHASE7_TROUBLESHOOTING.md#2026-10-06-관측-보완-준비와-실행-환경-제약)를 따른다.
+작업별 커밋을 이어가며 정상 환경의 전체 검증·새 앱 포함 이미지 준비가 다음이다.
+
+
+### 2026-10-06 VM 우선 실행 정책
+
+사용자 요청으로 테스트·빌드·부하는 기존 VM 우선, Mac은 편집·Git·제어·가벼운 정적 검사로 제한한다.
+[실행 위치와 관측 예외](../scripts/load/PHASE7_RUNNER.md#현재-실행-위치-정책--2026-10-06)를 따른다.
+VM 조회는 로컬 Cloud SDK credential DB permission 오류로 실패해 상태/원격 검증은 미확인이다.
+[실패 기록·다음 원격 점검 순서](PHASE7_TROUBLESHOOTING.md#2026-10-06-vm-우선-실행-전환과-관리-cli-제약)를 따르며
+Mac에서 무거운 테스트/빌드/부하로 fallback하지 않는다.
+
+사용자 승인 후 VM 회귀 재개를 시도했지만 SDK 상태 디렉터리 접근 제한과 Chrome 앱 접근 미승인으로
+VM 조회 전에 중단됐다. VM 시작/전송/원격 검증은 미실행이다.
+[재개 조건·확정 근거](PHASE7_TROUBLESHOOTING.md#승인된-vm-검증-재개-시도--2026-10-06)와
+[승인된 VM 검증 순서](../scripts/load/PHASE7_RUNNER.md#승인된-vm-회귀-검증-순서--2026-10-06)를 기록했다.
+
+권한 변경 후 기존 VM `RUNNING` 조회와 IAP SSH 접근을 직접 확인했다.
+Java/Python과 순간 자원 여유를 확인했으며, 나머지 검증 도구 준비와 전체 회귀는 미완료다.
+이전 접근 실패는 과거 기록으로 보존하며 [복구·도구 점검 근거](PHASE7_TROUBLESHOOTING.md#승인된-vm-검증-재개-시도--2026-10-06)를 따른다.
+
+VM 도구 경로/소켓 점검 후 [검증 도구 준비 계획](PHASE7_TROUBLESHOOTING.md#vm-검증-도구-준비-계획--설치-수락-전)을 정리했다.
+추가 설치는 사용자 수락 전이며 원격 전체 회귀·부하는 미실행이다.
+
+사용자 수락 후 [VM 도구 설치·소스 고정](PHASE7_TROUBLESHOOTING.md#vm-검증-도구-설치-완료--2026-10-06)을 완료했다.
+Linux Collector checksum을 tools lock에 추가했고 VM 전체 회귀를 시작했다. 완료 결과는 별도 기록하며 실제 GKE 부하는 미실행이다.
+
+VM backend/Phase 7 전체 회귀와 실제 trace 지연 분류·privacy/coverage gate를 통과하고 임시 자원·서비스를 정리했다.
+[전체 검증 근거와 남은 gate](PHASE7_TROUBLESHOOTING.md#vm-전체-회귀지연-주입정리-완료--2026-10-06)를 따른다.
+현재 앱 수정은 미배포다. 다음은 새 JAR을 포함하는 진단 이미지 구성과 실제 reader/runner 연결 준비이며 고부하/확장은 보류한다.
+
+[다음 준비 구현의 순서·수락 범위](PHASE7_TROUBLESHOOTING.md#다음-구현-계획--사용자-수락-전)를 정리했다.
+Buildx 설치/새 JAR 이미지·profile gate·event/Redis 연결·VM 회귀 계획이며 구현과 실제 적용은 아직 시작하지 않았다.
+
+사용자 수락 후 새 JAR 진단 이미지 준비를 시작했다. Buildx 고정 설치와 VM 기존 권한의 base image 읽기(HTTP 200)를 확인했다. 현재 JAR/agent checksum을 검증하는 VM 전용 local build helper를 추가했으며 실행 검증은 진행 중이다. 실제 push/dev 변경/부하는 포함하지 않는다.
+
+진단 profile 준비에 artifact SHA preflight와 기본 OFF request flag/Helm gate를 추가했다. 새 registry digest는 미발급이라 candidate는 pending이며 활성 dev values는 유지한다. [구현 계약](PHASE7_TROUBLESHOOTING.md#진단-profile-준비--2026-10-06)을 따르며 VM 회귀 결과는 아직 대기 중이다.
+
+새 JAR local image build/내부 checksum을 VM에서 통과했다. request event·Redis numeric 관측의 runner/remote/finally 연결을 구현했고 [수집 계약과 검증 대기](PHASE7_TROUBLESHOOTING.md#요청-eventredis-runner-연결-준비--2026-10-06)를 기록했다. 전체 회귀/기동 결과는 진행 중이며 실제 GKE 적용·부하/확장은 보류한다.
+
+준비 코드의 전체 VM 회귀를 통과한 뒤 [preflight 별칭 우회](PHASE7_TROUBLESHOOTING.md#사전-점검-별칭-우회-차단--2026-10-06)를 추가 차단했다. 후속 regression을 VM에서 확인하고 새 관측의 실행·정리 근거를 기록한다. 실제 GKE 변경/고부하는 미실행이다.
+
+[Redis 오류 prefix와 원격 실패 전달](PHASE7_TROUBLESHOOTING.md#redis-오류-종류와-원격-실패-전달-보강--2026-10-06)을 보강했다. 초기 fixture의 failed_calls 증가를 실제 요청 실패로 단정하지 않고 안전한 INFO 오류 분류를 VM에서 대조한다.

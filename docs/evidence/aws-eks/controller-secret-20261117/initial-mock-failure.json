@@ -1,0 +1,74 @@
+{
+  "status": "Failed",
+  "exit": 2,
+  "stdout_bytes": 1194,
+  "stderr_bytes": 37,
+  "safe_report": {
+    "checks": [
+      {
+        "check": "terraform_fmt",
+        "elapsed_seconds": 0.081,
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stdout_bytes": 0
+      },
+      {
+        "check": "bootstrap_init",
+        "elapsed_seconds": 19.486,
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stdout_bytes": 277
+      },
+      {
+        "check": "bootstrap_validate",
+        "elapsed_seconds": 10.952,
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stdout_bytes": 38
+      },
+      {
+        "check": "dev_init",
+        "elapsed_seconds": 19.681,
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stdout_bytes": 277
+      },
+      {
+        "check": "dev_validate",
+        "elapsed_seconds": 11.248,
+        "exit_code": 0,
+        "stderr_bytes": 0,
+        "stdout_bytes": 38
+      },
+      {
+        "check": "terraform_mock",
+        "elapsed_seconds": 10.537,
+        "exit_code": 1,
+        "failure_categories": [
+          "UNCLASSIFIED"
+        ],
+        "source_locations": [
+          {
+            "file": "tests/safety.tftest.hcl",
+            "line": 86
+          }
+        ],
+        "stderr_bytes": 1134,
+        "stdout_bytes": 363,
+        "tests_failed": null,
+        "tests_passed": null
+      }
+    ],
+    "cloud_mutations": 0,
+    "exit_code": 2,
+    "observed_at": "2026-11-17T05:07:14.267927+00:00",
+    "passed": false,
+    "schema": 1,
+    "source_tree": "28c0646d8c48b6653480f787d41b677d4b73a1ca",
+    "source_archive_sha256": "00d9dd9110ea720f5612e2e8c6e21b545c26211eea61b812419268824b524f5c",
+    "controller_exit": 2,
+    "controller_stderr_bytes": 0,
+    "controller_elapsed_seconds": 72.102
+  },
+  "stderr_category": "NONEMPTY_STDERR"
+}

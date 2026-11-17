@@ -1,0 +1,60 @@
+{
+  "reviewed": true,
+  "scope": "fixed_allowlisted_CI_summary_public_hash_revision_status_numeric_metadata_only",
+  "raw_logs_credentials_otlp_jfr_archive_stored": false,
+  "trace_contents_read_or_deleted": false,
+  "files": {
+    "README.md": {
+      "bytes": 5480,
+      "sha256": "e8dc00d00bc7aefe7bbc956541febccd5243699590c17787193fd191207dce85"
+    },
+    "artifact-collection-summary.json": {
+      "bytes": 463,
+      "sha256": "68d77c999017f72b68166179b1d5a7cb33a80d18941445fb8850f79bb7ae0e2c"
+    },
+    "completion-verification-summary.json": {
+      "bytes": 1865,
+      "sha256": "86f53740906034d4e0fdfb0e48e8f9fb1bd1e5efc7a6792784682497d436fbf6"
+    },
+    "context-summary.json": {
+      "bytes": 629,
+      "sha256": "2b156e5f0ccc7185b5eaeeb5a05316eb9f31f9aaf56faa62b3068ce84396b87c"
+    },
+    "dev-post-readonly-summary.json": {
+      "bytes": 2243,
+      "sha256": "0ffa8ac011cb210cce7551c724a80f36de6ac9749ca740226848746ee5278326"
+    },
+    "dev-readonly-summary.json": {
+      "bytes": 2243,
+      "sha256": "159f7a93259d27fb7ad9d6763a4c9f554815aaced50622d24ebf6c8360455867"
+    },
+    "dispatch-summary.json": {
+      "bytes": 333,
+      "sha256": "6b721d768b58267bd2f292b9a25f61a0bd3f93a81e89b34555a1bdc53a5a3fa1"
+    },
+    "preparation-review-summary.json": {
+      "bytes": 754,
+      "sha256": "ae53ba6711c1ecd29e7830a2dc59b34366a549a19040ef456b1e158f6d4f7cd8"
+    },
+    "preparation-summary.json": {
+      "bytes": 1412,
+      "sha256": "cf00cb54504eb97e50a173e1670c203d94aa97439eaba2e1833f6841dbcc91af"
+    },
+    "publication-summary.json": {
+      "bytes": 2138,
+      "sha256": "9532fa9fae5b50818fc19d813f97e445d6f743bfce41a55d93747b6c0e466c3e"
+    },
+    "vm-final-state-summary.json": {
+      "bytes": 581,
+      "sha256": "50408cab745b64184c1893a53043a3790807b3acd3ba74955a85165b4cbcee2b"
+    },
+    "vm-post-state-summary.json": {
+      "bytes": 581,
+      "sha256": "c83ad816b7d01aa07db26df707f24fdcb983ed3e2bf263799f3956f477eb8e54"
+    },
+    "workflow-summary.json": {
+      "bytes": 6334,
+      "sha256": "c34e02119dda0a5fdccdf31621eb9c394bc9006824169ac70b3bb047b81c6beb"
+    }
+  }
+}

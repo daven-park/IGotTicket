@@ -1,0 +1,20 @@
+{
+  "python_version": "3.11.2",
+  "pip_available": false,
+  "raw_output_stored": false,
+  "normal": {
+    "returncode": 1,
+    "stdout_bytes": 433,
+    "stderr_bytes": 0,
+    "indicators": [
+      "ensurepip_failed"
+    ]
+  },
+  "without_pip": {
+    "returncode": 0,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "indicators": []
+  },
+  "owned_directory_removed": true
+}

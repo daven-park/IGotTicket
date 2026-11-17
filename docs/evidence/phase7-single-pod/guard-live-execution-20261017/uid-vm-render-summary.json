@@ -1,0 +1,13 @@
+{
+  "passed": true,
+  "observed_at": "2026-10-16T16:40:46.480795+00:00",
+  "raw_output_stored": false,
+  "cloud_load": false,
+  "archive_sha256": "952e28b25d17d3984ef5fa23b919d08e44092dbef3e307dac5319e849920dcde",
+  "non_guard_resources_byte_identical": true,
+  "guard_resources": 5,
+  "render_baseline_sha256": "f2d3c2a01a68c944a2c3190a52f4bfbe8c9a40f0b9f23224254ae8157d958762",
+  "request_profile_sha256": "f413bce0394d709b97c99cb9472848a299792905eaafb89a3145dfe1338b853c",
+  "target_present": true,
+  "owned_directory_removed": true
+}

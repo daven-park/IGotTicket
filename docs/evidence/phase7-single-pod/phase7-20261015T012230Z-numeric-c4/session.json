@@ -1,0 +1,49 @@
+{
+  "account_run_id": "phase7-20261015T012230Z-numeric-c4",
+  "accounts_created": 5,
+  "runs": [
+    {
+      "vus": 5,
+      "stage_passed": false,
+      "recovery_passed": false,
+      "stop_reason": "observation_failed"
+    }
+  ],
+  "account_pattern": "queue-load-phase7-20261015T012230Z-numeric-c4-{1..N}@load.test",
+  "started_at": 1792027607.317009,
+  "accounts_deleted": 0,
+  "cost_policy": "user-managed-no-agent-ceiling",
+  "target_vus": 5,
+  "recovery_policy_version": "pool-aware-v2",
+  "cleanup_policy": {
+    "version": "bounded-cleanup-v1",
+    "workers": 8,
+    "requests_per_second": 25,
+    "max_attempts_per_account": 3,
+    "backoff_seconds": 0.5,
+    "max_backoff_seconds": 2
+  },
+  "runner_sources_sha256": {
+    "run-phase7-session.py": "3295fa83e50e686d1f36770f7ce6513db1d04c4b807d9d74a257aa110065208d",
+    "run-phase7-queue.py": "48bb59098e70c0523205b1cd5431a810796236e87bbd3fe0558830b030d80ad3",
+    "phase7-gke-observer.py": "6ffc96c2602ca022d62df7a54072921faf3d3bb1cfaf68ab18c0f59dd76644be",
+    "prepare-phase7-environment.py": "e0842da63a49216064f22304e377d772a7e3e42357694ae7c1b95f89fd3d647a",
+    "phase7-diagnostics.py": "5e379084e7b702c9fd098eeca1955caaef52a3b3f25cdbc7d40ca2f7942884b6",
+    "phase7-remote-generator.py": "02bb599f5247eead3f31bdbf9ecdc92bc1e8ff5a66f00f2b3dc2a30e83b6f62c",
+    "phase7-burst-observer.py": "f4f7ef0e9fd3c62a9f0740858f4db9c9d6a2a61b01eabf3944a777549ad744b3",
+    "phase7-evidence-observer.py": "9befd0c1a9f692640dd7f8488c1777ef8cd7fff900c00a846363f113ab55570b",
+    "collect-phase7-request-diagnostics.py": "71b09cc459f43f897208b84f0258720d5f9d511541955f629e5230ff6e0efe33",
+    "collect-phase7-redis-stats.py": "cea1c79f933ad3e51928f6941b08a72a38db813f929a999c0d1289938a453a63",
+    "phase7-tracing-observer.py": "338c9375c8d396776e9176f1665238ddc50865e15bd09a65326c90755d3b05ac",
+    "phase7-trace-stream.py": "f40f7317ee4a194ccb01cf76bb7aa8ea740084c4bb0dd2660aab256cfc1d13ed",
+    "collect-phase7-traces.py": "ee729bdde3b55b0889e0f3020af88a32cac696c0ab0b24ba737f90b56852c000",
+    "collect-phase7-numeric.py": "b81db896c3ae3c4ef33fa494a62cdcb15f903147fec26e8628f176a1bbbc7917",
+    "phase7-numeric-observer.py": "ad2a120d654fe1eb9c13092cc3f50f5d872183ece2acbd64c0c258b414f7c5da",
+    "phase7-numeric-source.py": "3919e97283b64adaf8d12faaebfe6439457fc559b1edc2614ef1e4ff874bba7d",
+    "phase7-numeric-contract.py": "b0753f59fbcacf82b31e1edaecf8666500ff6d2e6726c31f1ae4ff0298d35f04",
+    "phase7-trace-retention.py": "e533a85b574da10e754a1535a91149b3f98cd5604ccf191752bbdcca5b3c4c27"
+  },
+  "last_stage_finished_at": 1792028072.274135,
+  "finished_at": 1792028072.27873,
+  "temporary_jwt_files_removed": true
+}

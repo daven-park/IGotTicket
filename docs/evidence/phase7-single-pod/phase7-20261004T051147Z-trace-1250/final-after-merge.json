@@ -1,0 +1,69 @@
+{
+  "observed_at": "2026-10-04T05:55:29.340341+00:00",
+  "applications": [
+    {
+      "name": "echo-dev",
+      "revision": "b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "revision": "b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "pods": [
+    {
+      "name": "virtual-room-dev-backend-6b858f7b57-gfn65",
+      "uid": "c2aeddd4-0fde-4e4a-8cef-503b1f6db500",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "backend",
+          "ready": true,
+          "restarts": 0,
+          "last_termination_reason": null
+        },
+        {
+          "name": "phase7-collector",
+          "ready": true,
+          "restarts": 0,
+          "last_termination_reason": null
+        }
+      ]
+    },
+    {
+      "name": "virtual-room-dev-frontend-55b874745-mn66n",
+      "uid": "a1bbc5fb-2151-43fc-a70f-b462a3ebf63c",
+      "phase": "Running",
+      "containers": [
+        {
+          "name": "frontend",
+          "ready": true,
+          "restarts": 0,
+          "last_termination_reason": null
+        }
+      ]
+    }
+  ],
+  "load_vm_status": "TERMINATED",
+  "public_endpoints": [
+    {
+      "path": "/",
+      "http_status": 200
+    },
+    {
+      "path": "/actuator/health",
+      "http_status": 200,
+      "health": "UP"
+    },
+    {
+      "path": "/api/concerts",
+      "http_status": 200
+    }
+  ],
+  "new_load_after_failure": false,
+  "backend_app_image_changed_by_pr93": false
+}

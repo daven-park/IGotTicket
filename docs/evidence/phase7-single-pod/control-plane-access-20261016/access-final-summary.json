@@ -1,0 +1,12 @@
+{
+  "observed_at_utc": "2026-10-15T22:33:29.311507+00:00",
+  "raw_output_stored": false,
+  "retain_for_frequent_location": true,
+  "operation_status": "DONE",
+  "exact_desired_config": true,
+  "existing_entries_preserved": true,
+  "before_count": 4,
+  "after_count": 5,
+  "other_acl_fields_preserved": true,
+  "passed": true
+}

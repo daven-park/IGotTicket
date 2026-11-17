@@ -1,0 +1,93 @@
+{
+  "client_event": {
+    "run_id": "phase7-20261008T025130Z-request-1250-1250vu",
+    "vus": 1250,
+    "epoch_seconds": 1791429082.8828645,
+    "elapsed_seconds": 10.067,
+    "phase": "warmup",
+    "event": "http_failure",
+    "operation": "enter",
+    "http_status": 503,
+    "latency_ms": 4056.435,
+    "cleanup": false,
+    "diagnostic": null,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "c5fff0480e23479085a336bf5a66bb56",
+      "request_started_at": 1791429078.826314,
+      "connect_ms": 4.94,
+      "send_ms": 4.162,
+      "response_headers_ms": 4046.624
+    }
+  },
+  "stop_elapsed_seconds": 10.068,
+  "server_event": {
+    "run_id": "phase7-20261008T025130Z-request-1250-1250vu",
+    "vus": 1250,
+    "event": "request_server_evidence",
+    "epoch_seconds": 1791429126.5373309,
+    "client_http_status": 503,
+    "client_request_started_at": 1791429078.826314,
+    "request_id": "c5fff0480e23479085a336bf5a66bb56",
+    "events": [],
+    "start_epoch_ms": 1791429079610,
+    "status": 503,
+    "elapsed_us": 3295697,
+    "completion": "RETURNED",
+    "arrival_present": true,
+    "completion_present": true
+  },
+  "server_trace": {
+    "request_id": "c5fff0480e23479085a336bf5a66bb56",
+    "spans": [
+      {
+        "request_id": "c5fff0480e23479085a336bf5a66bb56",
+        "span_id": "343c3a6cb87b3faa",
+        "parent_span_id": "be55199a21f47984",
+        "role": "redis.command",
+        "duration_ms": 3099.368975,
+        "error": false
+      },
+      {
+        "request_id": "c5fff0480e23479085a336bf5a66bb56",
+        "span_id": "be55199a21f47984",
+        "parent_span_id": "f9687042049f45a4",
+        "role": "http.request",
+        "duration_ms": 3342.483243,
+        "error": true
+      }
+    ],
+    "server_span_present": true,
+    "orphan_spans": 0
+  },
+  "server_failure_codes": [
+    {
+      "request_id": "c5fff0480e23479085a336bf5a66bb56",
+      "epoch_seconds": 1791429082.883947,
+      "code": "jwt_revocation_lookup_unavailable",
+      "cause_code": "redis_command_timeout",
+      "same_thread_between_begin_end": true
+    }
+  ],
+  "load_balancer": {
+    "request_id": "c5fff0480e23479085a336bf5a66bb56",
+    "client_latency_ms": 4056.435,
+    "transport_trace": {
+      "phase": "response_headers",
+      "request_id": "c5fff0480e23479085a336bf5a66bb56",
+      "connect_ms": 4.94,
+      "send_ms": 4.162,
+      "response_headers_ms": 4046.624
+    },
+    "ingress_matches": [
+      {
+        "http_status": 503,
+        "latency_seconds": 4.048888,
+        "status_detail": "response_sent_by_backend"
+      }
+    ]
+  },
+  "confirmed_direct_cause": "JWT revocation Redis lookup command timeout -> authentication filter HTTP 503 -> enter result uncertain -> runner cleanup_failed stop",
+  "exclusive_underlying_redis_or_jvm_root_cause": "UNKNOWN",
+  "raw_logs_otlp_stored": false
+}

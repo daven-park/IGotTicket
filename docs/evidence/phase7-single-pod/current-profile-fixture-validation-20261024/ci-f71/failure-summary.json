@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "passed": false,
+  "head": "f71dc3fd56414dbca7aeebb3075f665c624d7aa2",
+  "workflow_run_id": 40097136981,
+  "job": "phase7-runner",
+  "source_artifact_sha256": "863f05db630ca30e7b183fc406982bf6f338f91665adaced3723f2b59fc0bff2",
+  "counts": {
+    "tests_run": 367,
+    "passed": 362,
+    "failures": 4,
+    "errors": 0,
+    "skipped": 1,
+    "expected_failures": 0,
+    "unexpected_successes": 0
+  },
+  "failure_only": [
+    {
+      "phase": "test",
+      "test_id": "test_phase7_guard_observer.CandidateTests.test_same_backend_and_profile_target_with_guard_only_and_unarmed_default",
+      "status": "FAIL",
+      "exception_class": "AssertionError",
+      "locations": [
+        {
+          "path": "scripts/load/tests/test_phase7_guard_observer.py",
+          "line": 247,
+          "function": "test_same_backend_and_profile_target_with_guard_only_and_unarmed_default"
+        }
+      ]
+    },
+    {
+      "phase": "test",
+      "test_id": "test_phase7_numeric_values.NumericRenderTests.test_bounded_profile_changes_only_the_exact_jvm_option",
+      "status": "FAIL",
+      "exception_class": "AssertionError",
+      "locations": [
+        {
+          "path": "scripts/load/tests/test_phase7_numeric_values.py",
+          "line": 102,
+          "function": "test_bounded_profile_changes_only_the_exact_jvm_option"
+        }
+      ]
+    },
+    {
+      "phase": "test",
+      "test_id": "test_phase7_numeric_values.NumericRenderTests.test_only_expected_backend_runtime_fields_change_and_rollback_is_exact",
+      "status": "FAIL",
+      "exception_class": "AssertionError",
+      "locations": [
+        {
+          "path": "scripts/load/tests/test_phase7_numeric_values.py",
+          "line": 83,
+          "function": "test_only_expected_backend_runtime_fields_change_and_rollback_is_exact"
+        }
+      ]
+    },
+    {
+      "phase": "test",
+      "test_id": "test_phase7_numeric_values.NumericValuesTests.test_profile_and_dev_values_match_verified_publication",
+      "status": "FAIL",
+      "exception_class": "AssertionError",
+      "locations": [
+        {
+          "path": "scripts/load/tests/test_phase7_numeric_values.py",
+          "line": 27,
+          "function": "test_profile_and_dev_values_match_verified_publication"
+        }
+      ]
+    }
+  ],
+  "numeric_failures": 3,
+  "historical_guard_candidate_failures": 1,
+  "other_failures": 0,
+  "infrastructure_failed_step": "Run numeric-values tests with safe evidence",
+  "infrastructure_rollout_and_external_ci_and_check_infra_steps": "SKIPPED",
+  "helm_lint_not_executed_in_failed_infrastructure_job": true,
+  "check_infra_modified": false,
+  "raw_ci_logs_read": false,
+  "raw_output_stored": false
+}

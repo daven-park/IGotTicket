@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "mode": "targeted",
+  "observed_at": "2026-10-16T23:46:53.320150+00:00",
+  "passed": true,
+  "raw_output_stored": false,
+  "cloud_load": false,
+  "archive_sha256": "6389dcb059d15d120de55e45fbab7873da7da72fefb81b3016d56235f6d74d73",
+  "tests": {
+    "passed": true,
+    "count": 54,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_output_bytes": 98
+  },
+  "owned_source_removed": true
+}

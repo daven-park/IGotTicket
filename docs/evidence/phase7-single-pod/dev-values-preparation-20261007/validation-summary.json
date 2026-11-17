@@ -1,0 +1,49 @@
+{
+  "observed_at": "2026-10-07T02:28:02.663440+00:00",
+  "validated_code_revision": "5ddbf6c9d9f2929a340b41279a466a19d4695dc7",
+  "archive_sha256": "a36eafbe1eb5376278d3943c424219c79ee599ef3ee0273d94ef06f550dcc3c4",
+  "passed": true,
+  "suites": {
+    "phase7": {
+      "tests": 111,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": true,
+      "failed_test_names": []
+    },
+    "ci": {
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": true,
+      "failed_test_names": []
+    }
+  },
+  "helm_lint_returncode": 0,
+  "render_changed_paths": [
+    "/Deployment/virtual-room-dev-backend/spec/template/spec/containers/0/image",
+    "/Deployment/virtual-room-dev-backend/spec/template/spec/containers/0/env/0/value"
+  ],
+  "render_change_scope_passed": true,
+  "candidate_exact_profile_image": true,
+  "candidate_request_flag_enabled": true,
+  "candidate_replicas": 1,
+  "candidate_strategy": "Recreate",
+  "negative_gates": {
+    "production_rejected": true,
+    "two_replicas_rejected": true,
+    "tag_only_rejected": true,
+    "tracing_off_with_request_on_rejected": true
+  },
+  "rollback_render_matches_baseline": true,
+  "verified_paths_sha256": {
+    "deploy/envs/dev/virtual-room-values.yaml": "6bc164758c0c93c15a339f4b49a6ee2107a13a61d29678591f7bf90af115e8bd",
+    "scripts/load/tests/test_phase7_tracing_helm.py": "e89acffa9dbb03ade653485e492438562f40646bd87aaade9b565b69874c11d0",
+    "deploy/helm/virtual-room/files/phase7-request-profile.json": "2059a27b49aa944bde82b4d979df617fbead9888915122f5dc1b5c828c4c4b70"
+  },
+  "java_collector_process_count": 0,
+  "services_inactive": true,
+  "elapsed_seconds": 12.947
+}

@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "reviewed_files": [
+    {
+      "name": "5-baseline.json",
+      "bytes": 4355,
+      "sha256": "9ca0d13fcfddf718ff7da11fbf912163b541c663d6f80983da14966040edb4a3"
+    },
+    {
+      "name": "session.json",
+      "bytes": 2160,
+      "sha256": "25116c991b4dbe08f16c07947afadafd9c4474d7c07a8a0b6602b1f4480c3e43"
+    },
+    {
+      "name": "5-diagnostics.jsonl",
+      "bytes": 4819697,
+      "sha256": "2fa35a4e3e4c84cceb08e32e67a8174fcbb9d9f03cc889b88a25f98ed74e79e7"
+    },
+    {
+      "name": "5-manifest.json",
+      "bytes": 2021,
+      "sha256": "8dc69dd7ba9358a6cd45f2670cf1ce048c061b70610d6099cda33d5b04c7cab1"
+    },
+    {
+      "name": "five-vu-controller-summary.json",
+      "bytes": 370,
+      "sha256": "872bd81b09f2f89d607a8a0db0dd3f7de7c2260d0f50f6e8a98c256474f339f3"
+    },
+    {
+      "name": "post-run-cleanup-summary.json",
+      "bytes": 463,
+      "sha256": "f59027daa7f724f9543385c4d217f282411fdce451d6b372968848199b9728e1"
+    },
+    {
+      "name": "five-vu-completion-summary.json",
+      "bytes": 4566,
+      "sha256": "3ef636c5e805ed951a80203b5df7882f3239a4c2ced72f1c43a9056cf4837ae4"
+    },
+    {
+      "name": "post-run-live-summary.json",
+      "bytes": 911,
+      "sha256": "50bc2ed74f39d4122fa20bfb9c7fce91acd2cbb4e7cd70e8d1a3da5e4dc40afa"
+    },
+    {
+      "name": "5-summary.json",
+      "bytes": 1124337,
+      "sha256": "798fe8333850d9a073fa3288a4fe1fee392c6286776b9519266c8136f06c75b4"
+    }
+  ],
+  "jwt_pattern_and_forbidden_key_scan_passed": true,
+  "raw_logs_or_otlp_stored": false,
+  "raw_source_directory_is_private": true,
+  "manual_security_pattern_matches": [
+    {
+      "file": "README.md",
+      "fixed_code": "security_prohibition_text_setup_data",
+      "reviewed_false_positive": true
+    }
+  ]
+}

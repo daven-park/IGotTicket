@@ -1,0 +1,76 @@
+{
+  "read_only_post_run_checks": {
+    "health_up": true,
+    "same_pod_uid": true,
+    "restarts_zero": true,
+    "queue_empty": true,
+    "hikari_no_pending": true,
+    "hikari_timeouts_unchanged": true,
+    "cpu_recovered": true,
+    "memory_recovered": true,
+    "db_post_load_sample": true,
+    "tracing_fixed_observer_passed": true,
+    "collector_received_equals_sent": true,
+    "db_cpu_recovered": true,
+    "hikari_active_recovered": true,
+    "db_and_hikari_pool_recovered": true
+  },
+  "original_stage_passed": false,
+  "original_recovery_passed": false,
+  "original_recovery_result_preserved": true,
+  "new_load_executed": false,
+  "memory_actual_bytes": 594804736,
+  "memory_recovery_limit_bytes": 596282572.8,
+  "collector_metrics_before": {
+    "otelcol_exporter_sent_spans": 40430.0,
+    "otelcol_process_memory_rss": 198684672.0,
+    "otelcol_process_uptime": 2545.153806435,
+    "otelcol_processor_filter_spans_filtered": 0.0,
+    "otelcol_receiver_accepted_spans": 40430.0,
+    "otelcol_receiver_failed_spans": 0.0,
+    "otelcol_receiver_refused_spans": 0.0,
+    "trace_storage_kib": 9876
+  },
+  "collector_metrics_after": {
+    "otelcol_exporter_sent_spans": 40430.0,
+    "otelcol_process_memory_rss": 198684672.0,
+    "otelcol_process_uptime": 2547.858979076,
+    "otelcol_processor_filter_spans_filtered": 0.0,
+    "otelcol_receiver_accepted_spans": 40430.0,
+    "otelcol_receiver_failed_spans": 0.0,
+    "otelcol_receiver_refused_spans": 0.0,
+    "trace_storage_kib": 9876
+  },
+  "counter_false_positive_decreased_metrics": {
+    "otelcol_process_memory_rss": {
+      "before": 213565440.0,
+      "after": 201175040.0
+    }
+  },
+  "run_scoped_cleanup_verified_earlier": 1250,
+  "owned_residual_sessions_last_valid_observation": 0,
+  "limitation": "Post-run global queue/health checks do not repeat authentication or run-scoped integrity checks; original FAIL is not rewritten.",
+  "pool_recovery_checks": {
+    "db_application_connections": {
+      "actual": 10,
+      "limit": 10.0,
+      "passed": true
+    },
+    "db_management_connections": {
+      "actual": 2,
+      "limit": 4,
+      "passed": true
+    },
+    "hikari_total": {
+      "actual": 10.0,
+      "limit": 10.0,
+      "passed": true
+    },
+    "hikari_idle": {
+      "actual": 9.0,
+      "limit": 10.0,
+      "passed": true
+    }
+  },
+  "db_cpu_ratio": 0.08418712725166794
+}

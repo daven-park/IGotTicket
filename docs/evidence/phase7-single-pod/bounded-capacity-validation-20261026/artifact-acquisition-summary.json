@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "first_attempt": {
+    "passed": false,
+    "phase": "fixed_artifact_acquisition",
+    "build_executed": false,
+    "raw_output_stored": false,
+    "requested_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-abeb77963f3d-request-ci-40095244884-1@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+    "pull_exit_code": 1,
+    "pull_stdout_bytes_discarded": 0,
+    "pull_stderr_bytes_discarded": 289,
+    "failure": {
+      "code": "fixed_artifact_acquisition_failed",
+      "error_class": "AssertionError"
+    },
+    "service_restore_exit": 0,
+    "services_after": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "observed_at": "2026-10-25T23:38:35.883146+00:00",
+    "ssh_exit_code": 0,
+    "stderr_bytes_discarded": 0
+  },
+  "followup_diagnosis": {
+    "phase": "artifact_read_diagnosis",
+    "raw_output_stored": false,
+    "docker_config_exists": false,
+    "anonymous_manifest_status": 401,
+    "metadata_token_status": 200,
+    "existing_vm_identity_manifest_status": 200,
+    "observed_at": "2026-10-25T23:40:41.226342+00:00",
+    "ssh_exit_code": 0,
+    "stderr_bytes_discarded": 0
+  },
+  "second_attempt": {
+    "passed": true,
+    "phase": "fixed_artifact_acquisition_with_owned_vm_credentials",
+    "raw_output_stored": false,
+    "local_cloud_credentials_copied": false,
+    "iam_or_scope_changed": false,
+    "build_executed": false,
+    "pull_exit_code": 0,
+    "stdout_bytes_discarded": 1107,
+    "stderr_bytes_discarded": 0,
+    "image_id": "sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+    "repo_digests": [
+      "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571"
+    ],
+    "architecture": "amd64",
+    "owned_registry_config_removed": true,
+    "service_restore_exit": 0,
+    "services_after": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ],
+    "observed_at": "2026-10-25T23:42:45.926423+00:00",
+    "ssh_exit_code": 0,
+    "controller_stderr_bytes_discarded": 0
+  },
+  "original_failure_exclusive_cause": "UNKNOWN",
+  "cloud_or_gke_load_started": false,
+  "iam_or_scope_changed": false,
+  "local_cloud_credentials_copied": false,
+  "proof_sha256": {
+    "fixed-artifact-acquisition.json": "b96a91c1d5106dd65f80f62fe0770234482a1ead246535a00618ef4b34ba6e9a",
+    "artifact-read-diagnosis.json": "7e2bf1326f0c29c1c8ecdcb4e19499bcea915cc1681b2b4d2f06e1984f6a37ac",
+    "fixed-artifact-acquisition-v2.json": "64dcefe4848dd2c496ec016f8af4746839b5b2a89f96b969b4b7597f0edb5ec5"
+  }
+}

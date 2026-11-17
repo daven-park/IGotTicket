@@ -1,0 +1,26 @@
+{
+  "passed": true,
+  "revision": "d620a640466b65a80df46ec22cccf974003f89af",
+  "files": [
+    {
+      "path": ".github/workflows/build-images.yml",
+      "sha256": "c2f7b333eb801ab46c430cf2c034ea5779255338b5ff3a55bb8d9b9abad43855",
+      "matched": true
+    },
+    {
+      "path": ".github/workflows/phase7-guard-image.yml",
+      "sha256": "662d1417315f9421fe475f04117258b9d1d07c355737c00954f4a8a0adeb1a64",
+      "matched": true
+    },
+    {
+      "path": "scripts/ci/publish-phase7-guard-image.py",
+      "sha256": "5597e2b070ebb081fb8a0441ac4dee6b0d3e52a5fd532c18b8d74749336965f0",
+      "matched": true
+    },
+    {
+      "path": "scripts/ci/phase7-guard-publication-candidate.json",
+      "sha256": "690a0a3dcd2fbd804f31745ad128e71b3cc9bed9cfb06b303c5d766806924dcf",
+      "matched": true
+    }
+  ]
+}

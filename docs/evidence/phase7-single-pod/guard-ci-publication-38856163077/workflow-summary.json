@@ -1,0 +1,125 @@
+{
+  "id": 38856163077,
+  "run_attempt": 1,
+  "html_url": "https://github.com/daven-park/virtual_room_test/actions/runs/38856163077",
+  "head_sha": "dee1f979f3d8afb6216c11d40cbb1bb51c004104",
+  "head_branch": "develop",
+  "event": "workflow_dispatch",
+  "status": "completed",
+  "conclusion": "success",
+  "created_at": "2026-10-16T05:30:46Z",
+  "updated_at": "2026-10-16T05:32:17Z",
+  "jobs": [
+    {
+      "id": 116827989641,
+      "name": "phase7-guard / guard-image",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Reject wrong context/source/VM evidence before cloud authentication",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Rebuild immutable inputs and run isolated guard smoke",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run google-github-actions/auth@v2",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run google-github-actions/setup-gcloud@v2",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Publish dedicated guard tag and verify immutable pull",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Preserve workflow stage and clean owned local tags",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Run actions/upload-artifact@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run google-github-actions/auth@v2",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Post Run actions/checkout@v4",
+          "status": "completed",
+          "conclusion": "success"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success"
+        }
+      ]
+    },
+    {
+      "id": 116827990594,
+      "name": "phase7-diagnostic",
+      "status": "completed",
+      "conclusion": "skipped",
+      "steps": []
+    },
+    {
+      "id": 116827990971,
+      "name": "phase7-input-conflict",
+      "status": "completed",
+      "conclusion": "skipped",
+      "steps": []
+    },
+    {
+      "id": 116827991188,
+      "name": "Compute image metadata",
+      "status": "completed",
+      "conclusion": "skipped",
+      "steps": []
+    },
+    {
+      "id": 116827991297,
+      "name": "Build and push frontend image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "steps": []
+    },
+    {
+      "id": 116827991341,
+      "name": "Build and push backend image",
+      "status": "completed",
+      "conclusion": "skipped",
+      "steps": []
+    },
+    {
+      "id": 116828032679,
+      "name": "Detect deploy-relevant changes",
+      "status": "completed",
+      "conclusion": "skipped",
+      "steps": []
+    }
+  ],
+  "raw_logs_downloaded": false
+}

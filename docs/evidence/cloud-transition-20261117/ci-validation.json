@@ -1,0 +1,236 @@
+{
+  "checked_head": "feab37d2fafc93e132eaab49e2f0d5d5540da373",
+  "pr_url": "https://github.com/daven-park/virtual_room_test/pull/140",
+  "observed_at_utc": "2026-11-17T07:49:21.277090+00:00",
+  "checks": [
+    {
+      "name": "Backend test and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/44040719704/job/133894362910"
+    },
+    {
+      "name": "aws-candidate",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/44040719708/job/133894363220"
+    },
+    {
+      "name": "Frontend build and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/44040719704/job/133894363331"
+    },
+    {
+      "name": "documents",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/44040719708/job/133894363229"
+    },
+    {
+      "name": "phase7-runner",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/44040719708/job/133894363686"
+    },
+    {
+      "name": "secrets",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/44040719708/job/133894363161"
+    },
+    {
+      "name": "infrastructure",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/44040719708/job/133894362779"
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "COMPLETED",
+      "conclusion": "FAILURE",
+      "detailsUrl": "https://dashboard.gitguardian.com"
+    }
+  ],
+  "backend_gradle_pass_events": 260,
+  "backend_gradle_fail_events": 0,
+  "backend_gradle_skip_events": 0,
+  "coverage": {
+    "BRANCH": {
+      "covered": 380,
+      "missed": 83
+    },
+    "LINE": {
+      "covered": 1501,
+      "missed": 124
+    }
+  },
+  "document_helper_counts": {
+    "tests_run": 80,
+    "passed": 80,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0
+  },
+  "cloud_transition_counts": {
+    "tests_run": 9,
+    "passed": 9
+  },
+  "aws_candidate_passed": true,
+  "aws_candidate_exit": 0,
+  "aws_candidate_checks": [
+    {
+      "check": "terraform_fmt",
+      "elapsed_seconds": 0.047,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 0
+    },
+    {
+      "check": "bootstrap_init",
+      "elapsed_seconds": 6.98,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 277
+    },
+    {
+      "check": "bootstrap_validate",
+      "elapsed_seconds": 3.36,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 38
+    },
+    {
+      "check": "dev_init",
+      "elapsed_seconds": 6.705,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 277
+    },
+    {
+      "check": "dev_validate",
+      "elapsed_seconds": 2.607,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 38
+    },
+    {
+      "check": "terraform_mock",
+      "elapsed_seconds": 2.52,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 363,
+      "tests_failed": 0,
+      "tests_passed": 5
+    },
+    {
+      "check": "ansible_syntax",
+      "elapsed_seconds": 0.6,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 94
+    },
+    {
+      "check": "test_aws_preflight.py",
+      "elapsed_seconds": 0.101,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 291
+    },
+    {
+      "check": "test_aws_validation.py",
+      "elapsed_seconds": 0.1,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 291
+    },
+    {
+      "check": "test_aws_secret_sync.py",
+      "elapsed_seconds": 0.08,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 293
+    },
+    {
+      "check": "test_aws_helm.py",
+      "elapsed_seconds": 0.252,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 291
+    },
+    {
+      "check": "test_aws_controller.py",
+      "elapsed_seconds": 0.519,
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "stdout_bytes": 291
+    }
+  ],
+  "aws_unit_counts": [
+    {
+      "errors": 0,
+      "expected_failures": 0,
+      "failures": 0,
+      "passed": 6,
+      "skipped": 0,
+      "tests_run": 6,
+      "unexpected_successes": 0
+    },
+    {
+      "errors": 0,
+      "expected_failures": 0,
+      "failures": 0,
+      "passed": 1,
+      "skipped": 0,
+      "tests_run": 1,
+      "unexpected_successes": 0
+    },
+    {
+      "errors": 0,
+      "expected_failures": 0,
+      "failures": 0,
+      "passed": 13,
+      "skipped": 0,
+      "tests_run": 13,
+      "unexpected_successes": 0
+    },
+    {
+      "errors": 0,
+      "expected_failures": 0,
+      "failures": 0,
+      "passed": 6,
+      "skipped": 0,
+      "tests_run": 6,
+      "unexpected_successes": 0
+    },
+    {
+      "errors": 0,
+      "expected_failures": 0,
+      "failures": 0,
+      "passed": 3,
+      "skipped": 0,
+      "tests_run": 3,
+      "unexpected_successes": 0
+    }
+  ],
+  "aws_expected_suite_counts": {
+    "test_aws_controller.py": 3,
+    "test_aws_helm.py": 6,
+    "test_aws_preflight.py": 6,
+    "test_aws_secret_sync.py": 13,
+    "test_aws_validation.py": 1
+  },
+  "java_main_tree_matches_independent_baseline": true,
+  "gitguardian": {
+    "status": "PENDING_USER_FALSE_POSITIVE_REVIEW",
+    "detector": "Generic Password",
+    "source_commit": "a846fee23c2e4a991f1ee782ebd6a19c55a8ff0f",
+    "source_file": "backend/src/test/java/com/ticketing/backend/domain/booking/service/BookingServiceTest.java",
+    "classification": "INDEPENDENTLY_REVIEWED_SYNTHETIC_UNIT_FIXTURE",
+    "latest_source_uses_runtime_value": true,
+    "history_rewritten": false,
+    "check_bypassed": false
+  }
+}

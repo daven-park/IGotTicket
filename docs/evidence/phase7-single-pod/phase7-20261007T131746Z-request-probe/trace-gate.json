@@ -1,0 +1,56 @@
+{
+  "checked_at_utc": "2026-10-07T13:26:41.182526+00:00",
+  "expected_requests": 848,
+  "raw_otlp_stored": false,
+  "checks": {
+    "coverage": true,
+    "required_roles": true,
+    "all_requests_required_roles": true,
+    "collector_accepted_sent": true,
+    "collector_storage": true
+  },
+  "trace_gate_passed": true,
+  "server_traces": 848,
+  "orphan_spans": 0,
+  "roles": {
+    "db.query": {
+      "span_count": 1282,
+      "maximum_duration_ms": 30.56627,
+      "p95_duration_ms": 2.845354
+    },
+    "db.acquire": {
+      "span_count": 848,
+      "maximum_duration_ms": 45.529344,
+      "p95_duration_ms": 1.922059
+    },
+    "redis.command": {
+      "span_count": 1696,
+      "maximum_duration_ms": 72.815067,
+      "p95_duration_ms": 5.001856
+    },
+    "internal": {
+      "span_count": 2544,
+      "maximum_duration_ms": 133.760399,
+      "p95_duration_ms": 6.575076
+    },
+    "http.request": {
+      "span_count": 848,
+      "maximum_duration_ms": 1105.341729,
+      "p95_duration_ms": 44.566678
+    }
+  },
+  "per_request_missing_roles": {},
+  "collector": {
+    "otelcol_exporter_sent_spans": 7218.0,
+    "otelcol_process_memory_rss": 201560064.0,
+    "otelcol_process_uptime": 36062.406766577,
+    "otelcol_processor_filter_spans_filtered": 0.0,
+    "otelcol_receiver_accepted_spans": 7218.0,
+    "otelcol_receiver_failed_spans": 0.0,
+    "otelcol_receiver_refused_spans": 0.0,
+    "trace_storage_kib": 1844
+  },
+  "total_sanitized_spans": 7218,
+  "matched_spans": 7218,
+  "limitation": "Nested durations are not additive. This five-VU run does not resolve historical 1250 VU failure or prove capacity improvement."
+}

@@ -1,0 +1,8 @@
+{
+  "command_returncode": 0,
+  "raw_bytes_read": 24445070,
+  "raw_otlp_stored": false,
+  "failed_lines": [],
+  "valid_lines": 1045,
+  "valid_sanitized_spans": 98288
+}

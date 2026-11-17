@@ -1,0 +1,149 @@
+{
+  "attempts": [
+    {
+      "attempt": "legacy-v1-launch-diagnosis.json",
+      "phase": "probe_launch",
+      "code": "generated_program_syntax_error",
+      "line": 10,
+      "cloud_load": false,
+      "raw_output_stored": false,
+      "fixture_executed": false
+    },
+    {
+      "attempt": "diagnostics-v1-result.json",
+      "stages": {},
+      "passed": false,
+      "cloud_load": false,
+      "raw_output_stored": false,
+      "exception_class": "ReadError",
+      "owned_source_removed": true
+    },
+    {
+      "attempt": "diagnostics-v2-result.json",
+      "stages": {},
+      "passed": false,
+      "cloud_load": false,
+      "raw_output_stored": false,
+      "exception_class": "TypeError",
+      "owned_source_removed": true
+    },
+    {
+      "attempt": "diagnostics-v3-result.json",
+      "stages": {},
+      "passed": false,
+      "cloud_load": false,
+      "raw_output_stored": false,
+      "errors": [
+        {
+          "test": "test_phase7_evidence_observer.EvidenceTests.test_numeric_final_failure_preserves_independent_request_trace_counts",
+          "class": "AttributeError",
+          "locations": [
+            {
+              "file": "test_phase7_evidence_observer.py",
+              "line": 162,
+              "function": "test_numeric_final_failure_preserves_independent_request_trace_counts"
+            }
+          ]
+        }
+      ],
+      "tests": {
+        "count": 247,
+        "failures": 0,
+        "errors": 1,
+        "skips": 0,
+        "discarded_bytes": 939
+      },
+      "owned_source_removed": true
+    },
+    {
+      "attempt": "candidate-v1-result.json",
+      "stages": {},
+      "passed": false,
+      "cloud_load": false,
+      "raw_output_stored": false,
+      "errors": [
+        {
+          "test": "test_phase7_publication.PublicationTests.test_candidate_is_independent_of_active_profile_and_checked_evidence",
+          "class": "ValueError",
+          "locations": [
+            {
+              "file": "test_phase7_publication.py",
+              "line": 100,
+              "function": "test_candidate_is_independent_of_active_profile_and_checked_evidence"
+            }
+          ]
+        }
+      ],
+      "failures": [
+        {
+          "test": "test_phase7_publication.PublicationTests.test_cli_context_validation_fails_main_and_prevents_successful_skipped_parent",
+          "class": "AssertionError",
+          "locations": [
+            {
+              "file": "test_phase7_publication.py",
+              "line": 39,
+              "function": "test_cli_context_validation_fails_main_and_prevents_successful_skipped_parent"
+            }
+          ]
+        },
+        {
+          "test": "test_phase7_publication.PublicationTests.test_failed_skipped_or_mismatched_vm_evidence_is_not_reviewed",
+          "class": "AssertionError",
+          "locations": [
+            {
+              "file": "test_phase7_publication.py",
+              "line": 122,
+              "function": "test_failed_skipped_or_mismatched_vm_evidence_is_not_reviewed"
+            }
+          ]
+        }
+      ],
+      "tests": {
+        "count": 249,
+        "failures": 2,
+        "errors": 1,
+        "skips": 0,
+        "discarded_bytes": 2971
+      },
+      "owned_source_removed": true
+    },
+    {
+      "attempt": "candidate-v2-result.json",
+      "stages": {},
+      "passed": true,
+      "cloud_load": false,
+      "raw_output_stored": false,
+      "tests": {
+        "count": 251,
+        "failures": 0,
+        "errors": 0,
+        "skips": 0,
+        "discarded_bytes": 100
+      },
+      "owned_source_removed": true
+    },
+    {
+      "attempt": "candidate-v4-result.json",
+      "stages": {},
+      "passed": false,
+      "cloud_load": false,
+      "raw_output_stored": false,
+      "stage": "archive",
+      "initial_services": [
+        "inactive",
+        "inactive",
+        "inactive"
+      ],
+      "exception_class": "ValueError",
+      "final_services": [
+        "inactive",
+        "inactive",
+        "inactive"
+      ],
+      "runtime_runner_unchanged": true,
+      "owned_source_removed": true
+    }
+  ],
+  "raw_output_stored": false,
+  "cloud_load_executed": false
+}

@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "run_id": "phase7-20261008T025130Z-request-1250-1250vu",
+  "first_stop": {
+    "reason": "cleanup_failed",
+    "phase": "warmup",
+    "elapsed_seconds": 10.068,
+    "measurement_started": false,
+    "interpretation": "The first enter returned 503; cleanup_failed denotes an uncertain enter result, not proof that the first failed operation was exit."
+  },
+  "confirmed": {
+    "first_enter_authentication_redis_timeout": true,
+    "first_enter_reached_backend": true,
+    "first_enter_received_http_503": true,
+    "server_enter_503_codes": {
+      "jwt_revocation_lookup_unavailable:redis_command_timeout": 86,
+      "transient_datastore_timeout:redis_command_timeout": 54
+    },
+    "all_server_enter_503_codes_matched": true,
+    "first_enter_code_match_method": "bounded timestamps-enabled first-window log stream; warning on the same thread between nonce BEGIN and END",
+    "tomcat_peak_busy_threads": 200.0,
+    "tomcat_peak_current_threads": 200.0,
+    "jvm_gc_pause_max_seconds": 2.201,
+    "process_cpu_usage_max_ratio": 0.9772549019607844,
+    "successful_observation_cpu_throttled_ratio_max": 0.7713178294573644,
+    "hikari_pending_max": 0.0,
+    "hikari_timeout_counter_increased": false,
+    "redis_server_error_replies_delta": 0,
+    "redis_server_error_prefix_delta": {
+      "ERR": 0,
+      "NOAUTH": 0,
+      "NOSCRIPT": 0,
+      "WRONGPASS": 0
+    },
+    "lb_failed_to_pick_backend_count": 0,
+    "server_atomic_create_result_failure_events": 0,
+    "server_entry_retry_exhausted_events": 0
+  },
+  "initial_load_http_failures": {
+    "enter:503": 87,
+    "snapshot:503": 4,
+    "enter:0": 1130,
+    "snapshot:0": 24
+  },
+  "cleanup_http_failures": {
+    "exit:0": 1010,
+    "snapshot:0": 2606,
+    "exit:404": 2589,
+    "enter:0": 4661
+  },
+  "recovery": {
+    "original_gate_passed": false,
+    "pending_cleanup_count_at_deadline": 0,
+    "uncertain_enter_count_at_deadline": 0,
+    "cleanup_verified": 1250,
+    "collector_storage_gate_passed": false,
+    "post_run_health_checks_passed": true,
+    "post_run_metrics_recovered": false,
+    "post_run_failed_metric_checks": {
+      "memory_bytes": {
+        "actual": 630861824,
+        "limit": 624405708.8,
+        "passed": false
+      }
+    },
+    "original_fail_not_rewritten": true
+  },
+  "evidence": {
+    "full_diagnostic_lines": 22097,
+    "request_events_expected_arrived_completed": [
+      7128,
+      7128,
+      7128
+    ],
+    "server_traces": 7128,
+    "orphan_spans": 0,
+    "missing_db_roles_for_authentication_failed_requests": 86,
+    "collector_accepted_sent": [
+      98288,
+      98288
+    ],
+    "strict_reader_final_valid_spans": 98288,
+    "collector_storage_kib": 23884,
+    "whole_run_backend_log_collection_rejected_at_bytes": 2097153,
+    "first_window_stream_read_bytes": 551297,
+    "first_window_horizon_reached": true,
+    "safe_trace_whole_read_failed_attempts": 2,
+    "safe_trace_whole_read_initial_failure_category": "contract_error",
+    "safe_trace_whole_read_failure_specific_cause": "UNKNOWN; raw input discarded, later line-by-line and whole reads passed",
+    "whole_trace_re_read_passed": true,
+    "raw_logs_credentials_redis_info_otlp_stored": false
+  },
+  "unknowns": [
+    "Whether Redis server/network stall or JVM GC/CPU/Lettuce scheduling delay exclusively caused the first Redis timeout.",
+    "The exact GC pause start/end and Lettuce event-loop queue wait overlapping the first nonce.",
+    "The historical Oct 3 timeout and Oct 4 atomic-create HTTP 500 live result; issue #96 remains open.",
+    "New request profile stable sustained 1000/1250 capacity, physical down threshold and scaling benefit."
+  ],
+  "inferences": [
+    {
+      "claim": "Tomcat saturation, long GC and CPU throttling are consistent with application-side pressure.",
+      "status": "supported_hypothesis_not_exclusive_root_cause"
+    },
+    {
+      "claim": "Uncertain-enter recovery retried at up to len(tokens) workers, generated 5878 additional enter requests, and prolonged load/storage pressure.",
+      "status": "observed_code_and_counters; alternative cleanup strategy has not been compared"
+    }
+  ],
+  "no_next_load_or_scaling_executed": true
+}

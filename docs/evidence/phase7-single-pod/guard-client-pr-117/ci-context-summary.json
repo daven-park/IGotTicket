@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "passed": true,
+  "pushed": false,
+  "push_attempted": false,
+  "stage": "validate",
+  "raw_output_stored": false,
+  "candidate_sha256": "690a0a3dcd2fbd804f31745ad128e71b3cc9bed9cfb06b303c5d766806924dcf",
+  "elapsed_seconds": 0.004
+}

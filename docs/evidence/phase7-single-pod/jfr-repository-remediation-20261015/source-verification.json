@@ -1,0 +1,52 @@
+{
+  "source_commit": "5184541f445f1d4ba962e7d05996ac92094be576",
+  "archives": {
+    "candidate-v5": {
+      "archive_sha256": "4146e2711b5f2146843ef102783e7cf24ecf9a21c3c353d49d809313ae252eeb",
+      "matched_files": 24,
+      "different_files": [
+        "scripts/load/check-phase7-jfr-repository.py",
+        "scripts/load/tests/test_phase7_numeric_source.py"
+      ],
+      "absent_files": [
+        "scripts/load/tests/test_phase7_jfr_probe.py"
+      ]
+    },
+    "candidate-v6": {
+      "archive_sha256": "57f833151018236be29d1fa813a328f4be9b7d99b6fc915a1d1c059762752d0d",
+      "matched_files": 27,
+      "different_files": [],
+      "absent_files": []
+    }
+  },
+  "files": {
+    "backend/phase7-entrypoint.sh": "e9d2a50e4eda577c3bf031e418606e5389f14a5157813a1d05f46a11a5d59fca",
+    "backend/src/main/java/com/ticketing/backend/global/observability/Phase7GcStream.java": "6e00f050055a4b379ef13498233e0732dff9a9c831112d316a6ac1e217ef631e",
+    "backend/src/test/java/com/ticketing/backend/global/observability/Phase7GcStreamProbe.java": "36666bfda5b9cc1e98976ba7b4a4329659c33287a317bef84852ad967b92e4eb",
+    "backend/src/test/java/com/ticketing/backend/global/observability/Phase7NumericTest.java": "85d6de21d53533732f0e57f29e7a740b9c91bdc6971a84716bff81b99adba009",
+    "deploy/helm/virtual-room/templates/backend.yaml": "d96f895f72424b706621da1e42cd76384326c0adc7af9b27decabc9dd4dc7a51",
+    "deploy/helm/virtual-room/templates/phase7-tracing.yaml": "227d9bbf781d0a210cba59b5b65e7a714d161de9a9bef84c811ce80657174a4a",
+    "scripts/ci/publish-phase7-diagnostic-image.py": "8318c3c97f0bf6d4f3de3421b926786edf4058afe99c2967f8248fccdc11e9b0",
+    "scripts/ci/tests/test_phase7_publication.py": "f139ac84d0e582df8a66d764046f324e1a5e45e2e1549863e75f0eefe51e29d8",
+    "scripts/load/check-phase7-jfr-repository.py": "c1a428683f98268d21ddcd13ff81a47029c2e92507a390da49fbac533a65b12c",
+    "scripts/load/check-phase7-tracing-local.py": "7924e22aec817b5f9c634a20caafab28a213352eafc8ee0b427e5c071c2f52a1",
+    "scripts/load/collect-phase7-numeric.py": "198227308682951723600a6ddfa2c44125168da94999058a55880aa0426265f8",
+    "scripts/load/fixtures/Phase7JfrRepositoryProbe.java": "c13a0bb95af641fe10661e39904adbe081bdb73e6261b5a9e62c7f9ea86c4e15",
+    "scripts/load/phase7-diagnostics.py": "35a348bb91ef90d8287db159fcb035b881d39d10b689fbbe139a8f5067c47adf",
+    "scripts/load/phase7-gke-observer.py": "3ee0e12253b8957b6d3f16e37fbd6831e3013f60dd01f38737c59737af39d213",
+    "scripts/load/phase7-numeric-contract.py": "dcfc1bbeaedae31747dbcbcd140e11c5138c77410104962bc9960706ce9fb834",
+    "scripts/load/phase7-numeric-observer.py": "5a172ad82168c00b9a513365c51a2a0eb5ed9b45a4859dc2c31792644d22ab76",
+    "scripts/load/phase7-numeric-source.py": "76c020f6463c522b11c8c0b0392815efac512ac6649c64c6077ec80d79ae2e44",
+    "scripts/load/prepare-phase7-environment.py": "818b9cad01b912e0ef1676eaace90acec1be10d8dac400dde2e8acaf30901518",
+    "scripts/load/run-phase7-session.py": "57c47388a35f5e923d155b01e4a4d4dce213a8911d280de272c2333546a56cbb",
+    "scripts/load/tests/test_phase7_entrypoint.py": "2236dffbd2c7b494ae37c4d97ec094eda40f9dac0702accbd42d0266d041da8f",
+    "scripts/load/tests/test_phase7_environment.py": "186f39ad7ee1eb82a21f5399439ccc632d41fa6b975bf7e4d8aa308b7f8beabc",
+    "scripts/load/tests/test_phase7_evidence_observer.py": "4a591a3b16a5cd0379d53360428ed262f59ba86a1447cee073a6c4ad39b86e4d",
+    "scripts/load/tests/test_phase7_jfr_probe.py": "efa20b77909ddf982e427d667d75458464f784e8e47e4c39df9938c4a637e39d",
+    "scripts/load/tests/test_phase7_numeric.py": "de18b6e45507d5b6b2d4056ad2661adfae996db39038f1208d9e186b8a431ced",
+    "scripts/load/tests/test_phase7_numeric_source.py": "5ed43543dd7d95e74645b50201f0856828fb1af1b1f29863a1b0a506dc639242",
+    "scripts/load/tests/test_phase7_numeric_values.py": "c36b3b8f031ca8027db904c53c3a5e703555adf18bb95e7eb8a8b22c91f969fc",
+    "scripts/load/tests/test_phase7_tracing_helm.py": "600fb7c3f90c221abab04e026730e422d00fdc5cc68754a7a5dea5ca3dc21e99"
+  },
+  "passed": true
+}

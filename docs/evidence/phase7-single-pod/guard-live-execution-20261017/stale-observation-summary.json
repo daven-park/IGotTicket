@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "passed": true,
+  "mode": "observe",
+  "operation_revision": "0e48bbd2fd0be7eaf7db02a8aa000d3fb98e216e",
+  "operation_started_at": "2026-10-16T16:38:26Z",
+  "argo_phase": "Failed",
+  "operation_finished_at": "2026-10-16T16:38:45Z",
+  "backend_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "backend_unchanged": true,
+  "final_fence_verified": true,
+  "observed_outcome": "blocked",
+  "first_failure": "rollout_guard_expired",
+  "read_only": true,
+  "raw_output_stored": false,
+  "rollout_ready": false,
+  "guard": {
+    "passed": false,
+    "code": "rollout_guard_expired",
+    "phase": "binding",
+    "diagnostic": {
+      "category": "contract_error"
+    }
+  },
+  "job": {
+    "uid": "98298a1d-ffc6-4a9c-9a63-cf71a72d25ca",
+    "created_at": "2026-10-16T16:38:31Z",
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-dee1f979f3d8-ci-38856163077-1@sha256:c35940d42f0ae88d7c7ccb891adc1f9a1cd0e06cad558c6abadbb3074a5205e4"
+  },
+  "pods": [
+    {
+      "uid": "fdcb3806-88eb-400c-9322-7a5f3a9d224b",
+      "name": "virtual-room-dev-preservation-guard-pmpjr",
+      "created_at": "2026-10-16T16:38:31Z",
+      "phase": "Failed",
+      "restart_count": 0,
+      "image_digest": "sha256:c35940d42f0ae88d7c7ccb891adc1f9a1cd0e06cad558c6abadbb3074a5205e4",
+      "started_at": "2026-10-16T16:38:39Z",
+      "finished_at": "2026-10-16T16:38:41Z",
+      "exit_code": 2,
+      "reason": "Error"
+    }
+  ],
+  "failures": [
+    "rollout_guard_expired",
+    "argo_unknown"
+  ],
+  "argo_indicators": [],
+  "argo_failure": "argo_unknown",
+  "job_event_indicators": [],
+  "observed_at": "2026-10-16T16:38:50.256483+00:00"
+}

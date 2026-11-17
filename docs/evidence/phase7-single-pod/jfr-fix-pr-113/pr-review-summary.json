@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-10-15T07:04:51.745295+00:00",
+  "pr": {
+    "number": 113,
+    "url": "https://github.com/daven-park/virtual_room_test/pull/113",
+    "baseRefName": "develop",
+    "headRefOid": "89f26903ade292b29e1ee29c377aeac427d2740e",
+    "isDraft": true,
+    "state": "OPEN",
+    "mergeable": "MERGEABLE"
+  },
+  "remote_head_matches": true,
+  "base_revision": "9bcc68ce3e7b0e9f97684e9fa6c35a3d719b3aa0",
+  "merge_tree_conflicts": false,
+  "all_seven_checks_passed": true,
+  "checks": [
+    {
+      "name": "Backend test and image build",
+      "workflowName": "PR CI",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-15T07:01:01Z",
+      "completedAt": "2026-10-15T07:04:37Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38695954119/job/116292443259"
+    },
+    {
+      "name": "documents",
+      "workflowName": "Repository safety checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-15T07:01:01Z",
+      "completedAt": "2026-10-15T07:01:09Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38695954140/job/116292443853"
+    },
+    {
+      "name": "Frontend build and image build",
+      "workflowName": "PR CI",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-15T07:01:01Z",
+      "completedAt": "2026-10-15T07:01:38Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38695954119/job/116292442791"
+    },
+    {
+      "name": "phase7-runner",
+      "workflowName": "Repository safety checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-15T07:01:01Z",
+      "completedAt": "2026-10-15T07:01:42Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38695954140/job/116292443508"
+    },
+    {
+      "name": "secrets",
+      "workflowName": "Repository safety checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-15T07:01:01Z",
+      "completedAt": "2026-10-15T07:03:00Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38695954140/job/116292443935"
+    },
+    {
+      "name": "infrastructure",
+      "workflowName": "Repository safety checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-15T07:01:01Z",
+      "completedAt": "2026-10-15T07:01:27Z",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38695954140/job/116292444005"
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "workflowName": "",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "startedAt": "2026-10-15T07:01:00Z",
+      "completedAt": "2026-10-15T07:01:02Z",
+      "detailsUrl": "https://dashboard.gitguardian.com"
+    }
+  ],
+  "issues": [
+    {
+      "number": 112,
+      "state": "OPEN",
+      "url": "https://github.com/daven-park/virtual_room_test/issues/112",
+      "linked_as_resolved_by_pr": true
+    },
+    {
+      "number": 108,
+      "state": "OPEN",
+      "url": "https://github.com/daven-park/virtual_room_test/issues/108",
+      "linked_as_resolved_by_pr": false
+    }
+  ],
+  "pr_body_closes_112": true,
+  "issue_112_body_links_pr": true,
+  "pre_push_checks": {
+    "gitleaks_history_commits": 328,
+    "gitleaks_history_leaks_found": 0,
+    "document_links": 1172,
+    "document_link_failures": 0,
+    "diff_whitespace_passed": true
+  },
+  "scope": {
+    "merged": false,
+    "image_published": false,
+    "dev_runtime_changed": false,
+    "vm_runner_changed": false,
+    "cloud_load_executed": false
+  },
+  "limitations": [
+    "checks_apply_to_recorded_implementation_head",
+    "later_documentation_commit_requires_own_checks",
+    "issue_112_open_until_merge_and_resolution_verification",
+    "issue_108_trace_preservation_gate_open",
+    "current_dev_numeric_sticky_failure_not_recovered",
+    "capacity_and_1250vu_exclusive_cause_unknown"
+  ]
+}

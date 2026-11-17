@@ -1,0 +1,147 @@
+{
+  "passed": true,
+  "source_count": 34,
+  "initial_revision": "93084e023e758b7f153beadba5fa26da37ae110a",
+  "implementation_revision": "4708a254a7d925d42991ed4698f63188dda4cffb",
+  "build_archive_sha256": "259baa03984f22676babf8f0270d402ad699d7aedf6b25222743a74bc230dd0c",
+  "regression_archive_sha256": "1ed9300bc16f5bb58c4cc7aa4f4011c769bfe6a5af4bf1f7b253f764cbb8a52d",
+  "all_git_object_sha_match": true,
+  "source_digests": [
+    {
+      "sha256": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
+      "path": "scripts/load/rollout-guard-image/Dockerfile"
+    },
+    {
+      "sha256": "3c1170750eb56ce574cba317e0838cee5a900a0f1dd70dd734c819ebf8bca372",
+      "path": "scripts/load/rollout-guard-image/inputs.lock.json"
+    },
+    {
+      "sha256": "3ba9b143c912da87906a44aa646d637faa2aceac9fbf7423e95b43f07dac22fc",
+      "path": "scripts/load/build-phase7-guard-image.py"
+    },
+    {
+      "sha256": "e2281df0494b81cf7538fa1854d6caae9dd1f1e650a510afd9d3db2e16c1dd5d",
+      "path": "scripts/load/phase7-rollout-guard.py"
+    },
+    {
+      "sha256": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
+      "path": "scripts/load/phase7-trace-preservation-source.py"
+    },
+    {
+      "sha256": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
+      "path": "scripts/load/preserve-phase7-traces.py"
+    },
+    {
+      "sha256": "f40f7317ee4a194ccb01cf76bb7aa8ea740084c4bb0dd2660aab256cfc1d13ed",
+      "path": "scripts/load/phase7-trace-stream.py"
+    },
+    {
+      "sha256": "e533a85b574da10e754a1535a91149b3f98cd5604ccf191752bbdcca5b3c4c27",
+      "path": "scripts/load/phase7-trace-retention.py"
+    },
+    {
+      "sha256": "ee729bdde3b55b0889e0f3020af88a32cac696c0ab0b24ba737f90b56852c000",
+      "path": "scripts/load/collect-phase7-traces.py"
+    },
+    {
+      "sha256": "338c9375c8d396776e9176f1665238ddc50865e15bd09a65326c90755d3b05ac",
+      "path": "scripts/load/phase7-tracing-observer.py"
+    },
+    {
+      "sha256": "35a348bb91ef90d8287db159fcb035b881d39d10b689fbbe139a8f5067c47adf",
+      "path": "scripts/load/phase7-diagnostics.py"
+    },
+    {
+      "sha256": "59adc7b0ee3d796119d67e717dadb65c1d6c87d26aa89296398bec23004ec450",
+      "path": "scripts/load/phase7-collector-counters.py"
+    },
+    {
+      "sha256": "c2f7b333eb801ab46c430cf2c034ea5779255338b5ff3a55bb8d9b9abad43855",
+      "path": ".github/workflows/build-images.yml"
+    },
+    {
+      "sha256": "662d1417315f9421fe475f04117258b9d1d07c355737c00954f4a8a0adeb1a64",
+      "path": ".github/workflows/phase7-guard-image.yml"
+    },
+    {
+      "sha256": "192b505e8075a30f37d17ea1b38baa1154a9e55cf49d09cfac06c445a9201b64",
+      "path": "scripts/ci/check-doc-links.py"
+    },
+    {
+      "sha256": "de8adf8960147852779aae4d20d837537946a440f1c43530303efc1f3e1e6d2b",
+      "path": "scripts/ci/check-infra.sh"
+    },
+    {
+      "sha256": "be0499e65380132f91c0909b10c93f73f51e6ae3b1040d719e31a8e1d119cfa2",
+      "path": "scripts/ci/check-mvp-ci-config.sh"
+    },
+    {
+      "sha256": "1562ed701d2c6c60386e82407d7012a323ba8427ea38a655398ba4d2ce25fa0a",
+      "path": "scripts/ci/check-phase7-rollout.py"
+    },
+    {
+      "sha256": "eb3968438c09473a204160d3c8eaaa5371231a8034439280e6eb31ad70aa9b41",
+      "path": "scripts/ci/check-secrets.sh"
+    },
+    {
+      "sha256": "74ae486dc925b7a85e571751d52076e6843ca18e42f49973232f36d7fa8627ea",
+      "path": "scripts/ci/phase7-guard-publication-candidate.json"
+    },
+    {
+      "sha256": "8b4eead0886a1919d4e8a185f9604058be8988fe144e95fad1a7abd8c224ff20",
+      "path": "scripts/ci/phase7-jfr-publication-candidate.json"
+    },
+    {
+      "sha256": "3fd50cf43fe881f3dfab5cedfb9e0f6c9af1b5e12c3b0fd100b8ad6bdc9f49b9",
+      "path": "scripts/ci/phase7-publication-candidate.json"
+    },
+    {
+      "sha256": "ad2a5bbfd325413adc8752cb99a75b817c1f5f4e00339ca421f1b1b6181dbbf5",
+      "path": "scripts/ci/phase7-rollout-policy.json"
+    },
+    {
+      "sha256": "63b617db937285699f00f23a68872ab39d19bc0b9f34c720ce07fef567a48aa5",
+      "path": "scripts/ci/publish-phase7-diagnostic-image.py"
+    },
+    {
+      "sha256": "cc79f80c7e42eb48710763af1525a30cc0c123ecf96664a7125617ef82b16014",
+      "path": "scripts/ci/publish-phase7-guard-image.py"
+    },
+    {
+      "sha256": "c0d28c22a2d23784bd2616f7487dbe941611835dffecd19f304caca693a381d6",
+      "path": "scripts/ci/set-github-actions-vars.sh"
+    },
+    {
+      "sha256": "729191b9b1fdf0db8e22123738ffc68122d0e0db3c61a37e5af40751ae1ec2cd",
+      "path": "scripts/ci/setup-gcp-mvp-ci.sh"
+    },
+    {
+      "sha256": "f93ee67a0e0cc858f123b9ce9f6985f5e1c089ca1d7f5b0ece90ca2de8bcceb4",
+      "path": "scripts/ci/tests/test_doc_links.py"
+    },
+    {
+      "sha256": "9df39d5b0005a6494a63c14cc953ad690297541f7433b54ad79e6e03b1d69b0b",
+      "path": "scripts/ci/tests/test_phase7_guard_image.py"
+    },
+    {
+      "sha256": "2d1a728f83c0d5cb5bde4dde2659ab85577e50c42a1c10176e19cd60405aaa71",
+      "path": "scripts/ci/tests/test_phase7_publication.py"
+    },
+    {
+      "sha256": "d89524b3498e902ae8051a5d6e2fd1db52317a397c1e572034fb6a2c05ad3264",
+      "path": "scripts/ci/vm-deploy-compose.sh"
+    },
+    {
+      "sha256": "8f3a95fd070b3ebac8a0449324a92f23d5a05b7edb0f8256f128b6db6694ac3f",
+      "path": "scripts/ci/vm-reset-dev-data.sh"
+    },
+    {
+      "sha256": "999aaaee2b6299fddd8e31c1b19b93a210999ff59ce24fbd4e9b5b09a0f2822a",
+      "path": "scripts/ci/vm-reset-postgres-volume.sh"
+    },
+    {
+      "sha256": "3b8f9c9762e492a34ccf2113c290012233193e787a43b641554c531c9aece651",
+      "path": "scripts/ci/vm-smoke-check.sh"
+    }
+  ]
+}

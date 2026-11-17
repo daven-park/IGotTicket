@@ -1,0 +1,67 @@
+{
+  "observed_at": "2026-10-14T23:24:18.959778+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "actual_load_or_accounts_created": false,
+  "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+  "passed": false,
+  "entrypoint_sha256": "85c3cbf54cddb6e6b7c89cbb12909361ce702a089a37ea80912d2117f6547596",
+  "repository_owner_uid": 0,
+  "repository_owner_gid": 10001,
+  "repository_mode": "2700",
+  "repository_owner_only_0700_access": true,
+  "repository_setgid": true,
+  "repository_bytes": 1057225,
+  "repository_stop_limit_bytes": 16777216,
+  "jdk_jfr_module_present": true,
+  "pid1_exec_java_jar_contract": true,
+  "process_uid": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "process_gid": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "pod_fs_group": 10001,
+  "baseline_sequence": 4043,
+  "failure": {
+    "phase": "numeric_source_readiness",
+    "code": "numeric_sample_failed",
+    "class": "RuntimeError",
+    "locations": [
+      {
+        "file": "c3b-runtime-read.py",
+        "function": "<module>",
+        "line": 29
+      }
+    ]
+  },
+  "numeric_follow_closed": true,
+  "numeric_failures": [
+    {
+      "epoch_seconds": 1792020266.945812,
+      "event": "numeric_observation_failed",
+      "code": "numeric_eof",
+      "component": "numeric_observer",
+      "exception_class": "NumericFailure",
+      "failure_locations": [
+        {
+          "file": "phase7-numeric-observer.py",
+          "function": "_sample",
+          "line": 110
+        },
+        {
+          "file": "phase7-numeric-source.py",
+          "function": "poll",
+          "line": 127
+        }
+      ]
+    }
+  ],
+  "full_events_sha256": "74b3f550e05055710dd1829dd412601b5ab33a4e5e9d5279092da657296aabdb"
+}

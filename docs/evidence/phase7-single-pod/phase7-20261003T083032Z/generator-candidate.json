@@ -1,0 +1,13 @@
+{
+  "name": "ticketing-k6-load",
+  "status": "TERMINATED",
+  "machine_type": "e2-standard-2",
+  "zone": "asia-northeast3-a",
+  "networks": [
+    "ticketing-vm-baseline-vpc"
+  ],
+  "startup_script_present": false,
+  "startup_script_url_present": false,
+  "startup_script_contains_load_command": false,
+  "started": false
+}

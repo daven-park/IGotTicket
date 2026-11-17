@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-16T16:44:47.641839+00:00",
+  "passed": true,
+  "real_credentials_used": false,
+  "cloud_api_or_load": false,
+  "raw_output_stored": false,
+  "kubectl_binary_sha256": "3cfeaf80be482b435b0aa214aff6e0b2c312ee23c0ff20810c75517b6004c6eb",
+  "cases": [
+    {
+      "case": "guard_with_request_timeout",
+      "exit_code": 1,
+      "localhost_8080_selected": true,
+      "fake_incluster_endpoint_selected": false,
+      "connection_refused": true,
+      "stderr_bytes": 1148
+    },
+    {
+      "case": "without_request_timeout",
+      "exit_code": 1,
+      "localhost_8080_selected": false,
+      "fake_incluster_endpoint_selected": true,
+      "connection_refused": true,
+      "stderr_bytes": 1178
+    }
+  ],
+  "fake_serviceaccount_readable": true,
+  "kubectl_version": "v1.35.9",
+  "python_image": "docker.io/library/python@sha256:2ed6491b93cd49272ee6de2b5a38440c3448360322c089fc23e370722d74179d",
+  "containers_after": 0,
+  "services_after": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "owned_private_directory_removed": true
+}

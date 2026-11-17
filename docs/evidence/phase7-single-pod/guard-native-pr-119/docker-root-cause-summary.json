@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-20T03:46:03.900070+00:00",
+  "run_id": 39365688269,
+  "head_revision": "0bba7588fdfc525e2d6ed3fceca1e6a0d5c469ff",
+  "failure_code": "guard_image_native_output",
+  "docker_engine_ci": "28.0.4",
+  "docker_engine_vm": "29.8.2",
+  "docker_indicators": [
+    "static_ip_requires_configured_subnet",
+    "invalid_endpoint_settings"
+  ],
+  "returncode": 125,
+  "stdout_bytes": 0,
+  "stderr_bytes": 275,
+  "subnet_explicitly_requested": false,
+  "static_ip_requested": true,
+  "address_in_subnet": true,
+  "current_ci_cause_confirmed": true,
+  "original_39140091653_direct_cause": "UNKNOWN",
+  "raw_output_stored": false,
+  "gke_or_load_started": false
+}

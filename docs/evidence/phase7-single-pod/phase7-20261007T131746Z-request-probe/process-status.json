@@ -1,0 +1,13 @@
+{
+  "run_group": "phase7-20261007T131746Z-request-probe",
+  "started_at": 1791379103.909687,
+  "finished_at": 1791379609.368522,
+  "returncode": 0,
+  "stderr_total_bytes": 0,
+  "raw_stderr_stored": false,
+  "non_json_output_lines": 1,
+  "new_token_temporary_directories_remaining": 0,
+  "owned_observation_forward_closed": true,
+  "vm_auto_stop_requested": false,
+  "next_vu_executed": false
+}

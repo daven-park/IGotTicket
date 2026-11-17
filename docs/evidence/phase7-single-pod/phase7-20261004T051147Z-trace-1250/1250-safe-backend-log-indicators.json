@@ -1,0 +1,25 @@
+{
+  "raw_logs_saved": false,
+  "read_limit_bytes": 2000000,
+  "log_bytes_read": 21341,
+  "possibly_truncated": false,
+  "error_lines": 1,
+  "allowlisted_exception_occurrences": {
+    "RedisCommandTimeoutException": 0,
+    "QueryTimeoutException": 0,
+    "JDBCConnectionException": 0,
+    "SQLTransientConnectionException": 0,
+    "ClientAbortException": 0,
+    "TaskRejectedException": 0,
+    "OutOfMemoryError": 0,
+    "AsyncRequestNotUsableException": 0,
+    "DataAccessResourceFailureException": 0,
+    "RedisConnectionFailureException": 0
+  },
+  "fixed_message_indicator_occurrences": {
+    "broken pipe": 0,
+    "connection reset": 0,
+    "connection timed out": 0
+  },
+  "limitation": "String occurrence counts may repeat across stack traces and are not unique error counts."
+}

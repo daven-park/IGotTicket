@@ -1,0 +1,18 @@
+{
+  "passed": false,
+  "code": "guard_observer_contract",
+  "diagnostic": {
+    "category": "contract_error"
+  },
+  "frames": [
+    {
+      "function": "baseline",
+      "line": 141
+    },
+    {
+      "function": "require",
+      "line": 38
+    }
+  ],
+  "raw_output_stored": false
+}

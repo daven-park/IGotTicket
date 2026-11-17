@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "passed": true,
+  "observed_at": "2026-10-24T11:32:05.130838+00:00",
+  "verified_safe_results": 1,
+  "owner_identity_and_sha_verified": true,
+  "owned_remote_directory_removed": true,
+  "raw_output_stored": false
+}

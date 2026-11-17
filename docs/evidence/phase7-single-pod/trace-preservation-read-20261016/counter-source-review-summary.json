@@ -1,0 +1,15 @@
+{
+  "reviewed_at_utc": "2026-10-15T22:38:05.969607+00:00",
+  "source_url": "https://raw.githubusercontent.com/open-telemetry/opentelemetry-collector/v0.159.0/exporter/exporterhelper/internal/obs_report_sender.go",
+  "collector_version": "0.159.0",
+  "live_failed_counter": null,
+  "live_accepted": 8066,
+  "live_sent": 8066,
+  "code_contract_review_completed": true,
+  "vm_runtime_reproduction_executed": false,
+  "live_counter_inferred_as_zero": false,
+  "original_gate_code": "preservation_counter_unknown",
+  "source_sha256": "e9c89478194918e21ff72179db1d03f3a65bf422764652956c191ec0ed9e81e1",
+  "positive_failed_item_guard_present": true,
+  "inference": "conditional_failed_counter_recording_is_consistent_with_absent_live_metric_not_a_proof_of_zero"
+}

@@ -1,0 +1,52 @@
+{
+  "entries": 7034,
+  "limit": 10000,
+  "possibly_truncated": false,
+  "status_detail_counts": [
+    {
+      "http_status": 404,
+      "status_detail": "response_sent_by_backend",
+      "count": 1587
+    },
+    {
+      "http_status": 204,
+      "status_detail": "response_sent_by_backend",
+      "count": 1250
+    },
+    {
+      "http_status": 200,
+      "status_detail": "response_sent_by_backend",
+      "count": 1880
+    },
+    {
+      "http_status": 404,
+      "status_detail": "unclassified_lb_detail",
+      "count": 18
+    },
+    {
+      "http_status": 200,
+      "status_detail": "unclassified_lb_detail",
+      "count": 145
+    },
+    {
+      "http_status": 500,
+      "status_detail": "unclassified_lb_detail",
+      "count": 1
+    },
+    {
+      "http_status": 502,
+      "status_detail": "failed_to_pick_backend",
+      "count": 903
+    },
+    {
+      "http_status": 201,
+      "status_detail": "response_sent_by_backend",
+      "count": 1176
+    },
+    {
+      "http_status": 201,
+      "status_detail": "unclassified_lb_detail",
+      "count": 74
+    }
+  ]
+}

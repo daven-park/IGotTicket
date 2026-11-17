@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-10-12T15:16:35.639138+00:00",
+  "passed": true,
+  "pushed": false,
+  "push_attempted": false,
+  "registry_digest": null,
+  "stage": "context",
+  "failure_code": null,
+  "context_validated": true,
+  "candidate_validated": true,
+  "candidate_sha256": "01331d37e7e4f0a405f45ed46197dfebfa5d825aa3085dc426e3d92292f56151",
+  "backend_source_revision": "0545460602b231faebfdcb73500c627b36174337",
+  "validation_evidence": "docs/evidence/phase7-single-pod/diagnostic-validation-20261012/a-backend-summary.json",
+  "finished_at": "2026-10-12T15:16:35.639637+00:00",
+  "elapsed_seconds": 0.001
+}

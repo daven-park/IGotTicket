@@ -1,0 +1,12 @@
+{
+  "observed_at": 1791768661.6584077,
+  "remaining_owned_validation_processes": 0,
+  "remaining_load_workers": 0,
+  "owned_source_archives_removed": 2,
+  "source_snapshots_and_safe_summaries_retained": true,
+  "no_other_processes_killed": true,
+  "vm_status": "RUNNING",
+  "initial_vm_status": "RUNNING",
+  "vm_auto_stop_requested": false,
+  "vm_preserved_running": true
+}

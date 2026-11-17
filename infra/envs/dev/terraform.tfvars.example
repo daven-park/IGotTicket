@@ -1,0 +1,5 @@
+project_id = "virtual-room-504602"
+# Replace with the public IPv4 of the administrator's current internet connection.
+admin_cidrs = ["YOUR_PUBLIC_IPV4/32"]
+machine_type = "e2-standard-2"
+deletion_protection = true

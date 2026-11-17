@@ -1,0 +1,32 @@
+{
+  "account_run_id": "phase7-20261003T072847Z",
+  "accounts_created": 500,
+  "runs": [
+    {
+      "vus": 300,
+      "stage_passed": true,
+      "recovery_passed": true,
+      "stop_reason": null
+    },
+    {
+      "vus": 500,
+      "stage_passed": false,
+      "recovery_passed": false,
+      "stop_reason": "observation_failed"
+    }
+  ],
+  "account_pattern": "queue-load-phase7-20261003T072847Z-{1..N}@load.test",
+  "started_at": 1791012554.642656,
+  "accounts_deleted": 0,
+  "cost_policy": "user-managed-no-agent-ceiling",
+  "target_vus": 1000,
+  "runner_sources_sha256": {
+    "run-phase7-session.py": "56616345dcb754c374eb96993b40dffb3d022c48633009d8838120a175df6e1a",
+    "run-phase7-queue.py": "118fc201f4af038db986216a499fda502df04b1659626845950d67ae102e45eb",
+    "phase7-gke-observer.py": "67bb37474ef0680a8dc4931304e0ef09a156a13184229eaa8f2146fa96e9b001",
+    "prepare-phase7-environment.py": "2275c9c9cbe1653633637c0591d248f59470bc07ce571b050bb58e7ef58488a4"
+  },
+  "last_stage_finished_at": 1791013785.326795,
+  "finished_at": 1791013785.333515,
+  "temporary_jwt_files_removed": true
+}

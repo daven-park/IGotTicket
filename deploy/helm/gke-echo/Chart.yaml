@@ -1,0 +1,6 @@
+apiVersion: v2
+name: gke-echo
+description: Phase 6 GKE routing verification (not the ticketing application)
+type: application
+version: 0.1.0
+appVersion: "1.30.5"

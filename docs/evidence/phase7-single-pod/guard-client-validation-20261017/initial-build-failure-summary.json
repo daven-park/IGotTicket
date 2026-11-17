@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "stage": "runtime_probe",
+  "actual_first_result": "FAIL",
+  "code": "guard_image_command",
+  "diagnostic": {
+    "category": "command_failed",
+    "returncode": 1,
+    "stderr_indicators": [
+      "permission_denied"
+    ],
+    "stderr_bytes": 500
+  },
+  "cause": "private_umask_077_applied_to_copyfile_outputs_before_root_owned_image_copy",
+  "fix": "runtime_context_sets_reviewed_source_file_mode_0444_inside_private_0700_parent",
+  "new_regression": "test_private_umask_does_not_make_image_modules_unreadable",
+  "initial_failure_preserved": true,
+  "first_build_owned_cleanup_passed": true,
+  "final_image_rebuild_passed": true,
+  "raw_stderr_stored": false
+}

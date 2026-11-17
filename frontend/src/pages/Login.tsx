@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 
 export default function Login() {
-  const { login, loading, error } = useAuth();
+  const { login, loading, error, retryAfterSeconds } = useAuth();
   const location = useLocation();
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
 
@@ -78,10 +78,14 @@ export default function Login() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || retryAfterSeconds > 0}
             className="w-full py-3 bg-[#e8003d] dark:bg-[#ff2d55] text-white font-bold text-sm hover:bg-[#c20033] dark:hover:bg-[#e8003d] disabled:opacity-50 disabled:cursor-not-allowed transition-colors mt-2"
           >
-            {loading ? '로그인 중...' : '로그인'}
+            {loading
+              ? '로그인 중...'
+              : retryAfterSeconds > 0
+                ? `${retryAfterSeconds}초 후 다시 시도`
+                : '로그인'}
           </button>
         </form>
 

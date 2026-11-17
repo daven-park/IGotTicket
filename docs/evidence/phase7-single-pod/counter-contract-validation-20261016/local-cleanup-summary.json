@@ -1,0 +1,9 @@
+{
+  "owned_archives_removed": [
+    "counter-v2.tar",
+    "counter-v3.tar",
+    "counter-v4.tar"
+  ],
+  "all_removed": true,
+  "private_safe_summaries_retained": true
+}

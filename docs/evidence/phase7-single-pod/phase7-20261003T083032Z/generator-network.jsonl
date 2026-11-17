@@ -1,0 +1,118 @@
+{"epoch_seconds": 1791016402.772768, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 18, "TIME_WAIT": 17}, "dev_ingress_tcp_states": {"TIME_WAIT": 15}}
+{"epoch_seconds": 1791016407.789703, "all_tcp_states": {"ESTABLISHED": 39, "LISTEN": 18, "TIME_WAIT": 26}, "dev_ingress_tcp_states": {"TIME_WAIT": 21}}
+{"epoch_seconds": 1791016412.8022761, "all_tcp_states": {"ESTABLISHED": 39, "LISTEN": 18, "TIME_WAIT": 28}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "TIME_WAIT": 22}}
+{"epoch_seconds": 1791016417.817464, "all_tcp_states": {"ESTABLISHED": 39, "LISTEN": 18, "TIME_WAIT": 34}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "TIME_WAIT": 26}}
+{"epoch_seconds": 1791016422.833622, "all_tcp_states": {"ESTABLISHED": 37, "LISTEN": 18, "TIME_WAIT": 35}, "dev_ingress_tcp_states": {"TIME_WAIT": 27}}
+{"epoch_seconds": 1791016427.848137, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 31}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "TIME_WAIT": 23}}
+{"epoch_seconds": 1791016432.8621051, "all_tcp_states": {"SYN_SENT": 1, "ESTABLISHED": 37, "LISTEN": 18, "TIME_WAIT": 37}, "dev_ingress_tcp_states": {"SYN_SENT": 1, "TIME_WAIT": 26}}
+{"epoch_seconds": 1791016437.872381, "all_tcp_states": {"ESTABLISHED": 37, "LAST_ACK": 2, "LISTEN": 18, "TIME_WAIT": 29}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "LAST_ACK": 1, "TIME_WAIT": 22}}
+{"epoch_seconds": 1791016442.8877819, "all_tcp_states": {"ESTABLISHED": 36, "LAST_ACK": 1, "LISTEN": 18, "TIME_WAIT": 26}, "dev_ingress_tcp_states": {"TIME_WAIT": 20}}
+{"epoch_seconds": 1791016447.901699, "all_tcp_states": {"LAST_ACK": 3, "ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 18}, "dev_ingress_tcp_states": {"LAST_ACK": 2, "TIME_WAIT": 15}}
+{"epoch_seconds": 1791016452.916867, "all_tcp_states": {"LAST_ACK": 1, "ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 15}, "dev_ingress_tcp_states": {"LAST_ACK": 1, "TIME_WAIT": 12}}
+{"epoch_seconds": 1791016457.9311519, "all_tcp_states": {"LAST_ACK": 2, "ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 18}, "dev_ingress_tcp_states": {"LAST_ACK": 2, "TIME_WAIT": 15}}
+{"epoch_seconds": 1791016462.9461288, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 15}, "dev_ingress_tcp_states": {"TIME_WAIT": 15}}
+{"epoch_seconds": 1791016467.95611, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 17}, "dev_ingress_tcp_states": {"TIME_WAIT": 16}}
+{"epoch_seconds": 1791016472.971894, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 23}, "dev_ingress_tcp_states": {"TIME_WAIT": 18}}
+{"epoch_seconds": 1791016477.98133, "all_tcp_states": {"SYN_SENT": 1, "LISTEN": 19, "ESTABLISHED": 39, "TIME_WAIT": 31}, "dev_ingress_tcp_states": {"TIME_WAIT": 17}}
+{"epoch_seconds": 1791016482.9982562, "all_tcp_states": {"ESTABLISHED": 41, "LAST_ACK": 12, "LISTEN": 19, "TIME_WAIT": 155}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "LAST_ACK": 12, "TIME_WAIT": 135}}
+{"epoch_seconds": 1791016488.006737, "all_tcp_states": {"SYN_SENT": 2, "ESTABLISHED": 51, "LAST_ACK": 38, "LISTEN": 19, "TIME_WAIT": 265}, "dev_ingress_tcp_states": {"SYN_SENT": 2, "ESTABLISHED": 11, "LAST_ACK": 38, "TIME_WAIT": 238}}
+{"epoch_seconds": 1791016493.020211, "all_tcp_states": {"SYN_SENT": 1, "LAST_ACK": 1, "ESTABLISHED": 40, "LISTEN": 19, "TIME_WAIT": 341}, "dev_ingress_tcp_states": {"SYN_SENT": 1, "LAST_ACK": 1, "TIME_WAIT": 312}}
+{"epoch_seconds": 1791016498.036742, "all_tcp_states": {"SYN_SENT": 10, "ESTABLISHED": 50, "LAST_ACK": 38, "LISTEN": 19, "TIME_WAIT": 420}, "dev_ingress_tcp_states": {"SYN_SENT": 10, "ESTABLISHED": 10, "LAST_ACK": 38, "TIME_WAIT": 390}}
+{"epoch_seconds": 1791016503.05264, "all_tcp_states": {"SYN_SENT": 2, "LAST_ACK": 1, "ESTABLISHED": 40, "LISTEN": 19, "TIME_WAIT": 501}, "dev_ingress_tcp_states": {"SYN_SENT": 2, "LAST_ACK": 1, "TIME_WAIT": 472}}
+{"epoch_seconds": 1791016508.069588, "all_tcp_states": {"SYN_SENT": 1, "ESTABLISHED": 53, "LAST_ACK": 31, "LISTEN": 19, "TIME_WAIT": 593}, "dev_ingress_tcp_states": {"SYN_SENT": 1, "ESTABLISHED": 16, "LAST_ACK": 31, "TIME_WAIT": 565}}
+{"epoch_seconds": 1791016513.088938, "all_tcp_states": {"ESTABLISHED": 37, "LISTEN": 19, "TIME_WAIT": 600}, "dev_ingress_tcp_states": {"TIME_WAIT": 578}}
+{"epoch_seconds": 1791016518.106953, "all_tcp_states": {"SYN_SENT": 3, "ESTABLISHED": 43, "LAST_ACK": 18, "LISTEN": 19, "TIME_WAIT": 592}, "dev_ingress_tcp_states": {"SYN_SENT": 3, "ESTABLISHED": 4, "LAST_ACK": 18, "TIME_WAIT": 575}}
+{"epoch_seconds": 1791016523.1171598, "all_tcp_states": {"ESTABLISHED": 42, "LISTEN": 19, "TIME_WAIT": 612}, "dev_ingress_tcp_states": {"TIME_WAIT": 593}}
+{"epoch_seconds": 1791016528.137137, "all_tcp_states": {"ESTABLISHED": 40, "LAST_ACK": 11, "LISTEN": 19, "TIME_WAIT": 612}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "LAST_ACK": 11, "TIME_WAIT": 589}}
+{"epoch_seconds": 1791016533.15776, "all_tcp_states": {"LAST_ACK": 20, "ESTABLISHED": 39, "LISTEN": 19, "TIME_WAIT": 617}, "dev_ingress_tcp_states": {"LAST_ACK": 20, "TIME_WAIT": 591}}
+{"epoch_seconds": 1791016538.174433, "all_tcp_states": {"LAST_ACK": 13, "ESTABLISHED": 39, "LISTEN": 19, "TIME_WAIT": 612}, "dev_ingress_tcp_states": {"LAST_ACK": 13, "TIME_WAIT": 585}}
+{"epoch_seconds": 1791016543.194067, "all_tcp_states": {"SYN_SENT": 15, "ESTABLISHED": 41, "CLOSE_WAIT": 3, "LAST_ACK": 57, "CLOSING": 3, "LISTEN": 19, "TIME_WAIT": 567}, "dev_ingress_tcp_states": {"SYN_SENT": 15, "ESTABLISHED": 2, "CLOSE_WAIT": 3, "LAST_ACK": 57, "CLOSING": 3, "TIME_WAIT": 544}}
+{"epoch_seconds": 1791016548.210059, "all_tcp_states": {"ESTABLISHED": 40, "LAST_ACK": 8, "LISTEN": 19, "TIME_WAIT": 585}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "LAST_ACK": 8, "TIME_WAIT": 561}}
+{"epoch_seconds": 1791016553.2306418, "all_tcp_states": {"ESTABLISHED": 40, "LAST_ACK": 47, "LISTEN": 19, "TIME_WAIT": 591}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "LAST_ACK": 47, "TIME_WAIT": 567}}
+{"epoch_seconds": 1791016558.246746, "all_tcp_states": {"ESTABLISHED": 40, "LAST_ACK": 2, "LISTEN": 19, "TIME_WAIT": 617}, "dev_ingress_tcp_states": {"ESTABLISHED": 1, "LAST_ACK": 2, "TIME_WAIT": 599}}
+{"epoch_seconds": 1791016563.264578, "all_tcp_states": {"SYN_SENT": 4, "ESTABLISHED": 49, "LAST_ACK": 29, "CLOSING": 1, "LISTEN": 19, "TIME_WAIT": 617}, "dev_ingress_tcp_states": {"SYN_SENT": 4, "ESTABLISHED": 10, "LAST_ACK": 29, "CLOSING": 1, "TIME_WAIT": 603}}
+{"epoch_seconds": 1791016568.287483, "all_tcp_states": {"LAST_ACK": 3, "SYN_SENT": 4, "ESTABLISHED": 38, "LISTEN": 19, "TIME_WAIT": 644}, "dev_ingress_tcp_states": {"LAST_ACK": 3, "TIME_WAIT": 631}}
+{"epoch_seconds": 1791016573.3060951, "all_tcp_states": {"SYN_SENT": 21, "ESTABLISHED": 43, "LAST_ACK": 14, "LISTEN": 19, "TIME_WAIT": 625}, "dev_ingress_tcp_states": {"SYN_SENT": 15, "ESTABLISHED": 5, "LAST_ACK": 14, "TIME_WAIT": 613}}
+{"epoch_seconds": 1791016578.3227851, "all_tcp_states": {"SYN_SENT": 7, "ESTABLISHED": 39, "LISTEN": 19, "TIME_WAIT": 578}, "dev_ingress_tcp_states": {"SYN_SENT": 2, "ESTABLISHED": 1, "TIME_WAIT": 569}}
+{"epoch_seconds": 1791016583.3369422, "all_tcp_states": {"SYN_SENT": 17, "FIN_WAIT_1": 1, "ESTABLISHED": 38, "LISTEN": 19, "TIME_WAIT": 464}, "dev_ingress_tcp_states": {"FIN_WAIT_1": 1, "TIME_WAIT": 457}}
+{"epoch_seconds": 1791016588.3569212, "all_tcp_states": {"SYN_SENT": 4, "ESTABLISHED": 40, "FIN_WAIT_1": 1, "LISTEN": 19, "TIME_WAIT": 349}, "dev_ingress_tcp_states": {"FIN_WAIT_1": 1, "TIME_WAIT": 342}}
+{"epoch_seconds": 1791016593.372156, "all_tcp_states": {"ESTABLISHED": 40, "SYN_SENT": 2, "LISTEN": 19, "TIME_WAIT": 267}, "dev_ingress_tcp_states": {"TIME_WAIT": 261}}
+{"epoch_seconds": 1791016598.38555, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 19, "TIME_WAIT": 153}, "dev_ingress_tcp_states": {"TIME_WAIT": 146}}
+{"epoch_seconds": 1791016603.3917482, "all_tcp_states": {"SYN_SENT": 1, "ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 80}, "dev_ingress_tcp_states": {"TIME_WAIT": 72}}
+{"epoch_seconds": 1791016608.407802, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 8}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016613.423847, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 19, "TIME_WAIT": 10}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016618.435798, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 19, "TIME_WAIT": 11}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016623.44476, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 13}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016628.4539762, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 11}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016633.468678, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 13}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016638.481285, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 13}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016643.497471, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 13}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016648.505194, "all_tcp_states": {"SYN_SENT": 1, "ESTABLISHED": 42, "LAST_ACK": 2, "LISTEN": 19, "TIME_WAIT": 15}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016653.515109, "all_tcp_states": {"FIN_WAIT_1": 1, "ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 14}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016658.5262349, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 19, "TIME_WAIT": 15}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016663.540709, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 19, "TIME_WAIT": 16}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016668.555768, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 19, "TIME_WAIT": 18}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016673.56934, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 19, "TIME_WAIT": 18}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016678.583107, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 19, "TIME_WAIT": 17}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016683.596189, "all_tcp_states": {"ESTABLISHED": 37, "LISTEN": 19, "TIME_WAIT": 17}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016688.6114821, "all_tcp_states": {"ESTABLISHED": 37, "LISTEN": 19, "TIME_WAIT": 16}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016693.619008, "all_tcp_states": {"ESTABLISHED": 36, "LISTEN": 19, "TIME_WAIT": 22}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016698.625779, "all_tcp_states": {"SYN_SENT": 1, "ESTABLISHED": 36, "LISTEN": 19, "TIME_WAIT": 19}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016703.636852, "all_tcp_states": {"ESTABLISHED": 36, "LISTEN": 19, "TIME_WAIT": 21}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016708.650319, "all_tcp_states": {"ESTABLISHED": 36, "LISTEN": 19, "TIME_WAIT": 22}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016713.663693, "all_tcp_states": {"ESTABLISHED": 37, "LISTEN": 19, "TIME_WAIT": 22}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016718.6795259, "all_tcp_states": {"ESTABLISHED": 36, "LISTEN": 19, "TIME_WAIT": 23}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016723.6875079, "all_tcp_states": {"ESTABLISHED": 36, "LISTEN": 19, "TIME_WAIT": 18}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016728.704331, "all_tcp_states": {"ESTABLISHED": 36, "LISTEN": 19, "TIME_WAIT": 17}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016733.716979, "all_tcp_states": {"ESTABLISHED": 37, "LISTEN": 19, "TIME_WAIT": 17}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016738.729887, "all_tcp_states": {"ESTABLISHED": 37, "LISTEN": 19, "TIME_WAIT": 19}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016743.7397609, "all_tcp_states": {"FIN_WAIT_1": 1, "ESTABLISHED": 39, "LISTEN": 19, "TIME_WAIT": 15}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016748.751981, "all_tcp_states": {"ESTABLISHED": 42, "LISTEN": 19, "TIME_WAIT": 12}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016753.768405, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 18, "TIME_WAIT": 14}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016758.785005, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 18, "TIME_WAIT": 11}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016763.7928782, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 18, "TIME_WAIT": 11}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016768.8088279, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 18, "TIME_WAIT": 10}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016773.815474, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 18, "TIME_WAIT": 9}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016778.8300412, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 9}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016783.8412852, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 9}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016788.8536499, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 10}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016793.86973, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 10}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016798.8804438, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 10}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016803.896047, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 8}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016808.9114518, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 6}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016813.9273899, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 5}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016818.942215, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016823.957003, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016828.971932, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 1}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016833.987544, "all_tcp_states": {"ESTABLISHED": 39, "CLOSE_WAIT": 1, "LISTEN": 18, "TIME_WAIT": 1}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016839.004082, "all_tcp_states": {"ESTABLISHED": 39, "CLOSE_WAIT": 1, "LISTEN": 18, "TIME_WAIT": 14}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016844.0207481, "all_tcp_states": {"ESTABLISHED": 39, "CLOSE_WAIT": 1, "LISTEN": 18, "TIME_WAIT": 15}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016849.0355918, "all_tcp_states": {"ESTABLISHED": 39, "CLOSE_WAIT": 1, "LISTEN": 18, "TIME_WAIT": 15}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016854.050373, "all_tcp_states": {"ESTABLISHED": 39, "CLOSE_WAIT": 1, "LISTEN": 18, "TIME_WAIT": 15}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016859.0665972, "all_tcp_states": {"ESTABLISHED": 39, "CLOSE_WAIT": 1, "LISTEN": 18, "TIME_WAIT": 14}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016864.074214, "all_tcp_states": {"ESTABLISHED": 39, "CLOSE_WAIT": 1, "LISTEN": 18, "TIME_WAIT": 14}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016869.089779, "all_tcp_states": {"ESTABLISHED": 38, "CLOSE_WAIT": 1, "LISTEN": 18, "TIME_WAIT": 2}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016874.1052039, "all_tcp_states": {"ESTABLISHED": 38, "CLOSE_WAIT": 1, "LISTEN": 18}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016879.117476, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016884.133478, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016889.146899, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 1}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016894.1642082, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 1}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016899.176805, "all_tcp_states": {"ESTABLISHED": 41, "LISTEN": 18, "TIME_WAIT": 2}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016904.1929111, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 3}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016909.208389, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 3}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016914.222637, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 3}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016919.2361212, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 3}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016924.2509089, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 3}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016929.260509, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 2}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016934.271765, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 1}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016939.281861, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 1}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016944.295269, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 1}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016949.310046, "all_tcp_states": {"ESTABLISHED": 40, "LISTEN": 18, "TIME_WAIT": 2}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016954.325664, "all_tcp_states": {"ESTABLISHED": 39, "LISTEN": 18, "TIME_WAIT": 2}, "dev_ingress_tcp_states": {}}
+{"epoch_seconds": 1791016959.339668, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 11}, "dev_ingress_tcp_states": {"TIME_WAIT": 1}}
+{"epoch_seconds": 1791016964.35282, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 13}, "dev_ingress_tcp_states": {"TIME_WAIT": 1}}
+{"epoch_seconds": 1791016969.370293, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 13}, "dev_ingress_tcp_states": {"TIME_WAIT": 1}}
+{"epoch_seconds": 1791016974.385504, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 14}, "dev_ingress_tcp_states": {"TIME_WAIT": 2}}
+{"epoch_seconds": 1791016979.400758, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 13}, "dev_ingress_tcp_states": {"TIME_WAIT": 2}}
+{"epoch_seconds": 1791016984.4172869, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 13}, "dev_ingress_tcp_states": {"TIME_WAIT": 2}}
+{"epoch_seconds": 1791016989.432054, "all_tcp_states": {"ESTABLISHED": 38, "LISTEN": 18, "TIME_WAIT": 3}, "dev_ingress_tcp_states": {"TIME_WAIT": 1}}

@@ -1,0 +1,30 @@
+{
+  "observed_at": "2026-10-14T22:12:05.953708+00:00",
+  "raw_output_stored": false,
+  "passed": true,
+  "actual_runner_modified": false,
+  "cloud_load_executed": false,
+  "baseline_revision": "9ea77847b502a4839c5fb75a0b9bf9f1ed8a7743",
+  "candidate_revision": "655696f3693204d6832b019c265a9844657065da",
+  "archives": [
+    {
+      "name": "c3a-baseline",
+      "revision": "9ea77847b502a4839c5fb75a0b9bf9f1ed8a7743",
+      "archive_sha256": "c9322f4e5dd1360c5c0a4e1d221e8e66c7ced433c6093d163021fb4661aa17ad"
+    },
+    {
+      "name": "c3a-render-current",
+      "revision": "655696f3693204d6832b019c265a9844657065da",
+      "archive_sha256": "5c15938edcd288756608d2669a02915f6b2bd9f1984deeed203bda0aa0f027bd"
+    }
+  ],
+  "baseline_render_sha256": "c53df04885849662f8a30049e04c444cd995f4a09223358847319fc77e5df641",
+  "restored_render_sha256": "c53df04885849662f8a30049e04c444cd995f4a09223358847319fc77e5df641",
+  "candidate_render_sha256": "f2d3c2a01a68c944a2c3190a52f4bfbe8c9a40f0b9f23224254ae8157d958762",
+  "rollback_render_exact_match": true,
+  "render_object_count": 9,
+  "changed_objects": [
+    "Deployment/virtual-room-dev-backend"
+  ],
+  "owned_sources_and_archives_removed": true
+}

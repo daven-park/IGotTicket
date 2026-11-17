@@ -1,0 +1,28 @@
+{
+  "database_connections": {
+    "cloudsqladmin": {
+      "connections": 2,
+      "observed_at": "2026-10-03T07:52:00Z"
+    },
+    "postgres": {
+      "connections": 0,
+      "observed_at": "2026-10-03T07:52:00Z"
+    },
+    "template1": {
+      "connections": 0,
+      "observed_at": "2026-10-03T07:52:00Z"
+    },
+    "ticketing": {
+      "connections": 8,
+      "observed_at": "2026-10-03T07:52:00Z"
+    }
+  },
+  "hikari": {
+    "active": 1.0,
+    "idle": 6.0,
+    "pending": 0.0,
+    "max": 10.0,
+    "min": 5.0
+  },
+  "read_only_post_run": true
+}

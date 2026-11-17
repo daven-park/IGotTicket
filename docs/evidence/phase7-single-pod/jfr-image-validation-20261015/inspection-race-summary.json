@@ -1,0 +1,10 @@
+{
+  "initial_inspection_exit": 1,
+  "raw_stderr_retained": false,
+  "inspection_only": true,
+  "application_validation_failed": false,
+  "target_exists": false,
+  "reproduced": true,
+  "code": "validation_source_already_cleaned",
+  "exception_class": "FileNotFoundError"
+}

@@ -1,0 +1,68 @@
+{
+  "observed_at": "2026-10-07T03:11:00.191911+00:00",
+  "pr98_merge_revision": "66a737cfcf690c1f7a1236e7d3ed9ae522285526",
+  "applications": [
+    {
+      "name": "echo-dev",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "66a737cfcf690c1f7a1236e7d3ed9ae522285526"
+    },
+    {
+      "name": "virtual-room-dev",
+      "sync": "Synced",
+      "health": "Healthy",
+      "revision": "66a737cfcf690c1f7a1236e7d3ed9ae522285526"
+    }
+  ],
+  "backend_replicas": 1,
+  "backend_ready_replicas": 1,
+  "backend_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-6505959-otel2311@sha256:e24588ba765049cb3bdcc4a0bc6139fba5c204dae77aaabc6e6c09fdb314ee6f",
+  "request_diagnostics_flag": "false",
+  "backend_resources": {
+    "limits": {
+      "cpu": "750m",
+      "memory": "768Mi"
+    },
+    "requests": {
+      "cpu": "250m",
+      "memory": "512Mi"
+    }
+  },
+  "backend_strategy": "Recreate",
+  "backend_pod_uid": "c725e5de-88f9-4660-8817-656a674205f3",
+  "backend_pod_uid_changed": true,
+  "backend_pod_ready": true,
+  "backend_container_status": [
+    {
+      "name": "backend",
+      "ready": true,
+      "restart_count": 0
+    },
+    {
+      "name": "phase7-collector",
+      "ready": true,
+      "restart_count": 0
+    }
+  ],
+  "frontend_uid_unchanged": true,
+  "hpa_count": 0,
+  "public_checks": {
+    "/": {
+      "http_status": 200
+    },
+    "/actuator/health": {
+      "http_status": 200,
+      "status": "UP"
+    },
+    "/api/concerts": {
+      "http_status": 200
+    }
+  },
+  "readiness_validation": "kubernetes_pod_ready_condition",
+  "manual_sync_performed": false,
+  "normal_refresh_requested": true,
+  "pr101_merged": false,
+  "load_performed": false,
+  "passed": true
+}

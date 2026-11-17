@@ -21,12 +21,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final TokenRevocationService tokenRevocationService;
 
     @Transactional
     public UserResponse signup(SignupRequest request) {
@@ -47,6 +47,8 @@ public class AuthService {
     }
 
     public LoginResponse login(LoginRequest request) {
+        // Keep BCrypt verification outside a service transaction so a DB connection is not held
+        // while performing CPU-bound password verification and JWT creation.
         String email = normalizeEmail(request.email());
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new UnauthorizedException("이메일 또는 비밀번호가 올바르지 않습니다."));
@@ -63,7 +65,9 @@ public class AuthService {
 
     public AccessTokenResponse refresh(RefreshTokenRequest request) {
         String refreshToken = request.refreshToken();
-        if (!jwtUtil.isValidToken(refreshToken) || !jwtUtil.isRefreshToken(refreshToken)) {
+        if (!jwtUtil.isValidToken(refreshToken)
+                || !jwtUtil.isRefreshToken(refreshToken)
+                || tokenRevocationService.isRevoked(refreshToken)) {
             throw new UnauthorizedException("유효하지 않은 refresh token 입니다.");
         }
 
@@ -75,8 +79,16 @@ public class AuthService {
         return new AccessTokenResponse(accessToken);
     }
 
-    public void logout() {
-        // Phase 1: 서버 측 블랙리스트 없이 클라이언트 토큰 제거 방식
+    public void logout(String accessToken, String refreshToken) {
+        if (!jwtUtil.isAccessToken(accessToken)
+                || !jwtUtil.isRefreshToken(refreshToken)
+                || !jwtUtil.getUserId(accessToken).equals(jwtUtil.getUserId(refreshToken))) {
+            throw new UnauthorizedException("유효하지 않은 로그아웃 요청입니다.");
+        }
+
+        // Redis entries expire with each JWT, so logout does not leave permanent server state.
+        tokenRevocationService.revoke(accessToken);
+        tokenRevocationService.revoke(refreshToken);
     }
 
     private String normalizeEmail(String email) {

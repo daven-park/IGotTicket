@@ -1,0 +1,9 @@
+spring:
+  config:
+    activate:
+      on-profile: vm-load
+
+logging:
+  level:
+    com.ticketing: INFO
+    org.hibernate.SQL: OFF

@@ -1,0 +1,28 @@
+{
+  "observed_at_utc": "2026-10-16T01:43:20.059607+00:00",
+  "implementation_revision": "b7dd9bad8270169a2435f89770c0acf6ec86fd75",
+  "execution_revision": "ca25f21d470ec4fffef8587a94a9f3233064be6c",
+  "validated_archive_sha256": "d73add2174732f47969ee730e067122dff8a604b5aae5c2a2a9794bdf8986107",
+  "tested_source_paths_sha256": {
+    "scripts/load/phase7-collector-counters.py": "59adc7b0ee3d796119d67e717dadb65c1d6c87d26aa89296398bec23004ec450",
+    "scripts/load/check-phase7-counter-contract.py": "bd485eccf9a684b582e3fe9e58c97a8ede0f050bf8c494522f9dac371d5c60e6",
+    "scripts/load/preserve-phase7-traces.py": "4c09d8cfd486088ae5810786ae7214b809e277aa4f05c5feda8216c59303ab7b",
+    "scripts/load/phase7-trace-preservation-source.py": "22714926f228c74ce3c5ce6fedb59c5d7545b70fd6bdd6aae74592e43ca6b8dc",
+    "scripts/load/tests/test_phase7_collector_counters.py": "2ceb40cc7e284bf533b2055d824890ce4841c35d12342d996d7e30a30c0bd44a",
+    "scripts/load/tests/test_phase7_trace_preservation.py": "20c43d4ebffdf3acb524090df58d6a03dafad292ddecd1ba827b0e3308dbf7b6",
+    "scripts/load/tests/test_phase7_trace_preservation_source.py": "24389929664551f2ae96ed7ea5f64d4f7b949d4e0fd19c89a79aa53db7777152",
+    "scripts/load/PHASE7_TRACE_PRESERVATION.md": "d5482f056f4b88582c7f416d971650e3c061af642c72b0d27c739e6c5048efdf",
+    "scripts/load/PHASE7_RUNNER.md": "163a1a3636885528e5126c76c555cb480d654c19caaf2da7154fc2d7883e60dc"
+  },
+  "all_tested_source_sha_match_worktree": true,
+  "new_unit_tests_or_build_run": false,
+  "prior_vm_tests": {
+    "count": 301,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_bytes": 100
+  },
+  "prior_vm_reference_path": "docs/evidence/phase7-single-pod/counter-contract-validation-20261016/source-verification.json",
+  "prior_vm_reference_sha256": "e87d10686ff7accee9c0342327bbc29d8f44be39c28ca352896800f378a95d7b"
+}

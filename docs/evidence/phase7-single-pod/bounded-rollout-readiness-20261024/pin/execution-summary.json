@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "mode": "pin",
+  "started_at": "2026-10-24T13:05:01.908569+00:00",
+  "passed": true,
+  "raw_output_stored": false,
+  "load_started": false,
+  "commands": [
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "stdout_bytes": 23996,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.272,
+      "indicators": []
+    },
+    {
+      "stage": "get_appproject",
+      "exit_code": 0,
+      "stdout_bytes": 2926,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.212,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "stdout_bytes": 23996,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.248,
+      "indicators": []
+    },
+    {
+      "stage": "patch_application",
+      "exit_code": 0,
+      "stdout_bytes": 49,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.414,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "stdout_bytes": 24062,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.247,
+      "indicators": []
+    },
+    {
+      "stage": "get_application",
+      "exit_code": 0,
+      "stdout_bytes": 24062,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.269,
+      "indicators": []
+    }
+  ],
+  "source_pinned": true,
+  "old_backend_unchanged": true,
+  "recovery": {
+    "passed": true,
+    "action": "keep_verified_same_target_pin",
+    "manual_confirmation_required": false,
+    "activation_authorized": true
+  },
+  "completed_at": "2026-10-24T13:05:08.996999+00:00",
+  "owned_hooks": {},
+  "external_cm": null,
+  "automatic_load_started": false
+}

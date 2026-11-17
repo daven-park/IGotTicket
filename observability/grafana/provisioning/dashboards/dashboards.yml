@@ -1,0 +1,14 @@
+apiVersion: 1
+
+providers:
+  - name: Virtual Room Local Dashboards
+    orgId: 1
+    folder: Virtual Room
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    # Dashboards are versioned in Git. Re-provision the checked-in JSON after
+    # a container restart instead of retaining one-off UI edits.
+    allowUiUpdates: false
+    options:
+      path: /var/lib/grafana/dashboards

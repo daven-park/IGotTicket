@@ -1,0 +1,80 @@
+# Disposable data: no PVC, external DB, public ingress, or managed Redis access.
+apiVersion: v1
+kind: Service
+metadata:
+  name: fault-postgres
+spec:
+  selector: {app: fault-postgres}
+  ports: [{port: 5432, targetPort: 5432}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fault-postgres
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: fault-postgres}
+  template:
+    metadata:
+      labels: {app: fault-postgres}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: postgres:16.15-alpine
+          env:
+            - {name: POSTGRES_USER, value: ticketing}
+            - {name: POSTGRES_DB, value: ticketing}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: virtual-room-runtime, key: DB_PASSWORD}
+          ports: [{containerPort: 5432}]
+          readinessProbe:
+            exec: {command: [pg_isready, -U, ticketing, -d, ticketing]}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {cpu: 250m, memory: 256Mi}
+          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+      volumes: [{name: data, emptyDir: {}}]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fault-redis
+spec:
+  selector: {app: fault-redis}
+  ports: [{port: 6379, targetPort: 6379}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fault-redis
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: fault-redis}
+  template:
+    metadata:
+      labels: {app: fault-redis}
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: redis
+          image: ecr-public.aws.com/docker/library/redis:8.6.4-alpine
+          command: [sh, -c]
+          args: ['exec redis-server --requirepass "$REDIS_PASSWORD" --save "" --appendonly no']
+          env:
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: virtual-room-runtime, key: REDIS_PASSWORD}
+          ports: [{containerPort: 6379}]
+          readinessProbe:
+            tcpSocket: {port: 6379}
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+          volumeMounts: [{name: data, mountPath: /data}]
+      volumes: [{name: data, emptyDir: {}}]

@@ -1,0 +1,205 @@
+{{- define "virtual-room.backend" -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name }}-backend
+  annotations:
+    cloud.google.com/neg: '{"ingress":true}'
+    cloud.google.com/backend-config: '{"default":"{{ .Release.Name }}-backend"}'
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/component: backend
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: cloud.google.com/v1
+kind: BackendConfig
+metadata:
+  name: {{ .Release.Name }}-backend
+spec:
+  healthCheck:
+    type: HTTP
+    port: 8080
+    requestPath: {{ ternary "/actuator/health/readiness" "/actuator/health" .Values.backend.separatedProbes }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-backend
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  {{- if .Values.phase7Tracing.enabled }}
+  strategy:
+    type: Recreate
+  {{- else }}
+  {{- with .Values.backend.strategy }}
+  strategy:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  {{- end }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      {{- if .Values.phase7Tracing.enabled }}
+      annotations:
+        checksum/phase7-collector: {{ .Files.Get "files/phase7-collector.yaml" | sha256sum }}
+        checksum/phase7-agent: {{ .Files.Get "files/phase7-agent.properties" | sha256sum }}
+      {{- end }}
+      labels:
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: backend
+    spec:
+      automountServiceAccountToken: false
+      {{- if .Values.phase7Tracing.enabled }}
+      securityContext:
+        fsGroup: 10001
+      volumes:
+        - name: phase7-config
+          configMap:
+            name: {{ .Release.Name }}-phase7-tracing
+        - name: phase7-traces
+          emptyDir:
+            sizeLimit: 64Mi
+      {{- end }}
+        {{- if .Values.phase7Tracing.numericEnabled }}
+        - name: phase7-jfr
+          emptyDir:
+            sizeLimit: 32Mi
+        {{- end }}
+      containers:
+        - name: backend
+          image: {{ required "backend.image is required" .Values.backend.image | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED
+              value: {{ .Values.phase7Tracing.requestDiagnosticsEnabled | quote }}
+            - name: SPRING_PROFILES_ACTIVE
+              value: {{ ternary "dev" "production" .Values.phase7Tracing.numericEnabled }}
+            - name: DB_HOST
+              value: {{ required "backend.cloudSqlHost is required" .Values.backend.cloudSqlHost | quote }}
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USERNAME
+              value: ticketing
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE
+              value: {{ .Values.backend.hikariMaximumPoolSize | quote }}
+            - name: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE
+              value: {{ .Values.backend.hikariMinimumIdle | quote }}
+            - name: SPRING_DATASOURCE_HIKARI_CONNECTION_TIMEOUT
+              value: {{ .Values.backend.hikariConnectionTimeoutMs | quote }}
+            - name: REDIS_HOST
+              value: {{ required "backend.redisHost is required" .Values.backend.redisHost | quote }}
+            - name: REDIS_PORT
+              value: {{ .Values.backend.redisPort | quote }}
+            - name: CORS_ALLOWED_ORIGINS
+              value: ""
+            # /actuator/health is routed publicly for the external load-balancer
+            # and smoke check. Do not disclose DB, Redis, or disk details there.
+            - name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS
+              value: never
+            {{- if .Values.backend.separatedProbes }}
+            - name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED
+              value: "true"
+            - name: MANAGEMENT_ENDPOINT_HEALTH_GROUP_LIVENESS_INCLUDE
+              value: livenessState
+            - name: MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE
+              value: readinessState,db,redis
+            {{- end }}
+            - name: DB_PASSWORD
+              valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: DB_PASSWORD } }
+            - name: REDIS_PASSWORD
+              valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: REDIS_PASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: virtual-room-runtime, key: JWT_SECRET } }
+          {{- if .Values.phase7Tracing.numericEnabled }}
+            - name: PHASE7_NUMERIC_ENABLED
+              value: "true"
+            - name: PHASE7_NUMERIC_REPOSITORY
+              value: /var/lib/phase7-jfr/repository
+          {{- end }}
+          {{- if .Values.phase7Tracing.enabled }}
+            - name: JAVA_TOOL_OPTIONS
+              {{- $numericOptions := "-javaagent:/opt/phase7/opentelemetry-javaagent.jar" }}
+              {{- if .Values.phase7Tracing.numericEnabled }}
+              {{- $numericProfile := (.Files.Get "files/phase7-request-profile.json" | fromJson).numeric }}
+              {{- $numericOptions = printf "%s -XX:FlightRecorderOptions=repository=/var/lib/phase7-jfr/repository" $numericOptions }}
+              {{- if eq (int $numericProfile.schema_version) 3 }}
+              {{- $numericOptions = printf "%s,maxchunksize=1m" $numericOptions }}
+              {{- end }}
+              {{- end }}
+              value: {{ $numericOptions | quote }}
+            - name: OTEL_JAVAAGENT_CONFIGURATION_FILE
+              value: /opt/phase7/config/agent.properties
+            - name: SERVER_TOMCAT_MBEANREGISTRY_ENABLED
+              value: "true"
+          volumeMounts:
+            - name: phase7-config
+              mountPath: /opt/phase7/config
+              readOnly: true
+            - name: phase7-traces
+              mountPath: /var/lib/phase7-traces
+              readOnly: true
+          {{- end }}
+            {{- if .Values.phase7Tracing.numericEnabled }}
+            - name: phase7-jfr
+              mountPath: /var/lib/phase7-jfr
+            {{- end }}
+          startupProbe:
+            httpGet: { path: {{ ternary "/actuator/health/liveness" "/actuator/health" .Values.backend.separatedProbes }}, port: http }
+            failureThreshold: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: { path: {{ ternary "/actuator/health/readiness" "/actuator/health" .Values.backend.separatedProbes }}, port: http }
+            periodSeconds: 10
+            {{- if .Values.backend.separatedProbes }}
+            timeoutSeconds: 5
+            {{- end }}
+          livenessProbe:
+            httpGet: { path: {{ ternary "/actuator/health/liveness" "/actuator/health" .Values.backend.separatedProbes }}, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources.backend | nindent 12 }}
+
+        {{- if .Values.phase7Tracing.enabled }}
+        - name: phase7-collector
+          image: {{ .Values.phase7Tracing.collectorImage | quote }}
+          args: ["--config=/etc/phase7/collector.yaml"]
+          env:
+            - name: PHASE7_TRACE_OUTPUT
+              value: /var/lib/phase7-traces/trace.jsonl
+            - name: PHASE7_HEALTH_ENDPOINT
+              value: 0.0.0.0:13133
+          securityContext:
+            runAsUser: 10001
+            runAsGroup: 10001
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: phase7-config
+              mountPath: /etc/phase7
+              readOnly: true
+            - name: phase7-traces
+              mountPath: /var/lib/phase7-traces
+          readinessProbe:
+            httpGet: { path: /, port: 13133 }
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.phase7Tracing.collectorResources | nindent 12 }}
+        {{- end }}
+{{- end -}}
+{{ include "virtual-room.backend" . }}
+{{- if .Values.phase7RolloutGuard.inspectTarget }}
+# phase7-rollout-target: {{ include "virtual-room.rolloutTarget" . }}
+{{- end }}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "observed_at": "2026-10-16T14:23:44.171945+00:00",
+  "passed": true,
+  "read_only": true,
+  "server_git_version": "v1.35.8-gke.1439001",
+  "guard_kubectl_git_version": "v1.35.9",
+  "same_guard_server_minor": true,
+  "application_operation_schema": {
+    "operation_retry_limit_supported": true,
+    "sync_revision_supported": true,
+    "hook_force_boolean_supported": true
+  },
+  "actual_incluster_transport": "NOT_RUN",
+  "raw_output_stored": false
+}

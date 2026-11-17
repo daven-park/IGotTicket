@@ -1,0 +1,44 @@
+{
+  "checked_at_utc": "2026-10-15T08:17:49.195327+00:00",
+  "passed": true,
+  "checks": {
+    "all_three_ci_summaries_passed": true,
+    "run_revision_and_attempt_match": true,
+    "source_and_candidate_match": true,
+    "reviewed_jar_agent_entrypoint_match": true,
+    "jre_files_and_base_match": true,
+    "tag_preflight_404": true,
+    "manifest_and_immutable_pull_verified": true,
+    "temporary_registry_config_removed": true,
+    "post_auth_and_agent_cleanup_steps_passed": true,
+    "same_dev_pod_image_resources_restarts": true,
+    "same_trace_metadata_contents_not_read": true,
+    "vm_runner_backup_shared_tools_preserved_worker0": true,
+    "active_values_profile_unchanged": true
+  },
+  "issues": [
+    {
+      "number": 112,
+      "state": "CLOSED"
+    },
+    {
+      "number": 108,
+      "state": "OPEN"
+    }
+  ],
+  "diagnostic_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-7408b9cf6b26-request-ci-38704132391-1@sha256:c1dfebfd5d31f792e4cf831587cba1848db84102f62c02dade7e711531d03bd6",
+  "registry_digest": "sha256:c1dfebfd5d31f792e4cf831587cba1848db84102f62c02dade7e711531d03bd6",
+  "local_image_id": "sha256:3f2fcf8e43a82428c71163192f0e8e05a1019f53c71ca3dd8695a9df14754f38",
+  "backend_source_revision": "acbb1a7b2b991a1c4dbf3c1cf43cb16edddc45c0",
+  "image_source_revision": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+  "numeric_schema_version": 3,
+  "new_dev_rollout_or_runner_install_executed": false,
+  "load_or_account_creation_executed": false,
+  "raw_logs_credentials_otlp_jfr_archive_stored": false,
+  "limitations": [
+    "publication_is_not_dev_observation_recovery",
+    "trace_coverage_and_durable_ack_unknown_issue108_open",
+    "original_C4_C4R1_fail_and_1250vu_exclusive_cause_capacity_unknown_preserved",
+    "no_new_backend_regression_tests_in_publication_job_bootjar_only"
+  ]
+}

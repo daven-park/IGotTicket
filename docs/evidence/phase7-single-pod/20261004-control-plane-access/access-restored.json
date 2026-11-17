@@ -1,0 +1,8 @@
+{
+  "observed_at": "2026-10-04T04:45:26.726842+00:00",
+  "user_approval": "2026-10-04 allow current Mac access and proceed",
+  "existing_entries_preserved": true,
+  "authorized_network_count": 2,
+  "added_scope": "current Mac IPv4 /32",
+  "secret_or_personal_ip_values_in_evidence": false
+}

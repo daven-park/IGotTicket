@@ -1,0 +1,121 @@
+{
+  "observed_at_utc": "2026-10-15T22:34:04.531913+00:00",
+  "read_only": true,
+  "raw_output_stored": false,
+  "trace_content_read": false,
+  "tcp_443": {
+    "connected": true,
+    "elapsed_seconds": 0.012
+  },
+  "pod": {
+    "name": "virtual-room-dev-backend-5f94cc5bfb-km6hl",
+    "uid": "3e39790e-aea6-40df-892c-357670a7de33",
+    "created_at": "2026-10-14T23:09:26Z",
+    "containers": [
+      {
+        "name": "backend",
+        "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-b53f3888c0de-request-ci-38572890377-1@sha256:f894979a83538b8a34ec25fa165f928998e55599b6e46644dc35705776e770dd",
+        "resources": {
+          "limits": {
+            "cpu": "750m",
+            "memory": "768Mi"
+          },
+          "requests": {
+            "cpu": "250m",
+            "memory": "512Mi"
+          }
+        }
+      },
+      {
+        "name": "phase7-collector",
+        "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+        "resources": {
+          "limits": {
+            "cpu": "100m",
+            "memory": "128Mi"
+          },
+          "requests": {
+            "cpu": "50m",
+            "memory": "64Mi"
+          }
+        }
+      }
+    ],
+    "statuses": [
+      {
+        "name": "backend",
+        "ready": true,
+        "restarts": 0,
+        "container_id": "containerd://8860b99666ea3039130cfa4f39ad4a3d645d9314fabc429eb13276744f8237ea",
+        "started_at": "2026-10-14T23:09:32Z",
+        "last_oom": false
+      },
+      {
+        "name": "phase7-collector",
+        "ready": true,
+        "restarts": 0,
+        "container_id": "containerd://c60d32ffd1031cf0aefed0eaae74870a7cb61ae66ee83377425568c877fcbe81",
+        "started_at": "2026-10-14T23:09:32Z",
+        "last_oom": false
+      }
+    ]
+  },
+  "trace_inventory": {
+    "pod_uid": "3e39790e-aea6-40df-892c-357670a7de33",
+    "files": [
+      {
+        "name": "trace.jsonl",
+        "identity": "2049:664151",
+        "size": 2096082
+      }
+    ],
+    "total_bytes": 2096082,
+    "contents_read": false
+  },
+  "applications": [
+    {
+      "name": "virtual-room-dev",
+      "target_revision": "develop",
+      "revision": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "echo-dev",
+      "target_revision": "develop",
+      "revision": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "passed": true,
+  "commands": [
+    {
+      "stage": "endpoint",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.119,
+      "timeout_indicator": false,
+      "permission_indicator": false,
+      "auth_indicator": false
+    },
+    {
+      "stage": "get_backend_pod",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.843,
+      "timeout_indicator": false,
+      "permission_indicator": false,
+      "auth_indicator": false
+    },
+    {
+      "stage": "argo_status",
+      "exit_code": 0,
+      "stderr_bytes": 0,
+      "elapsed_seconds": 0.28,
+      "timeout_indicator": false,
+      "permission_indicator": false,
+      "auth_indicator": false
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "verified_at_epoch_seconds": 1791021139.4461708,
+  "vm": "ticketing-k6-load",
+  "vm_status": "TERMINATED",
+  "vm_stop_command_completed": true,
+  "session_exit_code": 0,
+  "temporary_jwt_files_removed": true,
+  "matching_private_temp_directories_remaining": 0,
+  "accounts_created_this_session": 1000,
+  "accounts_deleted": 0,
+  "accounts_retention": "at least 7 days; dedicated account group only",
+  "post_run_local_only_changes": [
+    "bounded SSH stderr fixed classification and return code",
+    "remote source hash gate before JWT transfer",
+    "safe remote protocol envelope error"
+  ],
+  "actual_run_sources": "session.json runner_sources_sha256 and vm-preparation.json",
+  "new_bridge_sha256": "c55e581f341b5ae981f498902ebb1aa80862d6398ad59b14e789d938aa02322f",
+  "new_bridge_cloud_retest": false
+}

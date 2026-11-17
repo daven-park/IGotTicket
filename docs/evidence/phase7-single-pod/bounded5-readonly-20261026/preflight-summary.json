@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "phase": "readiness_before_current_accounts",
+  "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+  "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+  "root_clock": {
+    "passed": true,
+    "observed_at": "2026-10-25T15:27:55.991930+00:00",
+    "read_only": true,
+    "accounts_created": 0,
+    "queue_lifecycle_started": false,
+    "credentials_or_config_sent": false,
+    "raw_output_stored": false,
+    "hello_passed": true,
+    "hello_source_count": 18,
+    "hello_expected_exit": 2,
+    "hello_actual_exit": 2,
+    "hello_stderr_bytes_discarded": 0,
+    "stdin_eof_sent": true,
+    "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+    "worker_count": 0,
+    "source_count": 18,
+    "source_hashes_match": true,
+    "remote_epoch_seconds": 1792942083.4375918,
+    "controller_before_epoch_seconds": 1792942080.300673,
+    "controller_after_epoch_seconds": 1792942083.593237,
+    "clock_gate": "remote_epoch_within_controller_interval_plus_or_minus_5_seconds",
+    "clock_gate_passed": true,
+    "proof_age_limit_seconds": 900,
+    "finished_at": "2026-10-25T15:28:03.593310+00:00",
+    "expected_backend_uid_binding": "78c10669-6578-479f-80fa-40671803d1cb"
+  },
+  "readiness": {
+    "accounts_created": 0,
+    "automatic_retry": false,
+    "baseline_sha256": "1785f5ea2d12bfefa47af8e5c73ee97a2e461f5965730a2cc7a6a21a897161d4",
+    "config_sha256": "e7792ed86c1cf0e2b04c6a46f4728bb0399981aeed292c7a6c48937a287c83ce",
+    "failed_diagnostic_sampled_count": 269,
+    "finished_at": "2026-10-25T15:33:28.495385+00:00",
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-abeb77963f3d-request-ci-40095244884-1@sha256:058524b0ca3b1647aed3621bc928345d22c9e4d12e1a7dd75163bda197dac571",
+    "load_started": false,
+    "next_vus": 5,
+    "passed": true,
+    "passing_full_probe_sampled_count": 843,
+    "pod_uid": "78c10669-6578-479f-80fa-40671803d1cb",
+    "raw_output_stored": false,
+    "stage_nonce_count": 1112
+  },
+  "root_stage_launch_gate": {
+    "above5_blocked_until_issue134": true,
+    "clock_age_seconds": 342.8103210926056,
+    "core_sha256": {
+      "binding.py": "efd9625a5de20db6243cdb0a7bd2c911bbac7a1bd10f49986f133d6c8589ffa3",
+      "c5-preserve.py": "f5d0adef95211678fc936948c7690fc7cd869813758cf0be7be316a45f8c0fa7",
+      "post-stop.py": "15f3a2ddb25fb36327e791605ac99ea95bf6b9f235e301a6b5b294446ce5bf48",
+      "readiness.py": "8e0d1ab645cccc70cdc953bd3032b6e2044ec4a8fef258e96c9858413aff4403",
+      "stage.py": "2ffcdfdef28949204311149328bb012ae933ba1ffb7bb7024fc2f1cbcdb83d4d"
+    },
+    "merge_revision": "842e7e312b09172d86bf61cc06f040f42ab7baa1",
+    "next_vus": 5,
+    "observed_at": "2026-10-25T15:33:46.403558+00:00",
+    "passed": true,
+    "raw_output_stored": false,
+    "readiness_age_seconds": 17.908173,
+    "source_revision": "c3b5dc8eff2505f76a4529d2926387316891a44a",
+    "vm_mock_tests": 44
+  },
+  "collector_settle": {
+    "passed": true,
+    "planned_offsets_seconds": [
+      0,
+      10,
+      20
+    ],
+    "observed": [
+      {
+        "observed_at": "2026-10-25T15:33:08.604208+00:00",
+        "elapsed_seconds": 1.4305887080263346,
+        "file_count": 1,
+        "total_logical_bytes": 2454029,
+        "counters": {
+          "accepted": 9519,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 9519
+        },
+        "counter_provenance": {
+          "collector_config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+          "collector_image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+          "contract": "collector-0.159.0-file-safe-v1",
+          "exporter": "file/safe",
+          "failed_series": "not_emitted"
+        }
+      },
+      {
+        "observed_at": "2026-10-25T15:33:18.424181+00:00",
+        "elapsed_seconds": 11.25068220810499,
+        "file_count": 1,
+        "total_logical_bytes": 2454029,
+        "counters": {
+          "accepted": 9519,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 9519
+        },
+        "counter_provenance": {
+          "collector_config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+          "collector_image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+          "contract": "collector-0.159.0-file-safe-v1",
+          "exporter": "file/safe",
+          "failed_series": "not_emitted"
+        }
+      },
+      {
+        "observed_at": "2026-10-25T15:33:28.494814+00:00",
+        "elapsed_seconds": 21.321447791997343,
+        "file_count": 1,
+        "total_logical_bytes": 2454029,
+        "counters": {
+          "accepted": 9519,
+          "failed": null,
+          "filtered": 0,
+          "receiver_failed": 0,
+          "refused": 0,
+          "sent": 9519
+        },
+        "counter_provenance": {
+          "collector_config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+          "collector_image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+          "contract": "collector-0.159.0-file-safe-v1",
+          "exporter": "file/safe",
+          "failed_series": "not_emitted"
+        }
+      }
+    ],
+    "sdk_loss": "UNKNOWN",
+    "atomic_freeze": false
+  },
+  "proof_sha256": {
+    "readiness-summary.json": "171f59bd6bdfa5bb3587c65d379d36b8d999f185ddb96c0b8f65cb4ec77c0179",
+    "collector-settle-snapshots.json": "63482da7977b9dc0af20c263d70644d550a80dbb6d0eda35215b7307b6b879c1",
+    "root-stage-launch-gate.json": "aaabe5802fa1ead4ff5524e8d3fd2e21fad7f7ff459b437e9e470f7d1cf6a9f5"
+  },
+  "raw_output_stored": false
+}

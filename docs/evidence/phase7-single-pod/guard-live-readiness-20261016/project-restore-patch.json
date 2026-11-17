@@ -1,0 +1,133 @@
+[
+  {
+    "op": "test",
+    "path": "/metadata/uid",
+    "value": "a2a73028-fb37-4f6a-8282-8c6a972aa452"
+  },
+  {
+    "op": "test",
+    "path": "/spec",
+    "value": {
+      "clusterResourceWhitelist": [],
+      "description": "Virtual Room and echo GKE dev GitOps",
+      "destinations": [
+        {
+          "namespace": "virtual-room-demo",
+          "server": "https://kubernetes.default.svc"
+        },
+        {
+          "namespace": "virtual-room-dev",
+          "server": "https://kubernetes.default.svc"
+        },
+        {
+          "namespace": "virtual-room-redis-fault",
+          "server": "https://kubernetes.default.svc"
+        }
+      ],
+      "namespaceResourceWhitelist": [
+        {
+          "group": "",
+          "kind": "ConfigMap"
+        },
+        {
+          "group": "",
+          "kind": "Service"
+        },
+        {
+          "group": "apps",
+          "kind": "Deployment"
+        },
+        {
+          "group": "networking.k8s.io",
+          "kind": "Ingress"
+        },
+        {
+          "group": "networking.k8s.io",
+          "kind": "NetworkPolicy"
+        },
+        {
+          "group": "cloud.google.com",
+          "kind": "BackendConfig"
+        },
+        {
+          "group": "monitoring.googleapis.com",
+          "kind": "PodMonitoring"
+        },
+        {
+          "group": "",
+          "kind": "ServiceAccount"
+        },
+        {
+          "group": "batch",
+          "kind": "Job"
+        },
+        {
+          "group": "rbac.authorization.k8s.io",
+          "kind": "Role"
+        },
+        {
+          "group": "rbac.authorization.k8s.io",
+          "kind": "RoleBinding"
+        }
+      ],
+      "sourceRepos": [
+        "git@github.com:daven-park/virtual_room_test.git"
+      ]
+    }
+  },
+  {
+    "op": "replace",
+    "path": "/spec",
+    "value": {
+      "clusterResourceWhitelist": [],
+      "description": "Virtual Room and echo GKE dev GitOps",
+      "destinations": [
+        {
+          "namespace": "virtual-room-demo",
+          "server": "https://kubernetes.default.svc"
+        },
+        {
+          "namespace": "virtual-room-dev",
+          "server": "https://kubernetes.default.svc"
+        },
+        {
+          "namespace": "virtual-room-redis-fault",
+          "server": "https://kubernetes.default.svc"
+        }
+      ],
+      "namespaceResourceWhitelist": [
+        {
+          "group": "",
+          "kind": "ConfigMap"
+        },
+        {
+          "group": "",
+          "kind": "Service"
+        },
+        {
+          "group": "apps",
+          "kind": "Deployment"
+        },
+        {
+          "group": "networking.k8s.io",
+          "kind": "Ingress"
+        },
+        {
+          "group": "networking.k8s.io",
+          "kind": "NetworkPolicy"
+        },
+        {
+          "group": "cloud.google.com",
+          "kind": "BackendConfig"
+        },
+        {
+          "group": "monitoring.googleapis.com",
+          "kind": "PodMonitoring"
+        }
+      ],
+      "sourceRepos": [
+        "git@github.com:daven-park/virtual_room_test.git"
+      ]
+    }
+  }
+]

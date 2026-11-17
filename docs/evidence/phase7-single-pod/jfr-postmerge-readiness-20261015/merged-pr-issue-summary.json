@@ -1,0 +1,73 @@
+{
+  "checked_at_utc": "2026-10-15T07:47:28.743705+00:00",
+  "pr": {
+    "number": 113,
+    "url": "https://github.com/daven-park/virtual_room_test/pull/113",
+    "state": "MERGED",
+    "headRefOid": "6b9bc7b97cd7c5dbfc192cf98a72a0c86732864f",
+    "mergedAt": "2026-10-15T07:17:18Z",
+    "mergeCommit": {
+      "oid": "7408b9cf6b26e28b5fe957fdf07c0b9450bb4dbc"
+    },
+    "baseRefName": "develop"
+  },
+  "all_seven_checks_passed": true,
+  "checks": [
+    {
+      "name": "Backend test and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38696485246/job/116294121494"
+    },
+    {
+      "name": "documents",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38696485197/job/116294121149"
+    },
+    {
+      "name": "Frontend build and image build",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38696485246/job/116294121177"
+    },
+    {
+      "name": "phase7-runner",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38696485197/job/116294121251"
+    },
+    {
+      "name": "secrets",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38696485197/job/116294121045"
+    },
+    {
+      "name": "infrastructure",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://github.com/daven-park/virtual_room_test/actions/runs/38696485197/job/116294121391"
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "status": "COMPLETED",
+      "conclusion": "SUCCESS",
+      "detailsUrl": "https://dashboard.gitguardian.com"
+    }
+  ],
+  "resolved_issue_before": "OPEN",
+  "resolved_issue_after": {
+    "closedAt": "2026-10-15T07:47:23Z",
+    "number": 112,
+    "state": "CLOSED",
+    "url": "https://github.com/daven-park/virtual_room_test/issues/112"
+  },
+  "separate_open_issue": {
+    "number": 108,
+    "state": "OPEN",
+    "url": "https://github.com/daven-park/virtual_room_test/issues/108"
+  },
+  "source_and_evidence_verified": true,
+  "runtime_recovery_claimed": false
+}

@@ -1,0 +1,13 @@
+{
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "free_disk_bytes": 11673509888,
+  "java_available": true,
+  "docker_available": true,
+  "workers": 0,
+  "raw_output_stored": false,
+  "passed": true
+}

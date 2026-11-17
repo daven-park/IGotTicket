@@ -1,0 +1,11 @@
+{
+  "observed_at_utc": "2026-10-15T14:50:41.831518+00:00",
+  "raw_output_stored": false,
+  "read_only": true,
+  "passed": false,
+  "failure": {
+    "code": "metadata_timeout",
+    "stderr_bytes": 265,
+    "elapsed_seconds": 12.004008874995634
+  }
+}

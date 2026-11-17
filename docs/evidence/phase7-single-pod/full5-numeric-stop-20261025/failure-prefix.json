@@ -1,0 +1,88 @@
+{
+  "first_numeric_failure": {
+    "run_id": "phase7-full5-20261024T160512Z-5vu",
+    "vus": 5,
+    "epoch_seconds": 1792858287.8945122,
+    "event": "numeric_observation_failed",
+    "code": "numeric_not_ready",
+    "component": "numeric_observer",
+    "exception_class": "NumericFailure",
+    "failure_locations": [
+      {
+        "file": "phase7-numeric-observer.py",
+        "function": "_sample",
+        "line": 120
+      },
+      {
+        "file": "collect-phase7-numeric.py",
+        "function": "ready",
+        "line": 161
+      }
+    ],
+    "source_diagnostics": {
+      "component": "numeric_source",
+      "phase": "sample",
+      "failure_utc": "2026-10-24T16:11:27.787735+00:00",
+      "producer_failure": null,
+      "process_exit_code": null,
+      "owned_termination": false,
+      "stderr_bytes": 0,
+      "stderr_classes": [],
+      "follow_request_timeout_seconds": 0,
+      "snapshot_request_timeout_seconds": 3,
+      "sample_budget_seconds": 4,
+      "heartbeat_limit_seconds": 5,
+      "stderr_limit_bytes": 32768
+    },
+    "producer_failure": null,
+    "pending_validation_failure": null,
+    "last_preserved_sequence": 2823,
+    "sequence_gap_before_failure": null
+  },
+  "last_heartbeat": {
+    "failure": "NONE",
+    "loop_count": 2,
+    "clock_epoch_ms": 1792858285058,
+    "schema_version": 2,
+    "seq": 2823,
+    "jvm_start_epoch_ms": 1792857698509,
+    "clock_after_ns": 549609997412,
+    "repository_bytes": 962664,
+    "queued_records": 4,
+    "kind": "heartbeat",
+    "observed_epoch_ms": 1792858285058,
+    "heartbeat": 547,
+    "jfr_flush_epoch_ms": 1792858284395,
+    "clock_before_ns": 549609997332
+  },
+  "preserved_heartbeats": 126,
+  "maximum_repository_bytes": 962664,
+  "other_observation_failures": [
+    {
+      "run_id": "phase7-full5-20261024T160512Z-5vu",
+      "vus": 5,
+      "epoch_seconds": 1792858421.6203172,
+      "elapsed_seconds": 251.797,
+      "phase": "recovery",
+      "event": "observation_failure",
+      "code": "observer_pod_command_failed",
+      "tracing_metrics": {},
+      "request_evidence": {},
+      "diagnostic": {
+        "category": "command_failed",
+        "returncode": 1,
+        "stderr_bytes": 138,
+        "stderr_indicators": [
+          "timeout"
+        ]
+      },
+      "fast_age_seconds": null,
+      "component_seconds": {
+        "generator": 0.0152,
+        "pod": 10.0635,
+        "cloudsql": 10.368
+      }
+    }
+  ],
+  "raw_output_stored": false
+}

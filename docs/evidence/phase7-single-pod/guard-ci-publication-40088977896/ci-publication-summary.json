@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "passed": true,
+  "pushed": true,
+  "push_attempted": true,
+  "stage": "complete",
+  "raw_output_stored": false,
+  "candidate_sha256": "c9f1871be303b6163f2dbbd71e494c872ab6285434aea9ea9c1b3926addbfad0",
+  "source_revision": "85be4ef5b81e3b70cd9ff166f8f31297c11ee389",
+  "tag": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1",
+  "local_image_id": "sha256:9af227792c7bd518ed81f78594a83c1c23e6f0cf361680e53071044f7262baf5",
+  "tag_preflight_http_status": 404,
+  "registry_digest": "sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+  "guard_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+  "manifest_hash_verified": true,
+  "pulled_artifact_verified": true,
+  "temporary_registry_config_removed": true,
+  "elapsed_seconds": 21.459
+}

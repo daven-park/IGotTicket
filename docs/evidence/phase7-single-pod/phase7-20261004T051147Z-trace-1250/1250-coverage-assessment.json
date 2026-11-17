@@ -1,0 +1,15 @@
+{
+  "known_enter_requests": 3663,
+  "server_traces": 2890,
+  "overall_coverage_complete": false,
+  "missing_server_trace_requests": 773,
+  "missing_trace_ingress_status_details": {
+    "failed_to_pick_backend": 773
+  },
+  "backend_response_eligible_requests": 2890,
+  "backend_response_missing_server_traces": 0,
+  "backend_response_orphans": 0,
+  "collector_loss_not_established": true,
+  "limitation": "LB rejected requests need not create server spans; backend-response coverage and exporter counters are checked separately.",
+  "eligibility_policy": "response_sent_by_backend or client_disconnected_after_partial_response or backend200/201; all returned response requests have server roots"
+}

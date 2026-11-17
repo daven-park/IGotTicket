@@ -1,0 +1,8 @@
+{
+  "mode": "trace",
+  "collection_failed": true,
+  "diagnostic": {
+    "category": "contract_error"
+  },
+  "raw_output_stored": false
+}

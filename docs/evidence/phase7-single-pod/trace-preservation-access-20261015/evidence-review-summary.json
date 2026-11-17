@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "reviewed_files": [
+    {
+      "file": "metadata-summary.json",
+      "sha256": "d0563ca3e5967b29b152e1970310d0e7ecbe46007d69d72cc288b866a4f09eb9"
+    },
+    {
+      "file": "access-diagnostic-summary.json",
+      "sha256": "2139d5858a0daed72504cb028565f7800807479e1bd8042d4fef860c0b593a2b"
+    },
+    {
+      "file": "proxy-presence-summary.json",
+      "sha256": "2e99730f598ab70426d9247d6d5a22513f99e16d438fcd5f5ac87b64e5a29ed0"
+    },
+    {
+      "file": "endpoint-comparison-summary.json",
+      "sha256": "380815410545aab015058442ccce3f9b3a92a184ecdaae58ff1cdc159db06630"
+    },
+    {
+      "file": "execution-summary.json",
+      "sha256": "ae5c1986c0f021f7fc8050e08effa93f3958c782f346c7b87c735fec3cf41e53"
+    }
+  ],
+  "review": "fixed_status_codes_booleans_counts_timestamps_hashes_only",
+  "raw_stderr_otlp_jfr_or_credentials_stored": false,
+  "public_ip_or_authorized_cidrs_stored": false
+}

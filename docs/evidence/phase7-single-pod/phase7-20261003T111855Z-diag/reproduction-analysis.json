@@ -1,0 +1,53 @@
+{
+  "historical_root_cause_confirmed": false,
+  "historical_timeout_reproduced": false,
+  "next_vus_stage_allowed": false,
+  "reason_for_hold": "User requires cause confirmation before1500; successful diagnostic run cannot reconstruct historical failed requests",
+  "diagnostic_stage_passed": true,
+  "recovery_passed": true,
+  "measurement_seconds": 300,
+  "measurement_p95_ms": 63.06851499994082,
+  "measurement_rps": 637.2033333333334,
+  "event_counts": {
+    "stage_preparation_started": 1,
+    "server_burst_sample": 456,
+    "remote_source_verified": 1,
+    "generator_fd_budget": 1,
+    "generator_burst_sample": 473,
+    "http_trace": 2988,
+    "http_expected": 2988,
+    "recovery_sample": 22,
+    "recovery_passed": 1
+  },
+  "initial_first1250_completed_enter_events": {
+    "latency_max_ms": 2711.826,
+    "connect_max_ms": 315.613,
+    "response_headers_max_ms": 2704.05
+  },
+  "server_peaks": {
+    "hikaricp_connections_pending": 20.0,
+    "hikaricp_connections_timeout_total": 0.0,
+    "jvm_gc_pause_seconds_max": 0.318,
+    "lettuce_seconds_max": 0.408499665,
+    "jvm_threads_live_threads": 222.0
+  },
+  "generator_peaks": {
+    "cpu_interval_ratio": 0.6160574828452017,
+    "target_syn_sent": 6,
+    "open_fds": 1063,
+    "host_tcp_retrans_delta": 29
+  },
+  "limitations": [
+    "Additional tracing/logging and1second metrics change the generator/observation condition; no causal A/B overhead measurement",
+    "No per-request client transport phase for historical failed run",
+    "Lettuce timing includes client/application/network; not Redis server execution alone",
+    "Host retransmission counters include SSH and other connections; not correlated to failed requests",
+    "No OpenTelemetry spans, JFR recording or Tomcat request queue timing in this run"
+  ],
+  "code_path_evidence": {
+    "queue_enter_DB_read": "QueueService.enter calls concertRepository.findById before Redis session creation",
+    "JWT_Redis_read": "JwtAuthenticationFilter calls TokenRevocationService.isRevoked before controller",
+    "open_in_view": false
+  },
+  "next_required_diagnosis": "Correlate failed client phase with ingress and request-level DB acquire/query, Redis and JVM/worker evidence; prepare server tracing before further retry if server path remains unresolved"
+}

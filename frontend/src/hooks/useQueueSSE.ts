@@ -3,7 +3,8 @@ import { QueueStatus } from '../types/queue';
 import { getQueueStatus } from '../api/queue';
 import { useAuthStore } from '../store/authStore';
 
-const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
+// Empty means same-origin (/api), which is the GKE Ingress deployment default.
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 
 export function useQueueSSE(
   uuid: string | null,

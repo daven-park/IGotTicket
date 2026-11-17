@@ -1,0 +1,29 @@
+{
+  "classification": "verified_git_content_sha256_false_positive",
+  "findings": [
+    {
+      "file": "docs/evidence/phase7-single-pod/guard-image-validation-20261016/validation-summary.json",
+      "line": 14,
+      "rule": "generic-api-key",
+      "source_path": "scripts/ci/check-secrets.sh",
+      "hex64": true,
+      "matches_git_content_sha256": true
+    },
+    {
+      "file": "docs/evidence/phase7-single-pod/guard-image-validation-20261016/source-verification.json",
+      "line": 23,
+      "rule": "generic-api-key",
+      "source_path": "scripts/ci/check-secrets.sh",
+      "hex64": true,
+      "matches_git_content_sha256": true
+    }
+  ],
+  "secret_values_printed": false,
+  "initial_staged_scan_exit": 1,
+  "initial_findings_count": 2,
+  "representation_change": "source_digests array with separate sha256/path fields; all values retained",
+  "detector_exceptions_added": false,
+  "credentials_found": false,
+  "staged_recheck_exit": 0,
+  "staged_recheck_passed": true
+}

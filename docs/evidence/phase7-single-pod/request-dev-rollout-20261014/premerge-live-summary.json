@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-10-14T01:51:21.802496+00:00",
+  "passed": true,
+  "raw_output_discarded": true,
+  "argo": {
+    "revision": "9259063a33d5a211c6c20bf47b68007a68449a28",
+    "sync": "Synced",
+    "health": "Healthy",
+    "target": "develop"
+  },
+  "backend_pod_count": 1,
+  "pod": {
+    "name": "virtual-room-dev-backend-84bcb66f6f-kxwgw",
+    "uid": "1a8f105f-a654-4967-a204-df10ede91b46",
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-f3b0566c7561-request-ci-37483356577-1@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+    "resources": {
+      "limits": {
+        "cpu": "750m",
+        "memory": "768Mi"
+      },
+      "requests": {
+        "cpu": "250m",
+        "memory": "512Mi"
+      }
+    },
+    "terminating": false,
+    "statuses": [
+      {
+        "name": "backend",
+        "ready": true,
+        "restart_count": 0,
+        "last_termination_reason": null
+      },
+      {
+        "name": "phase7-collector",
+        "ready": true,
+        "restart_count": 0,
+        "last_termination_reason": null
+      }
+    ]
+  }
+}

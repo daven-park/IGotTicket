@@ -1,0 +1,24 @@
+{
+  "observed_at": "2026-10-06T15:30:52.886879+00:00",
+  "archive_sha256": "3b4acae3d36388202ac2964e24e4816558e41971dcfdeb7a458f0c6dadde01b2",
+  "passed": true,
+  "unit": {
+    "tests": 13,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "passed": true,
+    "failed_test_names": []
+  },
+  "normal_pipeline_preserved": true,
+  "unsafe_context_fails_instead_of_skips": true,
+  "context_before_cloud_auth": true,
+  "actionlint_returncode": 0,
+  "snapshot_based_on_revision": "d79060ec37d265719fb823b93fe4d7b4fa4d2c15",
+  "issue_url": "https://github.com/daven-park/virtual_room_test/issues/99",
+  "verified_paths_sha256": {
+    ".github/workflows/phase7-diagnostic-image.yml": "33bc2265d17996ffb464439e9cb38a4155a698d1fd1b52ea8c432ab240e0b83c",
+    "scripts/ci/publish-phase7-diagnostic-image.py": "98b0dd840de26475299b046afdef03815ad9354e5b4115fafad37b2b9ce87214",
+    "scripts/ci/tests/test_phase7_publication.py": "45c13b41cb807a5a9c547e2ae044ce9a86ad5ae296843670e9b327bd9571d85f"
+  }
+}

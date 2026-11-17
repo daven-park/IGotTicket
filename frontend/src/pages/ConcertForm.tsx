@@ -6,7 +6,7 @@ import { Concert, SeatGrade, SeatPlan } from '../types/concert';
 // ────────────────────────────────────────────────────────────
 // 상수
 // ────────────────────────────────────────────────────────────
-const STATUS_OPTIONS: Concert['status'][] = ['AVAILABLE', 'SOLD_OUT', 'ENDED'];
+const STATUS_OPTIONS: Array<Exclude<Concert['status'], 'SOLD_OUT'>> = ['AVAILABLE', 'ENDED'];
 const STATUS_LABEL: Record<Concert['status'], string> = {
   AVAILABLE: '예매 가능',
   SOLD_OUT: '매진',
@@ -83,6 +83,16 @@ function inputCls(hasError?: boolean) {
 
 function selectCls() {
   return 'w-full bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500/30 transition-colors';
+}
+
+function seatRowSummary(seatPlan: SeatPlan): string {
+  if (seatPlan.seatCount < 1 || seatPlan.seatsPerRow < 1) return '—';
+
+  const fullRows = Math.floor(seatPlan.seatCount / seatPlan.seatsPerRow);
+  const remainingSeats = seatPlan.seatCount % seatPlan.seatsPerRow;
+  if (remainingSeats === 0) return `${fullRows}행 × ${seatPlan.seatsPerRow}석`;
+  if (fullRows === 0) return `1행 × ${remainingSeats}석`;
+  return `${fullRows}행 × ${seatPlan.seatsPerRow}석 + 마지막 1행 ${remainingSeats}석`;
 }
 
 // ────────────────────────────────────────────────────────────
@@ -190,16 +200,24 @@ export default function ConcertForm() {
     if (!form.artist.trim()) e.artist = '아티스트를 입력하세요.';
     if (!form.venue.trim()) e.venue = '장소를 입력하세요.';
     if (!form.concertDate) e.concertDate = '공연 일시를 선택하세요.';
-    if (form.price < 0) e.price = '가격은 0 이상이어야 합니다.';
+    if (!Number.isInteger(form.price) || form.price < 0) {
+      e.price = '가격은 0 이상의 정수여야 합니다.';
+    }
 
     if (seatPlans.length === 0) {
       e.seatPlans = '좌석 구성을 최소 1개 이상 추가하세요.';
     } else {
       seatPlans.forEach((sp, i) => {
         if (!sp.section.trim()) e[`sp_section_${i}`] = '구역명을 입력하세요.';
-        if (sp.seatCount < 1) e[`sp_seatCount_${i}`] = '좌석 수는 1 이상이어야 합니다.';
-        if (sp.seatsPerRow < 1) e[`sp_seatsPerRow_${i}`] = '행당 좌석 수는 1 이상이어야 합니다.';
-        if (sp.price < 0) e[`sp_price_${i}`] = '가격은 0 이상이어야 합니다.';
+        if (!Number.isInteger(sp.seatCount) || sp.seatCount < 1) {
+          e[`sp_seatCount_${i}`] = '좌석 수는 1 이상의 정수여야 합니다.';
+        }
+        if (!Number.isInteger(sp.seatsPerRow) || sp.seatsPerRow < 1) {
+          e[`sp_seatsPerRow_${i}`] = '행당 좌석 수는 1 이상의 정수여야 합니다.';
+        }
+        if (!Number.isInteger(sp.price) || sp.price < 0) {
+          e[`sp_price_${i}`] = '가격은 0 이상의 정수여야 합니다.';
+        }
       });
 
       const normalizedSections = seatPlans
@@ -225,14 +243,17 @@ export default function ConcertForm() {
         form.concertDate.length === 16 ? form.concertDate + ':00' : form.concertDate;
 
       const payload: ConcertFormData = {
-        title: form.title,
-        artist: form.artist,
-        venue: form.venue,
+        title: form.title.trim(),
+        artist: form.artist.trim(),
+        venue: form.venue.trim(),
         concertDate,
         price: form.price,
         imageUrl: form.imageUrl.trim() || undefined,
         status: form.status,
-        seatPlans,
+        seatPlans: seatPlans.map((seatPlan) => ({
+          ...seatPlan,
+          section: seatPlan.section.trim().toUpperCase(),
+        })),
       };
 
       if (isEdit) {
@@ -374,22 +395,31 @@ export default function ConcertForm() {
         </Field>
 
         <Field label="상태 *">
-          <div className="flex gap-3">
-            {STATUS_OPTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setField('status', s)}
-                className={`flex-1 py-2.5 rounded-xl text-sm font-bold border transition-all ${
-                  form.status === s
-                    ? 'bg-amber-500 border-amber-500 text-black'
-                    : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-500'
-                }`}
-              >
-                {STATUS_LABEL[s]}
-              </button>
-            ))}
-          </div>
+          {form.status === 'SOLD_OUT' ? (
+            <div className="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2.5 text-sm font-bold text-zinc-300">
+              {STATUS_LABEL.SOLD_OUT}
+            </div>
+          ) : (
+            <div className="flex gap-3">
+              {STATUS_OPTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setField('status', s)}
+                  className={`flex-1 py-2.5 rounded-xl text-sm font-bold border transition-all ${
+                    form.status === s
+                      ? 'bg-amber-500 border-amber-500 text-black'
+                      : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:border-zinc-500'
+                  }`}
+                >
+                  {STATUS_LABEL[s]}
+                </button>
+              ))}
+            </div>
+          )}
+          <p className="mt-1 text-xs text-zinc-600">
+            매진 상태는 잔여 좌석이 0이 될 때 서버에서 자동으로 설정됩니다.
+          </p>
         </Field>
 
         {/* ── 좌석 구성 ── */}
@@ -500,9 +530,7 @@ export default function ConcertForm() {
                 {/* 행 수 미리보기 + 삭제 */}
                 <div className="flex items-center justify-between pt-1">
                   <p className="text-xs text-zinc-600">
-                    {sp.seatsPerRow > 0
-                      ? `${Math.ceil(sp.seatCount / sp.seatsPerRow)}행 × ${sp.seatsPerRow}석`
-                      : '—'}
+                    {seatRowSummary(sp)}
                   </p>
                   {seatPlans.length > 1 && (
                     <button
@@ -523,6 +551,9 @@ export default function ConcertForm() {
             <span className="text-xs text-zinc-500">총 좌석 (자동 계산)</span>
             <span className="text-sm font-bold text-white">{totalSeats.toLocaleString()}석</span>
           </div>
+          <p className="mt-1 px-1 text-xs text-zinc-600">
+            서버가 이 좌석 구성으로 실제 좌석을 생성하고 총 좌석과 잔여 좌석을 계산합니다.
+          </p>
         </div>
 
         {/* ── 제출 에러 ── */}

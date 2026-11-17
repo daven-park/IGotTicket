@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-10-14T23:14:03.538304+00:00",
+  "raw_output_stored": false,
+  "credentials_copied_to_vm": false,
+  "network_rule_changed": false,
+  "authorized_scope": "preserve_original_three_replace_owned_current_mac_ipv4_32",
+  "passed": false,
+  "failure": {
+    "code": "owned_access_refresh_failed",
+    "class": "KeyError",
+    "http_status": null,
+    "phase": "private_backup_preparation",
+    "cause": "existing_cidr_without_displayName_indexed_directly",
+    "network_update_attempted": false
+  }
+}

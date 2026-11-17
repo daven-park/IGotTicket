@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "stage": "local_read_only_preflight",
+  "passed": false,
+  "cause": "safe_ingress_proof_mode_0644_rejected_by_initial_0600_requirement",
+  "correction": "safe_input_proofs_allow_owner_owned_regular_0600_or_0644_beneath_private_state;_configuration_and_outputs_remain_0600",
+  "vm_execution": false,
+  "credentials_generated": false,
+  "raw_output_stored": false
+}

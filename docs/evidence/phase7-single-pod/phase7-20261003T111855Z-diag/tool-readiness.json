@@ -1,0 +1,32 @@
+{
+  "checked_at": 1791026694.878797,
+  "backend_image_unchanged": true,
+  "backend_replicas": 1,
+  "runtime_java": "Temurin21.0.12.1",
+  "jfr_reader_available": true,
+  "jcmd_available": false,
+  "jfr_recording_started": false,
+  "opentelemetry_deployed": false,
+  "tomcat_thread_metrics_available": false,
+  "server_direct_metrics": [
+    "JVM",
+    "GC",
+    "Hikari",
+    "Lettuce",
+    "HTTP"
+  ],
+  "managed_collection_existing_interval_seconds": 30,
+  "managed_collection_current_allowlist": "http_server_requests_seconds_.*|hikaricp_.*|queue_.*",
+  "new_direct_sampler_target_interval_seconds": 1,
+  "vm_tools_available": [
+    "tcpdump",
+    "vmstat",
+    "ss"
+  ],
+  "packet_capture_started": false,
+  "new_remote_numeric_observer": "Linux /proc CPU interval/RSS/threads/FD/TCP states/retransmission",
+  "new_diagnostic_id_is_not_account_or_session": true,
+  "actual_tools_gate": "5VU lifecycle and recovery plus LB correlation before1250 diagnostic run",
+  "local_tests": 60,
+  "no_replica_HPA_IaC_DB_Redis_reset": true
+}

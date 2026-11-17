@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "passed": true,
+  "observed_at": "2026-10-24T11:34:05.322353+00:00",
+  "source_parent": "guard-publication-20261024T111304Z",
+  "received_bytes_preserved": true,
+  "raw_output_stored": false,
+  "raw_flags_all_false": true,
+  "reviewed_files": 34,
+  "files": [
+    {
+      "source": "uid-execution-v1/execution-summary.json",
+      "path": "uid/execution-summary.json",
+      "bytes": 13175,
+      "sha256": "cb92b19fd0187de7f130d0cc38745003c02fc14c9f57f5e942d6d416cab726e7"
+    },
+    {
+      "source": "uid-execution-v1/observation-summary.json",
+      "path": "uid/observation-summary.json",
+      "bytes": 2034,
+      "sha256": "32147bd5bb6d939ec1bcf100fcc2ceabd123b8e78b8f1a74f4bf1ae336269da8"
+    },
+    {
+      "source": "uid-execution-v1/recovery-summary.json",
+      "path": "uid/recovery-summary.json",
+      "bytes": 189,
+      "sha256": "4b7e271044933a14d31616ff5557adfa97a9b1f5fe20a4fed6e3d60924b67d4f"
+    },
+    {
+      "source": "uid-execution-v1/baseline-post-summary.json",
+      "path": "uid/baseline-post-summary.json",
+      "bytes": 2986,
+      "sha256": "8a5f3962f626d9a604df988ea0b15e69ed538fbe42d621d995dde4c36504aa7c"
+    },
+    {
+      "source": "uid-publication-v1/publication-summary.json",
+      "path": "uid/publication-summary.json",
+      "bytes": 653,
+      "sha256": "ea4e5a86941c3cbf1a2d7632121382946be28ef8a43bcec688d0e83afafb20c1"
+    },
+    {
+      "source": "uid-publication-v1/render-summary.json",
+      "path": "uid/render-summary.json",
+      "bytes": 700,
+      "sha256": "26f18ef5822e37e45ef78cdfcebac95fa888c8c902a898ae9daaf92690687925"
+    },
+    {
+      "source": "uid-binding-v1/binding-preparation-summary.json",
+      "path": "uid/binding-preparation-summary.json",
+      "bytes": 434,
+      "sha256": "6fb024f9f264e5a9228c8876ee2bf2564fed139adf64306269beaaa80015b0a7"
+    },
+    {
+      "source": "fresh-execution-v1/execution-summary.json",
+      "path": "fresh/execution-summary.json",
+      "bytes": 13479,
+      "sha256": "44024a0ac0ac528639528ada419077619c8b703a08d71288ae1c60f7d2dae582"
+    },
+    {
+      "source": "fresh-execution-v1/observation-summary.json",
+      "path": "fresh/observation-summary.json",
+      "bytes": 1990,
+      "sha256": "44f3ddadf45f6d3ab3d34483cdbb61419b9cffadeb7f99820aefbff4022d35d2"
+    },
+    {
+      "source": "fresh-execution-v1/recovery-summary.json",
+      "path": "fresh/recovery-summary.json",
+      "bytes": 189,
+      "sha256": "ca552cda566b08a8a94ac2f96dd1f07f2baf8d80a0a9a98f28766b2f50dfdfca"
+    },
+    {
+      "source": "fresh-execution-v1/baseline-post-summary.json",
+      "path": "fresh/baseline-post-summary.json",
+      "bytes": 2986,
+      "sha256": "b3b08d40875649e559b942341ca546df3cec8bf30e6494656bb4e6b6c30eb9ab"
+    },
+    {
+      "source": "fresh-publication-v1/publication-summary.json",
+      "path": "fresh/publication-summary.json",
+      "bytes": 657,
+      "sha256": "2032a44ae8ef02d702e7d5b571cf83bb95d1c12f6ec9bb7d22e65e60523fe839"
+    },
+    {
+      "source": "fresh-publication-v1/render-summary.json",
+      "path": "fresh/render-summary.json",
+      "bytes": 700,
+      "sha256": "cf51d2fc54d06d8e4fe6b40c2dba2c73873adf3ebc893849cc104ce2806b662a"
+    },
+    {
+      "source": "fresh-binding-v1/binding-preparation-summary.json",
+      "path": "fresh/binding-preparation-summary.json",
+      "bytes": 478,
+      "sha256": "50ac2322ca1aa56accd78102a405f2de7ac048fc88337a492e0691281af5e604"
+    },
+    {
+      "source": "calibration-execution-v1/calibration-summary.json",
+      "path": "calibration/calibration-summary.json",
+      "bytes": 2921,
+      "sha256": "9ed746c12073635b4dead766148bd45e44ea386de1cd6f948d281c4f3c315a0e"
+    },
+    {
+      "source": "calibration-execution-v1/controller-summary.json",
+      "path": "calibration/controller-summary.json",
+      "bytes": 346,
+      "sha256": "50eb89634df1cf9eaa9e0088ef3f14dbcd5a803e5aef836c0c01e31cf1ad8ee4"
+    },
+    {
+      "source": "calibration-execution-v1/known-nonces.json",
+      "path": "calibration/known-nonces.json",
+      "bytes": 41,
+      "sha256": "ecefc1ee7e1a954f389593bb384f0fa4cc52d6e3b8aee9afba1da401af35ac66"
+    },
+    {
+      "source": "calibration-execution-v1/remote-cleanup-summary.json",
+      "path": "calibration/remote-cleanup-summary.json",
+      "bytes": 234,
+      "sha256": "c99dd2ba07e4d7bd4fe449014dbfeae0b0d7f50fc8e75db6b8e3e8c174908d47"
+    },
+    {
+      "source": "fresh-binding-v1/controller-receipt.json",
+      "path": "preservation/controller-receipt.json",
+      "bytes": 1667,
+      "sha256": "5b53295db9691a7f5f8c11dbd563f7d9ad4b69ff60b572500db4bb4da6d92981"
+    },
+    {
+      "source": "fresh-binding-v1/independent-verification-summary.json",
+      "path": "preservation/independent-verification-summary.json",
+      "bytes": 222,
+      "sha256": "484257af7eba78ea384450ebbf5d82e5bec5ed3f2e4852a9d3d88bd096a52c0a"
+    },
+    {
+      "source": "fresh-binding-v1/preservation-evidence/preservation-manifest.json",
+      "path": "preservation/evidence/preservation-manifest.json",
+      "bytes": 1012,
+      "sha256": "150b05eedc3830f70d091a2fbc2791973929ae7e6efb294c49a453e000ec9e6c"
+    },
+    {
+      "source": "fresh-binding-v1/preservation-evidence/preserved-spans.json",
+      "path": "preservation/evidence/preserved-spans.json",
+      "bytes": 3550,
+      "sha256": "2e21d4db6d7b13601f8e71257c00c3188e0c2afd0cd991d4721cd5b83973564f"
+    },
+    {
+      "source": "guard-live-independent-evidence-audit.json",
+      "path": "preservation/independent-audit-summary.json",
+      "bytes": 561,
+      "sha256": "1e396edc2750e166336fb1c01b12924aac0465fd6c07a3f637bd310ab064d83d"
+    },
+    {
+      "source": "uid-publication-short-revision-failure.json",
+      "path": "preparation/short-revision-failure.json",
+      "bytes": 319,
+      "sha256": "a94b7dcd32a977dca2241f340b872d8c11dd41808ab4604f111d9359e3124419"
+    },
+    {
+      "source": "calibration-prepare/preparation-failure-summary.json",
+      "path": "preparation/input-mode-failure.json",
+      "bytes": 383,
+      "sha256": "27c24a2f2fa82d952a41d6f3c851193efb0d3ece8986aa39eb340512bd0101ba"
+    },
+    {
+      "source": "current-trace-inventory-summary.json",
+      "path": "preparation/initial-trace-inventory-summary.json",
+      "bytes": 211,
+      "sha256": "73d29fe115d785290ce196928974e289d2fb31565b82a9389272c233a40ef543"
+    },
+    {
+      "source": "vm-candidate-validation/full-v1-result.json",
+      "path": "vm-validation/full-result.json",
+      "bytes": 838,
+      "sha256": "dbbb98c087c83614ba7ddac7aaf8e435437a6ed15769b26fba03ab3a42048106"
+    },
+    {
+      "source": "vm-candidate-validation/observer-v1-result.json",
+      "path": "vm-validation/focused-result.json",
+      "bytes": 424,
+      "sha256": "e4067c5de2afa875a721860e1d8b36e98bf040ef9ec5bfa7c0312cb32f64bfb1"
+    },
+    {
+      "source": "vm-candidate-validation/full-v1-source-manifest.json",
+      "path": "vm-validation/source-manifest.json",
+      "bytes": 56192,
+      "sha256": "2910b051cf9d3807a71b0026d9646cfeb781c18c7c5d7f6f19da1767cf5faa32"
+    },
+    {
+      "source": "vm-candidate-validation/source-verification-summary.json",
+      "path": "vm-validation/source-verification-summary.json",
+      "bytes": 326,
+      "sha256": "ddea2f58116d1d33f981a1a5cf1fdbb4c867969c3f52570ce2f3321492f7f4aa"
+    },
+    {
+      "source": "vm-candidate-validation/vm-final-summary.json",
+      "path": "vm-validation/vm-before-summary.json",
+      "bytes": 581,
+      "sha256": "b7ae95d5ed7bf2c28589241ee48954daa3a43a8da2782af6dd8ad97285251767"
+    },
+    {
+      "source": "vm-candidate-validation/vm-after-summary.json",
+      "path": "vm-validation/vm-after-summary.json",
+      "bytes": 581,
+      "sha256": "a2ec785c1c9fbedd25e3a88c8cb7130e1270d2015e26516eb463bd06d3044c20"
+    },
+    {
+      "source": "vm-candidate-validation/remote-cleanup-summary.json",
+      "path": "vm-validation/remote-cleanup-summary.json",
+      "bytes": 229,
+      "sha256": "43345c74cd6db1b3cd0f56a9e6827832b301fe135425b80bd23ee6b642e19327"
+    },
+    {
+      "source": "vm-candidate-validation/remote-syntax-failure.json",
+      "path": "vm-validation/initial-helper-syntax-failure.json",
+      "bytes": 350,
+      "sha256": "e68dfb7f85f7fe6a3c6a4055d4bf857a6dd3a94f814495eb83b869510faf3c1c"
+    }
+  ],
+  "excluded": [
+    "binding.json",
+    "original-control-specs.json",
+    "controller-events.jsonl",
+    "reviewed-preservation-spec.json",
+    "reviewed-identity.json",
+    "raw CLI stdout/stderr",
+    "credentials",
+    "tokens",
+    "account email",
+    "session UUID"
+  ]
+}

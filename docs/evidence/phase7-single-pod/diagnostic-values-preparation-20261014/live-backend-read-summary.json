@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-10-14T01:39:45.037930+00:00",
+  "passed": true,
+  "raw_output_discarded": true,
+  "backend_pod_count": 1,
+  "pod_name": "virtual-room-dev-backend-84bcb66f6f-kxwgw",
+  "pod_uid": "1a8f105f-a654-4967-a204-df10ede91b46",
+  "phase": "Running",
+  "backend_image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-observe-f3b0566c7561-request-ci-37483356577-1@sha256:f587c2b3ffdbcbca9bba2aae54f3e7c2ae6474c549cc4cd9194897e15b49e442",
+  "backend_resources": {
+    "limits": {
+      "cpu": "750m",
+      "memory": "768Mi"
+    },
+    "requests": {
+      "cpu": "250m",
+      "memory": "512Mi"
+    }
+  },
+  "request_enabled": true,
+  "statuses": [
+    {
+      "name": "backend",
+      "ready": true,
+      "restart_count": 0,
+      "last_termination_reason": null
+    },
+    {
+      "name": "phase7-collector",
+      "ready": true,
+      "restart_count": 0,
+      "last_termination_reason": null
+    }
+  ],
+  "app_jar_sha256": "4f772b20c30a9b089fe0b1589e1b2487a63fdb33d76bfd11fe655e831f2bc164",
+  "java_agent_sha256": "bbf83c151b6400709e2f225bdd07a04f839d9d13b8b93464241333fd25d3e3ba",
+  "artifacts_match_rollback": true,
+  "hpa_count": 0
+}

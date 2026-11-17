@@ -1,0 +1,53 @@
+{
+  "stages": {},
+  "passed": true,
+  "cloud_load": false,
+  "raw_output_stored": false,
+  "archive_sha256": "4b1ddb376896a4641c881df813f9f6632b7df8de31fb39cbe8ed05322b017b1b",
+  "source_sha256": {
+    ".github/workflows/repository-checks.yml": "951428e2ce78bcfd14ff1ebe1345df357aa2e9344c3d4d957050483c6c528e00",
+    "deploy/candidates/phase7-profile3/application.yaml": "888e58e3a3f0e63dccdcdaf09dcc86ef39a83f9439c8ffd72fb14729212d108c",
+    "deploy/candidates/phase7-profile3/project-dev.yaml": "cabd3a3f3b0f80da05115b89504a74fa5473b40ea15b2b7425e12abb60491192",
+    "deploy/candidates/phase7-profile3/request-profile.json": "d7b651d5ed83dadb53f58395140851f8a1c889c6d2aa8d26606504c3459cde10",
+    "deploy/candidates/phase7-profile3/rollback-values.yaml": "af92d8e51978a56f910dff8283dfdc653129133a2d38a2e7370b968bfae4d440",
+    "deploy/candidates/phase7-profile3/rollback.json": "d4785b71149efa4b5dfcabd40a38a13f4ce017b0e3744bb1f4bc2e34caabc418",
+    "deploy/candidates/phase7-profile3/values.yaml": "5bd74209a1eb25bbe40c9c3a8c83f210616c5cd52cc7b9647f21422128ee28b3",
+    "deploy/helm/virtual-room/templates/_phase7-rollout.tpl": "8731679fa6247af3c02a6f987c1de3839b3e29eabe8e28f48e0ead4b46a21b5c",
+    "deploy/helm/virtual-room/templates/backend.yaml": "88355264e6ef9a0dadacb9ae252a769ab4fc43f2630f5abf3ebabff099fe2e28",
+    "deploy/helm/virtual-room/templates/phase7-rollout-guard.yaml": "e17f5661c85f4c35aa0021265636bc541a53d7c450dc62eb1ab53f940b66aec4",
+    "deploy/helm/virtual-room/values.yaml": "7f5da3e2e3dbc8c57b02759ca8d01e82879e07f29dc31197c9be983151161ac9",
+    "docs/PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md": "471505e3f63b6b29a5596b860127561c7afca2f338fc2bbd9107680605e41594",
+    "docs/PROGRESS.md": "7b2fab83249afae30a2ebb640185fbb318de1c328b3f79ce6713be24ae9791fd",
+    "docs/README.md": "1e0f0a2543a881e4adff66f4b1a520ce4bb927b64e418978fade62023422cd87",
+    "docs/ROADMAP.md": "42e2c3c3ffe1e0bb6d57b5275f3d2033d81000e393c3d847805bcba506a2875a",
+    "scripts/ci/check-phase7-rollout.py": "1562ed701d2c6c60386e82407d7012a323ba8427ea38a655398ba4d2ce25fa0a",
+    "scripts/ci/phase7-rollout-policy.json": "ad2a5bbfd325413adc8752cb99a75b817c1f5f4e00339ca421f1b1b6181dbbf5",
+    "scripts/load/PHASE7_ROLLOUT_GUARD.md": "876a232f0727ca8e37a78576b59dbcb01b29e8736f7b6ee6a775416e07b2db5b",
+    "scripts/load/PHASE7_RUNNER.md": "25c3b42f51a406e60a23cb0d2c41617e8541fa2769f91caba008048d3285dcba",
+    "scripts/load/PHASE7_TRACE_PRESERVATION.md": "5e3e40a9d4f6298a4ac6c8e36cb9a846d3e5832b552652d3393b4090a79cbf37",
+    "scripts/load/phase7-rollout-guard.py": "e2281df0494b81cf7538fa1854d6caae9dd1f1e650a510afd9d3db2e16c1dd5d",
+    "scripts/load/rollout-guard-image/Dockerfile": "442e9092fffc969ecddc25b4f65949789213faa9e0c5b21ef11b38122cdca021",
+    "scripts/load/tests/test_phase7_rollout_guard.py": "b4f71c0e97ee7e902b555de957cebefa2f3f3f48b5b8ea04b5ece92985652420"
+  },
+  "default_off_baseline_comparison": {
+    "passed": true,
+    "only_blank_line_normalization": true,
+    "baseline_template_sha256": "d96f895f72424b706621da1e42cd76384326c0adc7af9b27decabc9dd4dc7a51",
+    "current_exit": 0,
+    "previous_exit": 0,
+    "raw_output_stored": false
+  },
+  "helm_lint": {
+    "passed": true,
+    "exit": 0,
+    "raw_output_stored": false
+  },
+  "tests": {
+    "count": 319,
+    "failures": 0,
+    "errors": 0,
+    "skips": 0,
+    "discarded_bytes": 100
+  },
+  "owned_source_removed": true
+}

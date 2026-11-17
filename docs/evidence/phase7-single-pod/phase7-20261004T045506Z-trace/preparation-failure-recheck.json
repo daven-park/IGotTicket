@@ -1,0 +1,10 @@
+{
+  "fast": true,
+  "waiting_zero": true,
+  "active_zero": true,
+  "image_matches": true,
+  "resources_match": true,
+  "policy_match": true,
+  "argo_matches": true,
+  "approved_tracing": true
+}

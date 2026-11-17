@@ -7,6 +7,7 @@ import com.ticketing.backend.domain.concert.dto.ConcertUpdateRequest;
 import com.ticketing.backend.domain.concert.dto.SeatPlanRequest;
 import com.ticketing.backend.domain.concert.dto.SeatResponse;
 import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.repository.SeatRepository;
@@ -70,6 +71,7 @@ public class ConcertService {
 
     @Transactional
     public ConcertResponse createConcert(ConcertCreateRequest request) {
+        validateAdminManagedStatus(request.status());
         int totalSeats = validateSeatPlanConsistency(request.seatPlans());
 
         Concert concert = Concert.builder()
@@ -92,6 +94,7 @@ public class ConcertService {
 
     @Transactional
     public ConcertResponse updateConcert(Long concertId, ConcertUpdateRequest request) {
+        validateAdminManagedStatus(request.status());
         int totalSeats = validateSeatPlanConsistency(request.seatPlans());
 
         Concert concert = findConcert(concertId);
@@ -130,6 +133,12 @@ public class ConcertService {
             }
         }
         return planSeatCount;
+    }
+
+    private void validateAdminManagedStatus(ConcertStatus status) {
+        if (status == ConcertStatus.SOLD_OUT) {
+            throw new IllegalArgumentException("SOLD_OUT 상태는 잔여 좌석이 0이 될 때 서버에서 자동 설정됩니다.");
+        }
     }
 
     private List<Seat> createSeats(Concert concert, List<SeatPlanRequest> seatPlans) {

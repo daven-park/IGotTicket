@@ -1,0 +1,37 @@
+{
+  "attempts": [
+    {
+      "stage": "core_targeted_v1",
+      "passed": true,
+      "tests": 21
+    },
+    {
+      "stage": "core_filesystem_and_multifile_v2",
+      "passed": true,
+      "full_tests": 280
+    },
+    {
+      "stage": "runtime_adapter_lazy_unknown_v3",
+      "passed": true,
+      "full_tests": 287
+    }
+  ],
+  "inspection_notes": [
+    {
+      "code": "source_module_path_lookup_miss",
+      "count": 2,
+      "resolved_by": "existing phase7-tracing-observer.py and prepare-phase7-environment.py located before reuse",
+      "runtime_or_test_failure": false
+    },
+    {
+      "code": "empty_active_file_hash_omission_found_during_implementation",
+      "resolved_by": "explicit empty content SHA and cross-file regression before v2",
+      "runtime_or_test_failure": false
+    }
+  ],
+  "new_test_failures": 0,
+  "new_test_errors": 0,
+  "new_test_skips": 0,
+  "old_experiment_failures_overwritten": false,
+  "raw_stderr_or_test_logs_stored": false
+}

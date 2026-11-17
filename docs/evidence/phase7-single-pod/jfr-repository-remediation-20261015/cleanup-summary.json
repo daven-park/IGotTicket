@@ -1,0 +1,31 @@
+{
+  "observed_at": "2026-10-15T05:53:15.377621+00:00",
+  "owned_java_processes": [],
+  "removed_archives": [
+    {
+      "attempt": "candidate-v5",
+      "bytes": 10655096,
+      "sha256": "4146e2711b5f2146843ef102783e7cf24ecf9a21c3c353d49d809313ae252eeb",
+      "expected_sha_match": true
+    },
+    {
+      "attempt": "candidate-v3",
+      "bytes": 10654946,
+      "sha256": "42f45eaa9ef7ff1816ec11f42476108a3a4735697cfa598f3e7619fb9e67c3c7",
+      "expected_sha_match": true
+    }
+  ],
+  "removed_workspaces": [
+    "legacy"
+  ],
+  "raw_chunks_exported": false,
+  "passed": true,
+  "remaining_jfr_file_count": 0,
+  "remaining_owned_workspace_count": 0,
+  "remaining_archive_count": 0,
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ]
+}

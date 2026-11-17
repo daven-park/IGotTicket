@@ -1,0 +1,36 @@
+{
+  "jar_sha256": "6c6ceb4c23be977b9f280c19e1f20dd8ffb528eeb577a2d6c16cd84c76afae05",
+  "libraries": [
+    "micrometer-registry-prometheus-1.16.5.jar",
+    "micrometer-jakarta9-1.16.5.jar",
+    "spring-boot-micrometer-metrics-4.0.6.jar",
+    "micrometer-core-1.16.5.jar",
+    "spring-boot-micrometer-observation-4.0.6.jar",
+    "spring-boot-data-redis-4.0.6.jar",
+    "spring-boot-autoconfigure-4.0.6.jar",
+    "spring-boot-netty-4.0.6.jar",
+    "spring-data-redis-4.0.5.jar",
+    "micrometer-observation-1.16.5.jar",
+    "micrometer-commons-1.16.5.jar",
+    "lettuce-core-6.8.2.RELEASE.jar",
+    "netty-resolver-dns-4.2.12.Final.jar",
+    "netty-handler-4.2.12.Final.jar",
+    "netty-transport-native-unix-common-4.2.12.Final.jar",
+    "netty-codec-dns-4.2.12.Final.jar",
+    "netty-codec-base-4.2.12.Final.jar",
+    "netty-transport-4.2.12.Final.jar",
+    "netty-resolver-4.2.12.Final.jar",
+    "netty-buffer-4.2.12.Final.jar",
+    "netty-common-4.2.12.Final.jar"
+  ],
+  "services": [
+    "inactive",
+    "inactive",
+    "inactive"
+  ],
+  "free_disk_bytes": 11699625984,
+  "java_available": true,
+  "javap_available": true,
+  "workers": 0,
+  "raw_output_stored": false
+}

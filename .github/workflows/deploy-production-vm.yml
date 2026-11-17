@@ -1,3 +1,4 @@
+# Legacy GCP workflow retained as history. Current platform: docs/CLOUD_TRANSITION.md
 name: Deploy Production VM
 
 on:
@@ -14,6 +15,11 @@ on:
         description: "Image tag to deploy, for example main-a1b2c3d. Empty uses main-latest."
         required: false
         type: string
+      deploy_observability:
+        description: "Deploy Grafana/Loki/Promtail on the production VM. Keep false unless intentionally using IAP-tunneled ops access."
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -26,9 +32,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy main images to production VM
-    # Automatic production deployment stays disabled until PROD_DEPLOY_ENABLED=true
-    # is configured as a repository or production-environment variable.
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && vars.PROD_DEPLOY_ENABLED == 'true') }}
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -46,66 +50,85 @@ jobs:
       - name: Set up gcloud
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Resolve image names
-        id: images
+      - name: Resolve deployment inputs
+        id: deploy_inputs
         run: |
           set -euo pipefail
           TAG="${{ inputs.image_tag }}"
           if [ -z "$TAG" ]; then
             TAG="main-latest"
           fi
+          DEPLOY_OBSERVABILITY="${{ inputs.deploy_observability || false }}"
           PREFIX="${{ vars.GAR_LOCATION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GAR_REPOSITORY }}"
+          echo "deploy_observability=${DEPLOY_OBSERVABILITY}" >> "$GITHUB_OUTPUT"
           echo "backend_image=${PREFIX}/backend:${TAG}" >> "$GITHUB_OUTPUT"
           echo "frontend_image=${PREFIX}/frontend:${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Stage deployment compose file on VM
+      - name: Copy deployment files to VM
         run: |
           set -euo pipefail
-          REMOTE_STAGE_DIR="/tmp/virtual-room-production-${GITHUB_RUN_ID}"
           gcloud compute ssh "${{ vars.PROD_VM_NAME }}" \
             --zone "${{ vars.PROD_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "rm -rf '${REMOTE_STAGE_DIR}' && mkdir -p '${REMOTE_STAGE_DIR}'"
-          gcloud compute scp docker-compose.deploy.yml \
-            "${{ vars.PROD_VM_NAME }}:${REMOTE_STAGE_DIR}/" \
+            --command "sudo mkdir -p /opt/virtual_room && sudo chown \$USER: /opt/virtual_room"
+          gcloud compute scp docker-compose.deploy.yml docker-compose.observability.yml \
+            "${{ vars.PROD_VM_NAME }}:/opt/virtual_room/" \
             --zone "${{ vars.PROD_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap
-          gcloud compute ssh "${{ vars.PROD_VM_NAME }}" \
+          gcloud compute scp --recurse observability scripts/ci \
+            "${{ vars.PROD_VM_NAME }}:/opt/virtual_room/" \
             --zone "${{ vars.PROD_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
-            --tunnel-through-iap \
-            --command "sudo install -d -o root -g root -m 755 /opt/virtual_room && sudo install -o root -g root -m 644 '${REMOTE_STAGE_DIR}/docker-compose.deploy.yml' /opt/virtual_room/docker-compose.deploy.yml && rm -rf '${REMOTE_STAGE_DIR}'"
+            --tunnel-through-iap
 
-      - name: Build production env file from Secret Manager
+      - name: Build deployment env file from Secret Manager
         env:
-          BACKEND_IMAGE: ${{ steps.images.outputs.backend_image }}
-          FRONTEND_IMAGE: ${{ steps.images.outputs.frontend_image }}
+          BACKEND_IMAGE: ${{ steps.deploy_inputs.outputs.backend_image }}
+          FRONTEND_IMAGE: ${{ steps.deploy_inputs.outputs.frontend_image }}
+          SPRING_PROFILES_ACTIVE: production
+          POSTGRES_DB: ticketing
+          POSTGRES_USER: ticketing
           POSTGRES_PASSWORD_SECRET_ID: ${{ vars.PROD_POSTGRES_PASSWORD_SECRET_ID }}
           REDIS_PASSWORD_SECRET_ID: ${{ vars.PROD_REDIS_PASSWORD_SECRET_ID }}
           JWT_SECRET_SECRET_ID: ${{ vars.PROD_JWT_SECRET_SECRET_ID }}
           CORS_ALLOWED_ORIGINS: ${{ vars.PROD_CORS_ALLOWED_ORIGINS }}
+          GRAFANA_ADMIN_USER: ${{ vars.PROD_GRAFANA_ADMIN_USER }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.PROD_GRAFANA_ADMIN_PASSWORD }}
         run: |
           set -euo pipefail
           POSTGRES_PASSWORD_SECRET_ID="${POSTGRES_PASSWORD_SECRET_ID:-prod-postgres-password}"
           REDIS_PASSWORD_SECRET_ID="${REDIS_PASSWORD_SECRET_ID:-prod-redis-password}"
           JWT_SECRET_SECRET_ID="${JWT_SECRET_SECRET_ID:-prod-jwt-secret}"
+
           POSTGRES_PASSWORD="$(gcloud secrets versions access latest --secret="$POSTGRES_PASSWORD_SECRET_ID" --project "${{ vars.GCP_PROJECT_ID }}")"
           REDIS_PASSWORD="$(gcloud secrets versions access latest --secret="$REDIS_PASSWORD_SECRET_ID" --project "${{ vars.GCP_PROJECT_ID }}")"
           JWT_SECRET="$(gcloud secrets versions access latest --secret="$JWT_SECRET_SECRET_ID" --project "${{ vars.GCP_PROJECT_ID }}")"
+
+          GRAFANA_ADMIN_USER="${GRAFANA_ADMIN_USER:-admin}"
+          GRAFANA_ADMIN_PASSWORD="${GRAFANA_ADMIN_PASSWORD:-change-me}"
+
           echo "::add-mask::$POSTGRES_PASSWORD"
           echo "::add-mask::$REDIS_PASSWORD"
           echo "::add-mask::$JWT_SECRET"
+          echo "::add-mask::$GRAFANA_ADMIN_PASSWORD"
+
           {
             printf 'BACKEND_IMAGE=%s\n' "$BACKEND_IMAGE"
             printf 'FRONTEND_IMAGE=%s\n' "$FRONTEND_IMAGE"
-            printf 'POSTGRES_DB=ticketing\nPOSTGRES_USER=ticketing\n'
-            printf 'POSTGRES_PASSWORD=%s\nREDIS_PASSWORD=%s\nJWT_SECRET=%s\n' "$POSTGRES_PASSWORD" "$REDIS_PASSWORD" "$JWT_SECRET"
+            printf 'SPRING_PROFILES_ACTIVE=%s\n' "$SPRING_PROFILES_ACTIVE"
+            printf 'POSTGRES_DB=%s\n' "$POSTGRES_DB"
+            printf 'POSTGRES_USER=%s\n' "$POSTGRES_USER"
+            printf 'POSTGRES_PASSWORD=%s\n' "$POSTGRES_PASSWORD"
+            printf 'REDIS_PASSWORD=%s\n' "$REDIS_PASSWORD"
+            printf 'JWT_SECRET=%s\n' "$JWT_SECRET"
             printf 'CORS_ALLOWED_ORIGINS=%s\n' "$CORS_ALLOWED_ORIGINS"
-          } > "${RUNNER_TEMP}/virtual-room-production.env"
+            printf 'GRAFANA_ADMIN_USER=%s\n' "$GRAFANA_ADMIN_USER"
+            printf 'GRAFANA_ADMIN_PASSWORD=%s\n' "$GRAFANA_ADMIN_PASSWORD"
+          } > "${RUNNER_TEMP}/virtual-room-prod.env"
 
-      - name: Install production env file
+      - name: Install deployment env file on VM
         run: |
           set -euo pipefail
           gcloud compute ssh "${{ vars.PROD_VM_NAME }}" \
@@ -113,9 +136,9 @@ jobs:
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
             --command "sudo install -o root -g root -m 600 /dev/stdin /opt/virtual_room/.env" \
-            < "${RUNNER_TEMP}/virtual-room-production.env"
+            < "${RUNNER_TEMP}/virtual-room-prod.env"
 
-      - name: Deploy containers
+      - name: Deploy containers on VM
         run: |
           set -euo pipefail
           ACCESS_TOKEN_B64="$(gcloud auth print-access-token | base64 -w 0)"
@@ -123,7 +146,7 @@ jobs:
             --zone "${{ vars.PROD_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "set -euo pipefail; cd /opt/virtual_room; ACCESS_TOKEN=\$(printf '%s' '${ACCESS_TOKEN_B64}' | base64 -d); printf '%s' \"\$ACCESS_TOKEN\" | sudo docker login -u oauth2accesstoken --password-stdin https://${{ vars.GAR_LOCATION }}-docker.pkg.dev; if sudo docker compose version >/dev/null 2>&1; then COMPOSE='sudo docker compose'; else COMPOSE='sudo docker-compose'; fi; \$COMPOSE --env-file .env -f docker-compose.deploy.yml pull; \$COMPOSE --env-file .env -f docker-compose.deploy.yml up -d; \$COMPOSE -f docker-compose.deploy.yml ps"
+            --command "GAR_LOCATION='${{ vars.GAR_LOCATION }}' ACCESS_TOKEN_B64='${ACCESS_TOKEN_B64}' DEPLOY_OBSERVABILITY='${{ steps.deploy_inputs.outputs.deploy_observability }}' bash /opt/virtual_room/ci/vm-deploy-compose.sh"
 
       - name: Health and API smoke gate
         run: |
@@ -132,4 +155,4 @@ jobs:
             --zone "${{ vars.PROD_VM_ZONE }}" \
             --project "${{ vars.GCP_PROJECT_ID }}" \
             --tunnel-through-iap \
-            --command "set -euo pipefail; for i in \$(seq 1 30); do if curl -fsS http://localhost:8080/actuator/health >/dev/null && curl -fsS http://localhost:5173/health >/dev/null; then exit 0; fi; sleep 5; done; sudo docker ps; sudo docker logs ticketing-backend --tail 200; exit 1"
+            --command "bash /opt/virtual_room/ci/vm-smoke-check.sh"

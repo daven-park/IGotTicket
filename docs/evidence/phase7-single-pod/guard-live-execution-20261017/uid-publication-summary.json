@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "case": "uid",
+  "revision": "7f7084447b227f80f97beebdd760f2ec708d3882",
+  "ref": "validation/phase7-guard-uid-20261016T164047Z",
+  "changed_paths": [
+    "deploy/candidates/phase7-guard-check/validation-case.json",
+    "deploy/helm/virtual-room/files/phase7-rollout-binding.json"
+  ],
+  "binding_sha256": "3713a977fcefe93b9b5dee6d36cb94c17a06fdd8f53701b98a89a3a521c68715",
+  "vm_render_passed": true,
+  "revision_gitleaks_passed": true,
+  "develop_or_main_pushed": false,
+  "raw_output_stored": false
+}

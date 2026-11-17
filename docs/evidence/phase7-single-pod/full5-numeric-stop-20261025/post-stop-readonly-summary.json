@@ -1,0 +1,92 @@
+{
+  "passed": true,
+  "raw_output_stored": false,
+  "load_started": false,
+  "observed_at": "2026-10-24T16:17:10.872825+00:00",
+  "vm": {
+    "passed": true,
+    "worker_count": 0,
+    "source_count": 18,
+    "source_hashes_match": true,
+    "services": [
+      "inactive",
+      "inactive",
+      "inactive"
+    ]
+  },
+  "pod_uid": "78c10669-6578-479f-80fa-40671803d1cb",
+  "restarts": 0,
+  "argo": [
+    {
+      "name": "echo-dev",
+      "target": "develop",
+      "revision": "ef6ce97dc20c939d4db312322bd94a1342988216",
+      "sync": "Synced",
+      "health": "Healthy"
+    },
+    {
+      "name": "virtual-room-dev",
+      "target": "develop",
+      "revision": "ef6ce97dc20c939d4db312322bd94a1342988216",
+      "sync": "Synced",
+      "health": "Healthy"
+    }
+  ],
+  "app": {
+    "observed_at": 1792858639.388389,
+    "health_up": true,
+    "hikari_active": 1.0,
+    "hikari_idle": 5.0,
+    "hikari_total": 6.0,
+    "hikari_max": 10.0,
+    "hikari_min": 5.0,
+    "hikari_pending": 0.0,
+    "hikari_timeouts": 0.0,
+    "waiting": 0.0,
+    "active": 0.0,
+    "redis_command_seconds_sum": 11.499737149,
+    "redis_command_count": 12237.0
+  },
+  "db_cpu": {
+    "value": 0.08871587695868281,
+    "observed_at": 1792858500.0,
+    "age_seconds": 139.60735416412354,
+    "series_count": 1
+  },
+  "db_connections": {
+    "value": 8,
+    "observed_at": 1792858560.0,
+    "age_seconds": 79.64627408981323,
+    "series_count": 4,
+    "by_database": {
+      "cloudsqladmin": {
+        "value": 2,
+        "observed_at": 1792858560.0,
+        "age_seconds": 79.64628195762634,
+        "series_count": 1
+      },
+      "postgres": {
+        "value": 0,
+        "observed_at": 1792858560.0,
+        "age_seconds": 79.64628720283508,
+        "series_count": 1
+      },
+      "template1": {
+        "value": 0,
+        "observed_at": 1792858560.0,
+        "age_seconds": 79.64629101753235,
+        "series_count": 1
+      },
+      "ticketing": {
+        "value": 6,
+        "observed_at": 1792858560.0,
+        "age_seconds": 79.64629411697388,
+        "series_count": 1
+      }
+    }
+  },
+  "backend_replicas": 1,
+  "hpa_enabled": false,
+  "original_stage_passed": false,
+  "original_recovery_passed": false
+}

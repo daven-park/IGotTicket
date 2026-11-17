@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "passed": true,
+  "mode": "observe",
+  "operation_revision": "3d73e6ee57287e87977cbe0803d8773351929c56",
+  "operation_started_at": "2026-10-24T11:23:53Z",
+  "argo_phase": "Failed",
+  "operation_finished_at": "2026-10-24T11:24:10Z",
+  "backend_uid": "3fa0a5a4-b485-4c18-99db-1ee407d87a1e",
+  "backend_unchanged": true,
+  "final_fence_verified": true,
+  "observed_outcome": "blocked",
+  "first_failure": "preservation_identity_changed",
+  "read_only": true,
+  "raw_output_stored": false,
+  "rollout_ready": false,
+  "guard": {
+    "passed": false,
+    "code": "preservation_identity_changed",
+    "phase": "source",
+    "diagnostic": {
+      "category": "contract_error"
+    },
+    "client": {
+      "mode": "explicit_projected_refs",
+      "endpoint_valid": true,
+      "token_readable": true,
+      "ca_readable": true,
+      "namespace_matched": true,
+      "config_verified": true,
+      "config_removed": true,
+      "cleanup_failed": false,
+      "reason": null,
+      "file_error": null
+    }
+  },
+  "job": {
+    "uid": "6eb313f0-138d-4ff9-8bd2-a63ca0de4ec4",
+    "created_at": "2026-10-24T11:23:57Z",
+    "image": "asia-northeast3-docker.pkg.dev/virtual-room-504602/virtual-room/backend:phase7-preservation-guard-85be4ef5b81e-ci-40088977896-1@sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e"
+  },
+  "pods": [
+    {
+      "uid": "74b1eead-bf26-4fbd-a754-f93308b3d43c",
+      "name": "virtual-room-dev-preservation-guard-7ttb8",
+      "created_at": "2026-10-24T11:23:57Z",
+      "phase": "Failed",
+      "restart_count": 0,
+      "image_digest": "sha256:21027956c43fdade91f995a7ec9816aa2dea700836f5316100249bf1b2c0a77e",
+      "started_at": "2026-10-24T11:24:03Z",
+      "finished_at": "2026-10-24T11:24:05Z",
+      "exit_code": 2,
+      "reason": "Error"
+    }
+  ],
+  "failures": [
+    "preservation_identity_changed",
+    "argo_unknown"
+  ],
+  "argo_indicators": [],
+  "argo_failure": "argo_unknown",
+  "job_event_indicators": [],
+  "observed_at": "2026-10-24T11:24:16.887042+00:00"
+}

@@ -1,0 +1,24 @@
+{
+  "checked_at_epoch_seconds": 1791022940.610086,
+  "window_start": "2026-10-03T10:19:30Z",
+  "raw_logs_saved": false,
+  "exception_or_transport_patterns": [
+    "OutOfMemoryError",
+    "RedisCommandTimeoutException",
+    "RedisConnectionException",
+    "SQLTransientConnectionException",
+    "CannotGetJdbcConnectionException",
+    "DataAccessResourceFailureException",
+    "RejectedExecutionException",
+    "Broken pipe",
+    "Connection reset",
+    "timeout"
+  ],
+  "pod_stdout": {
+    "line_count": 0,
+    "bytes": 0,
+    "matched_counts": {},
+    "error_line_count": 0
+  },
+  "pod_events": []
+}

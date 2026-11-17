@@ -1,0 +1,8 @@
+{
+  "vm": "ticketing-k6-load",
+  "passed": true,
+  "read_only": true,
+  "raw_output_stored": false,
+  "exit": 0,
+  "status": "RUNNING"
+}

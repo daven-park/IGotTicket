@@ -1,0 +1,91 @@
+{
+  "passed": true,
+  "image": "otel/opentelemetry-collector-contrib:0.159.0@sha256:1f2c54a30e713fac6b3ae77a1ec84010c2007e29ced8ec666214fc2f6739c1cc",
+  "raw_output_stored": false,
+  "cloud_load": false,
+  "experiments": [
+    {
+      "mode": "success",
+      "pid": 316462,
+      "config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+      "before": {
+        "accepted": null,
+        "sent": null,
+        "failed": null,
+        "refused": null,
+        "receiver_failed": null,
+        "filtered": null
+      },
+      "otlp_http_status": 200,
+      "after": {
+        "accepted": 4.0,
+        "sent": 4.0,
+        "failed": null,
+        "refused": 0.0,
+        "receiver_failed": 0.0,
+        "filtered": 0.0
+      },
+      "exported_file_bytes": 1042,
+      "passed": true,
+      "owned_process_reaped": true,
+      "collector_exit_code": 0
+    },
+    {
+      "mode": "write_failure",
+      "pid": 316470,
+      "config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+      "before": {
+        "accepted": null,
+        "sent": null,
+        "failed": null,
+        "refused": null,
+        "receiver_failed": null,
+        "filtered": null
+      },
+      "otlp_http_status": 200,
+      "after": {
+        "accepted": 4.0,
+        "sent": 0.0,
+        "failed": 4.0,
+        "refused": 0.0,
+        "receiver_failed": 0.0,
+        "filtered": 0.0
+      },
+      "exported_file_bytes": 0,
+      "passed": true,
+      "owned_process_reaped": true,
+      "collector_exit_code": 0
+    },
+    {
+      "mode": "restart_success",
+      "pid": 316480,
+      "config_sha256": "aad0c21a44f94a5ff3d9cd12249503de4eb3c0c0496210e7de99772dee9c4ff3",
+      "before": {
+        "accepted": null,
+        "sent": null,
+        "failed": null,
+        "refused": null,
+        "receiver_failed": null,
+        "filtered": null
+      },
+      "otlp_http_status": 200,
+      "after": {
+        "accepted": 4.0,
+        "sent": 4.0,
+        "failed": null,
+        "refused": 0.0,
+        "receiver_failed": 0.0,
+        "filtered": 0.0
+      },
+      "exported_file_bytes": 1042,
+      "passed": true,
+      "owned_process_reaped": true,
+      "collector_exit_code": 0
+    }
+  ],
+  "binary_sha256": "977816fd6c999ba93db76c66fca458d0434175edb1bc220a2c920df418fc8aa0",
+  "fixture_directory_removed": true,
+  "metrics_unavailable_after_shutdown": true,
+  "probe_exit_code": 0,
+  "probe_source_sha256": "1e72aa9c34b69ba9ccfa6a9bb77947ae971912c7aa211a7b2fd9a7617bf87542"
+}
