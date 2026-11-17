@@ -102,6 +102,15 @@ class JwtAuthenticationFilterContractTest {
     }
 
     @Test
+    void snapshotQueryTokenDoesNotAuthenticate() throws Exception {
+        var request = new MockHttpServletRequest("GET", "/api/queue/status/" + UUID.randomUUID() + "/snapshot");
+        request.setParameter("token", jwt.createAccessToken(19L, "filter@example.test", "USER"));
+        assertThat(pass(request).getRequest()).isSameAs(request);
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verifyNoInteractions(revocations);
+    }
+
+    @Test
     void bearerHeaderTakesPrecedenceOverSseQueryToken() throws Exception {
         var request = new MockHttpServletRequest("GET", "/api/queue/status/test-session");
         request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer invalid");
