@@ -37,7 +37,7 @@ GitHub Actions·GitGuardian도 미실행이다. 권한/무료 플랜 조건을 �
 | 사용자 인증 | IAM 사용자 인증과 EC2/EKS 읽기 성공 | root가 아닌 신원 확인. 자원 ID/ARN/자격 증명 원문 미보관 |
 | 무료 플랜 | FREE/ACTIVE, 잔액146.09USD, 종료2026-12-02T06:19:37Z | 서비스 생성 허용·개별 EKS 크레딧 적용은 UNKNOWN |
 | 생성 권한 | VPC create DryRun의 UnauthorizedOperation | 실제 생성0. ReadOnlyAccess를 생성 권한으로 해석하지 않음 |
-| 원격 경로 | 기존 GCP runner 접근 미확인, AWS SSM Online Ubuntu24.04 EC21개 | 사용자가 해당 AWS VM 검증 사용을 수락. SSM SendCommand는 AccessDeniedException으로 거부, VM 명령 실행0. 대상 한정 정책 추가 대기 |
+| 원격 경로 | 기존 GCP runner 접근 미확인, AWS SSM Online Ubuntu24.04 EC21개 | 사용자가 해당 AWS VM 검증 사용을 수락. 최초 SendCommand는 AccessDeniedException으로 거부. 정책 추가 후 후속 명령 실행과 결과 조회 PASS, 명령 exit0. 도구 설치/회귀는 아직 미실행 |
 | 최초 HCL 정적 검사 | bootstrap 중첩 블록을 한 줄로 작성해 parser 거부 | 블록 줄바꿈 수정 후 fmt/파싱 PASS. provider validate와 구분 |
 | 원격 회귀/CI | 아직 미실행 | 테스트 정의 수는 성공한 테스트 수가 아님 |
 
@@ -136,3 +136,13 @@ AWS CLI 로그인 세션을 Terraform SDK가 직접 읽지 못하면 **동일 �
 
 이 목록 완료 전에는 apply_ready가 아니다. PR/push·UI 변경·GCP 환경 전환/철거·실제 부하·
 backend 다중 replica·HPA는 자동 수행하지 않는다.
+
+## 2026-11-17 SSM 권한 적용 후 확인
+
+사용자가 `VirtualRoomValidationRunner` 인라인 정책을 추가한 뒤 정책 읽기,
+`ssm:SendCommand`, `ssm:GetCommandInvocation`을 실제 검증했다.
+read-only baseline 명령은 Success/exit0, stderr0바이트였다. Linux/x86_64와 Python은
+확인됐고 Terraform, Helm, Ansible은 PATH에서 발견되지 않았다. 최초 AccessDenied를
+보존하며 후속 접근 복구와 실제 테스트 성공을 구분한다. 이번 점검은 조회만 수행했고
+패키지 설치, 자원 생성, 서비스 변경, 원격 회귀는 미실행이다. 다음은 승인된 도구 준비와
+동일 revision의 원격 검증이다. 노드 생성 권한과 무료 플랜 서비스 허용은 별도 미확정이다.

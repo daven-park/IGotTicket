@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-11-17 [AWS 원격 검증 경로](../infra/aws/README.md)의 SSM 실행 권한을 확인했다. 다음은 승인한 기존 Ubuntu EC2의 도구 준비→동일 revision 원격 회귀→실제 plan과 생성 조건 확인 순서다. 인프라 생성은 아직 진행하지 않았다.
+
 2026-11-17 사용자 수락으로 [AWS EKS 이전](AWS_EKS_MIGRATION_PLAN.md)을 별도 작업으로 시작했다. [구현/미완료 목록](../infra/aws)에 따라 원격 검증 환경/권한→mock/Helm/Ansible 검증→배치·LB IAM/Secret 주입→plan/비용 확인→생성·smoke를 진행한다. backend1/HPA OFF를 유지하고 과거 Phase7 실행은 자동 재개하지 않는다.
 
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
