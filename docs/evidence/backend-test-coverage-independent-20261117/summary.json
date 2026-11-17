@@ -1,0 +1,476 @@
+{
+  "verifier_role": "independent_coverage_verifier",
+  "verifier_source": "scripts/test/verify-backend-coverage-independent.py",
+  "final_code_revision": "ad249333f2520df2b32f6865d0c92e6207bfa429",
+  "final_backend_tree": "88e01a051ee90058ea57f431baa9c1b5d7e03cde",
+  "original_independent_run": {
+    "verifier_sha256": "a651d9abd988f64d1b742efa17f6531fd23fffa3a2563a466c940aca2de972e4",
+    "source_digest": "bc2ae11f2082a3f80a30f5f3db13c96639e3e31157375e24c9d4832b4319ed4b",
+    "source_files": 157,
+    "source_matches_expected": true,
+    "run": "independent1",
+    "gradle_exit": 0,
+    "timed_out": false,
+    "verification_errors": [],
+    "task_statuses": {
+      "clean": "UP-TO-DATE",
+      "test": "EXECUTED",
+      "jacocoTestReport": "EXECUTED",
+      "jacocoTestCoverageVerification": "EXECUTED",
+      "check": "EXECUTED"
+    },
+    "suite_counts": {
+      "tests": 258,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "case_counts": {
+      "tests": 258,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "classes": {
+      "com.ticketing.backend.BackendApplicationTests": 1,
+      "com.ticketing.backend.domain.auth.AuthApiIntegrationTest": 8,
+      "com.ticketing.backend.domain.auth.AuthLogoutIntegrationTest": 1,
+      "com.ticketing.backend.domain.auth.controller.AuthControllerTest": 2,
+      "com.ticketing.backend.domain.auth.service.AuthServiceTest": 13,
+      "com.ticketing.backend.domain.auth.service.LoginConcurrencyLimiterTest": 3,
+      "com.ticketing.backend.domain.auth.service.TokenRevocationServiceTest": 4,
+      "com.ticketing.backend.domain.booking.BookingApiIntegrationTest": 7,
+      "com.ticketing.backend.domain.booking.service.BookingPersistenceServiceTest": 6,
+      "com.ticketing.backend.domain.booking.service.BookingServiceTest": 12,
+      "com.ticketing.backend.domain.booking.service.ConcertInventoryConcurrencyIntegrationTest": 4,
+      "com.ticketing.backend.domain.booking.service.SeatReservationIntegrationTest": 4,
+      "com.ticketing.backend.domain.booking.service.SeatReservationServiceTest": 9,
+      "com.ticketing.backend.domain.concert.ConcertApiIntegrationTest": 8,
+      "com.ticketing.backend.domain.concert.entity.SeatStateTest": 3,
+      "com.ticketing.backend.domain.concert.service.ConcertServiceTest": 4,
+      "com.ticketing.backend.domain.concert.service.SeatServiceTest": 4,
+      "com.ticketing.backend.domain.inquiry.entity.InquiryTest": 2,
+      "com.ticketing.backend.domain.queue.QueueAdmissionFilterIntegrationTest": 6,
+      "com.ticketing.backend.domain.queue.QueueAvailabilityIntegrationTest": 4,
+      "com.ticketing.backend.domain.queue.QueueConcurrencyIntegrationTest": 4,
+      "com.ticketing.backend.domain.queue.QueueControllerIntegrationTest": 15,
+      "com.ticketing.backend.domain.queue.QueueLifecycleIntegrationTest": 19,
+      "com.ticketing.backend.domain.queue.QueueOwnershipHttpIntegrationTest": 7,
+      "com.ticketing.backend.domain.queue.QueueSseAsyncTimeoutIntegrationTest": 1,
+      "com.ticketing.backend.domain.queue.controller.QueueControllerTest": 2,
+      "com.ticketing.backend.domain.queue.service.QueueAdmissionServiceTest": 7,
+      "com.ticketing.backend.domain.queue.service.QueueAvailabilityServiceTest": 4,
+      "com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistryTest": 6,
+      "com.ticketing.backend.domain.user.UserApiIntegrationTest": 7,
+      "com.ticketing.backend.domain.user.service.UserServiceTest": 7,
+      "com.ticketing.backend.global.config.ProbeSecurityTest": 7,
+      "com.ticketing.backend.global.exception.GlobalExceptionHandlerTest": 4,
+      "com.ticketing.backend.global.exception.GlobalExceptionHttpContractTest": 13,
+      "com.ticketing.backend.global.filter.JwtAuthenticationFilterContractTest": 7,
+      "com.ticketing.backend.global.filter.JwtAuthenticationFilterTest": 2,
+      "com.ticketing.backend.global.filter.QueueAdmissionFilterTest": 6,
+      "com.ticketing.backend.global.observability.Phase7NumericContractTest": 6,
+      "com.ticketing.backend.global.observability.Phase7NumericTest": 9,
+      "com.ticketing.backend.global.observability.Phase7RequestDiagnosticsFilterTest": 9,
+      "com.ticketing.backend.global.observability.TicketingMetricsTest": 3,
+      "com.ticketing.backend.global.util.JwtUtilTest": 8
+    },
+    "failed_cases": [],
+    "coverage": {
+      "ALL": {
+        "BRANCH": {
+          "covered": 376,
+          "missed": 83
+        },
+        "LINE": {
+          "covered": 1496,
+          "missed": 124
+        }
+      },
+      "global": {
+        "LINE": {
+          "covered": 567,
+          "missed": 63
+        },
+        "BRANCH": {
+          "covered": 163,
+          "missed": 43
+        }
+      },
+      "auth": {
+        "BRANCH": {
+          "covered": 23,
+          "missed": 3
+        },
+        "LINE": {
+          "covered": 81,
+          "missed": 2
+        }
+      },
+      "queue": {
+        "LINE": {
+          "covered": 431,
+          "missed": 56
+        },
+        "BRANCH": {
+          "covered": 114,
+          "missed": 35
+        }
+      },
+      "concert": {
+        "BRANCH": {
+          "covered": 31,
+          "missed": 1
+        },
+        "LINE": {
+          "covered": 188,
+          "missed": 0
+        }
+      },
+      "user": {
+        "LINE": {
+          "covered": 36,
+          "missed": 0
+        },
+        "BRANCH": {
+          "covered": 8,
+          "missed": 0
+        }
+      },
+      "booking": {
+        "BRANCH": {
+          "covered": 37,
+          "missed": 1
+        },
+        "LINE": {
+          "covered": 181,
+          "missed": 1
+        }
+      },
+      "inquiry": {
+        "LINE": {
+          "covered": 11,
+          "missed": 0
+        }
+      },
+      "application": {
+        "LINE": {
+          "covered": 1,
+          "missed": 2
+        }
+      }
+    },
+    "started_epoch_ms": 1794897324584,
+    "finished_epoch_ms": 1794897443100,
+    "elapsed_seconds": 118.517,
+    "output_bytes": 29123,
+    "suite_files": 42,
+    "production_source_files": 95,
+    "reported_source_files": 95,
+    "missing_production_sources": [],
+    "coverage_sessions": [
+      {
+        "start_epoch_ms": 1794897383473,
+        "dump_epoch_ms": 1794897438833
+      }
+    ],
+    "thresholds_passed": true,
+    "verdict": "PASS"
+  },
+  "negative_regression_on_old_code": {
+    "exit": 1,
+    "timeout": false,
+    "elapsed_seconds": 77.8,
+    "output_bytes": 2323,
+    "tests": 2,
+    "failures": 2,
+    "errors": 0,
+    "skipped": 0,
+    "failed_cases": [
+      {
+        "class": "com.ticketing.backend.domain.queue.QueueControllerIntegrationTest",
+        "method": "snapshotRequiresBearerHeaderEvenWhenQueryAccessTokenIsValid",
+        "type": "java.lang.AssertionError",
+        "frames": [
+          [
+            "com.ticketing.backend.domain.queue.QueueControllerIntegrationTest.snapshotRequiresBearerHeaderEvenWhenQueryAccessTokenIsValid",
+            "QueueControllerIntegrationTest.java",
+            "475"
+          ]
+        ],
+        "http_status_expected_actual": [
+          [
+            "401",
+            "200"
+          ]
+        ]
+      },
+      {
+        "class": "com.ticketing.backend.global.filter.JwtAuthenticationFilterContractTest",
+        "method": "snapshotQueryTokenDoesNotAuthenticate",
+        "type": "org.opentest4j.AssertionFailedError",
+        "frames": [
+          [
+            "com.ticketing.backend.global.filter.JwtAuthenticationFilterContractTest.snapshotQueryTokenDoesNotAuthenticate",
+            "JwtAuthenticationFilterContractTest.java",
+            "109"
+          ]
+        ],
+        "http_status_expected_actual": []
+      }
+    ],
+    "compile_errors": [],
+    "failed_tasks": [
+      ":test"
+    ],
+    "coverage": {},
+    "classes_below_80": [],
+    "source_revision": "21924b6d95678719f46443d27a0a7044ba8f1d0d",
+    "output_classifications": []
+  },
+  "final_independent_run": {
+    "verifier_sha256": "a651d9abd988f64d1b742efa17f6531fd23fffa3a2563a466c940aca2de972e4",
+    "source_digest": "3be29f08f2de2f76fa0240bfb0c8aa320b68e929296f19a38e4205c156d8643a",
+    "source_files": 157,
+    "source_matches_expected": true,
+    "run": "independent2",
+    "gradle_exit": 0,
+    "timed_out": false,
+    "verification_errors": [],
+    "task_statuses": {
+      "clean": "EXECUTED",
+      "test": "EXECUTED",
+      "jacocoTestReport": "EXECUTED",
+      "jacocoTestCoverageVerification": "EXECUTED",
+      "check": "EXECUTED"
+    },
+    "suite_counts": {
+      "tests": 260,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "case_counts": {
+      "tests": 260,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "classes": {
+      "com.ticketing.backend.BackendApplicationTests": 1,
+      "com.ticketing.backend.domain.auth.AuthApiIntegrationTest": 8,
+      "com.ticketing.backend.domain.auth.AuthLogoutIntegrationTest": 1,
+      "com.ticketing.backend.domain.auth.controller.AuthControllerTest": 2,
+      "com.ticketing.backend.domain.auth.service.AuthServiceTest": 13,
+      "com.ticketing.backend.domain.auth.service.LoginConcurrencyLimiterTest": 3,
+      "com.ticketing.backend.domain.auth.service.TokenRevocationServiceTest": 4,
+      "com.ticketing.backend.domain.booking.BookingApiIntegrationTest": 7,
+      "com.ticketing.backend.domain.booking.service.BookingPersistenceServiceTest": 6,
+      "com.ticketing.backend.domain.booking.service.BookingServiceTest": 12,
+      "com.ticketing.backend.domain.booking.service.ConcertInventoryConcurrencyIntegrationTest": 4,
+      "com.ticketing.backend.domain.booking.service.SeatReservationIntegrationTest": 4,
+      "com.ticketing.backend.domain.booking.service.SeatReservationServiceTest": 9,
+      "com.ticketing.backend.domain.concert.ConcertApiIntegrationTest": 8,
+      "com.ticketing.backend.domain.concert.entity.SeatStateTest": 3,
+      "com.ticketing.backend.domain.concert.service.ConcertServiceTest": 4,
+      "com.ticketing.backend.domain.concert.service.SeatServiceTest": 4,
+      "com.ticketing.backend.domain.inquiry.entity.InquiryTest": 2,
+      "com.ticketing.backend.domain.queue.QueueAdmissionFilterIntegrationTest": 6,
+      "com.ticketing.backend.domain.queue.QueueAvailabilityIntegrationTest": 4,
+      "com.ticketing.backend.domain.queue.QueueConcurrencyIntegrationTest": 4,
+      "com.ticketing.backend.domain.queue.QueueControllerIntegrationTest": 16,
+      "com.ticketing.backend.domain.queue.QueueLifecycleIntegrationTest": 19,
+      "com.ticketing.backend.domain.queue.QueueOwnershipHttpIntegrationTest": 7,
+      "com.ticketing.backend.domain.queue.QueueSseAsyncTimeoutIntegrationTest": 1,
+      "com.ticketing.backend.domain.queue.controller.QueueControllerTest": 2,
+      "com.ticketing.backend.domain.queue.service.QueueAdmissionServiceTest": 7,
+      "com.ticketing.backend.domain.queue.service.QueueAvailabilityServiceTest": 4,
+      "com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistryTest": 6,
+      "com.ticketing.backend.domain.user.UserApiIntegrationTest": 7,
+      "com.ticketing.backend.domain.user.service.UserServiceTest": 7,
+      "com.ticketing.backend.global.config.ProbeSecurityTest": 7,
+      "com.ticketing.backend.global.exception.GlobalExceptionHandlerTest": 4,
+      "com.ticketing.backend.global.exception.GlobalExceptionHttpContractTest": 13,
+      "com.ticketing.backend.global.filter.JwtAuthenticationFilterContractTest": 8,
+      "com.ticketing.backend.global.filter.JwtAuthenticationFilterTest": 2,
+      "com.ticketing.backend.global.filter.QueueAdmissionFilterTest": 6,
+      "com.ticketing.backend.global.observability.Phase7NumericContractTest": 6,
+      "com.ticketing.backend.global.observability.Phase7NumericTest": 9,
+      "com.ticketing.backend.global.observability.Phase7RequestDiagnosticsFilterTest": 9,
+      "com.ticketing.backend.global.observability.TicketingMetricsTest": 3,
+      "com.ticketing.backend.global.util.JwtUtilTest": 8
+    },
+    "failed_cases": [],
+    "coverage": {
+      "ALL": {
+        "BRANCH": {
+          "covered": 380,
+          "missed": 83
+        },
+        "LINE": {
+          "covered": 1501,
+          "missed": 124
+        }
+      },
+      "global": {
+        "LINE": {
+          "covered": 572,
+          "missed": 63
+        },
+        "BRANCH": {
+          "covered": 167,
+          "missed": 43
+        }
+      },
+      "auth": {
+        "BRANCH": {
+          "covered": 23,
+          "missed": 3
+        },
+        "LINE": {
+          "covered": 81,
+          "missed": 2
+        }
+      },
+      "queue": {
+        "LINE": {
+          "covered": 431,
+          "missed": 56
+        },
+        "BRANCH": {
+          "covered": 114,
+          "missed": 35
+        }
+      },
+      "concert": {
+        "BRANCH": {
+          "covered": 31,
+          "missed": 1
+        },
+        "LINE": {
+          "covered": 188,
+          "missed": 0
+        }
+      },
+      "user": {
+        "LINE": {
+          "covered": 36,
+          "missed": 0
+        },
+        "BRANCH": {
+          "covered": 8,
+          "missed": 0
+        }
+      },
+      "booking": {
+        "BRANCH": {
+          "covered": 37,
+          "missed": 1
+        },
+        "LINE": {
+          "covered": 181,
+          "missed": 1
+        }
+      },
+      "inquiry": {
+        "LINE": {
+          "covered": 11,
+          "missed": 0
+        }
+      },
+      "application": {
+        "LINE": {
+          "covered": 1,
+          "missed": 2
+        }
+      }
+    },
+    "started_epoch_ms": 1794897820032,
+    "finished_epoch_ms": 1794897882623,
+    "elapsed_seconds": 62.591,
+    "output_bytes": 28827,
+    "suite_files": 42,
+    "production_source_files": 95,
+    "reported_source_files": 95,
+    "missing_production_sources": [],
+    "coverage_sessions": [
+      {
+        "start_epoch_ms": 1794897839853,
+        "dump_epoch_ms": 1794897880612
+      }
+    ],
+    "thresholds_passed": true,
+    "verdict": "PASS"
+  },
+  "mismatched_source_canary": {
+    "verifier_sha256": "a651d9abd988f64d1b742efa17f6531fd23fffa3a2563a466c940aca2de972e4",
+    "source_digest": "3be29f08f2de2f76fa0240bfb0c8aa320b68e929296f19a38e4205c156d8643a",
+    "source_files": 157,
+    "source_matches_expected": false,
+    "run": "independent0",
+    "gradle_exit": null,
+    "timed_out": false,
+    "verification_errors": [
+      "source_digest_mismatch"
+    ],
+    "task_statuses": {},
+    "suite_counts": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "case_counts": {
+      "tests": 0,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "classes": {},
+    "failed_cases": [],
+    "coverage": {},
+    "verdict": "FAIL"
+  },
+  "environment": {
+    "remaining_containers": 0,
+    "raw_junit_directory_exists": false,
+    "jdk_version": "openjdk version \"21.0.13.0.3\" 2026-10-24",
+    "docker_version": "29.1.3",
+    "independent1": {
+      "start_utc": "2026-11-17T06:35:24.527Z",
+      "end_utc": "2026-11-17T06:37:22.527Z",
+      "ssm_status": "Success",
+      "wrapper_exit": 0
+    },
+    "regression1": {
+      "start_utc": "2026-11-17T06:39:14.692Z",
+      "end_utc": "2026-11-17T06:40:31.692Z",
+      "ssm_status": "Success",
+      "wrapper_exit": 0
+    },
+    "independent2": {
+      "start_utc": "2026-11-17T06:43:39.959Z",
+      "end_utc": "2026-11-17T06:44:41.959Z",
+      "ssm_status": "Success",
+      "wrapper_exit": 0
+    }
+  },
+  "cleanup": {
+    "instance_state": "terminated",
+    "owned_volumes": [
+      {
+        "deleted": true
+      }
+    ]
+  },
+  "review": {
+    "evidence_gate": "PASS",
+    "behavior_review_gate": "PASS_AFTER_FIX",
+    "remaining_known_blocking_findings": 0,
+    "issue": "https://github.com/daven-park/virtual_room_test/issues/139",
+    "merged": false,
+    "deployed": false
+  },
+  "source_archive_sha256": "da499586acf83a170c86f4d532106e25266bec84ad8416a17f7ad25081702422",
+  "report_archive_sha256": "ebac8f7d59414ebd68061ce8ac2b77296ebcd7520dd274b539dbdd8d3fbd29af"
+}

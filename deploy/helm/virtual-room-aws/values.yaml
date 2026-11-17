@@ -1,0 +1,28 @@
+# Populate hosts and immutable images only after publication and review.
+runtimeSecret: virtual-room-aws-runtime
+backend:
+  image: ""
+  replicas: 1
+  databaseHost: ""
+  rdsCaConfigMap: virtual-room-rds-ca
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {cpu: 750m, memory: 768Mi}
+frontend:
+  image: ""
+  replicas: 1
+  resources:
+    requests: {cpu: 25m, memory: 32Mi}
+    limits: {cpu: 100m, memory: 64Mi}
+redis:
+  image: ""
+  storageClass: virtual-room-gp3
+  storage: 10Gi
+  maxmemory: 128mb
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 250m, memory: 256Mi}
+ingress:
+  enabled: false
+  certificateArn: ""
+  host: ""

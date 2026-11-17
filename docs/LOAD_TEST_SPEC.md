@@ -1,5 +1,14 @@
 # Load Test Specification — 콘서트 티켓팅 시스템
 
+## 현재 AWS 기준
+
+이전에는 GCP에서 구현과 운영 검증을 수행했고 2026-11-17 사용자 확인에 따라 현재 작업 기준을 AWS로 전환했다.
+실제 AWS EC2 상태, EKS 준비와 미실행 범위, 현재 자동화는 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+아래 GCP VM, GKE, Cloud SQL, Memorystore와 당시 운영 명령, 수치는 이전 설계와 검증 기록으로 보존한다.
+이를 AWS 배포 완료나 현재 실행 지시로 해석하지 않는다.
+
+## 이전 설계와 실행 기록
+
 > 현재 상태 (2026-10-03): [Phase 6 단일 backend GKE dev baseline](PHASE6_EXIT_CRITERIA.md) 완료.
 > 실제 앱은 Cloud SQL/Memorystore와 연결되며 Argo CD의 develop 전환 기록은 [배포 브랜치 기준](DEPLOYMENT_BRANCHES.md)을 따른다.
 > 아래 VM 흐름은 과거 배포 흐름, MSA/prod 구조는 목표 설계다. 이미지 태그 승격은 Helm values PR이 별도로 필요하다.

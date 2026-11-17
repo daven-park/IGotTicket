@@ -1,5 +1,8 @@
 # DB Specification — 현재 스키마 안내
 
+현재 AWS 런타임과 이전 GCP 관리형 DB의 구분은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+Cloud SQL 연결과 데이터 실험 기록은 GCP에서 수행한 이력으로 보존하며 AWS DB 이전 완료로 해석하지 않는다.
+
 > 2026-10-03 migration V1~V3와 대조. [문서 지도](README.md)
 
 ## 기준 원본

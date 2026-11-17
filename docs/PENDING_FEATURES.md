@@ -1,6 +1,7 @@
 # 미구현 기능 목록
 
-> 현재 더미로 처리된 기능들. 추후 개발 필요.
+> 현재 미구현 기능과 AWS 전환 후 필요한 작업. 이전 GCP 수행 이력은 삭제하지 않는다.
+> 현재 환경과 작업 순서는 [AWS 전환 기준](CLOUD_TRANSITION.md)을 따른다.
 > 작업 시작 시 이 목록을 확인하고 사용자에게 고지한다.
 
 ---
@@ -27,14 +28,15 @@
 | 이메일 인증 발송 | 미구현 | 하 |
 | 문의 답변 API | 미구현 | 하 |
 | 관리자 큐 API (`/api/admin/queue/stats`, `config`, `flush`) | 준비 중 화면 표시. backend 통계 집계, 설정 변경 검증·감사 로그, flush 권한/안전장치와 프론트 실제 연동 미구현 | 하 |
-| 다중 Pod 분산 제어 | 초기 GKE는 backend 1 replica/HPA 1~1로 제한. 전역 login limiter, queue SSE Pub/Sub fan-out, scheduler leadership과 2 Pod 검증 후 확장 | 상 |
-| 운영 DB migration 절차 | Cloud SQL dev 연결·Flyway 적용 완료. production backup/복구 훈련·migration 승인 gate는 별도 후속 검증 | 중 |
+| 다중 Pod 분산 제어 | 이전 GCP에서는 backend 1 replica로 검증. AWS EKS는 아직 후보이며 전역 login limiter, SSE fan-out, scheduler leadership과 다중 인스턴스 검증 전 확장하지 않음 | 상 |
+| 운영 DB migration 절차 | GCP Cloud SQL dev 연결과 Flyway 적용은 과거 완료 이력. AWS는 현재 EC2 PostgreSQL과 향후 RDS를 구분해 backup, 복구와 migration gate를 별도 검증 | 중 |
 
 ## 운영·CI
 
 | 작업 | 현재 상태 | 우선순위 |
 |------|----------|----------|
-| production 자동 배포 보호 | Phase 4 PR 범위에서 분리. `chore/production-deploy-gate` 브랜치에 workflow와 CI/CD 문서 변경을 보관했으며, main 자동 배포를 활성화하기 전에 별도 PR로 검토·병합 필요 | 중 |
+| AWS 이미지 게시 연결 | GitHub OIDC 역할과 frontend API origin 미설정. build-only와 ECR 게시, 앱 배포를 구분해 확인 | 상 |
+| production 자동 배포 보호 | Phase 4 PR 범위에서 분리. `chore/production-deploy-gate` 브랜치에 workflow와 CI/CD 문서 변경을 보관했으며, 이전 GCP 당시 보관 이력. 현재 GCP workflow는 비활성화됐으며 AWS 운영 배포 보호는 대상에 맞춰 별도 검증 | 중 |
 
 ---
 

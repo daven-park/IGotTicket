@@ -1,5 +1,16 @@
 # GitOps Specification — 콘서트 티켓팅 시스템
 
+## 현재 AWS 기준
+
+이전에는 GCP에서 구현과 운영 검증을 수행했고 2026-11-17 사용자 확인에 따라 현재 작업 기준을 AWS로 전환했다.
+실제 AWS EC2 상태, EKS 준비와 미실행 범위, 현재 자동화는 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+아래 GCP VM, GKE, Cloud SQL, Memorystore와 당시 운영 명령, 수치는 이전 설계와 검증 기록으로 보존한다.
+이를 AWS 배포 완료나 현재 실행 지시로 해석하지 않는다.
+
+## 이전 설계와 실행 기록
+
+2026-11-17 [AWS EKS 이전 후보](../infra/aws/README.md)를 별도 구현 중이다. GCP 선언과 독립된 AWS chart이며 현재 미배포이며 원격 검증과 남은 gate는 해당 진입점을 따른다. 실제 적용 상태는 해당 진입점의 검증 기록을 따른다.
+
 > 현재 상태 (2026-10-03): [Phase 6 단일 backend GKE dev baseline](PHASE6_EXIT_CRITERIA.md) 완료.
 > 실제 앱은 Cloud SQL/Memorystore와 연결되고 Argo CD는 `phase6-gke`의 Helm 선언을 추적한다.
 > 아래 VM 흐름은 기존 배포 경로, MSA/prod 구조는 목표 설계다. PR 병합만으로 Argo 추적 브랜치가 전환되지는 않는다.

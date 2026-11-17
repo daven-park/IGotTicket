@@ -88,6 +88,68 @@ class SeatReservationServiceTest {
         verify(metrics).bookingReservation("uncertain_cleanup_failed");
     }
 
+    @Test
+    void rejectedOrUnknownAcquireResultDoesNotProduceReservation() {
+        doReturn(0L, (Object) null).when(redisTemplate)
+                .execute(any(RedisScript.class), anyList(), any(Object[].class));
+        assertThat(service().tryReserve(7L, 1L)).isNull();
+        assertThat(service().tryReserve(7L, 1L)).isNull();
+        verify(metrics, org.mockito.Mockito.times(2)).bookingReservation("rejected");
+    }
+
+    @Test
+    void reservationTtlHasAtLeastOneSecond() {
+        doReturn(1L).when(redisTemplate).execute(any(RedisScript.class), anyList(), any(Object[].class));
+        SeatReservationService service = new SeatReservationService(redisTemplate, metrics, Duration.ZERO);
+        assertThat(service.tryReserve(7L, 1L)).isNotNull();
+        ArgumentCaptor<Object[]> arguments = ArgumentCaptor.forClass(Object[].class);
+        verify(redisTemplate).execute(any(RedisScript.class), anyList(), arguments.capture());
+        assertThat(arguments.getValue()[1]).isEqualTo("1");
+    }
+
+    @Test
+    void uncertainAcquireWithNoMatchingOwnerReportsAbsentCleanup() {
+        doThrow(new QueryTimeoutException("timeout")).doReturn(0L).when(redisTemplate)
+                .execute(any(RedisScript.class), anyList(), any(Object[].class));
+        assertThrows(ReservationUnavailableException.class, () -> service().tryReserve(7L, 1L));
+        verify(metrics).bookingReservation("uncertain_absent");
+    }
+
+    @Test
+    void confirmationReportsSuccessOrSkippedResult() {
+        doReturn(1L, 0L).when(redisTemplate).execute(any(RedisScript.class), anyList(), any(Object[].class));
+        SeatReservationService service = service();
+        var reservation = new SeatReservationService.Reservation(7L, "PENDING:1:" + java.util.UUID.randomUUID(), "CONFIRMED:1");
+        service.confirm(reservation);
+        service.confirm(reservation);
+        verify(metrics).bookingReservation("confirmed");
+        verify(metrics).bookingReservation("confirm_skipped");
+    }
+
+    @Test
+    void confirmationAndReleaseFailuresAreBestEffortAndCounted() {
+        doThrow(new QueryTimeoutException("timeout")).when(redisTemplate)
+                .execute(any(RedisScript.class), anyList(), any(Object[].class));
+        SeatReservationService service = service();
+        var reservation = new SeatReservationService.Reservation(7L, "PENDING:1:" + java.util.UUID.randomUUID(), "CONFIRMED:1");
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.confirm(reservation));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.releasePending(reservation));
+        org.junit.jupiter.api.Assertions.assertDoesNotThrow(() -> service.releaseConfirmed(7L));
+        verify(metrics).bookingReservation("confirm_failed");
+        verify(metrics).bookingReservation("release_failed");
+        verify(metrics).bookingReservation("cancel_release_failed");
+    }
+
+    @Test
+    void successfulReleasePathsAreCounted() {
+        doReturn(1L).when(redisTemplate).execute(any(RedisScript.class), anyList(), any(Object[].class));
+        SeatReservationService service = service();
+        service.releasePending(new SeatReservationService.Reservation(7L, "PENDING:1:" + java.util.UUID.randomUUID(), "CONFIRMED:1"));
+        service.releaseConfirmed(7L);
+        verify(metrics).bookingReservation("released");
+        verify(metrics).bookingReservation("cancelled");
+    }
+
     private SeatReservationService service() {
         return new SeatReservationService(redisTemplate, metrics, Duration.ofSeconds(90));
     }

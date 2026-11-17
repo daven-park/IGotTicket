@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "controller_version": "v3.6.3",
+  "chart_version": "3.6.3",
+  "chart_url": "https://aws.github.io/eks-charts/aws-load-balancer-controller-3.6.3.tgz",
+  "chart_sha256": "5c123ddd6a9f847963d98d513551a9d31f3645b663caca5b118c132dd7a49e76",
+  "upstream_policy_url": "https://raw.githubusercontent.com/kubernetes-sigs/aws-load-balancer-controller/v3.6.3/docs/install/iam_policy.json",
+  "upstream_policy_sha256": "16f232c9d9f79366fe949c4550ad517a202380058a9e48d45a4e215044a20a6a",
+  "upstream_policy_file": "infra/aws/iam/aws-load-balancer-controller-v3.6.3.json",
+  "deployment_verified": false
+}

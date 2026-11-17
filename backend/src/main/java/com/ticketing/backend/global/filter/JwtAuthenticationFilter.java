@@ -118,7 +118,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private boolean isQueueStatusSseRequest(HttpServletRequest request) {
-        return "GET".equalsIgnoreCase(request.getMethod())
-                && request.getRequestURI().startsWith(QUEUE_STATUS_PATH_PREFIX);
+        if (!"GET".equalsIgnoreCase(request.getMethod())) {
+            return false;
+        }
+        String path = request.getRequestURI();
+        if (!path.startsWith(QUEUE_STATUS_PATH_PREFIX)) {
+            return false;
+        }
+        String sessionPath = path.substring(QUEUE_STATUS_PATH_PREFIX.length());
+        // Match the single SSE path variable, excluding snapshot and other child routes.
+        return !sessionPath.isEmpty() && sessionPath.indexOf('/') < 0;
     }
 }

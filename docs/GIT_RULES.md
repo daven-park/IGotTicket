@@ -5,9 +5,10 @@
 ## 브랜치 전략
 
 현재 환경별 실행 경로는 [배포 브랜치 기준](DEPLOYMENT_BRANCHES.md)을 따른다.
-develop은 GKE dev GitOps, main은 기존 production 경로다. 과거 VM 자동 배포 안내와 구분한다.
+이전에는 GCP의 GKE dev와 VM production 경로를 운영했고 현재는 AWS 기준이다.
+현재 AWS 실행과 준비 후보, 과거 GCP 자료의 보존은 [전환 기준](CLOUD_TRANSITION.md)을 따른다.
 
-- `main`은 GCP 배포 가능한 안정 브랜치로 유지한다.
+- `main`은 선택한 AWS 대상에 대해 배포 가능성을 검증한 안정 브랜치로 유지한다.
 - `develop`은 로컬/테스트 환경 통합 브랜치로 사용한다.
 - 기능 단위로 `feature/*`, `fix/*`, `chore/*` 브랜치를 생성하고, 먼저 `develop`에 병합한다.
 - `develop`에서 빌드/로컬 테스트/필요 시 dev 배포를 검증한 뒤 `main`으로 반영한다.
@@ -18,8 +19,8 @@ develop은 GKE dev GitOps, main은 기존 production 경로다. 과거 VM 자동
 
 | 브랜치 | 역할 | 포함 가능 항목 | 배포 대상 |
 |--------|------|----------------|----------|
-| `main` | 운영/포트폴리오 기준 안정 브랜치 | 배포 가능한 backend/frontend 소스, Dockerfile, 운영 compose/Terraform, 운영 문서 | GCP prod-like VM/GKE |
-| `develop` | 로컬/테스트 통합 브랜치 | 실험 기능, 로컬 helper, k6 스크립트, dev Terraform/GitOps 설정, dummy/feature-flagged 기능 | local, dev VM/GKE |
+| `main` | 운영/포트폴리오 기준 안정 브랜치 | 배포 가능한 backend/frontend 소스, Dockerfile, 운영 compose/Terraform, 운영 문서 | 검토된 AWS 대상 |
+| `develop` | 로컬/테스트 통합 브랜치 | 실험 기능, 로컬 helper, k6 스크립트, dev Terraform/GitOps 설정, dummy/feature-flagged 기능 | local 개발, AWS dev 검증과 후보 |
 | `feature/*` | 기능 개발 | 기능 단위 변경 | 없음 |
 | `fix/*` | 버그 수정 | 결함 수정과 회귀 테스트 | 없음 |
 | `chore/*` | 설정/문서/정리 | 빌드, IaC, 문서, 저장소 정리 | 없음 |
@@ -34,6 +35,14 @@ develop은 GKE dev GitOps, main은 기존 production 경로다. 과거 VM 자동
 
 ### 환경 매핑
 
+
+현재 환경은 [AWS 전환 기준](CLOUD_TRANSITION.md)을 따른다. local은 compose, dev 검증은 AWS 원격,
+EKS 후보 IaC는 `infra/aws/envs/dev`, chart는 `deploy/helm/virtual-room-aws`다.
+후보 선언을 production 적용 완료로 취급하지 않는다.
+
+<details>
+<summary>이전 GCP 시기의 환경 매핑, 실행 이력 보존용</summary>
+
 | 환경 | Git 기준 | Terraform | GitOps/배포 선언 |
 |------|----------|-----------|------------------|
 | local | `develop` | 필요 시 로컬 compose | `docker-compose.yml`, develop-only helper |
@@ -42,11 +51,13 @@ develop은 GKE dev GitOps, main은 기존 production 경로다. 과거 VM 자동
 
 초기 GCE 단일 VM baseline 단계에서는 `infra/vm-baseline`을 `main` 배포 기준으로 사용할 수 있다. 이후 GKE/GitOps 단계로 넘어가면 `infra/envs/{dev,prod}`와 `deploy/envs/{dev,prod}`를 추가해 환경별 선언을 분리한다.
 
+</details>
+
 ---
 
 ## main 유지 기준
 
-`main`은 언제든 GCP에 배포 가능한 상태여야 한다.
+`main`은 선택한 AWS 대상과 rollback 경로를 검증한 상태로 유지한다. GCP 자동 배포는 재활성화하지 않는다.
 
 ### main에 유지
 

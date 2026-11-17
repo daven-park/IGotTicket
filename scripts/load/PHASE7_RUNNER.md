@@ -1,5 +1,11 @@
 # Phase 7 지속 queue REST runner
 
+2026-11-17 사용자 확인: GCP 환경은 종료됐으며 새 테스트와 빌드는 AWS 원격 환경을 사용한다.
+이 문서의 기존 GCP VM 이름과 접속 절차는 과거 실행 근거이며 재시작 지시가 아니다.
+Mac에서 무거운 테스트와 빌드를 실행하지 않는 원칙은 유지한다.
+현재 백엔드 검증은 [테스트와 커버리지](../../docs/BACKEND_TEST_COVERAGE.md)를 따르며
+새 AWS 검증 서버 사용은 실제 부하나 기존 앱 배포를 승인하지 않는다.
+
 2026-10-24 추가한 opt-in [bounded trace 후보](../../docs/PHASE7_BOUNDED_TRACE_PLAN.md)는 기본 full tracing과 별도로 선언한다. 전체 요청 진단과 표본 span coverage를 구분하며 새 이미지 capability·동일 조건 검증 전 실행하지 않는다.
 
 배포 guard의 #116 명시 client/안전 진단과 VM 검증은 [guard 계약](PHASE7_ROLLOUT_GUARD.md#명시적-in-cluster-client-계약--116)을 따른다.

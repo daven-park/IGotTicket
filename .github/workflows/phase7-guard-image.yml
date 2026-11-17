@@ -1,3 +1,4 @@
+# Legacy GCP workflow retained as history. Current platform: docs/CLOUD_TRANSITION.md
 name: Phase7 preservation guard image candidate
 on:
   workflow_call:
@@ -17,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   guard-image:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

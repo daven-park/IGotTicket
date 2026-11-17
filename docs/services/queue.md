@@ -53,6 +53,10 @@ export interface QueueToken {
 
 ## 구현 내역
 
+query JWT 인증 예외는 GET `/api/queue/status/{uuid}` SSE 경로 하나에만 적용한다.
+JSON snapshot과 다른 하위 경로에는 적용하지 않는다. snapshot은 Bearer header로 인증하며
+query JWT만 전달하면 `401`이다. 계약과 경로 목록은 [API 명세](../API_SPEC.md)를 따른다.
+
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
 | Queue 설정 | `@ConfigurationProperties` + 검증 | `backend/.../domain/queue/config/QueueProperties.java` | 최대 동시 입장, 초당 입장 수, 토큰·세션 TTL, Scheduler 주기, SSE timeout(운영 30분) |

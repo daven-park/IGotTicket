@@ -192,6 +192,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 |--------|-----|-------------|----------|------|------|
 | POST | `/api/queue/enter` | `{ "concertId": number, "clientId": string }` | `QueueEnterResponse` | O | 신규 `201`, 기존 세션 재사용 `200` |
 | GET | `/api/queue/status/:uuid` | - | `QueueStatus` (SSE) | O | EventSource는 이 경로에서만 `?token={JWT}` 허용 |
+| GET | `/api/queue/status/:uuid/snapshot` | - | `QueueStatus` (JSON) | O | Bearer header 필요, query JWT만 전달하면 `401` |
 | GET | `/api/queue/token/:uuid` | `X-Queue-Client-Id` header | `QueueToken` | O | READY owner 탭만 발급 가능 |
 | POST | `/api/queue/exit` | `{ "uuid": string }` | - | O | 세션 반납 |
 | POST | `/api/queue/replace` | `{ "uuid": string, "concertId": number, "clientId": string }` | `QueueEnterResponse` | O | 기존 권한을 취소하고 새 WAITING 세션 생성 |

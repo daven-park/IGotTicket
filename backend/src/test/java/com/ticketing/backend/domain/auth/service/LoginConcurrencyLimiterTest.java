@@ -33,12 +33,17 @@ class LoginConcurrencyLimiterTest {
             }
         });
         firstLogin.start();
-        assertTrue(started.await(1, TimeUnit.SECONDS));
-
-        assertThrows(LoginOverloadedException.class, () -> limiter.execute(() -> null));
-
-        release.countDown();
-        firstLogin.join(1000);
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            assertThrows(LoginOverloadedException.class, () -> limiter.execute(() -> null));
+        } finally {
+            release.countDown();
+            firstLogin.join(5000);
+            if (firstLogin.isAlive()) {
+                firstLogin.interrupt();
+                firstLogin.join(5000);
+            }
+        }
         assertTrue(!firstLogin.isAlive());
         assertDoesNotThrow(() -> {
             if (firstLoginError.get() != null) {
@@ -48,9 +53,31 @@ class LoginConcurrencyLimiterTest {
         assertDoesNotThrow(() -> limiter.execute(() -> null));
     }
 
+    @Test
+    void releasesPermitWhenLoginActionThrows() {
+        LoginConcurrencyLimiter limiter = new LoginConcurrencyLimiter(new AuthLoginProperties(1, 3));
+        IllegalStateException failure = new IllegalStateException("test login failure");
+        org.junit.jupiter.api.Assertions.assertSame(failure,
+                assertThrows(IllegalStateException.class, () -> limiter.execute(() -> { throw failure; })));
+        org.junit.jupiter.api.Assertions.assertEquals("recovered", limiter.execute(() -> "recovered"));
+    }
+
+    @Test
+    void overloadCarriesConfiguredRetryDelay() {
+        LoginConcurrencyLimiter limiter = new LoginConcurrencyLimiter(new AuthLoginProperties(1, 3));
+        limiter.execute(() -> {
+            LoginOverloadedException error = assertThrows(LoginOverloadedException.class,
+                    () -> limiter.execute(() -> null));
+            org.junit.jupiter.api.Assertions.assertEquals(3L, error.retryAfterSeconds());
+            return null;
+        });
+    }
+
     private static void await(CountDownLatch latch) {
         try {
-            latch.await();
+            if (!latch.await(10, TimeUnit.SECONDS)) {
+                throw new IllegalStateException("Login test release timed out");
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Interrupted while simulating a login request", e);

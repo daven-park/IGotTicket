@@ -1,5 +1,34 @@
 # 구현 진행 현황
 
+## 현재 AWS 전환 상태
+
+2026-11-17 사용자가 기존 GCP 환경에서 AWS로 전환해 진행하도록 요청했다.
+현재 AWS 상태, 중단한 GCP 자동화, AWS 후보와 후속 작업은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
+GCP에서 수행한 실험과 당시 미완료 결과는 아래 과거 기록으로 보존하며 현재 실행 명령으로 재사용하지 않는다.
+
+2026-11-17 GCP 이력과 기존 AWS 후보를 통합하고 자동 GCP 실행을 차단했다.
+PR #140의 통합 CI 7개 job을 통과했으며, 과거 고정 unit fixture의 GitGuardian 경고는 독립 분류 후 사용자 수동 검토 중이다.
+[실행과 보존 근거](evidence/cloud-transition-20261117/README.md)에 현재 AWS 관측과 검사 head, 미배포 범위를 기록했다.
+
+2026-11-17 독립 검증 에이전트와 별도 실행기를 구성하고 새 AWS 서버에서 실제 clean check를 재현했다.
+수치 검증 외에 발견한 snapshot query JWT 계약 누락을 수정한 뒤 전체 회귀와 gate를 재확인하고 임시 자원을 삭제했다.
+[독립 검증 근거](evidence/backend-test-coverage-independent-20261117/README.md)에 이전 수치 재현과 원래 회귀 실패, 최종 결과를 분리했다.
+
+2026-11-17 최신 develop 기준 누락 회귀 테스트와 JaCoCo, PR CI coverage gate를 보완했다.
+AWS 임시 서버의 전체 테스트와 커버리지 gate를 통과했고 최초 CORS fixture 실패와 수정, 임시 자원 삭제를 기록했다.
+측정값과 실행 소스, 남은 미검증 범위는 [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 따른다.
+초기 AWS 백엔드 검증 당시에는 Mac 테스트와 빌드, GitHub Actions 실행과 배포를 수행하지 않았다. 후속 통합 CI는 위 기록을 따른다.
+
+2026-11-17 [AWS Controller/Secret 후보와 원격 회귀](evidence/aws-eks/controller-secret-20261117/README.md)를 완료했다. 최초 fixture 실패와 helper 실패 보고서 소실을 보완해 검증했다. 실제 IAM 생성, Controller 설치, 비밀값 읽기/쓰기와 cloud plan/apply는 미실행이다. 아래 같은 날짜 기록은 각 시점의 이력이다.
+
+2026-11-17 [AWS 원격 회귀](evidence/aws-eks/20261117/README.md)를 기존 Ubuntu EC2에서 통과했다. 단위/mock16개와 Ansible 구문 PASS, 재적용 changed0, provider6.73.0 lock 후 mock4개 재검증 PASS다. 최초 설치 실패와 서비스 관측 한계도 보존했다. 실제 cloud plan/apply, 앱 배포, 부하, CI는 미실행이다.
+
+2026-11-17 [AWS SSM 권한 적용 후 확인](../infra/aws/README.md)을 완료했다. 정책 읽기, 명령 실행, 결과 조회 PASS와 명령 exit0을 확인했다. Terraform, Helm, Ansible은 미설치이며 도구 준비와 원격 회귀는 미실행이다.
+
+2026-11-17 [AWS 이전 구현 후보와 검증 제약](../infra/aws)을 기록했다. 노드2대/RDS/ECR Terraform, 독립 AWS Helm, Ansible 후보·안전한 preflight/원격 검증기를 작성했다. 인증/무료 플랜 읽기는 PASS, VPC DryRun은 UnauthorizedOperation이다. fmt/AST/JSON만 확인했으며 원격 회귀·실제 생성은 미실행이다.
+
+## 같은 날짜의 UI와 테스트 정책 기록
+
 2026-11-17 [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md)를 작성하고 결과 화면 요구사항 PRAC-11을 추가했다. UI 리팩토링의 VM 빌드 확인과 T-0 측정 도구 도입은 GCP 프로젝트 결제 비활성으로 VM에 접근할 수 없어 보류했다. Mac에서 대신 빌드하지 않았다.
 
 2026-11-17 [테스트 정책](TEST_POLICY.md)을 제정했다. 스펙 선작성(SDD), 테스트 선작성(TDD), 라인·분기 커버리지 95%가 기준이다. 측정 도구(JaCoCo, Vitest)는 아직 도입하지 않아 현재 커버리지는 미측정이다. 다음은 T-0 도구 도입과 baseline 측정이다.
@@ -7,6 +36,10 @@
 2026-11-17 UI refresh 1차: 흰 배경 기본 테마, `brand-*` 팔레트(`#4154FF`), Pretendard 폰트를 적용했다 ([디자인 토큰](FRONTEND_SPEC.md#디자인-토큰-ui-refresh)). Mac에는 의존성이 설치되어 있지 않아 build/E2E를 실행하지 않았고, VM에서 검증해야 한다. 예매 새 창과 콘서트 등록 폼의 라이트 전환은 남아 있다.
 
 2026-11-17 [콘텐츠 확장 명세](CONTENT_SPEC.md)와 PRD 5.5를 작성했다. 티켓팅 연습 게임은 엔진·화면 테스트를 먼저 작성했지만 구현이 없어 실행하지 않았고, 실행하면 red가 예상된다. 장르·오픈 예정·찜·랭킹은 수락 기준과 테스트 케이스 이름까지만 정했다.
+
+위 테스트 정책의 미측정 기록은 작성 당시 상태다. 백엔드 JaCoCo baseline은 위 검증에서 측정했으며, 새 정책의 95% 목표와 baseline 비하락, diff coverage gate는 아직 충족하거나 구현하지 않았다. 프런트엔드 커버리지도 미측정이다.
+
+## GCP에서 수행한 과거 기록
 
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
 

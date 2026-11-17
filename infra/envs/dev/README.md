@@ -1,5 +1,9 @@
 # Phase 6 GKE dev foundation
 
+현재 실행 기준은 [AWS 전환 문서](../../../docs/CLOUD_TRANSITION.md)를 따른다.
+이 문서의 GCP, GKE, GCE 구성과 명령은 이전에 수행한 구현과 검증 이력으로 보존하며 현재 적용 대상으로 사용하지 않는다.
+AWS 후보와 실제 운영 상태를 이 과거 선언에서 추정하지 않는다.
+
 실제 dev 인프라 코드. 기존 VM과 별도 VPC/state를 사용한다.
 VPC/GKE에 더해 Cloud SQL, Memorystore, Artifact Registry와 monitoring dashboard를 관리한다.
 앱·Argo CD·Ingress는 deploy/의 별도 배포 경로다. [완료 기록](../../../docs/PHASE6_EXIT_CRITERIA.md).

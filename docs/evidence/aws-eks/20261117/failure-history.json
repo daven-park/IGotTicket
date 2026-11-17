@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "failures": [
+    {
+      "stage": "local_control_script_generation",
+      "code": "SyntaxError",
+      "cause": "Nested generated inventory dictionary had mismatched braces",
+      "remote_submissions": 0,
+      "resolution": "Replaced string patching with a standalone script template and checked Python AST before submission"
+    },
+    {
+      "stage": "remote_tool_bootstrap",
+      "code": "ENSUREPIP_MISSING",
+      "elapsed_seconds": 0.075,
+      "command_exit": 2,
+      "cause": "The venv module directory existed but ensurepip support was not installed",
+      "resolution": "Installed python3-venv, recreated only the task-owned virtual environment, installed pinned Ansible, and applied the reviewed role",
+      "recovery": "PASS"
+    }
+  ],
+  "cloud_resource_creations": 0
+}

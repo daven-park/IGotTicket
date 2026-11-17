@@ -1,3 +1,4 @@
+# Legacy GCP workflow retained as history. Current platform: docs/CLOUD_TRANSITION.md
 name: Deploy Production VM
 
 on:
@@ -31,7 +32,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy main images to production VM
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }}
     runs-on: ubuntu-latest
     environment: production
     steps:

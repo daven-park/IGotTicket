@@ -1,3 +1,4 @@
+# Legacy GCP workflow retained as history. Current platform: docs/CLOUD_TRANSITION.md
 name: Deploy Dev VM
 
 on:
@@ -70,6 +71,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ vars.CLOUD_PLATFORM == 'gcp' && vars.LEGACY_GCP_EXECUTION_ENABLED == 'true' }}
     name: Deploy develop images to GCE dev VM
     runs-on: ubuntu-latest
     steps:

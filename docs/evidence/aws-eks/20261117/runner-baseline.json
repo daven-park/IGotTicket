@@ -1,0 +1,17 @@
+{
+  "status": "Success",
+  "exit": 0,
+  "stdout_bytes": 277,
+  "stderr_bytes": 0,
+  "safe_report": {
+    "memory_kib": {
+      "MemTotal": 1951732,
+      "MemAvailable": 1007708
+    },
+    "disk_free_bytes": 25386913792,
+    "python_venv_available": true,
+    "tools_dir_exists": false,
+    "running_service_snapshot_sha256": "b3babef6f133ce8f406abc58e0529a24422f2419f6d00e364ef86ec31e50806b",
+    "uid_is_root": true
+  }
+}

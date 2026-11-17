@@ -1,0 +1,102 @@
+{{- if ne (int .Values.backend.replicas) 1 }}
+{{- fail "backend must remain one Pod until distributed safety is verified" }}
+{{- end }}
+{{- range $name, $app := dict "backend" .Values.backend "frontend" .Values.frontend }}
+{{- if not (regexMatch "@sha256:[a-f0-9]{64}$" $app.image) }}
+{{- fail (printf "%s.image must pin a reviewed sha256 digest" $name) }}
+{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+  {{- if eq $name "backend" }}
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
+  {{- else }}
+  annotations:
+    alb.ingress.kubernetes.io/healthcheck-path: /health
+  {{- end }}
+spec:
+  selector: {app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/component: {{ $name }}}
+  ports:
+    - name: http
+      port: {{ ternary 8080 80 (eq $name "backend") }}
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-{{ $name }}
+spec:
+  replicas: {{ $app.replicas }}
+  {{- if eq $name "backend" }}
+  # Rolling surge would temporarily run a second scheduler/login limiter.
+  strategy: {type: Recreate}
+  {{- end }}
+  selector:
+    matchLabels: {app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/component: {{ $name }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/instance: {{ $.Release.Name }}, app.kubernetes.io/component: {{ $name }}}
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: {kubernetes.io/arch: amd64}
+      containers:
+        - name: {{ $name }}
+          image: {{ $app.image | quote }}
+          ports:
+            - {name: http, containerPort: {{ ternary 8080 80 (eq $name "backend") }}}
+          {{- if eq $name "backend" }}
+          securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+          env:
+            - {name: SPRING_PROFILES_ACTIVE, value: production}
+            - name: SPRING_DATASOURCE_URL
+              value: {{ printf "jdbc:postgresql://%s:5432/ticketing?sslmode=verify-full&sslrootcert=/etc/rds-ca/global-bundle.pem" (required "backend.databaseHost is required" $app.databaseHost) | quote }}
+            - {name: DB_USERNAME, value: ticketing}
+            - {name: SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE, value: "10"}
+            - {name: SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE, value: "2"}
+            - {name: REDIS_HOST, value: {{ printf "%s-redis" $.Release.Name | quote }}}
+            - {name: REDIS_PORT, value: "6379"}
+            - {name: JAVA_TOOL_OPTIONS, value: "-Xms128m -Xmx384m"}
+            - {name: CORS_ALLOWED_ORIGINS, value: ""}
+            - {name: MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS, value: never}
+            - {name: MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED, value: "true"}
+            - {name: MANAGEMENT_ENDPOINT_HEALTH_GROUP_LIVENESS_INCLUDE, value: livenessState}
+            - {name: MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE, value: "readinessState,db,redis"}
+            - {name: PHASE7_REQUEST_DIAGNOSTICS_ENABLED, value: "false"}
+            - {name: PHASE7_NUMERIC_ENABLED, value: "false"}
+            {{- range $key := list "DB_PASSWORD" "REDIS_PASSWORD" "JWT_SECRET" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef: {name: {{ $.Values.runtimeSecret }}, key: {{ $key }}}
+            {{- end }}
+          volumeMounts:
+            - {name: rds-ca, mountPath: /etc/rds-ca, readOnly: true}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            timeoutSeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 20
+          {{- else }}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+          {{- end }}
+          resources:
+            {{- toYaml $app.resources | nindent 12 }}
+      {{- if eq $name "backend" }}
+      volumes:
+        - name: rds-ca
+          configMap:
+            name: {{ $app.rdsCaConfigMap }}
+            items: [{key: global-bundle.pem, path: global-bundle.pem}]
+      {{- end }}
+{{- end }}

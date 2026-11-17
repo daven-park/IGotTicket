@@ -465,6 +465,21 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
                 .andExpect(jsonPath("$.success").value(false));
     }
 
+    @Test
+    void snapshotRequiresBearerHeaderEvenWhenQueryAccessTokenIsValid() throws Exception {
+        Concert concert = createConcert();
+        String accessToken = jwtUtil.createAccessToken(1L, "snapshot@example.test", UserRole.USER.name());
+        String uuid = extractSessionUuid(requestQueueEntry(accessToken, concert.getId()));
+
+        mockMvc.perform(get("/api/queue/status/{uuid}/snapshot", uuid).param("token", accessToken))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+        mockMvc.perform(get("/api/queue/status/{uuid}/snapshot", uuid)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.uuid").value(uuid));
+    }
+
     private MvcResult requestQueueEntry(String accessToken, Long concertId) throws Exception {
         return requestQueueEntry(accessToken, concertId, OWNER_CLIENT_ID);
     }

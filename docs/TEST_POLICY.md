@@ -1,7 +1,7 @@
 # 테스트 정책 — SDD·TDD·커버리지
 
 > 2026-11-17 제정. 모든 코드 변경의 **필수 기준**이다. 테스트 작성 방법은
-> [코딩 규칙 8장](CODING_CONVENTIONS.md#8-테스트-코드), 실행 위치는 [AGENTS](../AGENTS.md#실행-위치-2026-10-06-사용자-선호)를 따른다.
+> [코딩 규칙 8장](CODING_CONVENTIONS.md#8-테스트-코드), 실행 위치는 [AGENTS](../AGENTS.md#실행-위치-2026-11-17-사용자-선호)를 따른다.
 
 ## 1. 적용 범위
 
@@ -94,11 +94,16 @@
 | R-4 | booking, queue | Phase 7 부하 실험 경로다. 동작이 바뀌면 [부하 명세](LOAD_TEST_SPEC.md)의 회귀 기준을 함께 확인한다 |
 | R-5 | admin, inquiry (계획 기능 포함), 나머지 frontend 페이지 | |
 
-## 7. 도구 도입 작업 (미완료)
+## 7. 도구 도입 작업 (일부 완료)
+
+백엔드 JaCoCo 측정과 기존 80% 줄, 60% 분기 gate는 AWS 원격에서 검증했다.
+[실제 baseline과 범위](BACKEND_TEST_COVERAGE.md)를 따른다. 새 정책의 95% 목표 달성,
+baseline 비하락과 diff coverage gate 완료를 뜻하지 않는다. GCP 실행 경로는 중단했으며
+이후 검증은 [AWS 전환 기준](CLOUD_TRANSITION.md)을 따른다.
 
 | ID | 작업 | 완료 기준 |
 | --- | --- | --- |
-| T-0a | backend에 JaCoCo 적용, 리포트 생성 | VM에서 리포트 생성, baseline 수치를 PROGRESS에 기록 |
+| T-0a | backend에 JaCoCo 적용, 리포트 생성 | AWS 원격 검증 완료, [baseline과 근거](BACKEND_TEST_COVERAGE.md) |
 | T-0b | frontend에 Vitest, coverage, Testing Library 추가. `package-lock.json` 갱신 | VM에서 `npm ci`, `npm run test:coverage` 성공 |
 | T-0c | CI gate: 모듈 baseline 비하락 + diff coverage 95% | `pr-ci.yml`에서 위반하면 실패 |
 | T-0d | `frontend/e2e/practice-engine.spec.ts`를 Vitest `src/features/practice/engine.test.ts`로 이전 | 같은 수락 기준 유지 |

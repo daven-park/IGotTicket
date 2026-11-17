@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "backend": {
+      "type": "object",
+      "properties": {"replicas": {"const": 1}}
+    },
+    "frontend": {
+      "type": "object",
+      "properties": {"replicas": {"const": 1}}
+    },
+    "redis": {
+      "type": "object",
+      "properties": {
+        "maxmemory": {"enum": ["128mb"]},
+        "storage": {"const": "10Gi"},
+        "storageClass": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"}
+      }
+    }
+  }
+}
