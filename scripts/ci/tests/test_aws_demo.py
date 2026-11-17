@@ -112,5 +112,39 @@ class JourneySafetyTests(unittest.TestCase):
         pg.query.assert_not_called()
 
 
+class EdgeConfigurationTests(unittest.TestCase):
+    def module(self):
+        spec = importlib.util.spec_from_file_location('demo_edge', Path(__file__).resolve().parents[2] / 'aws/demo/edge-config.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module
+
+    def test_DEMO_05_hostname_cannot_inject_caddy_configuration(self):
+        module = self.module()
+        for hostname in ['localhost', '43.200.227.2', 'demo.example.invalid\nrespond bad', 'https://demo.example.invalid']:
+            with self.assertRaises(ValueError):
+                module.configuration(hostname, 'caddy@sha256:' + 'a' * 64)
+
+    def test_DEMO_05_only_official_digest_pinned_proxy_image_is_accepted(self):
+        module = self.module()
+        for image in ['caddy:latest', 'unreviewed/caddy@sha256:' + 'a' * 64]:
+            with self.assertRaises(ValueError):
+                module.configuration('demo.example.invalid', image)
+
+    def test_DEMO_05_api_prefix_sse_and_data_boundaries_are_preserved(self):
+        module = self.module()
+        config = module.configuration('demo.example.invalid', 'caddy@sha256:' + 'a' * 64)
+        text = config['caddyfile']
+        self.assertIn('@api path /api /api/*', text)
+        self.assertNotIn('handle_path', text)
+        self.assertIn('flush_interval -1', text)
+        self.assertIn('output discard', text)
+        compose = config['compose']
+        self.assertEqual(set(compose['services']), {'edge'})
+        self.assertEqual(compose['services']['edge']['ports'], ['80:80', '443:443'])
+        self.assertEqual(compose['services']['edge']['logging']['driver'], 'none')
+        self.assertEqual(compose['networks']['app']['name'], 'virtual_room_default')
+
+
 if __name__ == '__main__':
     unittest.main()
