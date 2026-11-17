@@ -1,5 +1,7 @@
 # EC2 데모 실행과 운영
 
+현재 데모 주소는 **https://igott.duckdns.org**다. [실제 HTTPS 전환 근거](evidence/aws-demo-readiness-20261117/https-activation.json)를 따른다. 소유자가 80/443을 직접 열었으며, CLI의 SG 삭제 권한이 없어 기존 5173/8080 공개 규칙은 소유자 수동 정리가 필요하다.
+
 범위와 완료 판정은 [데모 수락 기준](AWS_DEMO_SPEC.md), 기존 이미지 배포와 rollback은
 [배포 계약](AWS_EC2_RELEASE.md)을 따른다. 명령은 기존 EC2의 root 운영 세션에서 실행한다.
 Mac에서 앱 테스트나 빌드를 실행하지 않는다. 아래 경로의 `<REVISION>`은 검증한 도구 커밋으로 바꾼다.

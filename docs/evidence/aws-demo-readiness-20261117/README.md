@@ -1,5 +1,9 @@
 # EC2 데모 준비와 실제 검증 기록
 
+[HTTPS 독립 검증](independent-https-validation.json)은 실제 이미지/source, DB/Redis 보존, 공개 HTTPS 경로와 frontend API origin을 PASS로 판정했다. 검증자의 Python CA 저장소 실패는 원래 결과로 보존했고, TLS 검증을 우회하지 않은 OS curl 후속 확인으로 판정했다.
+
+2026-11-17 후속 [HTTPS 전환 결과](https-activation.json): 소유자가 80/443을 개방한 뒤 신뢰 TLS 인증서와 HTTPS 이미지 전환을 완료했다. 공개 health/API 200, HTTP 308 전환, actuator 404, 브라우저 공연 2개와 회원가입 화면을 확인했다. 기존 5173/8080 공개 규칙 정리와 관리자 온보딩, HTTPS 브라우저 전체 흐름은 미완료다. 아래 미활성화 표시는 앞선 관측 시점의 기록이다.
+
 수락 기준은 [AWS 데모 명세](../../AWS_DEMO_SPEC.md), 실행 순서는 [운영 절차](../../AWS_DEMO_RUNBOOK.md)를 따른다.
 초기 실패와 후보 검증은 아래 시점의 기록으로 보존한다. 이후 backend 배포와 복구 리허설 결과는 다음 후속 기록을 따른다.
 
