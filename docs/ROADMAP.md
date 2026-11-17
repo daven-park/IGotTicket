@@ -1,5 +1,9 @@
 # 단계별 진행 로드맵
 
+2026-11-17 기존 백엔드 기능의 누락 회귀 테스트와 커버리지 gate를 보완 중이다.
+다음은 동일 head의 원격 전체 테스트, 커버리지 실측, 기준 미달 경로 보강이며
+[백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 기준으로 확인한다.
+
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
 
 2026-10-26 [#134 실제 READY→ZRANK 생략→proxy 거부/서버503 재현·보존/정리와 VM81개](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 기록했다. 원래 재현 FAIL과 과거 상태 UNKNOWN을 유지한다. VM 전용 WAITING 제어 조건의 저장 경계 통합을 진행 중이며 실제 GKE 부하 증량은 없다.

@@ -32,6 +32,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 
 ## 현재 기준·규칙
 
+- [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md): 누락 회귀 보완, 전체 production 측정과 CI gate, 실행 제약
+
 - [진행 현황](PROGRESS.md), [로드맵](ROADMAP.md), [미구현 기능](PENDING_FEATURES.md)
 - [Git 규칙](GIT_RULES.md), [코딩 규칙](CODING_CONVENTIONS.md), [아키텍처 안내](ARCHITECTURE_READINESS.md)
 - [API](API_SPEC.md), [DB](DB_SPEC.md), [Backend](BACKEND_SPEC.md), [Frontend](FRONTEND_SPEC.md), [Flyway](FLYWAY_MIGRATION_GUIDE.md)
