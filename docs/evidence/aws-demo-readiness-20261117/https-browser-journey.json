@@ -1,0 +1,71 @@
+{
+  "observed_at_utc": "2026-11-17T21:57:16.285419+00:00",
+  "origin": "https://igott.duckdns.org",
+  "surface": "Orca embedded browser, live deployed application",
+  "synthetic_users": 1,
+  "mocked_network_responses": false,
+  "load_test": false,
+  "browser_steps": {
+    "signup": true,
+    "login": true,
+    "concert_detail": true,
+    "booking_popup_opened_by_booking_button": true,
+    "seat_selection": true,
+    "payment_confirmation": true,
+    "booking_complete": true,
+    "booking_history": true,
+    "cancel": true,
+    "same_seat_rebook": true,
+    "second_cancel": true,
+    "logout": true,
+    "auth_store_cleared_after_logout": true
+  },
+  "booking_cancel_cycles": 2,
+  "inventory_available_seats": [
+    16,
+    15,
+    16,
+    15,
+    16
+  ],
+  "history_before_cleanup": {
+    "rows": 2,
+    "all_cancelled": true,
+    "same_seat": true
+  },
+  "automation_details": {
+    "popup_controls": "same-origin popup DOM button clicks via opener, popup not listed as Orca tab",
+    "cancel_confirmation": "accepted only exact expected confirmation text with temporary window.confirm handler, restored afterward",
+    "real_payment": false
+  },
+  "queue": {
+    "browser_queue_required": false,
+    "browser_waiting_sse_branch": "NOT_EXECUTED",
+    "public_https_queue_sse_journey": "PENDING_AWS_LOGIN"
+  },
+  "cleanup": {
+    "active_bookings": 0,
+    "inventory_restored": true,
+    "browser_logout_confirmed": true,
+    "owned_account_removed": false,
+    "ownership_journal_private": true,
+    "blocked_by": "AWS CLI login session expired"
+  },
+  "raw_api_responses_or_credentials_in_evidence": false,
+  "verdict": "BROWSER_NORMAL_FLOW_PASS_CLEANUP_AND_QUEUE_PENDING",
+  "findings": [
+    {
+      "classification": "DEMO_PRICE_DISPLAY_MISMATCH",
+      "concert_detail_vip_price": 30000,
+      "section_vip_guide_price": 30000,
+      "selected_seat_and_checkout_price": 50000,
+      "cause": "seed concert.price=30000, VIP seat.price=50000; frontend grade guide derived from concert.price",
+      "production_code_changed": false
+    }
+  ],
+  "network_observation": {
+    "https_443_reachable": true,
+    "legacy_5173_reachable": true,
+    "legacy_8080_reachable": true
+  }
+}

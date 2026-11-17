@@ -1,5 +1,7 @@
 # 문서 지도
 
+2026-11-18 [실제 HTTPS 브라우저 예매 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)에서 가입, 로그인, 같은 좌석 2회 예매/취소, 이력과 로그아웃을 확인했다. 좌석은 16→15→16으로 복구됐다. 가격 안내 30,000원과 실제 VIP 좌석 50,000원 불일치를 발견했다. 혼잡 시 브라우저 대기열 분기는 미실행이며, 공개 HTTPS 대기열/SSE 확인과 임시 계정 삭제는 AWS 로그인 만료로 대기 중이다. 기존 공개 포트도 아직 접근 가능하다.
+
 2026-11-17 [igott HTTPS 실제 전환](evidence/aws-demo-readiness-20261117/https-activation.json)을 완료했다. 기존 앱 포트 정리와 관리자 온보딩, HTTPS 브라우저 전체 예매 검증은 [실행 절차](AWS_DEMO_RUNBOOK.md)를 따른다. 아래 상태는 앞선 시점의 이력이다.
 
 2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.

@@ -76,6 +76,6 @@ Caddy의 자동 HTTPS와 HTTP 전환은 [공식 계약](https://caddyserver.com/
 `/api` prefix를 보존하는 handle과 SSE flush는 [reverse proxy 계약](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)을 따른다.
 TLS key는 EC2의 private bind directory에 보존한다. query token이 로그에 남지 않도록 edge의 access/debug 출력을 보관하지 않는다.
 현재 IAM DryRun은 보안그룹 변경에 UnauthorizedOperation을 반환했다. 정책 파일과 권한 반영, DNS 확인 전에는 HTTPS 완료로 기록하지 않는다.
-현재 DNS 확인과 EC2의 설정 렌더링/validate는 완료했으며, 공개 포트와 인증서는 아직 변경하지 않았다.
+위 준비 단계의 미변경 상태는 당시 이력이다. 후속 [실제 HTTPS 전환](evidence/aws-demo-readiness-20261117/https-activation.json)은 완료했으며, 현재 공개 포트 정리와 소유자 온보딩 상태는 최신 [브라우저 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)을 따른다.
 
 사용자 인라인 정책의 합계 한도와 고객 관리형 정책의 정책별 한도는 [IAM 공식 제한](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)을 따른다.

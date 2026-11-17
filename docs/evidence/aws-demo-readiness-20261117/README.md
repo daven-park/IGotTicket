@@ -1,5 +1,7 @@
 # EC2 데모 준비와 실제 검증 기록
 
+2026-11-18 [실제 HTTPS 브라우저 예매 검증](https-browser-journey.json)에서 가입, 로그인, 같은 좌석 2회 예매/취소, 이력과 로그아웃을 확인했다. 좌석은 16→15→16으로 복구됐다. 가격 안내 30,000원과 실제 VIP 좌석 50,000원 불일치를 발견했다. 혼잡 시 브라우저 대기열 분기는 미실행이며, 공개 HTTPS 대기열/SSE 확인과 임시 계정 삭제는 AWS 로그인 만료로 대기 중이다. 기존 공개 포트도 아직 접근 가능하다.
+
 [HTTPS 독립 검증](independent-https-validation.json)은 실제 이미지/source, DB/Redis 보존, 공개 HTTPS 경로와 frontend API origin을 PASS로 판정했다. 검증자의 Python CA 저장소 실패는 원래 결과로 보존했고, TLS 검증을 우회하지 않은 OS curl 후속 확인으로 판정했다.
 
 2026-11-17 후속 [HTTPS 전환 결과](https-activation.json): 소유자가 80/443을 개방한 뒤 신뢰 TLS 인증서와 HTTPS 이미지 전환을 완료했다. 공개 health/API 200, HTTP 308 전환, actuator 404, 브라우저 공연 2개와 회원가입 화면을 확인했다. 기존 5173/8080 공개 규칙 정리와 관리자 온보딩, HTTPS 브라우저 전체 흐름은 미완료다. 아래 미활성화 표시는 앞선 관측 시점의 기록이다.
