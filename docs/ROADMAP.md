@@ -1,5 +1,27 @@
 # 단계별 진행 로드맵
 
+2026-11-17 AWS 배포 준비: 기본 브랜치에는 수동 AWS 이미지 workflow와 사전 검증기만 추가한다. 실제 앱 소스는 검증된 develop에서 빌드하며 이 변경은 main 앱 업그레이드나 자동 배포를 실행하지 않는다. 기존 GCP workflow는 비활성 상태로 보존한다.
+
+## 클라우드 전환 — GCP → AWS ✅ 완료
+
+2026-11-17 GCP 환경 종료, AWS로 전환 완료. 기존 GCP 기록은 아래 "GCP에서 수행한 과거 기록" 섹션에 보존한다.
+이후 모든 실행 환경은 AWS이며 과거 GCP 명령을 현재 명령으로 재실행하지 않는다.
+상세 전환 기준: [클라우드 전환 기준](CLOUD_TRANSITION.md)
+
+## 프론트엔드 UX 재설계 — daven-park/feature-ux-design ✅ 완료
+
+2026-11-17 `daven-park/feature-ux-design` 브랜치에서 전체 UX 재설계를 완료했다. PR #151 오픈 상태.
+
+| 항목 | 상태 |
+|------|------|
+| IGoTT icket 디자인 시스템 (색상·폰트·다크모드) | ✅ 완료 |
+| ConcertList / ConcertDetail / Login / Signup / BookingList / MyPage 재설계 | ✅ 완료 |
+| BookingRoom 5단계 플로우 (DATE_SELECT→SEAT_SELECT→ORDER_CONFIRM→PAYMENT→COMPLETE) | ✅ 완료 |
+| BookingRoom UX (구역 색상·이전 단계·QR·카드폼·반응형 사이드바) | ✅ 완료 |
+| 백엔드 계약 검증 (seat.grade API 실제값, 목데이터 없음 확인) | ✅ 완료 |
+
+다음: PR #151 충돌 해소 후 main 머지. 대기열 흐름(CHECKING→WAITING)과의 통합은 develop에서 진행한다.
+
 ## 리팩토링 작업 순서
 
 리팩토링은 [T-0 도구 계약](TEST_TOOLING_SPEC.md)과 [최초 원격 baseline](evidence/test-tooling-20261117/README.md)을 따른다.
