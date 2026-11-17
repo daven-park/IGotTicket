@@ -19,6 +19,7 @@ class Client:
         if base != 'http://127.0.0.1:8080':
             raise ValueError('loopback_api_required')
         self.base, self.token = base, None
+        self.completed_cycles = 0
 
     def request(self, method, path, data=None, headers=None):
         outgoing = {'Content-Type': 'application/json'}
@@ -108,6 +109,7 @@ def exercise(client, concert, repeat_booking=False):
             if client.request('GET', '/api/concerts/' + str(concert['id']))['availableSeats'] != initial:
                 raise RuntimeError('cancelled_inventory_mismatch')
             completed += 1
+            client.completed_cycles += 1
         finally:
             if session:
                 client.request('POST', '/api/queue/exit', {'uuid': session})
@@ -122,9 +124,17 @@ def main(output, repeat_booking):
     email_digest = hashlib.sha256(email.encode()).hexdigest()
     identifier, refresh, failure = None, None, None
     completed, cleanup = 0, False
+    journal = Path(str(output) + '.ownership.json')
+    journal_created = False
+    if journal.exists():
+        raise RuntimeError('prior_owned_cleanup_pending')
     try:
         user = client.request('POST', '/api/auth/signup', {'email': email, 'password': password, 'name': 'Demo Journey'})
         identifier = user['id']
+        fd = os.open(journal, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, 'w') as record:
+            json.dump({'owned_user_id': identifier, 'email_sha256': email_digest}, record)
+        journal_created = True
         login = client.request('POST', '/api/auth/login', {'email': email, 'password': password})
         password = None
         client.token, refresh = login['accessToken'], login['refreshToken']
@@ -135,6 +145,7 @@ def main(output, repeat_booking):
             raise RuntimeError('owned_demo_concert_missing')
         completed = exercise(client, concert, repeat_booking=repeat_booking)
     except Exception as error:
+        completed = client.completed_cycles
         failure = str(error) if type(error) is RuntimeError else type(error).__name__
     finally:
         try:
@@ -145,6 +156,8 @@ def main(output, repeat_booking):
                 client.request('POST', '/api/auth/logout', {'refreshToken': refresh})
             if identifier:
                 cleanup_owned_user(pg, identifier, email_digest)
+            if journal_created:
+                journal.unlink()
             cleanup = True
         except Exception:
             failure = failure or 'owned_journey_cleanup_failed'
