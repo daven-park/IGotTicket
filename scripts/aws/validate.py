@@ -33,6 +33,7 @@ def run(name, args, cwd, env, timeout=600):
                 "PROVIDER_INSTALL_FAILED": b"Failed to install provider",
                 "PROVIDER_LOOKUP_FAILED": b"Failed to query available provider packages",
                 "ASSERTION_FAILED": b"Test assertion failed",
+                "PLAN_VALUE_UNKNOWN": b"Unknown condition value",
                 "YAML_PARSE_FAILED": b"YAML parsing failed",
                 "ANSIBLE_MODULE_UNAVAILABLE": b"couldn't resolve module/action",
             }
@@ -45,10 +46,10 @@ def run(name, args, cwd, env, timeout=600):
             record["source_locations"] = locations[:20]
         # No arbitrary stdout/stderr, argv, environment, or exception messages in evidence.
         if name == "terraform_mock":
-            counts = re.search(rb"Success!\s+(\d+) passed, (\d+) failed", result.stdout)
+            counts = re.search(rb"(?:Success|Failure)!\s+(\d+) passed, (\d+) failed", result.stdout)
             record["tests_passed"] = int(counts[1]) if counts else None
             record["tests_failed"] = int(counts[2]) if counts else None
-            if counts is None or int(counts[1]) != 4 or int(counts[2]) != 0:
+            if counts is None or int(counts[1]) != 5 or int(counts[2]) != 0:
                 record["exit_code"] = record["exit_code"] or 2
         return record
     except subprocess.TimeoutExpired:
@@ -93,20 +94,27 @@ def main():
                 if result["exit_code"]:
                     return code
             for pattern, directory, expected in [("test_aws_preflight.py", "scripts/ci/tests", 6),
-                                                 ("test_aws_helm.py", "scripts/load/tests", 6)]:
+                                                 ("test_aws_validation.py", "scripts/ci/tests", 1),
+                                                 ("test_aws_secret_sync.py", "scripts/ci/tests", 13),
+                                                 ("test_aws_helm.py", "scripts/load/tests", 6),
+                                                 ("test_aws_controller.py", "scripts/load/tests", 3)]:
                 target = work / (pattern + ".json")
                 result = run(pattern, [sys.executable, "scripts/ci/run-safe-unit-tests.py", "--start-directory", directory,
                                        "--pattern", pattern, "--fail-on-skip", "--output", str(target)], ROOT, env)
                 report["checks"].append(result)
-                if result["exit_code"] or not target.is_file():
+                if not target.is_file():
+                    report["failure"] = "UNIT_REPORT_MISSING"
                     return code
                 safe = json.loads(target.read_text())
+                # Keep failed/partial safe evidence before the temporary directory is removed.
+                report.setdefault("unit_reports", []).append(safe)
+                if result["exit_code"]:
+                    report["failure"] = "UNIT_SUITE_FAILED"
+                    return code
                 counts = safe.get("counts", {})
                 if not safe.get("passed") or counts.get("tests_run") != expected or counts.get("passed") != expected or counts.get("skipped") != 0:
                     report["failure"] = "UNIT_COUNT_OR_OUTCOME_MISMATCH"
                     return code
-                # Preserve the bounded safe helper report in stdout; no raw tool output.
-                report.setdefault("unit_reports", []).append(safe)
                 # The helper rejects zero discovery; suite counts are checked by the reviewer.
                 report.setdefault("expected_suite_counts", {})[pattern] = expected
             report["passed"] = True

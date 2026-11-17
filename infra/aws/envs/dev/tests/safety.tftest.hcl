@@ -2,6 +2,13 @@ mock_provider "aws" {
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::123456789012:role/mock-role" }
   }
+  mock_resource "aws_iam_policy" {
+    defaults = { arn = "arn:aws:iam::123456789012:policy/mock-policy" }
+  }
+  mock_resource "aws_eks_cluster" {
+    override_during = plan
+    defaults        = { arn = "arn:aws:eks:ap-northeast-2:123456789012:cluster/virtual-room-aws-dev" }
+  }
   mock_resource "aws_launch_template" {
     defaults = { id = "lt-0123456789abcdef0", latest_version = 1 }
   }
@@ -72,4 +79,26 @@ run "reject_single_az" {
   command = plan
   variables { availability_zones = ["ap-northeast-2a", "ap-northeast-2a"] }
   expect_failures = [var.availability_zones]
+}
+
+run "application_identity_and_parameter_scope" {
+  command = plan
+  assert {
+    condition     = jsondecode(aws_iam_role.load_balancer.assume_role_policy).Statement[0].Condition.StringEquals["aws:RequestTag/kubernetes-service-account"] == "aws-load-balancer-controller" && jsondecode(aws_iam_role.load_balancer.assume_role_policy).Statement[0].Condition.StringEquals["aws:RequestTag/eks-cluster-arn"] == aws_eks_cluster.dev.arn
+    error_message = "Controller identity must be scoped to the reviewed cluster and service account."
+  }
+  assert {
+    condition     = jsondecode(aws_iam_policy.runtime_read.policy).Statement[0].Action == ["ssm:GetParameter"] && jsondecode(aws_iam_policy.runtime_read.policy).Statement[0].Resource == "arn:aws:ssm:ap-northeast-2:123456789012:parameter/virtual-room/aws-dev/runtime"
+    error_message = "Runtime reader must allow only one parameter, not recursive paths or writes."
+  }
+  assert {
+    condition = alltrue([for statement in jsondecode(aws_iam_policy.load_balancer.policy).Statement :
+      alltrue([for action in statement.Action : !can(regex("^(waf-regional|wafv2|shield|cognito-idp):", action)) && action != "elasticloadbalancing:ModifyCapacityReservation"])
+    ])
+    error_message = "Disabled optional services must not be present in the controller policy."
+  }
+  assert {
+    condition     = alltrue([for statement in jsondecode(aws_iam_policy.load_balancer.policy).Statement : try(statement.Condition.StringEquals, null) != {}])
+    error_message = "Do not generate an empty IAM StringEquals condition."
+  }
 }
