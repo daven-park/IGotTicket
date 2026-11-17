@@ -41,3 +41,21 @@ export interface LogoutRequest {
 | 로그인 과부하 보호 | JVM local semaphore로 동시 BCrypt 로그인 수를 제한하고 초과 요청에 `429` + `Retry-After` 반환 | `backend/.../domain/auth/service/LoginConcurrencyLimiter.java` | 단일 VM 기준. 다중 인스턴스 전환 시 Redis 기반 전역 rate limit/bulkhead로 교체 필요 |
 
 Phase7 진단의 JWT_REVOCATION 고정 코드와 nonce 연결은 [로그 계약](../../scripts/load/PHASE7_RUNNER.md#fixed-failure-v1-구현-2026-10-12)을 따른다. raw 예외 메시지·URI를 해당 timeout warning에 기록하지 않는다. 새 소스는 현재 dev에 미배포다.
+
+## R-1 refactoring acceptance contract
+
+This is the source-first contract for the separate R-1 PR. T-0 tooling was merged by PR #142;
+[R-1 scope](../R1_AUTH_USER_PLAN.md) remains separate from the deployed AWS source.
+
+| ID | Acceptance criteria | Test location |
+| --- | --- | --- |
+| R1-AUTH-01 | Login success saves tokens/user and redirects. A failed request releases loading and shows a nonempty server message or the existing fallback. Unknown error shapes use the fallback. | `frontend/src/hooks/useAuth.test.tsx`, `frontend/src/features/auth/feedback.test.ts` |
+| R1-AUTH-02 | A429 response starts Retry-After cooldown, suppresses another login until countdown reaches0, and cleans up its timer on unmount. Existing numeric conversion and minimum1 behavior is preserved. | `frontend/src/hooks/useAuth.test.tsx`, `frontend/src/features/auth/feedback.test.ts` |
+| R1-AUTH-03 | Logout always clears local auth and redirects even when the API fails. Without a refresh token it does not call the logout API. Signup success redirects to login; failure exposes the existing fallback/server message. | `frontend/src/hooks/useAuth.test.tsx` |
+| R1-AUTH-04 | Signup accepts password lengths8 through100, rejects7 and101 before invoking the signup API, and displays the same limits. Existing name/email/confirmation validation stays in place. | `frontend/src/pages/Signup.test.tsx`, `frontend/src/features/auth/validation.test.ts` |
+| R1-AUTH-05 | Token revocation writes only positive remaining TTL. Exactly zero and past TTL never write to Redis. An injected fixed clock makes the parse-to-write boundary deterministic; the public Spring constructor still uses the system UTC clock. | `backend/src/test/java/com/ticketing/backend/domain/auth/service/TokenRevocationServiceTest.java` |
+| R1-AUTH-06 | Existing login transaction boundary, same-user access/refresh pairing, Redis failure propagation and concurrency limiter contracts remain unchanged. Null logout authorization fails before calling the service. | Existing auth service/integration tests, `AuthControllerTest` |
+
+Password validation and HTTP feedback conversion become pure helpers. UI state/navigation remains in the hook;
+no API endpoint, JWT duration, DB schema, Redis key or multi-instance setting changes in this refactor.
+Bug #147 is resolved only after boundary tests and the PR's line/branch coverage gates pass.
