@@ -1,0 +1,148 @@
+{
+  "recorded_at": "2026-11-17T09:24:46.143871+00:00",
+  "application_source": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+  "helper_commit": "bf69449",
+  "helper_sha256": "9c38c49bd9d5c5aa4c5cf2b049d7e3c04f3ed59efa737843158c92a2a5c93ef8",
+  "image_workflow": {
+    "run_id": 44053173779,
+    "conclusion": "success"
+  },
+  "first_attempt": {
+    "helper_commit": "f901f40",
+    "result": "FAIL",
+    "classification": "FileNotFoundError",
+    "cause": "AWS CLI absent",
+    "app_containers_replaced": false,
+    "backup_created": true
+  },
+  "authentication_fix": {
+    "uses_existing_boto3": true,
+    "instance_profile_imdsv2_only": true,
+    "operator_credentials_copied": false,
+    "new_tools_installed": false,
+    "auth_probe": "PASS"
+  },
+  "final_attempt": {
+    "ssm_status": "Success",
+    "exit_code": 0,
+    "results": [
+      {
+        "preflight": "PASS",
+        "source": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+        "baseline_required": true,
+        "apply": true
+      },
+      {
+        "status": "PASS",
+        "source": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+        "images": {
+          "backend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/backend@sha256:02a2ab207f9a8a2f50f59806ed768a7253c42b10cc16da6b06c18e6884314458",
+          "frontend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/frontend@sha256:8d2434fb5c8c9422cbb95af1772132f1d53c405ddf1419849654adb1aa718078"
+        },
+        "data_containers_preserved": true,
+        "baseline_reset_to_false": true,
+        "migration_version": "3",
+        "development_seed_skipped": true,
+        "business_rows_after": 0
+      }
+    ]
+  },
+  "external": {
+    "observed_at": "2026-11-17T09:23:02.579733+00:00",
+    "checks": [
+      {
+        "name": "frontend",
+        "status": 200,
+        "bytes": 1227,
+        "html_document": true
+      },
+      {
+        "name": "frontend_health",
+        "status": 200,
+        "bytes": 2
+      },
+      {
+        "name": "backend_health",
+        "status": 200,
+        "bytes": 514,
+        "health": "UP"
+      },
+      {
+        "name": "concerts",
+        "status": 200,
+        "bytes": 105,
+        "cors_origin": "http://43.200.227.2:5173"
+      }
+    ]
+  },
+  "ui": {
+    "method": "Orca embedded browser DOM snapshot",
+    "observed_heading": "전체 공연",
+    "observed_concert_count": 0,
+    "login_and_signup_links": true
+  },
+  "schema_review": {
+    "schema_sha256": "d8c8d953b1bd8d94d5ea6025f375de2948632379adc6d985f15dfaa47b746630",
+    "database": "ticketing",
+    "schema": "public",
+    "search_path": "\"$user\", public"
+  },
+  "ci_at_helper_commit": [
+    {
+      "conclusion": "SUCCESS",
+      "name": "Backend test and image build",
+      "status": "COMPLETED"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "aws-candidate",
+      "status": "COMPLETED"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "Frontend build and image build",
+      "status": "COMPLETED"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "documents",
+      "status": "COMPLETED"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "phase7-runner",
+      "status": "COMPLETED"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "secrets",
+      "status": "COMPLETED"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "infrastructure",
+      "status": "COMPLETED"
+    },
+    {
+      "conclusion": "SUCCESS",
+      "name": "GitGuardian Security Checks",
+      "status": "COMPLETED"
+    }
+  ],
+  "boundaries": {
+    "new_infrastructure": false,
+    "instance_resized": false,
+    "gcp_deleted": false,
+    "data_volume_deleted": false,
+    "load_test_executed": false,
+    "full_user_flow_e2e": false,
+    "rollback_exercised_on_live_host": false,
+    "database_restore_exercised": false
+  },
+  "backup_retention": {
+    "location": "existing EC2 /opt/virtual_room/releases, root-only",
+    "directory_mode": "0700",
+    "dump_mode": "0600",
+    "raw_data_exported": false
+  }
+}

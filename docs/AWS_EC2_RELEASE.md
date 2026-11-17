@@ -40,6 +40,8 @@ V3와 Flyway history는 유지하므로 이미지 rollback은 DB를 과거 시�
 
 ## 검증 기준과 남은 작업
 
+[2026-11-17 실제 배포 결과](evidence/aws-ec2-release-20261117/README.md)를 확인했다. 최초 도구 누락 실패와 보완 후 성공을 함께 보존한다.
+
 - ECR digest로 pull하고 이미지 revision label이 고정 source와 같은지 확인한다.
 - backend health UP, frontend health 200, 공개 공연 GET과 frontend origin의 CORS 허용을 확인한다.
 - 실제 배포된 JavaScript asset에 검토한 API origin이 포함되는지 확인한다.
