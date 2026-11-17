@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "target_percent": 95,
+  "modules": {
+    "backend": {
+      "source_sha": "ad249333f2520df2b32f6865d0c92e6207bfa429",
+      "evidence": "docs/evidence/backend-test-coverage-independent-20261117/summary.json",
+      "counts": {
+        "lines": {
+          "covered": 1501,
+          "total": 1625
+        },
+        "branches": {
+          "covered": 380,
+          "total": 463
+        }
+      }
+    },
+    "frontend": {
+      "source_sha": "8dee50f29d460c70a1cdcb69f007fb857e031bd0",
+      "run_id": 44052902187,
+      "production_files": 28,
+      "counts": {
+        "lines": {
+          "covered": 64,
+          "total": 3008
+        },
+        "branches": {
+          "covered": 15,
+          "total": 40
+        }
+      }
+    }
+  }
+}

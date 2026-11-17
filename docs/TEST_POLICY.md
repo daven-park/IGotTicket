@@ -98,14 +98,14 @@
 
 백엔드 JaCoCo 측정과 기존 80% 줄, 60% 분기 gate는 AWS 원격에서 검증했다.
 [실제 baseline과 범위](BACKEND_TEST_COVERAGE.md)를 따른다. 새 정책의 95% 목표 달성,
-baseline 비하락과 diff coverage gate 완료를 뜻하지 않는다. GCP 실행 경로는 중단했으며
+당시에는 baseline 비하락과 diff coverage gate를 구현하지 않았다. 이후 T-0 도구 작업의 상태는 아래 표와 [실행 근거](evidence/test-tooling-20261117/README.md)를 따른다. GCP 실행 경로는 중단했으며
 이후 검증은 [AWS 전환 기준](CLOUD_TRANSITION.md)을 따른다.
 
 | ID | 작업 | 완료 기준 |
 | --- | --- | --- |
 | T-0a | backend에 JaCoCo 적용, 리포트 생성 | AWS 원격 검증 완료, [baseline과 근거](BACKEND_TEST_COVERAGE.md) |
-| T-0b | frontend에 Vitest, coverage, Testing Library 추가. `package-lock.json` 갱신 | VM에서 `npm ci`, `npm run test:coverage` 성공 |
-| T-0c | CI gate: 모듈 baseline 비하락 + diff coverage 95% | `pr-ci.yml`에서 위반하면 실패 |
+| T-0b | frontend에 Vitest, coverage, Testing Library 추가. `package-lock.json` 갱신 | Ubuntu 원격 runner의 최초 측정 완료, [실행과 baseline](evidence/test-tooling-20261117/README.md) |
+| T-0c | CI gate: 모듈 baseline 비하락 + diff coverage 95% | 선언 구현, 최종 PR CI 판정 대기. [도구 계약](TEST_TOOLING_SPEC.md) |
 | T-0d | `frontend/e2e/practice-engine.spec.ts`를 Vitest `src/features/practice/engine.test.ts`로 이전 | 같은 수락 기준 유지 |
 
 도입 전에는 커버리지를 "미측정"으로 기록한다. 측정하지 않은 수치를 PASS로 기록하지 않는다.

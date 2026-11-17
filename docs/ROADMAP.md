@@ -2,6 +2,12 @@
 
 2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
 
+## 리팩토링 작업 순서
+
+리팩토링은 [T-0 도구 계약](TEST_TOOLING_SPEC.md)과 [최초 원격 baseline](evidence/test-tooling-20261117/README.md)을 따른다.
+T-0의 최종 CI와 독립 검토를 통과해 PR #142를 병합했다. 다음 [auth/user R-1 계획](R1_AUTH_USER_PLAN.md)을 별도 PR로 진행하고, T-0d와 이후 R-2~R-5를 이어간다.
+AWS 배포는 별도 작업이며 미검증 리팩토링을 배포 소스에 섞지 않는다.
+
 ## 현재 AWS 작업 순서
 
 2026-11-17 사용자가 기존 GCP 환경에서 AWS로 전환해 진행하도록 요청했다.
