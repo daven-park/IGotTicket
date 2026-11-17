@@ -6,53 +6,6 @@ on:
 permissions:
   contents: read
 jobs:
-  r1-characterization:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [frontend, backend]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        if: ${{ matrix.suite == 'frontend' }}
-        with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - uses: actions/setup-java@v4
-        if: ${{ matrix.suite == 'backend' }}
-        with:
-          distribution: temurin
-          java-version: '21'
-      - name: Install frontend dependencies
-        if: ${{ matrix.suite == 'frontend' }}
-        working-directory: frontend
-        run: npm ci
-      - name: Run frontend characterization with safe evidence
-        if: ${{ matrix.suite == 'frontend' }}
-        run: python3 scripts/ci/run-frontend-tests.py --output "$RUNNER_TEMP/r1-frontend.json"
-      - name: Run backend characterization without raw compiler or test output
-        if: ${{ matrix.suite == 'backend' }}
-        run: |
-          python3 - <<'PYTHON'
-          import subprocess, json, os
-          from pathlib import Path
-          completed = subprocess.run(['./gradlew', 'test', '--tests', 'com.ticketing.backend.domain.auth.service.TokenRevocationServiceTest'], cwd='backend', capture_output=True, timeout=600)
-          result = {'passed': completed.returncode == 0, 'exit_code': completed.returncode, 'stdout_bytes': len(completed.stdout), 'stderr_bytes': len(completed.stderr), 'compile_test_java_failed': b'compileTestJava FAILED' in completed.stdout}
-          Path(os.environ['RUNNER_TEMP'], 'r1-backend.json').write_text(json.dumps(result))
-          print(json.dumps(result))
-          raise SystemExit(completed.returncode)
-          PYTHON
-      - name: Preserve safe characterization evidence
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: r1-characterization-${{ matrix.suite }}
-          path: ${{ runner.temp }}/r1-*.json
-          retention-days: 7
-          if-no-files-found: error
   aws-candidate:
     runs-on: ubuntu-latest
     steps:

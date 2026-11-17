@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "red": {
+    "source_sha": "17d556692f78bfc406726fad314d2c19a6e62fc1",
+    "run_id": 44056918572,
+    "safe_reports": {
+      "r1-frontend.json": {
+        "passed": false,
+        "error": "TESTS_FAILED",
+        "process_exit": 1,
+        "stdout_bytes": 203,
+        "stderr_bytes": 0,
+        "counts": {
+          "numTotalTests": 46,
+          "numPassedTests": 38,
+          "numFailedTests": 8,
+          "numPendingTests": 0,
+          "numTodoTests": 0,
+          "numTotalTestSuites": 17,
+          "numPassedTestSuites": 11,
+          "numFailedTestSuites": 6
+        }
+      },
+      "r1-backend.json": {
+        "passed": false,
+        "exit_code": 1,
+        "stdout_bytes": 830,
+        "stderr_bytes": 3110,
+        "compile_test_java_failed": true
+      }
+    }
+  },
+  "app_server_test_execution": false,
+  "local_tests_or_builds": false,
+  "new_cloud_resources": false,
+  "merged_or_deployed": false
+}

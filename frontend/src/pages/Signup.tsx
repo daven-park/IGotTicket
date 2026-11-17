@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { passwordValidationError } from '../features/auth/validation';
 
 export default function Signup() {
   const { signup, loading, error } = useAuth();
@@ -24,8 +25,9 @@ export default function Signup() {
       setValidationError('올바른 이메일 형식을 입력해주세요.');
       return;
     }
-    if (password.length < 6) {
-      setValidationError('비밀번호는 6자 이상이어야 합니다.');
+    const passwordError = passwordValidationError(password);
+    if (passwordError) {
+      setValidationError(passwordError);
       return;
     }
     if (password !== passwordConfirm) {
@@ -78,7 +80,7 @@ export default function Signup() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="6자 이상"
+                placeholder="8~100자"
                 required
                 className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all duration-200"
               />
