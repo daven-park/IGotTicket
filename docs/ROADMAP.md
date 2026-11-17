@@ -4,7 +4,7 @@
 
 R-1 PR #150 has [implementation CI and independent review evidence](evidence/r1-auth-user-20261117/README.md).
 Next, review the actual final head and merge scope before starting the next implementation stage.
-Do not deploy this unmerged refactor or mark T-0d, R-2 through R-5, or overall95% module coverage complete.
+Do not deploy this unmerged refactor or mark T-0d, R-2 through R-5, or the final [test-policy targets](TEST_POLICY.md) complete.
 
 
 ## 리팩토링 작업 순서

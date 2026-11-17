@@ -2,10 +2,10 @@
 
 ## R-1 auth, user implementation validation
 
-2026-11-17, R-1 PR #150 implementation64d8ad9 passed all8 CI checks and independent assertion/source/report review.
+2026-11-17, R-1 PR #150 implementation64d8ad9 passed implementation CI and independent assertion/source/report review.
 The [R-1 evidence](evidence/r1-auth-user-20261117/README.md) preserves red-first execution, shared validation/feedback refactoring,
-fixed-clock revocation boundaries and exact coverage counts. Backend263 PASS log records and frontend74/74 PASS were verified remotely.
-This branch remains unmerged and undeployed. Overall95% module coverage, T-0d and R-2 through R-5 remain incomplete.
+fixed-clock revocation boundaries and the remotely verified coverage results.
+This branch remains unmerged and undeployed. The final [test-policy targets](TEST_POLICY.md), T-0d and R-2 through R-5 remain incomplete.
 The deployed AWS image source is separate from this refactor.
 
 
