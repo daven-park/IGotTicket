@@ -16,9 +16,11 @@ frontend 최초 baseline은 줄64/3008, 분기15/40이다. Vitest3.2.7/V8의 측
 backend 최초 baseline은 [독립 AWS 검증](../backend-test-coverage-independent-20261117/README.md)의 정수 수치를 유지한다.
 
 최종 PR CI는 고정 baseline과 base commit의 baseline 모두에서 줄, 분기 비하락을 검사하고,
-실제 PR base SHA에서 변경한 production 줄은 diff-cover 95%로 검사한다.
+실제 PR base SHA에서 변경한 production 줄은 diff-cover95%, 변경 줄의 branch point arm은 JaCoCo/LCOV로95% 검사한다. 현재 manifest 자체의 비하락과 전체 source/report inventory도 검사한다.
 이 도구 PR은 production 동작을 변경하지 않으므로 changed production 줄이 없을 수 있다.
 그 결과를 전체 모듈95% 달성으로 표시하지 않는다. 최종 green과 source는 PR의 실제 check를 확인한다.
 
 T-0d의 연습 엔진 테스트 이전과 도메인 R-1~R-5 구조 리팩토링은 완료하지 않았다.
 미구현 엔진을 정상 baseline에서 green 처리하거나 테스트 삭제로 숨기지 않았다.
+
+독립 리뷰에서 baseline manifest 자체 하락 우회 [#144](https://github.com/daven-park/virtual_room_test/issues/144), 변경분기 gate 누락 [#145](https://github.com/daven-park/virtual_room_test/issues/145), 보고서 inventory 누락 [#146](https://github.com/daven-park/virtual_room_test/issues/146)을 확인했다. 각각 회귀를 먼저 추가하고 보완하며 최종 green과 독립 재검토는 아직 대기 중이다.

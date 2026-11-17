@@ -92,7 +92,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/backend-coverage-python"
           "$RUNNER_TEMP/backend-coverage-python/bin/pip" install --disable-pip-version-check -r scripts/ci/requirements-coverage.txt
-          python3 scripts/ci/coverage-gate.py --module backend --report backend/build/reports/jacoco/test/jacocoTestReport.xml --baseline scripts/test/coverage-baseline.json --base-revision "$BASE_REVISION" --output "$RUNNER_TEMP/backend-baseline-gate.json"
+          python3 scripts/ci/coverage-gate.py --module backend --report backend/build/reports/jacoco/test/jacocoTestReport.xml --branch-report backend/build/reports/jacoco/test/jacocoTestReport.xml --baseline scripts/test/coverage-baseline.json --base-revision "$BASE_REVISION" --output "$RUNNER_TEMP/backend-baseline-gate.json"
           "$RUNNER_TEMP/backend-coverage-python/bin/diff-cover" backend/build/reports/jacoco/test/jacocoTestReport.xml --compare-branch "$BASE_REVISION" --src-roots backend/src/main/java --include 'backend/src/main/java/**' --fail-under 95 --json-report "$RUNNER_TEMP/backend-diff-coverage.json"
 
       - name: Upload backend gate evidence
@@ -143,8 +143,8 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/frontend-coverage-python"
           "$RUNNER_TEMP/frontend-coverage-python/bin/pip" install --disable-pip-version-check -r scripts/ci/requirements-coverage.txt
-          python3 scripts/ci/coverage-gate.py --module frontend --report frontend/coverage/coverage-summary.json --baseline scripts/test/coverage-baseline.json --base-revision "$BASE_REVISION" --output "$RUNNER_TEMP/frontend-baseline-gate.json"
           sed 's|^SF:src/|SF:frontend/src/|' frontend/coverage/lcov.info > "$RUNNER_TEMP/frontend-lcov.info"
+          python3 scripts/ci/coverage-gate.py --module frontend --report frontend/coverage/coverage-summary.json --branch-report "$RUNNER_TEMP/frontend-lcov.info" --baseline scripts/test/coverage-baseline.json --base-revision "$BASE_REVISION" --output "$RUNNER_TEMP/frontend-baseline-gate.json"
           "$RUNNER_TEMP/frontend-coverage-python/bin/diff-cover" "$RUNNER_TEMP/frontend-lcov.info" --compare-branch "$BASE_REVISION" --include 'frontend/src/**' --fail-under 95 --json-report "$RUNNER_TEMP/frontend-diff-coverage.json"
 
       - name: Upload frontend coverage and gate evidence
