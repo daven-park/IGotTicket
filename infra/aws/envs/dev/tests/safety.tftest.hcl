@@ -1,0 +1,59 @@
+mock_provider "aws" {}
+
+variables {
+  expected_account_id      = "123456789012"
+  operator_role_arn        = "arn:aws:iam::123456789012:role/test-operator"
+  admin_cidrs              = ["192.0.2.1/32"]
+  availability_zones       = ["ap-northeast-2a", "ap-northeast-2c"]
+  kubernetes_version       = "1.35"
+  node_ami_release_version = "1.35.0-20260101"
+  db_engine_version        = "16.10"
+  db_password              = "test-only-ephemeral-never-deploy"
+  experiment_end_date      = "2026-12-01"
+  addon_versions = {
+    vpc_cni      = "v1.0.0-eksbuild.1"
+    kube_proxy   = "v1.0.0-eksbuild.1"
+    coredns      = "v1.0.0-eksbuild.1"
+    pod_identity = "v1.0.0-eksbuild.1"
+    ebs_csi      = "v1.0.0-eksbuild.1"
+  }
+}
+
+run "fixed_two_small_nodes_and_private_data" {
+  command = plan
+  assert {
+    condition = length(aws_eks_node_group.small) == 2 && alltrue([
+      for node in aws_eks_node_group.small : node.scaling_config[0].desired_size == 1 &&
+      node.scaling_config[0].max_size == 1 && length(node.instance_types) == 1 && contains(node.instance_types, "t3.small") &&
+      node.update_config[0].update_strategy == "MINIMAL"
+    ])
+    error_message = "Node count/type/surge drifted beyond the reviewed low-cost boundary."
+  }
+  assert {
+    condition     = !aws_db_instance.postgres.publicly_accessible && !aws_db_instance.postgres.multi_az && aws_db_instance.postgres.storage_encrypted && aws_db_instance.postgres.deletion_protection
+    error_message = "RDS must remain private, encrypted, protected, and Single-AZ."
+  }
+  assert {
+    condition     = aws_launch_template.nodes.metadata_options[0].http_tokens == "required" && aws_launch_template.nodes.metadata_options[0].http_put_response_hop_limit == 1 && aws_launch_template.nodes.credit_specification[0].cpu_credits == "standard"
+    error_message = "Node credential isolation or CPU cost control changed."
+  }
+  assert {
+    condition     = aws_eks_cluster.dev.upgrade_policy[0].support_type == "STANDARD" && aws_eks_cluster.dev.vpc_config[0].endpoint_private_access
+    error_message = "Extended support billing or missing private API access is forbidden."
+  }
+}
+run "reject_broad_public_api" {
+  command = plan
+  variables { admin_cidrs = ["0.0.0.0/0"] }
+  expect_failures = [var.admin_cidrs]
+}
+run "reject_root_operator" {
+  command = plan
+  variables { operator_role_arn = "arn:aws:iam::123456789012:root" }
+  expect_failures = [var.operator_role_arn]
+}
+run "reject_single_az" {
+  command = plan
+  variables { availability_zones = ["ap-northeast-2a", "ap-northeast-2a"] }
+  expect_failures = [var.availability_zones]
+}
