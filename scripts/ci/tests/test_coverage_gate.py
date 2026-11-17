@@ -1,0 +1,53 @@
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[3]
+SPEC = importlib.util.spec_from_file_location('coverage_gate', ROOT / 'scripts/ci/coverage-gate.py')
+GATE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(GATE)
+
+
+class CoverageGateTests(unittest.TestCase):
+    def test_TOOL_03_exact_ratio_does_not_accept_rounded_regression(self):
+        baseline = {'lines': {'covered': 1501, 'total': 1625}, 'branches': {'covered': 380, 'total': 463}}
+        self.assertFalse(GATE.compare({'lines': {'covered': 1500, 'total': 1624}, 'branches': baseline['branches']}, baseline)['passed'])
+
+    def test_TOOL_03_equal_ratio_with_changed_denominator_passes(self):
+        first = {'lines': {'covered': 9, 'total': 10}, 'branches': {'covered': 3, 'total': 4}}
+        second = {'lines': {'covered': 18, 'total': 20}, 'branches': {'covered': 6, 'total': 8}}
+        self.assertTrue(GATE.compare(second, first)['passed'])
+
+    def test_TOOL_03_branch_regression_fails_even_when_lines_improve(self):
+        base = {'lines': {'covered': 8, 'total': 10}, 'branches': {'covered': 3, 'total': 4}}
+        actual = {'lines': {'covered': 9, 'total': 10}, 'branches': {'covered': 2, 'total': 4}}
+        self.assertFalse(GATE.compare(actual, base)['passed'])
+
+    def test_TOOL_03_malformed_counts_fail_closed(self):
+        valid = {'lines': {'covered': 1, 'total': 2}, 'branches': {'covered': 1, 'total': 2}}
+        for invalid in ({'covered': -1, 'total': 2}, {'covered': 3, 'total': 2}, {'covered': 0, 'total': 0}, {'covered': True, 'total': 2}, {'covered': 1.5, 'total': 2}):
+            with self.subTest(case=list(invalid.values())):
+                with self.assertRaises(ValueError):
+                    GATE.compare(valid | {'lines': invalid}, valid)
+
+    def test_TOOL_03_missing_metric_fails_closed(self):
+        with self.assertRaises(ValueError):
+            GATE.compare({'lines': {'covered': 1, 'total': 2}}, {})
+
+    def test_TOOL_03_jacoco_uses_only_root_counters(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'report.xml'
+            path.write_text('<report><package name="sample"><counter type="LINE" covered="999" missed="0"/></package><counter type="LINE" covered="7" missed="3"/><counter type="BRANCH" covered="2" missed="1"/></report>')
+            self.assertEqual(GATE.read_report(path, 'backend'), {'lines': {'covered': 7, 'total': 10}, 'branches': {'covered': 2, 'total': 3}})
+
+    def test_TOOL_03_frontend_ignores_rounded_percentage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'summary.json'
+            path.write_text(json.dumps({'total': {'lines': {'covered': 2, 'total': 3, 'pct': 100}, 'branches': {'covered': 1, 'total': 2, 'pct': 100}}}))
+            self.assertEqual(GATE.read_report(path, 'frontend')['lines'], {'covered': 2, 'total': 3})
+
+    def test_TOOL_03_unknown_module_is_rejected(self):
+        with self.assertRaises(ValueError):
+            GATE.read_report(Path('unused'), 'other')
