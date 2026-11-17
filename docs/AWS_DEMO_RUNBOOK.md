@@ -47,12 +47,18 @@ raw dump와 실제 행 내용, fingerprint는 Git과 CI artifact에 저장하지
 
 ## 도메인과 HTTPS 전환
 
+사용자는 DuckDNS 또는 저렴한 도메인을 사용할 계획이며, 현재는 [DuckDNS](https://www.duckdns.org/)로 먼저 연결하는 절차를 안내했다.
+로그인 후 원하는 서브도메인을 등록하고 current ip를 `43.200.227.2`로 지정해 update ip를 실행한다.
+사용자가 등록한 전체 주소만 전달하며 DuckDNS token은 공유하지 않는다. 갱신 API는 token이 포함되므로 명령 이력이나 Git에 넣지 않는다.
+
 사용할 소유 도메인과 DNS 관리 서비스를 확인한다. A record는 현재 EC2 IP를 가리켜야 하며 잘못된 AAAA record를 함께 두지 않는다.
 EC2를 stop/start하면 IP가 달라질 수 있으므로 그 경우 DNS를 다시 확인한다. 도메인 구매나 고정 IP 자원은 자동 생성하지 않는다.
 도메인이 없으면 [sslip.io의 IP 기반 임시 이름](https://sslip.io/)을 별도 선택할 수 있지만 소유 도메인을 확보한 것으로 기록하지 않는다.
 
 1. 현재 앱 보안그룹 한 개의 80/443 TCP 변경 권한을 준비한다. 기존 5173/8080 규칙은 전환 확인 전까지 유지한다.
-2. CI에서 검증한 공식 Caddy digest로 `edge-config.py`를 실행해 hostname과 이미지 고정 설정을 렌더링한다.
+   사용자 인라인 정책 합계 한도에 도달했으므로 `VirtualRoomDemoHttpsNetwork`를 고객 관리형 정책으로 생성해 연결한다.
+   [범위 제한 template](../infra/aws/iam/demo-https-network-policy.template.json)의 실제 계정과 앱 SG를 확인한다.
+2. [CI에서 검증한 공식 Caddy digest](../deploy/aws-demo/image.json)로 `edge-config.py`를 실행해 hostname과 이미지 고정 설정을 렌더링한다.
 3. frontend API origin을 `https://<HOSTNAME>` 전체 origin으로 지정해 이미지를 빌드한다. 이 앱은 요청 경로에 `/api`를 이미 포함하므로 origin에 `/api`를 덧붙이지 않는다.
 4. backend CORS에 새 origin을 반영하고, edge를 기존 `virtual_room_default` network에 연결한다. DB와 Redis는 재생성하지 않는다.
 5. HTTP 전환, 인증서 hostname/신뢰 체인, 화면, API와 SSE를 외부에서 확인한다. 실패하면 기존 앱 경로를 보존한다.
@@ -67,3 +73,5 @@ Caddy의 자동 HTTPS와 HTTP 전환은 [공식 계약](https://caddyserver.com/
 `/api` prefix를 보존하는 handle과 SSE flush는 [reverse proxy 계약](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)을 따른다.
 TLS key는 EC2의 private bind directory에 보존한다. query token이 로그에 남지 않도록 edge의 access/debug 출력을 보관하지 않는다.
 현재 IAM DryRun은 보안그룹 변경에 UnauthorizedOperation을 반환했다. 정책 파일과 권한 반영, DNS 확인 전에는 HTTPS 완료로 기록하지 않는다.
+
+사용자 인라인 정책의 합계 한도와 고객 관리형 정책의 정책별 한도는 [IAM 공식 제한](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)을 따른다.

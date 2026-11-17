@@ -1,0 +1,31 @@
+{
+  "run_id": 44076840667,
+  "source": "bb8e3291e0e26f48902b89dcf59bf6a246a665fe",
+  "job_conclusion": "success",
+  "passed_log_entries": 262,
+  "failed_log_entries": 0,
+  "skipped_log_entries": 0,
+  "new_test_display_name_occurrences": {
+    "DEMO-08 cancelled seat can be booked again while retaining both users' history": 1,
+    "DEMO-08 database enforces one confirmed booking per seat independently of service checks": 1
+  },
+  "root_matches_package_sums": {
+    "LINE": true,
+    "BRANCH": true
+  },
+  "production_source_files": 95,
+  "reported_source_files": 95,
+  "line": {
+    "covered": 1501,
+    "total": 1625
+  },
+  "branch": {
+    "covered": 380,
+    "total": 463
+  },
+  "diff_measured_changed_lines": 0,
+  "changed_branches": 0,
+  "raw_logs_stored": false,
+  "junit_case_xml_available": false,
+  "old_image_with_v4_runtime": "NOT_VERIFIED"
+}
