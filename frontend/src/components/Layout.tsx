@@ -45,15 +45,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
 
   return (
-    <div className="min-h-screen bg-[#f4f5fc] dark:bg-[#0a0a0f] text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
+    <div className="min-h-screen bg-white dark:bg-[#0a0a0f] text-zinc-900 dark:text-zinc-100 transition-colors duration-200">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-zinc-200/80 dark:border-zinc-800/60 bg-white/95 dark:bg-[#0a0a0f]/90 backdrop-blur-md shadow-sm transition-colors duration-200">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
           <div className="flex h-16 items-center justify-between">
             {/* Logo */}
             <Link to="/" className="flex items-center gap-2 group flex-shrink-0">
-              <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors duration-200">
-                TICKET<span className="text-indigo-600 dark:text-indigo-400">VAULT</span>
+              <span className="font-display text-xl font-bold tracking-tight text-zinc-900 dark:text-white group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors duration-200">
+                TICKET<span className="text-brand-600 dark:text-brand-400">VAULT</span>
               </span>
             </Link>
 
@@ -65,7 +65,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   to={link.to}
                   className={`px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                     isActive(link.to)
-                      ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-400/10 font-semibold'
+                      ? 'text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-400/10 font-semibold'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
                   }`}
                 >
@@ -98,7 +98,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   </Link>
                   <Link
                     to="/signup"
-                    className="px-4 py-1.5 text-sm rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-500 transition-colors duration-200 shadow-sm"
+                    className="px-4 py-1.5 text-sm rounded-lg bg-brand-600 text-white font-semibold hover:bg-brand-500 transition-colors duration-200 shadow-sm"
                   >
                     회원가입
                   </Link>
@@ -149,7 +149,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 onClick={() => setMenuOpen(false)}
                 className={`block px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
                   isActive(link.to)
-                    ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-400/10 font-semibold'
+                    ? 'text-brand-600 dark:text-brand-400 bg-brand-50 dark:bg-brand-400/10 font-semibold'
                     : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800'
                 }`}
               >
@@ -176,7 +176,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                   <Link
                     to="/signup"
                     onClick={() => setMenuOpen(false)}
-                    className="block px-3 py-2 mt-1 rounded-lg text-sm bg-indigo-600 text-white font-semibold text-center hover:bg-indigo-500 transition-colors"
+                    className="block px-3 py-2 mt-1 rounded-lg text-sm bg-brand-600 text-white font-semibold text-center hover:bg-brand-500 transition-colors"
                   >
                     회원가입
                   </Link>
@@ -194,7 +194,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <footer className="border-t border-zinc-200/60 dark:border-zinc-800/60 mt-20 py-8 bg-white dark:bg-[#0a0a0f] transition-colors duration-200">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <span className="font-display text-sm font-bold text-zinc-400 dark:text-zinc-600">
-            TICKET<span className="text-indigo-500 dark:text-indigo-700">VAULT</span>
+            TICKET<span className="text-brand-500 dark:text-brand-700">VAULT</span>
           </span>
           <p className="text-xs text-zinc-400 dark:text-zinc-600">
             학습/포트폴리오용 프로젝트 — 실제 결제 처리 없음

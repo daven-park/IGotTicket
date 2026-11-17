@@ -6,15 +6,15 @@ import { useAuthStore } from '../store/authStore';
 
 const GRADIENT_PALETTES = [
   'from-rose-500 via-pink-500 to-purple-600',
-  'from-blue-500 via-indigo-500 to-violet-600',
+  'from-blue-500 via-brand-500 to-violet-600',
   'from-emerald-400 via-teal-500 to-cyan-600',
   'from-amber-500 via-orange-500 to-red-500',
   'from-violet-500 via-purple-500 to-fuchsia-600',
-  'from-sky-500 via-blue-500 to-indigo-600',
+  'from-sky-500 via-blue-500 to-brand-600',
   'from-orange-500 via-amber-400 to-yellow-500',
   'from-teal-500 via-emerald-400 to-green-500',
   'from-pink-500 via-rose-500 to-red-600',
-  'from-indigo-500 via-violet-500 to-purple-600',
+  'from-brand-500 via-violet-500 to-purple-600',
 ];
 
 function formatDate(dateStr: string) {
@@ -112,21 +112,21 @@ export default function ConcertList() {
   return (
     <div>
       {/* NOL-style Hero Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-600 via-blue-600 to-violet-700">
+      <div className="relative overflow-hidden bg-brand-600">
         {/* Decorative background elements */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute top-0 left-1/4 w-64 h-64 bg-white rounded-full blur-3xl" />
-          <div className="absolute bottom-0 right-1/4 w-48 h-48 bg-purple-300 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-48 h-48 bg-brand-300 rounded-full blur-3xl" />
         </div>
         <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16">
           <div className="flex items-center justify-between gap-6">
             <div>
-              <p className="text-indigo-200 text-sm font-medium mb-2 tracking-wide">🎵 TICKETVAULT</p>
+              <p className="text-brand-200 text-sm font-medium mb-2 tracking-wide">🎵 TICKETVAULT</p>
               <h1 className="text-3xl sm:text-4xl font-bold text-white mb-3 leading-tight">
                 지금 예매 가능한<br />
-                <span className="text-indigo-100">콘서트</span>
+                <span className="text-brand-100">콘서트</span>
               </h1>
-              <p className="text-indigo-200 text-base">
+              <p className="text-brand-200 text-base">
                 원하는 공연을 찾아 바로 예매하세요
               </p>
             </div>
@@ -137,7 +137,7 @@ export default function ConcertList() {
           {/* Search bar — inside hero like NOL */}
           <div className="mt-8 relative max-w-xl">
             <svg
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-indigo-400"
+              className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-400"
               fill="none" stroke="currentColor" viewBox="0 0 24 24"
             >
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
@@ -178,7 +178,7 @@ export default function ConcertList() {
           {isAdmin && (
             <button
               onClick={() => navigate('/admin/concerts/new')}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-500 transition-all shadow-sm"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-bold hover:bg-brand-500 transition-all shadow-sm"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -195,7 +195,7 @@ export default function ConcertList() {
             <p className="text-lg text-zinc-500 dark:text-zinc-400 font-medium mb-2">{error}</p>
             <button
               onClick={fetchConcerts}
-              className="mt-4 px-5 py-2.5 text-sm text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-400/30 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-400/10 transition-colors"
+              className="mt-4 px-5 py-2.5 text-sm text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-400/30 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-400/10 transition-colors"
             >
               다시 시도
             </button>
@@ -226,7 +226,7 @@ export default function ConcertList() {
               return (
                 <div
                   key={concert.id}
-                  className="group relative bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:shadow-indigo-500/10 hover:-translate-y-0.5 transition-all duration-300"
+                  className="group relative bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:shadow-brand-500/10 hover:-translate-y-0.5 transition-all duration-300"
                 >
                   {/* Clickable overlay (card navigation) */}
                   <div
@@ -256,7 +256,7 @@ export default function ConcertList() {
 
                     {/* Content */}
                     <div className="p-4">
-                      <h3 className="font-bold text-zinc-900 dark:text-white text-sm leading-snug mb-3 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors duration-200 line-clamp-2">
+                      <h3 className="font-bold text-zinc-900 dark:text-white text-sm leading-snug mb-3 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors duration-200 line-clamp-2">
                         {concert.title}
                       </h3>
                       <div className="space-y-1.5 text-xs text-zinc-500 dark:text-zinc-500">
@@ -275,7 +275,7 @@ export default function ConcertList() {
                         </div>
                       </div>
                       <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-                        <span className="text-indigo-600 dark:text-indigo-400 font-bold text-sm">
+                        <span className="text-brand-600 dark:text-brand-400 font-bold text-sm">
                           {formatPrice(concert.price)}
                         </span>
                         {concert.status === 'AVAILABLE' && (
@@ -292,7 +292,7 @@ export default function ConcertList() {
                     <div className="flex gap-1.5 px-4 pb-4">
                       <button
                         onClick={() => navigate(`/admin/concerts/${concert.id}/edit`)}
-                        className="flex-1 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 font-semibold hover:border-indigo-400 hover:text-indigo-600 dark:hover:border-indigo-500 dark:hover:text-indigo-400 transition-all"
+                        className="flex-1 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 font-semibold hover:border-brand-400 hover:text-brand-600 dark:hover:border-brand-500 dark:hover:text-brand-400 transition-all"
                       >
                         수정
                       </button>
