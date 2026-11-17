@@ -33,6 +33,11 @@ def main(output):
         migrations = Path(__file__).resolve().parents[3] / 'backend/src/main/resources/db/migration'
         pg.query((migrations / 'V1__initial_schema.sql').read_text())
         pg.query((migrations / 'V3__reconcile_concert_seat_inventory.sql').read_text())
+        pg.query('ALTER TABLE bookings RENAME CONSTRAINT uk_bookings_seat TO legacy_hibernate_booking_seat')
+        pg.query((migrations / 'V4__allow_rebooking_cancelled_seats.sql').read_text())
+        if pg.query("SELECT count(*) FROM pg_index WHERE indrelid='public.bookings'::regclass "
+                    "AND indisunique AND pg_get_expr(indpred,indrelid) LIKE '%CONFIRMED%'") != '1':
+            raise RuntimeError('legacy_constraint_migration_failed')
         first, second = seed(pg, True), seed(pg, True)
         if first != second:
             raise RuntimeError('seed_not_idempotent')
@@ -78,7 +83,8 @@ def main(output):
                      digest, 'caddy', 'validate', '--config', '/etc/caddy/Caddyfile', '--adapter', 'caddyfile'], 'edge_configuration_invalid')
         result = {'status': 'PASS', 'seed': first, 'idempotent': True, 'promotion_identity_checked': True,
                   'confirmed_booking_cleanup_refused': True, 'owned_cleanup_confirmed': True, 'recovery': recovery,
-                  'edge_configuration_valid': True, 'edge_image': digest, 'certificate_requested': False}
+                  'edge_configuration_valid': True, 'edge_image': digest, 'certificate_requested': False,
+                  'legacy_hibernate_constraint_migrated': True}
         Path(output).write_text(json.dumps(result, indent=2) + '\n')
     finally:
         if created:
