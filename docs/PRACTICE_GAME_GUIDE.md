@@ -17,7 +17,7 @@
 2. **Green:** 그 테스트만 통과하는 최소한의 코드를 쓴다. 다음 ID의 기능을 미리 만들지 않는다.
 3. **Refactor:** 테스트가 계속 통과하는 상태에서 이름과 구조를 정리한다.
 
-화면 시안: [티켓팅 연습 게임 시안](https://claude.ai/artifact/JBiTmt7nsaz9rvMDsY9EwB)
+화면 시안: [TICKETVAULT 전체 화면 시안](https://claude.ai/artifact/JBiTmt7nsaz9rvMDsY9EwB)의 "티켓팅 연습 게임" 페이지
 (작성자 계정에서만 열린다. 공유가 필요하면 시안 페이지의 Share 메뉴를 쓴다.)
 시안의 숫자는 예시이며, 동작의 기준은 명세다.
 
@@ -120,7 +120,7 @@ export function getRoundConfig(round: number): RoundConfig {
 
 `practice-game.spec.ts`를 테스트 하나씩 green으로 만든다. 권장 순서는 파일에 적힌 순서다.
 
-- **상태:** `'READY' | 'CAPTCHA' | 'SEAT_SELECT' | 'ROUND_CLEAR' | 'GAME_OVER'` 하나로 관리한다.
+- **상태:** `'READY' | 'CAPTCHA' | 'SEAT_SELECT' | 'ROUND_CLEAR' | 'GAME_OVER'` 하나로 관리한다. 시작 화면에는 흐름 radio 5개를 두되, 이 단계에서는 기본 연습만 동작하면 된다 (나머지는 11단계).
 - **seed:** `useSearchParams`로 `seed`를 읽는다. 있으면 `createRng(Number(seed))`를 쓰고, 보안문자 요소에 `data-code`를 붙인다.
   없으면 `createRng(Date.now())`를 쓰고 `data-code`를 붙이지 않는다.
 - **타이머:** CAPTCHA에 들어가는 순간 시작 시각을 `performance.now()`로 저장하고, `setInterval`(100ms 정도)로 남은 시간을 갱신한다.
@@ -138,6 +138,21 @@ export function getRoundConfig(round: number): RoundConfig {
 - 구간 시간이 화면에 나오는지 확인한다.
 - ROUND_CLEAR에서 시간을 앞으로 보내도(`page.clock.fastForward`) 게임이 끝나지 않는지 확인한다.
 - 다시 하기와 공연장 바꾸기가 각각 어디로 가는지 확인한다.
+
+### 11단계 — PRAC-12~14 흐름 선택
+
+9단계까지는 흐름 기본값(`기본 연습` = 보안문자 → 좌석)만으로 통과한다. 이 단계에서 나머지 흐름을 붙인다.
+테스트는 없으므로 명세의 수락 기준을 보고 먼저 쓴다.
+
+1. **엔진 (PRAC-12):** `SITE_PRESETS`, `isValidFlow`, `nextStep`의 테스트를 `practice-engine.spec.ts`에 쓴다.
+   preset이 모두 흐름 규칙을 지키는지, 규칙을 어긴 배열을 거부하는지, `nextStep(steps, null)`이 첫 단계를 주는지 확인한다.
+2. **화면 상태:** 9단계의 상태 `'CAPTCHA' | 'SEAT_SELECT'`를 "현재 단계(`FlowStep`)"로 일반화하고, 단계를 완료할 때마다 `nextStep`으로 넘긴다.
+   `null`이 나오면 판정한다.
+3. **회차 (PRAC-13)와 구역 (PRAC-14):** 각 단계 화면을 추가한다. 구역 단계가 있으면 좌석 맵은 고른 구역만 그린다.
+4. **버튼 이름:** 마지막 단계는 `예매하기`, 그 앞은 `다음`, 보안문자는 항상 `입력 완료`다. 9단계 테스트가 계속 통과하는지 확인한다.
+5. **기록 키:** `'<siteId>:<venueId>'`로 저장하는지 PRAC-08 테스트로 확인한다.
+
+preset의 단계 순서는 아직 가정이다. 실제 순서를 확인하면 [명세 표](CONTENT_SPEC.md#라운드-흐름)를 먼저 고치고 테스트를 맞춘다.
 
 ## 5. 실행과 검증 기준
 
@@ -157,12 +172,13 @@ npm run build                                             # 타입 검사와 빌
 | 8 끝 | 엔진 18개 전부 통과 |
 | 9 끝 | 화면 8개 전부 통과, 기존 E2E와 `npm run build` 통과 |
 | 10 끝 | PRAC-11 테스트를 포함해 전부 통과 |
+| 11 끝 | PRAC-12~14 테스트를 포함해 전부 통과. 5개 흐름을 각각 VM 브라우저에서 1라운드씩 해 본다 |
 | 수동 | 6,000석 라운드(6라운드)에서 좌석 클릭과 타이머 표시가 멈추지 않는다. VM 브라우저에서 확인하고 결과를 PR에 적는다 |
 
 커밋과 PR은 [테스트 정책 3장](TEST_POLICY.md#3-tdd--테스트가-구현보다-먼저다)을 따른다. PR 본문 예시:
 
 ```
-요구사항: PRAC-01~11
+요구사항: PRAC-01~14
 Red:   (1단계) practice-engine 18 failed — not implemented
 Green: practice-engine 18 passed, practice-game 11 passed, booking-room-queue passed, build OK (VM, <commit>)
 커버리지: 미측정 (T-0 미완료)

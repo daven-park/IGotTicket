@@ -22,6 +22,7 @@
 - 포인트 색은 `brand-*` 유틸리티만 쓴다. 팔레트는 `src/index.css`의 `@theme`에 있고 `brand-600`(`#4154FF`)이 키 컬러다 (NOL티켓 블루 참고). `indigo-*` 등 다른 hue를 포인트로 새로 쓰지 않는다.
 - 본문 폰트는 Pretendard (jsDelivr CDN)다.
 - `BookingRoom`(예매 새 창), `ConcertForm`은 아직 dark 전용 스타일이며 라이트 전환은 후속 작업이다.
+  `ConcertForm`은 Layout 안에서 렌더링되므로 흰 배경 기본값에서 제목(`text-white`)이 보이지 않는다 (코드 확인, 실제 렌더 미확인). 라이트 전환 우선순위가 높다.
 
 ---
 

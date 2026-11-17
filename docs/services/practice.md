@@ -42,12 +42,28 @@ export interface SectionAllocation {
 
 export type RoundResult = 'SUCCESS' | 'TIMEOUT' | 'NO_SELECTION' | 'INVALID_SEAT';
 
+export type FlowStep = 'DATE_SELECT' | 'CAPTCHA' | 'SECTION_SELECT' | 'SEAT_SELECT';
+export type SiteId = 'basic' | 'nol' | 'interpark' | 'melon' | 'yes24';
+
+export interface SitePreset {
+  id: SiteId;
+  name: string;        // 화면 표시명
+  steps: FlowStep[];   // 라운드 안의 단계 순서 (PRAC-12)
+  verified: boolean;   // 실제 사이트 순서를 사용자가 확인했는가
+}
+
 export interface BestRecord {
   round: number;   // 클리어한 마지막 라운드
   totalMs: number; // 클리어한 라운드들의 소요 시간 합
 }
 
 export const VENUES: Venue[];
+export const SITE_PRESETS: SitePreset[]; // 첫 항목이 basic (기본값)
+
+/** 흐름 규칙 검사 (PRAC-12) */
+export function isValidFlow(steps: FlowStep[]): boolean;
+/** current가 null이면 첫 단계, 마지막 단계 뒤면 null (PRAC-12) */
+export function nextStep(steps: FlowStep[], current: FlowStep | null): FlowStep | null;
 
 /** 같은 seed는 같은 수열을 만든다 (PRAC-09). */
 export function createRng(seed: number): Rng;
@@ -72,19 +88,21 @@ export function judgeRound(input: {
 export function isBetterRecord(next: BestRecord, current: BestRecord | undefined): boolean;
 ```
 
-rng 소비 순서: 라운드마다 `generateCaptcha` → `pickOpenSeats`. 보안문자 오답으로 다시 만들 때도 같은 rng를 쓴다.
+rng 소비 순서: 라운드마다 `generateCaptcha` → `pickOpenSeats` → (흐름에 DATE_SELECT가 있으면) 안내 회차 선택. 보안문자 오답으로 다시 만들 때도 같은 rng를 쓴다.
 
 ## 화면 계약 (E2E가 의존하는 부분)
 
 | 요소 | 선택 방법 |
 | --- | --- |
+| 흐름 선택 | `getByRole('radio', { name: <흐름 이름> })` (예: `기본 연습`, `NOL티켓`) |
 | 공연장 선택 | `getByRole('radio', { name: <공연장 이름> })` |
+| 회차 / 구역 (PRAC-13, 14) | `getByRole('radio', { name: /회차/ })`, `getByRole('button', { name: /잔여 \d+석/ })` |
 | 시작 | `getByRole('button', { name: '연습 시작' })` |
 | 보안문자 | `getByTestId('practice-captcha')`. seed 모드에서만 `data-code`를 노출한다 |
 | 보안문자 입력 | `getByLabel('보안문자 입력')`, `getByRole('button', { name: '입력 완료' })` |
 | 라운드/좌석 수 | `getByTestId('practice-round')` 텍스트에 `라운드 N`과 `N,NNN석` |
 | 예매 가능 좌석 | `getByRole('button', { name: /^예매 가능 좌석 / })` |
-| 예매하기 | `getByRole('button', { name: '예매하기' })` |
+| 단계 확인 | 마지막 단계는 `getByRole('button', { name: '예매하기' })`, 그 앞은 `'다음'`. 보안문자는 항상 `'입력 완료'` |
 | 클리어 / 다음 | 텍스트 `라운드 N 성공`, `getByRole('button', { name: '다음 라운드' })` |
 | 종료 | 텍스트 `게임 종료`, `최고 기록` |
 | 결과 동작 (PRAC-11) | `getByRole('button', { name: '다시 하기' })`, `getByRole('button', { name: '공연장 바꾸기' })` |
