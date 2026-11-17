@@ -6,6 +6,30 @@ on:
 permissions:
   contents: read
 jobs:
+  frontend-baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Measure frontend baseline without raw test output
+        run: python3 scripts/ci/run-frontend-tests.py --output "$RUNNER_TEMP/frontend-test-counts.json"
+      - name: Preserve coverage and safe test counts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-baseline
+          path: |
+            frontend/coverage/
+            ${{ runner.temp }}/frontend-test-counts.json
+          retention-days: 7
+          if-no-files-found: error
   aws-candidate:
     runs-on: ubuntu-latest
     steps:
