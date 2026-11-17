@@ -51,3 +51,42 @@ class CoverageGateTests(unittest.TestCase):
     def test_TOOL_03_unknown_module_is_rejected(self):
         with self.assertRaises(ValueError):
             GATE.read_report(Path('unused'), 'other')
+
+    def test_TOOL_05_cannot_lower_baseline_in_same_change(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as directory:
+            repository = Path(directory)
+            subprocess.run(['git', 'init', '-q', directory], check=True)
+            baseline = repository / 'scripts/test/coverage-baseline.json'
+            baseline.parent.mkdir(parents=True)
+            old = {'lines': {'covered': 9, 'total': 10}, 'branches': {'covered': 3, 'total': 4}}
+            baseline.write_text(json.dumps({'modules': {'frontend': {'counts': old}}}))
+            subprocess.run(['git', 'add', '.'], cwd=repository, check=True)
+            subprocess.run(['git', '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.test', 'commit', '-qm', 'baseline'], cwd=repository, check=True)
+            lowered = {'lines': {'covered': 8, 'total': 10}, 'branches': {'covered': 2, 'total': 4}}
+            baseline.write_text(json.dumps({'modules': {'frontend': {'counts': lowered}}}))
+            floors = GATE.load_baselines(baseline, 'frontend', 'HEAD', repository)
+            self.assertEqual(floors, [lowered, old])
+            self.assertFalse(all(GATE.compare(lowered, floor)['passed'] for floor in floors))
+
+    def test_TOOL_05_missing_baseline_at_valid_bootstrap_base_is_allowed(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as directory:
+            repository = Path(directory)
+            subprocess.run(['git', 'init', '-q', directory], check=True)
+            subprocess.run(['git', '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.test', 'commit', '--allow-empty', '-qm', 'initial'], cwd=repository, check=True)
+            baseline = repository / 'scripts/test/coverage-baseline.json'
+            baseline.parent.mkdir(parents=True)
+            counts = {'lines': {'covered': 1, 'total': 2}, 'branches': {'covered': 1, 'total': 2}}
+            baseline.write_text(json.dumps({'modules': {'frontend': {'counts': counts}}}))
+            self.assertEqual(GATE.load_baselines(baseline, 'frontend', 'HEAD', repository), [counts])
+
+    def test_TOOL_05_invalid_base_revision_does_not_enable_bootstrap(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as directory:
+            repository = Path(directory)
+            subprocess.run(['git', 'init', '-q', directory], check=True)
+            baseline = repository / 'baseline.json'
+            baseline.write_text(json.dumps({'modules': {'frontend': {'counts': {'lines': {'covered': 1, 'total': 2}, 'branches': {'covered': 1, 'total': 2}}}}}))
+            with self.assertRaises(ValueError):
+                GATE.load_baselines(baseline, 'frontend', 'missing-revision', repository)
