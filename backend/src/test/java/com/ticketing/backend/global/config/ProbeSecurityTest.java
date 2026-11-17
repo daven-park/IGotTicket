@@ -54,7 +54,9 @@ class ProbeSecurityTest {
 
     @Test
     void allowsCorsPreflightFromConfiguredOrigin() throws Exception {
-        mvc.perform(options("/api/queue/test").header("Origin", "http://localhost")
+        mvc.perform(options("/api/queue/test")
+                        .with(request -> { request.setServerPort(8080); return request; })
+                        .header("Origin", "http://localhost")
                         .header("Access-Control-Request-Method", "GET")
                         .header("Access-Control-Request-Headers", "Authorization,X-Queue-Token"))
                 .andExpect(status().isOk())
