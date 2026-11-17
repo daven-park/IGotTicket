@@ -189,5 +189,36 @@
         "status": "FAIL"
       }
     ]
+  },
+  "counter_consistency_red": {
+    "source_sha": "417dec3d88a53963ad67e45370a1144e3a2f47ba",
+    "run_id": 44055137941,
+    "passed": false,
+    "counts": {
+      "tests_run": 101,
+      "passed": 98,
+      "failures": 0,
+      "errors": 3,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    },
+    "non_pass": [
+      {
+        "id": "test_coverage_gate.CoverageGateTests.test_TOOL_02_branch_record_omission_is_not_no_changed_branches",
+        "exception_class": "AttributeError",
+        "status": "ERROR"
+      },
+      {
+        "id": "test_coverage_gate.CoverageGateTests.test_TOOL_02_empty_frontend_record_does_not_match_nonempty_summary",
+        "exception_class": "AttributeError",
+        "status": "ERROR"
+      },
+      {
+        "id": "test_coverage_gate.CoverageGateTests.test_TOOL_02_jacoco_root_branch_counter_does_not_hide_missing_line_records",
+        "exception_class": "AttributeError",
+        "status": "ERROR"
+      }
+    ]
   }
 }

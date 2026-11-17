@@ -202,6 +202,95 @@ def branch_result(counts):
     return counts | {'passed': total == 0 or covered * 100 >= total * 95, 'applicable': total > 0}
 
 
+
+def file_counts(value):
+    result = {}
+    for metric in METRICS:
+        covered, total = value[metric]['covered'], value[metric]['total']
+        if type(covered) is not int or type(total) is not int or not 0 <= covered <= total:
+            raise ValueError('INVALID_FILE_COVERAGE_COUNTS')
+        result[metric] = {'covered': covered, 'total': total}
+    return result
+
+
+def xml_scope_counts(scope):
+    result = {}
+    for metric, kind in (('lines', 'LINE'), ('branches', 'BRANCH')):
+        entries = [entry for entry in scope.findall('counter') if entry.get('type') == kind]
+        if len(entries) > 1:
+            raise ValueError('DUPLICATE_FILE_COUNTER')
+        covered, missed = (int(entries[0].get(key, '-1')) for key in ('covered', 'missed')) if entries else (0, 0)
+        if covered < 0 or missed < 0:
+            raise ValueError('INVALID_FILE_COVERAGE_COUNTS')
+        result[metric] = {'covered': covered, 'total': covered + missed}
+    return result
+
+
+def lcov_file_counts(path):
+    result, current, lines, branches = {}, None, {}, {}
+    for line in path.read_text().splitlines():
+        if line.startswith('SF:'):
+            if current is not None:
+                raise ValueError('LCOV_RECORD_UNCLOSED')
+            current, lines, branches = source_path(line[3:], 'frontend'), {}, {}
+            if current in result:
+                raise ValueError('DUPLICATE_COVERAGE_SOURCE')
+        elif line.startswith('DA:'):
+            parts = line[3:].split(',')
+            number, hits = int(parts[0]), int(parts[1])
+            if current is None or number <= 0 or hits < 0 or number in lines:
+                raise ValueError('INVALID_LINE_RECORD')
+            lines[number] = hits
+        elif line.startswith('BRDA:'):
+            number, block, branch, taken = line[5:].split(',')
+            point, hits = (int(number), block, branch), 0 if taken == '-' else int(taken)
+            if current is None or point[0] <= 0 or hits < 0 or point in branches:
+                raise ValueError('INVALID_BRANCH_RECORD')
+            branches[point] = hits
+        elif line == 'end_of_record':
+            if current is None:
+                raise ValueError('LCOV_RECORD_INVALID')
+            result[current] = {'lines': {'covered': sum(hit > 0 for hit in lines.values()), 'total': len(lines)},
+                               'branches': {'covered': sum(hit > 0 for hit in branches.values()), 'total': len(branches)}}
+            current = None
+    if current is not None:
+        raise ValueError('LCOV_RECORD_UNCLOSED')
+    return result
+
+
+def verify_consistency(primary, branch_report, module):
+    declared, observed = {}, {}
+    if module == 'frontend':
+        summary = json.loads(primary.read_text())
+        total = file_counts(summary['total'])
+        declared = {source_path(key, module): file_counts(value) for key, value in summary.items() if key != 'total'}
+        observed = lcov_file_counts(branch_report)
+    elif module == 'backend':
+        root = ET.parse(primary).getroot()
+        total = xml_scope_counts(root)
+        for package in root.findall('package'):
+            for source in package.findall('sourcefile'):
+                key = 'backend/src/main/java/' + package.attrib['name'] + '/' + source.attrib['name']
+                declared[key] = xml_scope_counts(source)
+                lines, covered, branch_covered, branch_total = set(), 0, 0, 0
+                for line in source.findall('line'):
+                    number = int(line.attrib['nr'])
+                    ci, mi, cb, mb = [int(line.get(attr, '0')) for attr in ('ci', 'mi', 'cb', 'mb')]
+                    if number <= 0 or min(ci, mi, cb, mb) < 0 or number in lines:
+                        raise ValueError('INVALID_JACOCO_LINE')
+                    if ci + mi > 0:
+                        lines.add(number)
+                    covered += int(ci > 0)
+                    branch_covered += cb
+                    branch_total += cb + mb
+                observed[key] = {'lines': {'covered': covered, 'total': len(lines)}, 'branches': {'covered': branch_covered, 'total': branch_total}}
+    else:
+        raise ValueError('UNKNOWN_COVERAGE_MODULE')
+    aggregate = {metric: {key: sum(value[metric][key] for value in observed.values()) for key in ('covered', 'total')} for metric in METRICS}
+    if declared != observed or aggregate != total:
+        raise ValueError('COVERAGE_COUNTERS_INCONSISTENT')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--module', required=True, choices=('backend', 'frontend'))
@@ -216,6 +305,7 @@ def main():
         actual = read_report(args.report, args.module)
         comparisons = [compare(actual, floor) for floor in floors]
         source_count = require_inventory(tracked_production(args.module), report_inventory(args.report, args.module), report_inventory(args.branch_report, args.module, lcov=args.module == 'frontend'))
+        verify_consistency(args.report, args.branch_report, args.module)
         changed = changed_production(args.base_revision, args.module)
         branches = branch_result(read_changed_branches(args.branch_report, args.module, changed))
         result = {'module': args.module, 'passed': all(item['passed'] for item in comparisons) and branches['passed'], 'comparisons': comparisons, 'source_files': source_count, 'changed_production_files': len(changed), 'changed_branches': branches}
