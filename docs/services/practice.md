@@ -87,6 +87,7 @@ rng 소비 순서: 라운드마다 `generateCaptcha` → `pickOpenSeats`. 보안
 | 예매하기 | `getByRole('button', { name: '예매하기' })` |
 | 클리어 / 다음 | 텍스트 `라운드 N 성공`, `getByRole('button', { name: '다음 라운드' })` |
 | 종료 | 텍스트 `게임 종료`, `최고 기록` |
+| 결과 동작 (PRAC-11) | `getByRole('button', { name: '다시 하기' })`, `getByRole('button', { name: '공연장 바꾸기' })` |
 
 ---
 
