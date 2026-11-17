@@ -170,7 +170,7 @@ def main():
     if result.returncode or (release / 'database.dump').stat().st_size == 0:
         raise RuntimeError('database_backup_failed')
     with open(release / 'database.dump', 'rb') as dump:
-        run(['docker', 'exec', '-i', 'ticketing-postgres', 'pg_restore', '--list'], 'database_backup_invalid', input=dump.read())
+        run(['docker', 'exec', '-i', 'ticketing-postgres', 'pg_restore', '--list'], 'database_backup_invalid', stdin=dump)
     database_id = cfg['Id']
     redis_id = inspect('ticketing-redis')['Id']
     compose = ['docker', 'compose', '--project-directory', str(APP), '-p', project, '--env-file', str(APP / '.env')]
@@ -207,6 +207,10 @@ def main():
             wait_backend()
             if sql("SELECT count(*) FROM flyway_schema_history WHERE version='3' AND success") != '1':
                 raise RuntimeError('migration_not_confirmed')
+            if sql("SELECT count(*) FROM flyway_schema_history WHERE version='2' AND type='BASELINE' AND success") != '1':
+                raise RuntimeError('baseline_version_not_confirmed')
+            if sql("SELECT count(*) FROM flyway_schema_history WHERE version IN ('1','2') AND type='SQL'") != '0':
+                raise RuntimeError('development_seed_not_skipped')
         changed = True
         run(deploy + ['up', '-d', '--no-deps', 'backend', 'frontend'], 'application_start_failed')
         wait_backend()
@@ -218,7 +222,9 @@ def main():
         if inspect('ticketing-postgres')['Id'] != database_id or inspect('ticketing-redis')['Id'] != redis_id:
             raise RuntimeError('data_container_changed')
         result = {'status': 'PASS', 'source': source, 'images': manifest['images'], 'data_containers_preserved': True,
-                  'baseline_reset_to_false': True, 'migration_version': sql('SELECT max(version) FROM flyway_schema_history WHERE success')}
+                  'baseline_reset_to_false': True, 'migration_version': sql('SELECT max(version) FROM flyway_schema_history WHERE success'),
+                  'development_seed_skipped': baseline,
+                  'business_rows_after': int(sql('SELECT (SELECT count(*) FROM users)+(SELECT count(*) FROM concerts)+(SELECT count(*) FROM seats)+(SELECT count(*) FROM bookings)+(SELECT count(*) FROM inquiries)'))}
         save(release / 'result.json', result)
         print(json.dumps(result), flush=True)
     except Exception:

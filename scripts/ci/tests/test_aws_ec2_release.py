@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import types
 import unittest
 from unittest import mock
 
@@ -33,12 +34,13 @@ class Ec2ReleaseTests(unittest.TestCase):
         self.empty = True
         self.calls = []
         self.fail_start = False
+        self.deployed = False
 
     def inspect(self, name):
         if name.startswith(MODULE.REPOSITORY):
             return {'Id': 'new-image', 'Config': {'Labels': {'org.opencontainers.image.revision': self.source}}}
         service = name.removeprefix('ticketing-')
-        return {'Id': service + '-original', 'Image': 'new-image',
+        return {'Id': service + '-original', 'Image': 'new-image' if self.deployed else 'old-' + service,
                 'Config': {'Image': self.old.get(service, service), 'Env': ['POSTGRES_USER=ticketing', 'POSTGRES_DB=ticketing'],
                            'Labels': {'com.docker.compose.project': 'virtual_room',
                                       'com.docker.compose.project.config_files': str(self.config)}}}
@@ -50,13 +52,28 @@ class Ec2ReleaseTests(unittest.TestCase):
             return 'bookings,concerts,inquiries,seats,users'
         if 'SELECT (SELECT count(*)' in query:
             return '0' if self.empty else '1'
+        if "version='3'" in query:
+            return '1'
+        if "type='BASELINE'" in query:
+            return '1'
+        if "type='SQL'" in query:
+            return '0'
         return '3'
 
     def fake_run(self, command, stage, **kwargs):
         self.calls.append((command, stage))
         if stage == 'application_start_failed' and self.fail_start:
             raise RuntimeError(stage)
+        if stage in ('initial_backend_start_failed', 'application_start_failed'):
+            self.deployed = True
+        if stage == 'rollback_failed':
+            self.deployed = False
         return b''
+
+    def fake_process(self, command, **kwargs):
+        self.assertIn('pg_dump', command)
+        kwargs['stdout'].write(b'test-backup-marker')
+        return types.SimpleNamespace(returncode=0)
 
     def execute(self, apply=False):
         self.manifest.write_text(json.dumps(self.value))
@@ -66,6 +83,10 @@ class Ec2ReleaseTests(unittest.TestCase):
             stack.enter_context(mock.patch.object(MODULE, 'inspect', side_effect=self.inspect))
             stack.enter_context(mock.patch.object(MODULE, 'sql', side_effect=self.sql))
             stack.enter_context(mock.patch.object(MODULE, 'healthy', return_value=True))
+            stack.enter_context(mock.patch.object(MODULE, 'wait_backend'))
+            stack.enter_context(mock.patch.object(MODULE, 'wait_frontend'))
+            stack.enter_context(mock.patch.object(MODULE, 'smoke'))
+            stack.enter_context(mock.patch.object(MODULE.subprocess, 'run', side_effect=self.fake_process))
             stack.enter_context(mock.patch.object(MODULE.shutil, 'disk_usage', return_value=mock.Mock(free=8 * 1024**3)))
             stack.enter_context(mock.patch.object(MODULE, 'run', side_effect=self.fake_run))
             stack.enter_context(mock.patch('sys.argv', args))
@@ -115,6 +136,40 @@ class Ec2ReleaseTests(unittest.TestCase):
         with mock.patch.object(MODULE.subprocess, 'run', return_value=mock.Mock(returncode=1, stderr=b'private-marker')):
             with self.assertRaisesRegex(RuntimeError, '^image_pull_failed$'):
                 MODULE.run(['docker', 'pull'], 'image_pull_failed')
+
+    def test_initial_baseline_is_followed_by_false_and_data_containers_are_preserved(self):
+        self.baseline = True
+        self.execute(apply=True)
+        releases = list((self.app / 'releases').iterdir())
+        self.assertEqual(len(releases), 1)
+        release = releases[0]
+        initial = json.loads((release / 'baseline.json').read_text())
+        final = json.loads((release / 'compose.json').read_text())
+        self.assertEqual(initial['services']['backend']['environment']['SPRING_FLYWAY_BASELINE_ON_MIGRATE'], 'true')
+        self.assertEqual(final['services']['backend']['environment']['SPRING_FLYWAY_BASELINE_ON_MIGRATE'], 'false')
+        stages = [stage for _, stage in self.calls]
+        self.assertLess(stages.index('database_backup_invalid'), stages.index('initial_backend_start_failed'))
+        self.assertLess(stages.index('initial_backend_start_failed'), stages.index('application_start_failed'))
+        result = json.loads((release / 'result.json').read_text())
+        self.assertTrue(result['data_containers_preserved'])
+        for command, stage in self.calls:
+            if 'start_failed' in stage:
+                self.assertIn('--no-deps', command)
+                self.assertNotIn('postgres', command)
+                self.assertNotIn('redis', command)
+
+    def test_start_failure_rolls_back_pinned_images_without_restoring_database(self):
+        self.baseline = True
+        self.fail_start = True
+        with self.assertRaisesRegex(RuntimeError, '^application_start_failed$'):
+            self.execute(apply=True)
+        rollback = [(command, stage) for command, stage in self.calls if stage == 'rollback_failed']
+        self.assertEqual(len(rollback), 1)
+        override = next(Path(arg) for arg in rollback[0][0] if arg.endswith('/rollback-compose.json'))
+        payload = json.loads(override.read_text())
+        self.assertEqual({s: payload['services'][s]['image'] for s in MODULE.SERVICES}, self.old)
+        self.assertFalse(self.deployed)
+        self.assertFalse(any('pg_restore' in command and '--list' not in command for command, _ in self.calls))
 
 
 if __name__ == '__main__':
