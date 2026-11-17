@@ -53,6 +53,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -83,6 +85,27 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+      - name: Verify backend baseline and changed lines
+        working-directory: .
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/backend-coverage-python"
+          "$RUNNER_TEMP/backend-coverage-python/bin/pip" install --disable-pip-version-check -r scripts/ci/requirements-coverage.txt
+          python3 scripts/ci/coverage-gate.py --module backend --report backend/build/reports/jacoco/test/jacocoTestReport.xml --branch-report backend/build/reports/jacoco/test/jacocoTestReport.xml --baseline scripts/test/coverage-baseline.json --base-revision "$BASE_REVISION" --output "$RUNNER_TEMP/backend-baseline-gate.json"
+          "$RUNNER_TEMP/backend-coverage-python/bin/diff-cover" backend/build/reports/jacoco/test/jacocoTestReport.xml --compare-branch "$BASE_REVISION" --src-roots backend/src/main/java --include 'backend/src/main/java/**' --fail-under 95 --json-report "$RUNNER_TEMP/backend-diff-coverage.json"
+
+      - name: Upload backend gate evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-coverage-gates
+          path: |
+            ${{ runner.temp }}/backend-baseline-gate.json
+            ${{ runner.temp }}/backend-diff-coverage.json
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Build backend image
         working-directory: .
         run: docker build -t virtual-room-backend:pr-${{ github.event.pull_request.number }} ./backend
@@ -96,6 +119,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -106,6 +131,34 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Test frontend and measure coverage without raw test output
+        working-directory: .
+        run: python3 scripts/ci/run-frontend-tests.py --output "$RUNNER_TEMP/frontend-test-counts.json"
+
+      - name: Verify frontend baseline and changed lines
+        working-directory: .
+        env:
+          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/frontend-coverage-python"
+          "$RUNNER_TEMP/frontend-coverage-python/bin/pip" install --disable-pip-version-check -r scripts/ci/requirements-coverage.txt
+          sed 's|^SF:src/|SF:frontend/src/|' frontend/coverage/lcov.info > "$RUNNER_TEMP/frontend-lcov.info"
+          python3 scripts/ci/coverage-gate.py --module frontend --report frontend/coverage/coverage-summary.json --branch-report "$RUNNER_TEMP/frontend-lcov.info" --baseline scripts/test/coverage-baseline.json --base-revision "$BASE_REVISION" --output "$RUNNER_TEMP/frontend-baseline-gate.json"
+          "$RUNNER_TEMP/frontend-coverage-python/bin/diff-cover" "$RUNNER_TEMP/frontend-lcov.info" --compare-branch "$BASE_REVISION" --include 'frontend/src/**' --fail-under 95 --json-report "$RUNNER_TEMP/frontend-diff-coverage.json"
+
+      - name: Upload frontend coverage and gate evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: |
+            frontend/coverage/
+            ${{ runner.temp }}/frontend-test-counts.json
+            ${{ runner.temp }}/frontend-baseline-gate.json
+            ${{ runner.temp }}/frontend-diff-coverage.json
+          retention-days: 7
+          if-no-files-found: error
 
       - name: Build frontend
         run: npm run build

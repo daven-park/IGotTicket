@@ -1,5 +1,12 @@
 # 구현 진행 현황
 
+## 리팩토링 T-0 작업
+
+2026-11-17 사용자가 리팩토링을 하위 에이전트에 위임했다. [측정 도구 계약](TEST_TOOLING_SPEC.md)을 먼저 작성하고
+테스트 red 이후 Vitest/V8, Testing Library와 baseline 비교기를 구현했다. [원격 실행 근거](evidence/test-tooling-20261117/README.md)에
+최초 frontend 측정과 원래 실패를 기록했다. baseline 비하락과 diff95 gate의 최종 PR CI는 대기 중이며,
+T-0d와 R-1~R-5, 전체 모듈95% 달성은 미완료다. 이 브랜치는 AWS 앱 배포와 분리한다.
+
 ## 현재 AWS 전환 상태
 
 2026-11-17 사용자가 기존 GCP 환경에서 AWS로 전환해 진행하도록 요청했다.
