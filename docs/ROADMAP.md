@@ -10,7 +10,7 @@ GCP에서 수행한 실험과 당시 미완료 결과는 아래 과거 기록으
 수치 gate와 동작 검토 gate를 분리했고 발견한 계약 누락을 수정해 최종 검증했다. 변경은 아직 미병합, 미배포다.
 
 2026-11-17 기존 백엔드 누락 회귀 테스트와 커버리지 gate를 AWS에서 검증하고 임시 자원을 삭제했다.
-요청한 목표는 통과했으며 실제 GitHub Actions 실행과 병합은 수행하지 않았다.
+당시 실행 gate는 통과했으며 초기 검증 시점에는 GitHub Actions 실행과 병합을 수행하지 않았다. 후속 통합 CI는 [진행 기록](PROGRESS.md)을 따르며, 새95% 정책 달성과 구분한다.
 도메인별 측정과 남은 분기 검증은 [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 기준으로 확인한다.
 
 2026-11-17 [AWS Controller IAM과 runtime Secret 주입 후보](evidence/aws-eks/controller-secret-20261117/README.md)의 원격 검증을 통과했다. 다음은 metrics/Argo 선언, 이미지와 생성 권한, 무료 플랜과 도메인/데이터 조건을 준비한 뒤 전체 plan과 비용을 검토하는 순서다. 실제 설치/생성/주입과 부하는 미실행이다.

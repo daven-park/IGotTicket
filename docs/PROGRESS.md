@@ -17,7 +17,7 @@ PR #140의 통합 CI 7개 job을 통과했으며, 과거 고정 unit fixture의 
 2026-11-17 최신 develop 기준 누락 회귀 테스트와 JaCoCo, PR CI coverage gate를 보완했다.
 AWS 임시 서버의 전체 테스트와 커버리지 gate를 통과했고 최초 CORS fixture 실패와 수정, 임시 자원 삭제를 기록했다.
 측정값과 실행 소스, 남은 미검증 범위는 [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 따른다.
-Mac 테스트와 빌드, 실제 GitHub Actions 실행과 배포는 수행하지 않았다.
+초기 AWS 백엔드 검증 당시에는 Mac 테스트와 빌드, GitHub Actions 실행과 배포를 수행하지 않았다. 후속 통합 CI는 위 기록을 따른다.
 
 2026-11-17 [AWS Controller/Secret 후보와 원격 회귀](evidence/aws-eks/controller-secret-20261117/README.md)를 완료했다. 최초 fixture 실패와 helper 실패 보고서 소실을 보완해 검증했다. 실제 IAM 생성, Controller 설치, 비밀값 읽기/쓰기와 cloud plan/apply는 미실행이다. 아래 같은 날짜 기록은 각 시점의 이력이다.
 
