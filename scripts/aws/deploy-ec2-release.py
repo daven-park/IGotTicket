@@ -9,11 +9,13 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 
 APP = Path('/opt/virtual_room')
@@ -29,6 +31,32 @@ SCHEMA_QUERY = """SELECT json_build_object(
 'constraints',(SELECT json_agg(r ORDER BY tablename,conname) FROM
  (SELECT conrelid::regclass::text AS tablename,conname,pg_get_constraintdef(oid) AS definition
  FROM pg_constraint WHERE connamespace='public'::regnamespace) r))::text"""
+
+
+def validate_origins(frontend, api):
+    if (frontend, api) == ('http://43.200.227.2:5173', 'http://43.200.227.2:8080'):
+        return
+    try:
+        parsed = urlsplit(frontend)
+    except ValueError:
+        raise RuntimeError('unreviewed_application_origins') from None
+    label = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
+    hostname = parsed.hostname or ''
+    if (frontend != api or parsed.scheme != 'https' or frontend != 'https://' + hostname
+            or len(hostname) > 253 or not re.fullmatch(label + r'(?:\.' + label + r')*\.[a-z]{2,63}', hostname)):
+        raise RuntimeError('unreviewed_application_origins')
+
+
+def validate_dns(frontend):
+    if frontend == 'http://43.200.227.2:5173':
+        return
+    try:
+        addresses = {answer[4][0] for answer in socket.getaddrinfo(urlsplit(frontend).hostname, 443,
+                                                                 type=socket.SOCK_STREAM)}
+    except OSError:
+        raise RuntimeError('https_dns_lookup_failed') from None
+    if addresses != {'43.200.227.2'}:
+        raise RuntimeError('https_dns_not_current_app')
 
 
 def run(command, stage, **kwargs):
@@ -148,8 +176,8 @@ def main():
     source = manifest['source']
     if not re.fullmatch(r'[0-9a-f]{40}', source):
         raise RuntimeError('invalid_source')
-    if manifest.get('frontend_origin') != 'http://43.200.227.2:5173' or manifest.get('api_origin') != 'http://43.200.227.2:8080':
-        raise RuntimeError('unreviewed_application_origins')
+    validate_origins(manifest.get('frontend_origin', ''), manifest.get('api_origin', ''))
+    validate_dns(manifest['frontend_origin'])
     for service in SERVICES:
         if not re.fullmatch(re.escape(REPOSITORY + service) + r'@sha256:[0-9a-f]{64}',
                             manifest['images'][service]):
@@ -208,7 +236,8 @@ def main():
     override = release / 'compose.json'
     settings = {'SPRING_JPA_HIBERNATE_DDL_AUTO': 'validate', 'SPRING_SQL_INIT_MODE': 'never',
                 'SPRING_FLYWAY_BASELINE_ON_MIGRATE': 'false',
-                'SPRING_FLYWAY_BASELINE_VERSION': '2'}
+                'SPRING_FLYWAY_BASELINE_VERSION': '2',
+                'CORS_ALLOWED_ORIGINS': manifest['frontend_origin']}
     payload = {'services': {s: {'image': manifest['images'][s]} for s in SERVICES}}
     payload['services']['backend']['environment'] = settings
     save(override, payload)
@@ -251,7 +280,7 @@ def main():
             raise RuntimeError('data_container_changed')
         result = {'status': 'PASS', 'source': source, 'images': manifest['images'], 'data_containers_preserved': True,
                   'baseline_reset_to_false': True, 'migration_version': sql('SELECT max(version) FROM flyway_schema_history WHERE success'),
-                  'development_seed_skipped': baseline,
+                  'development_seed_skipped': sql("SELECT count(*) FROM flyway_schema_history WHERE version='2' AND type='SQL' AND success") == '0',
                   'business_rows_after': int(sql('SELECT (SELECT count(*) FROM users)+(SELECT count(*) FROM concerts)+(SELECT count(*) FROM seats)+(SELECT count(*) FROM bookings)+(SELECT count(*) FROM inquiries)'))}
         save(release / 'result.json', result)
         print(json.dumps(result), flush=True)

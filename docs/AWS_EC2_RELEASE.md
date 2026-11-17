@@ -35,12 +35,19 @@ V1의 테이블 생성과 V2의 고정 개발 계정 seed는 실행하지 않고
 
 backend와 frontend만 `up --no-deps`로 교체한다. DB와 Redis 컨테이너를 재생성하거나 볼륨을 삭제하지 않는다.
 중간 실패 시 이전 이미지를 명시한 override로 앱을 복구하고 실제 image ID와 양쪽 health를 확인한다.
-V3와 Flyway history는 유지하므로 이미지 rollback은 DB를 과거 시점으로 되돌리는 작업이 아니다.
+V3, V4 등 적용된 migration과 Flyway history는 유지하므로 이미지 rollback은 DB를 과거 시점으로 되돌리는 작업이 아니다.
+V4 이후 취소 이력과 새 예매가 같은 좌석에 남으면 과거 전체 seat_id UNIQUE를 데이터 삭제 없이 자동 복원할 수 없다.
+과거 이미지의 새 schema 호환성은 별도 기능 확인으로 판단하며 health 응답만으로 전체 기능 호환을 주장하지 않는다.
 백업을 자동 복원해 새 쓰기를 잃게 하지 않는다.
 
 ## 검증 기준과 남은 작업
 
 [2026-11-17 실제 배포 결과](evidence/aws-ec2-release-20261117/README.md)를 확인했다. 최초 도구 누락 실패와 보완 후 성공을 함께 보존한다.
+
+HTTPS 전환 후보는 frontend와 API가 동일한 canonical HTTPS origin일 때만 허용한다.
+credentials, query, path와 port가 붙은 origin은 거부하고 DNS가 현재 EC2 IP만 가리키는지 확인한다.
+Cloudflare 등 DNS proxy를 사용할 경우 이 직접 연결 계약과 다르므로 별도로 검토한다.
+새 origin을 backend CORS에도 명시한다. 인증서와 edge 기동 확인 전에 새 HTTPS frontend를 배포하지 않는다.
 
 - ECR digest로 pull하고 이미지 revision label이 고정 source와 같은지 확인한다.
 - backend health UP, frontend health 200, 공개 공연 GET과 frontend origin의 CORS 허용을 확인한다.

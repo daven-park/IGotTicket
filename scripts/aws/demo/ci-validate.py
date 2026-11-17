@@ -72,8 +72,10 @@ def main(output):
         edge_spec = importlib.util.spec_from_file_location('demo_edge', Path(__file__).with_name('edge-config.py'))
         edge = importlib.util.module_from_spec(edge_spec)
         edge_spec.loader.exec_module(edge)
-        command(['docker', 'pull', 'caddy:2-alpine'], 'official_edge_image_pull_failed')
-        image = json.loads(command(['docker', 'image', 'inspect', 'caddy:2-alpine'], 'official_edge_image_inspect_failed'))[0]
+        pin = Path(__file__).resolve().parents[3] / 'deploy/aws-demo/image.json'
+        candidate = json.loads(pin.read_text())['caddy_image'] if pin.is_file() else 'caddy:2-alpine'
+        command(['docker', 'pull', candidate], 'official_edge_image_pull_failed')
+        image = json.loads(command(['docker', 'image', 'inspect', candidate], 'official_edge_image_inspect_failed'))[0]
         digest = next(item for item in image['RepoDigests'] if item.startswith('caddy@sha256:'))
         config = edge.configuration('demo.example.invalid', digest)
         with tempfile.TemporaryDirectory(prefix='demo-edge-') as directory:

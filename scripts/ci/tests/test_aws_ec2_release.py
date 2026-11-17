@@ -148,6 +148,35 @@ class Ec2ReleaseTests(unittest.TestCase):
             MODULE.decode_registry_auth({'authorizationData': [{'proxyEndpoint': 'https://' + MODULE.REPOSITORY.split('/')[0],
                                                                'authorizationToken': base64.b64encode(b'unrelated').decode()}]})
 
+    def test_DEMO_06_same_origin_https_is_allowed(self):
+        self.assertIsNone(MODULE.validate_origins('https://demo.example.invalid', 'https://demo.example.invalid'))
+
+    def test_DEMO_06_existing_http_baseline_remains_reviewed(self):
+        self.assertIsNone(MODULE.validate_origins('http://43.200.227.2:5173', 'http://43.200.227.2:8080'))
+
+    def test_DEMO_06_mixed_origins_credentials_and_paths_are_refused(self):
+        pairs = [('https://demo.example.invalid', 'https://other.example.invalid'),
+                 ('https://user@demo.example.invalid', 'https://user@demo.example.invalid'),
+                 ('https://demo.example.invalid/api', 'https://demo.example.invalid/api'),
+                 ('https://demo.example.invalid?q=x', 'https://demo.example.invalid?q=x'),
+                 ('https://demo.example.invalid:443', 'https://demo.example.invalid:443'),
+                 ('http://public.example.invalid', 'http://public.example.invalid')]
+        for frontend, api in pairs:
+            with self.assertRaisesRegex(RuntimeError, '^unreviewed_application_origins$'):
+                MODULE.validate_origins(frontend, api)
+
+    def test_DEMO_06_https_dns_must_point_only_to_current_app(self):
+        answer = [(2, 1, 6, '', ('43.200.227.2', 443))]
+        with mock.patch.object(MODULE.socket, 'getaddrinfo', return_value=answer):
+            self.assertIsNone(MODULE.validate_dns('https://demo.example.invalid'))
+
+    def test_DEMO_06_dns_cannot_route_release_to_private_or_other_hosts(self):
+        for address in ['127.0.0.1', '169.254.169.254', '203.0.113.1']:
+            answer = [(2, 1, 6, '', (address, 443))]
+            with mock.patch.object(MODULE.socket, 'getaddrinfo', return_value=answer):
+                with self.assertRaisesRegex(RuntimeError, '^https_dns_not_current_app$'):
+                    MODULE.validate_dns('https://demo.example.invalid')
+
     def test_initial_baseline_is_followed_by_false_and_data_containers_are_preserved(self):
         self.baseline = True
         self.execute(apply=True)
@@ -168,6 +197,13 @@ class Ec2ReleaseTests(unittest.TestCase):
                 self.assertIn('--no-deps', command)
                 self.assertNotIn('postgres', command)
                 self.assertNotIn('redis', command)
+
+    def test_seed_skip_reports_history_instead_of_this_runs_baseline_mode(self):
+        self.baseline = False
+        self.execute(apply=True)
+        release = next((self.app / 'releases').iterdir())
+        result = json.loads((release / 'result.json').read_text())
+        self.assertTrue(result['development_seed_skipped'])
 
     def test_start_failure_rolls_back_pinned_images_without_restoring_database(self):
         self.baseline = True

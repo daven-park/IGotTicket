@@ -1,7 +1,29 @@
 # EC2 데모 준비와 실제 검증 기록
 
 수락 기준은 [AWS 데모 명세](../../AWS_DEMO_SPEC.md), 실행 순서는 [운영 절차](../../AWS_DEMO_RUNBOOK.md)를 따른다.
-이 기록은 HTTPS와 새 backend 배포를 완료했다고 주장하지 않는다.
+초기 실패와 후보 검증은 아래 시점의 기록으로 보존한다. 이후 backend 배포와 복구 리허설 결과는 다음 후속 기록을 따른다.
+
+## 후속 실제 배포와 복구 확인
+
+[배포와 복구 정제 결과](deployment-recovery.json), [독립 현재 관측](independent-live-validation.json),
+[독립 CI 검증](independent-ci-validation.json)을 함께 확인한다.
+PR #153을 병합한 source `c300762`의 두 앱을 배포했고 V4 migration과 부분 unique를 확인했다.
+기존 실패에서 남은 소유 데모 좌석의 orphaned CONFIRMED cache 1개는 DB AVAILABLE, 활성 예매 0개와 소유 계정 부재를 확인하고 CAS로만 정리했다.
+그 뒤 같은 좌석을 2회 예매하고 취소하는 흐름과 계정 정리를 통과했다. 캐시 정리는 Redis 전체 삭제와 DB 직접 수정을 사용하지 않았다. 기능 확인은 생성한 합성 계정과 그 취소 예매만 정리했다.
+
+직전 `6a410d7` 이미지로 실제 복귀한 상태에서도 V4를 유지하면서 같은 좌석의 CANCELLED/CONFIRMED 이력 2개를 API에서 조회하고
+2회 예매/취소와 정리를 통과했다. 이후 `c300762` 이미지로 재복귀했고 독립 검증자가 source, digest와 현재 상태를 직접 확인했다.
+이것은 해당 버전과 이 API 흐름의 호환성 확인이며, 임의 과거 이미지의 전체 기능 호환을 의미하지 않는다.
+V4 상태의 dump도 임시 DB에 복원해 업무 테이블 5개의 내용 일치를 다시 확인했다.
+
+현재는 사용자 0, 예매 0, 공연 2, 좌석과 가용 좌석 각각 32개다. V4 성공 1건, V2 seed SQL 0건이며 DB와 Redis 기동 시각은 유지됐다.
+기존 배포 helper의 `development_seed_skipped`는 이번 baseline 여부를 표시하던 버그가 있어 원래 false를 보존했다.
+실제 seed 실행은 Flyway history의 SQL count와 사용자 수로 판정하며, 후속 helper는 이 표시를 history 기반으로 수정했다.
+
+HTTPS 설정 준비는 [검증된 Caddy 결과](https-preparation.json)를 따른다. DNS와 고객 관리형 SG 정책, 인증서/edge 활성화,
+실제 소유자 계정 승격과 HTTPS 브라우저 전체 흐름은 아직 대기 상태다.
+
+## 초기 실행과 발견
 
 | 항목 | 실제 확인 |
 | --- | --- |
