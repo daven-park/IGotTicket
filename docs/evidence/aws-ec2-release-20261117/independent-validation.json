@@ -1,0 +1,62 @@
+{
+  "observed_at_utc": "2026-11-17T09:26:06.162136+00:00",
+  "verdict": "PASS",
+  "source_revision": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+  "running_containers": 4,
+  "application_source_labels_match": true,
+  "application_image_ids_match": true,
+  "application_digest_refs_match": true,
+  "application_started_after_apply_count": 2,
+  "data_container_created_before_apply_count": 2,
+  "data_container_started_before_apply_count": 2,
+  "operator_data_container_id_assertion": true,
+  "independent_historical_container_id_comparison": false,
+  "backend_configuration": {
+    "SPRING_JPA_HIBERNATE_DDL_AUTO": "validate",
+    "SPRING_SQL_INIT_MODE": "never",
+    "SPRING_FLYWAY_BASELINE_VERSION": "2",
+    "SPRING_FLYWAY_BASELINE_ON_MIGRATE": "false"
+  },
+  "migration_counts": {
+    "baseline2": 1,
+    "v1_v2_sql": 0,
+    "v3_sql_success": 1
+  },
+  "business_row_counts": {
+    "users": 0,
+    "concerts": 0,
+    "seats": 0,
+    "bookings": 0,
+    "inquiries": 0
+  },
+  "external_checks": [
+    {
+      "target": "frontend",
+      "http_status": 200
+    },
+    {
+      "target": "frontend_health",
+      "http_status": 200
+    },
+    {
+      "target": "backend_health",
+      "http_status": 200,
+      "health_up": true
+    },
+    {
+      "target": "concerts",
+      "http_status": 200,
+      "success": true,
+      "cors_origin_matches": true,
+      "cors_credentials": true
+    }
+  ],
+  "observation_errors": [],
+  "reader_preparation_failures": 2,
+  "reader_preparation_failure_kinds": [
+    "JSON_LITERAL_SERIALIZATION",
+    "RFC3339_NANOSECOND_PARSING"
+  ],
+  "service_mutations_performed": false,
+  "tests_or_load_performed": false
+}
