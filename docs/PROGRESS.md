@@ -1,5 +1,14 @@
 # 구현 진행 현황
 
+## R-1 auth, user implementation validation
+
+2026-11-17, R-1 PR #150 implementation64d8ad9 passed all8 CI checks and independent assertion/source/report review.
+The [R-1 evidence](evidence/r1-auth-user-20261117/README.md) preserves red-first execution, shared validation/feedback refactoring,
+fixed-clock revocation boundaries and exact coverage counts. Backend263 PASS log records and frontend74/74 PASS were verified remotely.
+This branch remains unmerged and undeployed. Overall95% module coverage, T-0d and R-2 through R-5 remain incomplete.
+The deployed AWS image source is separate from this refactor.
+
+
 ## 리팩토링 T-0 작업
 
 2026-11-17 사용자가 리팩토링을 하위 에이전트에 위임했다. [측정 도구 계약](TEST_TOOLING_SPEC.md)을 먼저 작성하고

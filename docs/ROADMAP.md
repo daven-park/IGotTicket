@@ -1,5 +1,12 @@
 # 단계별 진행 로드맵
 
+## R-1 review boundary
+
+R-1 PR #150 has [implementation CI and independent review evidence](evidence/r1-auth-user-20261117/README.md).
+Next, review the actual final head and merge scope before starting the next implementation stage.
+Do not deploy this unmerged refactor or mark T-0d, R-2 through R-5, or overall95% module coverage complete.
+
+
 ## 리팩토링 작업 순서
 
 리팩토링은 [T-0 도구 계약](TEST_TOOLING_SPEC.md)과 [최초 원격 baseline](evidence/test-tooling-20261117/README.md)을 따른다.

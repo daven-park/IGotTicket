@@ -25,3 +25,25 @@ source `17d556692f78bfc406726fad314d2c19a6e62fc1`, [Ubuntu 원격 실행](https:
 최종 green, 전체 baseline 비하락, 변경 줄/분기95%와 build는 해당 PR의 실제 CI와 source SHA로 확인한다.
 구현만으로 R-1이나 전체 리팩토링 완료를 기록하지 않는다. 테스트 작성에 참여하지 않은 검증자의
 assertion, production 분모와 실행 source 교차 확인이 필요하다. T-0d와 R-2~R-5는 별도 미완료 범위다.
+
+## 구현 source의 최종 판정
+
+구현 source `64d8ad95655720ab84718fb32ba3cfde2c85e1c8`에서 [PR CI](https://github.com/daven-park/virtual_room_test/actions/runs/44057465460),
+[저장소 검사](https://github.com/daven-park/virtual_room_test/actions/runs/44057465326), GitGuardian까지8개 검사를 모두 통과했다.
+backend의 PASS 테스트 기록263개, FAIL0, SKIP0을 메모리에서만 집계했으며 frontend는74/74 PASS다.
+
+| 범위 | 줄 covered/total | 분기 covered/total | 판정 |
+| --- | ---: | ---: | --- |
+| backend 전체95개 source | 1508/1632 | 382/463 | 전체 baseline 비하락 PASS, 전체95%는 미달 |
+| backend auth | 88/90 | 26/26 | 줄97.8%, 분기100% |
+| backend user | 36/36 | 8/8 | 줄, 분기100% |
+| frontend 전체30개 source | 402/3023 | 112/134 | 전체 baseline 비하락 PASS, 전체95%는 미달 |
+| backend 변경 줄 | 8/8 | 변경 branch point0개 | 줄100%, 변경분기 applicable=false |
+| frontend 변경 줄과 분기 | 31/31 | 25/25 | 둘 다100% |
+
+독립 검증자는 테스트 작성이나 수정에 참여하지 않았다. 해당 source의 스펙, assertion, source95/30개 분모,
+제외와 manifest/gate 설정을 읽고 원격 artifact를 별도로 직접 읽어 위 수치를 대조했다.
+현재 지정 범위에서 차단급 지적0개로 PASS를 판정했으며, 독립적인 새 테스트 재실행을 수행한 것은 아니다.
+
+이 판정은 R-1 지정 범위의 구현 검증이다. 전체 frontend95%, 모든 auth UI/API, 전체 R-2~R-5 또는 배포 완료를 뜻하지 않는다.
+문서 근거를 추가한 뒤의 실제 PR head 검사와 병합 상태는 [PR #150](https://github.com/daven-park/virtual_room_test/pull/150)의 Checks와 state를 확인한다.
