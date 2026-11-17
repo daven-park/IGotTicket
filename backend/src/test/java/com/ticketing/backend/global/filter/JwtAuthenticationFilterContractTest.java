@@ -103,10 +103,13 @@ class JwtAuthenticationFilterContractTest {
 
     @Test
     void snapshotQueryTokenDoesNotAuthenticate() throws Exception {
-        var request = new MockHttpServletRequest("GET", "/api/queue/status/" + UUID.randomUUID() + "/snapshot");
-        request.setParameter("token", jwt.createAccessToken(19L, "filter@example.test", "USER"));
-        assertThat(pass(request).getRequest()).isSameAs(request);
-        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        for (String path : List.of("/api/queue/status/", "/api/queue/status/" + UUID.randomUUID() + "/snapshot",
+                "/api/queue/status/" + UUID.randomUUID() + "/extra")) {
+            var request = new MockHttpServletRequest("GET", path);
+            request.setParameter("token", jwt.createAccessToken(19L, "filter@example.test", "USER"));
+            assertThat(pass(request).getRequest()).isSameAs(request);
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        }
         verifyNoInteractions(revocations);
     }
 
