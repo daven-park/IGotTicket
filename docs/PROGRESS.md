@@ -27,6 +27,18 @@ Mac 테스트와 빌드, 실제 GitHub Actions 실행과 배포는 수행하지 
 
 2026-11-17 [AWS 이전 구현 후보와 검증 제약](../infra/aws)을 기록했다. 노드2대/RDS/ECR Terraform, 독립 AWS Helm, Ansible 후보·안전한 preflight/원격 검증기를 작성했다. 인증/무료 플랜 읽기는 PASS, VPC DryRun은 UnauthorizedOperation이다. fmt/AST/JSON만 확인했으며 원격 회귀·실제 생성은 미실행이다.
 
+## 같은 날짜의 UI와 테스트 정책 기록
+
+2026-11-17 [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md)를 작성하고 결과 화면 요구사항 PRAC-11을 추가했다. UI 리팩토링의 VM 빌드 확인과 T-0 측정 도구 도입은 GCP 프로젝트 결제 비활성으로 VM에 접근할 수 없어 보류했다. Mac에서 대신 빌드하지 않았다.
+
+2026-11-17 [테스트 정책](TEST_POLICY.md)을 제정했다. 스펙 선작성(SDD), 테스트 선작성(TDD), 라인·분기 커버리지 95%가 기준이다. 측정 도구(JaCoCo, Vitest)는 아직 도입하지 않아 현재 커버리지는 미측정이다. 다음은 T-0 도구 도입과 baseline 측정이다.
+
+2026-11-17 UI refresh 1차: 흰 배경 기본 테마, `brand-*` 팔레트(`#4154FF`), Pretendard 폰트를 적용했다 ([디자인 토큰](FRONTEND_SPEC.md#디자인-토큰-ui-refresh)). Mac에는 의존성이 설치되어 있지 않아 build/E2E를 실행하지 않았고, VM에서 검증해야 한다. 예매 새 창과 콘서트 등록 폼의 라이트 전환은 남아 있다.
+
+2026-11-17 [콘텐츠 확장 명세](CONTENT_SPEC.md)와 PRD 5.5를 작성했다. 티켓팅 연습 게임은 엔진·화면 테스트를 먼저 작성했지만 구현이 없어 실행하지 않았고, 실행하면 red가 예상된다. 장르·오픈 예정·찜·랭킹은 수락 기준과 테스트 케이스 이름까지만 정했다.
+
+위 테스트 정책의 미측정 기록은 작성 당시 상태다. 백엔드 JaCoCo baseline은 위 검증에서 측정했으며, 새 정책의 95% 목표와 baseline 비하락, diff coverage gate는 아직 충족하거나 구현하지 않았다. 프런트엔드 커버리지도 미측정이다.
+
 ## GCP에서 수행한 과거 기록
 
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.

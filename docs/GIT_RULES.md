@@ -151,7 +151,10 @@ docs: update auth service implementation notes
 6. 원격 푸시
    git push -u origin feat/{기능명}
 
+   - [테스트 정책](TEST_POLICY.md): 스펙 커밋 → 테스트 커밋(red) → 구현 커밋(green) 순서를 지킨다.
+
 7. 구현 변경이 완료됐을 때만 PR 생성 (develop 대상)
+   - PR 본문에 요구사항 ID, red/green 실행 요약, 커버리지(라인·분기, 변경 코드)를 적는다. 측정하지 않았으면 "미측정"으로 적는다.
    - 문서 또는 테스트만 변경한 커밋으로는 독립 PR을 만들지 않는다.
    - 문서·테스트 커밋은 해당 문제를 실제로 해결하거나 검증하는 코드/설정 변경과 같은 브랜치에 포함한다.
    gh pr create --base develop --head feat/{기능명}

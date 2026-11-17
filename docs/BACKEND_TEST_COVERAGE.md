@@ -36,6 +36,10 @@ Lua, SQL, Flyway 본문의 직접 분기 커버리지는 아니다. Redis와 Pos
 
 ## 목표와 측정 계약
 
+아래 80%/60%는 이번 측정에 사용한 기존 실행 gate다. 이후 develop에 합쳐진
+[테스트 정책](TEST_POLICY.md)의 95% 목표와 baseline 비하락, diff coverage 95% gate는
+별도 후속 작업이며 현재 달성 또는 구현 완료로 기록하지 않는다.
+
 - 전체 production 클래스의 줄 커버리지 80% 이상, 분기 커버리지 60% 이상을 목표로 한다.
 - [Gradle 설정](../backend/build.gradle)의 `jacocoTestCoverageVerification`이 목표 미달을 실패로 처리한다.
   `check`와 PR CI에 연결하며 기준을 낮춰 실행 실패를 숨기지 않는다.
