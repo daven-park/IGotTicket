@@ -1,0 +1,179 @@
+{
+  "baseline_develop": "998698006a08ca4ba11beb804cb9c44f5d3122fa",
+  "backend_tree": "80aa2ba288061adce34861943f378acd134d9653",
+  "source_archive_sha256": "7e336263ddd8342a6144389743477f28f91e8130d08ea5883e3e0495e5c7fedb",
+  "report_archive_sha256": "962c68510dfea0927e6b756940edaa730aea5ac5cdd3390c6686a305f784c47e",
+  "runner": {
+    "cloud": "AWS",
+    "region": "ap-northeast-2",
+    "instance_type": "c7i-flex.large",
+    "vcpus": 2,
+    "memory_mib": 4096
+  },
+  "thresholds": {
+    "LINE": 0.8,
+    "BRANCH": 0.6
+  },
+  "custom_coverage_exclusions": [],
+  "runs": [
+    {
+      "run": "run1",
+      "source_revision": "b0c2eefafa74413a69c1c55d1f66baf5c437a0ad",
+      "exit": 1,
+      "timeout": false,
+      "elapsed_seconds": 120.0,
+      "tests": 258,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "failed_cases": [
+        {
+          "class": "com.ticketing.backend.global.config.ProbeSecurityTest",
+          "method": "allowsCorsPreflightFromConfiguredOrigin",
+          "type": "java.lang.AssertionError",
+          "frames": [
+            [
+              "com.ticketing.backend.global.config.ProbeSecurityTest.allowsCorsPreflightFromConfiguredOrigin",
+              "ProbeSecurityTest.java",
+              "61"
+            ]
+          ],
+          "http_status_expected_actual": []
+        }
+      ],
+      "compile_errors": [],
+      "failed_tasks": [
+        ":test"
+      ],
+      "coverage": {}
+    },
+    {
+      "run": "run2",
+      "source_revision": "7ac5a5b35175f46511139b961d7308f9061b7257",
+      "exit": 0,
+      "timeout": false,
+      "elapsed_seconds": 57.0,
+      "tests": 258,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "failed_cases": [],
+      "compile_errors": [],
+      "failed_tasks": [],
+      "coverage": {
+        "ALL": {
+          "BRANCH": {
+            "covered": 376,
+            "missed": 83
+          },
+          "LINE": {
+            "covered": 1496,
+            "missed": 124
+          }
+        },
+        "global": {
+          "LINE": {
+            "covered": 567,
+            "missed": 63
+          },
+          "BRANCH": {
+            "covered": 163,
+            "missed": 43
+          }
+        },
+        "auth": {
+          "BRANCH": {
+            "covered": 23,
+            "missed": 3
+          },
+          "LINE": {
+            "covered": 81,
+            "missed": 2
+          }
+        },
+        "queue": {
+          "LINE": {
+            "covered": 431,
+            "missed": 56
+          },
+          "BRANCH": {
+            "covered": 114,
+            "missed": 35
+          }
+        },
+        "concert": {
+          "BRANCH": {
+            "covered": 31,
+            "missed": 1
+          },
+          "LINE": {
+            "covered": 188,
+            "missed": 0
+          }
+        },
+        "user": {
+          "LINE": {
+            "covered": 36,
+            "missed": 0
+          },
+          "BRANCH": {
+            "covered": 8,
+            "missed": 0
+          }
+        },
+        "booking": {
+          "BRANCH": {
+            "covered": 37,
+            "missed": 1
+          },
+          "LINE": {
+            "covered": 181,
+            "missed": 1
+          }
+        },
+        "inquiry": {
+          "LINE": {
+            "covered": 11,
+            "missed": 0
+          }
+        },
+        "application": {
+          "LINE": {
+            "covered": 1,
+            "missed": 2
+          }
+        }
+      }
+    }
+  ],
+  "environment": {
+    "java_binary_sha256": "7852a08212228be0d65e75926c4991a4eecf4ae94ec46704b4180e2d2b654a6a",
+    "docker_binary_sha256": "7ed12b00293d64742419a6601ae97960a367a0ce97c88b06e3278cc0a409557b",
+    "jdk_version": "openjdk version \"21.0.13.0.3\" 2026-10-24",
+    "docker_version": "29.1.3",
+    "remaining_containers": 0,
+    "raw_junit_directory_exists": false,
+    "run1": {
+      "start_utc": "2026-11-17T06:08:27.011Z",
+      "end_utc": "2026-11-17T06:10:27.011Z",
+      "ssm_status": "Success",
+      "wrapper_exit": 0
+    },
+    "run2": {
+      "start_utc": "2026-11-17T06:12:50.148Z",
+      "end_utc": "2026-11-17T06:13:47.148Z",
+      "ssm_status": "Success",
+      "wrapper_exit": 0
+    }
+  },
+  "cleanup": {
+    "instance_state": "terminated",
+    "owned_volumes": [
+      {
+        "deleted": true
+      }
+    ]
+  },
+  "github_actions_executed": false,
+  "deployment_performed": false
+}

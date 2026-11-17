@@ -1,9 +1,9 @@
 # 구현 진행 현황
 
-2026-11-17 최신 develop 기준 기존 기능의 누락 테스트와 JaCoCo, PR CI coverage gate를 보완 중이다.
-GCP 종료와 AWS 사용을 확인했고, 승인된 임시 AWS 검증 서버는 현재 IAM 권한 추가를 기다린다.
-Mac 테스트와 빌드는 실행하지 않았다.
-동일 head의 원격 전체 테스트와 목표 달성 여부는 [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 따른다.
+2026-11-17 최신 develop 기준 누락 회귀 테스트와 JaCoCo, PR CI coverage gate를 보완했다.
+AWS 임시 서버의 전체 테스트와 커버리지 gate를 통과했고 최초 CORS fixture 실패와 수정, 임시 자원 삭제를 기록했다.
+측정값과 실행 소스, 남은 미검증 범위는 [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 따른다.
+Mac 테스트와 빌드, 실제 GitHub Actions 실행과 배포는 수행하지 않았다.
 
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
 
