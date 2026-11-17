@@ -148,6 +148,23 @@ class Ec2ReleaseTests(unittest.TestCase):
             MODULE.decode_registry_auth({'authorizationData': [{'proxyEndpoint': 'https://' + MODULE.REPOSITORY.split('/')[0],
                                                                'authorizationToken': base64.b64encode(b'unrelated').decode()}]})
 
+    def test_DEMO_06_same_origin_https_is_allowed(self):
+        self.assertIsNone(MODULE.validate_origins('https://demo.example.invalid', 'https://demo.example.invalid'))
+
+    def test_DEMO_06_existing_http_baseline_remains_reviewed(self):
+        self.assertIsNone(MODULE.validate_origins('http://43.200.227.2:5173', 'http://43.200.227.2:8080'))
+
+    def test_DEMO_06_mixed_origins_credentials_and_paths_are_refused(self):
+        pairs = [('https://demo.example.invalid', 'https://other.example.invalid'),
+                 ('https://user@demo.example.invalid', 'https://user@demo.example.invalid'),
+                 ('https://demo.example.invalid/api', 'https://demo.example.invalid/api'),
+                 ('https://demo.example.invalid?q=x', 'https://demo.example.invalid?q=x'),
+                 ('https://demo.example.invalid:443', 'https://demo.example.invalid:443'),
+                 ('http://public.example.invalid', 'http://public.example.invalid')]
+        for frontend, api in pairs:
+            with self.assertRaisesRegex(RuntimeError, '^unreviewed_application_origins$'):
+                MODULE.validate_origins(frontend, api)
+
     def test_initial_baseline_is_followed_by_false_and_data_containers_are_preserved(self):
         self.baseline = True
         self.execute(apply=True)
