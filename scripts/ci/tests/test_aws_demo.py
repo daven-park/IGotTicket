@@ -1,9 +1,11 @@
 import importlib.util
+import io
 import json
 from pathlib import Path
 import subprocess
 import unittest
 from unittest import mock
+import urllib.error
 
 
 SPEC = importlib.util.spec_from_file_location('demo_operations', Path(__file__).resolve().parents[2] / 'aws/demo/operations.py')
@@ -78,6 +80,36 @@ class DemoOperationsTests(unittest.TestCase):
         with mock.patch.object(OPS.subprocess, 'run', return_value=response):
             with self.assertRaisesRegex(RuntimeError, '^restore_failed$'):
                 OPS.command(['docker', 'exec'], 'restore_failed')
+
+
+class JourneySafetyTests(unittest.TestCase):
+    def module(self):
+        spec = importlib.util.spec_from_file_location('demo_journey', Path(__file__).resolve().parents[2] / 'aws/demo/journey.py')
+        module = importlib.util.module_from_spec(spec)
+        with mock.patch.dict('sys.modules', {'operations': OPS}):
+            spec.loader.exec_module(module)
+        return module
+
+    def test_DEMO_04_credentials_cannot_be_sent_to_public_plaintext_origin(self):
+        module = self.module()
+        with self.assertRaisesRegex(ValueError, '^loopback_api_required$'):
+            module.Client('http://public.example.invalid:8080')
+
+    def test_DEMO_04_http_failure_does_not_surface_response_or_credentials(self):
+        module = self.module()
+        client = module.Client()
+        error = urllib.error.HTTPError('http://127.0.0.1:8080/api/auth/login', 500, 'private-marker', {}, io.BytesIO(b'private-row'))
+        with mock.patch.object(module.urllib.request, 'urlopen', side_effect=error):
+            with self.assertRaisesRegex(RuntimeError, '^api_status_500$'):
+                client.request('POST', '/api/auth/login', {'password': 'not-a-credential'})
+
+    def test_DEMO_04_cleanup_cannot_target_an_unverified_account(self):
+        module = self.module()
+        pg = mock.Mock()
+        for identifier, digest in [(0, 'a' * 64), (7, 'invalid')]:
+            with self.assertRaises(ValueError):
+                module.cleanup_owned_user(pg, identifier, digest)
+        pg.query.assert_not_called()
 
 
 if __name__ == '__main__':
