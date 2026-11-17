@@ -1,0 +1,31 @@
+{
+  "account_plan": {
+    "expiration_utc": "2026-12-02T06:19:37.731000+00:00",
+    "plan": "FREE",
+    "remaining_usd": 145.68,
+    "status": "ACTIVE"
+  },
+  "apply_ready": false,
+  "credit_eks_eligibility": "UNKNOWN",
+  "exit_code": 2,
+  "free_plan_eks_create_eligibility": "UNKNOWN",
+  "identity_kind": "IAM_USER",
+  "observed_at": "2026-11-17T04:48:26.309563+00:00",
+  "queries": {
+    "account_plan": {
+      "code": "PASS",
+      "elapsed_seconds": 1.311
+    },
+    "create_vpc_dry_run": {
+      "code": "UnauthorizedOperation",
+      "elapsed_seconds": 0.747
+    },
+    "identity": {
+      "code": "PASS",
+      "elapsed_seconds": 0.874
+    }
+  },
+  "region": "ap-northeast-2",
+  "resource_mutations": 0,
+  "schema": 1
+}

@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-17 [AWS 원격 회귀](evidence/aws-eks/20261117/README.md)를 기존 Ubuntu EC2에서 통과했다. 단위/mock16개와 Ansible 구문 PASS, 재적용 changed0, provider6.73.0 lock 후 mock4개 재검증 PASS다. 최초 설치 실패와 서비스 관측 한계도 보존했다. 실제 cloud plan/apply, 앱 배포, 부하, CI는 미실행이다.
+
 2026-11-17 [AWS SSM 권한 적용 후 확인](../infra/aws/README.md)을 완료했다. 정책 읽기, 명령 실행, 결과 조회 PASS와 명령 exit0을 확인했다. Terraform, Helm, Ansible은 미설치이며 도구 준비와 원격 회귀는 미실행이다.
 
 2026-11-17 [AWS 이전 구현 후보와 검증 제약](../infra/aws)을 기록했다. 노드2대/RDS/ECR Terraform, 독립 AWS Helm, Ansible 후보·안전한 preflight/원격 검증기를 작성했다. 인증/무료 플랜 읽기는 PASS, VPC DryRun은 UnauthorizedOperation이다. fmt/AST/JSON만 확인했으며 원격 회귀·실제 생성은 미실행이다.

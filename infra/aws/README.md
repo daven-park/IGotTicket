@@ -7,10 +7,11 @@
 `daven-park/aws-eks-low-cost`에 구현 중이다. 기존 Phase7 로컬 구현 커밋과 UI 변경을 병합하지 않았다.
 계획 문서만 이관했으며 기존 GCP 선언은 변경하지 않았다.
 
-**현재 코드는 원격 검증 전 후보이며 배포 가능한 것으로 판정하지 않았다.**
-Terraform fmt/파싱, Python AST, JSON 구문만 Mac에서 확인했다. provider init/validate/mock,
-Helm 렌더링/회귀, Ansible syntax-check와 실제 cloud plan/apply는 아직 미실행이다.
-GitHub Actions·GitGuardian도 미실행이다. 권한/무료 플랜 조건을 우회하지 않는다.
+**현재 후보는 원격 회귀를 통과했지만 실제 배포 가능한 것으로 판정하지 않았다.**
+기존 Ubuntu EC2에서 Terraform init/validate와 mock4개, preflight helper6개,
+AWS Helm6개, Ansible 구문을 통과했다. 재적용 changed0과 provider6.73.0 lock 고정 후
+mock4개 재검증도 통과했다. [최초 실패와 회복, 실제 근거](../../docs/evidence/aws-eks/20261117/README.md)를 따른다.
+실제 cloud plan/apply, 앱 배포, GitHub Actions, GitGuardian은 미실행이다.
 
 ## 파일과 역할
 
@@ -37,9 +38,9 @@ GitHub Actions·GitGuardian도 미실행이다. 권한/무료 플랜 조건을 �
 | 사용자 인증 | IAM 사용자 인증과 EC2/EKS 읽기 성공 | root가 아닌 신원 확인. 자원 ID/ARN/자격 증명 원문 미보관 |
 | 무료 플랜 | FREE/ACTIVE, 잔액146.09USD, 종료2026-12-02T06:19:37Z | 서비스 생성 허용·개별 EKS 크레딧 적용은 UNKNOWN |
 | 생성 권한 | VPC create DryRun의 UnauthorizedOperation | 실제 생성0. ReadOnlyAccess를 생성 권한으로 해석하지 않음 |
-| 원격 경로 | 기존 GCP runner 접근 미확인, AWS SSM Online Ubuntu24.04 EC21개 | 사용자가 해당 AWS VM 검증 사용을 수락. 최초 SendCommand는 AccessDeniedException으로 거부. 정책 추가 후 후속 명령 실행과 결과 조회 PASS, 명령 exit0. 도구 설치/회귀는 아직 미실행 |
+| 원격 경로 | 기존 GCP runner 접근 미확인, AWS SSM Online Ubuntu24.04 EC21개 | 사용자가 해당 AWS VM 검증 사용을 수락. 최초 SendCommand는 AccessDeniedException으로 거부. 정책 추가 후 후속 명령 실행과 결과 조회 PASS, 명령 exit0. 이후 도구 준비와 원격 회귀는 아래 후속 완료 기록 참조 |
 | 최초 HCL 정적 검사 | bootstrap 중첩 블록을 한 줄로 작성해 parser 거부 | 블록 줄바꿈 수정 후 fmt/파싱 PASS. provider validate와 구분 |
-| 원격 회귀/CI | 아직 미실행 | 테스트 정의 수는 성공한 테스트 수가 아님 |
+| 원격 회귀/CI | 원격 단위/mock16개 PASS, skip0. CI는 미실행 | [실제 근거](../../docs/evidence/aws-eks/20261117/README.md). 첫 설치 FAIL과 복구 PASS를 구분 |
 
 preflight 최초 실제 조회는2026-11-17T03:42:28Z에 시작했고 identity0.813초,
 account plan1.427초, VPC DryRun0.795초였다. 최종 exit2/apply_ready=false를 보존한다.
@@ -107,7 +108,7 @@ S3 state·Retain Redis 볼륨·DB 최종 snapshot은 철거 후 비용이 남을
    테스트 실패 시 세부 원인을 확인할 진단은 입력이 합성 값뿐인 동일 검증 경계에서 조사하고,
    실제 자격 증명/plan/SQL을 포함한 raw 파일을 fallback으로 보관하지 않는다.
 5. 최초 실패·원인·수정·동일 조건 재검증을 기록하고 Linux provider lock/checksum을 회수한다.
-   현재 provider lock 생성과 단위 테스트는 미실행이다.
+   현재 provider lock은6.73.0으로 고정했고 원격 단위/mock16개를 통과했다. CI는 아직 미실행이다.
 
 ## 생성 전에 반드시 채울 항목
 
@@ -144,5 +145,20 @@ backend 다중 replica·HPA는 자동 수행하지 않는다.
 read-only baseline 명령은 Success/exit0, stderr0바이트였다. Linux/x86_64와 Python은
 확인됐고 Terraform, Helm, Ansible은 PATH에서 발견되지 않았다. 최초 AccessDenied를
 보존하며 후속 접근 복구와 실제 테스트 성공을 구분한다. 이번 점검은 조회만 수행했고
-패키지 설치, 자원 생성, 서비스 변경, 원격 회귀는 미실행이다. 다음은 승인된 도구 준비와
-동일 revision의 원격 검증이다. 노드 생성 권한과 무료 플랜 서비스 허용은 별도 미확정이다.
+이 권한 점검 당시 패키지 설치, 자원 생성, 서비스 변경, 원격 회귀는 미실행이었다.
+그 뒤 수행한 도구 준비와 원격 검증은 다음 완료 기록으로 구분한다. 노드 생성 권한과 무료 플랜 서비스 허용은 별도 미확정이다.
+
+## 2026-11-17 도구 준비와 원격 회귀 완료
+
+승인한 EC2에서 python3-venv 부재를 보완하고 격리된 Ansible2.19.3, Terraform1.15.3,
+Helm3.18.3을 설치했다. [원래 실패, 복구와16개 회귀](../../docs/evidence/aws-eks/20261117/README.md)를 기록했다.
+Ansible 두 번째 적용은 ok8/changed0/unreachable0/failed0이었다. bootstrap/dev의
+AWS provider6.73.0 lock SHA256을 회수하고 같은 lock으로 validate와 mock4개를 다시 통과했다.
+검증 source의 임시 provider 디렉터리는 제거했다. 추적 소스와 승인한 도구는 재사용을 위해 유지한다.
+
+전체 running service 출력의 전후 해시는 달라졌다. 처음에 정규화된 per-service baseline을
+보관하지 않아 달라진 항목의 배타적 원인은 UNKNOWN이며 전체 서비스 무변경을 인증하지 않는다.
+후속 점검에서 failed service0, SSM Agent/SSH/Docker/cron/resolver의 active 상태와
+도구 준비 이전 main 시작 시각을 확인했다. 실제 앱 HTTP health는 이번 검증 범위가 아니다.
+다음은 ALB controller IAM, Secret 주입과 생성 권한의 검토 가능한 구성을 채우고
+무료 플랜 허용, 크레딧 적용, 도메인과 데이터 이전 조건을 확인하는 단계다. 실제 생성과 부하는 아직 없다.
