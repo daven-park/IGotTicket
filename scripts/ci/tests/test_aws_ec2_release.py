@@ -165,6 +165,18 @@ class Ec2ReleaseTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, '^unreviewed_application_origins$'):
                 MODULE.validate_origins(frontend, api)
 
+    def test_DEMO_06_https_dns_must_point_only_to_current_app(self):
+        answer = [(2, 1, 6, '', ('43.200.227.2', 443))]
+        with mock.patch.object(MODULE.socket, 'getaddrinfo', return_value=answer):
+            self.assertIsNone(MODULE.validate_dns('https://demo.example.invalid'))
+
+    def test_DEMO_06_dns_cannot_route_release_to_private_or_other_hosts(self):
+        for address in ['127.0.0.1', '169.254.169.254', '203.0.113.1']:
+            answer = [(2, 1, 6, '', (address, 443))]
+            with mock.patch.object(MODULE.socket, 'getaddrinfo', return_value=answer):
+                with self.assertRaisesRegex(RuntimeError, '^https_dns_not_current_app$'):
+                    MODULE.validate_dns('https://demo.example.invalid')
+
     def test_initial_baseline_is_followed_by_false_and_data_containers_are_preserved(self):
         self.baseline = True
         self.execute(apply=True)
