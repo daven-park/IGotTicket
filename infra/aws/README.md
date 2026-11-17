@@ -108,7 +108,7 @@ S3 state·Retain Redis 볼륨·DB 최종 snapshot은 철거 후 비용이 남을
    테스트 실패 시 세부 원인을 확인할 진단은 입력이 합성 값뿐인 동일 검증 경계에서 조사하고,
    실제 자격 증명/plan/SQL을 포함한 raw 파일을 fallback으로 보관하지 않는다.
 5. 최초 실패·원인·수정·동일 조건 재검증을 기록하고 Linux provider lock/checksum을 회수한다.
-   현재 provider lock은6.73.0으로 고정했고 원격 단위/mock16개를 통과했다. CI는 아직 미실행이다.
+   현재 provider lock은6.73.0으로 고정했고 원격 회귀 결과는 최신 검증 근거를 따른다. CI는 아직 미실행이다.
 
 ## 생성 전에 반드시 채울 항목
 
@@ -119,7 +119,7 @@ S3 state·Retain Redis 볼륨·DB 최종 snapshot은 철거 후 비용이 남을
 - Terraform provisioning 권한: 현재 ReadOnlyAccess에 없는 생성·PassRole 권한을
   이번 자원 prefix/태그·역할만 대상으로 별도 설계한다. AdministratorAccess를 자동 부여하지 않는다.
 - ALB controller 고정 chart/이미지·전용 Pod IAM 정책/association과 metrics-server 설치.
-  현재 Terraform에는 LB controller IAM·ALB 리소스가 아직 없다. chart Ingress는 기본 OFF다.
+  Controller IAM/Pod Identity와 고정 chart 후보는 추가했다. 실제 Controller/ALB 설치는 없고 app chart Ingress는 기본 OFF다.
 - Parameter Store→Kubernetes Secret 안전 주입, RDS CA bundle 검증/ConfigMap과
   DB 비밀번호 안전 주입/보관. Terraform ephemeral password_wo는 값 자체를 state에 저장하지 않지만
   실행 환경/로그 보안까지 보장하지 않는다. 비밀번호는 명령 인자로 전달하지 않는다.
@@ -162,3 +162,18 @@ AWS provider6.73.0 lock SHA256을 회수하고 같은 lock으로 validate와 moc
 도구 준비 이전 main 시작 시각을 확인했다. 실제 앱 HTTP health는 이번 검증 범위가 아니다.
 다음은 ALB controller IAM, Secret 주입과 생성 권한의 검토 가능한 구성을 채우고
 무료 플랜 허용, 크레딧 적용, 도메인과 데이터 이전 조건을 확인하는 단계다. 실제 생성과 부하는 아직 없다.
+
+## 2026-11-17 Controller 권한과 runtime Secret 후보 검증
+
+[Controller 계약](../../deploy/controllers/README.md), [Secret 주입 계약](../../scripts/aws/RUNTIME_SECRET.md)을 추가했다.
+Controller는 dedicated Pod Identity와 upstream 파생 IAM 정책을 사용하고 선택하지 않은
+WAF/Shield/용량 예약 변경 권한을 제외했다. runtime-read 정책은 정확한 SSM parameter
+한 개의 GetParameter만 허용하며 기존 사용자나 backend/node에 자동 연결하지 않는다.
+Secret 주입은 기본 check, 명시한 apply만 쓰기, 버전 고정과 resourceVersion 비교를 사용한다.
+실제 비밀값은 파일/인자/보고서에 넣지 않고, write 응답 유실은 UNKNOWN으로 남긴다.
+
+[실제 원격 회귀와 최초 실패/수정](../../docs/evidence/aws-eks/controller-secret-20261117/README.md)을 기록했다.
+mock ARN 시점, chart의 webhook 제어 지점에 맞게 fixture를 수정했고 failed helper 보고서를
+정리 전에 보존하도록 검증기도 보완했다. 실제 IAM 생성, Controller 설치, parameter 읽기와
+Secret 쓰기는 미실행이다. source tree/archive 근거와 미확정 live 조건을 분리한다.
+다음은 metrics/Argo 선언과 이미지 준비, provisioning 권한/플랜 조건과 실제 plan 검토다.

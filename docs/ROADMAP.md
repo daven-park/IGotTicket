@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-11-17 [AWS Controller IAM과 runtime Secret 주입 후보](evidence/aws-eks/controller-secret-20261117/README.md)의 원격 검증을 통과했다. 다음은 metrics/Argo 선언, 이미지와 생성 권한, 무료 플랜과 도메인/데이터 조건을 준비한 뒤 전체 plan과 비용을 검토하는 순서다. 실제 설치/생성/주입과 부하는 미실행이다.
+
 2026-11-17 [AWS 도구 설치와 원격 회귀](evidence/aws-eks/20261117/README.md)를 완료했다. 다음은 ALB controller IAM/Secret 주입 후보 완성→무료 플랜과 생성 권한, 도메인/데이터 조건 확인→전체 plan과 비용 검토→생성/smoke다. backend1/HPA OFF와 GCP 무변경 경계를 유지한다.
 
 2026-11-17 [AWS 원격 검증 경로](../infra/aws/README.md)의 SSM 실행 권한을 확인했다. 다음은 승인한 기존 Ubuntu EC2의 도구 준비→동일 revision 원격 회귀→실제 plan과 생성 조건 확인 순서다. 인프라 생성은 아직 진행하지 않았다.

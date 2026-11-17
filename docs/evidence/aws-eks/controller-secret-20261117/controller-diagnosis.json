@@ -1,0 +1,69 @@
+{
+  "status": "Success",
+  "exit": 0,
+  "stdout_bytes": 1478,
+  "stderr_bytes": 0,
+  "safe_report": {
+    "source_tree": "8d9a62133ad22ed625275f1c2f2f50387964d8aa",
+    "helper_exit": 1,
+    "stdout_bytes": 292,
+    "stderr_bytes": 0,
+    "unit_report": {
+      "schema": 1,
+      "started_at_utc": "2026-11-17T05:15:58.740212+00:00",
+      "exception_messages_stored": false,
+      "start_directory": "scripts/load/tests",
+      "pattern": "test_aws_controller.py",
+      "passed": false,
+      "raw_output_stored": false,
+      "fail_on_skip": true,
+      "discovery_completed": true,
+      "execution_completed": true,
+      "completed_at_utc": "2026-11-17T05:15:59.094631+00:00",
+      "test_exit_code": 1,
+      "exit_code": 1,
+      "infrastructure_failed": false,
+      "capture_failed": false,
+      "report_overflow": false,
+      "code": null,
+      "counts": {
+        "tests_run": 3,
+        "passed": 2,
+        "failures": 1,
+        "errors": 0,
+        "skipped": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0
+      },
+      "outcomes": [
+        {
+          "phase": "test",
+          "test_id": "test_aws_controller.AwsControllerTests.test_explicit_target_and_pod_identity_account",
+          "status": "PASS"
+        },
+        {
+          "phase": "test",
+          "test_id": "test_aws_controller.AwsControllerTests.test_paid_features_and_replicas_are_bounded",
+          "status": "FAIL",
+          "exception_class": "AssertionError",
+          "locations": [
+            {
+              "path": "scripts/load/tests/test_aws_controller.py",
+              "line": 45,
+              "function": "test_paid_features_and_replicas_are_bounded"
+            }
+          ]
+        },
+        {
+          "phase": "test",
+          "test_id": "test_aws_controller.AwsControllerTests.test_upstream_policy_integrity",
+          "status": "PASS"
+        }
+      ],
+      "discarded_stdout_bytes": 0,
+      "discarded_stderr_bytes": 0,
+      "discarded_discovery_error_bytes": 0,
+      "discarded_skip_reason_bytes": 0
+    }
+  }
+}

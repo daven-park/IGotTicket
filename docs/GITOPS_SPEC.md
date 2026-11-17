@@ -1,6 +1,6 @@
 # GitOps Specification — 콘서트 티켓팅 시스템
 
-2026-11-17 [AWS EKS 이전 후보](../infra/aws/README.md)를 별도 구현 중이다. GCP 선언과 독립된 AWS chart이며 현재 미배포·원격 회귀 전이다. 실제 적용 상태는 해당 진입점의 검증 기록을 따른다.
+2026-11-17 [AWS EKS 이전 후보](../infra/aws/README.md)를 별도 구현 중이다. GCP 선언과 독립된 AWS chart이며 현재 미배포이며 원격 검증과 남은 gate는 해당 진입점을 따른다. 실제 적용 상태는 해당 진입점의 검증 기록을 따른다.
 
 > 현재 상태 (2026-10-03): [Phase 6 단일 backend GKE dev baseline](PHASE6_EXIT_CRITERIA.md) 완료.
 > 실제 앱은 Cloud SQL/Memorystore와 연결되고 Argo CD는 `phase6-gke`의 Helm 선언을 추적한다.

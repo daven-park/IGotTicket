@@ -1,5 +1,7 @@
 # 문서 지도
 
+2026-11-17 [Controller 권한과 runtime Secret 후보의 원격 검증](evidence/aws-eks/controller-secret-20261117/README.md)을 기록했다. [Controller 설정](../deploy/controllers/README.md), [Secret 주입](../scripts/aws/RUNTIME_SECRET.md) 계약과 실패 보고서 보존 회귀를 추가했으며 실제 설치/주입은 미실행이다.
+
 2026-11-17 [AWS 검증 VM 도구 준비와 원격 회귀](evidence/aws-eks/20261117/README.md)를 완료했다. 최초 ensurepip 실패와 복구, 단위/mock16개 PASS, 설정 재적용 changed0, provider lock을 기록했다. 실제 AWS 자원 생성과 앱 배포는 미실행이다.
 
 2026-11-17 [AWS EKS 노드2대 비용 절감 이전](AWS_EKS_MIGRATION_PLAN.md)을 사용자 수락 후 별도 워크트리에서 구현 중이다. [AWS 구현/검증 진입점](../infra/aws)을 따른다. 실제 생성·부하·GCP 전환은 미실행이며 과거 Phase7 실행 지시를 재개하지 않는다.
