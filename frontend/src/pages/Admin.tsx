@@ -166,7 +166,7 @@ export default function Admin() {
               label="대기 인원"
               value={stats.waitingCount}
               unit="명"
-              accent="text-indigo-600 dark:text-indigo-400"
+              accent="text-brand-600 dark:text-brand-400"
             />
             <StatCard
               label="활성 세션"
@@ -224,7 +224,7 @@ export default function Admin() {
               <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">
                 최대 동시 세션 (maxConcurrent)
               </label>
-              <span className="font-mono text-indigo-600 dark:text-indigo-400 text-sm font-bold">{config.maxConcurrent}</span>
+              <span className="font-mono text-brand-600 dark:text-brand-400 text-sm font-bold">{config.maxConcurrent}</span>
             </div>
             <input
               type="range"
@@ -233,7 +233,7 @@ export default function Admin() {
               step={10}
               value={config.maxConcurrent}
               onChange={(e) => setConfig((c) => ({ ...c, maxConcurrent: Number(e.target.value) }))}
-              className="w-full h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full appearance-none cursor-pointer accent-indigo-600"
+              className="w-full h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full appearance-none cursor-pointer accent-brand-600"
             />
             <div className="flex justify-between text-xs text-zinc-400 dark:text-zinc-600 mt-1">
               <span>10</span><span>500</span>
@@ -246,7 +246,7 @@ export default function Admin() {
               <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">
                 초당 입장률 (admitRatePerSecond)
               </label>
-              <span className="font-mono text-indigo-600 dark:text-indigo-400 text-sm font-bold">{config.admitRatePerSecond}/s</span>
+              <span className="font-mono text-brand-600 dark:text-brand-400 text-sm font-bold">{config.admitRatePerSecond}/s</span>
             </div>
             <input
               type="range"
@@ -255,7 +255,7 @@ export default function Admin() {
               step={1}
               value={config.admitRatePerSecond}
               onChange={(e) => setConfig((c) => ({ ...c, admitRatePerSecond: Number(e.target.value) }))}
-              className="w-full h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full appearance-none cursor-pointer accent-indigo-600"
+              className="w-full h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full appearance-none cursor-pointer accent-brand-600"
             />
             <div className="flex justify-between text-xs text-zinc-400 dark:text-zinc-600 mt-1">
               <span>1</span><span>50</span>
@@ -268,7 +268,7 @@ export default function Admin() {
               <label className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest">
                 토큰 만료 시간 (tokenTtlSeconds)
               </label>
-              <span className="font-mono text-indigo-600 dark:text-indigo-400 text-sm font-bold">{config.tokenTtlSeconds}s</span>
+              <span className="font-mono text-brand-600 dark:text-brand-400 text-sm font-bold">{config.tokenTtlSeconds}s</span>
             </div>
             <input
               type="range"
@@ -277,7 +277,7 @@ export default function Admin() {
               step={30}
               value={config.tokenTtlSeconds}
               onChange={(e) => setConfig((c) => ({ ...c, tokenTtlSeconds: Number(e.target.value) }))}
-              className="w-full h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full appearance-none cursor-pointer accent-indigo-600"
+              className="w-full h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full appearance-none cursor-pointer accent-brand-600"
             />
             <div className="flex justify-between text-xs text-zinc-400 dark:text-zinc-600 mt-1">
               <span>60s</span><span>600s</span>
@@ -294,7 +294,7 @@ export default function Admin() {
         <button
           onClick={handleSaveConfig}
           disabled={saving}
-          className="mt-6 w-full py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+          className="mt-6 w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
         >
           {saving ? '저장 중...' : '설정 저장'}
         </button>

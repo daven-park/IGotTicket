@@ -46,10 +46,11 @@ terraform.tfvars
 backend.hcl
 
 # ===== AI Agent Auto-generated =====
-# Root AGENTS.md is a shared, tracked project instruction file.
+# Root AGENTS.md / CLAUDE.md are shared, tracked project instruction files.
 **/AGENTS.md
 !/AGENTS.md
-CLAUDE.md
+**/CLAUDE.md
+!/CLAUDE.md
 
 # ===== Develop-only local helpers =====
 scripts/dev.sh

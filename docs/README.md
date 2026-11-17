@@ -37,7 +37,11 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [API](API_SPEC.md), [DB](DB_SPEC.md), [Backend](BACKEND_SPEC.md), [Frontend](FRONTEND_SPEC.md), [Flyway](FLYWAY_MIGRATION_GUIDE.md)
 - 서비스 계약: [공통](services/common.md), [인증](services/auth.md), [사용자](services/user.md),
   [공연](services/concert.md), [예매](services/booking.md), [대기열](services/queue.md),
-  [문의](services/inquiry.md), [관리자](services/admin.md). 계획 API의 구현 여부는 별도 확인한다.
+  [문의](services/inquiry.md), [관리자](services/admin.md), [연습 게임](services/practice.md), [찜](services/wishlist.md).
+  계획 API의 구현 여부는 별도 확인한다.
+- [테스트 정책](TEST_POLICY.md): 모든 코드 변경의 SDD·TDD·커버리지 95% 기준과 기존 기능 리팩토링 계획
+- [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md): PRAC 구현을 ID 단위 red→green으로 진행하는 순서와 검증 기준
+- [콘텐츠 확장 명세](CONTENT_SPEC.md): 연습 게임·장르·오픈 예정·찜·랭킹의 SDD 기준(요구사항·수락 기준·테스트)
 
 ## 환경별 운영·실행
 

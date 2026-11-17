@@ -86,7 +86,7 @@ export default function BookingList() {
               className={`bg-white dark:bg-zinc-900 border rounded-2xl overflow-hidden shadow-sm transition-all ${
                 booking.status === 'CANCELLED'
                   ? 'border-zinc-100 dark:border-zinc-800 opacity-60'
-                  : 'border-zinc-100 dark:border-zinc-800 hover:shadow-md hover:shadow-indigo-500/10 hover:border-indigo-100 dark:hover:border-zinc-700'
+                  : 'border-zinc-100 dark:border-zinc-800 hover:shadow-md hover:shadow-brand-500/10 hover:border-brand-100 dark:hover:border-zinc-700'
               }`}
             >
               <div className="p-6">
@@ -142,7 +142,7 @@ export default function BookingList() {
 
                   {/* Price & action */}
                   <div className="flex flex-col items-end gap-3 flex-shrink-0">
-                    <p className="text-lg font-bold text-indigo-600 dark:text-indigo-400">
+                    <p className="text-lg font-bold text-brand-600 dark:text-brand-400">
                       {booking.totalPrice.toLocaleString()}원
                     </p>
                     <p className="text-xs text-zinc-400 dark:text-zinc-600 font-mono">

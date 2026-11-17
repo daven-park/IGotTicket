@@ -6,15 +6,15 @@ import { useAuthStore } from '../store/authStore';
 
 const GRADIENT_PALETTES = [
   'from-rose-500 via-pink-500 to-purple-600',
-  'from-blue-500 via-indigo-500 to-violet-600',
+  'from-blue-500 via-brand-500 to-violet-600',
   'from-emerald-400 via-teal-500 to-cyan-600',
   'from-amber-500 via-orange-500 to-red-500',
   'from-violet-500 via-purple-500 to-fuchsia-600',
-  'from-sky-500 via-blue-500 to-indigo-600',
+  'from-sky-500 via-blue-500 to-brand-600',
   'from-orange-500 via-amber-400 to-yellow-500',
   'from-teal-500 via-emerald-400 to-green-500',
   'from-pink-500 via-rose-500 to-red-600',
-  'from-indigo-500 via-violet-500 to-purple-600',
+  'from-brand-500 via-violet-500 to-purple-600',
 ];
 
 function formatDate(dateStr: string) {
@@ -113,7 +113,7 @@ export default function ConcertDetail() {
     return (
       <div className="flex flex-col items-center justify-center py-32 text-center">
         <p className="text-xl text-zinc-400">콘서트를 찾을 수 없습니다</p>
-        <button onClick={() => navigate('/')} className="mt-4 text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 text-sm">
+        <button onClick={() => navigate('/')} className="mt-4 text-brand-600 dark:text-brand-400 hover:text-brand-500 text-sm">
           목록으로 돌아가기
         </button>
       </div>
@@ -146,12 +146,12 @@ export default function ConcertDetail() {
         </button>
         {isAdmin && concert && (
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold tracking-widest uppercase">
+            <span className="px-2 py-0.5 rounded-md bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 text-xs font-bold tracking-widest uppercase">
               Admin
             </span>
             <button
               onClick={() => navigate(`/admin/concerts/${concert.id}/edit`)}
-              className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 font-semibold hover:border-indigo-400 hover:text-indigo-600 dark:hover:border-indigo-500 dark:hover:text-indigo-400 transition-all"
+              className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 font-semibold hover:border-brand-400 hover:text-brand-600 dark:hover:border-brand-500 dark:hover:text-brand-400 transition-all"
             >
               수정
             </button>
@@ -217,7 +217,7 @@ export default function ConcertDetail() {
             <h2 className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest mb-5">좌석 등급</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
-                { grade: 'VIP', bg: 'bg-indigo-50 dark:bg-indigo-500/10', border: 'border-indigo-200 dark:border-indigo-500', text: 'text-indigo-700 dark:text-indigo-400', price: concert.price },
+                { grade: 'VIP', bg: 'bg-brand-50 dark:bg-brand-500/10', border: 'border-brand-200 dark:border-brand-500', text: 'text-brand-700 dark:text-brand-400', price: concert.price },
                 { grade: 'R', bg: 'bg-rose-50 dark:bg-rose-500/10', border: 'border-rose-200 dark:border-rose-500', text: 'text-rose-600 dark:text-rose-400', price: Math.round(concert.price * 0.8) },
                 { grade: 'S', bg: 'bg-sky-50 dark:bg-blue-500/10', border: 'border-sky-200 dark:border-blue-500', text: 'text-sky-700 dark:text-blue-400', price: Math.round(concert.price * 0.65) },
                 { grade: 'A', bg: 'bg-emerald-50 dark:bg-emerald-500/10', border: 'border-emerald-200 dark:border-emerald-500', text: 'text-emerald-700 dark:text-emerald-400', price: Math.round(concert.price * 0.5) },
@@ -235,7 +235,7 @@ export default function ConcertDetail() {
         <div className="md:col-span-1">
           <div className="sticky top-20 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
             <p className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest mb-4">예매</p>
-            <p className="text-3xl font-bold text-indigo-600 dark:text-indigo-400 mb-1">{formatPrice(concert.price)}</p>
+            <p className="text-3xl font-bold text-brand-600 dark:text-brand-400 mb-1">{formatPrice(concert.price)}</p>
             <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-6">VIP 기준</p>
 
             {isSoldOut ? (
@@ -245,7 +245,7 @@ export default function ConcertDetail() {
             ) : (
               <button
                 onClick={handleBooking}
-                className="w-full py-4 rounded-xl bg-indigo-600 text-white font-bold hover:bg-indigo-500 active:scale-95 transition-all duration-200 shadow-md shadow-indigo-500/25"
+                className="w-full py-4 rounded-xl bg-brand-600 text-white font-bold hover:bg-brand-500 active:scale-95 transition-all duration-200 shadow-md shadow-brand-500/25"
               >
                 예매하기
               </button>

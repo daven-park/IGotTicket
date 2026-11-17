@@ -32,3 +32,14 @@ GKE dev 연결은 [배포 기록](PHASE6_MANAGED_DATA_AND_APP_DEPLOYMENT.md),
 
 [초기 설계](archive/DB_SPEC_LEGACY.md)의 BIGSERIAL·DEFAULT·권장 인덱스 예시는 현재 실행 DDL이 아니다.
 production 복구·migration 승인은 별도 검증 대상이다. 비밀값과 dump는 [보안 규칙](../SECURITY.md)을 따른다.
+
+## 계획 변경 (미적용)
+
+[콘텐츠 명세](CONTENT_SPEC.md) 구현 시 새 migration으로 추가한다. 적용 전까지 현재 스키마가 아니다.
+
+| 대상 | 변경 | ID |
+| --- | --- | --- |
+| concerts | `genre VARCHAR(20) NOT NULL`, 기존 행은 `CONCERT`, CHECK(CONCERT/MUSICAL/CLASSIC/FESTIVAL), 인덱스 `(genre, concert_date)` | GENRE-01 |
+| concerts | `ticket_open_at TIMESTAMP(6)` nullable, CHECK `ticket_open_at <= concert_date`, 인덱스 `(ticket_open_at)` | OPEN-01 |
+| wishlists | 새 테이블: id, user FK, concert FK `ON DELETE CASCADE`, created_at. UNIQUE `(user_id, concert_id)` | WISH-02 |
+| bookings | 인덱스 `(status, booked_at)` 랭킹 기간 집계용 | RANK-01 |

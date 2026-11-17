@@ -236,6 +236,25 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ---
 
+## 콘텐츠 확장 API (계획 — 미구현)
+
+> 수락 기준과 테스트는 [콘텐츠 명세](CONTENT_SPEC.md)를 따른다. 티켓팅 연습 게임은 API가 없다.
+
+| Method | URL | Query/Body | Response | 인증 | ID |
+|--------|-----|-----------|----------|------|----|
+| GET | `/api/concerts` | 기존 + `genre` | `PageResponse<Concert>` | X | GENRE-02 |
+| GET | `/api/concerts/upcoming` | `page`, `size` | `{ serverTime, content: Concert[] }` | X | OPEN-02 |
+| GET | `/api/concerts/ranking` | `period=DAILY\|WEEKLY`, `limit` (1~50, 기본 10) | `{ period, generatedAt, items: RankingItem[] }` | X | RANK-01 |
+| PUT | `/api/wishlists/:concertId` | - | `204` (멱등) | O | WISH-01 |
+| DELETE | `/api/wishlists/:concertId` | - | `204` (없어도 204) | O | WISH-01 |
+| GET | `/api/wishlists/me` | `page`, `size` | `PageResponse<Concert>` | O | WISH-03 |
+
+- `Concert` 응답에 `genre`, `ticketOpenAt`(nullable ISO 8601)을 추가한다. 타입은 [공연](services/concert.md)을 따른다.
+- 오픈 전에 `GET /api/concerts/:id/availability`, 대기열 진입, `POST /api/bookings`를 호출하면
+  `409`와 `code: "TICKET_NOT_OPEN"`을 반환한다 (OPEN-03).
+
+---
+
 ## 문의 API (계획 — backend 미구현)
 
 프런트 타입·API 호출 코드는 있으나 backend Controller/Service는 없다. 현재 호출 가능한 API로 간주하지 않는다.

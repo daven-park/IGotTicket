@@ -1,5 +1,13 @@
 # 구현 진행 현황
 
+2026-11-17 [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md)를 작성하고 결과 화면 요구사항 PRAC-11을 추가했다. UI 리팩토링의 VM 빌드 확인과 T-0 측정 도구 도입은 GCP 프로젝트 결제 비활성으로 VM에 접근할 수 없어 보류했다. Mac에서 대신 빌드하지 않았다.
+
+2026-11-17 [테스트 정책](TEST_POLICY.md)을 제정했다. 스펙 선작성(SDD), 테스트 선작성(TDD), 라인·분기 커버리지 95%가 기준이다. 측정 도구(JaCoCo, Vitest)는 아직 도입하지 않아 현재 커버리지는 미측정이다. 다음은 T-0 도구 도입과 baseline 측정이다.
+
+2026-11-17 UI refresh 1차: 흰 배경 기본 테마, `brand-*` 팔레트(`#4154FF`), Pretendard 폰트를 적용했다 ([디자인 토큰](FRONTEND_SPEC.md#디자인-토큰-ui-refresh)). Mac에는 의존성이 설치되어 있지 않아 build/E2E를 실행하지 않았고, VM에서 검증해야 한다. 예매 새 창과 콘서트 등록 폼의 라이트 전환은 남아 있다.
+
+2026-11-17 [콘텐츠 확장 명세](CONTENT_SPEC.md)와 PRD 5.5를 작성했다. 티켓팅 연습 게임은 엔진·화면 테스트를 먼저 작성했지만 구현이 없어 실행하지 않았고, 실행하면 red가 예상된다. 장르·오픈 예정·찜·랭킹은 수락 기준과 테스트 케이스 이름까지만 정했다.
+
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
 
 2026-10-26 [#134 실제 READY→ZRANK 생략→proxy 거부/서버503 재현·보존/정리와 VM81개](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 기록했다. 원래 재현 FAIL과 과거 상태 UNKNOWN을 유지한다. VM 전용 WAITING 제어 조건의 저장 경계 통합을 진행 중이며 실제 GKE 부하 증량은 없다.

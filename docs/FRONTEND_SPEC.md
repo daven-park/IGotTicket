@@ -16,6 +16,14 @@
 | 실시간 | SSE (EventSource), polling fallback | - |
 | E2E | Playwright (Chromium) | 1.62.x |
 
+## 디자인 토큰 (UI refresh)
+
+- 기본 테마는 라이트(흰 배경)다. dark는 사용자가 토글로 저장한 경우에만 적용한다 (`index.html` 초기 스크립트, `src/hooks/useTheme.ts`).
+- 포인트 색은 `brand-*` 유틸리티만 쓴다. 팔레트는 `src/index.css`의 `@theme`에 있고 `brand-600`(`#4154FF`)이 키 컬러다 (NOL티켓 블루 참고). `indigo-*` 등 다른 hue를 포인트로 새로 쓰지 않는다.
+- 본문 폰트는 Pretendard (jsDelivr CDN)다.
+- `BookingRoom`(예매 새 창), `ConcertForm`은 아직 dark 전용 스타일이며 라이트 전환은 후속 작업이다.
+  `ConcertForm`은 Layout 안에서 렌더링되므로 흰 배경 기본값에서 제목(`text-white`)이 보이지 않는다 (코드 확인, 실제 렌더 미확인). 라이트 전환 우선순위가 높다.
+
 ---
 
 ## 페이지 구성
@@ -31,6 +39,8 @@
 | `/mypage` | 마이페이지 | O | |
 | `/inquiry` | 문의 목록/작성 | O | |
 | `/admin` | 관리자 대시보드 | O (ADMIN) | |
+| `/practice` | 티켓팅 연습 게임 | X | 계획. [PRAC](CONTENT_SPEC.md#prac--티켓팅-연습-게임), `?seed=`는 테스트용 |
+| `/wishlist` | 찜 목록 | O | 계획. [WISH](CONTENT_SPEC.md#wish--찜) |
 
 ---
 
@@ -43,7 +53,7 @@
 - 소셜 로그인 (카카오 / 구글)
 - 이메일 인증
 - 비밀번호 찾기 / 재설정
-- 콘서트 카테고리 / 필터
+- 콘서트 카테고리 / 필터 ([GENRE 명세](CONTENT_SPEC.md#genre--장르-카테고리필터))
 - 문의 답변 기능 (현재: 작성만 가능, 상태 표시만)
 - Push 알림 (대기 완료 시)
 
@@ -85,6 +95,8 @@
 | 대기열 | `docs/services/queue.md` | `QueueEnterRequest/Response`, `QueueStatus`, `QueueToken` |
 | 문의 | `docs/services/inquiry.md` | `Inquiry`, `CreateInquiryRequest` |
 | 관리자 | `docs/services/admin.md` | `QueueStats`, `QueueConfigUpdateRequest` |
+| 연습 게임 | `docs/services/practice.md` | `RoundConfig`, `Venue`, `RoundResult` |
+| 찜 | `docs/services/wishlist.md` | `WishlistToggle` |
 | 공통 | `docs/services/common.md` | `ApiResponse<T>`, `PageResponse<T>` |
 
 ---
