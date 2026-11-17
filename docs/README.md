@@ -6,6 +6,7 @@ AWS EC2의 실제 상태, EKS 후보와 다음 작업은 구분하며 GCP 기록
 - [현재 AWS 실행과 전환 기준](CLOUD_TRANSITION.md)
 - [AWS 인프라와 검증 진입점](../infra/aws/README.md)
 - [AWS EKS 준비 계획](AWS_EKS_MIGRATION_PLAN.md)
+- [AWS 전환 작업과 보존, CI 근거](evidence/cloud-transition-20261117/README.md)
 
 ## AWS 준비와 검증 기록
 

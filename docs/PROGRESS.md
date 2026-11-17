@@ -6,6 +6,10 @@
 현재 AWS 상태, 중단한 GCP 자동화, AWS 후보와 후속 작업은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
 GCP에서 수행한 실험과 당시 미완료 결과는 아래 과거 기록으로 보존하며 현재 실행 명령으로 재사용하지 않는다.
 
+2026-11-17 GCP 이력과 기존 AWS 후보를 통합하고 자동 GCP 실행을 차단했다.
+PR #140의 통합 CI 7개 job을 통과했으며, 과거 고정 unit fixture의 GitGuardian 경고는 독립 분류 후 사용자 수동 검토 중이다.
+[실행과 보존 근거](evidence/cloud-transition-20261117/README.md)에 현재 AWS 관측과 검사 head, 미배포 범위를 기록했다.
+
 2026-11-17 독립 검증 에이전트와 별도 실행기를 구성하고 새 AWS 서버에서 실제 clean check를 재현했다.
 수치 검증 외에 발견한 snapshot query JWT 계약 누락을 수정한 뒤 전체 회귀와 gate를 재확인하고 임시 자원을 삭제했다.
 [독립 검증 근거](evidence/backend-test-coverage-independent-20261117/README.md)에 이전 수치 재현과 원래 회귀 실패, 최종 결과를 분리했다.

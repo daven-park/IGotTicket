@@ -109,3 +109,7 @@ OIDC 역할과 frontend API 값이 없으면 게시 전 단계에서 실패한�
 
 새로운 infrastructure 생성, 운영 데이터 이동과 삭제, 실제 배포와 부하는 각각의 실행 범위를 확인한다.
 이전 준비 계획이나 과거 승인 기록만으로 해당 작업이 이번에 완료된 것으로 취급하지 않는다.
+
+현재 통합 PR은 [#140](https://github.com/daven-park/virtual_room_test/pull/140)이며,
+실제 CI 결과와 과거 테스트 fixture에 대한 별도 GitGuardian 분류 상태는
+[전환 검증 기록](evidence/cloud-transition-20261117/README.md#통합-ci-결과와-보안-경고-분류)을 따른다.

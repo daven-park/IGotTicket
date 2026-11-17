@@ -90,7 +90,7 @@
   "cloud_apply_performed": false,
   "image_publication_performed": false,
   "new_cloud_resources_created": false,
-  "validation_status": "PENDING_GITHUB_ACTIONS",
+  "validation_status": "PR_CI_AND_REPOSITORY_CHECKS_PASS_GITGUARDIAN_REVIEW_PENDING",
   "preservation_check": {
     "baseline": "6050ac2",
     "unchanged_historical_evidence_and_diagrams": 1010,
@@ -108,5 +108,7 @@
       "initial": "LOCAL_PYTHON_YAML_MODULE_UNAVAILABLE",
       "followup": "RUBY_YAML_PARSE_PASS_AND_ISOLATED_CI_PARSER_CONFIGURED"
     }
-  ]
+  ],
+  "validated_head": "feab37d2fafc93e132eaab49e2f0d5d5540da373",
+  "pr_url": "https://github.com/daven-park/virtual_room_test/pull/140"
 }

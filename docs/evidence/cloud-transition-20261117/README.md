@@ -35,3 +35,22 @@ GitHub OIDC 게시 역할과 실제 frontend API origin은 미설정이며 ECR �
 현재 AWS EC2 이미지는 관측한 태그일 뿐 이번 작업 코드를 이미 배포했다는 근거가 아니다.
 EKS, RDS, ALB 생성, 데이터 이동, GCP destroy, 앱 배포와 서비스 부하는 수행하지 않았다.
 GCP의 실제 종료와 전체 잔존 비용 검증을 이번 문서 전환으로 완료했다고 기록하지 않는다.
+
+## 통합 CI 결과와 보안 경고 분류
+
+[PR #140](https://github.com/daven-park/virtual_room_test/pull/140)의 `feab37d`에서
+PR CI와 Repository safety checks의 7개 job이 모두 통과했다.
+[검사 head, 고정 결과와 수치](ci-validation.json)에 각각의 run/job 링크를 보존한다.
+backend 테스트 260개, 실패와 skip 0개, cloud 전환 회귀 9개 PASS를 실제 결과에서 확인했다.
+AWS 후보의 안전한 단위 테스트 29개, Terraform mock과 Helm, Ansible 검사도 PASS다.
+도구별 테스트에는 겹치는 suite가 있으므로 이를 고유 테스트 수로 단순 합산하지 않는다.
+backend와 frontend 컨테이너 이미지는 CI에서 build했지만 게시하거나 배포하지 않았다.
+
+GitGuardian은 과거 `a846fee`의 BookingServiceTest 고정 문자열에 Generic Password 1건을 보고했다.
+독립 검증자는 실제 로그인이나 DB에 전달되지 않는 Mockito 메모리 fixture placeholder로 분류했다.
+production 코드와 설정에서 발견된 값이 아니며 기존 develop의 fixture에도 존재했다.
+최신 코드에서는 실행 시 UUID를 생성하도록 바꿨다. 값이나 원시 검출 결과는 보존하지 않는다.
+이력 재작성, force push, 검사 우회와 파일 또는 규칙 전체 제외는 수행하지 않았다.
+사용자가 해당 1건의 False Positive 분류를 직접 처리할 예정이며 현재 보안 check는 그 수동 검토와 구분해 기록한다.
+따라서 일반 CI 7개 PASS를 GitGuardian까지 모두 통과한 것으로 표현하지 않는다.
+이 보안 상태는 `feab37d` 검사 시점의 기록이다. 사용자의 분류 후 최신 판정은 PR의 현재 check를 확인한다.
