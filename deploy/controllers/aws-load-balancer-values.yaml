@@ -1,0 +1,18 @@
+# Render-only candidate; install separately after Terraform creates Pod Identity.
+# clusterName, region and vpcId are supplied explicitly from the reviewed target.
+replicaCount: 1
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller
+enableShield: false
+enableWaf: false
+enableWafv2: false
+enableServiceMutatorWebhook: false
+controllerConfig:
+  featureGates:
+    ALBGatewayAPI: false
+    NLBGatewayAPI: false
+    GatewayListenerSet: false
+resources:
+  requests: {cpu: 100m, memory: 64Mi}
+  limits: {cpu: 250m, memory: 256Mi}

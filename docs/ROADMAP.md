@@ -7,6 +7,14 @@
 요청한 목표는 통과했으며 실제 GitHub Actions 실행과 병합은 수행하지 않았다.
 도메인별 측정과 남은 분기 검증은 [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 기준으로 확인한다.
 
+2026-11-17 [AWS Controller IAM과 runtime Secret 주입 후보](evidence/aws-eks/controller-secret-20261117/README.md)의 원격 검증을 통과했다. 다음은 metrics/Argo 선언, 이미지와 생성 권한, 무료 플랜과 도메인/데이터 조건을 준비한 뒤 전체 plan과 비용을 검토하는 순서다. 실제 설치/생성/주입과 부하는 미실행이다.
+
+2026-11-17 [AWS 도구 설치와 원격 회귀](evidence/aws-eks/20261117/README.md)를 완료했다. 다음은 ALB controller IAM/Secret 주입 후보 완성→무료 플랜과 생성 권한, 도메인/데이터 조건 확인→전체 plan과 비용 검토→생성/smoke다. backend1/HPA OFF와 GCP 무변경 경계를 유지한다.
+
+2026-11-17 [AWS 원격 검증 경로](../infra/aws/README.md)의 SSM 실행 권한을 확인했다. 다음은 승인한 기존 Ubuntu EC2의 도구 준비→동일 revision 원격 회귀→실제 plan과 생성 조건 확인 순서다. 인프라 생성은 아직 진행하지 않았다.
+
+2026-11-17 사용자 수락으로 [AWS EKS 이전](AWS_EKS_MIGRATION_PLAN.md)을 별도 작업으로 시작했다. [구현/미완료 목록](../infra/aws)에 따라 원격 검증 환경/권한→mock/Helm/Ansible 검증→배치·LB IAM/Secret 주입→plan/비용 확인→생성·smoke를 진행한다. backend1/HPA OFF를 유지하고 과거 Phase7 실행은 자동 재개하지 않는다.
+
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
 
 2026-10-26 [#134 실제 READY→ZRANK 생략→proxy 거부/서버503 재현·보존/정리와 VM81개](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 기록했다. 원래 재현 FAIL과 과거 상태 UNKNOWN을 유지한다. VM 전용 WAITING 제어 조건의 저장 경계 통합을 진행 중이며 실제 GKE 부하 증량은 없다.

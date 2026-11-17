@@ -1,0 +1,66 @@
+{
+  "status": "Success",
+  "exit": 0,
+  "stdout_bytes": 1074,
+  "stderr_bytes": 0,
+  "safe_report": {
+    "schema": 1,
+    "steps": [
+      {
+        "name": "bootstrap_apt_update",
+        "exit": 0,
+        "elapsed_seconds": 9.617,
+        "stdout_bytes": 1916,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "bootstrap_install_python_venv",
+        "exit": 0,
+        "elapsed_seconds": 4.284,
+        "stdout_bytes": 2633,
+        "stderr_bytes": 518
+      },
+      {
+        "name": "create_isolated_ansible_venv",
+        "exit": 0,
+        "elapsed_seconds": 3.844,
+        "stdout_bytes": 0,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "install_pinned_ansible",
+        "exit": 0,
+        "elapsed_seconds": 4.438,
+        "stdout_bytes": 3361,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "ansible_tool_preparation",
+        "exit": 0,
+        "elapsed_seconds": 18.425,
+        "stdout_bytes": 1749,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "terraform_version",
+        "exit": 0,
+        "elapsed_seconds": 1.125,
+        "stdout_bytes": 124,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "helm_version",
+        "exit": 0,
+        "elapsed_seconds": 0.048,
+        "stdout_bytes": 17,
+        "stderr_bytes": 0
+      }
+    ],
+    "passed": true,
+    "source_revision": "e7ce804fa97e5f7054f30e14a29daa7ca1e56279",
+    "source_archive_sha256": "4efa0a16f1433d75878dadd2b9c8198c70ca76330ae434176d81e4de82900739",
+    "resource_creations": 0,
+    "terraform_version": "1.15.3",
+    "helm_version_match": true
+  }
+}

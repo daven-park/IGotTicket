@@ -9,6 +9,14 @@ AWS 임시 서버의 전체 테스트와 커버리지 gate를 통과했고 최�
 측정값과 실행 소스, 남은 미검증 범위는 [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md)를 따른다.
 Mac 테스트와 빌드, 실제 GitHub Actions 실행과 배포는 수행하지 않았다.
 
+2026-11-17 [AWS Controller/Secret 후보와 원격 회귀](evidence/aws-eks/controller-secret-20261117/README.md)를 완료했다. 최초 fixture 실패와 helper 실패 보고서 소실을 보완해 검증했다. 실제 IAM 생성, Controller 설치, 비밀값 읽기/쓰기와 cloud plan/apply는 미실행이다. 아래 같은 날짜 기록은 각 시점의 이력이다.
+
+2026-11-17 [AWS 원격 회귀](evidence/aws-eks/20261117/README.md)를 기존 Ubuntu EC2에서 통과했다. 단위/mock16개와 Ansible 구문 PASS, 재적용 changed0, provider6.73.0 lock 후 mock4개 재검증 PASS다. 최초 설치 실패와 서비스 관측 한계도 보존했다. 실제 cloud plan/apply, 앱 배포, 부하, CI는 미실행이다.
+
+2026-11-17 [AWS SSM 권한 적용 후 확인](../infra/aws/README.md)을 완료했다. 정책 읽기, 명령 실행, 결과 조회 PASS와 명령 exit0을 확인했다. Terraform, Helm, Ansible은 미설치이며 도구 준비와 원격 회귀는 미실행이다.
+
+2026-11-17 [AWS 이전 구현 후보와 검증 제약](../infra/aws)을 기록했다. 노드2대/RDS/ECR Terraform, 독립 AWS Helm, Ansible 후보·안전한 preflight/원격 검증기를 작성했다. 인증/무료 플랜 읽기는 PASS, VPC DryRun은 UnauthorizedOperation이다. fmt/AST/JSON만 확인했으며 원격 회귀·실제 생성은 미실행이다.
+
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.
 
 2026-10-26 [#134 실제 READY→ZRANK 생략→proxy 거부/서버503 재현·보존/정리와 VM81개](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)를 기록했다. 원래 재현 FAIL과 과거 상태 UNKNOWN을 유지한다. VM 전용 WAITING 제어 조건의 저장 경계 통합을 진행 중이며 실제 GKE 부하 증량은 없다.

@@ -1,0 +1,79 @@
+{
+  "status": "Success",
+  "exit": 0,
+  "stdout_bytes": 5277,
+  "stderr_bytes": 0,
+  "safe_report": {
+    "source_revision": "e7ce804fa97e5f7054f30e14a29daa7ca1e56279",
+    "passed": true,
+    "checks": [
+      {
+        "name": "ansible_idempotence",
+        "exit": 0,
+        "elapsed_seconds": 8.623,
+        "stdout_bytes": 1711,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "bootstrap_lock_init",
+        "exit": 0,
+        "elapsed_seconds": 13.652,
+        "stdout_bytes": 529,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "bootstrap_locked_validate",
+        "exit": 0,
+        "elapsed_seconds": 11.491,
+        "stdout_bytes": 38,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "dev_lock_init",
+        "exit": 0,
+        "elapsed_seconds": 13.627,
+        "stdout_bytes": 529,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "dev_locked_validate",
+        "exit": 0,
+        "elapsed_seconds": 11.206,
+        "stdout_bytes": 38,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "locked_mock",
+        "exit": 0,
+        "elapsed_seconds": 10.583,
+        "stdout_bytes": 306,
+        "stderr_bytes": 0
+      },
+      {
+        "name": "post_running_services",
+        "exit": 0,
+        "elapsed_seconds": 0.038,
+        "stdout_bytes": 2487,
+        "stderr_bytes": 0
+      }
+    ],
+    "provider_locks": {
+      "bootstrap": {
+        "version": "6.73.0",
+        "sha256": "ca9068030dd79a0b01eac42cd227eb03f8e4df5d9eca1580870c160d4fb6b6e9"
+      },
+      "dev": {
+        "version": "6.73.0",
+        "sha256": "ca9068030dd79a0b01eac42cd227eb03f8e4df5d9eca1580870c160d4fb6b6e9"
+      }
+    },
+    "ansible_recap": {
+      "ok": 8,
+      "changed": 0,
+      "unreachable": 0,
+      "failed": 0
+    },
+    "mock_passed": 4,
+    "running_service_snapshot_sha256": "3f57a07709bdbc5dbdabe317927b950174d882d9444262c0b4902c36817d04fb"
+  }
+}

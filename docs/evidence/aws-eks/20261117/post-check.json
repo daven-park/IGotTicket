@@ -1,0 +1,48 @@
+{
+  "status": "Success",
+  "exit": 0,
+  "stdout_bytes": 838,
+  "stderr_bytes": 0,
+  "safe_report": {
+    "known_units": {
+      "snap.amazon-ssm-agent.amazon-ssm-agent.service": {
+        "active": "active",
+        "substate": "running",
+        "main_started_before_tools": true
+      },
+      "amazon-ssm-agent.service": {
+        "active": "inactive",
+        "substate": "dead",
+        "main_started_before_tools": null
+      },
+      "ssh.service": {
+        "active": "active",
+        "substate": "running",
+        "main_started_before_tools": true
+      },
+      "docker.service": {
+        "active": "active",
+        "substate": "running",
+        "main_started_before_tools": true
+      },
+      "nginx.service": {
+        "active": "inactive",
+        "substate": "dead",
+        "main_started_before_tools": null
+      },
+      "cron.service": {
+        "active": "active",
+        "substate": "running",
+        "main_started_before_tools": true
+      },
+      "systemd-resolved.service": {
+        "active": "active",
+        "substate": "running",
+        "main_started_before_tools": true
+      }
+    },
+    "failed_service_count": 0,
+    "free_disk_bytes": 25078448128,
+    "cloud_resource_creations": 0
+  }
+}
