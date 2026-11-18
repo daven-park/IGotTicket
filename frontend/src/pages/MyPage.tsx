@@ -30,7 +30,6 @@ export default function MyPage() {
       setError('비밀번호가 일치하지 않습니다.');
       return;
     }
-
     if (!accessToken || !refreshToken) {
       setError('로그인 세션을 확인할 수 없습니다. 다시 로그인해주세요.');
       return;
@@ -55,105 +54,108 @@ export default function MyPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 sm:px-6 py-12">
-      <div className="mb-8">
-        <h1 className="font-display text-4xl font-bold text-zinc-900 dark:text-white mb-2">마이페이지</h1>
-        <p className="text-zinc-500 text-sm">계정 정보를 관리하세요</p>
+      <div className="mb-10">
+        <p className="text-[11px] font-bold tracking-[0.2em] text-[#e8003d] dark:text-[#ff2d55] uppercase mb-3">
+          IGoTT icket
+        </p>
+        <h1 className="font-display text-4xl font-bold text-[#0a0a0a] dark:text-white mb-1">마이페이지</h1>
+        <p className="text-sm text-[#8e8e93]">계정 정보를 관리하세요</p>
       </div>
 
-      {/* Profile info card */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-6 mb-6 shadow-sm">
+      {/* Profile card */}
+      <div className="border border-[#e0e0e0] dark:border-[#2a2a2e] p-6 mb-6">
         <div className="flex items-center gap-4 mb-6">
-          <div className="w-16 h-16 rounded-full bg-brand-100 dark:bg-brand-500/20 border border-brand-200 dark:border-brand-500/40 flex items-center justify-center">
-            <span className="text-2xl font-bold text-brand-600 dark:text-brand-400">
+          <div className="w-14 h-14 bg-[#0a0a0b] dark:bg-[#1c1c1f] flex items-center justify-center flex-shrink-0">
+            <span className="text-xl font-black text-white">
               {user.name.charAt(0)}
             </span>
           </div>
           <div>
-            <p className="font-bold text-zinc-900 dark:text-white text-lg">{user.name}</p>
-            <p className="text-sm text-zinc-500">{user.email}</p>
-            <span className={`inline-flex mt-1 items-center px-2 py-0.5 rounded-full text-xs font-bold ${
+            <p className="font-bold text-[#0a0a0a] dark:text-white text-base">{user.name}</p>
+            <p className="text-sm text-[#8e8e93]">{user.email}</p>
+            <span className={`inline-flex mt-1.5 px-2 py-0.5 text-[10px] font-bold tracking-widest uppercase border ${
               user.role === 'ADMIN'
-                ? 'bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-400'
-                : 'bg-zinc-100 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400'
+                ? 'border-[#e8003d] text-[#e8003d] dark:border-[#ff2d55] dark:text-[#ff2d55]'
+                : 'border-[#e0e0e0] dark:border-[#2a2a2e] text-[#8e8e93]'
             }`}>
-              {user.role === 'ADMIN' ? '관리자' : '일반 회원'}
+              {user.role === 'ADMIN' ? 'ADMIN' : 'MEMBER'}
             </span>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 pt-4 border-t border-zinc-100 dark:border-zinc-800">
+        <div className="grid grid-cols-2 gap-4 pt-5 border-t border-[#e0e0e0] dark:border-[#2a2a2e]">
           <div>
-            <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-1">이메일</p>
-            <p className="text-sm text-zinc-700 dark:text-zinc-300">{user.email}</p>
+            <p className="text-[10px] text-[#8e8e93] font-bold uppercase tracking-widest mb-1.5">이메일</p>
+            <p className="text-sm text-[#0a0a0a] dark:text-white">{user.email}</p>
           </div>
           <div>
-            <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-1">가입일</p>
-            <p className="text-sm text-zinc-700 dark:text-zinc-300">
+            <p className="text-[10px] text-[#8e8e93] font-bold uppercase tracking-widest mb-1.5">가입일</p>
+            <p className="text-sm text-[#0a0a0a] dark:text-white">
               {user.createdAt
                 ? new Date(user.createdAt).toLocaleDateString('ko-KR')
-                : '2026-05-19'}
+                : '—'}
             </p>
           </div>
         </div>
       </div>
 
       {/* Edit form */}
-      <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
-        <h2 className="text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-5">정보 수정</h2>
+      <div className="border border-[#e0e0e0] dark:border-[#2a2a2e] p-6">
+        <h2 className="text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.2em] mb-6">정보 수정</h2>
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">이름</label>
+            <label className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">이름</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all"
+              className="w-full border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-transparent px-0 py-2.5 text-sm text-[#0a0a0a] dark:text-white focus:outline-none focus:border-[#e8003d] dark:focus:border-[#ff2d55] transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">
-              새 비밀번호 <span className="text-zinc-400 dark:text-zinc-600 normal-case">(변경 시에만 입력)</span>
+            <label className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">
+              새 비밀번호 <span className="normal-case font-normal">(변경 시에만 입력)</span>
             </label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="6자 이상"
-              className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all"
+              className="w-full border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-transparent px-0 py-2.5 text-sm text-[#0a0a0a] dark:text-white placeholder-[#c8c8c8] dark:placeholder-[#5a5a5e] focus:outline-none focus:border-[#e8003d] dark:focus:border-[#ff2d55] transition-colors"
             />
           </div>
 
           {password && (
             <div>
-              <label className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">비밀번호 확인</label>
+              <label className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">비밀번호 확인</label>
               <input
                 type="password"
                 value={passwordConfirm}
                 onChange={(e) => setPasswordConfirm(e.target.value)}
                 placeholder="비밀번호 재입력"
-                className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all"
+                className="w-full border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-transparent px-0 py-2.5 text-sm text-[#0a0a0a] dark:text-white placeholder-[#c8c8c8] dark:placeholder-[#5a5a5e] focus:outline-none focus:border-[#e8003d] dark:focus:border-[#ff2d55] transition-colors"
               />
             </div>
           )}
 
           {error && (
-            <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 px-4 py-3">
-              <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+            <div className="border-l-2 border-[#e8003d] pl-3 py-1">
+              <p className="text-xs text-[#e8003d] dark:text-[#ff2d55]">{error}</p>
             </div>
           )}
 
           {successMsg && (
-            <div className="rounded-xl bg-emerald-50 dark:bg-green-500/10 border border-emerald-200 dark:border-green-500/20 px-4 py-3">
-              <p className="text-sm text-emerald-700 dark:text-green-400">{successMsg}</p>
+            <div className="border-l-2 border-green-500 pl-3 py-1">
+              <p className="text-xs text-green-600 dark:text-green-400">{successMsg}</p>
             </div>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+            className="w-full py-3 bg-[#e8003d] dark:bg-[#ff2d55] text-white font-bold text-sm hover:bg-[#c20033] dark:hover:bg-[#e8003d] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {loading ? '저장 중...' : '변경 사항 저장'}
           </button>

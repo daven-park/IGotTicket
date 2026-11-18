@@ -26,6 +26,7 @@ def main():
             if report.is_file():
                 raw = json.loads(report.read_text())
                 counts = {key: raw[key] for key in COUNTERS}
+                result['failed_files'] = sorted({str(Path(item['name']).relative_to(ROOT)).replace('\\', '/') for item in raw.get('testResults', []) if item.get('status') == 'failed' and Path(item['name']).is_relative_to(ROOT)})
                 if any(type(value) is not int or value < 0 for value in counts.values()):
                     raise ValueError('INVALID_TEST_COUNTS')
                 passed = (completed.returncode == 0 and raw.get('success') is True and counts['numTotalTests'] > 0

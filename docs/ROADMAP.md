@@ -10,6 +10,28 @@
 
 2026-11-17 등록한 DuckDNS의 DNS, EC2의 HTTPS 설정 validate와 HTTPS 이미지 게시를 확인했다. [igott 준비 근거](evidence/aws-demo-readiness-20261117/igott-https-preparation.json)를 따른다. SG 권한은 아직 거절되며 실제 포트 개방, 인증서와 이미지 전환은 미실행이다.
 
+2026-11-17 AWS 배포 준비: 기본 브랜치에는 수동 AWS 이미지 workflow와 사전 검증기만 추가한다. 실제 앱 소스는 검증된 develop에서 빌드하며 이 변경은 main 앱 업그레이드나 자동 배포를 실행하지 않는다. 기존 GCP workflow는 비활성 상태로 보존한다.
+
+## 클라우드 전환 — GCP → AWS ✅ 완료
+
+2026-11-17 GCP 환경 종료, AWS로 전환 완료. 기존 GCP 기록은 아래 "GCP에서 수행한 과거 기록" 섹션에 보존한다.
+이후 모든 실행 환경은 AWS이며 과거 GCP 명령을 현재 명령으로 재실행하지 않는다.
+상세 전환 기준: [클라우드 전환 기준](CLOUD_TRANSITION.md)
+
+## 프론트엔드 UX 재설계 — 화면 구현과 회귀 검증
+
+2026-11-17 `daven-park/feature-ux-design` 브랜치에서 전체 UX 재설계를 완료했다. PR #151 오픈 상태.
+
+| 항목 | 상태 |
+|------|------|
+| IGoTT icket 디자인 시스템 (색상·폰트·다크모드) | ✅ 완료 |
+| ConcertList / ConcertDetail / Login / Signup / BookingList / MyPage 재설계 | ✅ 완료 |
+| BookingRoom 5단계 플로우 (DATE_SELECT→SEAT_SELECT→ORDER_CONFIRM→PAYMENT→COMPLETE) | ✅ 완료 |
+| BookingRoom UX (구역 색상·이전 단계·QR·카드폼·반응형 사이드바) | ✅ 완료 |
+| 백엔드 계약 검증 (seat.grade API 실제값, 목데이터 없음 확인) | ✅ 완료 |
+
+PR #151은 develop 대상이다. [UX-01~04 회귀 근거](evidence/ux-validation-20261118/README.md)의 최종 CI를 확인한 후 병합을 검토한다. 결제는 학습용 UI, QR은 예시이며 실제 결제/입장권 기능은 이번 범위에 포함하지 않는다. 병합/배포는 미실행이다.
+
 2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
 
 2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
