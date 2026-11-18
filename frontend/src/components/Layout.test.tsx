@@ -20,7 +20,7 @@ describe('UX-04 navigation', () => {
     expect(screen.getByRole('link', { name: '로그인' })).toBeTruthy();
   });
   it('shows authenticated and administrator flag links and both logout actions', () => {
-    useAuthStore.setState({ user: { id: 1, name: 'Admin', email: 'admin@example.com', role: 'ADMIN' }, isAdmin: true });
+    useAuthStore.setState({ user: { id: 1, name: 'Admin', email: 'admin@example.com', createdAt: '', role: 'ADMIN' }, isAdmin: true });
     state.isDark = true; state.flags.inquiry = true; state.flags.adminDashboard = true;
     const view = show(); expect(screen.getByRole('link', { name: '관리자' })).toBeTruthy(); expect(screen.getByRole('link', { name: '문의' })).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: '라이트 모드로 전환' })[1]);

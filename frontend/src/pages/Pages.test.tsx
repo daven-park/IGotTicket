@@ -15,7 +15,7 @@ vi.mock('../hooks/useAuth', () => ({ useAuth: () => auth }));
 vi.mock('../api/concert', () => ({ getConcerts: vi.fn(), deleteConcert: vi.fn() }));
 vi.mock('../api/booking', () => ({ getMyBookings: vi.fn(), cancelBooking: vi.fn() }));
 vi.mock('../api/user', () => ({ updateMe: vi.fn() }));
-const user = { id: 1, name: 'Tester', email: 'test@example.com', role: 'USER' as const };
+const user = { id: 1, name: 'Tester', email: 'test@example.com', createdAt: '', role: 'USER' as const };
 const concert = { id: 1, title: 'Live concert', artist: 'Artist', venue: 'Hall', concertDate: '2026-12-31T19:00:00', totalSeats: 400, availableSeats: 300, price: 100000, status: 'AVAILABLE' as const };
 function show(node: React.ReactNode) { return render(<MemoryRouter>{node}</MemoryRouter>); }
 function fill(placeholder: string, value: string) { fireEvent.change(screen.getByPlaceholderText(placeholder), { target: { value } }); }

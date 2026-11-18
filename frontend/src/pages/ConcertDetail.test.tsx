@@ -8,7 +8,7 @@ vi.mock('../api/concert', () => ({ getConcertById: vi.fn(), deleteConcert: vi.fn
 const concert = { id: 1, title: 'Test concert', artist: 'Artist', venue: 'Hall', concertDate: '2026-12-31T19:00:00', totalSeats: 400, availableSeats: 300, price: 100000, status: 'AVAILABLE' as const };
 function Destination() { const location = useLocation(); return <div>{location.pathname}:{location.state?.queueToken}</div>; }
 function show() { return render(<MemoryRouter initialEntries={['/concerts/1']}><Routes><Route path="/concerts/:id" element={<ConcertDetail />} /><Route path="*" element={<Destination />} /></Routes></MemoryRouter>); }
-beforeEach(() => { vi.mocked(getConcertById).mockResolvedValue(concert); useAuthStore.setState({ user: { id: 1, name: 'Tester', email: 'test@example.com', role: 'USER' }, isAdmin: false }); });
+beforeEach(() => { vi.mocked(getConcertById).mockResolvedValue(concert); useAuthStore.setState({ user: { id: 1, name: 'Tester', email: 'test@example.com', createdAt: '', role: 'USER' }, isAdmin: false }); });
 afterEach(cleanup);
 describe('UX-01 admission messages', () => {
   it.each([{ status: 'SOLD_OUT', availableSeats: 0 }, { status: 'AVAILABLE', availableSeats: 10 }])('renders inventory state $status/$availableSeats', async (inventory) => {
