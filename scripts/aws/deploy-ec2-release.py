@@ -1,6 +1,7 @@
 """Run on the existing EC2 host; preserve data and replace only reviewed app images."""
 import argparse
 import base64
+import contextlib
 import datetime
 import fcntl
 import hashlib
@@ -9,6 +10,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import socket
 import subprocess
 import tempfile
@@ -59,8 +61,43 @@ def validate_dns(frontend):
         raise RuntimeError('https_dns_not_current_app')
 
 
+_deadline_active = False
+
+
+def cancel_deployment_deadline():
+    if _deadline_active:
+        signal.alarm(0)
+
+
+@contextlib.contextmanager
+def deployment_deadline(seconds):
+    global _deadline_active
+    if type(seconds) is not int or not 1 <= seconds <= 600:
+        raise ValueError('invalid_deployment_deadline')
+    previous = signal.getsignal(signal.SIGALRM)
+
+    def expired(signum, frame):
+        # The one-shot forward deadline must not interrupt the rollback handler.
+        signal.alarm(0)
+        raise RuntimeError('deployment_deadline_exceeded')
+
+    signal.signal(signal.SIGALRM, expired)
+    _deadline_active = True
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+        _deadline_active = False
+        signal.signal(signal.SIGALRM, previous)
+
+
 def run(command, stage, **kwargs):
-    result = subprocess.run(command, capture_output=True, **kwargs)
+    kwargs.setdefault('timeout', 60)
+    try:
+        result = subprocess.run(command, capture_output=True, **kwargs)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(stage + '_timeout') from None
     if result.returncode:
         raise RuntimeError(stage)
     return result.stdout
@@ -121,7 +158,8 @@ def healthy():
 
 
 def wait_backend():
-    for _ in range(90):
+    deadline = time.monotonic() + 180
+    while time.monotonic() < deadline:
         if healthy():
             return
         time.sleep(2)
@@ -129,7 +167,8 @@ def wait_backend():
 
 
 def wait_frontend():
-    for _ in range(30):
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
         if status('http://127.0.0.1:5173/health')[0] == 200:
             return
         time.sleep(2)
@@ -223,7 +262,7 @@ def main():
     with open(release / 'database.dump', 'xb') as output:
         result = subprocess.run(['docker', 'exec', 'ticketing-postgres', 'pg_dump', '-Fc',
                                  '-U', env['POSTGRES_USER'], '-d', env['POSTGRES_DB']],
-                                stdout=output, stderr=subprocess.PIPE)
+                                stdout=output, stderr=subprocess.PIPE, timeout=120)
     if result.returncode or (release / 'database.dump').stat().st_size == 0:
         raise RuntimeError('database_backup_failed')
     with open(release / 'database.dump', 'rb') as dump:
@@ -285,6 +324,8 @@ def main():
         save(release / 'result.json', result)
         print(json.dumps(result), flush=True)
     except Exception:
+        # Every forward failure, including ordinary command errors, gets the full rollback budget.
+        cancel_deployment_deadline()
         if changed:
             run(compose + ['-f', str(rollback_override), 'up', '-d', '--no-deps', 'backend', 'frontend'], 'rollback_failed')
             wait_backend()

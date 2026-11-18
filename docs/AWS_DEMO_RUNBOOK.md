@@ -1,5 +1,7 @@
 # EC2 데모 실행과 운영
 
+현재 데모 주소는 **https://igott.duckdns.org**다. [실제 HTTPS 전환 근거](evidence/aws-demo-readiness-20261117/https-activation.json)를 따른다. 소유자가 80/443을 직접 열었으며, CLI의 SG 삭제 권한이 없어 기존 5173/8080 공개 규칙은 소유자 수동 정리가 필요하다.
+
 범위와 완료 판정은 [데모 수락 기준](AWS_DEMO_SPEC.md), 기존 이미지 배포와 rollback은
 [배포 계약](AWS_EC2_RELEASE.md)을 따른다. 명령은 기존 EC2의 root 운영 세션에서 실행한다.
 Mac에서 앱 테스트나 빌드를 실행하지 않는다. 아래 경로의 `<REVISION>`은 검증한 도구 커밋으로 바꾼다.
@@ -47,7 +49,8 @@ raw dump와 실제 행 내용, fingerprint는 Git과 CI artifact에 저장하지
 
 ## 도메인과 HTTPS 전환
 
-사용자는 DuckDNS 또는 저렴한 도메인을 사용할 계획이며, 현재는 [DuckDNS](https://www.duckdns.org/)로 먼저 연결하는 절차를 안내했다.
+사용자는 DuckDNS 또는 저렴한 도메인을 사용할 계획이며, [DuckDNS](https://www.duckdns.org/)의
+[`igott.duckdns.org`](../deploy/aws-demo/site.json)를 등록했다. DNS가 현재 EC2를 가리키는 것을 확인했다.
 로그인 후 원하는 서브도메인을 등록하고 current ip를 `43.200.227.2`로 지정해 update ip를 실행한다.
 사용자가 등록한 전체 주소만 전달하며 DuckDNS token은 공유하지 않는다. 갱신 API는 token이 포함되므로 명령 이력이나 Git에 넣지 않는다.
 
@@ -73,5 +76,6 @@ Caddy의 자동 HTTPS와 HTTP 전환은 [공식 계약](https://caddyserver.com/
 `/api` prefix를 보존하는 handle과 SSE flush는 [reverse proxy 계약](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy)을 따른다.
 TLS key는 EC2의 private bind directory에 보존한다. query token이 로그에 남지 않도록 edge의 access/debug 출력을 보관하지 않는다.
 현재 IAM DryRun은 보안그룹 변경에 UnauthorizedOperation을 반환했다. 정책 파일과 권한 반영, DNS 확인 전에는 HTTPS 완료로 기록하지 않는다.
+위 준비 단계의 미변경 상태는 당시 이력이다. 후속 [실제 HTTPS 전환](evidence/aws-demo-readiness-20261117/https-activation.json)은 완료했으며, 현재 공개 포트 정리와 소유자 온보딩 상태는 최신 [브라우저 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)을 따른다.
 
 사용자 인라인 정책의 합계 한도와 고객 관리형 정책의 정책별 한도는 [IAM 공식 제한](https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_iam-quotas.html)을 따른다.

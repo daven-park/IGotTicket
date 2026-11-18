@@ -1,6 +1,11 @@
 name: PR CI
 
 on:
+  workflow_call:
+    inputs:
+      base_revision:
+        type: string
+        required: true
   pull_request:
     branches:
       - develop
@@ -106,7 +111,7 @@ jobs:
       - name: Verify backend baseline and changed lines
         working-directory: .
         env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+          BASE_REVISION: ${{ inputs.base_revision || github.event.pull_request.base.sha }}
         run: |
           python3 -m venv "$RUNNER_TEMP/backend-coverage-python"
           "$RUNNER_TEMP/backend-coverage-python/bin/pip" install --disable-pip-version-check -r scripts/ci/requirements-coverage.txt
@@ -126,7 +131,7 @@ jobs:
 
       - name: Build backend image
         working-directory: .
-        run: docker build -t virtual-room-backend:pr-${{ github.event.pull_request.number }} ./backend
+        run: docker build -t virtual-room-backend:ci-${{ github.run_id }} ./backend
 
   frontend:
     name: Frontend build and image build
@@ -157,7 +162,7 @@ jobs:
       - name: Verify frontend baseline and changed lines
         working-directory: .
         env:
-          BASE_REVISION: ${{ github.event.pull_request.base.sha }}
+          BASE_REVISION: ${{ inputs.base_revision || github.event.pull_request.base.sha }}
         run: |
           python3 -m venv "$RUNNER_TEMP/frontend-coverage-python"
           "$RUNNER_TEMP/frontend-coverage-python/bin/pip" install --disable-pip-version-check -r scripts/ci/requirements-coverage.txt
@@ -186,5 +191,5 @@ jobs:
         run: >-
           docker build
           --build-arg VITE_API_BASE_URL=http://localhost:8080
-          -t virtual-room-frontend:pr-${{ github.event.pull_request.number }}
+          -t virtual-room-frontend:ci-${{ github.run_id }}
           ./frontend

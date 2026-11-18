@@ -77,7 +77,9 @@ def main(output):
         command(['docker', 'pull', candidate], 'official_edge_image_pull_failed')
         image = json.loads(command(['docker', 'image', 'inspect', candidate], 'official_edge_image_inspect_failed'))[0]
         digest = next(item for item in image['RepoDigests'] if item.startswith('caddy@sha256:'))
-        config = edge.configuration('demo.example.invalid', digest)
+        site = Path(__file__).resolve().parents[3] / 'deploy/aws-demo/site.json'
+        hostname = json.loads(site.read_text())['hostname'] if site.is_file() else 'demo.example.invalid'
+        config = edge.configuration(hostname, digest)
         with tempfile.TemporaryDirectory(prefix='demo-edge-') as directory:
             path = Path(directory) / 'Caddyfile'
             path.write_text(config['caddyfile'])

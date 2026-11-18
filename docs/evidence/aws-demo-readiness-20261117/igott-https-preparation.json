@@ -1,0 +1,44 @@
+{
+  "observed_at": "2026-11-17T13:43:29.528262+00:00",
+  "hostname": "igott.duckdns.org",
+  "resolved_ipv4": [
+    "43.200.227.2"
+  ],
+  "edge_preparation": {
+    "ssm_status": "Success",
+    "exit_code": 0,
+    "result": {
+      "hostname": "igott.duckdns.org",
+      "configuration_prepared": true,
+      "validated": true,
+      "image": "caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+      "started": false,
+      "certificate_requested": false,
+      "public_ports_opened": false,
+      "caddyfile_sha256": "17ee281f3d9f47bf6c64c10b742bb3b6a880422ea489a83a6320f25b0460e310"
+    }
+  },
+  "image_build": {
+    "run_id": 44094369800,
+    "source": "3f554bfc89e069e838af066fad61a69da5b443c6",
+    "conclusion": "success",
+    "api_origin": "https://igott.duckdns.org",
+    "deployed": false
+  },
+  "network": {
+    "dry_run": "UnauthorizedOperation",
+    "existing_public_tcp_ports": [
+      5173,
+      8080
+    ],
+    "http_https_ports_not_opened": true
+  },
+  "current_app_source": "c3007623865a6cf6dc7228628926d5d85bdd5c08",
+  "https_activated": false,
+  "pending": [
+    "attach managed VirtualRoomDemoHttpsNetwork policy to buschanny-dev",
+    "80/443 ingress and certificate issuance",
+    "HTTPS image cutover and legacy ingress cleanup",
+    "owner admin onboarding"
+  ]
+}

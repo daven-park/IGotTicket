@@ -1,0 +1,281 @@
+{
+  "spec_source": "ffac712",
+  "red_source": "88f106bd1c2f59e62334b94a01720cfe302b3830",
+  "implementation_source": "f7a9c90",
+  "develop_merged": "11d785b866a0ac080e23110ff5876c9c40168e62",
+  "merge_source": "8bb621a",
+  "main_observed_sha": "473f09dce9d9f609d0a4d96328ca154b6d227083",
+  "main_modified": false,
+  "iam_role_created": false,
+  "deployment_activated": false,
+  "actual_ci_ec2_deployment": "NOT_EXECUTED",
+  "red": {
+    "run_id": 44256165416,
+    "counts": {
+      "tests_run": 137,
+      "passed": 136,
+      "failures": 0,
+      "errors": 1,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    },
+    "test_exit_code": 1,
+    "outcomes": [
+      {
+        "phase": "import",
+        "status": "ERROR",
+        "exception_class": "FileNotFoundError",
+        "locations": [
+          {
+            "path": "scripts/ci/run-safe-unit-tests.py",
+            "line": 215,
+            "function": "_get_module_from_name"
+          },
+          {
+            "path": "scripts/ci/tests/test_aws_develop_ci.py",
+            "line": 12,
+            "function": "<module>"
+          }
+        ]
+      },
+      {
+        "phase": "test",
+        "test_id": "unittest.loader._FailedTest.test_aws_develop_ci",
+        "status": "ERROR",
+        "exception_class": "ImportError",
+        "locations": []
+      }
+    ]
+  },
+  "green_in_progress": {
+    "run_id": 44256767665,
+    "counts": {
+      "tests_run": 143,
+      "passed": 143,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    },
+    "test_exit_code": 0,
+    "outcomes": [
+      {
+        "phase": "test",
+        "test_id": "test_aws_develop_ci.DevelopPipelineTests.test_AWS_CI_01_workflow_gates_images_and_serializes_develop_deploy",
+        "status": "PASS"
+      },
+      {
+        "phase": "test",
+        "test_id": "test_aws_develop_ci.DevelopPipelineTests.test_AWS_CI_03_context_rejects_wrong_branch_stale_source_and_unreviewed_targets",
+        "status": "PASS"
+      },
+      {
+        "phase": "test",
+        "test_id": "test_aws_develop_ci.DevelopPipelineTests.test_AWS_CI_03_invalid_context_cannot_call_aws",
+        "status": "PASS"
+      },
+      {
+        "phase": "test",
+        "test_id": "test_aws_develop_ci.DevelopPipelineTests.test_AWS_CI_04_aws_errors_do_not_expose_command_output",
+        "status": "PASS"
+      },
+      {
+        "phase": "test",
+        "test_id": "test_aws_develop_ci.DevelopPipelineTests.test_AWS_CI_04_controller_only_accepts_successful_ssm_and_digest_publication",
+        "status": "PASS"
+      },
+      {
+        "phase": "test",
+        "test_id": "test_aws_develop_ci.DevelopPipelineTests.test_AWS_CI_04_remote_payload_disallows_baseline_and_pins_helper",
+        "status": "PASS"
+      },
+      {
+        "phase": "test",
+        "test_id": "test_aws_develop_ci.DevelopPipelineTests.test_AWS_CI_04_response_requires_expected_source_images_and_preservation",
+        "status": "PASS"
+      }
+    ]
+  },
+  "timeout_red": {
+    "run_id": 44258007048,
+    "counts": {
+      "tests_run": 145,
+      "passed": 143,
+      "failures": 0,
+      "errors": 2,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    },
+    "test_exit_code": 1,
+    "outcomes": [
+      {
+        "phase": "test",
+        "test_id": "test_aws_ec2_release.Ec2ReleaseTests.test_AWS_CI_04_deadline_after_change_allows_rollback",
+        "status": "ERROR",
+        "exception_class": "AttributeError",
+        "locations": [
+          {
+            "path": "scripts/ci/tests/test_aws_ec2_release.py",
+            "line": 112,
+            "function": "test_AWS_CI_04_deadline_after_change_allows_rollback"
+          }
+        ]
+      },
+      {
+        "phase": "test",
+        "test_id": "test_aws_ec2_release.Ec2ReleaseTests.test_AWS_CI_04_individual_command_timeout_is_sanitized",
+        "status": "ERROR",
+        "exception_class": "TimeoutExpired",
+        "locations": [
+          {
+            "path": "scripts/ci/tests/test_aws_ec2_release.py",
+            "line": 122,
+            "function": "test_AWS_CI_04_individual_command_timeout_is_sanitized"
+          },
+          {
+            "path": "scripts/aws/deploy-ec2-release.py",
+            "line": 63,
+            "function": "run"
+          }
+        ]
+      }
+    ]
+  },
+  "rollback_alarm_red": {
+    "run_id": 44259244172,
+    "counts": {
+      "tests_run": 146,
+      "passed": 145,
+      "failures": 1,
+      "errors": 0,
+      "skipped": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0
+    },
+    "test_exit_code": 1,
+    "outcomes": [
+      {
+        "phase": "test",
+        "test_id": "test_aws_ec2_release.Ec2ReleaseTests.test_AWS_CI_04_regular_failure_cancels_forward_alarm_before_rollback",
+        "status": "FAIL",
+        "exception_class": "AssertionError",
+        "locations": [
+          {
+            "path": "scripts/ci/tests/test_aws_ec2_release.py",
+            "line": 139,
+            "function": "test_AWS_CI_04_regular_failure_cancels_forward_alarm_before_rollback"
+          },
+          {
+            "path": "scripts/ci/tests/test_aws_ec2_release.py",
+            "line": 102,
+            "function": "execute"
+          },
+          {
+            "path": "scripts/aws/deploy-ec2-release.py",
+            "line": 317,
+            "function": "main"
+          },
+          {
+            "path": "scripts/ci/tests/test_aws_ec2_release.py",
+            "line": 133,
+            "function": "partial_start"
+          }
+        ]
+      }
+    ]
+  },
+  "independent_review": {
+    "source": "aee8d4c7e640c141bf75fdc11cb822e9a5e51612",
+    "verdict": "PASS",
+    "blocking_findings_remaining": 0,
+    "fixed_findings": [
+      "parent timeout killing release helper before rollback",
+      "forward alarm remaining active during regular-error rollback"
+    ],
+    "limitations": [
+      "static review, no independent CI execution or app deployment"
+    ],
+    "failed_job_retry_policy": "rerun entire workflow including image publication"
+  },
+  "new_ux_preserved": {
+    "source": "11d785b866a0ac080e23110ff5876c9c40168e62",
+    "frontend_backend_sources_identical_to_develop": true,
+    "ux_browser_job_retained": true
+  },
+  "first_pipeline_execution": {
+    "run_id": 44256767665,
+    "tests_and_safety_all_passed": true,
+    "image_builds_succeeded": true,
+    "recording_step_failed": "build-only output has no published image digest; require digest only when publishing",
+    "deploy": "SKIPPED"
+  },
+  "final_build_only_pipeline": {
+    "run_id": 44259388403,
+    "source": "aee8d4c7e640c141bf75fdc11cb822e9a5e51612",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "safety / phase7-runner",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / UX browser journeys",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / documents",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / aws-demo-operations",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / Backend test and image build",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / Frontend build and image build",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / secrets",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / infrastructure",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / aws-candidate",
+        "conclusion": "success"
+      },
+      {
+        "name": "images (frontend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "images (backend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "deploy",
+        "conclusion": "skipped"
+      }
+    ],
+    "published": false,
+    "deployed": false
+  },
+  "final_helper_counts": {
+    "tests_run": 146,
+    "passed": 146,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0
+  }
+}

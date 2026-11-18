@@ -1,0 +1,121 @@
+{
+  "initial_observation": {
+    "observed_at_utc": "2026-11-17T14:45:13.573725+00:00",
+    "source_matches_expected": true,
+    "deployment_ssm_success": true,
+    "deployment_response_code": 0,
+    "service_mutations_performed": false,
+    "tests_or_load_performed": false,
+    "raw_response_bodies_stored": false,
+    "deployment_preservation_assertion": true,
+    "containers": {
+      "backend": {
+        "running": true,
+        "image_matches": true,
+        "digest_matches": true,
+        "source_matches": true
+      },
+      "frontend": {
+        "running": true,
+        "image_matches": true,
+        "digest_matches": true,
+        "source_matches": true
+      },
+      "postgres": {
+        "running": true,
+        "id_matches_prior_independent_observation": true,
+        "started_matches_prior_independent_observation": true
+      },
+      "redis": {
+        "running": true,
+        "id_matches_prior_independent_observation": true,
+        "started_matches_prior_independent_observation": true
+      }
+    },
+    "read_errors": 0,
+    "tls_trusted_hostname_verified": false,
+    "tls_not_expired": false,
+    "http_redirect": {
+      "status": 308,
+      "https_location_matches": true
+    },
+    "https_gets": {
+      "frontend": {
+        "status": 0
+      },
+      "health": {
+        "status": 0
+      },
+      "concerts": {
+        "status": 0
+      },
+      "actuator_health": {
+        "status": 0
+      },
+      "actuator_metrics": {
+        "status": 0
+      }
+    },
+    "frontend_asset_count": 0,
+    "frontend_assets": [],
+    "verdict": "FAIL"
+  },
+  "initial_reader_failure": {
+    "classification": "SSLCertVerificationError",
+    "verify_code": 20,
+    "application_tls_failure_established": false
+  },
+  "followup_observation": {
+    "observed_at_utc": "2026-11-17T14:46:16.784947+00:00",
+    "reader": "curl_default_trust_and_hostname_verification",
+    "tls_verification_bypassed": false,
+    "raw_response_bodies_stored": false,
+    "https_gets": {
+      "frontend": {
+        "curl_exit": 0,
+        "http_status": 200,
+        "ssl_verify_result": 0,
+        "html_root_present": true
+      },
+      "health": {
+        "curl_exit": 0,
+        "http_status": 200,
+        "ssl_verify_result": 0
+      },
+      "concerts": {
+        "curl_exit": 0,
+        "http_status": 200,
+        "ssl_verify_result": 0,
+        "success": true
+      },
+      "actuator_health": {
+        "curl_exit": 0,
+        "http_status": 404,
+        "ssl_verify_result": 0
+      },
+      "actuator_metrics": {
+        "curl_exit": 0,
+        "http_status": 404,
+        "ssl_verify_result": 0
+      }
+    },
+    "frontend_asset_count": 1,
+    "frontend_assets": [
+      {
+        "curl_exit": 0,
+        "http_status": 200,
+        "ssl_verify_result": 0,
+        "https_api_origin_present": true,
+        "legacy_http_api_origin_absent": true
+      }
+    ],
+    "tls_trusted_hostname_verified": true,
+    "verdict": "PASS"
+  },
+  "final_verdict": "PASS",
+  "limitations": {
+    "browser_render_verified_by_this_agent": false,
+    "authenticated_https_journey_verified": false,
+    "legacy_public_ports_closed_verified": false
+  }
+}
