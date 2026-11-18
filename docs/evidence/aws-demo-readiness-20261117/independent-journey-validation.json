@@ -1,0 +1,56 @@
+{
+  "observed_at_utc": "2026-11-18T05:59:13.275623+00:00",
+  "ssm_success": true,
+  "ssm_exit_code": 0,
+  "source_review": {
+    "tool_directory_pinned": true,
+    "cleanup_source_reviewed_at_expected_revision": true,
+    "remote_file_hash_revalidated": false,
+    "https_origin_fixed": true,
+    "dns_exact_ip_assertion_present": true,
+    "original_stream_status_called_before_success_marker": true,
+    "ssl_verification_override_absent": true,
+    "cleanup_scope_guard": {
+      "positive_owned_identifier": true,
+      "email_hash_format": true,
+      "id_email_hash_role_match": true,
+      "active_booking_cleanup_refused": true,
+      "only_owned_cancelled_bookings_deleted": true,
+      "transactional": true,
+      "single_user_deletion_confirmed": true
+    }
+  },
+  "remote_numeric_and_boolean_results": [
+    {
+      "browser_owned_account_cleanup": true
+    },
+    {
+      "https_sse_status_received": true,
+      "tls_verification_enabled": true
+    },
+    {
+      "synthetic_users": 1,
+      "completed_booking_cancel_cycles": 1,
+      "cleanup_confirmed": true,
+      "credentials_persisted": false,
+      "load_test": false,
+      "browser_journey": false
+    }
+  ],
+  "journey_pass": true,
+  "final_counts_operator_snapshot": {
+    "owned_browser_user_remaining": 0,
+    "synthetic_journey_users_remaining": 0,
+    "demo_seats": 32,
+    "available_demo_seats": 32,
+    "confirmed_demo_bookings": 0
+  },
+  "independent_final_counts_database_query_performed": false,
+  "public_https_supplementary_queue_sse_verified": true,
+  "browser_low_contention_queue_branch_verified": false,
+  "browser_journey_reexecuted": false,
+  "service_mutations_performed": false,
+  "additional_tests_or_load_performed": false,
+  "raw_responses_or_credentials_stored": false,
+  "verdict": "PASS"
+}

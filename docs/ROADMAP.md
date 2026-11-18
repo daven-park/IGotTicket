@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-11-18 AWS 재로그인 후 [HTTPS 흐름 후속 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)의 `followup`을 완료했다. 실제 HTTPS 대기열/SSE, 토큰, 예매/취소와 정리 PASS, 브라우저 검증 계정도 삭제했다. 최종 합성 계정 0, 미취소 데모 예매 0, 데모 32좌석 모두 가용이다. 정상 브라우저 흐름과 공개 HTTPS 대기열 API 검증을 구분하며, 가격 안내 불일치는 미해결이다. 아래 로그인 대기 상태는 당시 이력이다.
+
 2026-11-18 [실제 HTTPS 브라우저 예매 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)에서 가입, 로그인, 같은 좌석 2회 예매/취소, 이력과 로그아웃을 확인했다. 좌석은 16→15→16으로 복구됐다. 가격 안내 30,000원과 실제 VIP 좌석 50,000원 불일치를 발견했다. 혼잡 시 브라우저 대기열 분기는 미실행이며, 공개 HTTPS 대기열/SSE 확인과 임시 계정 삭제는 AWS 로그인 만료로 대기 중이다. 기존 공개 포트도 아직 접근 가능하다.
 
 2026-11-17 사용자 직접 포트 개방 후 [HTTPS 실제 전환](evidence/aws-demo-readiness-20261117/https-activation.json)을 완료했다. `https://igott.duckdns.org`의 인증서, HTTP 리다이렉트, 공개 API와 화면을 확인했고 DB/Redis를 유지했다. 기존 5173/8080 공개 규칙 정리, 소유자 관리자 온보딩과 HTTPS 브라우저 전체 예매 흐름은 남아 있다. 아래 준비 상태는 당시 이력으로 보존한다.
