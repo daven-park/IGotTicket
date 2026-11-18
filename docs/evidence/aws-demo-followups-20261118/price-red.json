@@ -1,0 +1,26 @@
+{
+  "run_id": 44267364153,
+  "report": {
+    "passed": false,
+    "error": "TESTS_FAILED",
+    "process_exit": 1,
+    "stdout_bytes": 203,
+    "stderr_bytes": 0,
+    "failed_files": [
+      "frontend/src/components/SeatPriceLabel.test.tsx",
+      "frontend/src/hooks/useSeatPricing.test.tsx",
+      "frontend/src/pages/BookingRoom.test.tsx",
+      "frontend/src/pages/ConcertDetail.test.tsx"
+    ],
+    "counts": {
+      "numTotalTests": 90,
+      "numPassedTests": 87,
+      "numFailedTests": 3,
+      "numPendingTests": 0,
+      "numTodoTests": 0,
+      "numTotalTestSuites": 38,
+      "numPassedTestSuites": 32,
+      "numFailedTestSuites": 6
+    }
+  }
+}

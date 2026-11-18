@@ -1,0 +1,34 @@
+{
+  "requirement": "STAB-01",
+  "source": "3ad0fa34887f19480537c74a3bf774f9f0f44999",
+  "run_id": 44266928820,
+  "test_and_baseline_steps": "SUCCESS",
+  "redundant_build_only_images": "CANCELLED_AFTER_TESTS_PASSED",
+  "original_failure_run": 44261308040,
+  "lines": {
+    "covered": 1501,
+    "total": 1625
+  },
+  "branches_before": {
+    "covered": 379,
+    "total": 463
+  },
+  "branches_after": {
+    "covered": 380,
+    "total": 463
+  },
+  "repository_regular_file_branch": {
+    "covered": 2,
+    "total": 2
+  },
+  "production_java_files": 95,
+  "production_tree_and_threshold_unchanged": true,
+  "independent_assertion_review": "PASS",
+  "test_assertions": [
+    "exact 3+5 byte sum",
+    "Failure.NONE",
+    "both source file bytes preserved",
+    "nested directory preserved"
+  ],
+  "repeat_ci_and_global_jfr_isolation_not_claimed": true
+}

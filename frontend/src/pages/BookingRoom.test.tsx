@@ -58,11 +58,19 @@ describe('UX-03 booking flow', () => {
     vi.mocked(getSeats).mockRejectedValueOnce(new Error()); fireEvent.click(screen.getByRole('button', { name: /C구역/ }));
     expect(await screen.findByText('좌석 정보를 불러오지 못했습니다.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /D구역/ }));
-    await waitFor(() => expect(getSeats).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(screen.queryByText('좌석 정보를 불러오지 못했습니다.')).toBeNull());
+    expect(getSeats).toHaveBeenLastCalledWith(1);
   });
   it('shows concert fetch failure', async () => {
     vi.mocked(getConcertById).mockRejectedValue(new Error()); show();
     fireEvent.click(await screen.findByRole('button', { name: '목록으로 돌아가기' }));
     expect(await screen.findByText('Home destination')).toBeTruthy();
+  });
+  it('PRICE-02 shows actual section grade and minimum instead of hardcoded VIP prices', async () => {
+    show(); await seats();
+    expect(await screen.findByRole('button', { name: 'A구역 S 70,000원~' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /A구역 VIP/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'C구역 — 좌석 없음' })).toBeTruthy();
+    expect(screen.queryByText('100,000원~')).toBeNull();
   });
 });

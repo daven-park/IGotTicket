@@ -64,6 +64,23 @@ class Phase7NumericContractTest {
     }
 
     @Test
+    void STAB_01_regularRepositoryBytesCountsFilesWithoutDependingOnWalkOrder() throws Exception {
+        Path nested = Files.createDirectory(repository.resolve("nested"));
+        byte[] first = {1, 2, 3};
+        byte[] second = {10, 20, 30, 40, 50};
+        Path firstFile = Files.write(repository.resolve("first"), first);
+        Path secondFile = Files.write(nested.resolve("second"), second);
+        var buffer = new Phase7NumericBuffer(2);
+        try (var stream = new Phase7GcStream(buffer, repository)) {
+            assertThat(stream.repositoryBytes()).isEqualTo(first.length + second.length);
+            assertThat(buffer.failure()).isEqualTo(Phase7NumericBuffer.Failure.NONE);
+        }
+        assertThat(Files.readAllBytes(firstFile)).containsExactly(first);
+        assertThat(Files.readAllBytes(secondFile)).containsExactly(second);
+        assertThat(Files.isDirectory(nested)).isTrue();
+    }
+
+    @Test
     void repositoryReadFailurePreservesFilesAndFailsClosed() throws Exception {
         Path ownedFile = Files.writeString(repository.resolve("owned"), "canary");
         Files.createSymbolicLink(repository.resolve("unexpected-link"), ownedFile);

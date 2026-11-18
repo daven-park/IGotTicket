@@ -1,6 +1,17 @@
 # Frontend Specification — 콘서트 티켓팅 시스템
 
 
+## PRICE-01~03 실제 좌석 가격 안내
+
+2026-11-18 공연의 기준 price를 등급 비율로 추정해 실제 seat.price와 다른 값을 표시하던 문제를 수정한다.
+DB의 공연/좌석 가격과 API 계약은 변경하지 않는다.
+
+| ID | 수락 기준 | 테스트 |
+| --- | --- | --- |
+| PRICE-01 | 공연 상세 등급 안내는 `GET /api/concerts/{id}/seats`의 실제 등급별 최저 seat.price를 사용한다. 예매 안내는 전체 좌석 최저가로 표시하며 VIP 기준이라고 쓰지 않는다. 같은 등급의 복수 가격과 존재하지 않는 등급을 구분한다. | `ConcertDetail.test.tsx` PRICE-01 |
+| PRICE-02 | 구역 안내는 실제 section별 최저가와 해당 구역의 실제 grade를 표시한다. 구역 A가 항상 VIP라는 가정을 하지 않는다. 선택 좌석/주문/결제는 기존 seat.price를 유지한다. | `BookingRoom.test.tsx` PRICE-02 |
+| PRICE-03 | 조회 중, 조회 실패와 좌석 없음은 각각 표시하고 임의 배율 가격으로 대체하지 않는다. 공연 변경/언마운트 후 오래된 응답은 반영하지 않는다. SOLD 좌석도 안내 가격 데이터로 보존한다. | `useSeatPricing.test.tsx`, `SeatPriceLabel.test.tsx`, 상세/예매 오류 회귀 |
+
 ## 기술 스택
 
 | 항목 | 기술 | 버전 |

@@ -3,6 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Concert } from '../types/concert';
 import { getConcertById, deleteConcert } from '../api/concert';
 import { useAuthStore } from '../store/authStore';
+import { useSeatPricing } from '../hooks/useSeatPricing';
+import SeatPriceLabel from '../components/SeatPriceLabel';
 
 const POSTER_PALETTES = [
   { bg: 'linear-gradient(150deg, #1a1f3a 0%, #2d1a3a 100%)', accent: '#c8a85a' },
@@ -25,12 +27,9 @@ function formatDate(dateStr: string) {
   });
 }
 
-function formatPrice(price: number) {
-  return price.toLocaleString('ko-KR') + '원';
-}
-
 export default function ConcertDetail() {
   const { id } = useParams<{ id: string }>();
+  const pricing = useSeatPricing(Number(id));
   const navigate = useNavigate();
   const { user, isAdmin } = useAuthStore();
   const [concert, setConcert] = useState<Concert | null>(null);
@@ -242,19 +241,14 @@ export default function ConcertDetail() {
             <div>
               <h2 className="text-[10px] font-bold text-[#8e8e93] tracking-[0.2em] uppercase mb-5">좌석 등급</h2>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {[
-                  { grade: 'VIP', multiplier: 1 },
-                  { grade: 'R', multiplier: 0.8 },
-                  { grade: 'S', multiplier: 0.65 },
-                  { grade: 'A', multiplier: 0.5 },
-                ].map(({ grade, multiplier }) => (
+                {(['VIP', 'R', 'S', 'A'] as const).map(grade => (
                   <div
                     key={grade}
                     className="border border-[#e0e0e0] dark:border-[#2a2a2e] p-4"
                   >
                     <p className="text-base font-black text-[#0a0a0a] dark:text-white">{grade}</p>
                     <p className="text-xs text-[#8e8e93] mt-1">
-                      {Math.round(concert.price * multiplier).toLocaleString()}원
+                      <SeatPriceLabel seats={pricing.seats?.filter(seat => seat.grade === grade) ?? null} failed={pricing.failed} />
                     </p>
                   </div>
                 ))}
@@ -267,9 +261,9 @@ export default function ConcertDetail() {
             <div className="sticky top-16 border border-[#e0e0e0] dark:border-[#2a2a2e] p-6">
               <p className="text-[10px] font-bold text-[#8e8e93] tracking-[0.2em] uppercase mb-4">예매</p>
               <p className="text-3xl font-black text-[#0a0a0a] dark:text-white mb-0.5">
-                {formatPrice(concert.price)}
+                <SeatPriceLabel seats={pricing.seats} failed={pricing.failed} />
               </p>
-              <p className="text-xs text-[#8e8e93] mb-6">VIP 기준</p>
+              <p className="text-xs text-[#8e8e93] mb-6">좌석 최저가</p>
 
               {isSoldOut ? (
                 <button
