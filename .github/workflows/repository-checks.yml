@@ -6,6 +6,25 @@ on:
 permissions:
   contents: read
 jobs:
+  aws-demo-operations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate demo safety helpers with private evidence
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/demo-evidence"
+          python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern test_aws_demo.py --output "$RUNNER_TEMP/demo-evidence/helpers.json"
+      - name: Validate real seed and isolated restore using PostgreSQL
+        run: python3 scripts/aws/demo/ci-validate.py --output "$RUNNER_TEMP/demo-evidence/postgres.json"
+      - name: Preserve only sanitized demo evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: aws-demo-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/demo-evidence/*.json
+          if-no-files-found: error
+          retention-days: 7
   aws-candidate:
     runs-on: ubuntu-latest
     steps:

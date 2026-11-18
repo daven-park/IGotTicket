@@ -1,5 +1,14 @@
 # Booking 서비스
 
+## DEMO-08, 취소 후 재예매 계약
+
+취소된 예매 이력을 지우지 않고 같은 좌석에 새 예매를 허용한다. 동일 좌석의 CONFIRMED 예매만 최대 1개이며,
+DB의 부분 유일 index로 서비스 외부 쓰기에도 강제한다. 취소 이력과 좌석의 관계는 ManyToOne이다.
+V1의 전체 seat_id 유일 제약과 과거 Hibernate가 생성한 이름은 V4에서 실제 column key를 확인해 전환한다.
+수락 검사는 `BookingApiIntegrationTest.cancelledSeatCanBeRebookedWithoutDeletingHistory`와
+`BookingApiIntegrationTest.databaseRejectsTwoConfirmedBookingsForTheSameSeat`다.
+현재 EC2에서 발견한 재예매 409는 수정과 배포 전까지 미해결이며 성공으로 기록하지 않는다.
+
 ## TypeScript 타입
 
 ```typescript

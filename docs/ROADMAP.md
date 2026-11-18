@@ -20,12 +20,16 @@
 | BookingRoom UX (구역 색상·이전 단계·QR·카드폼·반응형 사이드바) | ✅ 완료 |
 | 백엔드 계약 검증 (seat.grade API 실제값, 목데이터 없음 확인) | ✅ 완료 |
 
-다음: PR #151 충돌 해소 후 main 머지. 대기열 흐름(CHECKING→WAITING)과의 통합은 develop에서 진행한다.
+다음: PR #151의 대상은 develop이다. UX-01~04 회귀와 CI gate를 재검증 중이며 병합/배포는 아직 수행하지 않았다.
+
+2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
+
+2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
 
 ## 리팩토링 작업 순서
 
 리팩토링은 [T-0 도구 계약](TEST_TOOLING_SPEC.md)과 [최초 원격 baseline](evidence/test-tooling-20261117/README.md)을 따른다.
-도구 gate의 최종 CI 검증과 병합 뒤 [auth/user R-1 계획](R1_AUTH_USER_PLAN.md)을 별도 PR로 진행하고, T-0d와 이후 R-2~R-5를 이어간다.
+T-0의 최종 CI와 독립 검토를 통과해 PR #142를 병합했다. 다음 [auth/user R-1 계획](R1_AUTH_USER_PLAN.md)을 별도 PR로 진행하고, T-0d와 이후 R-2~R-5를 이어간다.
 AWS 배포는 별도 작업이며 미검증 리팩토링을 배포 소스에 섞지 않는다.
 
 ## 현재 AWS 작업 순서

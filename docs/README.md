@@ -1,8 +1,13 @@
 # 문서 지도
 
+2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
+
+2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
+
 현재 실행 기준은 AWS다. 이전 GCP 수행 내용과 전환 배경은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
 AWS EC2의 실제 상태, EKS 후보와 다음 작업은 구분하며 GCP 기록을 AWS 성과로 바꾸지 않는다.
 
+- [AWS 데모 실행과 운영](AWS_DEMO_RUNBOOK.md)
 - [현재 AWS 실행과 전환 기준](CLOUD_TRANSITION.md)
 - [AWS 인프라와 검증 진입점](../infra/aws/README.md)
 - [AWS EKS 준비 계획](AWS_EKS_MIGRATION_PLAN.md)

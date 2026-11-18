@@ -15,11 +15,15 @@
 - **BookingRoom 5단계 플로우**: `DATE_SELECT → SEAT_SELECT → ORDER_CONFIRM → PAYMENT → COMPLETE`로 재설계. 구역별 색상 구분, 좌석 크기 확대, 이전 단계 버튼, 단계 전환 애니메이션, QR 코드, 카드 결제 폼, 반응형 사이드바 추가
 - **백엔드 계약 검증**: 하드코딩 목데이터 없음 확인. `SECTION_META` 가정 대신 `seat.grade` API 실제값 사용하도록 4곳 수정. `getConcertById` / `getSeats` / `createBooking` / `X-Queue-Token` 계약 모두 일치 확인
 
+2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
+
+2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
+
 ## 리팩토링 T-0 작업
 
 2026-11-17 사용자가 리팩토링을 하위 에이전트에 위임했다. [측정 도구 계약](TEST_TOOLING_SPEC.md)을 먼저 작성하고
 테스트 red 이후 Vitest/V8, Testing Library와 baseline 비교기를 구현했다. [원격 실행 근거](evidence/test-tooling-20261117/README.md)에
-최초 frontend 측정과 원래 실패를 기록했다. baseline 비하락과 diff95 gate의 최종 PR CI는 대기 중이며,
+최초 frontend 측정과 원래 실패를 기록했다. 후속 최종 CI 8개와 독립 검토를 통과해 PR #142가 develop에 병합됐다. baseline 비하락과 diff95 gate를 적용했으며,
 T-0d와 R-1~R-5, 전체 모듈95% 달성은 미완료다. 이 브랜치는 AWS 앱 배포와 분리한다.
 
 ## 현재 AWS 전환 상태
