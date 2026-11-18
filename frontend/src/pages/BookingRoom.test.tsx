@@ -47,7 +47,7 @@ describe('UX-03 booking flow', () => {
     expect(createBooking).toHaveBeenCalledWith({ concertId: 1, seatId: 101 }, undefined);
     fireEvent.click(screen.getByRole('button', { name: '70,000원 결제하기' }));
     expect(await screen.findByText(/000501/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: /홈/ })); expect(await screen.findByText('Home destination')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '콘서트 목록으로' })); expect(await screen.findByText('Home destination')).toBeTruthy();
   });
   it('disables sold seats, supports back and seat fetch recovery', async () => {
     show(); await seats();

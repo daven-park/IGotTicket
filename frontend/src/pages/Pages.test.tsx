@@ -40,7 +40,7 @@ describe('UX-04 page contracts', () => {
   it('renders booking details and handles cancellation errors and success', async () => {
     const booking = { id: 501, concert, seat: { section: 'A', row: '1', number: 1, grade: 'S' }, status: 'CONFIRMED', bookedAt: concert.concertDate, totalPrice: 70000 };
     vi.mocked(getMyBookings).mockResolvedValue([booking, { ...booking, id: 502, status: 'CANCELLED' }] as never); show(<BookingList />);
-    const button = await screen.findByRole('button', { name: '예매 취소' }); expect(screen.getByText('Live concert')).toBeTruthy();
+    const button = await screen.findByRole('button', { name: '예매 취소' }); expect(screen.getAllByText('Live concert')).toHaveLength(2);
     vi.mocked(window.confirm).mockReturnValueOnce(false); fireEvent.click(button); expect(cancelBooking).not.toHaveBeenCalled();
     vi.mocked(cancelBooking).mockRejectedValueOnce(new Error()); fireEvent.click(button); expect(await screen.findByText(/예매 취소에 실패/)).toBeTruthy();
     vi.mocked(cancelBooking).mockResolvedValue(undefined); fireEvent.click(button); await waitFor(() => expect(screen.queryByRole('button', { name: '예매 취소' })).toBeNull());
