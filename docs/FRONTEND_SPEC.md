@@ -206,3 +206,14 @@ window.addEventListener('message', (e) => {
 ## API 참조
 
 > API 명세 (URL, Request/Response, 플로우)는 `docs/API_SPEC.md`를 참조할 것.
+## UX 검증 보완 계약 (2026-11-18)
+
+| ID | 수락 기준 | 테스트 |
+| --- | --- | --- |
+| UX-01 | 공연 상세에서 연 대기열 팝업의 동일 origin, 동일 source, 동일 공연 입장 메시지만 받아 본창을 예매 화면으로 전환한다. 차단된 팝업은 안내한다. | `ConcertDetail.test.tsx`, `e2e/booking-room-queue.spec.ts` |
+| UX-02 | 입장 여유/READY는 본창의 날짜 선택으로 이동한다. WAITING은 owner만 토큰을 발급하며 최초 enter 응답이 READY여도 같은 처리를 한다. 만료/재입장/토큰 실패는 오류로 표시한다. | `QueueWait.test.tsx`, `e2e/booking-room-queue.spec.ts` |
+| UX-03 | 날짜 선택, 실제 API 좌석 선택, 주문 동의, 모의 결제 동의를 거쳐 concertId/seatId와 입장 토큰으로 예매한다. 요청 실패는 완료로 전환하지 않는다. 카드 결제는 학습용이며 QR은 입장권이 아닌 예시임을 표시한다. | `BookingRoom.test.tsx`, `e2e/booking-room-queue.spec.ts` |
+| UX-04 | 목록/상세/인증/프로필/예매내역은 API 성공, 빈 결과, 실패와 사용자 입력 경계를 검증한다. 공통 헤더는 역할/기능 flag와 테마/모바일 메뉴를 따른다. | 페이지별 Vitest 테스트 |
+
+실행은 TEST_TOOLING_SPEC의 원격 Ubuntu CI 경로를 사용한다. 기존 앱 서버와 실제 결제/서비스 부하는 사용하지 않는다.
+
