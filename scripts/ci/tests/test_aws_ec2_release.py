@@ -122,6 +122,24 @@ class Ec2ReleaseTests(unittest.TestCase):
                 MODULE.run(['docker', 'inspect', 'private-canary'], 'command_stage')
         self.assertEqual(process.call_args.kwargs['timeout'], 60)
 
+    def test_AWS_CI_04_regular_failure_cancels_forward_alarm_before_rollback(self):
+        original = self.fake_run
+
+        def partial_start(command, stage, **kwargs):
+            if stage == 'application_start_failed':
+                self.deployed = True
+                raise RuntimeError('application_start_failed')
+            if stage == 'rollback_failed':
+                self.assertEqual(signal.alarm(0), 0)
+            return original(command, stage, **kwargs)
+
+        with mock.patch.object(self, 'fake_run', side_effect=partial_start):
+            with self.assertRaisesRegex(RuntimeError, '^application_start_failed$'):
+                with MODULE.deployment_deadline(600):
+                    self.execute(apply=True)
+        self.assertFalse(self.deployed)
+        self.assertTrue(any(stage == 'rollback_failed' for _, stage in self.calls))
+
     def test_other_registry_is_rejected_before_docker(self):
         self.value['images']['backend'] = 'unreviewed.invalid/backend@sha256:' + 'b' * 64
         with self.assertRaisesRegex(RuntimeError, '^invalid_image$'):
