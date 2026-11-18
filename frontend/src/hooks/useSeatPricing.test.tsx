@@ -1,5 +1,5 @@
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSeats } from '../api/concert';
 import { minimumSeatPrice, useSeatPricing } from './useSeatPricing';
 import type { Seat } from '../types/concert';
@@ -7,6 +7,7 @@ import type { Seat } from '../types/concert';
 vi.mock('../api/concert', () => ({ getSeats: vi.fn() }));
 const seat: Seat = { id: 1, concertId: 1, section: 'A', row: '1', number: 1, grade: 'VIP', price: 50000, status: 'AVAILABLE' };
 beforeEach(() => vi.mocked(getSeats).mockReset());
+afterEach(cleanup);
 
 describe('PRICE-03 seat pricing requests', () => {
   it('uses actual minimum prices including sold seats and handles empty inventory', () => {

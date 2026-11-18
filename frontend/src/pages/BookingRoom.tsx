@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Concert, Seat, SeatGrade } from '../types/concert';
+import { useSeatPricing } from '../hooks/useSeatPricing';
+import SeatPriceLabel from '../components/SeatPriceLabel';
+import { Concert, Seat } from '../types/concert';
 import { getConcertById, getSeats } from '../api/concert';
 import { createBooking } from '../api/booking';
 
@@ -19,8 +21,6 @@ const STEP_LABELS: Record<Step, string> = {
 
 type SectionMeta = {
   label: string;
-  grade: SeatGrade;
-  priceMultiplier: number;
   idleClass: string;
   idleBg: string;
   activeClass: string;
@@ -29,28 +29,28 @@ type SectionMeta = {
 
 const SECTION_META: Record<SectionId, SectionMeta> = {
   A: {
-    label: 'A구역', grade: 'VIP', priceMultiplier: 1,
+    label: 'A구역', 
     idleClass: 'border-[#e8003d]/30 dark:border-[#ff2d55]/30 hover:border-[#e8003d]/70 dark:hover:border-[#ff2d55]/70',
     idleBg:   'bg-[#e8003d]/5 dark:bg-[#ff2d55]/8',
     activeClass: 'border-[#e8003d] dark:border-[#ff2d55] bg-[#e8003d]/12 dark:bg-[#ff2d55]/18',
     textClass: 'text-[#e8003d] dark:text-[#ff2d55]',
   },
   B: {
-    label: 'B구역', grade: 'R', priceMultiplier: 0.8,
+    label: 'B구역', 
     idleClass: 'border-rose-400/30 dark:border-rose-500/30 hover:border-rose-400/70 dark:hover:border-rose-500/70',
     idleBg:   'bg-rose-500/5 dark:bg-rose-400/8',
     activeClass: 'border-rose-500 dark:border-rose-400 bg-rose-500/12 dark:bg-rose-400/18',
     textClass: 'text-rose-500 dark:text-rose-400',
   },
   C: {
-    label: 'C구역', grade: 'S', priceMultiplier: 0.65,
+    label: 'C구역', 
     idleClass: 'border-blue-400/30 dark:border-blue-500/30 hover:border-blue-400/70 dark:hover:border-blue-500/70',
     idleBg:   'bg-blue-500/5 dark:bg-blue-400/8',
     activeClass: 'border-blue-500 dark:border-blue-400 bg-blue-500/12 dark:bg-blue-400/18',
     textClass: 'text-blue-500 dark:text-blue-400',
   },
   D: {
-    label: 'D구역', grade: 'A', priceMultiplier: 0.5,
+    label: 'D구역', 
     idleClass: 'border-emerald-400/30 dark:border-emerald-500/30 hover:border-emerald-400/70 dark:hover:border-emerald-500/70',
     idleBg:   'bg-emerald-500/5 dark:bg-emerald-400/8',
     activeClass: 'border-emerald-500 dark:border-emerald-400 bg-emerald-500/12 dark:bg-emerald-400/18',
@@ -250,9 +250,11 @@ function VenueMap({
   selectedSection: SectionId | null;
   onSelect: (id: SectionId) => void;
 }) {
+  const pricing = useSeatPricing(concert.id);
   const ZoneBtn = ({ id, className = '' }: { id: SectionId; className?: string }) => {
     const meta = SECTION_META[id];
-    const price = Math.round(concert.price * meta.priceMultiplier);
+    const sectionSeats = pricing.seats?.filter(seat => seat.section === id) ?? null;
+    const grades = sectionSeats === null ? '—' : [...new Set(sectionSeats.map(seat => seat.grade))].join(', ') || '—';
     const isSelected = selectedSection === id;
     return (
       <button
@@ -268,11 +270,11 @@ function VenueMap({
           <span className={`text-[9px] font-bold px-1.5 py-0.5 border ${
             isSelected ? `${meta.textClass} border-current` : `${meta.textClass} border-current opacity-70`
           }`}>
-            {meta.grade}
+            {grades}
           </span>
         </div>
         <p className={`text-[11px] font-semibold ${meta.textClass} ${isSelected ? '' : 'opacity-80'}`}>
-          {price.toLocaleString()}원~
+          <SeatPriceLabel seats={sectionSeats} failed={pricing.failed} />
         </p>
       </button>
     );
