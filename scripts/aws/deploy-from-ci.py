@@ -86,6 +86,8 @@ def aws(service, operation, **kwargs):
         command.extend(['--' + key, value if isinstance(value, str) else json.dumps(value)])
     result = subprocess.run(command, capture_output=True, text=True, timeout=60)
     if result.returncode:
+        if operation == 'get-command-invocation' and '(InvocationDoesNotExist)' in result.stderr:
+            return {'Status': 'Pending'}
         raise RuntimeError('AWS_' + operation.upper().replace('-', '_') + '_FAILED')
     return json.loads(result.stdout)
 

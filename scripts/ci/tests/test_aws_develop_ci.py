@@ -75,7 +75,7 @@ class DevelopPipelineTests(unittest.TestCase):
                 return {'Command': {'CommandId': 'owned-command'}}
             return {'Status': 'Success', 'ResponseCode': 0,
                     'StandardOutputContent': json.dumps(self.success()), 'StandardErrorContent': 'private-canary'}
-        with patch.object(DEPLOY, 'aws', side_effect=cloud):
+        with patch.object(DEPLOY, 'aws', side_effect=cloud), patch.object(DEPLOY.time, 'sleep'):
             result = DEPLOY.deploy(self.env())
         self.assertEqual(result['status'], 'PASS')
         with patch.object(DEPLOY, 'aws', return_value={'imageDetails': [{'imageDigest': 'latest'}]}):
@@ -85,8 +85,21 @@ class DevelopPipelineTests(unittest.TestCase):
             if operation == 'get-command-invocation':
                 return {'Status': 'Failed', 'ResponseCode': 1, 'StandardOutputContent': 'private-canary'}
             return cloud(service, operation, **kwargs)
-        with patch.object(DEPLOY, 'aws', side_effect=failed), self.assertRaises(RuntimeError):
+        with patch.object(DEPLOY, 'aws', side_effect=failed), patch.object(DEPLOY.time, 'sleep'), self.assertRaises(RuntimeError):
             DEPLOY.deploy(self.env())
+
+    def test_AWS_CI_03_invalid_context_cannot_call_aws(self):
+        with patch.object(DEPLOY, 'aws') as cloud, self.assertRaises(ValueError):
+            DEPLOY.deploy(dict(self.env(), DEVELOP_HEAD_SHA='b' * 40))
+        cloud.assert_not_called()
+
+    def test_AWS_CI_04_aws_errors_do_not_expose_command_output(self):
+        import subprocess
+        with patch.object(DEPLOY.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', 'private-canary')):
+            with self.assertRaisesRegex(RuntimeError, '^AWS_SEND_COMMAND_FAILED$'):
+                DEPLOY.aws('ssm', 'send-command')
+        with patch.object(DEPLOY.subprocess, 'run', return_value=subprocess.CompletedProcess([], 1, '', '(InvocationDoesNotExist)')):
+            self.assertEqual(DEPLOY.aws('ssm', 'get-command-invocation'), {'Status': 'Pending'})
 
     def test_AWS_CI_01_workflow_gates_images_and_serializes_develop_deploy(self):
         doc = yaml.safe_load((ROOT / '.github/workflows/aws-images.yml').read_text())
