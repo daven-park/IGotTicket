@@ -55,6 +55,10 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 실제 코드·migration·배포 선언과 문서가 다르면 근거를 확인해 문서를 수정한다.
 목표와 과거 기록을 구현 완료로 해석하지 않는다. 전체 문서의 런타임 재검증을 뜻하는 정리는 아니다.
 
+## UX 검증
+
+- [UX 재설계 회귀 검증](evidence/ux-validation-20261118/README.md): 팝업·대기열·예매·공통 화면, red/green과 CI gate.
+
 ## 현재 기준·규칙
 
 - [백엔드 테스트와 커버리지](BACKEND_TEST_COVERAGE.md): 누락 회귀 보완, 전체 production 측정과 CI gate, 실행 제약

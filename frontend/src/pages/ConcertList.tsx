@@ -4,17 +4,18 @@ import { Concert } from '../types/concert';
 import { getConcerts, deleteConcert } from '../api/concert';
 import { useAuthStore } from '../store/authStore';
 
-const GRADIENT_PALETTES = [
-  'from-rose-500 via-pink-500 to-purple-600',
-  'from-blue-500 via-brand-500 to-violet-600',
-  'from-emerald-400 via-teal-500 to-cyan-600',
-  'from-amber-500 via-orange-500 to-red-500',
-  'from-violet-500 via-purple-500 to-fuchsia-600',
-  'from-sky-500 via-blue-500 to-brand-600',
-  'from-orange-500 via-amber-400 to-yellow-500',
-  'from-teal-500 via-emerald-400 to-green-500',
-  'from-pink-500 via-rose-500 to-red-600',
-  'from-brand-500 via-violet-500 to-purple-600',
+// Poster palettes: editorial dark backgrounds with single accent tone
+const POSTER_PALETTES = [
+  { bg: 'linear-gradient(150deg, #1a1f3a 0%, #2d1a3a 100%)', accent: '#c8a85a' },
+  { bg: 'linear-gradient(150deg, #162b22 0%, #1a1f30 100%)', accent: '#5ecbb0' },
+  { bg: 'linear-gradient(150deg, #2b1020 0%, #1a1030 100%)', accent: '#e87a9a' },
+  { bg: 'linear-gradient(150deg, #0f1b35 0%, #1a1030 100%)', accent: '#5bafd6' },
+  { bg: 'linear-gradient(150deg, #1c2314 0%, #2a1830 100%)', accent: '#86c460' },
+  { bg: 'linear-gradient(150deg, #1a1613 0%, #2d1a0a 100%)', accent: '#d4915a' },
+  { bg: 'linear-gradient(150deg, #211525 0%, #1a1f3a 100%)', accent: '#a87bc8' },
+  { bg: 'linear-gradient(150deg, #171d28 0%, #0f1b35 100%)', accent: '#4fb8c0' },
+  { bg: 'linear-gradient(150deg, #1f1a10 0%, #2b1020 100%)', accent: '#e8b84b' },
+  { bg: 'linear-gradient(150deg, #160e1a 0%, #1a1f3a 100%)', accent: '#c46ae0' },
 ];
 
 function formatDate(dateStr: string) {
@@ -35,27 +36,27 @@ function formatPrice(price: number) {
 function StatusBadge({ status, availableSeats }: { status: Concert['status']; availableSeats: number }) {
   if (status === 'SOLD_OUT') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-700 text-zinc-500 dark:text-zinc-400 text-xs font-semibold">
-        매진
+      <span className="inline-flex items-center px-2 py-0.5 bg-black/70 text-white/50 text-[10px] font-bold tracking-widest uppercase">
+        SOLD OUT
       </span>
     );
   }
   if (status === 'ENDED') {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-500 text-xs font-semibold">
+      <span className="inline-flex items-center px-2 py-0.5 bg-black/70 text-white/40 text-[10px] font-bold tracking-widest uppercase">
         종료
       </span>
     );
   }
   if (availableSeats < 200) {
     return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-100 dark:bg-red-500/20 text-orange-600 dark:text-red-400 text-xs font-semibold">
+      <span className="inline-flex items-center px-2 py-0.5 bg-[#e8003d] text-white text-[10px] font-bold tracking-widest uppercase">
         마감임박
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-green-500/20 text-emerald-700 dark:text-green-400 text-xs font-semibold">
+    <span className="inline-flex items-center px-2 py-0.5 bg-black/50 text-white/80 text-[10px] font-bold tracking-widest uppercase border border-white/25">
       예매가능
     </span>
   );
@@ -71,7 +72,6 @@ export default function ConcertList() {
   const [error, setError] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
-  // Debounce search input 300ms
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(timer);
@@ -111,50 +111,30 @@ export default function ConcertList() {
 
   return (
     <div>
-      {/* NOL-style Hero Banner */}
-      <div className="relative overflow-hidden bg-brand-600">
-        {/* Decorative background elements */}
-        <div className="absolute inset-0 opacity-20">
-          <div className="absolute top-0 left-1/4 w-64 h-64 bg-white rounded-full blur-3xl" />
-          <div className="absolute bottom-0 right-1/4 w-48 h-48 bg-brand-300 rounded-full blur-3xl" />
-        </div>
-        <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 py-12 sm:py-16">
-          <div className="flex items-center justify-between gap-6">
-            <div>
-              <p className="text-brand-200 text-sm font-medium mb-2 tracking-wide">🎵 TICKETVAULT</p>
-              <h1 className="text-3xl sm:text-4xl font-bold text-white mb-3 leading-tight">
-                지금 예매 가능한<br />
-                <span className="text-brand-100">콘서트</span>
-              </h1>
-              <p className="text-brand-200 text-base">
-                원하는 공연을 찾아 바로 예매하세요
-              </p>
-            </div>
-            <div className="hidden sm:flex flex-col items-center gap-3">
-              <span className="text-7xl opacity-80">🎤</span>
-            </div>
-          </div>
-          {/* Search bar — inside hero like NOL */}
-          <div className="mt-8 relative max-w-xl">
-            <svg
-              className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-brand-400"
-              fill="none" stroke="currentColor" viewBox="0 0 24 24"
-            >
+      {/* Hero — dark editorial */}
+      <div className="bg-[#0a0a0b]">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14 sm:py-20">
+          <p className="text-[#e8003d] dark:text-[#ff2d55] text-[11px] font-bold tracking-[0.2em] uppercase mb-4">
+            Live Concerts &amp; Events
+          </p>
+          <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold text-white leading-[1.05] mb-8">
+            지금 예매 가능한<br />공연
+          </h1>
+          {/* Underline search — no boxed input */}
+          <div className="max-w-lg border-b border-white/20 flex items-center gap-3">
+            <svg className="w-4 h-4 text-white/30 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
             </svg>
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="아티스트, 공연명, 장소 검색..."
-              className="w-full bg-white/95 dark:bg-zinc-900 border-0 rounded-2xl pl-12 pr-10 py-4 text-sm text-zinc-800 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-white/60 shadow-lg transition-all duration-200"
+              placeholder="아티스트, 공연명 검색"
+              className="flex-1 bg-transparent py-3 text-sm text-white placeholder-white/25 focus:outline-none"
             />
             {search && (
-              <button
-                onClick={() => setSearch('')}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-600 transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <button onClick={() => setSearch('')} className="text-white/25 hover:text-white/60 transition-colors">
+                <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
@@ -163,24 +143,24 @@ export default function ConcertList() {
         </div>
       </div>
 
-      {/* Content section */}
+      {/* Content */}
       <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10">
-        {/* Section header — NOL style */}
-        <div className="mb-6 flex items-center justify-between">
+        {/* Section header */}
+        <div className="mb-8 flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-zinc-900 dark:text-white">
+            <h2 className="text-sm font-bold text-[#0a0a0a] dark:text-white">
               {search ? `"${search}" 검색 결과` : '전체 공연'}
             </h2>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-0.5">
-              {loading ? '검색 중...' : `총 ${concerts.length}개의 공연`}
+            <p className="text-xs text-[#8e8e93] mt-0.5">
+              {loading ? '불러오는 중...' : `총 ${concerts.length}개`}
             </p>
           </div>
           {isAdmin && (
             <button
               onClick={() => navigate('/admin/concerts/new')}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-600 text-white text-sm font-bold hover:bg-brand-500 transition-all shadow-sm"
+              className="flex items-center gap-2 px-4 py-2 bg-[#e8003d] dark:bg-[#ff2d55] text-white text-xs font-bold hover:bg-[#c20033] dark:hover:bg-[#e8003d] transition-colors"
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
               </svg>
               콘서트 등록
@@ -188,118 +168,129 @@ export default function ConcertList() {
           )}
         </div>
 
-        {/* Grid */}
+        {/* States */}
         {error ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
-            <div className="text-5xl mb-4">⚠️</div>
-            <p className="text-lg text-zinc-500 dark:text-zinc-400 font-medium mb-2">{error}</p>
+            <p className="text-base text-[#8e8e93] font-medium mb-4">{error}</p>
             <button
               onClick={fetchConcerts}
-              className="mt-4 px-5 py-2.5 text-sm text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-400/30 rounded-xl hover:bg-brand-50 dark:hover:bg-brand-400/10 transition-colors"
+              className="px-5 py-2 text-sm text-[#e8003d] dark:text-[#ff2d55] border border-[#e8003d] dark:border-[#ff2d55] hover:bg-[#e8003d] hover:text-white transition-all"
             >
               다시 시도
             </button>
           </div>
         ) : loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl overflow-hidden animate-pulse shadow-sm">
-                <div className="h-44 bg-zinc-100 dark:bg-zinc-800" />
-                <div className="p-5 space-y-3">
-                  <div className="h-4 bg-zinc-100 dark:bg-zinc-800 rounded w-3/4" />
-                  <div className="h-3 bg-zinc-100 dark:bg-zinc-800 rounded w-1/2" />
-                  <div className="h-3 bg-zinc-100 dark:bg-zinc-800 rounded w-2/3" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-5">
+            {Array.from({ length: 10 }).map((_, i) => (
+              <div key={i} className="animate-pulse">
+                <div className="aspect-[3/4] bg-[#f0f0f0] dark:bg-[#1c1c1f]" />
+                <div className="mt-3 space-y-2">
+                  <div className="h-3 bg-[#f0f0f0] dark:bg-[#1c1c1f] w-3/4" />
+                  <div className="h-3 bg-[#f0f0f0] dark:bg-[#1c1c1f] w-1/2" />
                 </div>
               </div>
             ))}
           </div>
         ) : concerts.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
-            <div className="text-6xl mb-4">🎵</div>
-            <p className="text-xl text-zinc-500 dark:text-zinc-400 font-medium mb-2">검색 결과가 없습니다</p>
-            <p className="text-sm text-zinc-400 dark:text-zinc-600">다른 키워드로 검색해보세요</p>
+            <p className="text-lg text-[#8e8e93] font-medium mb-2">검색 결과가 없습니다</p>
+            <p className="text-sm text-[#c8c8c8] dark:text-[#5a5a5e]">다른 키워드로 검색해보세요</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6">
             {concerts.map((concert, idx) => {
+              const palette = POSTER_PALETTES[idx % POSTER_PALETTES.length];
               const isDisabled = concert.status === 'SOLD_OUT' || concert.status === 'ENDED';
               return (
-                <div
-                  key={concert.id}
-                  className="group relative bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-lg hover:shadow-brand-500/10 hover:-translate-y-0.5 transition-all duration-300"
-                >
-                  {/* Clickable overlay (card navigation) */}
+                <div key={concert.id} className="group">
                   <div
                     role="button"
                     tabIndex={0}
                     onClick={() => !isDisabled && navigate(`/concerts/${concert.id}`)}
                     onKeyDown={(e) => e.key === 'Enter' && !isDisabled && navigate(`/concerts/${concert.id}`)}
-                    className={`block cursor-pointer ${isDisabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    className={`block cursor-pointer ${isDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
                   >
-                    {/* Image area */}
-                    <div className={`relative h-44 bg-gradient-to-br ${GRADIENT_PALETTES[idx % GRADIENT_PALETTES.length]} overflow-hidden`}>
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <span className="text-6xl opacity-20 group-hover:opacity-30 group-hover:scale-110 transition-all duration-500">🎤</span>
+                    {/* Poster thumbnail */}
+                    <div
+                      className="relative aspect-[3/4] overflow-hidden"
+                      style={{ background: palette.bg }}
+                    >
+                      {/* Subtle grid texture */}
+                      <div
+                        className="absolute inset-0 opacity-[0.04]"
+                        style={{
+                          backgroundImage:
+                            'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)',
+                          backgroundSize: '24px 24px',
+                        }}
+                      />
+                      {/* Large initial lettermark */}
+                      <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+                        <span
+                          className="text-[8rem] font-black tracking-tighter opacity-[0.08] select-none leading-none"
+                          style={{ color: palette.accent }}
+                        >
+                          {concert.artist.charAt(0)}
+                        </span>
                       </div>
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                      {/* Status badge */}
-                      <div className="absolute top-3 right-3">
+                      {/* Bottom gradient */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/5 to-transparent" />
+                      {/* Status */}
+                      <div className="absolute top-2.5 left-2.5">
                         <StatusBadge status={concert.status} availableSeats={concert.availableSeats} />
                       </div>
-                      {/* Artist */}
-                      <div className="absolute bottom-3 left-3">
-                        <span className="text-xs text-white/80 font-semibold tracking-wide">
+                      {/* Artist + title overlay */}
+                      <div className="absolute bottom-3 left-3 right-3">
+                        <p
+                          className="text-[9px] font-bold tracking-[0.18em] uppercase mb-1"
+                          style={{ color: palette.accent }}
+                        >
                           {concert.artist}
-                        </span>
+                        </p>
+                        <p className="text-white text-[11px] font-semibold leading-snug line-clamp-2">
+                          {concert.title}
+                        </p>
                       </div>
+                      {/* Hover tint */}
+                      {!isDisabled && (
+                        <div className="absolute inset-0 bg-white/0 group-hover:bg-white/[0.04] transition-colors duration-200" />
+                      )}
                     </div>
 
-                    {/* Content */}
-                    <div className="p-4">
-                      <h3 className="font-bold text-zinc-900 dark:text-white text-sm leading-snug mb-3 group-hover:text-brand-600 dark:group-hover:text-brand-400 transition-colors duration-200 line-clamp-2">
-                        {concert.title}
-                      </h3>
-                      <div className="space-y-1.5 text-xs text-zinc-500 dark:text-zinc-500">
-                        <div className="flex items-center gap-2">
-                          <svg className="w-3.5 h-3.5 flex-shrink-0 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                          </svg>
-                          <span>{formatDate(concert.concertDate)}</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <svg className="w-3.5 h-3.5 flex-shrink-0 text-zinc-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                          </svg>
-                          <span className="truncate">{concert.venue}</span>
-                        </div>
+                    {/* Info row below poster */}
+                    <div className="mt-2.5 space-y-1">
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#8e8e93]">
+                        <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <span>{formatDate(concert.concertDate)}</span>
                       </div>
-                      <div className="mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-800 flex items-center justify-between">
-                        <span className="text-brand-600 dark:text-brand-400 font-bold text-sm">
-                          {formatPrice(concert.price)}
-                        </span>
-                        {concert.status === 'AVAILABLE' && (
-                          <span className="text-xs text-zinc-400 dark:text-zinc-600">
-                            잔여 {concert.availableSeats.toLocaleString()}석
-                          </span>
-                        )}
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#8e8e93]">
+                        <svg className="w-3 h-3 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                        <span className="truncate">{concert.venue}</span>
                       </div>
+                      <p className="text-sm font-bold text-[#e8003d] dark:text-[#ff2d55] pt-0.5">
+                        {formatPrice(concert.price)}
+                      </p>
                     </div>
                   </div>
 
                   {/* Admin actions */}
                   {isAdmin && (
-                    <div className="flex gap-1.5 px-4 pb-4">
+                    <div className="flex gap-1.5 mt-2">
                       <button
                         onClick={() => navigate(`/admin/concerts/${concert.id}/edit`)}
-                        className="flex-1 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 font-semibold hover:border-brand-400 hover:text-brand-600 dark:hover:border-brand-500 dark:hover:text-brand-400 transition-all"
+                        className="flex-1 py-1.5 border border-[#e0e0e0] dark:border-[#2a2a2e] text-[10px] text-[#666666] dark:text-[#8e8e93] font-semibold hover:border-[#e8003d] hover:text-[#e8003d] transition-all"
                       >
                         수정
                       </button>
                       <button
                         onClick={(e) => handleDelete(e, concert)}
                         disabled={deletingId === concert.id}
-                        className="flex-1 py-1.5 rounded-lg bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 font-semibold hover:border-red-400 hover:text-red-600 dark:hover:border-red-500 dark:hover:text-red-400 disabled:opacity-50 transition-all"
+                        className="flex-1 py-1.5 border border-[#e0e0e0] dark:border-[#2a2a2e] text-[10px] text-[#666666] dark:text-[#8e8e93] font-semibold hover:border-red-600 hover:text-red-600 disabled:opacity-50 transition-all"
                       >
                         {deletingId === concert.id ? '삭제 중...' : '삭제'}
                       </button>

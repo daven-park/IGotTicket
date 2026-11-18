@@ -17,17 +17,16 @@
       }
     },
     "frontend": {
-      "source_sha": "8dee50f29d460c70a1cdcb69f007fb857e031bd0",
-      "run_id": 44052902187,
-      "production_files": 28,
+      "source_sha": "d9850424afef485a3aed5d33feb204e7ee834c74",
+      "production_files": 29,
       "counts": {
         "lines": {
-          "covered": 64,
-          "total": 3008
+          "covered": 220,
+          "total": 3596
         },
         "branches": {
-          "covered": 15,
-          "total": 40
+          "covered": 74,
+          "total": 98
         }
       }
     }
