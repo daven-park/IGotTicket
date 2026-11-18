@@ -43,11 +43,11 @@ export default function Login() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <label className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">
+            <label htmlFor="login-email" className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">
               이메일
             </label>
             <input
-              type="email"
+              id="login-email" type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="user@example.com"
@@ -57,11 +57,11 @@ export default function Login() {
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">
+            <label htmlFor="login-password" className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">
               비밀번호
             </label>
             <input
-              type="password"
+              id="login-password" type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="6자 이상"
