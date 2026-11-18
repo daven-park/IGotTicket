@@ -3,7 +3,7 @@
 ## 현재 AWS 기준
 
 이전 GCP 배포 흐름을 운영한 뒤 현재는 AWS 기준으로 전환했다.
-현재 EC2 컨테이너의 이미지와 이 브랜치의 검증된 코드는 아직 같은 배포로 확인되지 않았다.
+2026-11-18 최신 develop `c1d15c8`의 실제 AWS CI 배포와 runtime source/digest 일치를 [실행 근거](evidence/aws-develop-ci-20261118/live-deployment.json)로 확인했다. 이후 commit은 별도 배포 결과로 판단한다.
 [현재 AWS 상태와 전환 기준](CLOUD_TRANSITION.md)을 기준으로 판단한다.
 
 | 브랜치 | 현재 역할 | 실행 경계 |
