@@ -61,8 +61,17 @@ def validate_dns(frontend):
         raise RuntimeError('https_dns_not_current_app')
 
 
+_deadline_active = False
+
+
+def cancel_deployment_deadline():
+    if _deadline_active:
+        signal.alarm(0)
+
+
 @contextlib.contextmanager
 def deployment_deadline(seconds):
+    global _deadline_active
     if type(seconds) is not int or not 1 <= seconds <= 600:
         raise ValueError('invalid_deployment_deadline')
     previous = signal.getsignal(signal.SIGALRM)
@@ -73,11 +82,13 @@ def deployment_deadline(seconds):
         raise RuntimeError('deployment_deadline_exceeded')
 
     signal.signal(signal.SIGALRM, expired)
+    _deadline_active = True
     signal.alarm(seconds)
     try:
         yield
     finally:
         signal.alarm(0)
+        _deadline_active = False
         signal.signal(signal.SIGALRM, previous)
 
 
@@ -313,6 +324,8 @@ def main():
         save(release / 'result.json', result)
         print(json.dumps(result), flush=True)
     except Exception:
+        # Every forward failure, including ordinary command errors, gets the full rollback budget.
+        cancel_deployment_deadline()
         if changed:
             run(compose + ['-f', str(rollback_override), 'up', '-d', '--no-deps', 'backend', 'frontend'], 'rollback_failed')
             wait_backend()
