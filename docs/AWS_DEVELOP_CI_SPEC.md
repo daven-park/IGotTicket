@@ -21,7 +21,9 @@
 
 ## 활성화 절차
 
-1. `ticketing-aws-develop-deploy` 역할을 [신뢰 정책](../infra/aws/iam/develop-deploy-trust.json)과 [권한 정책](../infra/aws/iam/develop-deploy-permissions.json)으로 사용자가 생성한다. 기존 게시 역할은 변경하지 않는다. 이 역할은 대상 EC2 한 대에 root SSM 명령을 실행할 수 있으므로 신뢰 주체는 해당 저장소 develop으로 고정한다.
+2026-11-18 사용자 명시적 승인을 받아 역할 생성과 정책 readback, 변수 설정을 완료했고 [실제 CI 배포](evidence/aws-develop-ci-20261118/live-deployment.json)를 통과했다. main을 변경하지 않았으며 develop push는 활성화된 상태다.
+
+1. `ticketing-aws-develop-deploy` 역할을 [신뢰 정책](../infra/aws/iam/develop-deploy-trust.json)과 [권한 정책](../infra/aws/iam/develop-deploy-permissions.json)으로 사용자 승인 후 운영자가 생성한다. 기존 게시 역할은 변경하지 않는다. 이 역할은 대상 EC2 한 대에 root SSM 명령을 실행할 수 있으므로 신뢰 주체는 해당 저장소 develop으로 고정한다.
 2. `AWS_DEPLOY_ROLE_ARN`을 위 역할 ARN으로 설정한다. 현재 코드와 CI 검증을 통과한 후에만 `AWS_DEVELOP_DEPLOY_ENABLED=true`로 활성화한다. 비활성 시 자동 게시와 배포는 생략한다.
 3. 기존 AWS workflow를 `gh workflow run aws-images.yml --ref develop -f publish=true -f deploy=true`로 실행하거나 다음 develop push를 사용한다. 별도 역할 준비 전에는 실제 배포 성공으로 기록하지 않는다.
 4. 실행 source와 digest, HTTPS health/API, DB/Redis 보존을 확인한다. 실패 시 helper는 이전 앱 이미지를 복귀하며 DB migration을 자동 되돌리지 않는다.
