@@ -13,6 +13,15 @@
 [독립 검증과 계약 누락 수정](evidence/backend-test-coverage-independent-20261117/README.md)에 최종 재실행을 기록한다.
 임시 서버와 소유 디스크 삭제를 확인했다. Mac에서 테스트나 빌드는 실행하지 않았다.
 
+## STAB-01 저장소 측정의 순서 독립 회귀
+
+2026-11-18 develop push run44261308040에서 `Phase7GcStream.repositoryBytes()`의 일반 파일 분기가
+순회 순서에 따라 빠져 분기379/463으로 baseline380/463을 충족하지 못했다. 기존 symlink 거부 테스트는 보존한다.
+`Phase7NumericContractTest.STAB_01_regularRepositoryBytesCountsFilesWithoutDependingOnWalkOrder`는
+symlink가 없는 전용 임시 디렉터리에 일반 파일 2개와 하위 디렉터리를 만들고 정확한 byte 합계,
+`Failure.NONE`, 파일과 디렉터리 보존을 독립 검증해야 한다. 파일 생성/순회 순서를 가정하지 않는다.
+production 코드, 측정 분모와 coverage threshold를 변경하지 않는다. 기존 실패를 지우지 않고 후속 CI 수치와 비교한다.
+
 ## 실제 측정 결과
 
 | 영역 | 줄 covered/total | 줄 커버리지 | 분기 covered/total | 분기 커버리지 |
