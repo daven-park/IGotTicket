@@ -9,10 +9,12 @@ vi.mock('../api/concert', () => ({ checkAvailability: vi.fn(), getConcertById: v
 vi.mock('../api/queue', () => ({ enterQueue: vi.fn(), getQueueToken: vi.fn(), replaceQueue: vi.fn(), takeOverQueue: vi.fn() }));
 vi.mock('../hooks/useQueueSSE', () => ({ useQueueSSE: vi.fn() }));
 const postMessage = vi.fn();
+const channels: { onmessage: ((event: { data: unknown }) => void) | null }[] = [];
 function show() { render(<MemoryRouter initialEntries={['/queue/1']}><Routes><Route path="/queue/:concertId" element={<QueueWait />} /></Routes></MemoryRouter>); }
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
-  vi.stubGlobal('BroadcastChannel', class { onmessage = null; postMessage() {} close() {} });
+  channels.length = 0;
+  vi.stubGlobal('BroadcastChannel', class { onmessage = null; constructor() { channels.push(this); } postMessage() {} close() {} });
   Object.defineProperty(window, 'opener', { value: { postMessage }, configurable: true });
   vi.spyOn(window, 'close').mockImplementation(() => {});
   vi.mocked(getConcertById).mockResolvedValue({ title: 'Queue concert' } as never);
@@ -48,6 +50,32 @@ describe('UX-02 queue admission', () => {
   it('reenters expired sessions and handles null queue estimates', async () => {
     await waiting(); await update('WAITING'); expect(screen.getByText('00:00')).toBeTruthy();
     await update('EXPIRED'); expect(enterQueue).toHaveBeenCalledTimes(2);
+  });
+  it('never inherits another tab owner flag from a broadcast', async () => {
+    await waiting(false);
+    act(() => channels[0].onmessage?.({ data: { type: 'QUEUE_SESSION_UPDATED', entry: { uuid: 'queue', status: 'WAITING', owner: true, ownerClientId: 'another-tab' } } }));
+    await update('READY');
+    expect(getQueueToken).not.toHaveBeenCalled();
+    expect(screen.getByText('다른 탭에서 대기 중')).toBeTruthy();
+  });
+  it('returns a takeover WAITING response to the waiting screen', async () => {
+    await waiting(false); await update('READY');
+    vi.mocked(takeOverQueue).mockResolvedValue({ uuid: 'queue', status: 'WAITING', owner: true, ownerClientId: 'owner', position: 1, totalWaiting: 2 } as never);
+    fireEvent.click(screen.getByRole('button', { name: '이 창에서 계속 진행' }));
+    expect(await screen.findByText('현재 대기 순번')).toBeTruthy();
+  });
+  it('issues the takeover READY token and reports replace failure', async () => {
+    await waiting(false); await update('READY');
+    vi.mocked(takeOverQueue).mockResolvedValue({ uuid: 'queue', status: 'READY', owner: true, ownerClientId: 'owner' } as never);
+    vi.mocked(getQueueToken).mockResolvedValue({ token: 'takeover' } as never);
+    fireEvent.click(screen.getByRole('button', { name: '이 창에서 계속 진행' }));
+    await waitFor(() => expect(postMessage).toHaveBeenCalledWith({ type: 'QUEUE_ADMITTED', token: 'takeover', concertId: 1 }, window.location.origin));
+    cleanup(); await waiting(false); await update('READY');
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const replace = screen.getByRole('button', { name: '기존 권한을 포기하고 새 대기열로 이동' });
+    fireEvent.click(replace); expect(replaceQueue).not.toHaveBeenCalled();
+    vi.mocked(replaceQueue).mockRejectedValueOnce(new Error()); fireEvent.click(replace);
+    expect(await screen.findByText('새 대기열을 시작하지 못했습니다.')).toBeTruthy();
   });
   it('bypasses queue when capacity is available', async () => {
     vi.mocked(checkAvailability).mockResolvedValue({} as never); show();
