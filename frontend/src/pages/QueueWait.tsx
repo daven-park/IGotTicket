@@ -60,12 +60,12 @@ export default function QueueWait() {
       status: entry.status,
     });
     setCountdown(entry.estimatedWaitSeconds ?? 0);
-    isQueueOwnerRef.current = entry.owner;
+    isQueueOwnerRef.current = broadcast ? entry.owner : entry.ownerClientId === clientId;
     saveQueueTabSession(id, { uuid: entry.uuid, ownerClientId: entry.ownerClientId });
     if (broadcast) {
       queueChannelRef.current?.postMessage({ type: 'QUEUE_SESSION_UPDATED', entry });
     }
-  }, [id]);
+  }, [clientId, id]);
 
   useEffect(() => {
     const channel = new BroadcastChannel(`ticketvault-queue:${id}`);
@@ -177,6 +177,8 @@ export default function QueueWait() {
       if (entry.status === 'READY') {
         const token = await getQueueToken(entry.uuid, clientId);
         sendAdmitted(token.token);
+      } else {
+        setStep('WAITING');
       }
     } catch {
       setErrorMessage('예매 권한을 이 창으로 이전하지 못했습니다.');
