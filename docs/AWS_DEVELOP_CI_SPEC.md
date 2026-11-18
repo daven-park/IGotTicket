@@ -27,3 +27,7 @@
 4. 실행 source와 digest, HTTPS health/API, DB/Redis 보존을 확인한다. 실패 시 helper는 이전 앱 이미지를 복귀하며 DB migration을 자동 되돌리지 않는다.
 
 재사용 workflow는 [GitHub 공식 계약](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), SSM 대상 권한은 [AWS 공식 권한 표](https://docs.aws.amazon.com/service-authorization/latest/reference/list_ssm.html)를 따른다.
+
+## 제한 시간과 실패 판정
+
+CI는 helper를 별도 강제 종료하지 않고 같은 원격 process에서 호출한다. forward deadline600초가 Exception을 발생시키면 기존 rollback을 실행하며, signal alarm은 rollback 전에 해제한다. 일반 명령60초, dump120초, backend/frontend health 대기180/60초로 제한하고 SSM1800초와 CI35분 안에 복구 예산을 둔다. rollback 성공은 forward 배포 성공으로 바꾸지 않는다. 네트워크나 강제 외부 종료로 최종 상태를 읽지 못하면 완료로 기록하지 않고 운영자가 source와 health를 재확인한다.

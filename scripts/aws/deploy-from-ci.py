@@ -44,7 +44,7 @@ def remote_script(cfg, images, helper):
     payload = base64.b64encode(json.dumps({'source': cfg['source'], 'images': images}).encode()).decode()
     code = base64.b64encode(helper).decode()
     digest = hashlib.sha256(helper).hexdigest()
-    return f'''import base64,hashlib,importlib.util,json,os,pathlib,subprocess,tempfile,urllib.request
+    return f'''import base64,contextlib,hashlib,importlib.util,io,json,os,pathlib,sys,tempfile,urllib.request
 os.umask(0o077)
 payload=json.loads(base64.b64decode({payload!r}))
 code=base64.b64decode({code!r})
@@ -66,13 +66,24 @@ manifest=dict(payload,previous_images={{s:m.inspect(m.CONTAINERS[s])['Config']['
 manifest_path=directory/'manifest.json'
 manifest_path.write_text(json.dumps(manifest))
 manifest_path.chmod(0o600)
-result=subprocess.run(['python3',str(helper),'--manifest',str(manifest_path),'--apply'],capture_output=True,text=True,timeout=840)
+captured=io.StringIO()
+previous_argv=sys.argv
+succeeded=False
+try:
+ sys.argv=[str(helper),'--manifest',str(manifest_path),'--apply']
+ with contextlib.redirect_stdout(captured),contextlib.redirect_stderr(io.StringIO()),m.deployment_deadline(600):
+  m.main()
+ succeeded=True
+except Exception:
+ pass
+finally:
+ sys.argv=previous_argv
 rows=[]
-for line in result.stdout.splitlines():
+for line in captured.getvalue().splitlines():
  try: rows.append(json.loads(line))
  except ValueError: pass
 passed=next((row for row in rows if row.get('status')=='PASS'),None)
-if result.returncode or passed is None:
+if not succeeded or passed is None:
  print(json.dumps({{'status':'FAIL','reason':'REMOTE_RELEASE_FAILED','rollback_confirmed':any(row.get('rollback')=='PASS' for row in rows)}}))
  raise SystemExit(1)
 keys=['status','source','images','data_containers_preserved','baseline_reset_to_false','migration_version','development_seed_skipped','business_rows_after']
@@ -117,9 +128,9 @@ def deploy(env):
     script = remote_script(cfg, images, helper)
     response = aws('ssm', 'send-command', **{'instance-ids': INSTANCE, 'document-name': 'AWS-RunShellScript',
                    'parameters': {'commands': ["python3 - <<'CI_REMOTE'\n" + script + '\nCI_REMOTE'],
-                                  'executionTimeout': ['900']}, 'comment': 'Deploy tested develop image pair'})
+                                  'executionTimeout': ['1800']}, 'comment': 'Deploy tested develop image pair'})
     command = response['Command']['CommandId']
-    for _ in range(180):
+    for _ in range(360):
         # SSM may not expose a newly accepted command immediately. Do not resubmit.
         time.sleep(5)
         result = aws('ssm', 'get-command-invocation', **{'command-id': command, 'instance-id': INSTANCE})
