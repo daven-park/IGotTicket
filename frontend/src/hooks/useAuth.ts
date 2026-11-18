@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { AxiosError } from 'axios';
 import { useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { login as loginApi, signup as signupApi, logout as logoutApi } from '../api/auth';
 import { LoginRequest, SignupRequest } from '../types/auth';
+import { authErrorMessage, loginRetryAfterSeconds } from '../features/auth/feedback';
 
 export function useAuth() {
   const { setAuth, clearAuth, refreshToken } = useAuthStore();
@@ -37,19 +37,14 @@ export function useAuth() {
       setAuth(res.accessToken, res.refreshToken, res.user);
       navigate(redirectTo);
     } catch (err: unknown) {
-      const axiosError = err as AxiosError<{ message?: string }>;
-      if (axiosError.response?.status === 429) {
-        const retryAfterHeader = axiosError.response.headers?.['retry-after'];
-        const retryAfter = Math.max(1, Number(retryAfterHeader) || 1);
-
+      const retryAfter = loginRetryAfterSeconds(err);
+      if (retryAfter !== null) {
         setRetryAfterSeconds(retryAfter);
         setError(`${retryAfter}초 후 다시 로그인할 수 있습니다.`);
         return;
       }
 
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        '로그인에 실패했습니다.';
+      const msg = authErrorMessage(err, '로그인에 실패했습니다.');
       setError(msg);
     } finally {
       setLoading(false);
@@ -63,9 +58,7 @@ export function useAuth() {
       await signupApi(data);
       navigate('/login');
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        '회원가입에 실패했습니다.';
+      const msg = authErrorMessage(err, '회원가입에 실패했습니다.');
       setError(msg);
     } finally {
       setLoading(false);

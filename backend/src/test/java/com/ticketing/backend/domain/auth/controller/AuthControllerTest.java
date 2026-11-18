@@ -6,6 +6,8 @@ import com.ticketing.backend.domain.auth.service.LoginConcurrencyLimiter;
 import com.ticketing.backend.global.exception.GlobalExceptionHandler;
 import com.ticketing.backend.global.exception.LoginOverloadedException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
+import com.ticketing.backend.domain.auth.dto.LogoutRequest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -18,6 +20,16 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class AuthControllerTest {
+    @Test
+    @DisplayName("R1-AUTH-06 null logout authorization is rejected before service invocation")
+    void directLogoutRejectsMissingAuthorization() {
+        AuthService auth = mock(AuthService.class);
+        AuthController controller = new AuthController(auth, mock(LoginConcurrencyLimiter.class));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> controller.logout(null, new LogoutRequest(UUID.randomUUID().toString())))
+                .isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(auth);
+    }
+
     @Test
     void loginOverloadReturns429AndRetryAfterWithoutCallingAuthService() throws Exception {
         AuthService auth = mock(AuthService.class);

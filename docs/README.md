@@ -86,6 +86,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
   [공연](services/concert.md), [예매](services/booking.md), [대기열](services/queue.md),
   [문의](services/inquiry.md), [관리자](services/admin.md), [연습 게임](services/practice.md), [찜](services/wishlist.md).
   계획 API의 구현 여부는 별도 확인한다.
+- [R-1 원격 검증](evidence/r1-auth-user-20261117/README.md): 테스트 선작성 red, 구현 범위와 최종 검증 경계
 - [R-1 auth/user 계획](R1_AUTH_USER_PLAN.md): 소스 조사, 계약 불일치와 후속 수락 기준, 구현 미착수
 - [T-0 최초 원격 측정](evidence/test-tooling-20261117/README.md): red와 green, frontend 최초 baseline, 미완료 범위
 - [테스트 도구 계약](TEST_TOOLING_SPEC.md): T-0 측정 분모, baseline 비하락과 변경 줄 gate

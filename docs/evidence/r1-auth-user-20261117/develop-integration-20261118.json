@@ -1,0 +1,355 @@
+{
+  "base_sha": "2e5d3f52e660c779f0e360128a436e64236fe311",
+  "previous_r1_head": "90cd41f1ea0bdcfe193217106fcbafa7a7c60d23",
+  "conflicts_resolved": [
+    "docs/PROGRESS.md",
+    "docs/ROADMAP.md",
+    "frontend/src/pages/MyPage.tsx",
+    "frontend/src/pages/Signup.tsx"
+  ],
+  "new_ux_preserved": true,
+  "shared_password_8_to_100_contract_preserved": true,
+  "upstream_price_sources_and_tests_unchanged": true,
+  "upstream_ci_gates_and_baseline_unchanged": true,
+  "tests_deleted": false,
+  "mac_tests_or_builds": false,
+  "remote_ci_status": "PASS",
+  "app_deployment": false,
+  "verified_integration_sha": "455c0ae5b464f4dd913515f35b4f211681942b86",
+  "pr_ci_run_id": 44269905218,
+  "repository_checks_run_id": 44269905339,
+  "checks": [
+    {
+      "name": "UX browser journeys",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "aws-demo-operations",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "Backend test and image build",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "aws-candidate",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "Frontend build and image build",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "documents",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "phase7-runner",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "secrets",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "infrastructure",
+      "conclusion": "SUCCESS"
+    },
+    {
+      "name": "GitGuardian Security Checks",
+      "conclusion": "SUCCESS"
+    }
+  ],
+  "safe_gate_evidence": {
+    "frontend-test-counts.json": {
+      "passed": true,
+      "error": null,
+      "process_exit": 0,
+      "stdout_bytes": 203,
+      "stderr_bytes": 0,
+      "failed_files": [],
+      "counts": {
+        "numTotalTests": 155,
+        "numPassedTests": 155,
+        "numFailedTests": 0,
+        "numPendingTests": 0,
+        "numTodoTests": 0,
+        "numTotalTestSuites": 54,
+        "numPassedTestSuites": 54,
+        "numFailedTestSuites": 0
+      }
+    },
+    "frontend-baseline-gate.json": {
+      "module": "frontend",
+      "passed": true,
+      "comparisons": [
+        {
+          "passed": true,
+          "metrics": {
+            "lines": {
+              "actual": {
+                "covered": 2687,
+                "total": 3655
+              },
+              "baseline": {
+                "covered": 220,
+                "total": 3596
+              },
+              "passed": true
+            },
+            "branches": {
+              "actual": {
+                "covered": 573,
+                "total": 604
+              },
+              "baseline": {
+                "covered": 74,
+                "total": 98
+              },
+              "passed": true
+            }
+          }
+        },
+        {
+          "passed": true,
+          "metrics": {
+            "lines": {
+              "actual": {
+                "covered": 2687,
+                "total": 3655
+              },
+              "baseline": {
+                "covered": 220,
+                "total": 3596
+              },
+              "passed": true
+            },
+            "branches": {
+              "actual": {
+                "covered": 573,
+                "total": 604
+              },
+              "baseline": {
+                "covered": 74,
+                "total": 98
+              },
+              "passed": true
+            }
+          }
+        }
+      ],
+      "source_files": 33,
+      "changed_production_files": 5,
+      "changed_branches": {
+        "covered": 27,
+        "total": 27,
+        "passed": true,
+        "applicable": true
+      }
+    },
+    "frontend-diff-coverage.json": {
+      "report_name": "LCOV",
+      "diff_name": "2e5d3f52e660c779f0e360128a436e64236fe311...HEAD, staged and unstaged changes",
+      "src_stats": {
+        "frontend/src/features/auth/validation.ts": {
+          "percent_covered": 100.0,
+          "violation_lines": [],
+          "covered_lines": [
+            1,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8
+          ],
+          "violations": []
+        },
+        "frontend/src/pages/Signup.tsx": {
+          "percent_covered": 100.0,
+          "violation_lines": [],
+          "covered_lines": [
+            4,
+            28,
+            29,
+            30,
+            58
+          ],
+          "violations": []
+        },
+        "frontend/src/pages/MyPage.tsx": {
+          "percent_covered": 100.0,
+          "violation_lines": [],
+          "covered_lines": [
+            4,
+            26,
+            27,
+            28,
+            127
+          ],
+          "violations": []
+        },
+        "frontend/src/hooks/useAuth.ts": {
+          "percent_covered": 100.0,
+          "violation_lines": [],
+          "covered_lines": [
+            6,
+            40,
+            41,
+            47,
+            61
+          ],
+          "violations": []
+        },
+        "frontend/src/features/auth/feedback.ts": {
+          "percent_covered": 100.0,
+          "violation_lines": [],
+          "covered_lines": [
+            9,
+            10,
+            11,
+            12,
+            14,
+            15,
+            16,
+            17,
+            18
+          ],
+          "violations": []
+        }
+      },
+      "total_num_lines": 31,
+      "total_num_violations": 0,
+      "total_percent_covered": 100,
+      "num_changed_lines": 351
+    },
+    "backend-domain-counts": {
+      "auth": {
+        "LINE": {
+          "covered": 88,
+          "total": 90
+        },
+        "BRANCH": {
+          "covered": 26,
+          "total": 26
+        }
+      },
+      "user": {
+        "LINE": {
+          "covered": 36,
+          "total": 36
+        },
+        "BRANCH": {
+          "covered": 8,
+          "total": 8
+        }
+      }
+    },
+    "backend-baseline-gate.json": {
+      "module": "backend",
+      "passed": true,
+      "comparisons": [
+        {
+          "passed": true,
+          "metrics": {
+            "lines": {
+              "actual": {
+                "covered": 1508,
+                "total": 1632
+              },
+              "baseline": {
+                "covered": 1501,
+                "total": 1625
+              },
+              "passed": true
+            },
+            "branches": {
+              "actual": {
+                "covered": 383,
+                "total": 463
+              },
+              "baseline": {
+                "covered": 380,
+                "total": 463
+              },
+              "passed": true
+            }
+          }
+        },
+        {
+          "passed": true,
+          "metrics": {
+            "lines": {
+              "actual": {
+                "covered": 1508,
+                "total": 1632
+              },
+              "baseline": {
+                "covered": 1501,
+                "total": 1625
+              },
+              "passed": true
+            },
+            "branches": {
+              "actual": {
+                "covered": 383,
+                "total": 463
+              },
+              "baseline": {
+                "covered": 380,
+                "total": 463
+              },
+              "passed": true
+            }
+          }
+        }
+      ],
+      "source_files": 95,
+      "changed_production_files": 1,
+      "changed_branches": {
+        "covered": 0,
+        "total": 0,
+        "passed": true,
+        "applicable": false
+      }
+    },
+    "backend-diff-coverage.json": {
+      "report_name": "XML",
+      "diff_name": "2e5d3f52e660c779f0e360128a436e64236fe311...HEAD, staged and unstaged changes",
+      "src_stats": {
+        "backend/src/main/java/com/ticketing/backend/domain/auth/service/TokenRevocationService.java": {
+          "percent_covered": 100.0,
+          "violation_lines": [],
+          "covered_lines": [
+            27,
+            28,
+            30,
+            31,
+            32,
+            33,
+            34,
+            40
+          ],
+          "violations": []
+        }
+      },
+      "total_num_lines": 8,
+      "total_num_violations": 0,
+      "total_percent_covered": 100,
+      "num_changed_lines": 16
+    }
+  },
+  "backend_test_log_counts": {
+    "passed_test_log_records": 266,
+    "failed_test_log_records": 0,
+    "skipped_test_log_records": 0,
+    "job_id": 134683603200,
+    "raw_logs_stored": false
+  },
+  "independent_review": {
+    "source_and_remote_artifacts": "PASS",
+    "blocking_findings": 0,
+    "new_test_execution_by_reviewer": false,
+    "actual_deployment": false
+  }
+}

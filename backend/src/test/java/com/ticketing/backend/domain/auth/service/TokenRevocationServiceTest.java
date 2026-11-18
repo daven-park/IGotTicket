@@ -1,6 +1,9 @@
 package com.ticketing.backend.domain.auth.service;
 
 import com.ticketing.backend.global.util.JwtUtil;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jwts;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +17,11 @@ import org.springframework.data.redis.core.ValueOperations;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Date;
+import java.util.Optional;
 import java.util.HexFormat;
 import java.util.UUID;
 
@@ -75,6 +83,35 @@ class TokenRevocationServiceTest {
         when(redis.hasKey(anyString())).thenThrow(new QueryTimeoutException("test datastore timeout"));
         assertThatThrownBy(() -> service.revoke(token)).isInstanceOf(QueryTimeoutException.class);
         assertThatThrownBy(() -> service.isRevoked(token)).isInstanceOf(QueryTimeoutException.class);
+    }
+
+    @Test
+    @DisplayName("R1-AUTH-05 zero and past remaining TTL never write to Redis")
+    void remainingTtlBoundaryUsesTheInjectedClockWithoutSleeping() {
+        Instant now = Instant.parse("2026-11-17T00:00:00Z");
+        JwtUtil parsed = mock(JwtUtil.class);
+        TokenRevocationService fixed = new TokenRevocationService(redis, parsed, Clock.fixed(now, ZoneOffset.UTC));
+        for (long offset : new long[]{0, -1}) {
+            String token = UUID.randomUUID().toString();
+            Claims claims = Jwts.claims().expiration(Date.from(now.plusMillis(offset))).build();
+            when(parsed.parseIfValid(token)).thenReturn(Optional.of(claims));
+            fixed.revoke(token);
+        }
+        verifyNoInteractions(redis, values);
+    }
+
+    @Test
+    @DisplayName("R1-AUTH-05 positive remaining TTL is exact at a fixed clock")
+    void positiveRemainingTtlIsWrittenExactly() throws Exception {
+        Instant now = Instant.parse("2026-11-17T00:00:00Z");
+        JwtUtil parsed = mock(JwtUtil.class);
+        String token = UUID.randomUUID().toString();
+        Claims claims = Jwts.claims().expiration(Date.from(now.plusSeconds(3))).build();
+        when(parsed.parseIfValid(token)).thenReturn(Optional.of(claims));
+        when(redis.opsForValue()).thenReturn(values);
+        TokenRevocationService fixed = new TokenRevocationService(redis, parsed, Clock.fixed(now, ZoneOffset.UTC));
+        fixed.revoke(token);
+        verify(values).set(key(token), "1", Duration.ofSeconds(3));
     }
 
     private String key(String token) throws Exception {

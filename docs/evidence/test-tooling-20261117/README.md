@@ -24,3 +24,11 @@ T-0d의 연습 엔진 테스트 이전과 도메인 R-1~R-5 구조 리팩토링�
 미구현 엔진을 정상 baseline에서 green 처리하거나 테스트 삭제로 숨기지 않았다.
 
 독립 리뷰에서 baseline manifest 자체 하락 우회 [#144](https://github.com/daven-park/virtual_room_test/issues/144), 변경분기 gate 누락 [#145](https://github.com/daven-park/virtual_room_test/issues/145), 보고서 inventory 누락 [#146](https://github.com/daven-park/virtual_room_test/issues/146)을 확인했다. 각각 회귀를 먼저 추가하고 보완하며 최종 green과 독립 재검토는 아직 대기 중이다.
+
+## Final implementation and merge confirmation
+
+Implementation aaf1baf passed all8 checks: [PR CI](https://github.com/daven-park/virtual_room_test/actions/runs/44055337617), [repository checks](https://github.com/daven-park/virtual_room_test/actions/runs/44055337599), and GitGuardian. Independent reading review confirmed that blocking findings were fixed. PR #142 merged into develop as1dc22c9, and issues #144, #145, #146 were verified CLOSED.
+
+The final helper suite passed101 tests, frontend14 tests, backend full tests and both image builds. Backend95 and frontend28 tracked production sources matched report inventory. Per-file line/branch records and global counts matched. No production file was changed, so changed branch points were0 and applicable=false. This does not establish95% module coverage.
+
+Earlier pending-review and pending-CI wording above describes the initial recording stage. The current implementation/merge state is this confirmation and summary.json. R-1 is a separate follow-up, not part of the AWS image deployed from6a410d7.

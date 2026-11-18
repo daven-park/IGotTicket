@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { passwordValidationError } from '../features/auth/validation';
 
 export default function Signup() {
   const { signup, loading, error } = useAuth();
@@ -24,8 +25,9 @@ export default function Signup() {
       setValidationError('올바른 이메일 형식을 입력해주세요.');
       return;
     }
-    if (password.length < 6) {
-      setValidationError('비밀번호는 6자 이상이어야 합니다.');
+    const passwordError = passwordValidationError(password);
+    if (passwordError) {
+      setValidationError(passwordError);
       return;
     }
     if (password !== passwordConfirm) {
@@ -53,7 +55,7 @@ export default function Signup() {
           {[
             { label: '이름', type: 'text', value: name, setter: setName, placeholder: '홍길동' },
             { label: '이메일', type: 'email', value: email, setter: setEmail, placeholder: 'user@example.com' },
-            { label: '비밀번호', type: 'password', value: password, setter: setPassword, placeholder: '6자 이상' },
+            { label: '비밀번호', type: 'password', value: password, setter: setPassword, placeholder: '8~100자' },
             { label: '비밀번호 확인', type: 'password', value: passwordConfirm, setter: setPasswordConfirm, placeholder: '비밀번호 재입력' },
           ].map(({ label, type, value, setter, placeholder }) => (
             <div key={label}>

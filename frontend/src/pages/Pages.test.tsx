@@ -54,8 +54,8 @@ describe('UX-04 page contracts', () => {
     cleanup(); const signup = show(<Signup />); const signupForm = signup.container.querySelector('form')!;
     fill('홍길동', 'A'); fireEvent.submit(signupForm); expect(screen.getByText(/이름은 2자/)).toBeTruthy();
     fill('홍길동', '  Tester  '); fill('user@example.com', 'bad'); fireEvent.submit(signupForm); expect(screen.getByText(/올바른 이메일/)).toBeTruthy();
-    fill('user@example.com', user.email); fill('6자 이상', 'short'); fireEvent.submit(signupForm); expect(screen.getByText(/비밀번호는 6자/)).toBeTruthy();
-    fill('6자 이상', 'password'); fill('비밀번호 재입력', 'different'); fireEvent.submit(signupForm); expect(screen.getByText('비밀번호가 일치하지 않습니다.')).toBeTruthy();
+    fill('user@example.com', user.email); fill('8~100자', 'short'); fireEvent.submit(signupForm); expect(screen.getByText(/비밀번호는 8자/)).toBeTruthy();
+    fill('8~100자', 'password'); fill('비밀번호 재입력', 'different'); fireEvent.submit(signupForm); expect(screen.getByText('비밀번호가 일치하지 않습니다.')).toBeTruthy();
     fill('비밀번호 재입력', 'password'); fireEvent.submit(signupForm); await waitFor(() => expect(auth.signup).toHaveBeenCalledWith({ name: 'Tester', email: user.email, password: 'password' }));
   });
   it('renders auth busy and throttled states', () => {
@@ -66,8 +66,8 @@ describe('UX-04 page contracts', () => {
   it('updates profile only with valid name, password and session', async () => {
     const view = show(<MyPage />); const form = view.container.querySelector('form')!; const name = view.container.querySelector('input')!;
     fireEvent.change(name, { target: { value: 'A' } }); fireEvent.submit(form); expect(screen.getByText(/이름은 2자/)).toBeTruthy();
-    fireEvent.change(name, { target: { value: 'Changed' } }); fill('6자 이상', 'short'); fireEvent.submit(form); expect(screen.getByText(/비밀번호는 6자/)).toBeTruthy();
-    fill('6자 이상', 'password'); fill('비밀번호 재입력', 'mismatch'); fireEvent.submit(form); expect(screen.getByText('비밀번호가 일치하지 않습니다.')).toBeTruthy();
+    fireEvent.change(name, { target: { value: 'Changed' } }); fill('8~100자', 'short'); fireEvent.submit(form); expect(screen.getByText(/비밀번호는 8자/)).toBeTruthy();
+    fill('8~100자', 'password'); fill('비밀번호 재입력', 'mismatch'); fireEvent.submit(form); expect(screen.getByText('비밀번호가 일치하지 않습니다.')).toBeTruthy();
     fill('비밀번호 재입력', 'password'); vi.mocked(updateMe).mockResolvedValue({ ...user, name: 'Changed' }); fireEvent.submit(form); expect(await screen.findByText('프로필이 업데이트되었습니다.')).toBeTruthy(); expect(updateMe).toHaveBeenCalledWith({ name: 'Changed', password: 'password' });
     vi.mocked(updateMe).mockRejectedValue(new Error()); fireEvent.submit(form); expect(await screen.findByText(/프로필 업데이트에 실패/)).toBeTruthy();
     act(() => useAuthStore.setState({ accessToken: null })); fireEvent.submit(form); expect(await screen.findByText(/로그인 세션을 확인/)).toBeTruthy();

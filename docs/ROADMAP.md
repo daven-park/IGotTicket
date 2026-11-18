@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-11-18 PR150 R-1을 최신 develop과 normal merge하고 원격 CI와 독립 검토를 통과했다. 새 UX, 가격 구현과 강화된 검사 기준을 보존했다. [R-1 통합 근거](evidence/r1-auth-user-20261117/README.md#통합-구현-검증-결과)에 당시 source와 실제 측정 범위를 기록했으며 PR150은 미병합, 미배포로 유지한다.
+
 2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
 
 2026-11-18 사용자 승인과 권한 추가 후 [실제 develop CI 배포](evidence/aws-develop-ci-20261118/live-deployment.json)를 완료했다. 최신 develop `c1d15c8`의 테스트, ECR 게시와 SSM 배포가 모두 성공했고 main은 변경하지 않았다. 새 UX의 실제 가입/로그인, 대기 창 인계, 5단계 예매와 취소/로그아웃을 확인한 뒤 임시 계정을 정리했다. DB/Redis와 edge를 유지했고 32좌석 모두 복구했다. 아래 IAM/배포 미실행 표시는 당시 이력이다.
@@ -41,6 +43,13 @@ PR #151은 develop 대상이다. [UX-01~04 회귀 근거](evidence/ux-validation
 2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
 
 2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
+
+## R-1 review boundary
+
+R-1 PR #150 has [implementation CI and independent review evidence](evidence/r1-auth-user-20261117/README.md).
+Next, review the actual final head and merge scope before starting the next implementation stage.
+Do not deploy this unmerged refactor or mark T-0d, R-2 through R-5, or the final [test-policy targets](TEST_POLICY.md) complete.
+
 
 ## 리팩토링 작업 순서
 

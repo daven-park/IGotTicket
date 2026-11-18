@@ -35,3 +35,7 @@ AWS 배포 담당은 검증된 별도 소스를 사용하며 이 계획을 앱�
 6. 테스트 작성에 참여하지 않은 검증자가 assertion, production 분모와 실행 SHA를 검토한다. API/DB, 로그인 limiter나 다중 인스턴스 동작 변경이 필요해지면 별도 범위로 분리한다.
 
 R-2~R-5와 T-0d의 연습 엔진 이전은 이 문서로 완료 처리하지 않는다. #147은 R-1에서 해결을 검증하기 전까지 열린 상태로 둔다.
+
+## Implementation candidate
+
+PR #150 implements the specified auth/user slice. [Red-first execution and final implementation validation](evidence/r1-auth-user-20261117/README.md) are recorded separately from this original source-review plan. The candidate remains unmerged and undeployed.

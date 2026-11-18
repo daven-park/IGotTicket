@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-18 PR150 R-1을 최신 develop과 normal merge하고 원격 CI와 독립 검토를 통과했다. 새 UX, 가격 구현과 강화된 검사 기준을 보존했다. [R-1 통합 근거](evidence/r1-auth-user-20261117/README.md#통합-구현-검증-결과)에 당시 source와 실제 측정 범위를 기록했으며 PR150은 미병합, 미배포로 유지한다.
+
 2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
 
 2026-11-18 사용자 승인과 권한 추가 후 [실제 develop CI 배포](evidence/aws-develop-ci-20261118/live-deployment.json)를 완료했다. 최신 develop `c1d15c8`의 테스트, ECR 게시와 SSM 배포가 모두 성공했고 main은 변경하지 않았다. 새 UX의 실제 가입/로그인, 대기 창 인계, 5단계 예매와 취소/로그아웃을 확인한 뒤 임시 계정을 정리했다. DB/Redis와 edge를 유지했고 32좌석 모두 복구했다. 아래 IAM/배포 미실행 표시는 당시 이력이다.
@@ -36,6 +38,15 @@
 2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
 
 2026-11-18 UX-01~04 검증 보완: 팝업 source/공연 검증, 초기 READY, 브로드캐스트 수신 탭 소유권, WAITING 권한 이전, 로그인 label을 수정했다. [실행 근거](evidence/ux-validation-20261118/README.md)를 따른다. PR #151은 develop 대상이며 병합과 배포는 미실행이다.
+
+## R-1 auth, user implementation validation
+
+2026-11-17, R-1 PR #150 implementation64d8ad9 passed implementation CI and independent assertion/source/report review.
+The [R-1 evidence](evidence/r1-auth-user-20261117/README.md) preserves red-first execution, shared validation/feedback refactoring,
+fixed-clock revocation boundaries and the remotely verified coverage results.
+This branch remains unmerged and undeployed. The final [test-policy targets](TEST_POLICY.md), T-0d and R-2 through R-5 remain incomplete.
+The deployed AWS image source is separate from this refactor.
+
 
 ## 리팩토링 T-0 작업
 

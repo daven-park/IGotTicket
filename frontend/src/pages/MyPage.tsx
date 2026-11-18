@@ -1,6 +1,7 @@
 import { useState, FormEvent } from 'react';
 import { useAuthStore } from '../store/authStore';
 import { updateMe } from '../api/user';
+import { passwordValidationError } from '../features/auth/validation';
 
 export default function MyPage() {
   const { user, setAuth, accessToken, refreshToken } = useAuthStore();
@@ -22,8 +23,9 @@ export default function MyPage() {
       setError('이름은 2자 이상이어야 합니다.');
       return;
     }
-    if (password && password.length < 6) {
-      setError('비밀번호는 6자 이상이어야 합니다.');
+    const passwordError = password ? passwordValidationError(password) : null;
+    if (passwordError) {
+      setError(passwordError);
       return;
     }
     if (password && password !== passwordConfirm) {
@@ -122,7 +124,7 @@ export default function MyPage() {
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="6자 이상"
+              placeholder="8~100자"
               className="w-full border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-transparent px-0 py-2.5 text-sm text-[#0a0a0a] dark:text-white placeholder-[#c8c8c8] dark:placeholder-[#5a5a5e] focus:outline-none focus:border-[#e8003d] dark:focus:border-[#ff2d55] transition-colors"
             />
           </div>
