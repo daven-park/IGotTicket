@@ -59,3 +59,25 @@ UX 회귀의 Signup/MyPage 기대값도 이 계약에 맞추고, Login의 기존
 테스트 삭제나 baseline, gate 하향은 하지 않았다. PROGRESS와 ROADMAP의 양쪽 기록도 보존했다.
 
 이 단계의 원격 PR CI와 독립 검토는 진행 중이며, 통합만으로 PASS 또는 배포 완료를 기록하지 않는다.
+
+### 통합 구현 검증 결과
+
+통합 source `455c0ae5b464f4dd913515f35b4f211681942b86`의 [PR CI](https://github.com/daven-park/virtual_room_test/actions/runs/44269905218),
+[저장소 검사](https://github.com/daven-park/virtual_room_test/actions/runs/44269905339), GitGuardian까지10개 검사가 모두 PASS다.
+브라우저 UX 흐름도 포함한다. 이전 단락의 진행 중 표시는 이 결과를 기록하기 전 단계다.
+
+| 통합 측정 범위 | 줄 covered/total | 분기 covered/total |
+| --- | ---: | ---: |
+| backend 전체, source95개 | 1508/1632 | 383/463 |
+| backend auth | 88/90 | 26/26 |
+| backend user | 36/36 | 8/8 |
+| frontend 전체, source33개 | 2687/3655 | 573/604 |
+| backend 변경 코드 | 8/8 | branch point0개, applicable=false |
+| frontend 변경 코드 | 31/31 | 27/27 |
+
+frontend155/155 PASS, skip0과 current/base 양쪽 floor 비교, 파일별/전체 counter 검산을 확인했다.
+전체 모듈의 정책 목표 달성을 뜻하지 않으며, 실제 측정 범위와 backend 테스트 기록 수는 [정제 JSON](develop-integration-20261118.json)을 따른다.
+
+독립 검증자는 소스를 수정하거나 테스트를 새로 실행하지 않고, 같은 source의 원격 artifact를 직접 읽어
+수치와 assertion, source 분모, 새 UX와 가격 구현, 강화된 기준 보존을 대조했다. 차단급 지적은 없다.
+문서 기록 후의 실제 최신 head 판정은 PR150 Checks를 기준으로 확인한다. PR150은 계속 미병합, 미배포다.
