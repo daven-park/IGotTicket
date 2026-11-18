@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import ConcertDetail from './ConcertDetail';
-import { getConcertById } from '../api/concert';
+import { getConcertById, deleteConcert } from '../api/concert';
 import { useAuthStore } from '../store/authStore';
 vi.mock('../api/concert', () => ({ getConcertById: vi.fn(), deleteConcert: vi.fn() }));
 const concert = { id: 1, title: 'Test concert', artist: 'Artist', venue: 'Hall', concertDate: '2026-12-31T19:00:00', totalSeats: 400, availableSeats: 300, price: 100000, status: 'AVAILABLE' as const };
@@ -11,6 +11,21 @@ function show() { return render(<MemoryRouter initialEntries={['/concerts/1']}><
 beforeEach(() => { vi.mocked(getConcertById).mockResolvedValue(concert); useAuthStore.setState({ user: { id: 1, name: 'Tester', email: 'test@example.com', role: 'USER' }, isAdmin: false }); });
 afterEach(cleanup);
 describe('UX-01 admission messages', () => {
+  it.each([{ status: 'SOLD_OUT', availableSeats: 0 }, { status: 'AVAILABLE', availableSeats: 10 }])('renders inventory state $status/$availableSeats', async (inventory) => {
+    vi.mocked(getConcertById).mockResolvedValue({ ...concert, ...inventory } as typeof concert);
+    show(); await screen.findByRole('heading', { name: concert.title });
+    if (inventory.availableSeats === 0) expect((screen.getByRole('button', { name: '매진' }) as HTMLButtonElement).disabled).toBe(true);
+    else expect(screen.getByRole('button', { name: '예매하기' })).toBeTruthy();
+  });
+  it('administrator can cancel deletion, recover from failure and delete', async () => {
+    useAuthStore.setState({ isAdmin: true });
+    vi.spyOn(window, 'confirm').mockReturnValue(false); vi.spyOn(window, 'alert').mockImplementation(() => {});
+    show(); const button = await screen.findByRole('button', { name: '삭제' });
+    fireEvent.click(button); expect(deleteConcert).not.toHaveBeenCalled();
+    vi.mocked(window.confirm).mockReturnValue(true); vi.mocked(deleteConcert).mockRejectedValueOnce(new Error()); fireEvent.click(button);
+    await waitFor(() => expect(window.alert).toHaveBeenCalled());
+    vi.mocked(deleteConcert).mockResolvedValue(undefined); fireEvent.click(button); expect(await screen.findByText('/:')).toBeTruthy();
+  });
   it('accepts only the opened popup and matching concert', async () => {
     const popup = {} as Window;
     vi.spyOn(window, 'open').mockReturnValue(popup);
