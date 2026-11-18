@@ -17,3 +17,12 @@
 현재 배포 스크립트는 migration을 되돌리지 않으므로 임의 과거 이미지의 호환성을 보장하지 않는다.
 수동 dispatch는 기본 브랜치에 이미 등록된 AWS image workflow를 `--ref develop`으로 실행한다.
 새 workflow를 main에 등록하는 변경 없이 develop push 경로를 사용한다.
+
+## 활성화 절차
+
+1. `ticketing-aws-develop-deploy` 역할을 [신뢰 정책](../infra/aws/iam/develop-deploy-trust.json)과 [권한 정책](../infra/aws/iam/develop-deploy-permissions.json)으로 사용자가 생성한다. 기존 게시 역할은 변경하지 않는다. 이 역할은 대상 EC2 한 대에 root SSM 명령을 실행할 수 있으므로 신뢰 주체는 해당 저장소 develop으로 고정한다.
+2. `AWS_DEPLOY_ROLE_ARN`을 위 역할 ARN으로 설정한다. 현재 코드와 CI 검증을 통과한 후에만 `AWS_DEVELOP_DEPLOY_ENABLED=true`로 활성화한다. 비활성 시 자동 게시와 배포는 생략한다.
+3. 기존 AWS workflow를 `gh workflow run aws-images.yml --ref develop -f publish=true -f deploy=true`로 실행하거나 다음 develop push를 사용한다. 별도 역할 준비 전에는 실제 배포 성공으로 기록하지 않는다.
+4. 실행 source와 digest, HTTPS health/API, DB/Redis 보존을 확인한다. 실패 시 helper는 이전 앱 이미지를 복귀하며 DB migration을 자동 되돌리지 않는다.
+
+재사용 workflow는 [GitHub 공식 계약](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), SSM 대상 권한은 [AWS 공식 권한 표](https://docs.aws.amazon.com/service-authorization/latest/reference/list_ssm.html)를 따른다.

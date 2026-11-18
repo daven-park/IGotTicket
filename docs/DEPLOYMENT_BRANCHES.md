@@ -12,7 +12,7 @@
 | main | 검증된 변경의 승격 | 별도 검토와 AWS 대상 검증 후 승격, 기존 GCP 자동 배포는 비활성화 |
 | 기능 브랜치 | 구현과 회귀 검증 | AWS 이미지 build-only 가능, ECR 게시는 develop 또는 main에서만 허용 |
 
-이미지 build, ECR 게시, EC2 재배포, EKS 적용은 별개다. push 또는 PR 병합만으로 AWS 앱을 자동 재배포하지 않는다.
+이미지 build, ECR 게시, EC2 재배포, EKS 적용은 별개다. [develop AWS CI](AWS_DEVELOP_CI_SPEC.md)는 명시적 활성화와 배포 역할 준비 후 develop push에서 테스트 성공한 이미지 쌍만 기존 EC2로 배포한다. 비활성 상태에서는 앱을 재배포하지 않는다. main은 이번 작업에서 변경하지 않는다.
 EKS와 Argo 선언은 준비 후보이며 실제 설치와 Sync를 완료했다고 표시하지 않는다.
 
 ## GCP 시기의 배포 브랜치와 추적 전환 기록
