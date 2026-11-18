@@ -8,6 +8,7 @@ from pathlib import Path
 import tempfile
 import types
 import unittest
+import signal
 from unittest import mock
 
 
@@ -35,6 +36,7 @@ class Ec2ReleaseTests(unittest.TestCase):
         self.empty = True
         self.calls = []
         self.fail_start = False
+        self.deadline_after_change = False
         self.deployed = False
 
     def inspect(self, name):
@@ -67,6 +69,8 @@ class Ec2ReleaseTests(unittest.TestCase):
             raise RuntimeError(stage)
         if stage in ('initial_backend_start_failed', 'application_start_failed'):
             self.deployed = True
+            if self.deadline_after_change:
+                signal.raise_signal(signal.SIGALRM)
         if stage == 'rollback_failed':
             self.deployed = False
         return b''
@@ -101,6 +105,22 @@ class Ec2ReleaseTests(unittest.TestCase):
         self.execute()
         self.assertEqual(self.calls, [])
         self.assertFalse((self.app / 'releases').exists())
+
+    def test_AWS_CI_04_deadline_after_change_allows_rollback(self):
+        self.deadline_after_change = True
+        with self.assertRaisesRegex(RuntimeError, '^deployment_deadline_exceeded$'):
+            with MODULE.deployment_deadline(600):
+                self.execute(apply=True)
+        self.assertFalse(self.deployed)
+        self.assertTrue(any(stage == 'rollback_failed' for _, stage in self.calls))
+        self.assertEqual(signal.alarm(0), 0)
+
+    def test_AWS_CI_04_individual_command_timeout_is_sanitized(self):
+        import subprocess
+        with mock.patch.object(MODULE.subprocess, 'run', side_effect=subprocess.TimeoutExpired(['private-canary'], 60)) as process:
+            with self.assertRaisesRegex(RuntimeError, '^command_stage_timeout$'):
+                MODULE.run(['docker', 'inspect', 'private-canary'], 'command_stage')
+        self.assertEqual(process.call_args.kwargs['timeout'], 60)
 
     def test_other_registry_is_rejected_before_docker(self):
         self.value['images']['backend'] = 'unreviewed.invalid/backend@sha256:' + 'b' * 64
