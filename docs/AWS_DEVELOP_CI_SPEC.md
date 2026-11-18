@@ -31,3 +31,5 @@
 ## 제한 시간과 실패 판정
 
 CI는 helper를 별도 강제 종료하지 않고 같은 원격 process에서 호출한다. forward deadline600초가 Exception을 발생시키면 기존 rollback을 실행하며, signal alarm은 rollback 전에 해제한다. 일반 명령60초, dump120초, backend/frontend health 대기180/60초로 제한하고 SSM1800초와 CI35분 안에 복구 예산을 둔다. rollback 성공은 forward 배포 성공으로 바꾸지 않는다. 네트워크나 강제 외부 종료로 최종 상태를 읽지 못하면 완료로 기록하지 않고 운영자가 source와 health를 재확인한다.
+
+최초 SSM command ID와 source만 CI에 기록해 상태 조회를 가능하게 한다. 응답 원문이나 credential은 출력하지 않는다. 구현의 red와 green, 독립 검토 근거는 [실행 기록](evidence/aws-develop-ci-20261118/README.md)을 따른다.

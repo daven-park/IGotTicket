@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-18 [develop AWS CI 통합](evidence/aws-develop-ci-20261118/README.md)을 커밋하고 최신 UX develop을 merge했다. main과 앱 소스는 변경하지 않았고, 테스트 선행 gate와 제한된 EC2 배포를 구현했다. 독립 검토의 rollback 지적을 수정했으며 별도 IAM 역할과 실제 자동 배포 활성화는 대기 상태다.
+
 2026-11-18 [develop AWS CI 계약](AWS_DEVELOP_CI_SPEC.md)을 구현 중이다. main을 변경하지 않고 테스트와 저장소 검사 후 고정 EC2 배포를 연결한다. 별도 IAM 배포 역할과 명시적 활성화가 필요하며 현재 실제 자동 배포 완료를 의미하지 않는다.
 
 2026-11-18 AWS 재로그인 후 [HTTPS 흐름 후속 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)의 `followup`을 완료했다. 실제 HTTPS 대기열/SSE, 토큰, 예매/취소와 정리 PASS, 브라우저 검증 계정도 삭제했다. 최종 합성 계정 0, 미취소 데모 예매 0, 데모 32좌석 모두 가용이다. 정상 브라우저 흐름과 공개 HTTPS 대기열 API 검증을 구분하며, 가격 안내 불일치는 미해결이다. 아래 로그인 대기 상태는 당시 이력이다.

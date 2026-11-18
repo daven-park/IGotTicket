@@ -130,6 +130,7 @@ def deploy(env):
                    'parameters': {'commands': ["python3 - <<'CI_REMOTE'\n" + script + '\nCI_REMOTE'],
                                   'executionTimeout': ['1800']}, 'comment': 'Deploy tested develop image pair'})
     command = response['Command']['CommandId']
+    print(json.dumps({'ssm_command_id': command, 'source': cfg['source']}), flush=True)
     for _ in range(360):
         # SSM may not expose a newly accepted command immediately. Do not resubmit.
         time.sleep(5)
