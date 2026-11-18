@@ -801,7 +801,7 @@ function CompleteStep({ concert, section, seat, bookingId, onViewBookings, onGoH
               </p>
             </div>
             {/* QR code placeholder */}
-            <div className="w-24 h-24 p-1.5 bg-white border border-[#d0d0d0] shrink-0">
+              <div aria-label="QR 예시 — 입장용 QR이 아닙니다" className="w-24 h-24 p-1.5 bg-white border border-[#d0d0d0] shrink-0">
               <div
                 className="w-full h-full grid gap-0"
                 style={{ gridTemplateColumns: 'repeat(17, 1fr)' }}
@@ -810,6 +810,7 @@ function CompleteStep({ concert, section, seat, bookingId, onViewBookings, onGoH
                   <div key={i} className={bit ? 'bg-[#0a0a0a]' : 'bg-white'} />
                 ))}
               </div>
+                <span className="text-[9px] text-[#8e8e93]">입장용 QR이 아닙니다</span>
             </div>
           </div>
         </div>

@@ -36,6 +36,7 @@ export default function QueueWait() {
   const queueChannelRef = useRef<BroadcastChannel | null>(null);
   const clientIdRef = useRef(getQueueClientId());
   const isQueueOwnerRef = useRef(false);
+  const tokenRequestedRef = useRef(false);
   const clientId = clientIdRef.current;
 
   const sendAdmitted = useCallback((token: string | null) => {
@@ -129,6 +130,8 @@ export default function QueueWait() {
         setStep('ADMISSION_IN_PROGRESS');
         return;
       }
+      if (tokenRequestedRef.current) return;
+      tokenRequestedRef.current = true;
       try {
         const tokenRes = await getQueueToken(status.uuid, clientId);
         sendAdmitted(tokenRes.token);
@@ -146,6 +149,10 @@ export default function QueueWait() {
       }
     }
   }, [sendAdmitted, applyQueueEntry, clientId, id]);
+
+  useEffect(() => {
+    if (step === 'WAITING' && queueStatus?.status === 'READY') void handleQueueUpdate(queueStatus);
+  }, [step, queueStatus, handleQueueUpdate]);
 
   useQueueSSE(step === 'WAITING' ? queueUuid : null, handleQueueUpdate);
 

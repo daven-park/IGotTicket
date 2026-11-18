@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Concert } from '../types/concert';
 import { getConcertById, deleteConcert } from '../api/concert';
@@ -37,6 +37,8 @@ export default function ConcertDetail() {
   const [loading, setLoading] = useState(true);
   const [availableSeats, setAvailableSeats] = useState<number>(0);
   const [deleting, setDeleting] = useState(false);
+  const queueWindow = useRef<Window | null>(null);
+  const [popupError, setPopupError] = useState('');
 
   const fetchConcert = useCallback(async () => {
     if (!id) return;
@@ -58,8 +60,10 @@ export default function ConcertDetail() {
 
   useEffect(() => {
     const handler = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin) return;
+      if (e.origin !== window.location.origin || !queueWindow.current || e.source !== queueWindow.current) return;
+      if (e.data?.concertId !== Number(id)) return;
       if (e.data?.type === 'QUEUE_ADMITTED') {
+        queueWindow.current = null;
         navigate(`/booking-room/${id}`, { state: { queueToken: e.data.token ?? null } });
       }
     };
@@ -85,11 +89,13 @@ export default function ConcertDetail() {
       navigate('/login', { state: { from: { pathname: `/concerts/${id}` } } });
       return;
     }
-    window.open(
+    setPopupError('');
+    queueWindow.current = window.open(
       `/queue/${id}`,
       'queue_window',
       'width=420,height=640,resizable=no,scrollbars=yes'
     );
+    if (!queueWindow.current) setPopupError('팝업이 차단되었습니다. 팝업을 허용한 뒤 다시 예매해주세요.');
   };
 
   if (loading) {
@@ -281,6 +287,7 @@ export default function ConcertDetail() {
                 </button>
               )}
 
+              {popupError && <p role="alert" className="mt-3 text-sm text-red-500">{popupError}</p>}
               {!user && !isSoldOut && (
                 <p className="text-[11px] text-center text-[#8e8e93] mt-3">
                   예매하려면 로그인이 필요합니다
