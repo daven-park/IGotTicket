@@ -211,5 +211,71 @@
     "image_builds_succeeded": true,
     "recording_step_failed": "build-only output has no published image digest; require digest only when publishing",
     "deploy": "SKIPPED"
+  },
+  "final_build_only_pipeline": {
+    "run_id": 44259388403,
+    "source": "aee8d4c7e640c141bf75fdc11cb822e9a5e51612",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "safety / phase7-runner",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / UX browser journeys",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / documents",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / aws-demo-operations",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / Backend test and image build",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / Frontend build and image build",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / secrets",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / infrastructure",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / aws-candidate",
+        "conclusion": "success"
+      },
+      {
+        "name": "images (frontend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "images (backend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "deploy",
+        "conclusion": "skipped"
+      }
+    ],
+    "published": false,
+    "deployed": false
+  },
+  "final_helper_counts": {
+    "tests_run": 146,
+    "passed": 146,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0
   }
 }

@@ -1,6 +1,6 @@
 # 구현 진행 현황
 
-2026-11-18 [develop AWS CI 통합](evidence/aws-develop-ci-20261118/README.md)을 커밋하고 최신 UX develop을 merge했다. main과 앱 소스는 변경하지 않았고, 테스트 선행 gate와 제한된 EC2 배포를 구현했다. 독립 검토의 rollback 지적을 수정했으며 별도 IAM 역할과 실제 자동 배포 활성화는 대기 상태다.
+2026-11-18 [develop AWS CI 통합](evidence/aws-develop-ci-20261118/README.md)을 커밋하고 최신 UX develop을 merge했다. main과 앱 소스는 변경하지 않았고, 테스트 선행 gate와 제한된 EC2 배포를 구현했다. 독립 검토의 rollback 지적을 수정했고 전체 build-only CI를 통과했다. 별도 IAM 역할과 실제 자동 배포 활성화는 대기 상태다.
 
 2026-11-18 [develop AWS CI 계약](AWS_DEVELOP_CI_SPEC.md)을 구현 중이다. main을 변경하지 않고 테스트와 저장소 검사 후 고정 EC2 배포를 연결한다. 별도 IAM 배포 역할과 명시적 활성화가 필요하며 현재 실제 자동 배포 완료를 의미하지 않는다.
 
