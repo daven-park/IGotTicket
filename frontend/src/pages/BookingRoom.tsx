@@ -29,28 +29,28 @@ type SectionMeta = {
 
 const SECTION_META: Record<SectionId, SectionMeta> = {
   A: {
-    label: 'A구역', 
+    label: 'A구역',
     idleClass: 'border-[#e8003d]/30 dark:border-[#ff2d55]/30 hover:border-[#e8003d]/70 dark:hover:border-[#ff2d55]/70',
     idleBg:   'bg-[#e8003d]/5 dark:bg-[#ff2d55]/8',
     activeClass: 'border-[#e8003d] dark:border-[#ff2d55] bg-[#e8003d]/12 dark:bg-[#ff2d55]/18',
     textClass: 'text-[#e8003d] dark:text-[#ff2d55]',
   },
   B: {
-    label: 'B구역', 
+    label: 'B구역',
     idleClass: 'border-rose-400/30 dark:border-rose-500/30 hover:border-rose-400/70 dark:hover:border-rose-500/70',
     idleBg:   'bg-rose-500/5 dark:bg-rose-400/8',
     activeClass: 'border-rose-500 dark:border-rose-400 bg-rose-500/12 dark:bg-rose-400/18',
     textClass: 'text-rose-500 dark:text-rose-400',
   },
   C: {
-    label: 'C구역', 
+    label: 'C구역',
     idleClass: 'border-blue-400/30 dark:border-blue-500/30 hover:border-blue-400/70 dark:hover:border-blue-500/70',
     idleBg:   'bg-blue-500/5 dark:bg-blue-400/8',
     activeClass: 'border-blue-500 dark:border-blue-400 bg-blue-500/12 dark:bg-blue-400/18',
     textClass: 'text-blue-500 dark:text-blue-400',
   },
   D: {
-    label: 'D구역', 
+    label: 'D구역',
     idleClass: 'border-emerald-400/30 dark:border-emerald-500/30 hover:border-emerald-400/70 dark:hover:border-emerald-500/70',
     idleBg:   'bg-emerald-500/5 dark:bg-emerald-400/8',
     activeClass: 'border-emerald-500 dark:border-emerald-400 bg-emerald-500/12 dark:bg-emerald-400/18',
