@@ -9,10 +9,11 @@
 | AWS-CI-01 | develop push는 backend/frontend 테스트와 coverage gate, 저장소와 보안 검사를 먼저 수행한다. 실패하면 ECR 게시와 배포를 실행하지 않는다. main push는 이 workflow를 실행하지 않는다. | `test_aws_develop_ci.py`, PR CI, workflow needs |
 | AWS-CI-02 | 수동 build-only와 명시적 게시를 유지한다. 자동 게시는 `CLOUD_PLATFORM=aws`, `AWS_DEVELOP_DEPLOY_ENABLED=true`, develop에서만 허용한다. 앱 배포는 같은 실행에서 게시한 두 digest를 사용한다. | context와 ECR digest 경계 테스트 |
 | AWS-CI-03 | 배포는 고정 EC2, 리전, 계정, HTTPS origin만 허용한다. 이전 commit의 지연 배포는 최신 develop SHA 비교로 거부한다. deploy OIDC 역할을 게시 역할과 분리하고 권한은 사용자가 연결한다. | context 거부 테스트, IAM template 검토 |
-| AWS-CI-04 | SSM으로 검증한 release helper를 전달한다. 초기 DB baseline은 금지한다. 현재 이전 이미지 snapshot과 source/digest, DB/Redis 보존, 백업, 실패 시 앱 이미지 복귀를 기존 helper로 검증한다. raw SSM 출력과 credential은 CI 로그나 artifact에 저장하지 않는다. | remote payload, 응답 정제 테스트, mock SSM/ECR controller |
+| AWS-CI-04 | SSM으로 검증한 release helper를 전달한다. 초기 DB baseline은 금지한다. 현재 이전 이미지 snapshot과 source/digest, DB/Redis 보존, 백업, 실패 시 앱 이미지 복귀를 검증한다. CI 강제 종료보다 먼저 협력적 제한 시간이 예외를 발생시켜 rollback을 허용하고, rollback 명령과 health 대기에도 한도를 둔다. raw SSM 출력과 credential은 CI 로그나 artifact에 저장하지 않는다. | remote payload, 응답 정제 테스트, mock SSM/ECR controller, `test_AWS_CI_04_deadline_after_change_allows_rollback` |
 | AWS-CI-05 | main의 소스, workflow와 보호 규칙을 변경하지 않는다. Conventional Commit으로 작업을 보존한 뒤 최신 develop을 merge하고 새 UX의 E2E와 coverage gate를 유지한다. | Git ancestry와 최종 PR CI |
 
 배포 활성화 변수는 기본 비활성이다. 새 서버나 IAM 권한을 자동 생성하지 않는다.
+실패 재시도는 이미지 게시를 포함한 전체 workflow를 다시 실행한다. deploy job만 재실행하면 증가한 attempt의 이미지가 없어 배포 전에 거부된다.
 권한이 준비되기 전에는 코드와 mock 검증 완료, 실제 CI 배포 미실행을 구분한다.
 현재 배포 스크립트는 migration을 되돌리지 않으므로 임의 과거 이미지의 호환성을 보장하지 않는다.
 수동 dispatch는 기본 브랜치에 이미 등록된 AWS image workflow를 `--ref develop`으로 실행한다.
