@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import ConcertList from './ConcertList';
 import BookingList from './BookingList';
@@ -70,7 +70,7 @@ describe('UX-04 page contracts', () => {
     fill('6자 이상', 'password'); fill('비밀번호 재입력', 'mismatch'); fireEvent.submit(form); expect(screen.getByText('비밀번호가 일치하지 않습니다.')).toBeTruthy();
     fill('비밀번호 재입력', 'password'); vi.mocked(updateMe).mockResolvedValue({ ...user, name: 'Changed' }); fireEvent.submit(form); expect(await screen.findByText('프로필이 업데이트되었습니다.')).toBeTruthy(); expect(updateMe).toHaveBeenCalledWith({ name: 'Changed', password: 'password' });
     vi.mocked(updateMe).mockRejectedValue(new Error()); fireEvent.submit(form); expect(await screen.findByText(/프로필 업데이트에 실패/)).toBeTruthy();
-    useAuthStore.setState({ accessToken: null }); fireEvent.submit(form); expect(await screen.findByText(/로그인 세션을 확인/)).toBeTruthy();
+    act(() => useAuthStore.setState({ accessToken: null })); fireEvent.submit(form); expect(await screen.findByText(/로그인 세션을 확인/)).toBeTruthy();
     cleanup(); useAuthStore.setState({ user: null }); expect(show(<MyPage />).container.textContent).toBe('');
   });
 });
