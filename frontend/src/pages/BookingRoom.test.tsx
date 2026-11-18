@@ -19,7 +19,7 @@ async function seats() {
 async function payment() {
   fireEvent.click(await seats());
   fireEvent.click(screen.getByRole('button', { name: '선택 완료 → 주문 확인' }));
-  expect(screen.getAllByText(/S/).length).toBeGreaterThan(0);
+  expect(screen.getByText('A구역 1행 1번 (S)')).toBeTruthy();
   const next = screen.getByRole('button', { name: '결제 진행 →' });
   expect((next as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(screen.getByRole('checkbox')); fireEvent.click(next);

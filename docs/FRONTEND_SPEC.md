@@ -216,4 +216,3 @@ window.addEventListener('message', (e) => {
 | UX-04 | 목록/상세/인증/프로필/예매내역은 API 성공, 빈 결과, 실패와 사용자 입력 경계를 검증한다. 공통 헤더는 역할/기능 flag와 테마/모바일 메뉴를 따른다. | 페이지별 Vitest 테스트 |
 
 실행은 TEST_TOOLING_SPEC의 원격 Ubuntu CI 경로를 사용한다. 기존 앱 서버와 실제 결제/서비스 부하는 사용하지 않는다.
-

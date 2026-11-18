@@ -6,18 +6,20 @@
 
 2026-11-17 사용자 요청으로 GCP 환경을 종료하고 AWS로 전환했다. 기존 GCP 실험 기록은 아래 "GCP에서 수행한 과거 기록" 섹션에 보존한다. 이후 모든 실행(테스트·빌드·부하)은 AWS 원격 환경에서 진행하며 과거 GCP 명령을 현재 명령으로 재실행하지 않는다. 상세 전환 기준: [클라우드 전환 기준](CLOUD_TRANSITION.md)
 
-## 프론트엔드 UX 재설계 — daven-park/feature-ux-design ✅ 완료
+## 프론트엔드 UX 재설계 — 화면 구현과 회귀 검증
 
 2026-11-17 `daven-park/feature-ux-design` 브랜치에서 전체 UX를 재설계했다. AI 느낌 요소를 제거하고 Interpark/Melon Ticket 스타일로 전환했다.
 
 - **IGoTT icket 디자인 시스템**: 레드 단일 액센트(`#e8003d`/`#ff2d55`), 다크 히어로 섹션, Pretendard Variable 폰트, 다크모드 완전 지원
 - **ConcertList / ConcertDetail / Login / Signup / BookingList / MyPage**: 에디토리얼 포스터 카드, 플랫 보더 UI, 언더라인 입력 스타일로 전면 재설계
 - **BookingRoom 5단계 플로우**: `DATE_SELECT → SEAT_SELECT → ORDER_CONFIRM → PAYMENT → COMPLETE`로 재설계. 구역별 색상 구분, 좌석 크기 확대, 이전 단계 버튼, 단계 전환 애니메이션, QR 코드, 카드 결제 폼, 반응형 사이드바 추가
-- **백엔드 계약 검증**: 하드코딩 목데이터 없음 확인. `SECTION_META` 가정 대신 `seat.grade` API 실제값 사용하도록 4곳 수정. `getConcertById` / `getSeats` / `createBooking` / `X-Queue-Token` 계약 모두 일치 확인
+- **백엔드 계약 검증**: 공연·좌석·예매는 실제 API를 사용한다. 결제 수단은 학습용 UI이며 결제 대행사 미연동, QR은 고정 예시로 입장권이 아니다. `SECTION_META` 가정 대신 `seat.grade` API 실제값 사용하도록 4곳 수정. `getConcertById` / `getSeats` / `createBooking` / `X-Queue-Token` 계약 모두 일치 확인
 
 2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
 
 2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
+
+2026-11-18 UX-01~04 검증 보완: 팝업 source/공연 검증, 초기 READY, 브로드캐스트 수신 탭 소유권, WAITING 권한 이전, 로그인 label을 수정했다. [실행 근거](evidence/ux-validation-20261118/README.md)를 따른다. PR #151은 develop 대상이며 병합과 배포는 미실행이다.
 
 ## 리팩토링 T-0 작업
 
