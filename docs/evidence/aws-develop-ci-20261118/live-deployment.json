@@ -1,0 +1,139 @@
+{
+  "observed_at_utc": "2026-11-18T08:13:14.839378+00:00",
+  "branch": "develop",
+  "main_modified": false,
+  "ci": {
+    "run_id": 44263164914,
+    "source": "c1d15c8f9010ec8d5f3341d303d5da6fd7fdfd77",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "safety / aws-demo-operations",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / aws-candidate",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / phase7-runner",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / Frontend build and image build",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / UX browser journeys",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / infrastructure",
+        "conclusion": "success"
+      },
+      {
+        "name": "tests / Backend test and image build",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / secrets",
+        "conclusion": "success"
+      },
+      {
+        "name": "safety / documents",
+        "conclusion": "success"
+      },
+      {
+        "name": "images (frontend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "images (backend)",
+        "conclusion": "success"
+      },
+      {
+        "name": "deploy",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "iam": {
+    "user_approved_creation_and_activation": true,
+    "role": "ticketing-aws-develop-deploy",
+    "created": true,
+    "trust_and_policy_readback_match": true,
+    "deploy_enabled": true,
+    "new_compute_resources_created": false
+  },
+  "ssm": {
+    "command_id": "0208b162-83ca-44be-9e9b-096ed8961615",
+    "status": "Success",
+    "exit_code": 0,
+    "result": {
+      "status": "PASS",
+      "source": "c1d15c8f9010ec8d5f3341d303d5da6fd7fdfd77",
+      "images": {
+        "backend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/backend@sha256:7fb05e5c7f08987b1ce4b7065672b0d3c9d4a9ecc5502f9930b4972c07bd1fd0",
+        "frontend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/frontend@sha256:60b7074b469eac8e23642f20d734d5a437f3cf09573c80d648ee1cd6f3c0a936"
+      },
+      "data_containers_preserved": true,
+      "baseline_reset_to_false": true,
+      "migration_version": "4",
+      "development_seed_skipped": true,
+      "business_rows_after": 34
+    }
+  },
+  "browser": {
+    "origin": "https://igott.duckdns.org",
+    "new_ux_rendered": true,
+    "signup_login": true,
+    "popup_to_main_admission": true,
+    "date_selection": true,
+    "seat_selection": true,
+    "order_confirmation": true,
+    "learning_payment": true,
+    "booking_complete": true,
+    "booking_history": true,
+    "cancel_native_confirmation": true,
+    "logout": true,
+    "inventory_available_seats": [
+      16,
+      15,
+      16
+    ],
+    "real_payment": false,
+    "high_contention_waiting_branch": "NOT_EXECUTED",
+    "automation_recoveries": [
+      "scrolled up to expose payment method beneath sticky header",
+      "completion wait text corrected; actual booking succeeded"
+    ]
+  },
+  "browser_proof_before_cleanup": {
+    "all_cancelled": true,
+    "available_seats": 16,
+    "cancelled_ui": true,
+    "history_count": 1
+  },
+  "cleanup": {
+    "owned_user_remaining": 0,
+    "owned_bookings_remaining": 0,
+    "demo_seats": 32,
+    "available_demo_seats": 32
+  },
+  "independent_readonly_verification": {
+    "agent": "independent_coverage_verifier",
+    "verdict": "PASS",
+    "ci_and_ssm_source_and_digest_match": true,
+    "runtime_five_containers_running": true,
+    "postgres_redis_edge_id_and_start_time_preserved": true,
+    "trusted_https_home_health_concerts_200": true,
+    "public_js_matches_frontend_container": true,
+    "https_api_origin_present": true,
+    "browser_journey_reexecuted_by_verifier": false
+  },
+  "remaining_findings": [
+    "demo VIP guide30000 differs from seat/checkout50000",
+    "coverage branch iteration-order sensitivity in Phase7GcStream.java99; gate was not lowered",
+    "legacy public ingress cleanup and owner admin onboarding are separate tasks"
+  ]
+}

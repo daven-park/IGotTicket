@@ -3,16 +3,16 @@
 ## 현재 AWS 기준
 
 이전 GCP 배포 흐름을 운영한 뒤 현재는 AWS 기준으로 전환했다.
-현재 EC2 컨테이너의 이미지와 이 브랜치의 검증된 코드는 아직 같은 배포로 확인되지 않았다.
+2026-11-18 최신 develop `c1d15c8`의 실제 AWS CI 배포와 runtime source/digest 일치를 [실행 근거](evidence/aws-develop-ci-20261118/live-deployment.json)로 확인했다. 이후 commit은 별도 배포 결과로 판단한다.
 [현재 AWS 상태와 전환 기준](CLOUD_TRANSITION.md)을 기준으로 판단한다.
 
 | 브랜치 | 현재 역할 | 실행 경계 |
 | --- | --- | --- |
-| develop | 통합 검증 | PR CI와 저장소 검사, 수동 AWS 이미지 build와 명시적 ECR 게시 후보 |
-| main | 검증된 변경의 승격 | 별도 검토와 AWS 대상 검증 후 승격, 기존 GCP 자동 배포는 비활성화 |
+| develop | 통합 검증 | PR CI와 UX E2E, 명시적 활성화 후 테스트된 이미지의 ECR 게시와 기존 EC2 배포 |
+| main | 검증된 변경의 승격 | 이번 변경 대상 제외, AWS 앱 승격과 기존 main workflow 정리는 별도 작업 |
 | 기능 브랜치 | 구현과 회귀 검증 | AWS 이미지 build-only 가능, ECR 게시는 develop 또는 main에서만 허용 |
 
-이미지 build, ECR 게시, EC2 재배포, EKS 적용은 별개다. push 또는 PR 병합만으로 AWS 앱을 자동 재배포하지 않는다.
+이미지 build, ECR 게시, EC2 재배포, EKS 적용은 별개다. [develop AWS CI](AWS_DEVELOP_CI_SPEC.md)는 명시적 활성화와 배포 역할 준비 후 develop push에서 테스트 성공한 이미지 쌍만 기존 EC2로 배포한다. 비활성 상태에서는 앱을 재배포하지 않는다. main은 이번 작업에서 변경하지 않는다.
 EKS와 Argo 선언은 준비 후보이며 실제 설치와 Sync를 완료했다고 표시하지 않는다.
 
 ## GCP 시기의 배포 브랜치와 추적 전환 기록

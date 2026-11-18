@@ -16,7 +16,11 @@
 과거 검증은 [Phase 6 완료 근거](PHASE6_EXIT_CRITERIA.md),
 [Phase 7 GCP 기록](PHASE7_SINGLE_POD_CAPACITY.md), [문서 지도](README.md)에 남아 있다.
 
-## 실제 확인한 AWS 상태
+## 전환 시작 시 확인한 AWS 상태
+
+이후 사용자 요청으로 검증된 develop 앱을 기존 EC2에 실제 배포했다.
+[현재 배포 결과](evidence/aws-ec2-release-20261117/README.md)는 아래 초기 관측과 구분한다.
+현재 앱의 이미지 digest, 소스와 실제 검증 범위는 해당 배포 근거를 따른다.
 
 2026-11-17 서울 리전에서 읽기 전용 조회와 기존 EC2의 고정 항목만 확인했다.
 다른 리전이나 계정 전체 자원을 조사한 결과는 아니다.

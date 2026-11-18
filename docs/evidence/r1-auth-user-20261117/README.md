@@ -47,3 +47,15 @@ backend의 PASS 테스트 기록263개, FAIL0, SKIP0을 메모리에서만 집�
 
 이 판정은 R-1 지정 범위의 구현 검증이다. 전체 frontend95%, 모든 auth UI/API, 전체 R-2~R-5 또는 배포 완료를 뜻하지 않는다.
 문서 근거를 추가한 뒤의 실제 PR head 검사와 병합 상태는 [PR #150](https://github.com/daven-park/virtual_room_test/pull/150)의 Checks와 state를 확인한다.
+
+## 2026-11-18 최신 develop 통합
+
+PR150을 develop `2e5d3f5` 기준으로 normal merge한다. 이전 `90cd41f` 판정은 당시 UX와 소스의 검증이며,
+최신 가격, UX와 통합한 실행 결과를 대신하지 않는다. [통합 범위](develop-integration-20261118.json)에 보존 경계를 기록했다.
+
+가입, 마이페이지는 최신 IGoTT icket 디자인과 렌더 구조를 보존하고 R-1의8~100자 공통 검증과 안내만 연결했다.
+UX 회귀의 Signup/MyPage 기대값도 이 계약에 맞추고, Login의 기존 검증과 최신 가격 hook, API, 테스트는 보존했다.
+이전 R-1 테스트의 색상 class 의존 assertion은 현재 화면의 오류 문구와 ADMIN 역할 표시 assertion으로 맞췄다.
+테스트 삭제나 baseline, gate 하향은 하지 않았다. PROGRESS와 ROADMAP의 양쪽 기록도 보존했다.
+
+이 단계의 원격 PR CI와 독립 검토는 진행 중이며, 통합만으로 PASS 또는 배포 완료를 기록하지 않는다.

@@ -40,11 +40,12 @@ class CloudTransitionTests(unittest.TestCase):
     def test_aws_images_are_manual_and_publication_is_off_by_default(self):
         workflow = yaml.safe_load((ROOT / '.github/workflows/aws-images.yml').read_text())
         events = workflow.get('on', workflow.get(True))
-        self.assertEqual(set(events), {'workflow_dispatch'})
+        self.assertEqual(set(events), {'workflow_dispatch', 'push'})
+        self.assertEqual(events['push']['branches'], ['develop'])
         self.assertIs(events['workflow_dispatch']['inputs']['publish']['default'], False)
         for step in workflow['jobs']['images']['steps']:
             if 'aws-actions/' in step.get('uses', ''):
-                self.assertEqual(step.get('if'), '${{ inputs.publish }}')
+                self.assertEqual(step.get('if'), "${{ inputs.publish == true || (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true') }}")
 
     def test_build_only_needs_no_cloud_role_and_tags_are_unique_by_run(self):
         env = self.environment()

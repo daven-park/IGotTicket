@@ -19,6 +19,7 @@ import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.util.JwtUtil;
 import com.ticketing.backend.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.DisplayName;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.HttpHeaders;
@@ -31,6 +32,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -46,6 +48,53 @@ class BookingApiIntegrationTest extends IntegrationTestSupport {
     @Autowired UserRepository users;
     @Autowired JdbcTemplate jdbc;
     @Autowired StringRedisTemplate redis;
+
+    @Test
+    @DisplayName("DEMO-08 cancelled seat can be booked again while retaining both users' history")
+    void cancelledSeatCanBeRebookedWithoutDeletingHistory() throws Exception {
+        User first = user();
+        User next = user();
+        ConcertResponse concert = concert();
+        Seat seat = seats.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(concert.id()).get(0);
+        BookingCreateRequest request = new BookingCreateRequest(concert.id(), seat.getId());
+        String original = mvc.perform(post("/api/bookings").header(HttpHeaders.AUTHORIZATION, bearer(first))
+                        .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(request)))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long originalId = mapper.readTree(original).path("data").path("id").asLong();
+        mvc.perform(delete("/api/bookings/{id}", originalId).header(HttpHeaders.AUTHORIZATION, bearer(first)))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/bookings").header(HttpHeaders.AUTHORIZATION, bearer(next))
+                        .contentType(MediaType.APPLICATION_JSON).content(mapper.writeValueAsString(request)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.userId").value(next.getId()))
+                .andExpect(jsonPath("$.data.status").value("CONFIRMED"));
+        assertThat(bookingRepository.count()).isEqualTo(2);
+        assertThat(bookingRepository.findById(originalId).orElseThrow().getStatus().name()).isEqualTo("CANCELLED");
+        assertThat(bookingRepository.findById(originalId).orElseThrow().getCancelledAt()).isNotNull();
+        assertThat(seats.findById(seat.getId()).orElseThrow().getStatus()).isEqualTo(SeatStatus.SOLD);
+        assertThat(concertRepository.findById(concert.id()).orElseThrow().getAvailableSeats()).isEqualTo(2);
+        mvc.perform(get("/api/bookings/me").header(HttpHeaders.AUTHORIZATION, bearer(first)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].status").value("CANCELLED"));
+        mvc.perform(get("/api/bookings/me").header(HttpHeaders.AUTHORIZATION, bearer(next)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].status").value("CONFIRMED"));
+    }
+
+    @Test
+    @DisplayName("DEMO-08 database enforces one confirmed booking per seat independently of service checks")
+    void databaseRejectsTwoConfirmedBookingsForTheSameSeat() {
+        User owner = user();
+        ConcertResponse concert = concert();
+        Seat seat = seats.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(concert.id()).get(0);
+        BookingResponse booking = bookings.createBooking(owner.getId(), new BookingCreateRequest(concert.id(), seat.getId()));
+        assertThatThrownBy(() -> jdbc.update("""
+                INSERT INTO bookings(user_id,concert_id,seat_id,status,total_price,booked_at)
+                SELECT user_id,concert_id,seat_id,'CONFIRMED',total_price,CURRENT_TIMESTAMP FROM bookings WHERE id = ?
+                """, booking.id())).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+        assertThat(bookingRepository.count()).isEqualTo(1);
+        assertThat(concertRepository.findById(concert.id()).orElseThrow().getAvailableSeats()).isEqualTo(2);
+    }
 
     @Test
     void myBookingsAreIsolatedOrderedAndMappedIncludingCancelledBookings() throws Exception {

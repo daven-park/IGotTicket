@@ -31,74 +31,71 @@ export default function Login() {
   const displayError = validationError || error;
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-16">
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 py-16 bg-white dark:bg-[#0a0a0b]">
       <div className="w-full max-w-sm">
-        {/* Header */}
-        <div className="mb-8 text-center">
-          <h1 className="font-display text-3xl font-bold text-zinc-900 dark:text-white mb-2">로그인</h1>
-          <p className="text-sm text-zinc-500">TICKETVAULT에 오신 것을 환영합니다</p>
+        <div className="mb-8">
+          <p className="text-[11px] font-bold tracking-[0.2em] text-[#e8003d] dark:text-[#ff2d55] uppercase mb-3">
+            IGoTT icket
+          </p>
+          <h1 className="font-display text-3xl font-bold text-[#0a0a0a] dark:text-white mb-1.5">로그인</h1>
+          <p className="text-sm text-[#8e8e93]">계정에 로그인하세요</p>
         </div>
 
-        {/* Card */}
-        <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-8 shadow-sm dark:shadow-2xl">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label htmlFor="login-email" className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">
-                이메일
-              </label>
-              <input
-                id="login-email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="user@example.com"
-                required
-                className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all duration-200"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="login-password" className="block text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-widest mb-2">
-                비밀번호
-              </label>
-              <input
-                id="login-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="6자 이상"
-                required
-                className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl px-4 py-3 text-sm text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-600 focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 transition-all duration-200"
-              />
-            </div>
-
-            {displayError && (
-              <div className="rounded-xl bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 px-4 py-3">
-                <p className="text-sm text-red-600 dark:text-red-400">{displayError}</p>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={loading || retryAfterSeconds > 0}
-              className="w-full py-3 rounded-xl bg-brand-600 text-white font-bold text-sm hover:bg-brand-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 mt-2 shadow-sm"
-            >
-              {loading
-                ? '로그인 중...'
-                : retryAfterSeconds > 0
-                  ? `${retryAfterSeconds}초 후 다시 시도`
-                  : '로그인'}
-            </button>
-          </form>
-
-          <div className="mt-6 text-center">
-            <p className="text-sm text-zinc-500">
-              계정이 없으신가요?{' '}
-              <Link to="/signup" className="text-brand-600 dark:text-brand-400 hover:text-brand-500 font-medium transition-colors">
-                회원가입
-              </Link>
-            </p>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label htmlFor="login-email" className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">
+              이메일
+            </label>
+            <input
+              id="login-email" type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="user@example.com"
+              required
+              className="w-full border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-transparent px-0 py-2.5 text-sm text-[#0a0a0a] dark:text-white placeholder-[#c8c8c8] dark:placeholder-[#5a5a5e] focus:outline-none focus:border-[#e8003d] dark:focus:border-[#ff2d55] transition-colors"
+            />
           </div>
+
+          <div>
+            <label htmlFor="login-password" className="block text-[10px] font-bold text-[#8e8e93] uppercase tracking-[0.15em] mb-2">
+              비밀번호
+            </label>
+            <input
+              id="login-password" type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="6자 이상"
+              required
+              className="w-full border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-transparent px-0 py-2.5 text-sm text-[#0a0a0a] dark:text-white placeholder-[#c8c8c8] dark:placeholder-[#5a5a5e] focus:outline-none focus:border-[#e8003d] dark:focus:border-[#ff2d55] transition-colors"
+            />
+          </div>
+
+          {displayError && (
+            <div className="border-l-2 border-[#e8003d] pl-3 py-1">
+              <p className="text-xs text-[#e8003d] dark:text-[#ff2d55]">{displayError}</p>
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading || retryAfterSeconds > 0}
+            className="w-full py-3 bg-[#e8003d] dark:bg-[#ff2d55] text-white font-bold text-sm hover:bg-[#c20033] dark:hover:bg-[#e8003d] disabled:opacity-50 disabled:cursor-not-allowed transition-colors mt-2"
+          >
+            {loading
+              ? '로그인 중...'
+              : retryAfterSeconds > 0
+                ? `${retryAfterSeconds}초 후 다시 시도`
+                : '로그인'}
+          </button>
+        </form>
+
+        <div className="mt-6 pt-6 border-t border-[#e0e0e0] dark:border-[#2a2a2e]">
+          <p className="text-sm text-[#8e8e93] text-center">
+            계정이 없으신가요?{' '}
+            <Link to="/signup" className="text-[#0a0a0a] dark:text-white font-semibold hover:text-[#e8003d] dark:hover:text-[#ff2d55] transition-colors">
+              회원가입
+            </Link>
+          </p>
         </div>
       </div>
     </div>

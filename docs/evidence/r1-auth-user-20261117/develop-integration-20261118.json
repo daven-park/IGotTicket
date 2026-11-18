@@ -1,0 +1,18 @@
+{
+  "base_sha": "2e5d3f52e660c779f0e360128a436e64236fe311",
+  "previous_r1_head": "90cd41f1ea0bdcfe193217106fcbafa7a7c60d23",
+  "conflicts_resolved": [
+    "docs/PROGRESS.md",
+    "docs/ROADMAP.md",
+    "frontend/src/pages/MyPage.tsx",
+    "frontend/src/pages/Signup.tsx"
+  ],
+  "new_ux_preserved": true,
+  "shared_password_8_to_100_contract_preserved": true,
+  "upstream_price_sources_and_tests_unchanged": true,
+  "upstream_ci_gates_and_baseline_unchanged": true,
+  "tests_deleted": false,
+  "mac_tests_or_builds": false,
+  "remote_ci_status": "PENDING",
+  "app_deployment": false
+}

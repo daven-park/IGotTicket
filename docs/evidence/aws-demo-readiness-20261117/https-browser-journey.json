@@ -1,0 +1,117 @@
+{
+  "observed_at_utc": "2026-11-17T21:57:16.285419+00:00",
+  "origin": "https://igott.duckdns.org",
+  "surface": "Orca embedded browser, live deployed application",
+  "synthetic_users": 1,
+  "mocked_network_responses": false,
+  "load_test": false,
+  "browser_steps": {
+    "signup": true,
+    "login": true,
+    "concert_detail": true,
+    "booking_popup_opened_by_booking_button": true,
+    "seat_selection": true,
+    "payment_confirmation": true,
+    "booking_complete": true,
+    "booking_history": true,
+    "cancel": true,
+    "same_seat_rebook": true,
+    "second_cancel": true,
+    "logout": true,
+    "auth_store_cleared_after_logout": true
+  },
+  "booking_cancel_cycles": 2,
+  "inventory_available_seats": [
+    16,
+    15,
+    16,
+    15,
+    16
+  ],
+  "history_before_cleanup": {
+    "rows": 2,
+    "all_cancelled": true,
+    "same_seat": true
+  },
+  "automation_details": {
+    "popup_controls": "same-origin popup DOM button clicks via opener, popup not listed as Orca tab",
+    "cancel_confirmation": "accepted only exact expected confirmation text with temporary window.confirm handler, restored afterward",
+    "real_payment": false
+  },
+  "queue": {
+    "browser_queue_required": false,
+    "browser_waiting_sse_branch": "NOT_EXECUTED",
+    "public_https_queue_sse_journey": "PENDING_AWS_LOGIN"
+  },
+  "cleanup": {
+    "active_bookings": 0,
+    "inventory_restored": true,
+    "browser_logout_confirmed": true,
+    "owned_account_removed": false,
+    "ownership_journal_private": true,
+    "blocked_by": "AWS CLI login session expired"
+  },
+  "raw_api_responses_or_credentials_in_evidence": false,
+  "verdict": "BROWSER_NORMAL_FLOW_PASS_CLEANUP_AND_QUEUE_PENDING",
+  "findings": [
+    {
+      "classification": "DEMO_PRICE_DISPLAY_MISMATCH",
+      "concert_detail_vip_price": 30000,
+      "section_vip_guide_price": 30000,
+      "selected_seat_and_checkout_price": 50000,
+      "cause": "seed concert.price=30000, VIP seat.price=50000; frontend grade guide derived from concert.price",
+      "production_code_changed": false
+    }
+  ],
+  "network_observation": {
+    "https_443_reachable": true,
+    "legacy_5173_reachable": true,
+    "legacy_8080_reachable": true
+  },
+  "followup": {
+    "observed_at_utc": "2026-11-18T05:57:55.815879+00:00",
+    "aws_authentication_restored": true,
+    "public_https_api_journey": {
+      "command_id": "7d1c90de-6b4e-4317-bc15-907b3c3bc10f",
+      "ssm_status": "Success",
+      "exit_code": 0,
+      "results": [
+        {
+          "browser_owned_account_cleanup": true
+        },
+        {
+          "https_sse_status_received": true,
+          "tls_verification_enabled": true
+        },
+        {
+          "classification": null,
+          "browser_journey": false,
+          "credentials_persisted": false,
+          "cleanup_confirmed": true,
+          "load_test": false,
+          "status": "PASS",
+          "completed_booking_cancel_cycles": 1,
+          "synthetic_users": 1
+        }
+      ]
+    },
+    "execution_method": "Existing reviewed EC2 journey client with one-off subclass targeting exact public HTTPS origin; DNS matched current EC2 IPv4, default TLS verification retained. No production code changes.",
+    "final_database_aggregates": {
+      "owned_browser_user_remaining": 0,
+      "synthetic_journey_users_remaining": 0,
+      "demo_seats": 32,
+      "available_demo_seats": 32,
+      "confirmed_demo_bookings": 0
+    },
+    "browser_owned_account_removed": true,
+    "queue_api_sse_booking_cancel_cleanup": "PASS",
+    "browser_overload_queue_branch": "NOT_EXECUTED",
+    "load_test": false,
+    "final_verdict": "NORMAL_BROWSER_FLOW_AND_PUBLIC_HTTPS_QUEUE_API_PASS_WITH_PRICE_FINDING",
+    "remaining": [
+      "demo price display mismatch",
+      "browser overload waiting branch and sustained load not tested",
+      "legacy public ingress cleanup and owner admin onboarding are separate tasks"
+    ]
+  }
+}

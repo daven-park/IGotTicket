@@ -1,20 +1,22 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Concert } from '../types/concert';
 import { getConcertById, deleteConcert } from '../api/concert';
 import { useAuthStore } from '../store/authStore';
+import { useSeatPricing } from '../hooks/useSeatPricing';
+import SeatPriceLabel from '../components/SeatPriceLabel';
 
-const GRADIENT_PALETTES = [
-  'from-rose-500 via-pink-500 to-purple-600',
-  'from-blue-500 via-brand-500 to-violet-600',
-  'from-emerald-400 via-teal-500 to-cyan-600',
-  'from-amber-500 via-orange-500 to-red-500',
-  'from-violet-500 via-purple-500 to-fuchsia-600',
-  'from-sky-500 via-blue-500 to-brand-600',
-  'from-orange-500 via-amber-400 to-yellow-500',
-  'from-teal-500 via-emerald-400 to-green-500',
-  'from-pink-500 via-rose-500 to-red-600',
-  'from-brand-500 via-violet-500 to-purple-600',
+const POSTER_PALETTES = [
+  { bg: 'linear-gradient(150deg, #1a1f3a 0%, #2d1a3a 100%)', accent: '#c8a85a' },
+  { bg: 'linear-gradient(150deg, #162b22 0%, #1a1f30 100%)', accent: '#5ecbb0' },
+  { bg: 'linear-gradient(150deg, #2b1020 0%, #1a1030 100%)', accent: '#e87a9a' },
+  { bg: 'linear-gradient(150deg, #0f1b35 0%, #1a1030 100%)', accent: '#5bafd6' },
+  { bg: 'linear-gradient(150deg, #1c2314 0%, #2a1830 100%)', accent: '#86c460' },
+  { bg: 'linear-gradient(150deg, #1a1613 0%, #2d1a0a 100%)', accent: '#d4915a' },
+  { bg: 'linear-gradient(150deg, #211525 0%, #1a1f3a 100%)', accent: '#a87bc8' },
+  { bg: 'linear-gradient(150deg, #171d28 0%, #0f1b35 100%)', accent: '#4fb8c0' },
+  { bg: 'linear-gradient(150deg, #1f1a10 0%, #2b1020 100%)', accent: '#e8b84b' },
+  { bg: 'linear-gradient(150deg, #160e1a 0%, #1a1f3a 100%)', accent: '#c46ae0' },
 ];
 
 function formatDate(dateStr: string) {
@@ -25,19 +27,17 @@ function formatDate(dateStr: string) {
   });
 }
 
-function formatPrice(price: number) {
-  return price.toLocaleString('ko-KR') + '원';
-}
-
 export default function ConcertDetail() {
   const { id } = useParams<{ id: string }>();
+  const pricing = useSeatPricing(Number(id));
   const navigate = useNavigate();
   const { user, isAdmin } = useAuthStore();
   const [concert, setConcert] = useState<Concert | null>(null);
   const [loading, setLoading] = useState(true);
   const [availableSeats, setAvailableSeats] = useState<number>(0);
-  const [bookingComplete, setBookingComplete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const queueWindow = useRef<Window | null>(null);
+  const [popupError, setPopupError] = useState('');
 
   const fetchConcert = useCallback(async () => {
     if (!id) return;
@@ -57,19 +57,18 @@ export default function ConcertDetail() {
     fetchConcert();
   }, [fetchConcert]);
 
-  // Listen for postMessage from booking window
   useEffect(() => {
     const handler = (e: MessageEvent) => {
-      if (e.data?.type === 'BOOKING_COMPLETE') {
-        setBookingComplete(true);
-        setAvailableSeats((prev) => Math.max(0, prev - 1));
-        // Auto-hide after 5s
-        setTimeout(() => setBookingComplete(false), 5000);
+      if (e.origin !== window.location.origin || !queueWindow.current || e.source !== queueWindow.current) return;
+      if (e.data?.concertId !== Number(id)) return;
+      if (e.data?.type === 'QUEUE_ADMITTED') {
+        queueWindow.current = null;
+        navigate(`/booking-room/${id}`, { state: { queueToken: e.data.token ?? null } });
       }
     };
     window.addEventListener('message', handler);
     return () => window.removeEventListener('message', handler);
-  }, []);
+  }, [id, navigate]);
 
   const handleDelete = async () => {
     if (!concert) return;
@@ -89,21 +88,22 @@ export default function ConcertDetail() {
       navigate('/login', { state: { from: { pathname: `/concerts/${id}` } } });
       return;
     }
-    // Popup blocker: must be called synchronously in click handler
-    window.open(
-      `/booking-room/${id}`,
-      'booking_room',
-      'width=560,height=820,resizable=no,scrollbars=yes'
+    setPopupError('');
+    queueWindow.current = window.open(
+      `/queue/${id}`,
+      'queue_window',
+      'width=420,height=640,resizable=no,scrollbars=yes'
     );
+    if (!queueWindow.current) setPopupError('팝업이 차단되었습니다. 팝업을 허용한 뒤 다시 예매해주세요.');
   };
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-12 animate-pulse">
-        <div className="h-72 bg-zinc-100 dark:bg-zinc-800 rounded-3xl mb-8" />
-        <div className="space-y-4">
-          <div className="h-8 bg-zinc-100 dark:bg-zinc-800 rounded w-2/3" />
-          <div className="h-4 bg-zinc-100 dark:bg-zinc-800 rounded w-1/3" />
+      <div className="animate-pulse">
+        <div className="h-80 bg-[#f0f0f0] dark:bg-[#1c1c1f]" />
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10 space-y-4">
+          <div className="h-7 bg-[#f0f0f0] dark:bg-[#1c1c1f] w-2/3" />
+          <div className="h-4 bg-[#f0f0f0] dark:bg-[#1c1c1f] w-1/3" />
         </div>
       </div>
     );
@@ -112,162 +112,195 @@ export default function ConcertDetail() {
   if (!concert) {
     return (
       <div className="flex flex-col items-center justify-center py-32 text-center">
-        <p className="text-xl text-zinc-400">콘서트를 찾을 수 없습니다</p>
-        <button onClick={() => navigate('/')} className="mt-4 text-brand-600 dark:text-brand-400 hover:text-brand-500 text-sm">
+        <p className="text-xl text-[#8e8e93]">콘서트를 찾을 수 없습니다</p>
+        <button onClick={() => navigate('/')} className="mt-4 text-[#e8003d] dark:text-[#ff2d55] text-sm hover:underline">
           목록으로 돌아가기
         </button>
       </div>
     );
   }
 
-  const gradient = GRADIENT_PALETTES[(concert.id - 1) % GRADIENT_PALETTES.length];
+  const palette = POSTER_PALETTES[(concert.id - 1) % POSTER_PALETTES.length];
   const isSoldOut = concert.status === 'SOLD_OUT' || availableSeats === 0;
   const isLowStock = !isSoldOut && availableSeats < 200;
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10">
-      {/* Booking success toast */}
-      {bookingComplete && (
-        <div className="fixed top-20 right-6 z-50 bg-green-500 text-black font-bold px-5 py-3 rounded-2xl shadow-2xl animate-bounce">
-          예매가 완료되었습니다!
+    <div>
+      {/* Full-width hero */}
+      <div
+        className="relative h-72 sm:h-[400px] overflow-hidden"
+        style={{ background: palette.bg }}
+      >
+        <div
+          className="absolute inset-0 opacity-[0.04]"
+          style={{
+            backgroundImage:
+              'linear-gradient(rgba(255,255,255,1) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,1) 1px, transparent 1px)',
+            backgroundSize: '32px 32px',
+          }}
+        />
+        {/* Giant lettermark */}
+        <div className="absolute inset-0 flex items-center justify-end pr-16 overflow-hidden pointer-events-none">
+          <span
+            className="text-[20rem] font-black tracking-tighter opacity-[0.06] select-none leading-none"
+            style={{ color: palette.accent }}
+          >
+            {concert.artist.charAt(0)}
+          </span>
         </div>
-      )}
-
-      {/* Back button + admin actions */}
-      <div className="flex items-center justify-between mb-8">
-        <button
-          onClick={() => navigate('/')}
-          className="flex items-center gap-2 text-sm text-zinc-500 hover:text-zinc-900 dark:hover:text-white transition-colors group"
-        >
-          <svg className="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-          콘서트 목록
-        </button>
-        {isAdmin && concert && (
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-brand-100 dark:bg-brand-500/20 text-brand-600 dark:text-brand-400 text-xs font-bold tracking-widest uppercase">
-              Admin
-            </span>
-            <button
-              onClick={() => navigate(`/admin/concerts/${concert.id}/edit`)}
-              className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 font-semibold hover:border-brand-400 hover:text-brand-600 dark:hover:border-brand-500 dark:hover:text-brand-400 transition-all"
-            >
-              수정
-            </button>
-            <button
-              onClick={handleDelete}
-              disabled={deleting}
-              className="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 text-xs text-zinc-600 dark:text-zinc-300 font-semibold hover:border-red-400 hover:text-red-600 dark:hover:border-red-500 dark:hover:text-red-400 disabled:opacity-50 transition-all"
-            >
-              {deleting ? '삭제 중...' : '삭제'}
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Hero banner */}
-      <div className={`relative h-72 sm:h-96 rounded-3xl bg-gradient-to-br ${gradient} overflow-hidden mb-10`}>
-        <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-9xl opacity-10">🎤</span>
-        </div>
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-        <div className="absolute bottom-6 left-8">
-          <p className="text-xs text-white/60 font-bold tracking-widest uppercase mb-2">{concert.artist}</p>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-white leading-tight">{concert.title}</h1>
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+        <div className="absolute bottom-8 left-6 sm:left-10 max-w-2xl">
+          <p
+            className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2.5"
+            style={{ color: palette.accent }}
+          >
+            {concert.artist}
+          </p>
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-[1.1]">
+            {concert.title}
+          </h1>
         </div>
       </div>
 
-      {/* Content grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-        {/* Info */}
-        <div className="md:col-span-2 space-y-5">
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
-            <h2 className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest mb-5">공연 정보</h2>
-            <dl className="space-y-4">
-              <div className="flex gap-4">
-                <dt className="text-sm text-zinc-400 dark:text-zinc-500 w-20 flex-shrink-0">일시</dt>
-                <dd className="text-sm text-zinc-900 dark:text-white font-medium">{formatDate(concert.concertDate)}</dd>
-              </div>
-              <div className="flex gap-4">
-                <dt className="text-sm text-zinc-400 dark:text-zinc-500 w-20 flex-shrink-0">장소</dt>
-                <dd className="text-sm text-zinc-900 dark:text-white font-medium">{concert.venue}</dd>
-              </div>
-              <div className="flex gap-4">
-                <dt className="text-sm text-zinc-400 dark:text-zinc-500 w-20 flex-shrink-0">총 좌석</dt>
-                <dd className="text-sm text-zinc-900 dark:text-white font-medium">{concert.totalSeats.toLocaleString()}석</dd>
-              </div>
-              <div className="flex gap-4">
-                <dt className="text-sm text-zinc-400 dark:text-zinc-500 w-20 flex-shrink-0">잔여석</dt>
-                <dd className="text-sm font-bold">
-                  {isSoldOut ? (
-                    <span className="text-zinc-400">매진</span>
-                  ) : (
-                    <span className={isLowStock ? 'text-orange-500 dark:text-red-400' : 'text-emerald-600 dark:text-green-400'}>
-                      {availableSeats.toLocaleString()}석 {isLowStock && '(마감 임박)'}
-                    </span>
-                  )}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          {/* Seat grade info */}
-          <div className="bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
-            <h2 className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest mb-5">좌석 등급</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {[
-                { grade: 'VIP', bg: 'bg-brand-50 dark:bg-brand-500/10', border: 'border-brand-200 dark:border-brand-500', text: 'text-brand-700 dark:text-brand-400', price: concert.price },
-                { grade: 'R', bg: 'bg-rose-50 dark:bg-rose-500/10', border: 'border-rose-200 dark:border-rose-500', text: 'text-rose-600 dark:text-rose-400', price: Math.round(concert.price * 0.8) },
-                { grade: 'S', bg: 'bg-sky-50 dark:bg-blue-500/10', border: 'border-sky-200 dark:border-blue-500', text: 'text-sky-700 dark:text-blue-400', price: Math.round(concert.price * 0.65) },
-                { grade: 'A', bg: 'bg-emerald-50 dark:bg-emerald-500/10', border: 'border-emerald-200 dark:border-emerald-500', text: 'text-emerald-700 dark:text-emerald-400', price: Math.round(concert.price * 0.5) },
-              ].map(({ grade, bg, border, text, price }) => (
-                <div key={grade} className={`${bg} border ${border} rounded-xl p-3 text-center`}>
-                  <p className={`text-lg font-bold ${text}`}>{grade}</p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">{price.toLocaleString()}원</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Booking card */}
-        <div className="md:col-span-1">
-          <div className="sticky top-20 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl p-6 shadow-sm">
-            <p className="text-xs font-bold text-zinc-400 dark:text-zinc-500 uppercase tracking-widest mb-4">예매</p>
-            <p className="text-3xl font-bold text-brand-600 dark:text-brand-400 mb-1">{formatPrice(concert.price)}</p>
-            <p className="text-xs text-zinc-400 dark:text-zinc-600 mb-6">VIP 기준</p>
-
-            {isSoldOut ? (
-              <button disabled className="w-full py-4 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 dark:text-zinc-600 font-bold cursor-not-allowed">
-                매진
-              </button>
-            ) : (
+      {/* Breadcrumb / Admin bar */}
+      <div className="border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-white dark:bg-[#0a0a0b]">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between">
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-1.5 text-xs text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors group"
+          >
+            <svg className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+            </svg>
+            목록으로
+          </button>
+          {isAdmin && (
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 bg-[#f0f0f0] dark:bg-[#1c1c1f] text-[#666666] dark:text-[#8e8e93] text-[9px] font-bold tracking-widest uppercase">
+                ADMIN
+              </span>
               <button
-                onClick={handleBooking}
-                className="w-full py-4 rounded-xl bg-brand-600 text-white font-bold hover:bg-brand-500 active:scale-95 transition-all duration-200 shadow-md shadow-brand-500/25"
+                onClick={() => navigate(`/admin/concerts/${concert.id}/edit`)}
+                className="px-3 py-1 border border-[#e0e0e0] dark:border-[#2a2a2e] text-xs text-[#666666] dark:text-[#8e8e93] font-semibold hover:border-[#e8003d] hover:text-[#e8003d] transition-all"
               >
-                예매하기
+                수정
               </button>
-            )}
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                className="px-3 py-1 border border-[#e0e0e0] dark:border-[#2a2a2e] text-xs text-[#666666] dark:text-[#8e8e93] font-semibold hover:border-red-600 hover:text-red-600 disabled:opacity-50 transition-all"
+              >
+                {deleting ? '삭제 중...' : '삭제'}
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
-            {!user && !isSoldOut && (
-              <p className="text-xs text-center text-zinc-400 dark:text-zinc-600 mt-3">
-                예매하려면 로그인이 필요합니다
-              </p>
-            )}
+      {/* Content */}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-10 lg:gap-14">
 
-            <div className="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800 space-y-2">
-              <div className="flex justify-between text-xs text-zinc-500">
-                <span>예매 수수료</span>
-                <span>없음</span>
-              </div>
-              <div className="flex justify-between text-xs text-zinc-500">
-                <span>취소 수수료</span>
-                <span>공연 7일 전까지 무료</span>
+          {/* Left: Info */}
+          <div className="md:col-span-2 space-y-8">
+            <div>
+              <h2 className="text-[10px] font-bold text-[#8e8e93] tracking-[0.2em] uppercase mb-5">공연 정보</h2>
+              <table className="w-full">
+                <tbody className="divide-y divide-[#e0e0e0] dark:divide-[#2a2a2e]">
+                  {[
+                    { label: '일시', value: formatDate(concert.concertDate) },
+                    { label: '장소', value: concert.venue },
+                    { label: '총 좌석', value: `${concert.totalSeats.toLocaleString()}석` },
+                    {
+                      label: '잔여석',
+                      value: isSoldOut
+                        ? '매진'
+                        : `${availableSeats.toLocaleString()}석${isLowStock ? ' — 마감 임박' : ''}`,
+                      color: isSoldOut
+                        ? '#8e8e93'
+                        : isLowStock
+                        ? '#e8003d'
+                        : undefined,
+                    },
+                  ].map(({ label, value, color }) => (
+                    <tr key={label}>
+                      <td className="py-3.5 pr-6 text-sm text-[#8e8e93] w-24 align-top whitespace-nowrap">{label}</td>
+                      <td
+                        className="py-3.5 text-sm font-medium text-[#0a0a0a] dark:text-white align-top"
+                        style={color ? { color } : undefined}
+                      >
+                        {value}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Seat grades */}
+            <div>
+              <h2 className="text-[10px] font-bold text-[#8e8e93] tracking-[0.2em] uppercase mb-5">좌석 등급</h2>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {(['VIP', 'R', 'S', 'A'] as const).map(grade => (
+                  <div
+                    key={grade}
+                    className="border border-[#e0e0e0] dark:border-[#2a2a2e] p-4"
+                  >
+                    <p className="text-base font-black text-[#0a0a0a] dark:text-white">{grade}</p>
+                    <p className="text-xs text-[#8e8e93] mt-1">
+                      <SeatPriceLabel seats={pricing.seats?.filter(seat => seat.grade === grade) ?? null} failed={pricing.failed} />
+                    </p>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
+
+          {/* Right: Booking card */}
+          <div className="md:col-span-1">
+            <div className="sticky top-16 border border-[#e0e0e0] dark:border-[#2a2a2e] p-6">
+              <p className="text-[10px] font-bold text-[#8e8e93] tracking-[0.2em] uppercase mb-4">예매</p>
+              <p className="text-3xl font-black text-[#0a0a0a] dark:text-white mb-0.5">
+                <SeatPriceLabel seats={pricing.seats} failed={pricing.failed} />
+              </p>
+              <p className="text-xs text-[#8e8e93] mb-6">좌석 최저가</p>
+
+              {isSoldOut ? (
+                <button
+                  disabled
+                  className="w-full py-3.5 bg-[#f0f0f0] dark:bg-[#1c1c1f] text-[#8e8e93] font-bold text-sm cursor-not-allowed"
+                >
+                  매진
+                </button>
+              ) : (
+                <button
+                  onClick={handleBooking}
+                  className="w-full py-3.5 bg-[#e8003d] dark:bg-[#ff2d55] text-white font-bold text-sm hover:bg-[#c20033] dark:hover:bg-[#e8003d] active:scale-[0.98] transition-all"
+                >
+                  예매하기
+                </button>
+              )}
+
+              {popupError && <p role="alert" className="mt-3 text-sm text-red-500">{popupError}</p>}
+              {!user && !isSoldOut && (
+                <p className="text-[11px] text-center text-[#8e8e93] mt-3">
+                  예매하려면 로그인이 필요합니다
+                </p>
+              )}
+
+              <div className="mt-6 pt-5 border-t border-[#e0e0e0] dark:border-[#2a2a2e] space-y-3">
+                <div className="flex justify-between text-xs text-[#8e8e93]">
+                  <span>예매 수수료</span>
+                  <span>없음</span>
+                </div>
+                <div className="flex justify-between text-xs text-[#8e8e93]">
+                  <span>취소 수수료</span>
+                  <span>7일 전까지 무료</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
     </div>

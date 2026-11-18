@@ -1,8 +1,27 @@
 # 문서 지도
 
+2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
+
+2026-11-18 사용자 승인과 권한 추가 후 [실제 develop CI 배포](evidence/aws-develop-ci-20261118/live-deployment.json)를 완료했다. 최신 develop `c1d15c8`의 테스트, ECR 게시와 SSM 배포가 모두 성공했고 main은 변경하지 않았다. 새 UX의 실제 가입/로그인, 대기 창 인계, 5단계 예매와 취소/로그아웃을 확인한 뒤 임시 계정을 정리했다. DB/Redis와 edge를 유지했고 32좌석 모두 복구했다. 아래 IAM/배포 미실행 표시는 당시 이력이다.
+
+2026-11-18 [develop AWS CI 통합](evidence/aws-develop-ci-20261118/README.md)을 커밋하고 최신 UX develop을 merge했다. main과 앱 소스는 변경하지 않았고, 테스트 선행 gate와 제한된 EC2 배포를 구현했다. 독립 검토의 rollback 지적을 수정했고 전체 build-only CI를 통과했다. 별도 IAM 역할과 실제 자동 배포 활성화는 대기 상태다.
+
+2026-11-18 [develop AWS CI 계약](AWS_DEVELOP_CI_SPEC.md)을 구현 중이다. main을 변경하지 않고 테스트와 저장소 검사 후 고정 EC2 배포를 연결한다. 별도 IAM 배포 역할과 명시적 활성화가 필요하며 현재 실제 자동 배포 완료를 의미하지 않는다.
+
+2026-11-18 AWS 재로그인 후 [HTTPS 흐름 후속 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)의 `followup`을 완료했다. 실제 HTTPS 대기열/SSE, 토큰, 예매/취소와 정리 PASS, 브라우저 검증 계정도 삭제했다. 최종 합성 계정 0, 미취소 데모 예매 0, 데모 32좌석 모두 가용이다. 정상 브라우저 흐름과 공개 HTTPS 대기열 API 검증을 구분하며, 가격 안내 불일치는 미해결이다. 아래 로그인 대기 상태는 당시 이력이다.
+
+2026-11-18 [실제 HTTPS 브라우저 예매 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)에서 가입, 로그인, 같은 좌석 2회 예매/취소, 이력과 로그아웃을 확인했다. 좌석은 16→15→16으로 복구됐다. 가격 안내 30,000원과 실제 VIP 좌석 50,000원 불일치를 발견했다. 혼잡 시 브라우저 대기열 분기는 미실행이며, 공개 HTTPS 대기열/SSE 확인과 임시 계정 삭제는 AWS 로그인 만료로 대기 중이다. 기존 공개 포트도 아직 접근 가능하다.
+
+2026-11-17 [igott HTTPS 실제 전환](evidence/aws-demo-readiness-20261117/https-activation.json)을 완료했다. 기존 앱 포트 정리와 관리자 온보딩, HTTPS 브라우저 전체 예매 검증은 [실행 절차](AWS_DEMO_RUNBOOK.md)를 따른다. 아래 상태는 앞선 시점의 이력이다.
+
+2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
+
+2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
+
 현재 실행 기준은 AWS다. 이전 GCP 수행 내용과 전환 배경은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.
 AWS EC2의 실제 상태, EKS 후보와 다음 작업은 구분하며 GCP 기록을 AWS 성과로 바꾸지 않는다.
 
+- [AWS 데모 실행과 운영](AWS_DEMO_RUNBOOK.md)
 - [현재 AWS 실행과 전환 기준](CLOUD_TRANSITION.md)
 - [AWS 인프라와 검증 진입점](../infra/aws/README.md)
 - [AWS EKS 준비 계획](AWS_EKS_MIGRATION_PLAN.md)
@@ -49,6 +68,10 @@ AWS EC2의 실제 상태, EKS 후보와 다음 작업은 구분하며 GCP 기록
 PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 실제 코드·migration·배포 선언과 문서가 다르면 근거를 확인해 문서를 수정한다.
 목표와 과거 기록을 구현 완료로 해석하지 않는다. 전체 문서의 런타임 재검증을 뜻하는 정리는 아니다.
+
+## UX 검증
+
+- [UX 재설계 회귀 검증](evidence/ux-validation-20261118/README.md): 팝업·대기열·예매·공통 화면, red/green과 CI gate.
 
 ## 현재 기준·규칙
 

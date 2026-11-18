@@ -1,5 +1,49 @@
 # 단계별 진행 로드맵
 
+2026-11-18 PR150 R-1을 최신 develop과 통합 중이다. 새 UX와 가격 구현, 강화된 검사 기준을 보존하고 가입, 프로필의 공통 검증을 연결했다. [R-1 통합 근거](evidence/r1-auth-user-20261117/README.md#2026-11-18-최신-develop-통합)의 원격 CI와 독립 판정 전에는 완료나 배포로 기록하지 않는다.
+
+2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
+
+2026-11-18 사용자 승인과 권한 추가 후 [실제 develop CI 배포](evidence/aws-develop-ci-20261118/live-deployment.json)를 완료했다. 최신 develop `c1d15c8`의 테스트, ECR 게시와 SSM 배포가 모두 성공했고 main은 변경하지 않았다. 새 UX의 실제 가입/로그인, 대기 창 인계, 5단계 예매와 취소/로그아웃을 확인한 뒤 임시 계정을 정리했다. DB/Redis와 edge를 유지했고 32좌석 모두 복구했다. 아래 IAM/배포 미실행 표시는 당시 이력이다.
+
+2026-11-18 [develop AWS CI 통합](evidence/aws-develop-ci-20261118/README.md)을 커밋하고 최신 UX develop을 merge했다. main과 앱 소스는 변경하지 않았고, 테스트 선행 gate와 제한된 EC2 배포를 구현했다. 독립 검토의 rollback 지적을 수정했고 전체 build-only CI를 통과했다. 별도 IAM 역할과 실제 자동 배포 활성화는 대기 상태다.
+
+2026-11-18 [develop AWS CI 계약](AWS_DEVELOP_CI_SPEC.md)을 구현 중이다. main을 변경하지 않고 테스트와 저장소 검사 후 고정 EC2 배포를 연결한다. 별도 IAM 배포 역할과 명시적 활성화가 필요하며 현재 실제 자동 배포 완료를 의미하지 않는다.
+
+2026-11-18 AWS 재로그인 후 [HTTPS 흐름 후속 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)의 `followup`을 완료했다. 실제 HTTPS 대기열/SSE, 토큰, 예매/취소와 정리 PASS, 브라우저 검증 계정도 삭제했다. 최종 합성 계정 0, 미취소 데모 예매 0, 데모 32좌석 모두 가용이다. 정상 브라우저 흐름과 공개 HTTPS 대기열 API 검증을 구분하며, 가격 안내 불일치는 미해결이다. 아래 로그인 대기 상태는 당시 이력이다.
+
+2026-11-18 [실제 HTTPS 브라우저 예매 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)에서 가입, 로그인, 같은 좌석 2회 예매/취소, 이력과 로그아웃을 확인했다. 좌석은 16→15→16으로 복구됐다. 가격 안내 30,000원과 실제 VIP 좌석 50,000원 불일치를 발견했다. 혼잡 시 브라우저 대기열 분기는 미실행이며, 공개 HTTPS 대기열/SSE 확인과 임시 계정 삭제는 AWS 로그인 만료로 대기 중이다. 기존 공개 포트도 아직 접근 가능하다.
+
+2026-11-17 사용자 직접 포트 개방 후 [HTTPS 실제 전환](evidence/aws-demo-readiness-20261117/https-activation.json)을 완료했다. `https://igott.duckdns.org`의 인증서, HTTP 리다이렉트, 공개 API와 화면을 확인했고 DB/Redis를 유지했다. 기존 5173/8080 공개 규칙 정리, 소유자 관리자 온보딩과 HTTPS 브라우저 전체 예매 흐름은 남아 있다. 아래 준비 상태는 당시 이력으로 보존한다.
+
+2026-11-17 등록한 DuckDNS의 DNS, EC2의 HTTPS 설정 validate와 HTTPS 이미지 게시를 확인했다. [igott 준비 근거](evidence/aws-demo-readiness-20261117/igott-https-preparation.json)를 따른다. SG 권한은 아직 거절되며 실제 포트 개방, 인증서와 이미지 전환은 미실행이다.
+
+2026-11-17 AWS 배포 준비: 기본 브랜치에는 수동 AWS 이미지 workflow와 사전 검증기만 추가한다. 실제 앱 소스는 검증된 develop에서 빌드하며 이 변경은 main 앱 업그레이드나 자동 배포를 실행하지 않는다. 기존 GCP workflow는 비활성 상태로 보존한다.
+
+## 클라우드 전환 — GCP → AWS ✅ 완료
+
+2026-11-17 GCP 환경 종료, AWS로 전환 완료. 기존 GCP 기록은 아래 "GCP에서 수행한 과거 기록" 섹션에 보존한다.
+이후 모든 실행 환경은 AWS이며 과거 GCP 명령을 현재 명령으로 재실행하지 않는다.
+상세 전환 기준: [클라우드 전환 기준](CLOUD_TRANSITION.md)
+
+## 프론트엔드 UX 재설계 — 화면 구현과 회귀 검증
+
+2026-11-17 `daven-park/feature-ux-design` 브랜치에서 전체 UX 재설계를 완료했다. PR #151 오픈 상태.
+
+| 항목 | 상태 |
+|------|------|
+| IGoTT icket 디자인 시스템 (색상·폰트·다크모드) | ✅ 완료 |
+| ConcertList / ConcertDetail / Login / Signup / BookingList / MyPage 재설계 | ✅ 완료 |
+| BookingRoom 5단계 플로우 (DATE_SELECT→SEAT_SELECT→ORDER_CONFIRM→PAYMENT→COMPLETE) | ✅ 완료 |
+| BookingRoom UX (구역 색상·이전 단계·QR·카드폼·반응형 사이드바) | ✅ 완료 |
+| 백엔드 계약 검증 (seat.grade API 실제값, 목데이터 없음 확인) | ✅ 완료 |
+
+PR #151은 develop 대상이다. [UX-01~04 회귀 근거](evidence/ux-validation-20261118/README.md)의 최종 CI를 확인한 후 병합을 검토한다. 결제는 학습용 UI, QR은 예시이며 실제 결제/입장권 기능은 이번 범위에 포함하지 않는다. 병합/배포는 미실행이다.
+
+2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
+
+2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
+
 ## R-1 review boundary
 
 R-1 PR #150 has [implementation CI and independent review evidence](evidence/r1-auth-user-20261117/README.md).
@@ -10,7 +54,7 @@ Do not deploy this unmerged refactor or mark T-0d, R-2 through R-5, or the final
 ## 리팩토링 작업 순서
 
 리팩토링은 [T-0 도구 계약](TEST_TOOLING_SPEC.md)과 [최초 원격 baseline](evidence/test-tooling-20261117/README.md)을 따른다.
-도구 gate의 최종 CI 검증과 병합 뒤 [auth/user R-1 계획](R1_AUTH_USER_PLAN.md)을 별도 PR로 진행하고, T-0d와 이후 R-2~R-5를 이어간다.
+T-0의 최종 CI와 독립 검토를 통과해 PR #142를 병합했다. 다음 [auth/user R-1 계획](R1_AUTH_USER_PLAN.md)을 별도 PR로 진행하고, T-0d와 이후 R-2~R-5를 이어간다.
 AWS 배포는 별도 작업이며 미검증 리팩토링을 배포 소스에 섞지 않는다.
 
 ## 현재 AWS 작업 순서

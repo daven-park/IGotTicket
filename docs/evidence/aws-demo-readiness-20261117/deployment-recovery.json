@@ -1,0 +1,182 @@
+{
+  "recorded_at": "2026-11-17T12:22:35.769999+00:00",
+  "application_source": "c3007623865a6cf6dc7228628926d5d85bdd5c08",
+  "application_image_run": 44077788896,
+  "steps": [
+    {
+      "operation": "primary",
+      "status": "Success",
+      "exit_code": 0,
+      "source": "c3007623865a6cf6dc7228628926d5d85bdd5c08",
+      "safe_results": [
+        {
+          "preflight": "PASS",
+          "source": "c3007623865a6cf6dc7228628926d5d85bdd5c08",
+          "baseline_required": false,
+          "apply": true
+        },
+        {
+          "status": "PASS",
+          "source": "c3007623865a6cf6dc7228628926d5d85bdd5c08",
+          "images": {
+            "backend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/backend@sha256:a5a59557abc860f85767ab29ef681199bb4112c058e0659a77b962cf5cf8f3b2",
+            "frontend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/frontend@sha256:476d4e798d8750f99c87a2548760839703ddfb49585fbb83e638d7457b44a5f4"
+          },
+          "data_containers_preserved": true,
+          "baseline_reset_to_false": true,
+          "migration_version": "4",
+          "development_seed_skipped": false,
+          "business_rows_after": 34
+        }
+      ]
+    },
+    {
+      "operation": "legacy",
+      "status": "Success",
+      "exit_code": 0,
+      "source": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+      "safe_results": [
+        {
+          "preflight": "PASS",
+          "source": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+          "baseline_required": false,
+          "apply": true
+        },
+        {
+          "status": "PASS",
+          "source": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+          "images": {
+            "backend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/backend@sha256:02a2ab207f9a8a2f50f59806ed768a7253c42b10cc16da6b06c18e6884314458",
+            "frontend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/frontend@sha256:8d2434fb5c8c9422cbb95af1772132f1d53c405ddf1419849654adb1aa718078"
+          },
+          "data_containers_preserved": true,
+          "baseline_reset_to_false": true,
+          "migration_version": "4",
+          "development_seed_skipped": false,
+          "business_rows_after": 34
+        }
+      ]
+    },
+    {
+      "operation": "return",
+      "status": "Success",
+      "exit_code": 0,
+      "source": "c3007623865a6cf6dc7228628926d5d85bdd5c08",
+      "safe_results": [
+        {
+          "preflight": "PASS",
+          "source": "c3007623865a6cf6dc7228628926d5d85bdd5c08",
+          "baseline_required": false,
+          "apply": true
+        },
+        {
+          "status": "PASS",
+          "source": "c3007623865a6cf6dc7228628926d5d85bdd5c08",
+          "images": {
+            "backend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/backend@sha256:a5a59557abc860f85767ab29ef681199bb4112c058e0659a77b962cf5cf8f3b2",
+            "frontend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/frontend@sha256:476d4e798d8750f99c87a2548760839703ddfb49585fbb83e638d7457b44a5f4"
+          },
+          "data_containers_preserved": true,
+          "baseline_reset_to_false": true,
+          "migration_version": "4",
+          "development_seed_skipped": false,
+          "business_rows_after": 34
+        }
+      ]
+    },
+    {
+      "operation": "fixed-journey",
+      "status": "Failed",
+      "exit_code": 1,
+      "safe_results": [
+        {
+          "status": "FAIL",
+          "classification": "api_status_409",
+          "synthetic_users": 1,
+          "completed_booking_cancel_cycles": 0,
+          "cleanup_confirmed": true,
+          "credentials_persisted": false,
+          "load_test": false,
+          "browser_journey": false
+        }
+      ]
+    },
+    {
+      "operation": "cache-repair",
+      "status": "Success",
+      "exit_code": 0,
+      "safe_results": [
+        {
+          "operation": "guarded_demo_cache_repair",
+          "candidates": 1,
+          "removed": 1,
+          "source_database_mutated": false,
+          "redis_flush": false
+        },
+        {
+          "status": "PASS",
+          "classification": null,
+          "synthetic_users": 1,
+          "completed_booking_cancel_cycles": 2,
+          "cleanup_confirmed": true,
+          "credentials_persisted": false,
+          "load_test": false,
+          "browser_journey": false
+        }
+      ]
+    },
+    {
+      "operation": "legacy-compat",
+      "status": "Success",
+      "exit_code": 0,
+      "safe_results": [
+        {
+          "status": "PASS",
+          "classification": null,
+          "synthetic_users": 1,
+          "completed_booking_cancel_cycles": 2,
+          "cleanup_confirmed": true,
+          "credentials_persisted": false,
+          "load_test": false,
+          "browser_journey": false
+        },
+        {
+          "operation": "legacy_image_v4_compatibility",
+          "source": "6a410d7df1aba278d90e7502b4ce77e0dd743fb0",
+          "mixed_same_seat_history": true,
+          "max_owned_history_rows": 2,
+          "status": "PASS"
+        }
+      ]
+    },
+    {
+      "operation": "final-restore",
+      "status": "Success",
+      "exit_code": 0,
+      "safe_results": [
+        {
+          "operation": "restore-check",
+          "backup_bytes": 15877,
+          "restored_tables": 5,
+          "fingerprints_equal": true,
+          "temporary_database_removed": true,
+          "source_database_untouched": true,
+          "off_host_backup": false
+        }
+      ]
+    }
+  ],
+  "seed_report_correction": {
+    "old_boolean_described_this_run_baseline_only": true,
+    "actual_v2_sql_count": 0,
+    "default_users_created": 0,
+    "reporter_fix_commit": "c2b92d4"
+  },
+  "pending": [
+    "DuckDNS hostname and DNS record",
+    "managed HTTPS network policy attachment",
+    "certificate and edge activation",
+    "owner signup and identity-checked admin promotion",
+    "browser full journey over HTTPS"
+  ]
+}

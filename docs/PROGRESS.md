@@ -1,5 +1,44 @@
 # 구현 진행 현황
 
+2026-11-18 PR150 R-1을 최신 develop과 통합 중이다. 새 UX와 가격 구현, 강화된 검사 기준을 보존하고 가입, 프로필의 공통 검증을 연결했다. [R-1 통합 근거](evidence/r1-auth-user-20261117/README.md#2026-11-18-최신-develop-통합)의 원격 CI와 독립 판정 전에는 완료나 배포로 기록하지 않는다.
+
+2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
+
+2026-11-18 사용자 승인과 권한 추가 후 [실제 develop CI 배포](evidence/aws-develop-ci-20261118/live-deployment.json)를 완료했다. 최신 develop `c1d15c8`의 테스트, ECR 게시와 SSM 배포가 모두 성공했고 main은 변경하지 않았다. 새 UX의 실제 가입/로그인, 대기 창 인계, 5단계 예매와 취소/로그아웃을 확인한 뒤 임시 계정을 정리했다. DB/Redis와 edge를 유지했고 32좌석 모두 복구했다. 아래 IAM/배포 미실행 표시는 당시 이력이다.
+
+2026-11-18 [develop AWS CI 통합](evidence/aws-develop-ci-20261118/README.md)을 커밋하고 최신 UX develop을 merge했다. main과 앱 소스는 변경하지 않았고, 테스트 선행 gate와 제한된 EC2 배포를 구현했다. 독립 검토의 rollback 지적을 수정했고 전체 build-only CI를 통과했다. 별도 IAM 역할과 실제 자동 배포 활성화는 대기 상태다.
+
+2026-11-18 [develop AWS CI 계약](AWS_DEVELOP_CI_SPEC.md)을 구현 중이다. main을 변경하지 않고 테스트와 저장소 검사 후 고정 EC2 배포를 연결한다. 별도 IAM 배포 역할과 명시적 활성화가 필요하며 현재 실제 자동 배포 완료를 의미하지 않는다.
+
+2026-11-18 AWS 재로그인 후 [HTTPS 흐름 후속 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)의 `followup`을 완료했다. 실제 HTTPS 대기열/SSE, 토큰, 예매/취소와 정리 PASS, 브라우저 검증 계정도 삭제했다. 최종 합성 계정 0, 미취소 데모 예매 0, 데모 32좌석 모두 가용이다. 정상 브라우저 흐름과 공개 HTTPS 대기열 API 검증을 구분하며, 가격 안내 불일치는 미해결이다. 아래 로그인 대기 상태는 당시 이력이다.
+
+2026-11-18 [실제 HTTPS 브라우저 예매 검증](evidence/aws-demo-readiness-20261117/https-browser-journey.json)에서 가입, 로그인, 같은 좌석 2회 예매/취소, 이력과 로그아웃을 확인했다. 좌석은 16→15→16으로 복구됐다. 가격 안내 30,000원과 실제 VIP 좌석 50,000원 불일치를 발견했다. 혼잡 시 브라우저 대기열 분기는 미실행이며, 공개 HTTPS 대기열/SSE 확인과 임시 계정 삭제는 AWS 로그인 만료로 대기 중이다. 기존 공개 포트도 아직 접근 가능하다.
+
+2026-11-17 사용자 직접 포트 개방 후 [HTTPS 실제 전환](evidence/aws-demo-readiness-20261117/https-activation.json)을 완료했다. `https://igott.duckdns.org`의 인증서, HTTP 리다이렉트, 공개 API와 화면을 확인했고 DB/Redis를 유지했다. 기존 5173/8080 공개 규칙 정리, 소유자 관리자 온보딩과 HTTPS 브라우저 전체 예매 흐름은 남아 있다. 아래 준비 상태는 당시 이력으로 보존한다.
+
+2026-11-17 등록한 DuckDNS의 DNS, EC2의 HTTPS 설정 validate와 HTTPS 이미지 게시를 확인했다. [igott 준비 근거](evidence/aws-demo-readiness-20261117/igott-https-preparation.json)를 따른다. SG 권한은 아직 거절되며 실제 포트 개방, 인증서와 이미지 전환은 미실행이다.
+
+2026-11-17 AWS 배포 준비: 기본 브랜치에는 수동 AWS 이미지 workflow와 사전 검증기만 추가한다. 실제 앱 소스는 검증된 develop에서 빌드하며 이 변경은 main 앱 업그레이드나 자동 배포를 실행하지 않는다. 기존 GCP workflow는 비활성 상태로 보존한다.
+
+## 클라우드 전환 — GCP → AWS ✅ 완료
+
+2026-11-17 사용자 요청으로 GCP 환경을 종료하고 AWS로 전환했다. 기존 GCP 실험 기록은 아래 "GCP에서 수행한 과거 기록" 섹션에 보존한다. 이후 모든 실행(테스트·빌드·부하)은 AWS 원격 환경에서 진행하며 과거 GCP 명령을 현재 명령으로 재실행하지 않는다. 상세 전환 기준: [클라우드 전환 기준](CLOUD_TRANSITION.md)
+
+## 프론트엔드 UX 재설계 — 화면 구현과 회귀 검증
+
+2026-11-17 `daven-park/feature-ux-design` 브랜치에서 전체 UX를 재설계했다. AI 느낌 요소를 제거하고 Interpark/Melon Ticket 스타일로 전환했다.
+
+- **IGoTT icket 디자인 시스템**: 레드 단일 액센트(`#e8003d`/`#ff2d55`), 다크 히어로 섹션, Pretendard Variable 폰트, 다크모드 완전 지원
+- **ConcertList / ConcertDetail / Login / Signup / BookingList / MyPage**: 에디토리얼 포스터 카드, 플랫 보더 UI, 언더라인 입력 스타일로 전면 재설계
+- **BookingRoom 5단계 플로우**: `DATE_SELECT → SEAT_SELECT → ORDER_CONFIRM → PAYMENT → COMPLETE`로 재설계. 구역별 색상 구분, 좌석 크기 확대, 이전 단계 버튼, 단계 전환 애니메이션, QR 코드, 카드 결제 폼, 반응형 사이드바 추가
+- **백엔드 계약 검증**: 공연·좌석·예매는 실제 API를 사용한다. 결제 수단은 학습용 UI이며 결제 대행사 미연동, QR은 고정 예시로 입장권이 아니다. `SECTION_META` 가정 대신 `seat.grade` API 실제값 사용하도록 4곳 수정. `getConcertById` / `getSeats` / `createBooking` / `X-Queue-Token` 계약 모두 일치 확인
+
+2026-11-17 AWS 데모 공연과 실제 반복 예매/취소, V4, 이전 이미지 복귀와 재복귀, 임시 DB 복원을 확인했다. [후속 실행과 독립 검증](evidence/aws-demo-readiness-20261117/README.md)을 따른다. [HTTPS와 관리자 온보딩](AWS_DEMO_RUNBOOK.md)은 DuckDNS 주소와 SG 정책 연결 후 진행하며 아직 완료로 기록하지 않는다.
+
+2026-11-17 [기존 AWS EC2 배포](AWS_EC2_RELEASE.md)를 완료했다. 검증된 develop 소스로 실제 화면과 API, DB migration과 기존 데이터 컨테이너 보존을 확인했다. [실행 결과와 첫 실패 이력](evidence/aws-ec2-release-20261117/README.md)을 따른다. 리팩토링은 별도 하위 에이전트 작업이며 이번 앱 이미지에는 포함하지 않았다.
+
+2026-11-18 UX-01~04 검증 보완: 팝업 source/공연 검증, 초기 READY, 브로드캐스트 수신 탭 소유권, WAITING 권한 이전, 로그인 label을 수정했다. [실행 근거](evidence/ux-validation-20261118/README.md)를 따른다. PR #151은 develop 대상이며 병합과 배포는 미실행이다.
+
 ## R-1 auth, user implementation validation
 
 2026-11-17, R-1 PR #150 implementation64d8ad9 passed implementation CI and independent assertion/source/report review.
@@ -13,7 +52,7 @@ The deployed AWS image source is separate from this refactor.
 
 2026-11-17 사용자가 리팩토링을 하위 에이전트에 위임했다. [측정 도구 계약](TEST_TOOLING_SPEC.md)을 먼저 작성하고
 테스트 red 이후 Vitest/V8, Testing Library와 baseline 비교기를 구현했다. [원격 실행 근거](evidence/test-tooling-20261117/README.md)에
-최초 frontend 측정과 원래 실패를 기록했다. baseline 비하락과 diff95 gate의 최종 PR CI는 대기 중이며,
+최초 frontend 측정과 원래 실패를 기록했다. 후속 최종 CI 8개와 독립 검토를 통과해 PR #142가 develop에 병합됐다. baseline 비하락과 diff95 gate를 적용했으며,
 T-0d와 R-1~R-5, 전체 모듈95% 달성은 미완료다. 이 브랜치는 AWS 앱 배포와 분리한다.
 
 ## 현재 AWS 전환 상태
@@ -229,7 +268,9 @@ Phase 7 지속 queue runner와 5 VU mock/중단·회복 회귀 검증을 준비�
 | ConcertList 페이지 | ✅ 완료 | 실제 API 연동, 검색, 에러 처리, 어드민 수정/삭제 버튼 |
 | ConcertDetail 페이지 | ✅ 완료 | 실제 API 연동, 예매 버튼 → `window.open` 새 창, 어드민 수정/삭제 버튼 |
 | ConcertForm 페이지 (관리자) | ✅ 완료 | 생성/수정 겸용, `/admin/concerts/new`, `/admin/concerts/:id/edit`, AdminRoute 보호 |
-| BookingRoom 페이지 (새 창) | ✅ 완료 | CHECKING→WAITING→SEAT_SELECT→PAYMENT→COMPLETE |
+| BookingRoom 페이지 | ✅ 완료 (UX 재설계) | 5단계 플로우로 전환: DATE_SELECT→SEAT_SELECT→ORDER_CONFIRM→PAYMENT→COMPLETE. 대기열 진입(CHECKING→WAITING)은 ConcertDetail에서 분리 처리 |
+| IGoTT icket 전체 UX 재설계 | ✅ 완료 | ConcertList·ConcertDetail·Login·Signup·BookingList·MyPage·Layout — 레드 단일 액센트, 다크 히어로, Pretendard |
+| 백엔드 계약 검증 (BookingRoom) | ✅ 완료 | 하드코딩 목데이터 없음, seat.grade API 실제값 사용, 모든 API 계약 일치 |
 | Login / Signup 페이지 | ✅ 완료 | JWT, 유효성 검사 |
 | BookingList 페이지 | ✅ 완료 | `/api/bookings/me` 조회 + 취소 API 연동, 실패 시 오류 안내 |
 | MyPage | ✅ 완료 | 이름/비밀번호 수정 |

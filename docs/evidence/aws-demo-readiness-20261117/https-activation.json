@@ -1,0 +1,54 @@
+{
+  "observed_at": "2026-11-17T14:45:17.792848+00:00",
+  "hostname": "igott.duckdns.org",
+  "source": "3f554bfc89e069e838af066fad61a69da5b443c6",
+  "image_build_run": 44094369800,
+  "deployment": {
+    "status": "PASS",
+    "source": "3f554bfc89e069e838af066fad61a69da5b443c6",
+    "images": {
+      "backend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/backend@sha256:f90b0c2f8206b35c8d81523d8bd4e28857b20c369b7cf3690ff2d8bbaf80ffe9",
+      "frontend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/frontend@sha256:1ab83448b1545e70ab53a9677824d83f0ceefbba83e90573f9b958380a5853e9"
+    },
+    "data_containers_preserved": true,
+    "baseline_reset_to_false": true,
+    "migration_version": "4",
+    "development_seed_skipped": true,
+    "business_rows_after": 34
+  },
+  "ports_opened_by": "owner",
+  "public_checks": {
+    "https:/health": {
+      "status": 200,
+      "redirect": null,
+      "tls_verified": true
+    },
+    "https:/api/concerts": {
+      "status": 200,
+      "redirect": null,
+      "tls_verified": true
+    },
+    "https:/actuator/health": {
+      "status": 404,
+      "redirect": null,
+      "tls_verified": true
+    },
+    "http:/health": {
+      "status": 308,
+      "redirect": "https://igott.duckdns.org/health",
+      "tls_verified": false
+    }
+  },
+  "certificate_not_after": "Feb 15 13:45:00 2027 GMT",
+  "browser": {
+    "home_rendered": true,
+    "concert_cards": 2,
+    "signup_form_rendered": true,
+    "full_authenticated_journey": "NOT_EXECUTED"
+  },
+  "pending": [
+    "remove public 5173/8080 ingress, CLI lacks revoke permission",
+    "owner admin onboarding",
+    "full HTTPS browser signup/booking/cancel journey"
+  ]
+}

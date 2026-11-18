@@ -1,0 +1,108 @@
+{
+  "observation": "current_runtime",
+  "containers": {
+    "backend": {
+      "running": true,
+      "image_matches": true,
+      "digest_matches": true,
+      "revision_matches": true,
+      "started_before_primary": false
+    },
+    "frontend": {
+      "running": true,
+      "image_matches": true,
+      "digest_matches": true,
+      "revision_matches": true,
+      "started_before_primary": false
+    },
+    "postgres": {
+      "running": true,
+      "started_before_primary": true,
+      "started_matches_prior_independent_observation": true
+    },
+    "redis": {
+      "running": true,
+      "started_before_primary": true,
+      "started_matches_prior_independent_observation": true
+    }
+  },
+  "allowed_environment_matches": true,
+  "counts": {
+    "v4_success": 1,
+    "v2_sql": 0,
+    "partial_unique": 1,
+    "global_unique": 0,
+    "users": 0,
+    "bookings": 0,
+    "concerts": 2,
+    "seats": 32,
+    "available": 32
+  },
+  "read_errors": 0,
+  "external_checks": {
+    "frontend": {
+      "status": 200
+    },
+    "frontend_health": {
+      "status": 200
+    },
+    "backend_health": {
+      "status": 200,
+      "health_up": true
+    },
+    "concerts": {
+      "status": 200,
+      "success": true,
+      "cors_origin_matches": true,
+      "cors_credentials_allowed": true
+    }
+  },
+  "historical_execution_evidence": {
+    "primary": {
+      "ssm_success": true,
+      "result_count": 1,
+      "result_pass": true,
+      "source_matches": true,
+      "v4_retained": true,
+      "data_containers_preserved": true
+    },
+    "legacy": {
+      "ssm_success": true,
+      "result_count": 1,
+      "result_pass": true,
+      "source_matches": true,
+      "v4_retained": true,
+      "data_containers_preserved": true
+    },
+    "return": {
+      "ssm_success": true,
+      "result_count": 1,
+      "result_pass": true,
+      "source_matches": true,
+      "v4_retained": true,
+      "data_containers_preserved": true
+    }
+  },
+  "legacy_compatibility_execution_evidence": {
+    "ssm_success": true,
+    "completed_booking_cancel_cycles": 2,
+    "cleanup_confirmed": true,
+    "credentials_persisted": false,
+    "load_test": false,
+    "browser_journey": false,
+    "journey_pass": true,
+    "mixed_same_seat_history": true,
+    "max_owned_history_rows": 2,
+    "history_pass": true
+  },
+  "https": "NOT_EXECUTED",
+  "reader_preparation_failures": 3,
+  "reader_preparation_failure_kinds": [
+    "predicate_cast_normalization",
+    "prior_observation_path",
+    "reader_literal_syntax"
+  ],
+  "service_mutations_performed": false,
+  "tests_or_load_performed": false,
+  "verdict": "PASS"
+}

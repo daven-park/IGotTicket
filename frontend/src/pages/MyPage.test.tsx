@@ -71,11 +71,11 @@ describe('R1-USER-02 profile response lifecycle', () => {
   test('preserves the saved identity after a failed request', async () => {
     update.mockRejectedValue(new Error('fixture rejection'));
     const previous = useAuthStore.getState();
-    const view = submit();
+    submit();
     await waitFor(() => expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false));
     expect(update).toHaveBeenCalledTimes(1);
     expect(useAuthStore.getState()).toBe(previous);
-    expect(view.container.querySelector('.bg-red-50')).not.toBeNull();
+    expect(screen.getByText(/프로필 업데이트에 실패/)).toBeTruthy();
   });
   test('disables the save action while a request is pending', async () => {
     let resolve: (value: User) => void = () => {};
@@ -92,6 +92,6 @@ describe('R1-USER-02 profile response lifecycle', () => {
   test('renders an admin profile with an absent creation date', () => {
     useAuthStore.setState({ user: { ...member, role: 'ADMIN', createdAt: '' }, isAdmin: true });
     render(<MyPage />);
-    expect(screen.getByText('관리자')).toBeTruthy();
+    expect(screen.getByText('ADMIN')).toBeTruthy();
   });
 });
