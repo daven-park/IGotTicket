@@ -1,5 +1,7 @@
 # 문서 지도
 
+2026-11-18 [AWS 후속 보완 결과](evidence/aws-demo-followups-20261118/live-operations.json): STAB-01과PRICE-01~03을 PR161로 병합/자동 배포하고 실제 가격/예매/취소를 확인했다. ADMIN 승격과 공개80/443만유지,5173/8080외부차단을 확인했다. PR150은 최신 develop통합/CI10개/독립검토 PASS로 리뷰 준비됐으며 미병합/미배포다. 아래 준비 상태는 당시 이력이다.
+
 2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
 
 2026-11-18 사용자 승인과 권한 추가 후 [실제 develop CI 배포](evidence/aws-develop-ci-20261118/live-deployment.json)를 완료했다. 최신 develop `c1d15c8`의 테스트, ECR 게시와 SSM 배포가 모두 성공했고 main은 변경하지 않았다. 새 UX의 실제 가입/로그인, 대기 창 인계, 5단계 예매와 취소/로그아웃을 확인한 뒤 임시 계정을 정리했다. DB/Redis와 edge를 유지했고 32좌석 모두 복구했다. 아래 IAM/배포 미실행 표시는 당시 이력이다.

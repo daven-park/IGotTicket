@@ -1,0 +1,202 @@
+{
+  "run_id": 44269353638,
+  "source": "2e5d3f52e660c779f0e360128a436e64236fe311",
+  "conclusion": "success",
+  "jobs": [
+    {
+      "name": "tests / Frontend build and image build",
+      "conclusion": "success"
+    },
+    {
+      "name": "tests / UX browser journeys",
+      "conclusion": "success"
+    },
+    {
+      "name": "tests / Backend test and image build",
+      "conclusion": "success"
+    },
+    {
+      "name": "safety / aws-demo-operations",
+      "conclusion": "success"
+    },
+    {
+      "name": "safety / infrastructure",
+      "conclusion": "success"
+    },
+    {
+      "name": "safety / documents",
+      "conclusion": "success"
+    },
+    {
+      "name": "safety / phase7-runner",
+      "conclusion": "success"
+    },
+    {
+      "name": "safety / secrets",
+      "conclusion": "success"
+    },
+    {
+      "name": "safety / aws-candidate",
+      "conclusion": "success"
+    },
+    {
+      "name": "images (backend)",
+      "conclusion": "success"
+    },
+    {
+      "name": "images (frontend)",
+      "conclusion": "success"
+    },
+    {
+      "name": "deploy",
+      "conclusion": "success"
+    }
+  ],
+  "ssm": {
+    "command_id": "dc846912-fbec-4afd-8e3e-3ed0b4dfd9c3",
+    "status": "Success",
+    "exit_code": 0,
+    "result": {
+      "status": "PASS",
+      "source": "2e5d3f52e660c779f0e360128a436e64236fe311",
+      "images": {
+        "backend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/backend@sha256:e2682ffb0998423a603bd809573e4c25e9bed1fa1d8e1fcc5e2f477c1a0d5158",
+        "frontend": "762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/frontend@sha256:91c6966f76d4c1bb0c79c8ec5dd4527e6ed9fba47b7dbe8ab9deb7da2d02568d"
+      },
+      "data_containers_preserved": true,
+      "baseline_reset_to_false": true,
+      "migration_version": "4",
+      "development_seed_skipped": true,
+      "business_rows_after": 35
+    }
+  },
+  "browser": {
+    "trusted_https": true,
+    "detail_vip_minimum": 50000,
+    "api_vip_minimum": 50000,
+    "section_a_vip_minimum": 50000,
+    "section_b_r_minimum": 30000,
+    "global_minimum": 30000,
+    "absent_sections_labelled": 2,
+    "inventory_available_seats": [
+      16,
+      15,
+      16
+    ],
+    "completed_booking_cancel_cycles": 1,
+    "native_cancel_confirmation": true,
+    "signup_login_logout": true,
+    "real_payment": false,
+    "synthetic_user_cleanup": {
+      "owned_users_remaining": 0,
+      "owned_bookings_remaining": 0,
+      "demo_seats": 32,
+      "available_demo_seats": 32
+    },
+    "proof_before_cleanup": {
+      "all_cancelled": true,
+      "available_seats": 16,
+      "cancelled_ui": true,
+      "history_count": 1,
+      "history_price_matches": true
+    }
+  },
+  "admin_promotion": {
+    "operation": "promote",
+    "matched": true,
+    "apply": true,
+    "changed": true,
+    "new_login_required": true,
+    "credentials_created": false,
+    "admin_role_verified": true
+  },
+  "network_cleanup": {
+    "observed_at_utc": "2026-11-18T09:02:45.038395+00:00",
+    "public_rules": [
+      {
+        "protocol": "tcp",
+        "from": 80,
+        "to": 80
+      },
+      {
+        "protocol": "tcp",
+        "from": 443,
+        "to": 443
+      }
+    ],
+    "legacy_public_rules_removed": true,
+    "external_tcp": {
+      "5173": {
+        "reachable": false
+      },
+      "8080": {
+        "reachable": false
+      }
+    },
+    "https": {
+      "/health": {
+        "exit_code": 0,
+        "status": 200,
+        "ssl_verify_result": 0
+      },
+      "/api/concerts": {
+        "exit_code": 0,
+        "status": 200,
+        "ssl_verify_result": 0
+      }
+    },
+    "initial_reader_failure": "PYTHON_LOCAL_ISSUER_CA_UNAVAILABLE",
+    "tls_verification_bypassed": false
+  },
+  "owner_password_or_email_persisted": false,
+  "observed_at_utc": "2026-11-18T09:04:25.823973+00:00",
+  "r1_validation": {
+    "pr": 150,
+    "state": "OPEN_READY_FOR_REVIEW",
+    "merged_or_deployed": false,
+    "base": "2e5d3f52e660c779f0e360128a436e64236fe311",
+    "head": "c3362fbaba62f61bd7e23fa29bdfe5c0e35a19c5",
+    "ci_checks_success": 10,
+    "independent_review": "PASS",
+    "blocking_findings": 0,
+    "backend": {
+      "tests_passed": 266,
+      "lines": {
+        "covered": 1508,
+        "total": 1632
+      },
+      "branches": {
+        "covered": 383,
+        "total": 463
+      },
+      "production_files": 95,
+      "changed_lines": {
+        "covered": 8,
+        "total": 8
+      },
+      "changed_branch_gate": "NOT_APPLICABLE"
+    },
+    "frontend": {
+      "tests_passed": 155,
+      "lines": {
+        "covered": 2687,
+        "total": 3655
+      },
+      "branches": {
+        "covered": 573,
+        "total": 604
+      },
+      "production_files": 33,
+      "changed_lines": {
+        "covered": 31,
+        "total": 31
+      },
+      "changed_branches": {
+        "covered": 27,
+        "total": 27
+      }
+    },
+    "new_ux_prices_api_and_coverage_baseline_preserved": true,
+    "actual_integrated_r1_app_verification": "NOT_EXECUTED"
+  }
+}
