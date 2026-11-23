@@ -28,6 +28,14 @@ async function mockConcerts(page: Page, concerts: Concert[], seats: Seat[] = SOU
 
 test.beforeEach(async ({ page }) => {
   await mockConcerts(page, []);
+  await page.route('**/api/practice/**', async (route) => {
+    const url = new URL(route.request().url());
+    const data = url.pathname.endsWith('/ranking') ? {
+      mode: url.searchParams.get('mode'), siteId: url.searchParams.get('siteId'),
+      venueId: url.searchParams.get('venueId'), period: 'ALL', generatedAt: '2026-11-24T00:00:00Z', items: [],
+    } : url.pathname.endsWith('/records/me') ? {} : { id: 1, bestUpdated: true };
+    await route.fulfill({ json: { success: true, data } });
+  });
 });
 
 async function startGame(page: Page, venueName = 'KSPO DOME') {
@@ -299,7 +307,7 @@ test('PRAC-03 read 실제 section/row/number/grade를 재현하고 SOLD 좌석�
   await expect(page.getByText('라운드 1 성공')).toBeVisible();
   expect(requests).toContain('GET /api/concerts/1/seats');
   expect(requests).not.toContain('GET /api/concerts/2/seats');
-  expect(requests.every((request) => /^GET \/api\/concerts(?:\/\d+\/seats)?$/.test(request))).toBe(true);
+  expect(requests.every((request) => /^GET \/api\/(?:concerts(?:\/\d+\/seats)?|practice\/ranking)$/.test(request))).toBe(true);
 });
 
 test('PRAC-03 read 진행중 매핑이 없으면 같은 공연장의 최근 종료 공연을 선택한다', async ({ page }) => {
@@ -549,4 +557,173 @@ test('PRAC-17 챌린지 NOL 흐름은 전환한 공연장의 실제 좌석 구�
   }
   const records = await page.evaluate(() => JSON.parse(localStorage.getItem('ticketvault-practice-best') ?? '{}'));
   expect(records['challenge:nol'].round).toBe(3);
+});
+
+async function practiceLoginFixture(page: Page): Promise<void> {
+  await page.route('**/api/auth/login', (route) => route.fulfill({ json: { success: true, data: {
+    accessToken: 'practice-test-access', refreshToken: 'practice-test-refresh',
+    user: { id: 42, email: 'practice@example.test', name: '연습 플레이어', role: 'USER', createdAt: '2026-01-01T00:00:00' },
+  } } }));
+}
+
+async function authenticatedPractice(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.setItem('ticketvault-auth', JSON.stringify({ state: {
+      accessToken: 'practice-test-access', refreshToken: 'practice-test-refresh', isAdmin: false,
+      user: { id: 42, email: 'practice@example.test', name: '연습 플레이어', role: 'USER', createdAt: '2026-01-01T00:00:00' },
+    }, version: 0 }));
+    localStorage.setItem('ticketvault-practice-best', JSON.stringify({
+      'basic:kspo-dome': { round: 3, totalMs: 12345 }, 'challenge:basic': { round: 2, totalMs: 10001 },
+    }));
+  });
+}
+
+async function completePracticeLogin(page: Page): Promise<void> {
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel('이메일').fill('practice@example.test');
+  await page.getByLabel('비밀번호').fill(crypto.randomUUID());
+  await page.getByRole('button', { name: '로그인', exact: true }).click();
+  await expect(page).toHaveURL(/\/practice/);
+}
+
+test('B-5 PRAC-15 공개 랭킹 표를 그리고 챌린지는 공연장 없이 조회한다', async ({ page }) => {
+  const queries: URL[] = [];
+  await page.route('**/api/practice/ranking?**', (route) => {
+    const url = new URL(route.request().url());
+    queries.push(url);
+    return route.fulfill({ json: { success: true, data: {
+      mode: url.searchParams.get('mode'), siteId: url.searchParams.get('siteId'), venueId: url.searchParams.get('venueId'),
+      period: 'ALL', generatedAt: '2026-11-24T00:00:00Z',
+      items: [{ rank: 1, nickname: '포도알 고수', reachedRound: 9, totalMs: 12000 }],
+    } } });
+  });
+  await page.goto(`/practice?seed=${SEED}`);
+  const ranking = page.getByRole('table', { name: '랭킹', exact: true });
+  await expect(ranking.getByText('포도알 고수', { exact: true })).toBeVisible();
+  expect(queries.at(-1)?.searchParams.get('venueId')).toBe('kspo-dome');
+  await page.getByRole('button', { name: '챌린지 모드', exact: true }).click();
+  await expect.poll(() => queries.at(-1)?.searchParams.get('mode')).toBe('challenge');
+  expect(queries.at(-1)?.searchParams.has('venueId')).toBe(false);
+});
+
+test('B-5 PRAC-16 로그인 사용자는 서버 내 기록을 키별로 조회한다', async ({ page }) => {
+  await authenticatedPractice(page);
+  let authorization: string | undefined;
+  await page.route('**/api/practice/records/me', (route) => {
+    authorization = route.request().headers()['authorization'];
+    return route.fulfill({ json: { success: true, data: {
+      'practice:basic:kspo-dome': { round: 7, totalMs: 30000 }, 'challenge:nol:all': { round: 11, totalMs: 60000 },
+    } } });
+  });
+  await page.goto(`/practice?seed=${SEED}`);
+  const records = page.getByRole('table', { name: '내 기록', exact: true });
+  await expect(records.getByText('7라운드', { exact: true })).toBeVisible();
+  await expect(records.getByText('11라운드', { exact: true })).toBeVisible();
+  expect(authorization).toBe('Bearer practice-test-access');
+});
+
+test('B-5 PRAC-08 로그인 등록은 로컬 최고 기록만 인증 POST하고 중복 클릭을 막는다', async ({ page }) => {
+  await page.clock.install();
+  await authenticatedPractice(page);
+  const posts: unknown[] = [];
+  let authorization: string | undefined;
+  await page.route('**/api/practice/results', (route) => {
+    posts.push(route.request().postDataJSON());
+    authorization = route.request().headers()['authorization'];
+    return route.fulfill({ status: 201, json: { success: true, data: { id: 51, bestUpdated: true } } });
+  });
+  await startGame(page);
+  await page.clock.fastForward(20_001);
+  const dialog = page.getByRole('dialog', { name: '게임 종료' });
+  await expect(dialog.getByText('이 기록을 랭킹에 등록할까요?')).toBeVisible();
+  expect(posts).toHaveLength(0);
+  await dialog.getByRole('button', { name: '랭킹 등록', exact: true }).click();
+  await expect(dialog.getByText('랭킹 등록 완료', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: '등록 완료', exact: true })).toBeDisabled();
+  expect(posts).toEqual([{ mode: 'practice', siteId: 'basic', venueId: 'kspo-dome', reachedRound: 3, totalMs: 12345 }]);
+  expect(authorization).toBe('Bearer practice-test-access');
+});
+
+test('B-5 PRAC-08 업로드 실패를 안내하고 로컬 기록과 재시작을 유지한다', async ({ page }) => {
+  await page.clock.install();
+  await authenticatedPractice(page);
+  await page.route('**/api/practice/results', (route) => route.fulfill({ status: 503, json: { success: false } }));
+  await startGame(page);
+  await page.clock.fastForward(20_001);
+  const dialog = page.getByRole('dialog', { name: '게임 종료' });
+  await dialog.getByRole('button', { name: '랭킹 등록', exact: true }).click();
+  await expect(dialog.getByText('랭킹 등록에 실패했습니다. 다시 시도해 주세요.')).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ticketvault-practice-best') ?? '{}')['basic:kspo-dome'].round)).toBe(3);
+  await dialog.getByRole('button', { name: '다시 하기', exact: true }).click();
+  await expect(page.getByTestId('practice-captcha')).toBeVisible();
+});
+
+test('B-5 PRAC-08 익명 등록은 로그인 후 복귀해 한 번만 업로드한다', async ({ page }) => {
+  await page.clock.install();
+  await practiceLoginFixture(page);
+  const posts: unknown[] = [];
+  await page.route('**/api/practice/results', (route) => {
+    posts.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: { success: true, data: { id: 52, bestUpdated: true } } });
+  });
+  await startGame(page);
+  await clearRound(page, 1);
+  await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
+  await page.clock.fastForward(18_001);
+  await page.getByRole('dialog', { name: '게임 종료' }).getByRole('button', { name: '랭킹 등록하기', exact: true }).click();
+  expect(posts).toHaveLength(0);
+  await completePracticeLogin(page);
+  await expect(page.getByText('랭킹 등록 완료', { exact: true })).toBeVisible();
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({ mode: 'practice', siteId: 'basic', venueId: 'kspo-dome', reachedRound: 1 });
+  await page.reload();
+  await expect(page.getByRole('button', { name: '익명으로 시작', exact: true })).toBeVisible();
+  expect(posts).toHaveLength(1);
+});
+
+test('B-5 PRAC-08 익명은 등록 선택 없이 로컬 기록만 남긴다', async ({ page }) => {
+  await page.clock.install();
+  const privateRequests: string[] = [];
+  page.on('request', (request) => {
+    if (/\/api\/practice\/(results|records\/me)$/.test(new URL(request.url()).pathname)) privateRequests.push(request.url());
+  });
+  await startGame(page);
+  await clearRound(page, 1);
+  await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
+  await page.clock.fastForward(18_001);
+  await expect(page.getByRole('dialog', { name: '게임 종료' })).toBeVisible();
+  expect(privateRequests).toEqual([]);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ticketvault-practice-best') ?? '{}')['basic:kspo-dome'].round)).toBe(1);
+});
+
+test('B-5 PRAC-08 챌린지는 공연장 null로 최고 기록을 업로드한다', async ({ page }) => {
+  await page.clock.install();
+  await authenticatedPractice(page);
+  let posted: unknown;
+  await page.route('**/api/practice/results', (route) => {
+    posted = route.request().postDataJSON();
+    return route.fulfill({ status: 201, json: { success: true, data: { id: 53, bestUpdated: true } } });
+  });
+  await page.goto(`/practice?seed=${SEED}`);
+  await page.getByRole('button', { name: '챌린지 모드', exact: true }).click();
+  await page.getByRole('button', { name: '익명으로 시작', exact: true }).click();
+  await page.clock.fastForward(20_001);
+  const dialog = page.getByRole('dialog', { name: '게임 종료' });
+  await dialog.getByRole('button', { name: '랭킹 등록', exact: true }).click();
+  await expect(dialog.getByText('랭킹 등록 완료', { exact: true })).toBeVisible();
+  expect(posted).toEqual({ mode: 'challenge', siteId: 'basic', venueId: null, reachedRound: 2, totalMs: 10001 });
+});
+
+test('B-5 PRAC-01 READY 로그인 시작은 선택한 모드와 흐름으로 돌아온다', async ({ page }) => {
+  await practiceLoginFixture(page);
+  let posts = 0;
+  page.on('request', (request) => { if (request.method() === 'POST' && request.url().endsWith('/api/practice/results')) posts++; });
+  await page.goto(`/practice?seed=${SEED}`);
+  await page.getByRole('button', { name: '챌린지 모드', exact: true }).click();
+  await page.getByRole('button', { name: 'NOL티켓', exact: true }).click();
+  await page.getByRole('button', { name: '랭킹 등록하기', exact: true }).click();
+  await completePracticeLogin(page);
+  await expect(page.getByRole('heading', { name: '회차 선택', exact: true })).toBeVisible();
+  await expect(page.getByTestId('practice-venue')).toHaveText('올림픽홀');
+  expect(posts).toBe(0);
 });
