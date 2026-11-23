@@ -241,7 +241,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ## 콘텐츠 확장 API (계획 — 미구현)
 
-> 수락 기준과 테스트는 [콘텐츠 명세](CONTENT_SPEC.md)를 따른다. 티켓팅 연습 게임은 API가 없다.
+> 수락 기준과 테스트는 [콘텐츠 명세](CONTENT_SPEC.md)를 따른다. 티켓팅 연습 게임의 기록 API는 아래 표와 별도이며 [practice 계약](services/practice.md#백엔드-계약-게임-전용)을 따른다. `POST /api/practice/results`는 인증 필요·201 응답으로 구현했고 내 기록·랭킹 GET은 후속이다(배포는 미실행).
 
 | Method | URL | Query/Body | Response | 인증 | ID |
 |--------|-----|-----------|----------|------|----|

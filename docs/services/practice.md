@@ -141,6 +141,12 @@ export interface PracticeResultRequest {
   totalMs: number;           // 클리어한 라운드들의 소요 시간 합
 }
 
+// POST 성공: HTTP 201, ApiResponse<PracticeResultResponse>
+export interface PracticeResultResponse {
+  id: number;
+  bestUpdated: boolean;
+}
+
 // 내 최고 기록 (PRAC-16): 모드·흐름·공연장별. 키 '<mode>:<siteId>:<venueId|all>'
 export type MyRecords = Record<string, BestRecord>;
 
@@ -159,7 +165,8 @@ export interface RankingEntry {
 | `GET /api/practice/records/me` | 내 최고 기록(모드·흐름·공연장별) | 필요 |
 | `GET /api/practice/ranking?mode=&siteId=&venueId=&period=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함 | 공개 |
 
-테이블(`practice_result`, `practice_best`)의 컬럼·제약·인덱스·마이그레이션 경계는 [게임 전용 DB 스키마](../PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)에 정의한다. 예매 `DB_SPEC`에는 추가하지 않는다. 서버 검증·치팅 방지 수준은 미확정이다.
+테이블(`practice_result`, `practice_best`)의 컬럼·제약·인덱스·마이그레이션 경계와 제출 범위·사용자별 제한은 [게임 전용 DB 스키마](../PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)를 따른다. 예매 `DB_SPEC`에는 게임 테이블을 복제하지 않는다.
+잘못된 제출 형식·범위는 400, 비로그인은 401, 제출 제한 초과는 429다. 내 기록 GET과 공개 랭킹 GET은 B-3/B-4에서 구현한다.
 
 ---
 
@@ -170,6 +177,7 @@ export interface RankingEntry {
 | 엔진 PRAC-02~09·12 | 결정적 난수·보안문자·난이도·최대 잔여법·좌석 추출·판정·기록 비교・흐름 검사/다음 단계 | `frontend/src/features/practice/engine.ts` | preset 전부의 흐름 규칙과 위반 경계 검증 |
 | 모든 preset의 익명 연습 | preset의 단계 순서, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,FlowSelections,localRecords}.ts*` | 서버 업로드·랭킹은 후속 |
 | PRAC-17 챌린지 | 모드 선택·공연장 자동 전환·현재 용량 기준 난이도·모드별 기록 | `engine.ts`의 `challengeVenueForRound`/`challengeTotalSeats`, `usePracticeGame.ts` | 로컬 기록 키 `challenge:<siteId>`. 연습 키 `<siteId>:<venueId>`와 분리 |
+| B-1/B-2 게임 기록·결과 제출 | V5 스키마·엔티티·리포지토리·트랜잭션 서비스·인증 POST/검증 | `backend/src/main/java/com/ticketing/backend/domain/practice/`, `backend/src/main/resources/db/migration/V5__practice_schema.sql` | GET 내 기록·랭킹·프론트 업로드는 후속 |
 | PRAC-13·14 | 안내 회차 선택 후 확인, 구역별 게임 잔여석·선택 구역만 렌더 | `frontend/src/features/practice/FlowSelections.tsx`, `roundSections.ts` | 모든 활성 단계의 타이머 유지, `<siteId>:<venueId>` 기록 키 |
 | 예매 read 콘텐츠 | 기존 `getConcerts` 전체 페이지·진행중 포스터 풀·공연장 대표 공연의 `getSeats` 재사용 | `frontend/src/features/practice/usePracticeContent.ts`, `SourceSeatMap.tsx` | 진행중 우선→같은 공연장 최근 종료→기본 구역. 실시간 판매 상태·가격 제외. basic은 난이도 좌석 수만큼 실제 좌석을 표본으로 렌더 |
 
@@ -203,3 +211,13 @@ CAPTCHA는 `입력 완료`, 그 밖의 중간 단계는 `다음`, 마지막 좌�
 구역 없는 흐름의 좌석 DOM은 표본과 열린 좌석으로 제한하고, 구역 흐름은 선택 구역만 렌더한다.
 기본 용량의 1~7라운드 전환·마지막 반복·시간 제한·재시작·기록 키와 실제 좌석의 공연장 전환을 mock으로 확인했다.
 서버 업로드·랭킹·로그인 경로 완성·live API 검증·커버리지 측정·기존 예매 회귀는 남아 있다.
+
+백엔드 B-1/B-2(2026-11-24): 테스트 선작성 후 프로덕션 타입 부재로 `compileTestJava` red를 확인했다.
+첫 구현 뒤 게임 테스트 34개를 통과했고, 숫자 오버플로·잘못된 JSON의 HTTP 오류 회귀 3개를 red로 확인한 뒤 게임 전용 400 처리를 추가했다.
+최종 승인된 Windows 로컬의 게임 필터 테스트는 **39 passed / 실패·스킵 0**
+(`PracticeRepositoryTest` 10, `PracticeResultServiceTest` 8, `PracticeResultControllerTest` 21), 별도 `:compileJava`는 **exit 0**이다.
+리포지토리 테스트는 `@DataJpaTest` + PostgreSQL 16 Testcontainers이며 V1~V5 migration과 Hibernate validate를 사용했다.
+기존 `IntegrationTestSupport`의 `@SpringBootTest`와 slice annotation은 함께 쓸 수 없어 같은 정적 컨테이너·DynamicPropertySource 패턴을 PostgreSQL 전용으로 적용했다.
+실제 DB 저장·갱신·null UNIQUE·mode CHECK·예매 FK 부재·사용자별 제한과 인증/입력/429 HTTP 계약을 검증했다.
+프로젝트 toolchain이 Java 21이라 설치된 JDK 21로 Gradle wrapper main을 실행했다(Java 17 설정이나 build 파일은 변경하지 않음).
+전체 suite·전체 커버리지 gate·독립 커버리지 검증·배포 DB migration은 실행하지 않았다. 부분 테스트의 JaCoCo 리포트만 생성됐으며 95% 달성을 주장하지 않는다.
