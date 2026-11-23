@@ -1,6 +1,8 @@
 import { allocateSeats, type Venue } from './engine';
 import type { PracticeSeat } from './usePracticeContent';
 
+export const MAX_OVERVIEW_SEATS = 1_000;
+
 export interface RoundSection {
   id: string;
   label: string;

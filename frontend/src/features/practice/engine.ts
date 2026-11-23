@@ -152,10 +152,14 @@ export function verifyCaptcha(expected: string, input: string): boolean {
   return expected.trim().toUpperCase() === input.trim().toUpperCase();
 }
 
-export function getRoundConfig(round: number): RoundConfig {
+function assertValidRound(round: number): void {
   if (!Number.isInteger(round) || round < 1) {
     throw new RangeError('round must be a positive integer');
   }
+}
+
+export function getRoundConfig(round: number): RoundConfig {
+  assertValidRound(round);
   return {
     round,
     totalSeats: Math.min(SEATS_PER_ROUND * round, MAX_ROUND_SEATS),
@@ -231,4 +235,15 @@ export function nextStep(steps: FlowStep[], current: FlowStep | null): FlowStep 
   const currentIndex = steps.indexOf(current);
   if (currentIndex === -1) return null;
   return steps[currentIndex + 1] ?? null;
+}
+
+export function challengeVenueForRound(round: number): VenueId {
+  assertValidRound(round);
+  const venueIndex = Math.floor((round - 1) / CHALLENGE_VENUE_ROUNDS);
+  return CHALLENGE_VENUE_ORDER[Math.min(venueIndex, CHALLENGE_VENUE_ORDER.length - 1)];
+}
+
+export function challengeTotalSeats(round: number, venue: Venue): number {
+  assertValidRound(round);
+  return venue.capacity;
 }

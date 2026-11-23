@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { SITE_PRESETS, VENUES, nextStep, type VenueId, type SiteId } from '../features/practice/engine';
+import { SITE_PRESETS, VENUES, nextStep, CHALLENGE_VENUE_ORDER, challengeVenueForRound, type VenueId, type SiteId, type GameMode } from '../features/practice/engine';
 import {
   CaptchaPanel, GameOverDialog, PosterPuzzle, RoundTimeTable, SeatSelection, formatTime,
 } from '../features/practice/PracticePanels';
@@ -9,9 +9,9 @@ import { usePracticeContent } from '../features/practice/usePracticeContent';
 import { DateSelection, SectionSelection } from '../features/practice/FlowSelections';
 import './Practice.css';
 
-function ReadyScreen({ venueId, siteId, loading, onSelectVenue, onSelectSite, onStart, onLogin }: {
-  venueId: VenueId; siteId: SiteId; loading: boolean; onSelectVenue: (id: VenueId) => void;
-  onSelectSite: (id: SiteId) => void; onStart: () => void; onLogin: () => void;
+function ReadyScreen({ venueId, siteId, mode, loading, onSelectVenue, onSelectSite, onSelectMode, onStart, onLogin }: {
+  venueId: VenueId; siteId: SiteId; mode: GameMode; loading: boolean; onSelectVenue: (id: VenueId) => void;
+  onSelectSite: (id: SiteId) => void; onSelectMode: (mode: GameMode) => void; onStart: () => void; onLogin: () => void;
 }) {
   return (
     <section className="practice-ready" aria-label="연습 설정">
@@ -20,8 +20,8 @@ function ReadyScreen({ venueId, siteId, loading, onSelectVenue, onSelectSite, on
       <fieldset>
         <legend>게임 모드</legend>
         <div className="practice-choices">
-          <button aria-pressed={true}>연습 모드</button>
-          <button aria-pressed={false} disabled title="다음 단계에서 제공됩니다">챌린지 모드</button>
+          <button aria-pressed={mode === 'practice'} onClick={() => onSelectMode('practice')}>연습 모드</button>
+          <button aria-pressed={mode === 'challenge'} onClick={() => onSelectMode('challenge')}>챌린지 모드</button>
         </div>
       </fieldset>
       <fieldset>
@@ -32,14 +32,19 @@ function ReadyScreen({ venueId, siteId, loading, onSelectVenue, onSelectSite, on
           ))}
         </div>
       </fieldset>
-      <fieldset>
+      {mode === 'practice' ? <fieldset>
         <legend>공연장</legend>
         <div className="practice-choices">
           {VENUES.map((venue) => (
             <button key={venue.id} aria-pressed={venue.id === venueId} onClick={() => onSelectVenue(venue.id)}>{venue.name}</button>
           ))}
         </div>
-      </fieldset>
+      </fieldset> : (
+        <section className="practice-challenge-guide" aria-label="챌린지 공연장 변화">
+          <h2>공연장 변화</h2>
+          <p data-testid="practice-challenge-order">{CHALLENGE_VENUE_ORDER.map((id) => VENUES.find((venue) => venue.id === id)!.name).join(' → ')}</p>
+        </section>
+      )}
       <div className="practice-actions">
         <button className="practice-primary" onClick={onStart} disabled={loading}>익명으로 시작</button>
         <button onClick={onLogin}>랭킹 등록하기</button>
@@ -55,7 +60,9 @@ export default function Practice() {
   const seed = rawSeed !== null && rawSeed.trim() !== '' && Number.isFinite(Number(rawSeed)) ? Number(rawSeed) : undefined;
   const [venueId, setVenueId] = useState<VenueId>('kspo-dome');
   const [siteId, setSiteId] = useState<SiteId>('basic');
-  const { content, loading, message: contentMessage } = usePracticeContent(venueId);
+  const [mode, setMode] = useState<GameMode>('practice');
+  const contentVenueId = mode === 'challenge' ? challengeVenueForRound(1) : venueId;
+  const { content, byVenue, loading, message: contentMessage } = usePracticeContent(contentVenueId, mode === 'challenge');
   const { game, config, start, submitCaptcha, submitPuzzle, submitDate, submitSection, submitSeat, nextRound, chooseVenue } = usePracticeGame(seed);
   const venue = VENUES.find((entry) => entry.id === game.venueId)!;
   const remainingMs = Math.max(0, config.timeLimitMs - game.elapsedMs);
@@ -68,7 +75,8 @@ export default function Practice() {
     <div className="practice-game">
       <div className="practice-content">
         {game.phase === 'READY' ? (
-          <ReadyScreen venueId={venueId} siteId={siteId} loading={loading} onSelectVenue={setVenueId} onSelectSite={setSiteId} onStart={() => start(venueId, siteId, content)}
+          <ReadyScreen venueId={venueId} siteId={siteId} mode={mode} loading={loading} onSelectVenue={setVenueId} onSelectSite={setSiteId} onSelectMode={setMode}
+            onStart={() => start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue })}
             onLogin={() => navigate('/login', { state: { from: { pathname: '/practice' } } })} />
         ) : (
           <>
@@ -95,7 +103,7 @@ export default function Practice() {
             )}
             {game.phase === 'GAME_OVER' && (
               <GameOverDialog history={game.history} best={game.best} newRecord={game.newRecord}
-                onRestart={() => start(game.venueId, game.siteId)} onChooseVenue={chooseVenue} />
+                onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode })} onChooseVenue={chooseVenue} />
             )}
             {game.message && game.phase !== 'GAME_OVER' && <p role="alert" className="practice-message">{game.message}</p>}
           </>

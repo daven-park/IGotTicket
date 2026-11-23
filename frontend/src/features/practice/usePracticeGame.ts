@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import {
   createRng, generateCaptcha, getRoundConfig, isBetterRecord, judgeRound, pickOpenSeats,
   verifyCaptcha, nextStep, SITE_PRESETS, VENUES, type FlowStep, type SiteId, type BestRecord, type VenueId,
+  challengeVenueForRound, challengeTotalSeats, type GameMode,
 } from './engine';
 import { readLocalRecords, saveLocalRecord } from './localRecords';
-import { DEFAULT_PRACTICE_CONTENT, type PracticeContent, type PracticePoster, type PracticeSeat } from './usePracticeContent';
+import { DEFAULT_PRACTICE_CONTENT, type PracticeContent, type PracticePoster, type PracticeSeat, type VenueContents } from './usePracticeContent';
 import { getRoundSections, type RoundSection } from './roundSections';
 
 export type PracticePhase = 'READY' | FlowStep | 'ROUND_CLEAR' | 'GAME_OVER';
@@ -27,9 +28,11 @@ const FLOW_STEPS: FlowStep[] = ['DATE_SELECT', 'CAPTCHA', 'POSTER_PUZZLE', 'SECT
 
 interface GameState {
   phase: PracticePhase;
+  mode: GameMode;
   venueId: VenueId;
   siteId: SiteId;
   round: number;
+  totalSeats: number;
   captcha: string;
   openSeats: number[];
   seats: PracticeSeat[] | null;
@@ -53,19 +56,32 @@ function isPlaying(phase: PracticePhase): phase is FlowStep {
 }
 
 const INITIAL_GAME: GameState = {
-  phase: 'READY', venueId: 'kspo-dome', siteId: 'basic', round: 1, captcha: '', openSeats: [], seats: null, poster: null,
+  phase: 'READY', mode: 'practice', venueId: 'kspo-dome', siteId: 'basic', round: 1, totalSeats: getRoundConfig(1).totalSeats, captcha: '', openSeats: [], seats: null, poster: null,
   dateTarget: DATE_OPTIONS[0], sections: [], selectedSection: null,
   puzzleTarget: PUZZLE_MIN_POSITION, startedAt: 0, stageStartedAt: 0, elapsedMs: 0,
   stageTimes: {}, history: [], best: undefined, newRecord: false, message: '',
 };
+
+interface StartOptions {
+  venueId: VenueId;
+  siteId: SiteId;
+  mode: GameMode;
+  sourceContent?: PracticeContent;
+  byVenue?: VenueContents;
+}
+
+function recordKey(mode: GameMode, siteId: SiteId, venueId: VenueId): string {
+  return mode === 'challenge' ? `challenge:${siteId}` : `${siteId}:${venueId}`;
+}
 
 export function usePracticeGame(seed: number | undefined) {
   const [game, setGame] = useState<GameState>(INITIAL_GAME);
   const rng = useRef(createRng(0));
   const posterRng = useRef(createRng(0));
   const content = useRef<PracticeContent>(DEFAULT_PRACTICE_CONTENT);
+  const venueContents = useRef<VenueContents>({});
   const roundConfig = getRoundConfig(game.round);
-  const config = { ...roundConfig, totalSeats: game.seats?.length ?? roundConfig.totalSeats };
+  const config = { ...roundConfig, totalSeats: game.totalSeats };
 
   useEffect(() => {
     if (!isPlaying(game.phase)) return;
@@ -85,35 +101,40 @@ export function usePracticeGame(seed: number | undefined) {
   function beginRound(round: number, previous: GameState): void {
     const roundConfig = getRoundConfig(round);
     const flow = SITE_PRESETS.find((preset) => preset.id === previous.siteId)!;
-    const sourceSeats = content.current.seats;
-    const seats = flow.steps.includes('SECTION_SELECT') ? sourceSeats : sourceSeats?.slice(0, roundConfig.totalSeats) ?? null;
-    const totalSeats = seats?.length ?? roundConfig.totalSeats;
+    const venueId = previous.mode === 'challenge' ? challengeVenueForRound(round) : previous.venueId;
+    const roundContent = previous.mode === 'challenge' ? venueContents.current[venueId] ?? DEFAULT_PRACTICE_CONTENT : content.current;
+    const sourceSeats = roundContent.seats;
+    const seats = previous.mode === 'challenge' || flow.steps.includes('SECTION_SELECT') ? sourceSeats : sourceSeats?.slice(0, roundConfig.totalSeats) ?? null;
+    const baseVenue = VENUES.find((entry) => entry.id === venueId)!;
+    const venue = sourceSeats ? { ...baseVenue, capacity: sourceSeats.length } : baseVenue;
+    const totalSeats = previous.mode === 'challenge' ? challengeTotalSeats(round, venue) : seats?.length ?? roundConfig.totalSeats;
     const captcha = generateCaptcha(rng.current);
     const openSeats = pickOpenSeats(totalSeats, rng.current);
     const puzzleTarget = PUZZLE_MIN_POSITION + Math.floor(rng.current() * PUZZLE_POSITION_RANGE);
     const dateTarget = flow.steps.includes('DATE_SELECT') ? DATE_OPTIONS[Math.floor(rng.current() * DATE_OPTIONS.length)] : DATE_OPTIONS[0];
-    const venue = VENUES.find((entry) => entry.id === previous.venueId)!;
     const sections = getRoundSections(venue, seats, totalSeats, openSeats);
-    const posters = content.current.posters;
+    const posters = roundContent.posters;
     // 포스터 선택은 보안문자·열린 좌석의 seed 수열을 소비하지 않는다.
     const poster = posters.length > 0 ? posters[Math.floor(posterRng.current() * posters.length)] : null;
     const now = performance.now();
     setGame({
-      ...previous, round, phase: nextStep(flow.steps, null)!, captcha, openSeats, seats, poster, puzzleTarget,
+      ...previous, venueId, totalSeats, round, phase: nextStep(flow.steps, null)!, captcha, openSeats, seats, poster, puzzleTarget,
       dateTarget, sections, selectedSection: null,
       startedAt: now, stageStartedAt: now, elapsedMs: 0, stageTimes: {}, message: '',
     });
   }
 
-  function start(venueId: VenueId, siteId: SiteId, sourceContent?: PracticeContent): void {
+  function start({ venueId, siteId, mode, sourceContent, byVenue }: StartOptions): void {
     if (sourceContent) content.current = sourceContent;
+    if (byVenue) venueContents.current = byVenue;
     const sessionSeed = seed ?? Date.now();
     rng.current = createRng(sessionSeed);
     posterRng.current = createRng(sessionSeed ^ POSTER_SEED_OFFSET);
-    const storedBest = readLocalRecords()[`${siteId}:${venueId}`];
-    const memoryBest = venueId === game.venueId && siteId === game.siteId ? game.best : undefined;
+    const key = recordKey(mode, siteId, venueId);
+    const storedBest = readLocalRecords()[key];
+    const memoryBest = key === recordKey(game.mode, game.siteId, game.venueId) ? game.best : undefined;
     const best = memoryBest && isBetterRecord(memoryBest, storedBest) ? memoryBest : storedBest;
-    beginRound(1, { ...INITIAL_GAME, venueId, siteId, best });
+    beginRound(1, { ...INITIAL_GAME, mode, venueId, siteId, best });
   }
 
   function advanceStep(now: number): GameState {
@@ -191,7 +212,7 @@ export function usePracticeGame(seed: number | undefined) {
     const history = [...game.history, times];
     const record: BestRecord = { round: game.round, totalMs: history.reduce((sum, entry) => sum + entry.totalMs, 0) };
     const newRecord = isBetterRecord(record, game.best);
-    saveLocalRecord(`${game.siteId}:${game.venueId}`, record);
+    saveLocalRecord(recordKey(game.mode, game.siteId, game.venueId), record);
     setGame({ ...advanceStep(now), elapsedMs, history, newRecord, best: newRecord ? record : game.best });
   }
 

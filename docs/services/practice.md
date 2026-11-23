@@ -83,6 +83,10 @@ export function generateCaptcha(rng: Rng): string;
 export function verifyCaptcha(expected: string, input: string): boolean;
 /** 난이도 표. round < 1 또는 정수가 아니면 RangeError (PRAC-06) */
 export function getRoundConfig(round: number): RoundConfig;
+/** PRAC-17: N라운드마다 다음 공연장, 마지막 공연장은 반복. 잘못된 round는 RangeError. */
+export function challengeVenueForRound(round: number): VenueId;
+/** PRAC-17: 전달한 현재 공연장의 capacity. 잘못된 round는 RangeError. */
+export function challengeTotalSeats(round: number, venue: Venue): number;
 /** 최대 잔여법 배분. 합 = totalSeats, 동률은 sections 순서 우선 (PRAC-03) */
 export function allocateSeats(venue: Venue, totalSeats: number): SectionAllocation[];
 /** 1~4개, 중복 없음, 오름차순, [0, totalSeats) (PRAC-04) */
@@ -164,7 +168,8 @@ export interface RankingEntry {
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
 | 엔진 PRAC-02~09·12 | 결정적 난수·보안문자·난이도·최대 잔여법·좌석 추출·판정·기록 비교・흐름 검사/다음 단계 | `frontend/src/features/practice/engine.ts` | preset 전부의 흐름 규칙과 위반 경계 검증 |
-| 모든 preset의 익명 연습 | preset의 단계 순서, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,FlowSelections,localRecords}.ts*` | 챌린지·서버 업로드·랭킹은 후속 |
+| 모든 preset의 익명 연습 | preset의 단계 순서, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,FlowSelections,localRecords}.ts*` | 서버 업로드·랭킹은 후속 |
+| PRAC-17 챌린지 | 모드 선택·공연장 자동 전환·현재 용량 기준 난이도·모드별 기록 | `engine.ts`의 `challengeVenueForRound`/`challengeTotalSeats`, `usePracticeGame.ts` | 로컬 기록 키 `challenge:<siteId>`. 연습 키 `<siteId>:<venueId>`와 분리 |
 | PRAC-13·14 | 안내 회차 선택 후 확인, 구역별 게임 잔여석·선택 구역만 렌더 | `frontend/src/features/practice/FlowSelections.tsx`, `roundSections.ts` | 모든 활성 단계의 타이머 유지, `<siteId>:<venueId>` 기록 키 |
 | 예매 read 콘텐츠 | 기존 `getConcerts` 전체 페이지·진행중 포스터 풀·공연장 대표 공연의 `getSeats` 재사용 | `frontend/src/features/practice/usePracticeContent.ts`, `SourceSeatMap.tsx` | 진행중 우선→같은 공연장 최근 종료→기본 구역. 실시간 판매 상태·가격 제외. basic은 난이도 좌석 수만큼 실제 좌석을 표본으로 렌더 |
 
@@ -188,3 +193,13 @@ export interface RankingEntry {
 CAPTCHA는 `입력 완료`, 그 밖의 중간 단계는 `다음`, 마지막 좌석 단계는 `예매하기`로 확인한다.
 구역 단계가 있는 흐름은 실제 좌석 전체에서 잔여석을 구하고 고른 구역만 렌더하며, 기본 좌석에서도 같은 인덱스를 유지한다.
 서버 업로드·랭킹·챌린지·live API 검증·커버리지 측정과 기존 예매 화면 회귀는 후속 범위다.
+
+후속 챌린지 구현(2026-11-24): 신규 PRAC-17 테스트 5개를 선작성하고 제한 실행에서
+**3 failed / 2 did not run** red를 확인했다(전환 함수 미구현·RangeError assertion·모드 버튼 비활성).
+구현 후 `npx playwright test e2e/practice-engine.spec.ts e2e/practice-game.spec.ts`는
+**55 passed (1.0m)**(엔진 23·화면 32), `npm run build`는 타입 검사·Vite 빌드 모두 **exit 0**이다(승인된 Windows 로컬).
+챌린지는 시작 전에 세 공연장의 콘텐츠를 준비해 라운드 전환 중 네트워크 대기 없이 타이머를 시작한다.
+실제 좌석을 읽은 경우 그 좌석 수를 현재 `capacity`로 사용하고, 없으면 `VENUES` 기본 용량을 사용한다.
+구역 없는 흐름의 좌석 DOM은 표본과 열린 좌석으로 제한하고, 구역 흐름은 선택 구역만 렌더한다.
+기본 용량의 1~7라운드 전환·마지막 반복·시간 제한·재시작·기록 키와 실제 좌석의 공연장 전환을 mock으로 확인했다.
+서버 업로드·랭킹·로그인 경로 완성·live API 검증·커버리지 측정·기존 예매 회귀는 남아 있다.

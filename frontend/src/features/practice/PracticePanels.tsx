@@ -3,6 +3,7 @@ import { allocateSeats, type BestRecord, type Venue } from './engine';
 import type { RoundTimes } from './usePracticeGame';
 import type { PracticePoster, PracticeSeat } from './usePracticeContent';
 import { SourceSeatMap } from './SourceSeatMap';
+import { MAX_OVERVIEW_SEATS } from './roundSections';
 
 const SEATS_PER_ROW = 25;
 const PUZZLE_MAX_POSITION = 100;
@@ -83,12 +84,15 @@ const SeatMap = memo(function SeatMap({ venue, totalSeats, openSeats, selectedSe
         sectionOffset += allocation.count;
         const section = venue.sections.find((entry) => entry.id === allocation.sectionId)!;
         if (selectedSection !== null && section.id !== selectedSection) return null;
+        const overviewCount = selectedSection === null && totalSeats > MAX_OVERVIEW_SEATS
+          ? Math.ceil(MAX_OVERVIEW_SEATS * allocation.count / totalSeats) : allocation.count;
         return (
           <section key={section.id} aria-label={section.label}>
             <h3>{section.label}</h3>
             <div className="practice-seat-grid">
               {Array.from({ length: allocation.count }, (_, index) => {
                 const seat = firstSeat + index;
+                if (index >= overviewCount && !openSeats.includes(seat)) return null;
                 const row = Math.floor(index / SEATS_PER_ROW) + 1;
                 const seatNumber = index % SEATS_PER_ROW + 1;
                 if (!openSeats.includes(seat)) return <span key={seat} className="practice-seat" aria-hidden="true" />;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getConcerts, getSeats } from '../../api/concert';
 import type { Concert, Seat } from '../../types/concert';
-import { VENUES, type VenueId } from './engine';
+import { VENUES, CHALLENGE_VENUE_ORDER, type VenueId } from './engine';
 
 export type PracticeSeat = Pick<Seat, 'id' | 'section' | 'row' | 'number' | 'grade'>;
 export interface PracticePoster {
@@ -12,6 +12,7 @@ export interface PracticeContent {
   seats: PracticeSeat[] | null;
   posters: PracticePoster[];
 }
+export type VenueContents = Partial<Record<VenueId, PracticeContent>>;
 
 const CONCERT_PAGE_SIZE = 100;
 export const DEFAULT_PRACTICE_CONTENT: PracticeContent = { seats: null, posters: [] };
@@ -37,8 +38,10 @@ function findRepresentative(concerts: Concert[], venueId: VenueId): Concert | un
 
 interface ContentState {
   venueId: VenueId;
+  challenge: boolean;
   loading: boolean;
   content: PracticeContent;
+  byVenue: VenueContents;
   message: string;
 }
 
@@ -68,17 +71,23 @@ async function loadContent(venueId: VenueId): Promise<Pick<ContentState, 'conten
   }
 }
 
-export function usePracticeContent(venueId: VenueId) {
+export function usePracticeContent(venueId: VenueId, challenge = false) {
   const [state, setState] = useState<ContentState>({
-    venueId, loading: true, content: DEFAULT_PRACTICE_CONTENT, message: '',
+    venueId, challenge, loading: true, content: DEFAULT_PRACTICE_CONTENT, byVenue: {}, message: '',
   });
   useEffect(() => {
     let cancelled = false;
-    setState({ venueId, loading: true, content: DEFAULT_PRACTICE_CONTENT, message: '' });
-    void loadContent(venueId).then((result) => {
-      if (!cancelled) setState({ ...result, venueId, loading: false });
+    setState({ venueId, challenge, loading: true, content: DEFAULT_PRACTICE_CONTENT, byVenue: {}, message: '' });
+    const venueIds = challenge ? CHALLENGE_VENUE_ORDER : [venueId];
+    void Promise.all(venueIds.map(async (id) => ({ id, ...await loadContent(id) }))).then((results) => {
+      if (cancelled) return;
+      const byVenue = Object.fromEntries(results.map((result) => [result.id, result.content]));
+      setState({
+        venueId, challenge, loading: false, byVenue, content: byVenue[venueId] ?? DEFAULT_PRACTICE_CONTENT,
+        message: results.map((result) => result.message).filter(Boolean).join(' '),
+      });
     });
     return () => { cancelled = true; };
-  }, [venueId]);
-  return { ...state, loading: state.loading || state.venueId !== venueId };
+  }, [venueId, challenge]);
+  return { ...state, loading: state.loading || state.venueId !== venueId || state.challenge !== challenge };
 }

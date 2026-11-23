@@ -1,14 +1,17 @@
 import { memo } from 'react';
 import type { PracticeSeat } from './usePracticeContent';
+import { MAX_OVERVIEW_SEATS } from './roundSections';
 
 interface IndexedSeat {
   seat: PracticeSeat;
   index: number;
 }
 
-function groupSeats(seats: PracticeSeat[]): Map<string, Map<string, IndexedSeat[]>> {
+function groupSeats(seats: PracticeSeat[], openSeats: number[], selectedSection: string | null): Map<string, Map<string, IndexedSeat[]>> {
   const sections = new Map<string, Map<string, IndexedSeat[]>>();
   seats.forEach((seat, index) => {
+    if (selectedSection === null && index >= MAX_OVERVIEW_SEATS && !openSeats.includes(index)) return;
+    if (selectedSection !== null && seat.section !== selectedSection) return;
     const rows = sections.get(seat.section) ?? new Map<string, IndexedSeat[]>();
     const rowSeats = rows.get(seat.row) ?? [];
     rowSeats.push({ seat, index });
@@ -25,7 +28,7 @@ export const SourceSeatMap = memo(function SourceSeatMap({ seats, openSeats, sel
     <div className="practice-seat-map">
       <div className="practice-stage" aria-hidden="true">STAGE</div>
       <p className="practice-grade-legend">VIP · R · S · A</p>
-      {Array.from(groupSeats(seats), ([section, rows]) => selectedSection !== null && section !== selectedSection ? null : (
+      {Array.from(groupSeats(seats, openSeats, selectedSection), ([section, rows]) => (
         <section key={section} aria-label={section}>
           <h3>{section}</h3>
           <div className="practice-source-section">
