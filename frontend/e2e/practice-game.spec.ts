@@ -1,8 +1,34 @@
-// 티켓팅 연습 게임 화면 E2E. backend 호출이 없어 API 모킹이 필요 없다.
+// 예매 read API만 mock하며 게임의 좌석 판정은 실시간 Seat.status와 독립이다.
 // 요구사항: docs/CONTENT_SPEC.md PRAC-*, 화면 계약: docs/services/practice.md
 import { expect, test, type Page } from '@playwright/test';
+import type { Concert, Seat } from '../src/types/concert';
 
 const SEED = 20261117;
+
+function concert(id: number, overrides: Partial<Concert> = {}): Concert {
+  return {
+    id, title: `연습 공연 ${id}`, artist: '연습 아티스트', venue: 'KSPO DOME',
+    concertDate: '2026-12-01T19:00:00', totalSeats: 3, availableSeats: 0, price: 1000,
+    status: 'AVAILABLE', ...overrides,
+  };
+}
+
+const SOURCE_SEATS: Seat[] = [
+  { id: 51, concertId: 1, section: 'VIP석', row: 'A', number: 7, grade: 'VIP', price: 1000, status: 'SOLD' },
+  { id: 52, concertId: 1, section: 'VIP석', row: 'A', number: 9, grade: 'VIP', price: 1000, status: 'SOLD' },
+  { id: 53, concertId: 1, section: '발코니', row: 'B', number: 20, grade: 'S', price: 1000, status: 'RESERVED' },
+];
+
+async function mockConcerts(page: Page, concerts: Concert[], seats: Seat[] = SOURCE_SEATS): Promise<void> {
+  await page.route(/\/api\/concerts\?/, (route) => route.fulfill({ json: {
+    success: true, data: { content: concerts, totalElements: concerts.length, totalPages: 1, page: 0, size: 100 },
+  } }));
+  await page.route(/\/api\/concerts\/\d+\/seats$/, (route) => route.fulfill({ json: { success: true, data: seats } }));
+}
+
+test.beforeEach(async ({ page }) => {
+  await mockConcerts(page, []);
+});
 
 async function startGame(page: Page, venueName = 'KSPO DOME') {
   await page.goto(`/practice?seed=${SEED}`);
@@ -223,4 +249,107 @@ test('PRAC-08 손상된 저장 기록을 무시하고 새 기록을 즉시 저�
   await clearRound(page, 1);
   const records = await page.evaluate(() => JSON.parse(localStorage.getItem('ticketvault-practice-best') ?? '{}'));
   expect(records['basic:kspo-dome'].round).toBe(1);
+});
+
+test('PRAC-18 read 포스터는 진행중인 공연에서만 매 라운드 고른다', async ({ page }) => {
+  const posterUrl = 'https://posters.example.test/active.svg';
+  await page.route('https://posters.example.test/**', (route) => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="230"><rect width="360" height="230" fill="red"/></svg>',
+  }));
+  await mockConcerts(page, [
+    concert(1, { status: 'ENDED', imageUrl: 'https://posters.example.test/ended.svg' }),
+    concert(2, { status: 'SOLD_OUT', imageUrl: posterUrl, venue: '다른 공연장' }),
+    concert(3, { imageUrl: '' }),
+  ]);
+  await startGame(page);
+  await passCaptcha(page);
+  await expect(page.getByRole('img', { name: '연습 공연 2 공연 포스터', exact: true })).toHaveAttribute('src', posterUrl);
+  await passPuzzle(page);
+  await openSeats(page).first().click();
+  await page.getByRole('button', { name: '예매하기', exact: true }).click();
+  await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
+  await passCaptcha(page);
+  await expect(page.getByRole('img', { name: '연습 공연 2 공연 포스터', exact: true })).toHaveAttribute('src', posterUrl);
+});
+
+test('PRAC-03 read 실제 section/row/number/grade를 재현하고 SOLD 좌석도 게임에서 연다', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname.startsWith('/api/')) requests.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  await mockConcerts(page, [concert(1), concert(2, { status: 'ENDED', concertDate: '2026-12-31T19:00:00' })]);
+  await startGame(page);
+  await passCaptcha(page);
+  await passPuzzle(page);
+  await expect(page.getByTestId('practice-round')).toContainText('3석');
+  await expect(page.getByRole('heading', { name: 'VIP석', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '발코니', exact: true })).toBeVisible();
+  const seats = page.getByTestId('practice-source-seat');
+  await expect(seats).toHaveCount(3);
+  for (const seat of SOURCE_SEATS) {
+    const element = page.locator(`[data-testid="practice-source-seat"][data-seat-id="${seat.id}"]`);
+    await expect(element).toHaveAttribute('data-section', seat.section);
+    await expect(element).toHaveAttribute('data-row', seat.row);
+    await expect(element).toHaveAttribute('data-number', String(seat.number));
+    await expect(element).toHaveAttribute('data-grade', seat.grade);
+  }
+  expect(await openSeats(page).count()).toBeGreaterThanOrEqual(1);
+  await openSeats(page).first().click();
+  await page.getByRole('button', { name: '예매하기', exact: true }).click();
+  await expect(page.getByText('라운드 1 성공')).toBeVisible();
+  expect(requests).toContain('GET /api/concerts/1/seats');
+  expect(requests).not.toContain('GET /api/concerts/2/seats');
+  expect(requests.every((request) => /^GET \/api\/concerts(?:\/\d+\/seats)?$/.test(request))).toBe(true);
+});
+
+test('PRAC-03 read 진행중 매핑이 없으면 같은 공연장의 최근 종료 공연을 선택한다', async ({ page }) => {
+  const seatRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().endsWith('/seats')) seatRequests.push(new URL(request.url()).pathname);
+  });
+  await mockConcerts(page, [
+    concert(1, { status: 'ENDED', concertDate: '2026-01-01T19:00:00' }),
+    concert(2, { status: 'ENDED', concertDate: '2026-10-01T19:00:00' }),
+    concert(3, { venue: '다른 공연장' }),
+  ]);
+  await startGame(page);
+  await passCaptcha(page);
+  await expect(page.getByRole('img', { name: 'ARCADE LIVE 연습 포스터와 빈 칸' })).toBeVisible();
+  await passPuzzle(page);
+  await expect(page.getByTestId('practice-source-seat')).toHaveCount(3);
+  expect(seatRequests).toContain('/api/concerts/2/seats');
+  expect(seatRequests).not.toContain('/api/concerts/1/seats');
+  expect(seatRequests).not.toContain('/api/concerts/3/seats');
+});
+
+test('PRAC-03 read 콘서트 목록 다음 페이지도 매핑 대상으로 읽는다', async ({ page }) => {
+  await page.route(/\/api\/concerts\?/, (route) => {
+    const pageNumber = Number(new URL(route.request().url()).searchParams.get('page'));
+    return route.fulfill({ json: { success: true, data: {
+      content: pageNumber === 0 ? [concert(1, { venue: '다른 공연장' })] : [concert(2)],
+      totalElements: 2, totalPages: 2, page: pageNumber, size: 1,
+    } } });
+  });
+  await startGame(page);
+  await passCaptcha(page);
+  await passPuzzle(page);
+  await expect(page.getByTestId('practice-source-seat')).toHaveCount(3);
+});
+
+test('PRAC-03 read 좌석 API 오류는 기본 좌석 구조로 대체한다', async ({ page }) => {
+  await mockConcerts(page, [concert(1)]);
+  await page.route(/\/api\/concerts\/1\/seats$/, (route) => route.fulfill({ status: 503, json: { success: false } }));
+  await startGame(page);
+  await expect(page.getByRole('status')).toContainText('기본 좌석 구조');
+  await clearRound(page, 1);
+});
+
+test('PRAC-18 read 목록 API 오류는 placeholder와 기본 좌석으로 연습을 계속한다', async ({ page }) => {
+  await page.route(/\/api\/concerts\?/, (route) => route.fulfill({ status: 503, json: { success: false } }));
+  await startGame(page);
+  await expect(page.getByRole('status')).toContainText('기본 콘텐츠');
+  await passCaptcha(page);
+  await expect(page.getByRole('img', { name: 'ARCADE LIVE 연습 포스터와 빈 칸' })).toBeVisible();
+  await passPuzzle(page);
+  await expect(page.getByTestId('practice-round')).toContainText('1,000석');
 });
