@@ -475,3 +475,78 @@ for (const stage of ['회차', '구역']) {
     await expect(page.getByRole('dialog', { name: '게임 종료' })).toBeVisible();
   });
 }
+
+test('PRAC-17 챌린지는 공연장 선택을 숨기고 전환 순서를 안내한다', async ({ page }) => {
+  await page.goto(`/practice?seed=${SEED}`);
+  await page.getByRole('button', { name: '챌린지 모드', exact: true }).click();
+  await expect(page.getByRole('button', { name: '챌린지 모드', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'KSPO DOME', exact: true })).toHaveCount(0);
+  await expect(page.getByTestId('practice-challenge-order')).toHaveText('올림픽홀 → KSPO DOME → 고척스카이돔');
+  await page.getByRole('button', { name: '연습 모드', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'KSPO DOME', exact: true })).toBeVisible();
+});
+
+test('PRAC-17 챌린지 라운드 전환·용량·제한시간·기록 키를 유지하고 같은 모드로 재시작한다', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.clock.install();
+  await page.goto(`/practice?seed=${SEED}`);
+  await page.getByRole('button', { name: '챌린지 모드', exact: true }).click();
+  await page.getByRole('button', { name: '익명으로 시작', exact: true }).click();
+  const table = [
+    ['올림픽홀', '3,000석'], ['올림픽홀', '3,000석'], ['KSPO DOME', '15,000석'],
+    ['KSPO DOME', '15,000석'], ['고척스카이돔', '17,000석'], ['고척스카이돔', '17,000석'],
+  ];
+  for (const [index, [venue, seats]] of table.entries()) {
+    await expect(page.getByTestId('practice-venue')).toHaveText(venue);
+    await expect(page.getByTestId('practice-round')).toContainText(seats);
+    await passCaptcha(page);
+    await passPuzzle(page);
+    expect(await page.locator('.practice-seat').count()).toBeLessThanOrEqual(1010);
+    await openSeats(page).first().click();
+    await page.getByRole('button', { name: '예매하기', exact: true }).click();
+    await expect(page.getByText(`라운드 ${index + 1} 성공`)).toBeVisible();
+    await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
+  }
+  await expect(page.getByTestId('practice-venue')).toHaveText('고척스카이돔');
+  await expect(page.getByTestId('practice-round')).toContainText('라운드 7');
+  const records = await page.evaluate(() => JSON.parse(localStorage.getItem('ticketvault-practice-best') ?? '{}'));
+  expect(records['challenge:basic'].round).toBe(6);
+  expect(Object.keys(records)).toEqual(['challenge:basic']);
+  await page.clock.fastForward(8_001);
+  const dialog = page.getByRole('dialog', { name: '게임 종료' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: '다시 하기', exact: true }).click();
+  await expect(page.getByTestId('practice-round')).toContainText('라운드 1');
+  await expect(page.getByTestId('practice-venue')).toHaveText('올림픽홀');
+});
+
+test('PRAC-17 챌린지 NOL 흐름은 전환한 공연장의 실제 좌석 구조를 사용한다', async ({ page }) => {
+  const seatsByConcert: Record<number, Seat[]> = {
+    1: SOURCE_SEATS.map((seat) => ({ ...seat, section: '올림픽 실제 구역' })),
+    2: SOURCE_SEATS.map((seat) => ({ ...seat, section: 'KSPO 실제 구역' })),
+    3: SOURCE_SEATS.map((seat) => ({ ...seat, section: '고척 실제 구역' })),
+  };
+  await mockConcerts(page, [concert(1, { venue: '올림픽홀' }), concert(2), concert(3, { venue: '고척스카이돔' })]);
+  await page.route(/\/api\/concerts\/\d+\/seats$/, (route) => {
+    const id = Number(new URL(route.request().url()).pathname.split('/')[3]);
+    return route.fulfill({ json: { success: true, data: seatsByConcert[id] } });
+  });
+  await page.goto(`/practice?seed=${SEED}`);
+  await page.getByRole('button', { name: '챌린지 모드', exact: true }).click();
+  await page.getByRole('button', { name: 'NOL티켓', exact: true }).click();
+  await page.getByRole('button', { name: '익명으로 시작', exact: true }).click();
+  for (let round = 1; round <= 3; round++) {
+    await passDate(page);
+    await passCaptcha(page);
+    await passPuzzle(page);
+    const section = await passSection(page);
+    expect(section).toBe(round <= 2 ? '올림픽 실제 구역' : 'KSPO 실제 구역');
+    await expect(page.getByTestId('practice-source-seat')).toHaveCount(3);
+    await openSeats(page).first().click();
+    await page.getByRole('button', { name: '예매하기', exact: true }).click();
+    await expect(page.getByText(`라운드 ${round} 성공`)).toBeVisible();
+    if (round < 3) await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
+  }
+  const records = await page.evaluate(() => JSON.parse(localStorage.getItem('ticketvault-practice-best') ?? '{}'));
+  expect(records['challenge:nol'].round).toBe(3);
+});

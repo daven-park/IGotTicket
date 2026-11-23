@@ -6,6 +6,9 @@ import {
   MAX_OPEN_SEATS,
   MIN_OPEN_SEATS,
   SITE_PRESETS,
+  CHALLENGE_VENUE_ROUNDS,
+  challengeVenueForRound,
+  challengeTotalSeats,
   VENUES,
   allocateSeats,
   createRng,
@@ -75,6 +78,31 @@ test.describe('PRAC-12 단계 흐름', () => {
     }
     expect(nextStep([], null)).toBeNull();
     expect(nextStep(['CAPTCHA', 'POSTER_PUZZLE', 'SEAT_SELECT'], 'DATE_SELECT')).toBeNull();
+  });
+});
+
+test.describe('PRAC-17 챌린지 공연장', () => {
+  test('두 라운드마다 다음 공연장으로 전환하고 마지막은 반복한다', () => {
+    expect(CHALLENGE_VENUE_ROUNDS).toBe(2);
+    const table = [
+      [1, 'olympic-hall', 3000], [2, 'olympic-hall', 3000],
+      [3, 'kspo-dome', 15000], [4, 'kspo-dome', 15000],
+      [5, 'gocheok-skydome', 17000], [6, 'gocheok-skydome', 17000],
+      [7, 'gocheok-skydome', 17000], [50, 'gocheok-skydome', 17000],
+    ] as const;
+    for (const [round, venueId, totalSeats] of table) {
+      expect(challengeVenueForRound(round)).toBe(venueId);
+      const venue = VENUES.find((entry) => entry.id === venueId)!;
+      expect(challengeTotalSeats(round, venue)).toBe(totalSeats);
+    }
+    expect(challengeTotalSeats(1, { ...VENUES[0], capacity: 3210 })).toBe(3210);
+  });
+
+  test('잘못된 라운드는 전환과 좌석 계산 모두 RangeError로 거부한다', () => {
+    for (const round of [0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => challengeVenueForRound(round)).toThrow(RangeError);
+      expect(() => challengeTotalSeats(round, VENUES[0])).toThrow(RangeError);
+    }
   });
 });
 
