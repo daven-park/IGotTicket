@@ -1,6 +1,9 @@
 # Practice 서비스 (티켓팅 연습 게임)
 
-> 요구사항과 수락 기준: [콘텐츠 명세 PRAC](../CONTENT_SPEC.md#prac--티켓팅-연습-게임). backend API는 없다.
+> 요구사항과 수락 기준: [티켓팅 연습 게임 명세](../PRACTICE_GAME_SPEC.md).
+> 게임은 예매와 **분리된 독립 서비스**다(쓰기·기록·플레이 로직 분리). 단, 연습 현실감을 위해 **공연·포스터·좌석 구조는 예매의 실제 데이터를 read-only로 읽어** 쓴다(2026-11-23 완화).
+> 기록은 **로컬(localStorage) 상시 저장**하고, 로그인 시 **게임 전용 백엔드(`/api/practice/**`)**에 업로드해 랭킹에 반영한다(로그인 선택).
+> 예매의 예매/대기열 쓰기 로직(booking/queue)은 쓰지 않으며, 공유하는 것은 인증(JWT)과 예매 읽기 데이터다.
 
 ## 모듈 계약
 
@@ -11,7 +14,10 @@
 export const CAPTCHA_LENGTH = 6;
 export const MIN_OPEN_SEATS = 1;
 export const MAX_OPEN_SEATS = 4;
-export const BEST_RECORD_KEY = 'ticketvault-practice-best';
+export const BEST_RECORD_KEY = 'ticketvault-practice-best'; // 로컬 최고 기록(상시 저장). 로그인 시 서버 업로드로 랭킹 반영
+export const CHALLENGE_VENUE_ROUNDS = 2; // 챌린지 모드: N라운드마다 다음(더 큰) 공연장으로 전환
+
+export type GameMode = 'practice' | 'challenge'; // 연습(공연장 고정) / 챌린지(공연장 자동 전환)
 
 export type Rng = () => number; // [0, 1)
 
@@ -26,8 +32,12 @@ export interface VenueSection {
 export interface Venue {
   id: VenueId;
   name: string;
-  sections: VenueSection[]; // 실제 구조를 단순화한 구역. 실좌석 배치도가 아니다
+  capacity: number;         // 공연장 총 좌석. 예매의 실제 공연장 데이터를 읽어 채운다. 챌린지 모드 좌석 수 기준
+  sections: VenueSection[]; // 무대 기준 구역(실제 공연장 구조 read-only). 큰 공연장은 구역 단위로 렌더
 }
+
+// 챌린지 전환 순서(작은 → 큰). CHALLENGE_VENUE_ROUNDS 라운드마다 다음 공연장, 마지막은 반복
+export const CHALLENGE_VENUE_ORDER: VenueId[]; // ['olympic-hall', 'kspo-dome', 'gocheok-skydome']
 
 export interface RoundConfig {
   round: number;
@@ -42,14 +52,14 @@ export interface SectionAllocation {
 
 export type RoundResult = 'SUCCESS' | 'TIMEOUT' | 'NO_SELECTION' | 'INVALID_SEAT';
 
-export type FlowStep = 'DATE_SELECT' | 'CAPTCHA' | 'SECTION_SELECT' | 'SEAT_SELECT';
+export type FlowStep = 'DATE_SELECT' | 'CAPTCHA' | 'POSTER_PUZZLE' | 'SECTION_SELECT' | 'SEAT_SELECT';
 export type SiteId = 'basic' | 'nol' | 'interpark' | 'melon' | 'yes24';
 
 export interface SitePreset {
   id: SiteId;
   name: string;        // 화면 표시명
-  steps: FlowStep[];   // 라운드 안의 단계 순서 (PRAC-12)
-  verified: boolean;   // 실제 사이트 순서를 사용자가 확인했는가
+  steps: FlowStep[];   // 라운드 안의 단계 순서 (PRAC-12). 모든 preset은 CAPTCHA 다음 POSTER_PUZZLE 포함
+  verified: boolean;   // 실제 사이트 순서 확인됨 (2026-11-23 조사). basic 외 전부 true
 }
 
 export interface BestRecord {
@@ -88,16 +98,19 @@ export function judgeRound(input: {
 export function isBetterRecord(next: BestRecord, current: BestRecord | undefined): boolean;
 ```
 
-rng 소비 순서: 라운드마다 `generateCaptcha` → `pickOpenSeats` → (흐름에 DATE_SELECT가 있으면) 안내 회차 선택. 보안문자 오답으로 다시 만들 때도 같은 rng를 쓴다.
+rng 소비 순서: 라운드마다 `generateCaptcha` → `pickOpenSeats` → (POSTER_PUZZLE 있으면) 퍼즐 조각 목표 위치 → (DATE_SELECT 있으면) 안내 회차 선택. 보안문자 오답으로 다시 만들 때도 같은 rng를 쓴다. (포스터 이미지는 예매 read API에서 고르며 rng 엔진과 무관.)
 
 ## 화면 계약 (E2E가 의존하는 부분)
 
+선택 항목은 radio가 아니라 **버튼**으로 고른다(설명 텍스트 없이 버튼만). 선택 상태는 `aria-pressed`로 노출한다.
+
 | 요소 | 선택 방법 |
 | --- | --- |
-| 흐름 선택 | `getByRole('radio', { name: <흐름 이름> })` (예: `기본 연습`, `NOL티켓`) |
-| 공연장 선택 | `getByRole('radio', { name: <공연장 이름> })` |
-| 회차 / 구역 (PRAC-13, 14) | `getByRole('radio', { name: /회차/ })`, `getByRole('button', { name: /잔여 \d+석/ })` |
-| 시작 | `getByRole('button', { name: '연습 시작' })` |
+| 게임 모드 선택 | `getByRole('button', { name: /연습 모드/ })`, `getByRole('button', { name: /챌린지 모드/ })` |
+| 흐름 선택 | `getByRole('button', { name: <흐름 이름> })` (예: `기본 연습`, `NOL티켓`) |
+| 공연장 선택 | `getByRole('button', { name: <공연장 이름> })` (연습 모드에서만 노출) |
+| 회차 / 구역 (PRAC-13, 14) | `getByRole('button', { name: /회차/ })`, `getByRole('button', { name: /잔여 \d+석/ })` |
+| 시작 | `getByRole('button', { name: /익명으로 시작/ })`, `getByRole('button', { name: /랭킹 등록하기/ })` |
 | 보안문자 | `getByTestId('practice-captcha')`. seed 모드에서만 `data-code`를 노출한다 |
 | 보안문자 입력 | `getByLabel('보안문자 입력')`, `getByRole('button', { name: '입력 완료' })` |
 | 라운드/좌석 수 | `getByTestId('practice-round')` 텍스트에 `라운드 N`과 `N,NNN석` |
@@ -109,8 +122,45 @@ rng 소비 순서: 라운드마다 `generateCaptcha` → `pickOpenSeats` → (�
 
 ---
 
+## 백엔드 계약 (게임 전용)
+
+게임 전용 백엔드다. 경로는 `/api/practice/**`로 예매 API와 분리한다. **결과 제출·내 기록 조회는 로그인(JWT) 필요, 랭킹 조회는 공개**다.
+게임 **기록 테이블**은 예매 스키마를 FK로 참조하지 않는다(값 참조). 공연장 좌석 구조는 예매의 **read-only 데이터로 읽어** 쓰고, 포스터 퍼즐 이미지는 **현재 진행중인 콘서트 포스터 중 랜덤**(예매 read-only)으로 쓴다. 읽기는 기존 예매 API(`GET /api/concerts`, `GET /api/concerts/{id}/seats`)를 프론트에서 재사용한다. "진행중" 정의·매핑·예외는 [예매 read 연동](../PRACTICE_GAME_SPEC.md#예매-read-연동-read-only)을 따른다.
+
+```typescript
+// 라운드 종료 결과 업로드 (PRAC-08, PRAC-BE-01)
+export interface PracticeResultRequest {
+  mode: GameMode;            // 'practice' | 'challenge'
+  siteId: SiteId;            // 'basic' | 'nol' | 'interpark' | 'melon' | 'yes24'
+  venueId: VenueId | null;   // 연습=공연장, 챌린지=null(공연장이 바뀜)
+  reachedRound: number;      // 클리어한 마지막 라운드
+  totalMs: number;           // 클리어한 라운드들의 소요 시간 합
+}
+
+// 내 최고 기록 (PRAC-16): 모드·흐름·공연장별. 키 '<mode>:<siteId>:<venueId|all>'
+export type MyRecords = Record<string, BestRecord>;
+
+// 랭킹 한 줄 (PRAC-15)
+export interface RankingEntry {
+  rank: number;
+  nickname: string;          // 표시용 이름 (기존 계정)
+  reachedRound: number;
+  totalMs: number;
+}
+```
+
+| 메서드·경로 | 용도 | 인증 |
+| --- | --- | --- |
+| `POST /api/practice/results` | 결과 업로드. 더 좋은 기록이면 `practice_best` 업서트 | 필요 |
+| `GET /api/practice/records/me` | 내 최고 기록(모드·흐름·공연장별) | 필요 |
+| `GET /api/practice/ranking?mode=&siteId=&venueId=&period=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함 | 공개 |
+
+테이블(`practice_result`, `practice_best`)의 컬럼·제약·인덱스·마이그레이션 경계는 [게임 전용 DB 스키마](../PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)에 정의한다. 예매 `DB_SPEC`에는 추가하지 않는다. 서버 검증·치팅 방지 수준은 미확정이다.
+
+---
+
 ## 구현 내역
 
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
-| (미구현) | | | 테스트 선작성: `frontend/e2e/practice-engine.spec.ts`, `frontend/e2e/practice-game.spec.ts` |
+| (미구현) | | | 프론트 테스트 선작성: `frontend/e2e/practice-engine.spec.ts`, `frontend/e2e/practice-game.spec.ts`. 백엔드는 테스트 선작성 후 구현 |
