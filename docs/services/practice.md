@@ -163,4 +163,11 @@ export interface RankingEntry {
 
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
-| (미구현) | | | 프론트 테스트 선작성: `frontend/e2e/practice-engine.spec.ts`, `frontend/e2e/practice-game.spec.ts`. 백엔드는 테스트 선작성 후 구현 |
+| 엔진 PRAC-02~09 | 결정적 난수·보안문자·난이도·최대 잔여법·좌석 추출·판정·기록 비교 | `frontend/src/features/practice/engine.ts` | 흐름 함수 `isValidFlow`/`nextStep`은 미구현 |
+| basic 익명 연습 코어 | CAPTCHA → POSTER_PUZZLE → SEAT_SELECT, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,localRecords}.ts*` | 포스터는 CSS placeholder, 좌석은 기본 구역. 챌린지·타 흐름·read API·서버 업로드·랭킹은 후속 |
+
+2026-11-24 로컬 검증(이번 작업의 Windows 실행 예외 승인): 화면 테스트를 먼저 재작성하고
+`npx playwright test e2e/practice-game.spec.ts --max-failures=1`로 PRAC-01의 기본 연습 버튼 부재 red를 확인했다
+(14개 수집, 첫 실패에서 중단). 코어 화면 구현 후 같은 파일 전체는 **14 passed**, `npm run build`는
+**exit 0**이다. 기존 PRAC-01~08과 퍼즐 오답·퍼즐/좌석 시간 초과·클리어 타이머 정지·재시작·손상 기록을 확인했다.
+커버리지는 미측정이며, 전체 게임 완료·배포를 뜻하지 않는다. 기존 예매 화면 회귀는 이번 작업에서 실행하지 않았다.

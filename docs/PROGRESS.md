@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-24 [연습 게임 basic 코어 화면](services/practice.md#구현-내역)을 테스트 red 후 구현하고 승인된 Windows 로컬에서 검증했다. 익명 연습·퍼즐·좌석·타이머·로컬 기록·종료 모달과 `/practice` 진입이 대상이다. 챌린지·다른 흐름·실제 read API·서버 기록·랭킹은 미구현이고 커버리지는 미측정이다.
+
 2026-11-23 스펙의 **가정 항목 4개를 확정**했다. ① 흐름 preset 순서를 실제 사이트([NOL/인터파크](https://ticket.interpark.com/TiKi/Info/BookingGuide.asp?Url=guide_03.html)·[멜론](https://ticket.melon.com/customerservice/howto.htm)·[YES24](https://ticket.yes24.com/UserGuide/Guide)) 조사로 반영해 `verified=true`로 확정(NOL=인터파크=YES24는 날짜→보안문자→구역→좌석, 멜론은 구역 없음), ② 모든 흐름에 `POSTER_PUZZLE`을 CAPTCHA 다음 단계로 포함, ③ 치팅 방지 = 기본 검증(값 범위·rate limit), ④ 공연장 매핑 실패 시 최근 종료 콘서트 최근순 대체(없으면 `VENUES` 기본). 이로써 서버 기록·랭킹 백엔드 스펙을 초안→확정으로 승격했다(상태 표).
 
 2026-11-23 게임 구현의 **코드 스타일(클린 코드·가독성)**을 문서화했다. 기존 `CODING_CONVENTIONS.md`가 백엔드 전용이라 비어 있던 **프론트(TS/React) 규칙과 가독성 우선 원칙**(의도 드러나는 이름·작은 함수·early return·매직 넘버 금지·"왜"만 주석·순수/부수효과 분리·명시적 상태 머신)을 `PRACTICE_GAME_GUIDE.md` 0장으로 추가하고, 백엔드는 `CODING_CONVENTIONS.md`를 따르도록 연결했다. 사용자가 리뷰하기 쉬운 코드를 원하는 선호는 feedback 기억으로 저장했다.
