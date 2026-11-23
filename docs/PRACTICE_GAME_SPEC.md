@@ -196,6 +196,18 @@ UNIQUE `(user_id, mode, site_id, venue_id)` — 업서트 키. 더 좋은 기록
 
 랭킹은 `(mode, site_id, venue_id)`별 `reached_round DESC, total_ms ASC` 상위 N이다. 챌린지는 `venue_id`가 NULL이라 `(mode='challenge', site_id)` 기준으로 집계한다.
 
+최고 기록 랭킹 조회 인덱스는 V6 migration의 `(mode,site_id,venue_id,reached_round DESC,total_ms ASC,user_id ASC)`다.
+
+B-3/B-4 조회 계약: 내 기록은 `ApiResponse`의 `data`에 `<mode>:<siteId>:<venueId|all>` 키와
+`{round,totalMs}` 값을 가진 객체를 반환한다. 로그인 사용자 id로만 조회하며 기록이 없으면 빈 객체다.
+랭킹은 `mode`·`siteId`가 필수이고 연습은 유효한 `venueId`가 필요하다(챌린지는 venueId 생략).
+`period=ALL|DAILY|WEEKLY`(기본 ALL), `limit=1..50`(기본 10)을 지원한다.
+기간은 `practice_best.updated_at`의 UTC 당일 00시/이번 주 월요일 00시 이후를 뜻한다(기간 내 개별 결과를 재집계하는 방식은 아님).
+응답은 `{mode,siteId,venueId,period,generatedAt,items}`이며 items는 `{rank,nickname,reachedRound,totalMs}`다.
+완전 동점은 사용자 id 오름차순으로 안정화하고 rank는 목록의 1부터 시작하는 순번이다.
+표시명은 사용자 테이블을 id로 일괄 읽으며, 사용자 데이터가 없는 기록은 `탈퇴한 사용자`로 표시한다.
+잘못된 조회 파라미터는 400이며 랭킹은 공개, 내 기록은 인증 필요다.
+
 > **서버 검증·치팅 방지 (2026-11-23 확정): 기본 검증.** 제출 값 범위 검사(`reachedRound`·`totalMs` 양수와 상·하한, `mode`/`siteId`/`venueId` 허용값)와 **사용자별 제출 rate limit**을 적용한다. 범위를 벗어나면 400으로 거부한다. seed 재현 검증 같은 엄격한 위조 차단은 후속 범위로 둔다.
 
 B-1/B-2의 구체 계약: 제출은 `reachedRound` 1~10,000, `totalMs` 1~86,400,000(24시간)만 허용한다.
@@ -263,5 +275,5 @@ PostgreSQL 16의 `UNIQUE NULLS NOT DISTINCT`로 챌린지 null 키도 하나만 
 | --- | --- | --- | --- |
 | 게임 플레이(프론트 엔진) | 확정 | PRAC-02~09·12·17 검증됨 | 코어·흐름·챌린지 전환 함수 구현 |
 | 게임 플레이(프론트 화면) | 확정 | 모든 preset·회차/구역·챌린지·read 콘텐츠의 route mock 검증. 로그인 업로드는 후속 | 모든 preset의 익명 연습·챌린지·read 콘텐츠 연동 구현, [검증 범위](services/practice.md#구현-내역). 서버 업로드는 미구현, live API 검증은 미실행 |
-| 서버 기록·랭킹(백엔드) | **확정** (API·DB 스키마·치팅 기본검증·read 연동 포함) | B-1/B-2 PostgreSQL·서비스·HTTP 게임 테스트 검증. B-3/B-4는 후속 | 게임 스키마·결과 POST 구현, 내 기록 GET·랭킹 GET 미구현. [검증 경계](services/practice.md#구현-내역) |
+| 서버 기록·랭킹(백엔드) | **확정** (API·DB 스키마·치팅 기본검증·read 연동 포함) | B-1~B-4 PostgreSQL·서비스·HTTP 게임 테스트 검증 | 게임 스키마·결과 POST·내 기록 GET·공개 랭킹 GET 구현. 프론트 B-5·배포 미실행. [검증 경계](services/practice.md#구현-내역) |
 | 분리 아키텍처·인증 공유 | 확정 (이 문서) | — | 미구현 |

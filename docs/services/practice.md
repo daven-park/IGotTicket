@@ -157,16 +157,26 @@ export interface RankingEntry {
   reachedRound: number;
   totalMs: number;
 }
+
+export interface RankingResponse {
+  mode: GameMode;
+  siteId: SiteId;
+  venueId: VenueId | null;
+  period: 'ALL' | 'DAILY' | 'WEEKLY';
+  generatedAt: string; // ISO-8601 instant
+  items: RankingEntry[];
+}
 ```
 
 | 메서드·경로 | 용도 | 인증 |
 | --- | --- | --- |
 | `POST /api/practice/results` | 결과 업로드. 더 좋은 기록이면 `practice_best` 업서트 | 필요 |
 | `GET /api/practice/records/me` | 내 최고 기록(모드·흐름·공연장별) | 필요 |
-| `GET /api/practice/ranking?mode=&siteId=&venueId=&period=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함 | 공개 |
+| `GET /api/practice/ranking?mode=&siteId=&venueId=&period=&limit=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함 | 공개 |
 
 테이블(`practice_result`, `practice_best`)의 컬럼·제약·인덱스·마이그레이션 경계와 제출 범위·사용자별 제한은 [게임 전용 DB 스키마](../PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)를 따른다. 예매 `DB_SPEC`에는 게임 테이블을 복제하지 않는다.
-잘못된 제출 형식·범위는 400, 비로그인은 401, 제출 제한 초과는 429다. 내 기록 GET과 공개 랭킹 GET은 B-3/B-4에서 구현한다.
+잘못된 제출 형식·범위는 400, 비로그인은 401, 제출 제한 초과는 429다.
+내 기록과 랭킹 GET도 구현했으며 조회 파라미터·기간·정렬·표시명 대체의 구체 계약은 위 DB 스키마 링크의 B-3/B-4 절을 따른다.
 
 ---
 
@@ -178,6 +188,7 @@ export interface RankingEntry {
 | 모든 preset의 익명 연습 | preset의 단계 순서, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,FlowSelections,localRecords}.ts*` | 서버 업로드·랭킹은 후속 |
 | PRAC-17 챌린지 | 모드 선택·공연장 자동 전환·현재 용량 기준 난이도·모드별 기록 | `engine.ts`의 `challengeVenueForRound`/`challengeTotalSeats`, `usePracticeGame.ts` | 로컬 기록 키 `challenge:<siteId>`. 연습 키 `<siteId>:<venueId>`와 분리 |
 | B-1/B-2 게임 기록·결과 제출 | V5 스키마·엔티티·리포지토리·트랜잭션 서비스·인증 POST/검증 | `backend/src/main/java/com/ticketing/backend/domain/practice/`, `backend/src/main/resources/db/migration/V5__practice_schema.sql` | GET 내 기록·랭킹·프론트 업로드는 후속 |
+| B-3/B-4 내 기록·랭킹 | 인증 사용자별 기록 키·공개 그룹/기간별 랭킹·표시명 일괄 조회 | `PracticeQueryService`, `PracticeController`, `PracticeRanking*`/`PracticeRecordResponse` DTO, `V6__practice_ranking_index.sql` | 사용자 테이블은 읽기만. 프론트 B-5는 후속 |
 | PRAC-13·14 | 안내 회차 선택 후 확인, 구역별 게임 잔여석·선택 구역만 렌더 | `frontend/src/features/practice/FlowSelections.tsx`, `roundSections.ts` | 모든 활성 단계의 타이머 유지, `<siteId>:<venueId>` 기록 키 |
 | 예매 read 콘텐츠 | 기존 `getConcerts` 전체 페이지·진행중 포스터 풀·공연장 대표 공연의 `getSeats` 재사용 | `frontend/src/features/practice/usePracticeContent.ts`, `SourceSeatMap.tsx` | 진행중 우선→같은 공연장 최근 종료→기본 구역. 실시간 판매 상태·가격 제외. basic은 난이도 좌석 수만큼 실제 좌석을 표본으로 렌더 |
 
@@ -221,3 +232,12 @@ CAPTCHA는 `입력 완료`, 그 밖의 중간 단계는 `다음`, 마지막 좌�
 실제 DB 저장·갱신·null UNIQUE·mode CHECK·예매 FK 부재·사용자별 제한과 인증/입력/429 HTTP 계약을 검증했다.
 프로젝트 toolchain이 Java 21이라 설치된 JDK 21로 Gradle wrapper main을 실행했다(Java 17 설정이나 build 파일은 변경하지 않음).
 전체 suite·전체 커버리지 gate·독립 커버리지 검증·배포 DB migration은 실행하지 않았다. 부분 테스트의 JaCoCo 리포트만 생성됐으며 95% 달성을 주장하지 않는다.
+
+백엔드 B-3/B-4(2026-11-24): 조회 테스트를 먼저 추가해 신규 타입 부재의 `compileTestJava` red를 확인했다.
+구현 후 같은 게임 필터 `test --tests "com.ticketing.backend.domain.practice.*"`는 **64 passed / 실패·오류·스킵 0**이다.
+기존 B-1/B-2 39개에 내 기록 HTTP 3·랭킹 HTTP 14·조회 서비스 4·랭킹/개인 조회 PostgreSQL 4개를 더했다.
+승인된 Windows 로컬 JDK 21/Gradle wrapper·PostgreSQL 16 Testcontainers로 V1~V6 migration과 Hibernate validate를 실행했고,
+별도 `:compileJava` 및 `git diff --check`도 **exit 0**이다.
+기간 필터는 UTC 경계를 기존 엔티티의 타임스탬프 저장 시간대로 변환하며 generatedAt은 Instant로 반환한다.
+기존 게임 PostgreSQL 테스트를 공통 slice 기반 클래스로 옮겨 컨테이너·Spring context를 공유했다.
+전체 suite·전체 커버리지 gate/독립 검증·배포 migration과 프론트 B-5는 실행하지 않았다.

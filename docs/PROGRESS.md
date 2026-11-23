@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-24 [게임 B-3/B-4](services/practice.md#구현-내역)의 인증 내 기록·공개 랭킹 API를 테스트 red 후 구현했다. 게임 범위 PostgreSQL·서비스·HTTP 검증과 컴파일을 통과했으며, 프론트 B-5·전체 회귀·커버리지 gate·배포 migration은 남아 있다.
+
 2026-11-24 [연습 게임 B-1/B-2](services/practice.md#구현-내역)의 게임 전용 스키마와 인증 결과 제출 API를 테스트 red 후 구현했다. 승인된 Windows 로컬의 PostgreSQL 컨테이너·서비스·HTTP 검증과 컴파일을 통과했다. 내 기록·랭킹 GET, 프론트 업로드, 전체 회귀·커버리지 gate와 배포 migration은 미실행이다.
 
 2026-11-24 [연습 게임 챌린지 모드](services/practice.md#구현-내역)를 테스트 red 후 구현했다. 공연장 자동 전환·현재 용량·모드별 로컬 기록·실제 좌석 콘텐츠 전환을 로컬 mock으로 검증했다. 서버 업로드·랭킹·로그인 경로 완성·live API 검증·커버리지 측정은 남아 있다.

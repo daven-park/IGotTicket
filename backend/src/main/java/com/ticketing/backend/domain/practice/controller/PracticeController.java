@@ -2,6 +2,10 @@ package com.ticketing.backend.domain.practice.controller;
 
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import com.ticketing.backend.domain.practice.dto.PracticeResultResponse;
+import com.ticketing.backend.domain.practice.dto.PracticeRecordResponse;
+import com.ticketing.backend.domain.practice.dto.PracticeRankingQuery;
+import com.ticketing.backend.domain.practice.dto.PracticeRankingResponse;
+import com.ticketing.backend.domain.practice.service.PracticeQueryService;
 import com.ticketing.backend.domain.practice.service.PracticeService;
 import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.response.ApiResponse;
@@ -15,12 +19,30 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/practice")
 @RequiredArgsConstructor
 public class PracticeController {
     private final PracticeService service;
+    private final PracticeQueryService queries;
+
+    @GetMapping("/records/me")
+    public ResponseEntity<ApiResponse<Map<String, PracticeRecordResponse>>> myRecords(@AuthenticationPrincipal AuthenticatedUser principal) {
+        if (principal == null || principal.getId() == null) throw new UnauthorizedException("인증이 필요합니다.");
+        return ResponseEntity.ok(ApiResponse.success(queries.getMyRecords(principal.getId())));
+    }
+
+    @GetMapping("/ranking")
+    public ResponseEntity<ApiResponse<PracticeRankingResponse>> ranking(
+            @RequestParam String mode, @RequestParam String siteId, @RequestParam(required = false) String venueId,
+            @RequestParam(defaultValue = "ALL") String period, @RequestParam(defaultValue = "10") int limit) {
+        var query = new PracticeRankingQuery(mode, siteId, venueId, period, limit);
+        return ResponseEntity.ok(ApiResponse.success(queries.getRanking(query)));
+    }
 
     @PostMapping("/results")
     public ResponseEntity<ApiResponse<PracticeResultResponse>> submit(
