@@ -1,6 +1,8 @@
 import { memo, useEffect, useRef, useState, type FormEvent } from 'react';
 import { allocateSeats, type BestRecord, type Venue } from './engine';
 import type { RoundTimes } from './usePracticeGame';
+import type { PracticePoster, PracticeSeat } from './usePracticeContent';
+import { SourceSeatMap } from './SourceSeatMap';
 
 const SEATS_PER_ROW = 25;
 const PUZZLE_MAX_POSITION = 100;
@@ -31,20 +33,32 @@ export function CaptchaPanel({ code, seedMode, onSubmit }: {
   );
 }
 
-export function PosterPuzzle({ target, seedMode, onSubmit }: {
-  target: number; seedMode: boolean; onSubmit: (position: number) => void;
+export function PosterPuzzle({ target, seedMode, poster, onSubmit }: {
+  target: number; seedMode: boolean; poster: PracticePoster | null; onSubmit: (position: number) => void;
 }) {
   const [position, setPosition] = useState(0);
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageUrl = imageFailed ? undefined : poster?.imageUrl;
   return (
     <section className="practice-panel" aria-labelledby="practice-puzzle-title">
       <h2 id="practice-puzzle-title">포스터 퍼즐</h2>
-      <div className="practice-poster" role="img" aria-label="ARCADE LIVE 연습 포스터와 빈 칸">
-        <span className="practice-poster-kicker">TICKETVAULT PRESENTS</span>
-        <strong>ARCADE<br />LIVE</strong>
+      <div className="practice-poster" role={imageUrl ? undefined : 'img'} aria-label={imageUrl ? undefined : 'ARCADE LIVE 연습 포스터와 빈 칸'}>
+        {imageUrl ? (
+          <img className="practice-poster-image" src={imageUrl} alt={`${poster!.title} 공연 포스터`} onError={() => setImageFailed(true)} />
+        ) : (
+          <><span className="practice-poster-kicker">TICKETVAULT PRESENTS</span><strong>ARCADE<br />LIVE</strong></>
+        )}
         <span className="practice-puzzle-track">
           <span className="practice-puzzle-gap" style={{ left: `${target}%` }}
             data-testid="practice-puzzle-gap" data-position={seedMode ? target : undefined} />
-          <span className="practice-puzzle-piece" style={{ left: `${position}%` }} />
+          <span className="practice-puzzle-piece" style={{
+            left: `${position}%`,
+            ...(imageUrl ? {
+              backgroundImage: `url(${JSON.stringify(imageUrl)})`,
+              backgroundSize: '100cqw 230px',
+              backgroundPosition: `calc(${target / PUZZLE_MAX_POSITION} * (46px - 100cqw)) -76px`,
+            } : {}),
+          }} />
         </span>
       </div>
       <label htmlFor="practice-puzzle-slider">퍼즐 조각 위치</label>
@@ -90,14 +104,18 @@ const SeatMap = memo(function SeatMap({ venue, totalSeats, openSeats, selectedSe
   );
 });
 
-export function SeatSelection({ venue, totalSeats, openSeats, onSubmit }: {
-  venue: Venue; totalSeats: number; openSeats: number[]; onSubmit: (seat: number | null) => void;
+export function SeatSelection({ venue, totalSeats, openSeats, seats, onSubmit }: {
+  venue: Venue; totalSeats: number; openSeats: number[]; seats: PracticeSeat[] | null; onSubmit: (seat: number | null) => void;
 }) {
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   return (
     <section className="practice-panel">
       <h2>좌석 선택</h2>
-      <SeatMap venue={venue} totalSeats={totalSeats} openSeats={openSeats} selectedSeat={selectedSeat} onSelect={setSelectedSeat} />
+      {seats ? (
+        <SourceSeatMap seats={seats} openSeats={openSeats} selectedSeat={selectedSeat} onSelect={setSelectedSeat} />
+      ) : (
+        <SeatMap venue={venue} totalSeats={totalSeats} openSeats={openSeats} selectedSeat={selectedSeat} onSelect={setSelectedSeat} />
+      )}
       <button className="practice-primary" onClick={() => onSubmit(selectedSeat)}>예매하기</button>
     </section>
   );

@@ -5,10 +5,11 @@ import {
   CaptchaPanel, GameOverDialog, PosterPuzzle, RoundTimeTable, SeatSelection, formatTime,
 } from '../features/practice/PracticePanels';
 import { usePracticeGame } from '../features/practice/usePracticeGame';
+import { usePracticeContent } from '../features/practice/usePracticeContent';
 import './Practice.css';
 
-function ReadyScreen({ venueId, onSelectVenue, onStart, onLogin }: {
-  venueId: VenueId; onSelectVenue: (id: VenueId) => void; onStart: () => void; onLogin: () => void;
+function ReadyScreen({ venueId, loading, onSelectVenue, onStart, onLogin }: {
+  venueId: VenueId; loading: boolean; onSelectVenue: (id: VenueId) => void; onStart: () => void; onLogin: () => void;
 }) {
   return (
     <section className="practice-ready" aria-label="연습 설정">
@@ -39,7 +40,7 @@ function ReadyScreen({ venueId, onSelectVenue, onStart, onLogin }: {
         </div>
       </fieldset>
       <div className="practice-actions">
-        <button className="practice-primary" onClick={onStart}>익명으로 시작</button>
+        <button className="practice-primary" onClick={onStart} disabled={loading}>익명으로 시작</button>
         <button onClick={onLogin}>랭킹 등록하기</button>
       </div>
     </section>
@@ -52,6 +53,7 @@ export default function Practice() {
   const rawSeed = searchParams.get('seed');
   const seed = rawSeed !== null && rawSeed.trim() !== '' && Number.isFinite(Number(rawSeed)) ? Number(rawSeed) : undefined;
   const [venueId, setVenueId] = useState<VenueId>('kspo-dome');
+  const { content, loading, message: contentMessage } = usePracticeContent(venueId);
   const { game, config, start, submitCaptcha, submitPuzzle, submitSeat, nextRound, chooseVenue } = usePracticeGame(seed);
   const venue = VENUES.find((entry) => entry.id === game.venueId)!;
   const remainingMs = Math.max(0, config.timeLimitMs - game.elapsedMs);
@@ -61,7 +63,7 @@ export default function Practice() {
     <div className="practice-game">
       <div className="practice-content">
         {game.phase === 'READY' ? (
-          <ReadyScreen venueId={venueId} onSelectVenue={setVenueId} onStart={() => start(venueId)}
+          <ReadyScreen venueId={venueId} loading={loading} onSelectVenue={setVenueId} onStart={() => start(venueId, content)}
             onLogin={() => navigate('/login', { state: { from: { pathname: '/practice' } } })} />
         ) : (
           <>
@@ -72,8 +74,8 @@ export default function Practice() {
             </div>
             <p className="practice-venue" data-testid="practice-venue">{venue.name}</p>
             {game.phase === 'CAPTCHA' && <CaptchaPanel code={game.captcha} seedMode={seed !== undefined} onSubmit={submitCaptcha} />}
-            {game.phase === 'POSTER_PUZZLE' && <PosterPuzzle target={game.puzzleTarget} seedMode={seed !== undefined} onSubmit={submitPuzzle} />}
-            {game.phase === 'SEAT_SELECT' && <SeatSelection venue={venue} totalSeats={config.totalSeats} openSeats={game.openSeats} onSubmit={submitSeat} />}
+            {game.phase === 'POSTER_PUZZLE' && <PosterPuzzle target={game.puzzleTarget} poster={game.poster} seedMode={seed !== undefined} onSubmit={submitPuzzle} />}
+            {game.phase === 'SEAT_SELECT' && <SeatSelection venue={venue} seats={game.seats} totalSeats={config.totalSeats} openSeats={game.openSeats} onSubmit={submitSeat} />}
             {game.phase === 'ROUND_CLEAR' && lastTimes && (
               <section className="practice-panel">
                 <p className="practice-kicker">ROUND CLEAR</p>
@@ -91,6 +93,7 @@ export default function Practice() {
             {game.message && game.phase !== 'GAME_OVER' && <p role="alert" className="practice-message">{game.message}</p>}
           </>
         )}
+        {(loading || contentMessage) && <p role="status" className="practice-content-status">{loading ? '연습 콘텐츠를 불러오는 중' : contentMessage}</p>}
         <p className="practice-disclaimer">실전 연습용이며 실제 예매가 되지 않습니다.</p>
       </div>
     </div>

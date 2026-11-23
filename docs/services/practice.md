@@ -164,10 +164,18 @@ export interface RankingEntry {
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
 | 엔진 PRAC-02~09 | 결정적 난수·보안문자·난이도·최대 잔여법·좌석 추출·판정·기록 비교 | `frontend/src/features/practice/engine.ts` | 흐름 함수 `isValidFlow`/`nextStep`은 미구현 |
-| basic 익명 연습 코어 | CAPTCHA → POSTER_PUZZLE → SEAT_SELECT, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,localRecords}.ts*` | 포스터는 CSS placeholder, 좌석은 기본 구역. 챌린지·타 흐름·read API·서버 업로드·랭킹은 후속 |
+| basic 익명 연습 코어 | CAPTCHA → POSTER_PUZZLE → SEAT_SELECT, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,localRecords}.ts*` | 챌린지·타 흐름·서버 업로드·랭킹은 후속 |
+| 예매 read 콘텐츠 | 기존 `getConcerts` 전체 페이지·진행중 포스터 풀·공연장 대표 공연의 `getSeats` 재사용 | `frontend/src/features/practice/usePracticeContent.ts`, `SourceSeatMap.tsx` | 진행중 우선→같은 공연장 최근 종료→기본 구역. 실시간 판매 상태·가격 제외. basic은 난이도 좌석 수만큼 실제 좌석을 표본으로 렌더 |
 
 2026-11-24 로컬 검증(이번 작업의 Windows 실행 예외 승인): 화면 테스트를 먼저 재작성하고
 `npx playwright test e2e/practice-game.spec.ts --max-failures=1`로 PRAC-01의 기본 연습 버튼 부재 red를 확인했다
 (14개 수집, 첫 실패에서 중단). 코어 화면 구현 후 같은 파일 전체는 **14 passed**, `npm run build`는
 **exit 0**이다. 기존 PRAC-01~08과 퍼즐 오답·퍼즐/좌석 시간 초과·클리어 타이머 정지·재시작·손상 기록을 확인했다.
 커버리지는 미측정이며, 전체 게임 완료·배포를 뜻하지 않는다. 기존 예매 화면 회귀는 이번 작업에서 실행하지 않았다.
+
+같은 날 후속 read 연동에서는 API route mock 테스트 **6 failed**(이미지·실제 좌석·대체 규칙·페이징·오류 안내 미구현)를 먼저 확인했다.
+구현 후 `npx playwright test e2e/practice-game.spec.ts`는 기존 코어 포함 **20 passed (31.9s)**,
+`npm run build`는 타입 검사·Vite 빌드 모두 **exit 0**이다(승인된 Windows 로컬).
+목록/좌석 오류 시 기본 콘텐츠를 사용하고, 로딩 중 시작을 막아 타이머가 조회 시간을 소비하지 않게 했다.
+시작한 게임은 콘텐츠를 고정하고 포스터만 라운드마다 별도 난수 수열로 고르므로 엔진 seed 수열에 영향을 주지 않는다.
+테스트에서는 GET 외 예매 요청이 없음을 확인했으며, 실제 배포 API와의 live 검증·커버리지 측정은 미실행이다.

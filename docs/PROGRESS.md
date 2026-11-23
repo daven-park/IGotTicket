@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-24 [연습 게임 read 콘텐츠 연동](services/practice.md#구현-내역)을 테스트 red 후 구현했다. 기존 예매 읽기 클라이언트로 포스터·공연장 좌석을 가져오고 기본 콘텐츠 대체를 제공한다. 검증은 승인된 Windows 로컬의 API mock 기준이며 실제 배포 API 검증·커버리지 측정·게임 서버 기록은 남아 있다.
+
 2026-11-24 [연습 게임 basic 코어 화면](services/practice.md#구현-내역)을 테스트 red 후 구현하고 승인된 Windows 로컬에서 검증했다. 익명 연습·퍼즐·좌석·타이머·로컬 기록·종료 모달과 `/practice` 진입이 대상이다. 챌린지·다른 흐름·실제 read API·서버 기록·랭킹은 미구현이고 커버리지는 미측정이다.
 
 2026-11-23 스펙의 **가정 항목 4개를 확정**했다. ① 흐름 preset 순서를 실제 사이트([NOL/인터파크](https://ticket.interpark.com/TiKi/Info/BookingGuide.asp?Url=guide_03.html)·[멜론](https://ticket.melon.com/customerservice/howto.htm)·[YES24](https://ticket.yes24.com/UserGuide/Guide)) 조사로 반영해 `verified=true`로 확정(NOL=인터파크=YES24는 날짜→보안문자→구역→좌석, 멜론은 구역 없음), ② 모든 흐름에 `POSTER_PUZZLE`을 CAPTCHA 다음 단계로 포함, ③ 치팅 방지 = 기본 검증(값 범위·rate limit), ④ 공연장 매핑 실패 시 최근 종료 콘서트 최근순 대체(없으면 `VENUES` 기본). 이로써 서버 기록·랭킹 백엔드 스펙을 초안→확정으로 승격했다(상태 표).

@@ -52,6 +52,18 @@
 .practice-poster-kicker { position: absolute; top: 16px; left: 18px; font-size: 10px; letter-spacing: 3px; color: #ffdc57; }
 .practice-poster strong { position: absolute; left: 18px; bottom: 14px; text-align: left; font-size: 34px; line-height: 1; text-shadow: 3px 3px #000; }
 .practice-puzzle-track { position: absolute; left: 0; right: 46px; top: 76px; }
+.practice-poster { container-type: inline-size; }
+.practice-poster-image { display: block; width: 100%; height: 230px; object-fit: fill; }
+.practice-source-section { overflow-x: auto; padding: 8px; }
+.practice-source-row { display: flex; align-items: center; justify-content: center; gap: 8px; width: max-content; min-width: 100%; margin: 6px 0; }
+.practice-row-label { min-width: 30px; color: var(--practice-cyan); font-size: 11px; }
+.practice-source-grid { display: grid; gap: 4px; }
+.practice-game .practice-source-seat { font-size: 9px; line-height: 18px; text-align: center; color: #080810; }
+.practice-grade-VIP { background: #ffdc57; }
+.practice-grade-R { background: #ff6770; }
+.practice-grade-S { background: #53e6f5; }
+.practice-grade-A { background: #c6a0ff; }
+.practice-grade-legend, .practice-content-status { color: var(--practice-cyan); font-size: 12px; margin: 16px 0; }
 .practice-puzzle-gap, .practice-puzzle-piece { position: absolute; width: 46px; height: 46px; }
 .practice-puzzle-gap { border: 2px dashed #fff; background: #000c; }
 .practice-puzzle-piece { border: 2px solid var(--practice-lime); background: repeating-linear-gradient(135deg, #4a1739 0 20px, #9f3252 20px 23px); box-shadow: 2px 2px #000; }
