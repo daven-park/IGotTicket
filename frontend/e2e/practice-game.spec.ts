@@ -52,7 +52,7 @@ async function passPuzzle(page: Page) {
   const target = await page.getByTestId('practice-puzzle-gap').getAttribute('data-position');
   expect(target).not.toBeNull();
   await page.getByLabel('퍼즐 조각 위치').fill(target!);
-  await page.getByRole('button', { name: '맞추기', exact: true }).click();
+  await page.getByRole('button', { name: '다음', exact: true }).click();
 }
 
 async function clearRound(page: Page, round: number) {
@@ -192,7 +192,7 @@ test('PRAC-02 seed가 없는 일반 플레이는 data-code를 노출하지 않�
 test('PRAC-18 퍼즐 오답은 좌석으로 넘어가지 않고 맞추면 통과한다', async ({ page }) => {
   await startGame(page);
   await passCaptcha(page);
-  await page.getByRole('button', { name: '맞추기', exact: true }).click();
+  await page.getByRole('button', { name: '다음', exact: true }).click();
   await expect(page.getByText('퍼즐 조각을 빈 칸에 맞춰 주세요')).toBeVisible();
   await expect(openSeats(page)).toHaveCount(0);
   await passPuzzle(page);
@@ -353,3 +353,125 @@ test('PRAC-18 read 목록 API 오류는 placeholder와 기본 좌석으로 연�
   await passPuzzle(page);
   await expect(page.getByTestId('practice-round')).toContainText('1,000석');
 });
+
+async function startSiteGame(page: Page, siteName: string): Promise<void> {
+  await page.goto(`/practice?seed=${SEED}`);
+  await page.getByRole('button', { name: siteName, exact: true }).click();
+  await expect(page.getByRole('button', { name: siteName, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '익명으로 시작', exact: true }).click();
+}
+
+async function passDate(page: Page): Promise<void> {
+  const target = await page.getByTestId('practice-date-target').textContent();
+  expect(target).toMatch(/^\d+회차$/);
+  await page.getByRole('button', { name: target!, exact: true }).click();
+  await page.getByRole('button', { name: '다음', exact: true }).click();
+}
+
+async function passSection(page: Page): Promise<string> {
+  const available = page.getByRole('button', { name: /잔여 [1-4]석/ }).first();
+  const name = await available.textContent();
+  await available.click();
+  await expect(available).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: '다음', exact: true }).click();
+  return name!.replace(/ 잔여 \d+석$/, '');
+}
+
+for (const site of [
+  { id: 'nol', name: 'NOL티켓', hasSection: true },
+  { id: 'interpark', name: '인터파크 티켓', hasSection: true },
+  { id: 'melon', name: '멜론티켓', hasSection: false },
+  { id: 'yes24', name: 'YES24 티켓', hasSection: true },
+]) {
+  test(`PRAC-12 ${site.id} 흐름 전 단계를 통과하고 해당 흐름 키에 기록한다`, async ({ page }) => {
+    await mockConcerts(page, [concert(1)]);
+    await startSiteGame(page, site.name);
+    await expect(page.getByRole('heading', { name: '회차 선택', exact: true })).toBeVisible();
+    await passDate(page);
+    await passCaptcha(page);
+    await passPuzzle(page);
+    if (site.hasSection) {
+      const section = await passSection(page);
+      await expect(page.getByRole('heading', { name: section, exact: true })).toBeVisible();
+      const sections = await page.getByTestId('practice-source-seat').evaluateAll((elements) => elements.map((element) => element.getAttribute('data-section')));
+      expect(new Set(sections)).toEqual(new Set([section]));
+    } else {
+      await expect(page.getByRole('heading', { name: '구역 선택', exact: true })).toHaveCount(0);
+      await expect(page.getByTestId('practice-source-seat')).toHaveCount(3);
+    }
+    await openSeats(page).first().click();
+    await page.getByRole('button', { name: '예매하기', exact: true }).click();
+    await expect(page.getByText('라운드 1 성공')).toBeVisible();
+    const records = await page.evaluate(() => JSON.parse(localStorage.getItem('ticketvault-practice-best') ?? '{}'));
+    expect(records[`${site.id}:kspo-dome`].round).toBe(1);
+    expect(records['basic:kspo-dome']).toBeUndefined();
+    await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '회차 선택', exact: true })).toBeVisible();
+    await expect(page.getByTestId('practice-round')).toContainText('라운드 2');
+  });
+}
+
+test('PRAC-13 잘못된 회차는 안내하고 머물며 같은 seed는 같은 안내 회차다', async ({ page }) => {
+  await startSiteGame(page, 'NOL티켓');
+  const target = await page.getByTestId('practice-date-target').textContent();
+  const wrong = target === '1회차' ? '2회차' : '1회차';
+  await page.getByRole('button', { name: wrong, exact: true }).click();
+  await page.getByRole('button', { name: '다음', exact: true }).click();
+  await expect(page.getByText('회차를 다시 확인해 주세요')).toBeVisible();
+  await expect(page.getByTestId('practice-captcha')).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: 'NOL티켓', exact: true }).click();
+  await page.getByRole('button', { name: '익명으로 시작', exact: true }).click();
+  await expect(page.getByTestId('practice-date-target')).toHaveText(target!);
+  await passDate(page);
+  await expect(page.getByTestId('practice-captcha')).toBeVisible();
+});
+
+test('PRAC-14 잔여 0인 실제 구역은 비활성이고 선택한 구역의 좌석만 표시한다', async ({ page }) => {
+  const seats = Array.from({ length: 6 }, (_, index): Seat => ({
+    ...SOURCE_SEATS[0], id: index + 1, section: `구역${index + 1}`, row: 'A', number: 1,
+  }));
+  await mockConcerts(page, [concert(1)], seats);
+  await startSiteGame(page, 'YES24 티켓');
+  await passDate(page);
+  await passCaptcha(page);
+  await passPuzzle(page);
+  const empty = page.getByRole('button', { name: /잔여 0석/ });
+  expect(await empty.count()).toBeGreaterThanOrEqual(2);
+  for (const button of await empty.all()) await expect(button).toBeDisabled();
+  await page.getByRole('button', { name: '다음', exact: true }).click();
+  await expect(page.getByText('구역을 선택해 주세요')).toBeVisible();
+  const section = await passSection(page);
+  await expect(page.getByTestId('practice-source-seat')).toHaveCount(1);
+  await expect(page.getByTestId('practice-source-seat')).toHaveAttribute('data-section', section);
+  await openSeats(page).first().click();
+  await page.getByRole('button', { name: '예매하기', exact: true }).click();
+  await expect(page.getByText('라운드 1 성공')).toBeVisible();
+});
+
+test('PRAC-14 기본 구역 대체에서도 고른 구역만 렌더한다', async ({ page }) => {
+  await startSiteGame(page, '인터파크 티켓');
+  await passDate(page);
+  await passCaptcha(page);
+  await passPuzzle(page);
+  const section = await passSection(page);
+  await expect(page.getByRole('heading', { name: section, exact: true })).toBeVisible();
+  await expect(page.locator('.practice-seat-map section')).toHaveCount(1);
+  await openSeats(page).first().click();
+  await page.getByRole('button', { name: '예매하기', exact: true }).click();
+  await expect(page.getByText('라운드 1 성공')).toBeVisible();
+});
+
+for (const stage of ['회차', '구역']) {
+  test(`PRAC-13 / PRAC-14 ${stage} 선택 중에도 시간 제한이 유지된다`, async ({ page }) => {
+    await page.clock.install();
+    await startSiteGame(page, 'NOL티켓');
+    if (stage === '구역') {
+      await passDate(page);
+      await passCaptcha(page);
+      await passPuzzle(page);
+    }
+    await page.clock.fastForward(20_001);
+    await expect(page.getByRole('dialog', { name: '게임 종료' })).toBeVisible();
+  });
+}

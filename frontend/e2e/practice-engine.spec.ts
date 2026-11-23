@@ -5,15 +5,19 @@ import {
   CAPTCHA_LENGTH,
   MAX_OPEN_SEATS,
   MIN_OPEN_SEATS,
+  SITE_PRESETS,
   VENUES,
   allocateSeats,
   createRng,
   generateCaptcha,
   getRoundConfig,
   isBetterRecord,
+  isValidFlow,
+  nextStep,
   judgeRound,
   pickOpenSeats,
   verifyCaptcha,
+  type FlowStep,
 } from '../src/features/practice/engine';
 
 test.describe('PRAC-02 보안문자', () => {
@@ -37,6 +41,40 @@ test.describe('PRAC-02 보안문자', () => {
     expect(verifyCaptcha('ABCDEF', 'ABCDEFG')).toBe(false);
     expect(verifyCaptcha('ABCDEF', '')).toBe(false);
     expect(verifyCaptcha('ABCDEF', 'ABC DEF')).toBe(false);
+  });
+});
+
+test.describe('PRAC-12 단계 흐름', () => {
+  test('모든 사이트 preset이 필수 단계와 흐름 규칙을 지킨다', () => {
+    expect(SITE_PRESETS.map((preset) => preset.id)).toEqual(['basic', 'nol', 'interpark', 'melon', 'yes24']);
+    for (const preset of SITE_PRESETS) expect(isValidFlow(preset.steps)).toBe(true);
+    expect(isValidFlow(['SEAT_SELECT', 'CAPTCHA', 'POSTER_PUZZLE'])).toBe(true);
+  });
+
+  test('필수 단계 누락·중복·퍼즐 위치·구역 위치 위반을 거부한다', () => {
+    const invalidFlows: FlowStep[][] = [
+      [], ['CAPTCHA', 'SEAT_SELECT'], ['POSTER_PUZZLE', 'SEAT_SELECT'], ['CAPTCHA', 'POSTER_PUZZLE'],
+      ['CAPTCHA', 'POSTER_PUZZLE', 'CAPTCHA', 'SEAT_SELECT'],
+      ['CAPTCHA', 'POSTER_PUZZLE', 'POSTER_PUZZLE', 'SEAT_SELECT'],
+      ['CAPTCHA', 'POSTER_PUZZLE', 'SEAT_SELECT', 'SEAT_SELECT'],
+      ['DATE_SELECT', 'DATE_SELECT', 'CAPTCHA', 'POSTER_PUZZLE', 'SEAT_SELECT'],
+      ['CAPTCHA', 'POSTER_PUZZLE', 'SECTION_SELECT', 'SECTION_SELECT', 'SEAT_SELECT'],
+      ['POSTER_PUZZLE', 'CAPTCHA', 'SEAT_SELECT'],
+      ['CAPTCHA', 'DATE_SELECT', 'POSTER_PUZZLE', 'SEAT_SELECT'],
+      ['CAPTCHA', 'POSTER_PUZZLE', 'SEAT_SELECT', 'SECTION_SELECT'],
+    ];
+    for (const steps of invalidFlows) expect(isValidFlow(steps)).toBe(false);
+  });
+
+  test('처음부터 끝까지 다음 단계를 반환하고 끝·빈 흐름은 null이다', () => {
+    for (const preset of SITE_PRESETS) {
+      expect(nextStep(preset.steps, null)).toBe(preset.steps[0]);
+      preset.steps.forEach((step, index) => {
+        expect(nextStep(preset.steps, step)).toBe(preset.steps[index + 1] ?? null);
+      });
+    }
+    expect(nextStep([], null)).toBeNull();
+    expect(nextStep(['CAPTCHA', 'POSTER_PUZZLE', 'SEAT_SELECT'], 'DATE_SELECT')).toBeNull();
   });
 });
 
