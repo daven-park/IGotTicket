@@ -224,3 +224,44 @@ Green: practice-engine 18 passed, practice-game 11 passed, booking-room-queue pa
 ```
 
 끝나면 [practice 서비스](services/practice.md#구현-내역)의 구현 내역과 [명세 상태](PRACTICE_GAME_SPEC.md#상태)를 갱신한다.
+
+## 6. 백엔드 TDD 단계 (게임 전용)
+
+게임 전용 백엔드는 예매 백엔드와 **도메인·테이블·API 경로를 분리**한다. 같은 Spring 앱 안의 독립 도메인 패키지 `domain/practice`로 두되 예매 스키마를 **FK로 참조하지 않는다**(user_id·venue_id는 값 저장). 프론트는 공연·포스터·좌석을 예매 read API로 직접 읽으므로(4단계 완료) **게임 백엔드는 기록·랭킹만** 담당한다(서버-서버 결합 없음). 모든 코드는 [백엔드 코딩 컨벤션](CODING_CONVENTIONS.md)과 [0장 코드 스타일](#0-코드-스타일과-클린-코드-읽히는-코드)을 따른다. 계약·DB 스키마 기준: [명세 백엔드 계약](PRACTICE_GAME_SPEC.md#백엔드-계약-게임-전용)·[DB 스키마](PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)·[services/practice 백엔드 계약](services/practice.md#백엔드-계약-게임-전용).
+
+실행·증거는 [테스트 정책](TEST_POLICY.md): **테스트 커밋이 구현 커밋보다 먼저**, `./gradlew test`(T-0 이후 JaCoCo 커버리지 95%), 커버리지 달성 보고는 [독립 검증 에이전트](BACKEND_TEST_COVERAGE.md#독립-검증-에이전트) 교차확인. 실행 위치는 [AGENTS 실행 위치](../AGENTS.md)(AWS 원격).
+
+```
+backend/src/main/java/.../domain/practice/
+├── controller/   PracticeController (@RestController, /api/practice)
+├── dto/          PracticeResultRequest, MyRecordsResponse, RankingResponse (record)
+├── entity/       PracticeResult, PracticeBest (@Entity, @Getter/@Builder, Setter 금지)
+├── repository/   PracticeResultRepository, PracticeBestRepository (JpaRepository)
+└── service/      PracticeService (@Transactional)
+backend/src/main/resources/db/migration/V{n}__practice_schema.sql   (예매 테이블 FK 없음)
+backend/src/test/java/.../domain/practice/**                        (테스트 선작성)
+```
+
+각 단계는 요구사항 ID 단위로 red → green → refactor(0장).
+
+### B-1 — PRAC-BE-02 스키마·엔티티·리포지토리
+- 테스트 먼저: `PracticeRepositoryTest`(@DataJpaTest) — `practice_result`/`practice_best` 저장·조회, `UNIQUE(user_id,mode,site_id,venue_id)` 업서트 키, `mode` CHECK, `venue_id` nullable(챌린지 null).
+- 구현: Flyway `V{n}__practice_schema.sql`([DB 스키마](PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)대로), 엔티티, 리포지토리. 예매 스키마 FK 없음.
+
+### B-2 — PRAC-BE-01 / PRAC-08(서버) 결과 제출
+- 테스트 먼저: `PracticeResultServiceTest`(Mockito) — 더 좋은 기록(round↑, 같으면 totalMs↓)이면 `practice_best` 업서트, 아니면 개별 기록만. `PracticeResultControllerTest`(@WebMvcTest) — `POST /api/practice/results` **인증 필요**(비로그인 401), 성공 시 저장.
+- **치팅 기본 검증**(확정): DTO validation으로 `reachedRound`·`totalMs` 범위(양수·상/하한)와 `mode`/`siteId`/`venueId` 허용값. 범위 밖 400. 사용자별 제출 rate limit.
+- 구현: record DTO(@Valid 제약), 서비스(업서트), 컨트롤러(`ApiResponse<T>`).
+
+### B-3 — PRAC-16 내 기록
+- 테스트 먼저: `PracticeRecordControllerTest` — `GET /api/practice/records/me` **인증 필요**, 모드·흐름·공연장별 최고 기록. 키 `<mode>:<siteId>:<venueId|all>`.
+- 구현: 서비스 조회 + 응답 DTO.
+
+### B-4 — PRAC-15 랭킹 (공개)
+- 테스트 먼저: `PracticeRankingRepositoryTest`(@DataJpaTest) — `(mode,site_id,venue_id)`별 `reached_round DESC, total_ms ASC` 상위 N, 챌린지는 `venue_id` null → `(mode='challenge',site_id)`. `PracticeRankingControllerTest` — `GET /api/practice/ranking` **공개**(비로그인 200), `generatedAt` 포함.
+- 구현: `@Query` 랭킹 조회, 서비스(캐시·generatedAt), 컨트롤러.
+
+### B-5 — 프론트 연동 (백엔드 green 후)
+로그인 시 로컬 기록을 `POST /api/practice/results`로 업로드(PRAC-08 서버 경로), GAME_OVER "랭킹 등록" 프롬프트→로그인→업로드, 랭킹/내기록 UI(PRAC-15/16). Playwright는 `/api/practice/*`를 mock. 익명은 로컬만 유지.
+
+완료 기준: 각 B단계 테스트 green + 전체 회귀 + `./gradlew build` + (T-0 이후) 커버리지 95%. 끝나면 [구현 내역](services/practice.md#구현-내역)·[상태](PRACTICE_GAME_SPEC.md#상태) 갱신.
