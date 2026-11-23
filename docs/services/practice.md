@@ -163,8 +163,9 @@ export interface RankingEntry {
 
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
-| 엔진 PRAC-02~09 | 결정적 난수·보안문자·난이도·최대 잔여법·좌석 추출·판정·기록 비교 | `frontend/src/features/practice/engine.ts` | 흐름 함수 `isValidFlow`/`nextStep`은 미구현 |
-| basic 익명 연습 코어 | CAPTCHA → POSTER_PUZZLE → SEAT_SELECT, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,localRecords}.ts*` | 챌린지·타 흐름·서버 업로드·랭킹은 후속 |
+| 엔진 PRAC-02~09·12 | 결정적 난수·보안문자·난이도·최대 잔여법·좌석 추출·판정·기록 비교・흐름 검사/다음 단계 | `frontend/src/features/practice/engine.ts` | preset 전부의 흐름 규칙과 위반 경계 검증 |
+| 모든 preset의 익명 연습 | preset의 단계 순서, 라운드 전환·타이머·종료 모달·로컬 기록 | `frontend/src/pages/Practice.tsx`, `frontend/src/features/practice/{usePracticeGame,PracticePanels,FlowSelections,localRecords}.ts*` | 챌린지·서버 업로드·랭킹은 후속 |
+| PRAC-13·14 | 안내 회차 선택 후 확인, 구역별 게임 잔여석·선택 구역만 렌더 | `frontend/src/features/practice/FlowSelections.tsx`, `roundSections.ts` | 모든 활성 단계의 타이머 유지, `<siteId>:<venueId>` 기록 키 |
 | 예매 read 콘텐츠 | 기존 `getConcerts` 전체 페이지·진행중 포스터 풀·공연장 대표 공연의 `getSeats` 재사용 | `frontend/src/features/practice/usePracticeContent.ts`, `SourceSeatMap.tsx` | 진행중 우선→같은 공연장 최근 종료→기본 구역. 실시간 판매 상태·가격 제외. basic은 난이도 좌석 수만큼 실제 좌석을 표본으로 렌더 |
 
 2026-11-24 로컬 검증(이번 작업의 Windows 실행 예외 승인): 화면 테스트를 먼저 재작성하고
@@ -179,3 +180,11 @@ export interface RankingEntry {
 목록/좌석 오류 시 기본 콘텐츠를 사용하고, 로딩 중 시작을 막아 타이머가 조회 시간을 소비하지 않게 했다.
 시작한 게임은 콘텐츠를 고정하고 포스터만 라운드마다 별도 난수 수열로 고르므로 엔진 seed 수열에 영향을 주지 않는다.
 테스트에서는 GET 외 예매 요청이 없음을 확인했으며, 실제 배포 API와의 live 검증·커버리지 측정은 미실행이다.
+
+후속 흐름 일반화(2026-11-24): PRAC-12~14 테스트 12개를 추가하고 제한 실행으로 **4 failed / 8 did not run** red를 확인했다
+(엔진 흐름 함수 3개 `not implemented`, NOL 버튼 비활성). 구현 후
+`npx playwright test e2e/practice-engine.spec.ts e2e/practice-game.spec.ts`는 **50 passed (57.6s)**
+(엔진 21·화면 29), `npm run build`는 타입 검사·Vite 빌드 모두 **exit 0**이다(승인된 Windows 로컬).
+CAPTCHA는 `입력 완료`, 그 밖의 중간 단계는 `다음`, 마지막 좌석 단계는 `예매하기`로 확인한다.
+구역 단계가 있는 흐름은 실제 좌석 전체에서 잔여석을 구하고 고른 구역만 렌더하며, 기본 좌석에서도 같은 인덱스를 유지한다.
+서버 업로드·랭킹·챌린지·live API 검증·커버리지 측정과 기존 예매 화면 회귀는 후속 범위다.

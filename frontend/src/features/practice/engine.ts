@@ -217,10 +217,18 @@ export function isBetterRecord(next: BestRecord, current: BestRecord | undefined
   return next.totalMs < current.totalMs;
 }
 
-export function isValidFlow(_steps: FlowStep[]): boolean {
-  throw new Error('not implemented');
+export function isValidFlow(steps: FlowStep[]): boolean {
+  if (new Set(steps).size !== steps.length) return false;
+  const requiredSteps: FlowStep[] = ['CAPTCHA', 'POSTER_PUZZLE', 'SEAT_SELECT'];
+  if (!requiredSteps.every((step) => steps.includes(step))) return false;
+  if (steps.indexOf('POSTER_PUZZLE') !== steps.indexOf('CAPTCHA') + 1) return false;
+  const sectionIndex = steps.indexOf('SECTION_SELECT');
+  return sectionIndex === -1 || sectionIndex < steps.indexOf('SEAT_SELECT');
 }
 
-export function nextStep(_steps: FlowStep[], _current: FlowStep | null): FlowStep | null {
-  throw new Error('not implemented');
+export function nextStep(steps: FlowStep[], current: FlowStep | null): FlowStep | null {
+  if (current === null) return steps[0] ?? null;
+  const currentIndex = steps.indexOf(current);
+  if (currentIndex === -1) return null;
+  return steps[currentIndex + 1] ?? null;
 }

@@ -216,9 +216,9 @@ UNIQUE `(user_id, mode, site_id, venue_id)` — 업서트 키. 더 좋은 기록
 | PRAC-11 | 결과 화면 | ROUND_CLEAR엔 소요·구간 시간 표시·타이머 멈춤. **GAME_OVER는 모달**로 떠(배경 흐림) 종료 사유·라운드별 기록 표·최고 기록(신기록 표시)·**랭킹**·"랭킹 등록" 프롬프트를 보인다. 다시 하기=같은 조건 1라운드, 공연장 바꾸기=READY | 사용자 작성 예정 |
 | PRAC-17 | 게임 모드 | 연습/챌린지 모드를 고른다(기본 연습). 연습=고른 공연장 고정. 챌린지=라운드가 오를수록 좌석이 더 많은 공연장으로 자동 전환. 기록·랭킹은 모드별로 구분 | 사용자 작성 예정 ([게임 모드](#게임-모드)) |
 | PRAC-18 | 포스터 퍼즐 캡차 | 포스터는 **현재 진행중인 콘서트들의 포스터 중 랜덤**으로 고른다(예매 read-only. 포스터 없으면 기본 이미지 대체). `POSTER_PUZZLE` 단계는 포스터에서 한 조각이 빠진 이미지·분리된 조각·하단 슬라이더를 보인다. 슬라이더로 조각을 빈 칸에 맞추면(오차 허용 범위 내) 통과해 다음 단계로 간다. 범위를 벗어나면 통과하지 않는다. 타이머는 유지된다 | 사용자 작성 예정 |
-| PRAC-12 | 흐름 preset | `SITE_PRESETS`가 위 표와 같고 흐름 규칙 준수. `isValidFlow`는 규칙 위반 거부. `nextStep`은 다음 단계/마지막 뒤 `null` | 사용자 작성 예정 |
-| PRAC-13 | 회차 선택 단계 | 안내된 회차면 다음 단계로, 다른 회차면 안내·머묾. 타이머 계속 | 사용자 작성 예정 |
-| PRAC-14 | 구역 선택 단계 | 구역별 잔여석 표시. 잔여석 0 비활성. 고르면 그 구역 좌석만 | 사용자 작성 예정 |
+| PRAC-12 | 흐름 preset | `SITE_PRESETS`가 위 표와 같고 흐름 규칙 준수. `isValidFlow`는 규칙 위반 거부. `nextStep`은 다음 단계/마지막 뒤 `null` | engine/game: `PRAC-12` |
+| PRAC-13 | 회차 선택 단계 | 안내된 회차면 다음 단계로, 다른 회차면 안내·머묾. 타이머 계속 | game: `PRAC-13` |
+| PRAC-14 | 구역 선택 단계 | 구역별 잔여석 표시. 잔여석 0 비활성. 고르면 그 구역 좌석만 | game: `PRAC-14` |
 | PRAC-15 | 랭킹을 보여준다 | `GET /api/practice/ranking`으로 흐름·공연장(·기간)별 상위 기록을 받아 결과/시작 화면에 보여준다. 도달 라운드 내림차순, 같으면 누적 시간 오름차순 | backend: `PracticeRankingRepositoryTest.*`, e2e `practice-ranking.spec.ts` |
 | PRAC-16 | 내 기록 조회 | 로그인 사용자는 `GET /api/practice/records/me`로 흐름·공연장별 최고 기록을 조회한다 | backend: `PracticeRecordControllerTest.*` |
 | PRAC-BE-01 | 결과 제출 저장 | `POST /api/practice/results`는 인증 필요. 더 좋은 기록이면 최고 기록을 갱신하고, 아니면 개별 기록만 남긴다. 기록 테이블은 예매 테이블을 FK로 참조하지 않는다(값 저장) | backend: `PracticeResultControllerTest.*`, `PracticeResultServiceTest.*` |
@@ -251,7 +251,7 @@ UNIQUE `(user_id, mode, site_id, venue_id)` — 업서트 키. 더 좋은 기록
 
 | 영역 | 스펙 | 테스트 | 구현 |
 | --- | --- | --- | --- |
-| 게임 플레이(프론트 엔진) | 확정 | PRAC-02~09 검증됨. 흐름 함수 PRAC-12 테스트는 후속 | 코어 구현, 흐름 함수 미구현 |
-| 게임 플레이(프론트 화면) | 확정 | basic 코어·예매 read 콘텐츠의 route mock 검증. 로그인 업로드·타 흐름은 후속 | basic 익명 연습과 read 콘텐츠 연동 구현, [검증 범위](services/practice.md#구현-내역). 챌린지·서버 업로드는 미구현, live API 검증은 미실행 |
+| 게임 플레이(프론트 엔진) | 확정 | PRAC-02~09·12 검증됨 | 코어·흐름 함수 구현 |
+| 게임 플레이(프론트 화면) | 확정 | 모든 preset·회차/구역 선택·예매 read 콘텐츠의 route mock 검증. 로그인 업로드는 후속 | 모든 preset의 익명 연습·read 콘텐츠 연동 구현, [검증 범위](services/practice.md#구현-내역). 챌린지·서버 업로드는 미구현, live API 검증은 미실행 |
 | 서버 기록·랭킹(백엔드) | **확정** (API·DB 스키마·치팅 기본검증·read 연동 포함) | 미작성(테스트 선작성 예정) | 미구현 |
 | 분리 아키텍처·인증 공유 | 확정 (이 문서) | — | 미구현 |

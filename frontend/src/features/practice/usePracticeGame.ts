@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   createRng, generateCaptcha, getRoundConfig, isBetterRecord, judgeRound, pickOpenSeats,
-  verifyCaptcha, type BestRecord, type VenueId,
+  verifyCaptcha, nextStep, SITE_PRESETS, VENUES, type FlowStep, type SiteId, type BestRecord, type VenueId,
 } from './engine';
 import { readLocalRecords, saveLocalRecord } from './localRecords';
 import { DEFAULT_PRACTICE_CONTENT, type PracticeContent, type PracticePoster, type PracticeSeat } from './usePracticeContent';
+import { getRoundSections, type RoundSection } from './roundSections';
 
-export type PracticePhase = 'READY' | 'CAPTCHA' | 'POSTER_PUZZLE' | 'SEAT_SELECT' | 'ROUND_CLEAR' | 'GAME_OVER';
+export type PracticePhase = 'READY' | FlowStep | 'ROUND_CLEAR' | 'GAME_OVER';
 export interface RoundTimes {
   captchaMs: number;
   puzzleMs: number;
   seatMs: number;
   totalMs: number;
+  dateMs: number;
+  sectionMs: number;
 }
 
 const TIMER_INTERVAL_MS = 100;
@@ -19,35 +22,41 @@ const PUZZLE_MIN_POSITION = 25;
 const PUZZLE_POSITION_RANGE = 51;
 const PUZZLE_TOLERANCE = 3;
 const POSTER_SEED_OFFSET = 0x504f5354;
+export const DATE_OPTIONS = [1, 2, 3];
+const FLOW_STEPS: FlowStep[] = ['DATE_SELECT', 'CAPTCHA', 'POSTER_PUZZLE', 'SECTION_SELECT', 'SEAT_SELECT'];
 
 interface GameState {
   phase: PracticePhase;
   venueId: VenueId;
+  siteId: SiteId;
   round: number;
   captcha: string;
   openSeats: number[];
   seats: PracticeSeat[] | null;
   poster: PracticePoster | null;
   puzzleTarget: number;
+  dateTarget: number;
+  sections: RoundSection[];
+  selectedSection: string | null;
   startedAt: number;
   stageStartedAt: number;
   elapsedMs: number;
-  captchaMs: number;
-  puzzleMs: number;
+  stageTimes: Partial<Record<FlowStep, number>>;
   history: RoundTimes[];
   best: BestRecord | undefined;
   newRecord: boolean;
   message: string;
 }
 
-function isPlaying(phase: PracticePhase): boolean {
-  return phase === 'CAPTCHA' || phase === 'POSTER_PUZZLE' || phase === 'SEAT_SELECT';
+function isPlaying(phase: PracticePhase): phase is FlowStep {
+  return FLOW_STEPS.some((step) => step === phase);
 }
 
 const INITIAL_GAME: GameState = {
-  phase: 'READY', venueId: 'kspo-dome', round: 1, captcha: '', openSeats: [], seats: null, poster: null,
+  phase: 'READY', venueId: 'kspo-dome', siteId: 'basic', round: 1, captcha: '', openSeats: [], seats: null, poster: null,
+  dateTarget: DATE_OPTIONS[0], sections: [], selectedSection: null,
   puzzleTarget: PUZZLE_MIN_POSITION, startedAt: 0, stageStartedAt: 0, elapsedMs: 0,
-  captchaMs: 0, puzzleMs: 0, history: [], best: undefined, newRecord: false, message: '',
+  stageTimes: {}, history: [], best: undefined, newRecord: false, message: '',
 };
 
 export function usePracticeGame(seed: number | undefined) {
@@ -75,29 +84,45 @@ export function usePracticeGame(seed: number | undefined) {
 
   function beginRound(round: number, previous: GameState): void {
     const roundConfig = getRoundConfig(round);
-    const seats = content.current.seats?.slice(0, roundConfig.totalSeats) ?? null;
+    const flow = SITE_PRESETS.find((preset) => preset.id === previous.siteId)!;
+    const sourceSeats = content.current.seats;
+    const seats = flow.steps.includes('SECTION_SELECT') ? sourceSeats : sourceSeats?.slice(0, roundConfig.totalSeats) ?? null;
+    const totalSeats = seats?.length ?? roundConfig.totalSeats;
     const captcha = generateCaptcha(rng.current);
-    const openSeats = pickOpenSeats(seats?.length ?? roundConfig.totalSeats, rng.current);
+    const openSeats = pickOpenSeats(totalSeats, rng.current);
     const puzzleTarget = PUZZLE_MIN_POSITION + Math.floor(rng.current() * PUZZLE_POSITION_RANGE);
+    const dateTarget = flow.steps.includes('DATE_SELECT') ? DATE_OPTIONS[Math.floor(rng.current() * DATE_OPTIONS.length)] : DATE_OPTIONS[0];
+    const venue = VENUES.find((entry) => entry.id === previous.venueId)!;
+    const sections = getRoundSections(venue, seats, totalSeats, openSeats);
     const posters = content.current.posters;
     // 포스터 선택은 보안문자·열린 좌석의 seed 수열을 소비하지 않는다.
     const poster = posters.length > 0 ? posters[Math.floor(posterRng.current() * posters.length)] : null;
     const now = performance.now();
     setGame({
-      ...previous, round, phase: 'CAPTCHA', captcha, openSeats, seats, poster, puzzleTarget,
-      startedAt: now, stageStartedAt: now, elapsedMs: 0, captchaMs: 0, puzzleMs: 0, message: '',
+      ...previous, round, phase: nextStep(flow.steps, null)!, captcha, openSeats, seats, poster, puzzleTarget,
+      dateTarget, sections, selectedSection: null,
+      startedAt: now, stageStartedAt: now, elapsedMs: 0, stageTimes: {}, message: '',
     });
   }
 
-  function start(venueId: VenueId, sourceContent?: PracticeContent): void {
+  function start(venueId: VenueId, siteId: SiteId, sourceContent?: PracticeContent): void {
     if (sourceContent) content.current = sourceContent;
     const sessionSeed = seed ?? Date.now();
     rng.current = createRng(sessionSeed);
     posterRng.current = createRng(sessionSeed ^ POSTER_SEED_OFFSET);
-    const storedBest = readLocalRecords()[`basic:${venueId}`];
-    const memoryBest = venueId === game.venueId ? game.best : undefined;
+    const storedBest = readLocalRecords()[`${siteId}:${venueId}`];
+    const memoryBest = venueId === game.venueId && siteId === game.siteId ? game.best : undefined;
     const best = memoryBest && isBetterRecord(memoryBest, storedBest) ? memoryBest : storedBest;
-    beginRound(1, { ...INITIAL_GAME, venueId, best });
+    beginRound(1, { ...INITIAL_GAME, venueId, siteId, best });
+  }
+
+  function advanceStep(now: number): GameState {
+    if (!isPlaying(game.phase)) return game;
+    const flow = SITE_PRESETS.find((preset) => preset.id === game.siteId)!;
+    return {
+      ...game, phase: nextStep(flow.steps, game.phase) ?? 'ROUND_CLEAR', stageStartedAt: now, message: '',
+      stageTimes: { ...game.stageTimes, [game.phase]: now - game.stageStartedAt },
+    };
   }
 
   function isWithinTime(): boolean {
@@ -114,11 +139,7 @@ export function usePracticeGame(seed: number | undefined) {
       setGame({ ...game, captcha: generateCaptcha(rng.current), message: '보안문자가 일치하지 않습니다' });
       return;
     }
-    const now = performance.now();
-    setGame({
-      ...game, phase: 'POSTER_PUZZLE', captchaMs: now - game.startedAt,
-      stageStartedAt: now, message: '',
-    });
+    setGame(advanceStep(performance.now()));
   }
 
   function submitPuzzle(position: number): void {
@@ -127,8 +148,26 @@ export function usePracticeGame(seed: number | undefined) {
       setGame({ ...game, message: '퍼즐 조각을 빈 칸에 맞춰 주세요' });
       return;
     }
-    const now = performance.now();
-    setGame({ ...game, phase: 'SEAT_SELECT', puzzleMs: now - game.stageStartedAt, stageStartedAt: now, message: '' });
+    setGame(advanceStep(performance.now()));
+  }
+
+  function submitDate(date: number | null): void {
+    if (game.phase !== 'DATE_SELECT' || !isWithinTime()) return;
+    if (date !== game.dateTarget) {
+      setGame({ ...game, message: '회차를 다시 확인해 주세요' });
+      return;
+    }
+    setGame(advanceStep(performance.now()));
+  }
+
+  function submitSection(sectionId: string | null): void {
+    if (game.phase !== 'SECTION_SELECT' || !isWithinTime()) return;
+    const section = game.sections.find((entry) => entry.id === sectionId);
+    if (!section || section.openCount === 0) {
+      setGame({ ...game, message: '구역을 선택해 주세요' });
+      return;
+    }
+    setGame({ ...advanceStep(performance.now()), selectedSection: sectionId });
   }
 
   function submitSeat(selectedSeat: number | null): void {
@@ -145,14 +184,15 @@ export function usePracticeGame(seed: number | undefined) {
       return;
     }
     const times: RoundTimes = {
-      captchaMs: game.captchaMs, puzzleMs: game.puzzleMs,
+      captchaMs: game.stageTimes.CAPTCHA ?? 0, puzzleMs: game.stageTimes.POSTER_PUZZLE ?? 0,
+      dateMs: game.stageTimes.DATE_SELECT ?? 0, sectionMs: game.stageTimes.SECTION_SELECT ?? 0,
       seatMs: now - game.stageStartedAt, totalMs: elapsedMs,
     };
     const history = [...game.history, times];
     const record: BestRecord = { round: game.round, totalMs: history.reduce((sum, entry) => sum + entry.totalMs, 0) };
     const newRecord = isBetterRecord(record, game.best);
-    saveLocalRecord(`basic:${game.venueId}`, record);
-    setGame({ ...game, phase: 'ROUND_CLEAR', elapsedMs, history, newRecord, best: newRecord ? record : game.best, message: '' });
+    saveLocalRecord(`${game.siteId}:${game.venueId}`, record);
+    setGame({ ...advanceStep(now), elapsedMs, history, newRecord, best: newRecord ? record : game.best });
   }
 
   function nextRound(): void {
@@ -163,5 +203,5 @@ export function usePracticeGame(seed: number | undefined) {
     setGame({ ...game, phase: 'READY', message: '' });
   }
 
-  return { game, config, start, submitCaptcha, submitPuzzle, submitSeat, nextRound, chooseVenue };
+  return { game, config, start, submitCaptcha, submitPuzzle, submitDate, submitSection, submitSeat, nextRound, chooseVenue };
 }

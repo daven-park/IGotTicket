@@ -18,14 +18,14 @@ function groupSeats(seats: PracticeSeat[]): Map<string, Map<string, IndexedSeat[
   return sections;
 }
 
-export const SourceSeatMap = memo(function SourceSeatMap({ seats, openSeats, selectedSeat, onSelect }: {
-  seats: PracticeSeat[]; openSeats: number[]; selectedSeat: number | null; onSelect: (index: number) => void;
+export const SourceSeatMap = memo(function SourceSeatMap({ seats, openSeats, selectedSeat, selectedSection, onSelect }: {
+  seats: PracticeSeat[]; openSeats: number[]; selectedSeat: number | null; selectedSection: string | null; onSelect: (index: number) => void;
 }) {
   return (
     <div className="practice-seat-map">
       <div className="practice-stage" aria-hidden="true">STAGE</div>
       <p className="practice-grade-legend">VIP · R · S · A</p>
-      {Array.from(groupSeats(seats), ([section, rows]) => (
+      {Array.from(groupSeats(seats), ([section, rows]) => selectedSection !== null && section !== selectedSection ? null : (
         <section key={section} aria-label={section}>
           <h3>{section}</h3>
           <div className="practice-source-section">

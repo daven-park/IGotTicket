@@ -33,8 +33,8 @@ export function CaptchaPanel({ code, seedMode, onSubmit }: {
   );
 }
 
-export function PosterPuzzle({ target, seedMode, poster, onSubmit }: {
-  target: number; seedMode: boolean; poster: PracticePoster | null; onSubmit: (position: number) => void;
+export function PosterPuzzle({ target, seedMode, poster, confirmLabel, onSubmit }: {
+  target: number; seedMode: boolean; poster: PracticePoster | null; confirmLabel: string; onSubmit: (position: number) => void;
 }) {
   const [position, setPosition] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
@@ -64,14 +64,14 @@ export function PosterPuzzle({ target, seedMode, poster, onSubmit }: {
       <label htmlFor="practice-puzzle-slider">퍼즐 조각 위치</label>
       <input id="practice-puzzle-slider" type="range" min={0} max={PUZZLE_MAX_POSITION} value={position}
         onChange={(event) => setPosition(Number(event.target.value))} />
-      <button className="practice-primary" onClick={() => onSubmit(position)}>맞추기</button>
+      <button className="practice-primary" onClick={() => onSubmit(position)}>{confirmLabel}</button>
     </section>
   );
 }
 
-const SeatMap = memo(function SeatMap({ venue, totalSeats, openSeats, selectedSeat, onSelect }: {
+const SeatMap = memo(function SeatMap({ venue, totalSeats, openSeats, selectedSeat, selectedSection, onSelect }: {
   venue: Venue; totalSeats: number; openSeats: number[];
-  selectedSeat: number | null; onSelect: (seat: number) => void;
+  selectedSeat: number | null; selectedSection: string | null; onSelect: (seat: number) => void;
 }) {
   const allocations = allocateSeats(venue, totalSeats);
   let sectionOffset = 0;
@@ -82,6 +82,7 @@ const SeatMap = memo(function SeatMap({ venue, totalSeats, openSeats, selectedSe
         const firstSeat = sectionOffset;
         sectionOffset += allocation.count;
         const section = venue.sections.find((entry) => entry.id === allocation.sectionId)!;
+        if (selectedSection !== null && section.id !== selectedSection) return null;
         return (
           <section key={section.id} aria-label={section.label}>
             <h3>{section.label}</h3>
@@ -104,17 +105,17 @@ const SeatMap = memo(function SeatMap({ venue, totalSeats, openSeats, selectedSe
   );
 });
 
-export function SeatSelection({ venue, totalSeats, openSeats, seats, onSubmit }: {
-  venue: Venue; totalSeats: number; openSeats: number[]; seats: PracticeSeat[] | null; onSubmit: (seat: number | null) => void;
+export function SeatSelection({ venue, totalSeats, openSeats, seats, selectedSection, onSubmit }: {
+  venue: Venue; totalSeats: number; openSeats: number[]; seats: PracticeSeat[] | null; selectedSection: string | null; onSubmit: (seat: number | null) => void;
 }) {
   const [selectedSeat, setSelectedSeat] = useState<number | null>(null);
   return (
     <section className="practice-panel">
       <h2>좌석 선택</h2>
       {seats ? (
-        <SourceSeatMap seats={seats} openSeats={openSeats} selectedSeat={selectedSeat} onSelect={setSelectedSeat} />
+        <SourceSeatMap seats={seats} openSeats={openSeats} selectedSeat={selectedSeat} selectedSection={selectedSection} onSelect={setSelectedSeat} />
       ) : (
-        <SeatMap venue={venue} totalSeats={totalSeats} openSeats={openSeats} selectedSeat={selectedSeat} onSelect={setSelectedSeat} />
+        <SeatMap venue={venue} totalSeats={totalSeats} openSeats={openSeats} selectedSeat={selectedSeat} selectedSection={selectedSection} onSelect={setSelectedSeat} />
       )}
       <button className="practice-primary" onClick={() => onSubmit(selectedSeat)}>예매하기</button>
     </section>
@@ -127,8 +128,10 @@ export function RoundTimeTable({ times }: { times: RoundTimes }) {
       <caption>구간 시간</caption>
       <thead><tr><th scope="col">구간</th><th scope="col">시간</th></tr></thead>
       <tbody>
+        {times.dateMs > 0 && <tr><th scope="row">회차 선택</th><td>{formatTime(times.dateMs)}</td></tr>}
         <tr><th scope="row">보안문자</th><td>{formatTime(times.captchaMs)}</td></tr>
         <tr><th scope="row">포스터 퍼즐</th><td>{formatTime(times.puzzleMs)}</td></tr>
+        {times.sectionMs > 0 && <tr><th scope="row">구역 선택</th><td>{formatTime(times.sectionMs)}</td></tr>}
         <tr><th scope="row">좌석 선택</th><td>{formatTime(times.seatMs)}</td></tr>
       </tbody>
     </table>

@@ -34,6 +34,7 @@
 .practice-game legend { width: 100%; color: var(--practice-cyan); margin-bottom: 12px; font-size: 13px; }
 .practice-choices, .practice-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .practice-actions { margin-top: 32px; }
+.practice-step-choices { margin: 24px 0; }
 .practice-game button { padding: 12px 18px; border: 2px solid #fff; background: #1b1b29; color: #fff; box-shadow: 4px 4px #000; cursor: pointer; font-weight: 700; }
 .practice-game button[aria-pressed=true], .practice-game .practice-primary { background: var(--practice-red); box-shadow: 4px 4px #850019; }
 .practice-game button:hover:not(:disabled) { border-color: var(--practice-lime); }

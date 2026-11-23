@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { SITE_PRESETS, VENUES, type VenueId } from '../features/practice/engine';
+import { SITE_PRESETS, VENUES, nextStep, type VenueId, type SiteId } from '../features/practice/engine';
 import {
   CaptchaPanel, GameOverDialog, PosterPuzzle, RoundTimeTable, SeatSelection, formatTime,
 } from '../features/practice/PracticePanels';
 import { usePracticeGame } from '../features/practice/usePracticeGame';
 import { usePracticeContent } from '../features/practice/usePracticeContent';
+import { DateSelection, SectionSelection } from '../features/practice/FlowSelections';
 import './Practice.css';
 
-function ReadyScreen({ venueId, loading, onSelectVenue, onStart, onLogin }: {
-  venueId: VenueId; loading: boolean; onSelectVenue: (id: VenueId) => void; onStart: () => void; onLogin: () => void;
+function ReadyScreen({ venueId, siteId, loading, onSelectVenue, onSelectSite, onStart, onLogin }: {
+  venueId: VenueId; siteId: SiteId; loading: boolean; onSelectVenue: (id: VenueId) => void;
+  onSelectSite: (id: SiteId) => void; onStart: () => void; onLogin: () => void;
 }) {
   return (
     <section className="practice-ready" aria-label="연습 설정">
@@ -26,8 +28,7 @@ function ReadyScreen({ venueId, loading, onSelectVenue, onStart, onLogin }: {
         <legend>예매 흐름</legend>
         <div className="practice-choices">
           {SITE_PRESETS.map((preset) => (
-            <button key={preset.id} aria-pressed={preset.id === 'basic'} disabled={preset.id !== 'basic'}
-              title={preset.id === 'basic' ? undefined : '다음 단계에서 제공됩니다'}>{preset.name}</button>
+            <button key={preset.id} aria-pressed={preset.id === siteId} onClick={() => onSelectSite(preset.id)}>{preset.name}</button>
           ))}
         </div>
       </fieldset>
@@ -53,17 +54,21 @@ export default function Practice() {
   const rawSeed = searchParams.get('seed');
   const seed = rawSeed !== null && rawSeed.trim() !== '' && Number.isFinite(Number(rawSeed)) ? Number(rawSeed) : undefined;
   const [venueId, setVenueId] = useState<VenueId>('kspo-dome');
+  const [siteId, setSiteId] = useState<SiteId>('basic');
   const { content, loading, message: contentMessage } = usePracticeContent(venueId);
-  const { game, config, start, submitCaptcha, submitPuzzle, submitSeat, nextRound, chooseVenue } = usePracticeGame(seed);
+  const { game, config, start, submitCaptcha, submitPuzzle, submitDate, submitSection, submitSeat, nextRound, chooseVenue } = usePracticeGame(seed);
   const venue = VENUES.find((entry) => entry.id === game.venueId)!;
   const remainingMs = Math.max(0, config.timeLimitMs - game.elapsedMs);
   const lastTimes = game.history[game.history.length - 1];
+  const flow = SITE_PRESETS.find((preset) => preset.id === game.siteId)!;
+  const confirmLabel = game.phase === 'READY' || game.phase === 'ROUND_CLEAR' || game.phase === 'GAME_OVER'
+    ? '다음' : nextStep(flow.steps, game.phase) === null ? '예매하기' : '다음';
 
   return (
     <div className="practice-game">
       <div className="practice-content">
         {game.phase === 'READY' ? (
-          <ReadyScreen venueId={venueId} loading={loading} onSelectVenue={setVenueId} onStart={() => start(venueId, content)}
+          <ReadyScreen venueId={venueId} siteId={siteId} loading={loading} onSelectVenue={setVenueId} onSelectSite={setSiteId} onStart={() => start(venueId, siteId, content)}
             onLogin={() => navigate('/login', { state: { from: { pathname: '/practice' } } })} />
         ) : (
           <>
@@ -73,9 +78,11 @@ export default function Practice() {
               <span className="practice-timer" role="timer" aria-label="남은 시간">{formatTime(remainingMs)}</span>
             </div>
             <p className="practice-venue" data-testid="practice-venue">{venue.name}</p>
+            {game.phase === 'DATE_SELECT' && <DateSelection target={game.dateTarget} confirmLabel={confirmLabel} onSubmit={submitDate} />}
             {game.phase === 'CAPTCHA' && <CaptchaPanel code={game.captcha} seedMode={seed !== undefined} onSubmit={submitCaptcha} />}
-            {game.phase === 'POSTER_PUZZLE' && <PosterPuzzle target={game.puzzleTarget} poster={game.poster} seedMode={seed !== undefined} onSubmit={submitPuzzle} />}
-            {game.phase === 'SEAT_SELECT' && <SeatSelection venue={venue} seats={game.seats} totalSeats={config.totalSeats} openSeats={game.openSeats} onSubmit={submitSeat} />}
+            {game.phase === 'POSTER_PUZZLE' && <PosterPuzzle target={game.puzzleTarget} poster={game.poster} confirmLabel={confirmLabel} seedMode={seed !== undefined} onSubmit={submitPuzzle} />}
+            {game.phase === 'SECTION_SELECT' && <SectionSelection sections={game.sections} confirmLabel={confirmLabel} onSubmit={submitSection} />}
+            {game.phase === 'SEAT_SELECT' && <SeatSelection venue={venue} seats={game.seats} selectedSection={game.selectedSection} totalSeats={config.totalSeats} openSeats={game.openSeats} onSubmit={submitSeat} />}
             {game.phase === 'ROUND_CLEAR' && lastTimes && (
               <section className="practice-panel">
                 <p className="practice-kicker">ROUND CLEAR</p>
@@ -88,7 +95,7 @@ export default function Practice() {
             )}
             {game.phase === 'GAME_OVER' && (
               <GameOverDialog history={game.history} best={game.best} newRecord={game.newRecord}
-                onRestart={() => start(game.venueId)} onChooseVenue={chooseVenue} />
+                onRestart={() => start(game.venueId, game.siteId)} onChooseVenue={chooseVenue} />
             )}
             {game.message && game.phase !== 'GAME_OVER' && <p role="alert" className="practice-message">{game.message}</p>}
           </>
