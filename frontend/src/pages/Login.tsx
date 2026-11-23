@@ -5,7 +5,8 @@ import { useAuth } from '../hooks/useAuth';
 export default function Login() {
   const { login, loading, error, retryAfterSeconds } = useAuth();
   const location = useLocation();
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/';
+  const returnLocation = (location.state as { from?: { pathname: string; search?: string } })?.from;
+  const from = returnLocation ? `${returnLocation.pathname}${returnLocation.search ?? ''}` : '/';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

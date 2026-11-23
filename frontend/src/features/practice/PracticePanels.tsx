@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState, type FormEvent } from 'react';
+import { memo, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { allocateSeats, type BestRecord, type Venue } from './engine';
 import type { RoundTimes } from './usePracticeGame';
 import type { PracticePoster, PracticeSeat } from './usePracticeContent';
@@ -142,9 +142,10 @@ export function RoundTimeTable({ times }: { times: RoundTimes }) {
   );
 }
 
-export function GameOverDialog({ history, best, newRecord, onRestart, onChooseVenue }: {
+export function GameOverDialog({ history, best, newRecord, onRestart, onChooseVenue, children }: {
   history: RoundTimes[]; best: BestRecord | undefined; newRecord: boolean;
   onRestart: () => void; onChooseVenue: () => void;
+  children?: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -172,6 +173,7 @@ export function GameOverDialog({ history, best, newRecord, onRestart, onChooseVe
           ))}</tbody>
         </table>
       )}
+      {children}
       <div className="practice-actions">
         <button className="practice-primary" onClick={onRestart}>다시 하기</button>
         <button onClick={onChooseVenue}>공연장 바꾸기</button>

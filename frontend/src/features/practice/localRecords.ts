@@ -1,6 +1,6 @@
 import { BEST_RECORD_KEY, isBetterRecord, type BestRecord } from './engine';
 
-function isBestRecord(value: unknown): value is BestRecord {
+export function isBestRecord(value: unknown): value is BestRecord {
   if (typeof value !== 'object' || value === null) return false;
   const record = value as Partial<BestRecord>;
   return typeof record.round === 'number' && Number.isInteger(record.round) && record.round >= 0

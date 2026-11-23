@@ -92,6 +92,12 @@
 .practice-over-heading { font-size: 38px; font-weight: 900; text-shadow: 3px 3px #75000e; }
 .practice-skull { font-size: 40px; color: var(--practice-red); }
 .practice-new-record { color: var(--practice-lime); }
+.practice-backend-panels { margin-top: 32px; overflow-x: auto; color: var(--practice-cyan); font-size: 13px; }
+.practice-backend-panels .practice-record-table { min-width: 320px; }
+.practice-backend-panels td { text-align: center; color: #fff; }
+.practice-registration { border: 2px solid var(--practice-cyan); padding: 16px; margin: 24px 0; }
+.practice-registration p, .practice-upload-feedback { color: var(--practice-lime); margin: 12px 0; }
+.practice-upload-feedback [role=alert] { color: #ffdc57; }
 @media (max-width: 540px) {
   .practice-game { padding: 30px 12px; }
   .practice-panel { padding: 24px 12px; }

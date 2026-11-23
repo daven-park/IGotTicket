@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { SITE_PRESETS, VENUES, nextStep, CHALLENGE_VENUE_ORDER, challengeVenueForRound, type VenueId, type SiteId, type GameMode } from '../features/practice/engine';
 import {
@@ -7,6 +7,10 @@ import {
 import { usePracticeGame } from '../features/practice/usePracticeGame';
 import { usePracticeContent } from '../features/practice/usePracticeContent';
 import { DateSelection, SectionSelection } from '../features/practice/FlowSelections';
+import { usePracticeBackend } from '../features/practice/usePracticeBackend';
+import { PracticeBackendPanels, PracticeRegistration, UploadFeedback } from '../features/practice/PracticeBackendPanels';
+import { bestForUpload, clearContinuation, readContinuation, resultRequest, saveContinuation, type PracticeContinuation } from '../features/practice/practiceContinuation';
+import type { PracticeScope } from '../api/practice';
 import './Practice.css';
 
 function ReadyScreen({ venueId, siteId, mode, loading, onSelectVenue, onSelectSite, onSelectMode, onStart, onLogin }: {
@@ -54,16 +58,67 @@ function ReadyScreen({ venueId, siteId, mode, loading, onSelectVenue, onSelectSi
 }
 
 export default function Practice() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const rawSeed = searchParams.get('seed');
   const seed = rawSeed !== null && rawSeed.trim() !== '' && Number.isFinite(Number(rawSeed)) ? Number(rawSeed) : undefined;
-  const [venueId, setVenueId] = useState<VenueId>('kspo-dome');
-  const [siteId, setSiteId] = useState<SiteId>('basic');
-  const [mode, setMode] = useState<GameMode>('practice');
+  const [continuation] = useState(() => searchParams.get('practiceResume') === '1' ? readContinuation() : undefined);
+  const [venueId, setVenueId] = useState<VenueId>(continuation?.scope.venueId ?? 'kspo-dome');
+  const [siteId, setSiteId] = useState<SiteId>(continuation?.scope.siteId ?? 'basic');
+  const [mode, setMode] = useState<GameMode>(continuation?.scope.mode ?? 'practice');
+  const [continuationError, setContinuationError] = useState('');
+  const resumed = useRef(false);
   const contentVenueId = mode === 'challenge' ? challengeVenueForRound(1) : venueId;
   const { content, byVenue, loading, message: contentMessage } = usePracticeContent(contentVenueId, mode === 'challenge');
   const { game, config, start, submitCaptcha, submitPuzzle, submitDate, submitSection, submitSeat, nextRound, chooseVenue } = usePracticeGame(seed);
+  const readyScope: PracticeScope = { mode, siteId, venueId: mode === 'challenge' ? null : venueId };
+  const scope: PracticeScope = game.phase === 'READY' ? readyScope : {
+    mode: game.mode, siteId: game.siteId, venueId: game.mode === 'challenge' ? null : game.venueId,
+  };
+  const backend = usePracticeBackend(scope);
+  const uploadRecord = game.phase === 'GAME_OVER' ? bestForUpload(scope, game.best) : undefined;
+  const uploadRequest = resultRequest(scope, uploadRecord);
+
+  function beginGame(): void {
+    start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue });
+  }
+
+  function loginToContinue(action: PracticeContinuation): void {
+    if (!saveContinuation(action)) {
+      setContinuationError('로그인 복귀 정보를 보관하지 못했습니다. 이 화면에서 다시 시도해 주세요.');
+      return;
+    }
+    const returnSearch = new URLSearchParams(searchParams);
+    returnSearch.set('practiceResume', '1');
+    navigate('/login', { state: { from: { pathname: '/practice', search: `?${returnSearch}` } } });
+  }
+
+  function registerResult(): void {
+    if (!uploadRequest || !uploadRecord) return;
+    if (backend.userId !== null) {
+      void backend.upload(uploadRequest);
+      return;
+    }
+    loginToContinue({ kind: 'upload', scope, record: uploadRecord, issuedAt: Date.now() });
+  }
+
+  useEffect(() => {
+    if (!continuation || backend.userId === null || resumed.current || (continuation.kind === 'start' && loading)) return;
+    if (!clearContinuation()) {
+      setContinuationError('로그인 복귀 요청을 완료하지 못했습니다. 다시 등록해 주세요.');
+      return;
+    }
+    resumed.current = true;
+    const remainingSearch = new URLSearchParams(searchParams);
+    remainingSearch.delete('practiceResume');
+    setSearchParams(remainingSearch, { replace: true });
+    if (continuation.kind === 'upload') {
+      const request = resultRequest(continuation.scope, bestForUpload(continuation.scope, continuation.record));
+      if (request) void backend.upload(request);
+    } else {
+      start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue });
+    }
+  }, [continuation, backend.userId, backend.upload, loading, searchParams, setSearchParams, contentVenueId, siteId, mode, content, byVenue, start]);
   const venue = VENUES.find((entry) => entry.id === game.venueId)!;
   const remainingMs = Math.max(0, config.timeLimitMs - game.elapsedMs);
   const lastTimes = game.history[game.history.length - 1];
@@ -76,8 +131,8 @@ export default function Practice() {
       <div className="practice-content">
         {game.phase === 'READY' ? (
           <ReadyScreen venueId={venueId} siteId={siteId} mode={mode} loading={loading} onSelectVenue={setVenueId} onSelectSite={setSiteId} onSelectMode={setMode}
-            onStart={() => start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue })}
-            onLogin={() => navigate('/login', { state: { from: { pathname: '/practice' } } })} />
+            onStart={beginGame}
+            onLogin={() => backend.userId !== null ? beginGame() : loginToContinue({ kind: 'start', scope: readyScope, issuedAt: Date.now() })} />
         ) : (
           <>
             <div className="practice-hud">
@@ -103,11 +158,21 @@ export default function Practice() {
             )}
             {game.phase === 'GAME_OVER' && (
               <GameOverDialog history={game.history} best={game.best} newRecord={game.newRecord}
-                onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode })} onChooseVenue={chooseVenue} />
+                onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode })} onChooseVenue={chooseVenue}>
+                <PracticeRegistration request={uploadRequest} authenticated={backend.userId !== null} state={backend.uploadState} onRegister={registerResult} />
+                <PracticeBackendPanels ranking={backend.ranking} records={backend.records} authenticated={backend.userId !== null} />
+              </GameOverDialog>
             )}
             {game.message && game.phase !== 'GAME_OVER' && <p role="alert" className="practice-message">{game.message}</p>}
           </>
         )}
+        {game.phase === 'READY' && (
+          <>
+            <UploadFeedback state={backend.uploadState} onRetry={backend.uploadState.request ? () => { void backend.upload(backend.uploadState.request!); } : undefined} />
+            <PracticeBackendPanels ranking={backend.ranking} records={backend.records} authenticated={backend.userId !== null} />
+          </>
+        )}
+        {continuationError && <p role="alert" className="practice-message">{continuationError}</p>}
         {(loading || contentMessage) && <p role="status" className="practice-content-status">{loading ? '연습 콘텐츠를 불러오는 중' : contentMessage}</p>}
         <p className="practice-disclaimer">실전 연습용이며 실제 예매가 되지 않습니다.</p>
       </div>

@@ -227,7 +227,7 @@ Green: practice-engine 18 passed, practice-game 11 passed, booking-room-queue pa
 
 ## 6. 백엔드 TDD 단계 (게임 전용)
 
-2026-11-24 B-1~B-4는 구현·게임 범위 로컬 검증을 진행했다. 최신 근거와 전체 회귀·커버리지 미검증 경계는 [구현 내역](services/practice.md#구현-내역)을 따른다. 아래 B-1~B-4 목록은 구현 순서이며 B-5는 후속이다.
+2026-11-24 B-1~B-5는 구현·게임 범위 로컬 검증을 진행했다(B-5는 mock API 기준). 최신 근거와 실제 통합·전체 회귀·커버리지 미검증 경계는 [구현 내역](services/practice.md#구현-내역)을 따른다. 아래 목록은 구현 순서다.
 
 게임 전용 백엔드는 예매 백엔드와 **도메인·테이블·API 경로를 분리**한다. 같은 Spring 앱 안의 독립 도메인 패키지 `domain/practice`로 두되 예매 스키마를 **FK로 참조하지 않는다**(user_id·venue_id는 값 저장). 프론트는 공연·포스터·좌석을 예매 read API로 직접 읽으므로(4단계 완료) **게임 백엔드는 기록·랭킹만** 담당한다(서버-서버 결합 없음). 모든 코드는 [백엔드 코딩 컨벤션](CODING_CONVENTIONS.md)과 [0장 코드 스타일](#0-코드-스타일과-클린-코드-읽히는-코드)을 따른다. 계약·DB 스키마 기준: [명세 백엔드 계약](PRACTICE_GAME_SPEC.md#백엔드-계약-게임-전용)·[DB 스키마](PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)·[services/practice 백엔드 계약](services/practice.md#백엔드-계약-게임-전용).
 

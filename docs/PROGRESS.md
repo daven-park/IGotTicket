@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-24 [게임 B-5 프론트 연동](services/practice.md#구현-내역)을 테스트 red 후 구현했다. 명시적 랭킹 등록·로그인 복귀·랭킹/내 기록 표와 익명 로컬 유지·실패 안내를 mock API로 검증했다. 실제 API 통합·배포와 전체 회귀·커버리지 gate는 남아 있다.
+
 2026-11-24 [게임 B-3/B-4](services/practice.md#구현-내역)의 인증 내 기록·공개 랭킹 API를 테스트 red 후 구현했다. 게임 범위 PostgreSQL·서비스·HTTP 검증과 컴파일을 통과했으며, 프론트 B-5·전체 회귀·커버리지 gate·배포 migration은 남아 있다.
 
 2026-11-24 [연습 게임 B-1/B-2](services/practice.md#구현-내역)의 게임 전용 스키마와 인증 결과 제출 API를 테스트 red 후 구현했다. 승인된 Windows 로컬의 PostgreSQL 컨테이너·서비스·HTTP 검증과 컴파일을 통과했다. 내 기록·랭킹 GET, 프론트 업로드, 전체 회귀·커버리지 gate와 배포 migration은 미실행이다.

@@ -189,6 +189,7 @@ export interface RankingResponse {
 | PRAC-17 챌린지 | 모드 선택·공연장 자동 전환·현재 용량 기준 난이도·모드별 기록 | `engine.ts`의 `challengeVenueForRound`/`challengeTotalSeats`, `usePracticeGame.ts` | 로컬 기록 키 `challenge:<siteId>`. 연습 키 `<siteId>:<venueId>`와 분리 |
 | B-1/B-2 게임 기록·결과 제출 | V5 스키마·엔티티·리포지토리·트랜잭션 서비스·인증 POST/검증 | `backend/src/main/java/com/ticketing/backend/domain/practice/`, `backend/src/main/resources/db/migration/V5__practice_schema.sql` | GET 내 기록·랭킹·프론트 업로드는 후속 |
 | B-3/B-4 내 기록·랭킹 | 인증 사용자별 기록 키·공개 그룹/기간별 랭킹·표시명 일괄 조회 | `PracticeQueryService`, `PracticeController`, `PracticeRanking*`/`PracticeRecordResponse` DTO, `V6__practice_ranking_index.sql` | 사용자 테이블은 읽기만. 프론트 B-5는 후속 |
+| B-5 프론트 기록 연동 | 게임 API 클라이언트·명시적 등록·로그인 복귀·랭킹/서버 내 기록 표 | `frontend/src/api/practice.ts`, `features/practice/{usePracticeBackend,practiceContinuation,PracticeBackendPanels}.ts*`, `pages/Practice.tsx`, `pages/Login.tsx` | 익명은 자동 업로드하지 않음. 로그인 복귀 요청에는 토큰/사용자 정보를 넣지 않음 |
 | PRAC-13·14 | 안내 회차 선택 후 확인, 구역별 게임 잔여석·선택 구역만 렌더 | `frontend/src/features/practice/FlowSelections.tsx`, `roundSections.ts` | 모든 활성 단계의 타이머 유지, `<siteId>:<venueId>` 기록 키 |
 | 예매 read 콘텐츠 | 기존 `getConcerts` 전체 페이지·진행중 포스터 풀·공연장 대표 공연의 `getSeats` 재사용 | `frontend/src/features/practice/usePracticeContent.ts`, `SourceSeatMap.tsx` | 진행중 우선→같은 공연장 최근 종료→기본 구역. 실시간 판매 상태·가격 제외. basic은 난이도 좌석 수만큼 실제 좌석을 표본으로 렌더 |
 
@@ -241,3 +242,15 @@ CAPTCHA는 `입력 완료`, 그 밖의 중간 단계는 `다음`, 마지막 좌�
 기간 필터는 UTC 경계를 기존 엔티티의 타임스탬프 저장 시간대로 변환하며 generatedAt은 Instant로 반환한다.
 기존 게임 PostgreSQL 테스트를 공통 slice 기반 클래스로 옮겨 컨테이너·Spring context를 공유했다.
 전체 suite·전체 커버리지 gate/독립 검증·배포 migration과 프론트 B-5는 실행하지 않았다.
+
+프론트 B-5(2026-11-24): 업로드·랭킹·내 기록·로그인 복귀 테스트 8개를 먼저 추가하고 제한 실행에서
+**2 failed / 6 did not run** red를 확인했다(랭킹/내 기록 표 부재).
+구현 후 `npx playwright test e2e/practice-engine.spec.ts e2e/practice-game.spec.ts`는
+**63 passed (1.0m)**(엔진 23·화면 40), `npm run build`는 타입 검사·Vite 빌드 모두 **exit 0**이다(승인된 Windows 로컬).
+게임 API는 기존 axios의 인증 처리를 재사용한다. READY·종료 모달에 랭킹을 표시하고 로그인 상태에서 서버 내 기록을 조회한다.
+GAME_OVER에서 사용자가 등록을 선택하면 해당 조건의 로컬 최고 기록을 제출하고 성공 후 조회를 갱신한다.
+소수 밀리초는 정수로 반올림하며 서버 양수 계약에 맞게 최소 1ms로 정규화한다. 완료 기록이 없거나 서버 허용 범위를 넘으면 등록을 비활성화한다.
+비로그인 등록·READY 로그인 시작의 복귀 의도는 세션 저장소에 모드/흐름/공연장·선택 기록만 담아 최대 15분 보관한다.
+로그인 후 쿼리를 보존해 복귀하고 해당 요청을 일회성으로 소비한다. 등록 복귀는 READY에서 결과를 표시하고, 시작 복귀는 선택한 조건의 첫 단계로 진입한다.
+익명 플레이에는 자동 POST/내 기록 GET이 없으며 업로드 실패에도 로컬 기록·재시작을 유지하고 재시도를 제공한다.
+기존 예매/로그인 전체 회귀, backend 재실행, T-0d·커버리지 gate, 실제 API 통합·배포는 이번 단계에서 실행하지 않았다.
