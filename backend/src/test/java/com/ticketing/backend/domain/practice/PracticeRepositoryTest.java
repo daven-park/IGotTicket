@@ -13,39 +13,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.postgresql.PostgreSQLContainer;
-
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.*;
 
-@DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.show-sql=false"})
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import(PracticeService.class)
 @DisplayName("PRAC-BE-02 게임 전용 PostgreSQL 스키마")
-class PracticeRepositoryTest {
-    // IntegrationTestSupport의 PostgreSQL 16·DynamicPropertySource 패턴을 slice에 적용한다.
-    // 그 기반 클래스의 @SpringBootTest는 @DataJpaTest와 함께 사용할 수 없다.
-    static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16")
-            .withDatabaseName("practice_test").withUsername("practice_test")
-            .withPassword(UUID.randomUUID().toString());
-
-    static { postgres.start(); }
-
-    @DynamicPropertySource
-    static void database(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-    }
-
+class PracticeRepositoryTest extends PracticePostgresTestSupport {
     @Autowired PracticeResultRepository results;
     @Autowired PracticeBestRepository bests;
     @Autowired JdbcTemplate jdbc;

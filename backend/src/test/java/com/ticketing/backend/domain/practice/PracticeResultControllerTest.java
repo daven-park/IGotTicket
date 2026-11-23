@@ -4,6 +4,7 @@ import com.ticketing.backend.domain.practice.controller.PracticeController;
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import com.ticketing.backend.domain.practice.dto.PracticeResultResponse;
 import com.ticketing.backend.domain.practice.service.PracticeService;
+import com.ticketing.backend.domain.practice.service.PracticeQueryService;
 import com.ticketing.backend.domain.practice.service.PracticeSubmissionLimitException;
 import com.ticketing.backend.domain.auth.service.TokenRevocationService;
 import com.ticketing.backend.domain.queue.service.QueueAdmissionService;
@@ -40,6 +41,7 @@ class PracticeResultControllerTest {
     private static final String VALID = "{\"mode\":\"practice\",\"siteId\":\"basic\",\"venueId\":\"kspo-dome\",\"reachedRound\":1,\"totalMs\":1000}";
     @Autowired MockMvc mvc;
     @MockitoBean PracticeService service;
+    @MockitoBean PracticeQueryService queries;
     @MockitoBean JwtUtil jwtUtil;
     @MockitoBean TokenRevocationService revocations;
     @MockitoBean QueueAdmissionService admissions;
