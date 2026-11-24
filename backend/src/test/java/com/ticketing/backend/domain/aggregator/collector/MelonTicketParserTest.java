@@ -45,6 +45,21 @@ class MelonTicketParserTest {
     }
 
     @Test
+    @DisplayName("AGG-04 ID·포스터 경로의 앞뒤 공백은 URL을 만들기 전에 제거한다")
+    void parse_whitespaceAroundIdAndPoster_normalizedBeforeUrl() {
+        String json = """
+                {"result":0,"data":[{"prodId":" 77 ","title":"제목","periodInfo":"2027.01.03",
+                 "posterImg":"  /p.jpg ","placeName":""}]}
+                """;
+
+        assertThat(parser.parse(json)).containsExactly(new ScrapedConcert(
+                ConcertSource.MELON_TICKET, "77", "제목", null,
+                LocalDate.of(2027, 1, 3), LocalDate.of(2027, 1, 3),
+                "https://cdnticket.melon.co.kr/p.jpg",
+                "https://ticket.melon.com/performance/index.htm?prodId=77"));
+    }
+
+    @Test
     @DisplayName("AGG-04 data가 빈 배열이면 빈 목록")
     void parse_emptyData_returnsEmpty() {
         assertThat(parser.parse("{\"result\":0,\"data\":[]}")).isEmpty();

@@ -3,6 +3,9 @@ package com.ticketing.backend.domain.aggregator.collector;
 import com.ticketing.backend.domain.aggregator.entity.ConcertSource;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -36,6 +39,14 @@ class ScrapedConcertTest {
     @DisplayName("AGG-03b 제목이 비면 empty")
     void of_blankTitle_empty() {
         assertThat(ScrapedConcert.of(ConcertSource.YES24, "1", " ", null, PERIOD, null, DETAIL)).isEmpty();
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"", "   "})
+    @DisplayName("AGG-03b 필수값 detailUrl이 없거나 비면 empty")
+    void of_missingDetailUrl_empty(String detailUrl) {
+        assertThat(ScrapedConcert.of(ConcertSource.YES24, "1", "제목", null, PERIOD, null, detailUrl)).isEmpty();
     }
 
     @Test

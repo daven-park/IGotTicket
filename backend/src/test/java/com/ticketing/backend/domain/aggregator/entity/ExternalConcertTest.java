@@ -38,14 +38,22 @@ class ExternalConcertTest {
     }
 
     @Test
-    @DisplayName("AGG-09 같은 출처·외부 ID의 재수집은 필드와 확인 시각을 갱신한다")
-    void refresh_sameIdentity_updatesFields() {
+    @DisplayName("AGG-09 같은 출처·외부 ID의 재수집은 모든 변경 가능 필드와 확인 시각을 갱신한다")
+    void refresh_sameIdentity_updatesAllMutableFields() {
         ExternalConcert concert = ExternalConcert.create(scraped(ConcertSource.YES24, "61224", "옛 제목"), SEEN_AT);
         LocalDateTime later = SEEN_AT.plusHours(6);
+        ScrapedConcert changed = new ScrapedConcert(ConcertSource.YES24, "61224", "새 제목", "새 공연장",
+                LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 2),
+                "https://img.example.test/new.jpg", "https://ticket.yes24.com/Perf/61224?v=2");
 
-        concert.refresh(scraped(ConcertSource.YES24, "61224", "새 제목"), later);
+        concert.refresh(changed, later);
 
         assertThat(concert.getTitle()).isEqualTo("새 제목");
+        assertThat(concert.getVenue()).isEqualTo("새 공연장");
+        assertThat(concert.getStartDate()).isEqualTo(LocalDate.of(2027, 3, 1));
+        assertThat(concert.getEndDate()).isEqualTo(LocalDate.of(2027, 3, 2));
+        assertThat(concert.getPosterUrl()).isEqualTo("https://img.example.test/new.jpg");
+        assertThat(concert.getDetailUrl()).isEqualTo("https://ticket.yes24.com/Perf/61224?v=2");
         assertThat(concert.getLastSeenAt()).isEqualTo(later);
     }
 

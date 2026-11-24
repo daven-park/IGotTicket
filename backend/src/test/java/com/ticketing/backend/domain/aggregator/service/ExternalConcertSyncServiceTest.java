@@ -66,11 +66,19 @@ class ExternalConcertSyncServiceTest {
         ExternalConcertSyncService service = new ExternalConcertSyncService(repository, CLOCK);
 
         // when
-        SyncResult result = service.sync(ConcertSource.YES24, List.of(scraped("1", "새 제목"), scraped("2", "B")));
+        ScrapedConcert changed = new ScrapedConcert(ConcertSource.YES24, "1", "새 제목", "새 공연장",
+                LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 2),
+                "https://img.example.test/new.jpg", "https://ticket.yes24.com/Perf/1?v=2");
+        SyncResult result = service.sync(ConcertSource.YES24, List.of(changed, scraped("2", "B")));
 
         // then
         assertThat(result).isEqualTo(new SyncResult(1, 1));
         assertThat(existing.getTitle()).isEqualTo("새 제목");
+        assertThat(existing.getVenue()).isEqualTo("새 공연장");
+        assertThat(existing.getStartDate()).isEqualTo(LocalDate.of(2027, 3, 1));
+        assertThat(existing.getEndDate()).isEqualTo(LocalDate.of(2027, 3, 2));
+        assertThat(existing.getPosterUrl()).isEqualTo("https://img.example.test/new.jpg");
+        assertThat(existing.getDetailUrl()).isEqualTo("https://ticket.yes24.com/Perf/1?v=2");
         assertThat(existing.getLastSeenAt()).isEqualTo(NOW);
         assertThat(captureSaved()).extracting(ExternalConcert::getExternalId).containsExactly("2");
         verify(repository, never()).deleteAll();

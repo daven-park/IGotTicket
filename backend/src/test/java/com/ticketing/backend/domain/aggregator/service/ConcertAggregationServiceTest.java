@@ -100,6 +100,24 @@ class ConcertAggregationServiceTest {
     }
 
     @Test
+    @DisplayName("AGG-10 한 출처가 실패해도 다른 출처는 정상 수집·동기화한다")
+    void run_oneSourceFails_otherSourceStillSucceeds() {
+        ConcertSourceCollector melon = collectorFor(ConcertSource.MELON_TICKET);
+        given(yes24.collect(3)).willThrow(new SourceCollectionException("HTTP 503"));
+        List<ScrapedConcert> melonConcerts = List.of(scraped("9"));
+        given(melon.collect(3)).willReturn(melonConcerts);
+        given(syncService.sync(ConcertSource.MELON_TICKET, melonConcerts)).willReturn(new SyncResult(1, 0));
+        ConcertAggregationService service = new ConcertAggregationService(List.of(yes24, melon), syncService,
+                properties(Map.of(ConcertSource.YES24, enabled(), ConcertSource.MELON_TICKET, enabled())));
+
+        assertThat(service.run(ConcertSource.YES24).outcome()).isEqualTo(AggregationOutcome.FAILED);
+        assertThat(service.run(ConcertSource.MELON_TICKET))
+                .isEqualTo(new AggregationResult(ConcertSource.MELON_TICKET, AggregationOutcome.SUCCESS, 1, 1, 0));
+        verify(syncService, never()).sync(org.mockito.ArgumentMatchers.eq(ConcertSource.YES24),
+                org.mockito.ArgumentMatchers.anyList());
+    }
+
+    @Test
     @DisplayName("AGG-02 같은 출처의 수집기가 둘이면 기동을 막는다")
     void constructor_duplicateCollectors_throwsException() {
         ConcertSourceCollector another = collectorFor(ConcertSource.YES24);
@@ -114,7 +132,8 @@ class ConcertAggregationServiceTest {
     }
 
     private static ConcertAggregatorProperties properties(Map<ConcertSource, SourceSettings> sources) {
-        return new ConcertAggregatorProperties(true, "agent", Duration.ofSeconds(10), Duration.ofSeconds(3), sources);
+        return new ConcertAggregatorProperties(true, "agent", Duration.ofSeconds(10), Duration.ofSeconds(3),
+                Duration.ofMinutes(10), sources);
     }
 
     private static SourceSettings enabled() {

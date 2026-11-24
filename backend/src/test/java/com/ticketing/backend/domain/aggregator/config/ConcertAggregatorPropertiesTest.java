@@ -29,6 +29,7 @@ class ConcertAggregatorPropertiesTest {
     void bind_sourceSettingsByKebabKey() {
         Binder binder = new Binder(new MapConfigurationPropertySource(Map.of(
                 "concert-aggregator.enabled", "true",
+                "concert-aggregator.lock-at-most-for", "PT7M",
                 "concert-aggregator.sources.melon-ticket.enabled", "true",
                 "concert-aggregator.sources.melon-ticket.cron", "0 0 1 * * *",
                 "concert-aggregator.sources.melon-ticket.max-pages", "2",
@@ -37,6 +38,7 @@ class ConcertAggregatorPropertiesTest {
         ConcertAggregatorProperties properties = binder.bind(PREFIX, ConcertAggregatorProperties.class).get();
 
         assertThat(properties.enabled()).isTrue();
+        assertThat(properties.lockAtMostFor()).isEqualTo(Duration.ofMinutes(7));
         assertThat(properties.settingsFor(ConcertSource.MELON_TICKET))
                 .contains(new SourceSettings(true, "0 0 1 * * *", 2));
         assertThat(properties.settingsFor(ConcertSource.YES24))
@@ -58,6 +60,7 @@ class ConcertAggregatorPropertiesTest {
         assertThat(properties.userAgent()).isEqualTo("VirtualRoomConcertAggregator/1.0");
         assertThat(properties.timeout()).isEqualTo(Duration.ofSeconds(10));
         assertThat(properties.requestInterval()).isEqualTo(Duration.ofSeconds(3));
+        assertThat(properties.lockAtMostFor()).isEqualTo(Duration.ofMinutes(10));
         assertThat(properties.sources()).isEmpty();
     }
 
@@ -79,6 +82,7 @@ class ConcertAggregatorPropertiesTest {
         ConcertAggregatorProperties properties = binder.bind(PREFIX, ConcertAggregatorProperties.class).get();
 
         assertThat(properties.enabled()).isFalse();
+        assertThat(properties.lockAtMostFor()).isEqualTo(Duration.ofMinutes(10));
         assertThat(properties.settingsFor(ConcertSource.MELON_TICKET))
                 .contains(new SourceSettings(true, "0 0 */6 * * *", 3));
         assertThat(properties.settingsFor(ConcertSource.YES24))

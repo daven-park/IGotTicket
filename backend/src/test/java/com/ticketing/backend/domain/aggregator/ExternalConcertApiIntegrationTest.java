@@ -80,16 +80,37 @@ class ExternalConcertApiIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("AGG-13 숫자가 아니거나 int 범위를 넘는 page/size는 500이 아니라 400")
+    void list_malformedOrOverflowPaging_returns400() throws Exception {
+        mvc.perform(get("/api/external-concerts").param("page", "2147483648"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+        mvc.perform(get("/api/external-concerts").param("size", "abc"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
     @DisplayName("AGG-09 재동기화는 기존 행을 갱신하고 이번에 없는 행은 남긴다")
     void sync_upsertKeepsMissingRows() {
         SyncResult first = syncService.sync(ConcertSource.YES24, List.of(
                 scraped(ConcertSource.YES24, "1", "첫 제목", LocalDate.of(2026, 12, 25)),
                 scraped(ConcertSource.YES24, "2", "남는 공연", LocalDate.of(2026, 12, 26))));
         SyncResult second = syncService.sync(ConcertSource.YES24, List.of(
-                scraped(ConcertSource.YES24, "1", "바뀐 제목", LocalDate.of(2026, 12, 25))));
+                new ScrapedConcert(ConcertSource.YES24, "1", "바뀐 제목", "바뀐 공연장",
+                        LocalDate.of(2027, 3, 1), LocalDate.of(2027, 3, 2),
+                        "https://img.example.test/new.jpg", "https://example.test/1?v=2")));
 
         assertThat(first).isEqualTo(new SyncResult(2, 0));
         assertThat(second).isEqualTo(new SyncResult(0, 1));
+        assertThat(repository.findAll()).filteredOn(concert -> concert.getExternalId().equals("1"))
+                .singleElement().satisfies(updated -> {
+                    assertThat(updated.getVenue()).isEqualTo("바뀐 공연장");
+                    assertThat(updated.getStartDate()).isEqualTo(LocalDate.of(2027, 3, 1));
+                    assertThat(updated.getEndDate()).isEqualTo(LocalDate.of(2027, 3, 2));
+                    assertThat(updated.getPosterUrl()).isEqualTo("https://img.example.test/new.jpg");
+                    assertThat(updated.getDetailUrl()).isEqualTo("https://example.test/1?v=2");
+                });
         assertThat(repository.findAll())
                 .extracting(ExternalConcert::getExternalId, ExternalConcert::getTitle)
                 .containsExactlyInAnyOrder(
