@@ -65,6 +65,9 @@ public class WebSecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/concerts/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/concerts/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/concerts/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/practice/results").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/practice/ranking").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/practice/records/me").authenticated()
                         .requestMatchers(
                                 "/api/auth/signup",
                                 "/api/auth/login",

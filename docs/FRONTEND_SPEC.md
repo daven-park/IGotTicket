@@ -50,7 +50,7 @@ DB의 공연/좌석 가격과 API 계약은 변경하지 않는다.
 | `/mypage` | 마이페이지 | O | |
 | `/inquiry` | 문의 목록/작성 | O | |
 | `/admin` | 관리자 대시보드 | O (ADMIN) | |
-| `/practice` | 티켓팅 연습 게임 | X | 계획. [PRAC](CONTENT_SPEC.md#prac--티켓팅-연습-게임), `?seed=`는 테스트용 |
+| `/practice` | 티켓팅 연습 게임 | X (랭킹 O) | 계획. 예매와 분리된 독립 서비스. 플레이는 로그인 없이, 랭킹 등록만 로그인. [연습 게임 명세](PRACTICE_GAME_SPEC.md), `?seed=`는 테스트용 |
 | `/wishlist` | 찜 목록 | O | 계획. [WISH](CONTENT_SPEC.md#wish--찜) |
 
 ---

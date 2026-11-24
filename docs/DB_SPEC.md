@@ -48,3 +48,5 @@ production 복구·migration 승인은 별도 검증 대상이다. 비밀값과 
 | concerts | `ticket_open_at TIMESTAMP(6)` nullable, CHECK `ticket_open_at <= concert_date`, 인덱스 `(ticket_open_at)` | OPEN-01 |
 | wishlists | 새 테이블: id, user FK, concert FK `ON DELETE CASCADE`, created_at. UNIQUE `(user_id, concert_id)` | WISH-02 |
 | bookings | 인덱스 `(status, booked_at)` 랭킹 기간 집계용 | RANK-01 |
+
+> **티켓팅 연습 게임의 기록 테이블은 이 스키마에 추가하지 않는다.** 게임 기록·랭킹은 **별도 migration**의 게임 전용 스키마(`practice_result`/`practice_best`)로 두고 예매 스키마를 FK로 참조하지 않는다(값 참조). 단 게임은 연습 콘텐츠로 **예매의 공연·좌석 구조를 read-only로 읽는다**(쓰기·예매/대기열 로직은 분리). 상세: [게임 전용 DB 스키마](PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리).

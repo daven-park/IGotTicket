@@ -1,0 +1,50 @@
+import { apiClient } from './axios';
+import type { ApiResponse } from '../types/common';
+import type { BestRecord, GameMode, SiteId, VenueId } from '../features/practice/engine';
+
+export interface PracticeScope {
+  mode: GameMode;
+  siteId: SiteId;
+  venueId: VenueId | null;
+}
+
+export interface PracticeResultRequest extends PracticeScope {
+  reachedRound: number;
+  totalMs: number;
+}
+
+export interface PracticeResultResponse {
+  id: number;
+  bestUpdated: boolean;
+}
+
+export type RankingPeriod = 'ALL' | 'DAILY' | 'WEEKLY';
+export interface RankingEntry {
+  rank: number;
+  nickname: string;
+  reachedRound: number;
+  totalMs: number;
+}
+export interface RankingResponse extends PracticeScope {
+  period: RankingPeriod;
+  generatedAt: string;
+  items: RankingEntry[];
+}
+export type MyRecords = Record<string, BestRecord>;
+
+export async function postResult(request: PracticeResultRequest): Promise<PracticeResultResponse> {
+  const response = await apiClient.post<ApiResponse<PracticeResultResponse>>('/api/practice/results', request);
+  return response.data.data;
+}
+
+export async function getRanking(mode: GameMode, siteId: SiteId, venueId?: VenueId, period: RankingPeriod = 'ALL'): Promise<RankingResponse> {
+  const response = await apiClient.get<ApiResponse<RankingResponse>>('/api/practice/ranking', {
+    params: { mode, siteId, venueId: mode === 'challenge' ? undefined : venueId, period },
+  });
+  return response.data.data;
+}
+
+export async function getMyRecords(): Promise<MyRecords> {
+  const response = await apiClient.get<ApiResponse<MyRecords>>('/api/practice/records/me');
+  return response.data.data;
+}

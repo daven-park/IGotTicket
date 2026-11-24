@@ -106,6 +106,6 @@
 | T-0a | backend에 JaCoCo 적용, 리포트 생성 | AWS 원격 검증 완료, [baseline과 근거](BACKEND_TEST_COVERAGE.md) |
 | T-0b | frontend에 Vitest, coverage, Testing Library 추가. `package-lock.json` 갱신 | Ubuntu 원격 runner의 최초 측정 완료, [실행과 baseline](evidence/test-tooling-20261117/README.md) |
 | T-0c | CI gate: 모듈 baseline 비하락 + diff coverage 95% | 선언 구현, 최종 PR CI 판정 대기. [도구 계약](TEST_TOOLING_SPEC.md) |
-| T-0d | `frontend/e2e/practice-engine.spec.ts`를 Vitest `src/features/practice/engine.test.ts`로 이전 | 같은 수락 기준 유지 |
+| T-0d | 엔진 테스트를 Vitest `src/features/practice/engine.test.ts`로 이전 | 2026-11-24 완료: 기존 23개 수락 사례 유지, 중복 E2E 제거. [측정 근거·남은 커버리지](services/practice.md#구현-내역) |
 
 도입 전에는 커버리지를 "미측정"으로 기록한다. 측정하지 않은 수치를 PASS로 기록하지 않는다.

@@ -1,5 +1,7 @@
 # 문서 지도
 
+게임 백엔드의 현재 통합 검증 범위와 실행 근거는 [practice 전 구간 통합 검증](services/practice.md#백엔드-전-구간-통합-검증-2026-11-24)을 따른다.
+
 2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
 
 2026-11-18 사용자 승인과 권한 추가 후 [실제 develop CI 배포](evidence/aws-develop-ci-20261118/live-deployment.json)를 완료했다. 최신 develop `c1d15c8`의 테스트, ECR 게시와 SSM 배포가 모두 성공했고 main은 변경하지 않았다. 새 UX의 실제 가입/로그인, 대기 창 인계, 5단계 예매와 취소/로그아웃을 확인한 뒤 임시 계정을 정리했다. DB/Redis와 edge를 유지했고 32좌석 모두 복구했다. 아래 IAM/배포 미실행 표시는 당시 이력이다.
@@ -90,8 +92,9 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [T-0 최초 원격 측정](evidence/test-tooling-20261117/README.md): red와 green, frontend 최초 baseline, 미완료 범위
 - [테스트 도구 계약](TEST_TOOLING_SPEC.md): T-0 측정 분모, baseline 비하락과 변경 줄 gate
 - [테스트 정책](TEST_POLICY.md): 모든 코드 변경의 SDD·TDD·커버리지 95% 기준과 기존 기능 리팩토링 계획
+- [티켓팅 연습 게임 명세](PRACTICE_GAME_SPEC.md): 예매와 분리된 독립 게임 서비스(프론트 라우트 + 게임 전용 백엔드, 서버 기록·랭킹, 인증 공유)의 단일 기준
 - [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md): PRAC 구현을 ID 단위 red→green으로 진행하는 순서와 검증 기준
-- [콘텐츠 확장 명세](CONTENT_SPEC.md): 연습 게임·장르·오픈 예정·찜·랭킹의 SDD 기준(요구사항·수락 기준·테스트)
+- [콘텐츠 확장 명세](CONTENT_SPEC.md): 장르·오픈 예정·찜·랭킹의 SDD 기준(요구사항·수락 기준·테스트). 연습 게임은 위 분리 명세로 이동
 
 ## 환경별 운영·실행
 
