@@ -40,7 +40,7 @@ production 복구·migration 승인은 별도 검증 대상이다. 비밀값과 
 
 ## 외부 공연 수집 (AGG — 브랜치 구현 중)
 
-[외부 공연 수집 명세](CONCERT_AGGREGATOR_SPEC.md) 구현 시 `V5__create_external_concerts_and_shedlock.sql`로 추가한다.
+[외부 공연 수집 명세](CONCERT_AGGREGATOR_SPEC.md) 구현 시 `V7__create_external_concerts_and_shedlock.sql`로 추가한다.
 develop 반영과 배포 전까지 운영 스키마가 아니다.
 
 | 테이블 | 역할 | 주요 제약 |

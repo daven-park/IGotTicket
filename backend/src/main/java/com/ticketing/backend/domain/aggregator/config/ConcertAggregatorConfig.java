@@ -7,6 +7,7 @@ import com.ticketing.backend.domain.aggregator.collector.PageFetcher;
 import com.ticketing.backend.domain.aggregator.collector.RequestPacer;
 import com.ticketing.backend.domain.aggregator.collector.Yes24TicketCollector;
 import com.ticketing.backend.domain.aggregator.collector.Yes24TicketParser;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -32,7 +33,7 @@ public class ConcertAggregatorConfig {
     @Bean
     public MelonTicketCollector melonTicketCollector(PageFetcher concertPageFetcher,
                                                      ConcertAggregatorProperties properties,
-                                                     Clock aggregatorClock) {
+                                                     @Qualifier("aggregatorClock") Clock aggregatorClock) {
         return new MelonTicketCollector(concertPageFetcher,
                 new RequestPacer(properties.requestInterval(), aggregatorClock), new MelonTicketParser());
     }
@@ -40,7 +41,7 @@ public class ConcertAggregatorConfig {
     @Bean
     public Yes24TicketCollector yes24TicketCollector(PageFetcher concertPageFetcher,
                                                      ConcertAggregatorProperties properties,
-                                                     Clock aggregatorClock) {
+                                                     @Qualifier("aggregatorClock") Clock aggregatorClock) {
         return new Yes24TicketCollector(concertPageFetcher,
                 new RequestPacer(properties.requestInterval(), aggregatorClock), new Yes24TicketParser());
     }

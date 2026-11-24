@@ -7,6 +7,7 @@ import com.ticketing.backend.domain.aggregator.service.ConcertAggregationService
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockingTaskExecutor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -48,7 +49,7 @@ public class ConcertAggregationScheduler implements SmartLifecycle {
     public ConcertAggregationScheduler(ConcertAggregationService aggregationService,
                                        LockingTaskExecutor lockingExecutor,
                                        ConcertAggregatorProperties properties,
-                                       Clock clock) {
+                                       @Qualifier("aggregatorClock") Clock clock) {
         this(aggregationService, lockingExecutor, properties, clock,
                 createTaskScheduler(properties.sources().size()));
     }

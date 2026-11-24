@@ -4,7 +4,7 @@ import com.ticketing.backend.domain.aggregator.collector.ScrapedConcert;
 import com.ticketing.backend.domain.aggregator.entity.ConcertSource;
 import com.ticketing.backend.domain.aggregator.entity.ExternalConcert;
 import com.ticketing.backend.domain.aggregator.repository.ExternalConcertRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,11 +22,17 @@ import java.util.stream.Collectors;
  * Listings missing from this run are kept, so a partial or failed page never erases data.
  */
 @Service
-@RequiredArgsConstructor
 public class ExternalConcertSyncService {
 
     private final ExternalConcertRepository repository;
     private final Clock clock;
+
+    // Qualified: the practice domain also defines a Clock bean.
+    public ExternalConcertSyncService(ExternalConcertRepository repository,
+                                      @Qualifier("aggregatorClock") Clock clock) {
+        this.repository = repository;
+        this.clock = clock;
+    }
 
     @Transactional
     public SyncResult sync(ConcertSource source, List<ScrapedConcert> concerts) {
