@@ -5,6 +5,32 @@
 > 기록은 **로컬(localStorage) 상시 저장**하고, 로그인 시 **게임 전용 백엔드(`/api/practice/**`)**에 업로드해 랭킹에 반영한다(로그인 선택).
 > 예매의 예매/대기열 쓰기 로직(booking/queue)은 쓰지 않으며, 공유하는 것은 인증(JWT)과 예매 읽기 데이터다.
 
+## 백엔드 전 구간 통합 검증 (2026-11-24)
+
+[수락 기준 PRAC-BE-03](../PRACTICE_GAME_SPEC.md#백엔드-전-구간-통합-수락-기준-2026-11-24)을 먼저 작성하고,
+[PracticeIntegrationTest](../../backend/src/test/java/com/ticketing/backend/domain/practice/PracticeIntegrationTest.java)를 추가했다.
+공통 `IntegrationTestSupport`의 `@SpringBootTest`/MockMvc와 PostgreSQL 16·Redis 7 Testcontainers를
+상속한다. 실제 `JwtUtil`이 발급한 토큰으로 보안 필터, 컨트롤러, 서비스, 리포지토리와 Flyway 적용 DB를
+한 경로로 검증하며 mock/슬라이스를 사용하지 않는다. users FK가 없는 게임 테이블은 테스트 전후 별도로 정리한다.
+
+8개 시나리오(범위 경계 4개를 포함한 **11 tests, failures 0, errors 0, skipped 0**)를 통과했다.
+인증 제출/DB 저장, 최고 기록 개선·유지, 공개 랭킹 정렬·닉네임·공연장 필터,
+본인 기록 격리, 비로그인 401, 범위 초과 400/무저장, 사용자별 429/Retry-After/무저장,
+venue null 챌린지 제출·공개 랭킹·내 기록을 확인했다.
+
+승인된 Windows 로컬 Docker 환경에서 backend 디렉터리의
+`bash ./gradlew test --tests 'com.ticketing.backend.domain.practice.PracticeIntegrationTest'`를 실행했다.
+Gradle Java 21 toolchain으로 **BUILD SUCCESSFUL in 51s**, 대상 suite 실행 시간 31.071초다.
+로컬 근거는 `backend/build/test-results/test/TEST-com.ticketing.backend.domain.practice.PracticeIntegrationTest.xml`과
+`backend/build/reports/tests/test/index.html`이며 Git에 포함하지 않는다.
+
+선행 실행은 클래스가 없어 `No tests found for given includes`로 실패했다(19초).
+추가한 특성 테스트는 첫 실행에서 모두 통과했으며, 이 선행 실패를 기능 결함 재현 red나
+프로덕션 구현의 red→green으로 주장하지 않는다. 프로덕션 코드는 변경하지 않았다.
+전체 suite·커버리지 gate·프론트와 실제 HTTP 서버 사이의 브라우저 통합·배포는 미실행이다.
+JaCoCo 보고서는 test 태스크의 기존 후속 동작으로 생성됐으나 커버리지 달성은 주장하지 않는다.
+커밋/푸시는 수행하지 않았다.
+
 ## 모듈 계약
 
 순수 로직은 `frontend/src/features/practice/engine.ts` 한 파일에 둔다. 화면 컴포넌트는 이 모듈만 사용하고,

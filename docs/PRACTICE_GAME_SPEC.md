@@ -5,6 +5,23 @@
 > 지켜야 할 규칙은 [테스트 정책](TEST_POLICY.md)을 따른다.
 > 이 문서의 상태 열은 계획이며, 구현 완료는 테스트 실행 근거로만 바꾼다.
 
+## 백엔드 전 구간 통합 수락 기준 (2026-11-24)
+
+기존 동작을 고정하는 PRAC-BE-03 테스트는 `PracticeIntegrationTest`에 작성한다.
+`IntegrationTestSupport`의 SpringBootTest, PostgreSQL 16/Redis 7 Testcontainers,
+실제 JWT와 MockMvc 보안 필터를 사용하며 서비스·리포지토리를 대체하지 않는다.
+
+| 요구사항 | 입력과 기대 결과 | 테스트 메서드 |
+| --- | --- | --- |
+| PRAC-BE-03 | 인증 제출 201, 개별 기록과 최고 기록이 DB에 저장 | `submit_authenticatedUser_persistsResultAndBest` |
+| PRAC-BE-03 | 높은 라운드·동률 빠른 시간은 최고 기록 갱신, 낮은 라운드·동률 느린 시간·동일 기록은 유지 | `submit_betterAndWorseRecords_updatesOnlyBetterBest` |
+| PRAC-BE-03 | 비로그인 랭킹 200, 라운드 DESC/시간 ASC, 사용자 nickname 포함 | `ranking_anonymousUser_returnsOrderedNicknames` |
+| PRAC-BE-03 | 인증 내 기록은 본인 최고 기록만 반환 | `myRecords_authenticatedUser_returnsOnlyOwnBest` |
+| PRAC-BE-03 | 비로그인 제출·내 기록 401, DB 변경 없음 | `protectedEndpoints_anonymousUser_returnsUnauthorized` |
+| PRAC-BE-03 | 라운드 0/10001, 시간 0/86400001은 400, DB 변경 없음 | `submit_outOfRange_returnsBadRequestWithoutWrites` |
+| PRAC-BE-03 | 60초 내 10회 허용, 11회째 429/Retry-After 60, 다른 사용자는 허용 | `submit_rateLimitExceeded_returnsTooManyRequestsWithoutWrites` |
+| PRAC-BE-03 | venue null 챌린지 제출 201, 챌린지 공개 랭킹과 내 기록 반영 | `challenge_nullVenue_persistsAndAppearsInRanking` |
+
 ## 서비스 분리 원칙 (2026-11-22 사용자 확정)
 
 티켓팅 연습 게임은 **기존 예매 서비스와 분리된 독립 서비스**다. 하나의 공유 서비스에 기능을 더하는 것이 아니라,
