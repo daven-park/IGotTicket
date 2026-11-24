@@ -197,10 +197,14 @@ preset의 단계 순서는 아직 가정이다. 실제 순서를 확인하면 [�
 ```sh
 npx vitest run src/features/practice/engine.test.ts       # 엔진 수락 사례
 npm run test:coverage                                    # 순수 유틸 포함 Vitest/V8 측정
-npx playwright test e2e/practice-game.spec.ts             # 화면 E2E
+npx playwright test e2e/practice-game.spec.ts             # 화면 E2E(mock API)
 npx playwright test e2e/booking-room-queue.spec.ts        # 기존 E2E 회귀
+PRACTICE_LIVE=1 npx playwright test practice-live         # 실백엔드 라이브 E2E(스택 기동 시에만)
 npm run build                                             # 타입 검사와 빌드
 ```
+
+> `practice-live.spec.ts`는 mock 없이 실제 백엔드(`:8080`)를 호출한다. 스택이 없으면 `PRACTICE_LIVE`
+> 가드로 skip되므로 기본 실행·CI는 영향받지 않는다. 상세는 [SPEC의 라이브 E2E](PRACTICE_GAME_SPEC.md#프론트실백엔드-라이브-e2e-prac-be-03-live-2026-11-24).
 
 | 단계 | 완료 기준 |
 | --- | --- |

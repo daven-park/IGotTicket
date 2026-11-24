@@ -22,6 +22,21 @@
 | PRAC-BE-03 | 60초 내 10회 허용, 11회째 429/Retry-After 60, 다른 사용자는 허용 | `submit_rateLimitExceeded_returnsTooManyRequestsWithoutWrites` |
 | PRAC-BE-03 | venue null 챌린지 제출 201, 챌린지 공개 랭킹과 내 기록 반영 | `challenge_nullVenue_persistsAndAppearsInRanking` |
 
+### 프론트↔실백엔드 라이브 E2E (PRAC-BE-03 live, 2026-11-24)
+
+MockMvc 백엔드 통합과 별개로, 브라우저에서 실제 프론트가 실제 백엔드(`/api/concerts`, `/api/practice/*`)를
+호출하는 전 구간을 `frontend/e2e/practice-live.spec.ts`로 고정한다. `page.route` mock을 쓰지 않으며,
+실백엔드+DB+프론트 스택이 떠 있어야 한다. 기본 `playwright test`(백엔드 없는 CI 포함)에서는
+`PRACTICE_LIVE` 환경변수 가드로 전부 skip되어 mock E2E·CI에 영향을 주지 않는다.
+
+| 요구사항 | 입력과 기대 결과 | 테스트 |
+| --- | --- | --- |
+| PRAC-BE-03 live | 익명 플레이가 실제 `GET /api/concerts`·`/{id}/seats` read로 1라운드 클리어, 서버 기록 POST 없음 | `익명 플레이가 실제 콘서트/좌석 read로 1라운드를 클리어한다` |
+| PRAC-BE-03 live | 실 계정 signup/login → 로컬 최고 기록을 실제 `POST /api/practice/results` 인증 업로드 → 실제 랭킹 표와 `records/me`에 반영 | `로그인 등록이 실제 POST로 올라가 실제 랭킹 표에 보인다` |
+
+실행: 스택 기동 후 `cd frontend && PRACTICE_LIVE=1 npx playwright test practice-live`.
+백엔드 주소가 기본(`http://localhost:8080`)과 다르면 `PRACTICE_BACKEND_URL`로 지정한다.
+
 ## 서비스 분리 원칙 (2026-11-22 사용자 확정)
 
 티켓팅 연습 게임은 **기존 예매 서비스와 분리된 독립 서비스**다. 하나의 공유 서비스에 기능을 더하는 것이 아니라,

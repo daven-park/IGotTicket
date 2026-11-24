@@ -336,3 +336,13 @@ Vitest/V8의 기존 `src/**/*.{ts,tsx}` 측정 설정을 유지해 기능 폴더
 (`usePracticeGame.ts` 분기 95.04%, `usePracticeContent.ts` 분기 97.77%, 나머지는 위 표 또는 100%).
 `frontend/coverage/coverage-summary.json`·`lcov.info`는 무시되는 로컬 산출물이며 E2E 수치를 합산하지 않았다.
 남은 미실행 분기는 비활성 상태의 중복 guard·항상 거치는 CAPTCHA/퍼즐 구간의 기본값 등이며 제외하지 않았다.
+
+### 프론트↔실백엔드 라이브 E2E (2026-11-24)
+
+mock 회귀와 별개로 `frontend/e2e/practice-live.spec.ts`는 실제 백엔드를 대상으로 돈다. 승인된 Windows 로컬에서
+docker compose(PostgreSQL/Redis) + 백엔드 `bootRun`(local 프로파일, JWT/DB/Redis/CORS 주입) + vite 스택을 띄우고
+`PRACTICE_LIVE=1 npx playwright test practice-live`로 **2 passed (6.7s)** 를 확인했다. 익명 플레이는 실제
+`GET /api/concerts`·`/{id}/seats`로 좌석을 읽어 1라운드를 클리어하고 서버 기록 POST가 없음을, 로그인 등록은
+실 계정 signup/login 뒤 로컬 최고 기록을 실제 `POST /api/practice/results`로 올려 실제 랭킹 표와
+`records/me`에 반영됨을 검증한다. `PRACTICE_LIVE` 미설정 시 전부 skip되어 커버리지·mock E2E·CI에는 합산하지 않는다.
+이 라이브 실행은 원격/부하 검증이나 배포를 대체하지 않는다.
