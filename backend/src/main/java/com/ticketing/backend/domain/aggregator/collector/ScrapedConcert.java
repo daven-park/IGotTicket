@@ -34,7 +34,7 @@ public record ScrapedConcert(
         String poster = clean(posterUrl);
         String detail = clean(detailUrl);
 
-        if (id == null || name == null) {
+        if (id == null || name == null || detail == null) {
             return Optional.empty();
         }
         if (tooLong(id, MAX_EXTERNAL_ID) || tooLong(name, MAX_TITLE) || tooLong(place, MAX_VENUE)

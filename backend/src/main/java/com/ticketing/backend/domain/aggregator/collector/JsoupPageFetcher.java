@@ -22,9 +22,8 @@ public class JsoupPageFetcher implements PageFetcher {
 
     @Override
     public String fetch(String url) {
-        Connection.Response response;
         try {
-            response = Jsoup.connect(url)
+            Connection.Response response = Jsoup.connect(url)
                     .method(Connection.Method.GET)
                     .userAgent(userAgent)
                     .timeout(timeoutMillis)
@@ -32,13 +31,13 @@ public class JsoupPageFetcher implements PageFetcher {
                     .ignoreContentType(true)
                     .ignoreHttpErrors(true)
                     .execute();
+            if (response.statusCode() / 100 != 2) {
+                throw new SourceCollectionException("HTTP " + response.statusCode());
+            }
+            // jsoup reads the body lazily; readBody() surfaces read-time failures as IOException.
+            return response.readBody();
         } catch (IOException e) {
             throw new SourceCollectionException("request failed: " + e.getClass().getSimpleName(), e);
         }
-
-        if (response.statusCode() / 100 != 2) {
-            throw new SourceCollectionException("HTTP " + response.statusCode());
-        }
-        return response.body();
     }
 }

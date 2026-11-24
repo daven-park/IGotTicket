@@ -56,9 +56,14 @@ public class MelonTicketParser {
         return data;
     }
 
+    /** Stripped text, or null when absent or blank, so URLs are built from normalized values. */
     private static String text(JsonNode item, String field) {
         JsonNode value = item.get(field);
-        return value == null || value.isNull() ? null : value.asText();
+        if (value == null || value.isNull()) {
+            return null;
+        }
+        String text = value.asText().strip();
+        return text.isEmpty() ? null : text;
     }
 
     private static String posterUrl(String path) {

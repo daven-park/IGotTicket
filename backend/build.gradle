@@ -34,7 +34,6 @@ dependencies {
 
 	// External concert collection (AGG)
 	implementation 'org.jsoup:jsoup:1.23.2'
-	implementation 'net.javacrumbs.shedlock:shedlock-spring:7.10.1'
 	implementation 'net.javacrumbs.shedlock:shedlock-provider-jdbc-template:7.10.1'
 
 	// JWT
