@@ -84,6 +84,7 @@ jobs:
             VITE_API_BASE_URL=${{ steps.metadata.outputs.frontend_api_base_url }}
             VITE_ENABLE_INQUIRY=false
             VITE_ENABLE_ADMIN_DASHBOARD=false
+            VITE_ENABLE_EXTERNAL_CONCERTS=false
           cache-from: type=gha,scope=aws-${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=aws-${{ matrix.service }}
           labels: |
