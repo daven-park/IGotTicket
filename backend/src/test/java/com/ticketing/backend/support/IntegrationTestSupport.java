@@ -73,7 +73,7 @@ public abstract class IntegrationTestSupport {
         });
 
         jdbcTemplate.execute(
-                "TRUNCATE TABLE bookings, seats, concerts, users, inquiries "
+                "TRUNCATE TABLE bookings, seats, concerts, users, inquiries, external_concerts, shedlock "
                         + "RESTART IDENTITY CASCADE"
         );
     }

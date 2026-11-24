@@ -1,0 +1,39 @@
+{
+  "result": 0,
+  "data": [
+    {
+      "prodId": 900001,
+      "langTypeCode": "LO0001",
+      "posterImg": "/resource/image/upload/product/2026/11/test-a.jpg",
+      "title": "  테스트 콘서트 A  ",
+      "regionName": "서울",
+      "periodInfo": "2026.12.24 - 2026.12.26",
+      "placeName": "테스트 홀",
+      "stateFlg": "SS0200"
+    },
+    {
+      "prodId": 900002,
+      "posterImg": "https://cdn.example.test/test-b.jpg",
+      "title": "단일 날짜 공연",
+      "periodInfo": "2027.01.03",
+      "placeName": null
+    },
+    {
+      "prodId": 900003,
+      "posterImg": null,
+      "title": "   ",
+      "periodInfo": "2027.01.03",
+      "placeName": "제목 없음"
+    },
+    {
+      "prodId": null,
+      "title": "아이디 없음",
+      "periodInfo": "2027.01.03"
+    },
+    {
+      "prodId": 900005,
+      "title": "기간 미정",
+      "periodInfo": "미정"
+    }
+  ]
+}
