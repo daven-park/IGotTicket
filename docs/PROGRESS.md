@@ -1,6 +1,6 @@
 # 구현 진행 현황
 
-2026-11-24 [외부 공연 수집(AGG-01~13)](CONCERT_AGGREGATOR_SPEC.md)을 `feature/concert-aggregator`에서 스펙 → 테스트 → 구현 순서로 커밋했다. 멜론티켓·YES24만 수집기를 두고 NOL/인터파크는 robots.txt `Disallow: /`로 제외했다. 외부 공연은 별도 `external_concerts`에 저장하며 `concerts`·예매·대기열은 변경하지 않았다. 수집 스케줄러는 기본 비활성이다. red/green 실행과 커버리지는 AWS 원격 실행 전이라 **미실행·미측정**이며, 사이트 이용약관 확인, frontend 화면, PR은 남아 있다.
+2026-11-24 [외부 공연 수집(AGG-01~13)](CONCERT_AGGREGATOR_SPEC.md)을 `feature/concert-aggregator`에서 스펙 → 테스트 → 구현 순서로 커밋했다. 멜론티켓·YES24만 수집기를 두고 NOL/인터파크는 robots.txt `Disallow: /`로 제외했다. 외부 공연은 별도 `external_concerts`에 저장하며 `concerts`·예매·대기열은 변경하지 않았다. 수집 스케줄러는 기본 비활성이다. 같은 날 독립 검증(Codex, 정적 검토)의 결함 5건·위험 4건을 명세 → 테스트 → 수정 순서로 반영했다(전용 수집 스레드 풀로 대기열 입장 스케줄러와 분리, 본문 읽기 오류, detailUrl 필수, URL 공백, 파라미터 형식 400, YES24 페이지 종료). red/green 실행과 커버리지는 AWS 원격 실행 전이라 **미실행·미측정**이며, 사이트 이용약관 확인, frontend 화면, PR은 남아 있다.
 
 2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
 
