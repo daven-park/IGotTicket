@@ -72,8 +72,10 @@ public abstract class IntegrationTestSupport {
             return null;
         });
 
+        // shedlock is not truncated: ShedLock caches lock rows it has created and afterwards only UPDATEs them,
+        // so deleting the rows under a shared LockProvider makes later acquisitions fail. Tests use distinct names.
         jdbcTemplate.execute(
-                "TRUNCATE TABLE bookings, seats, concerts, users, inquiries, external_concerts, shedlock "
+                "TRUNCATE TABLE bookings, seats, concerts, users, inquiries, external_concerts "
                         + "RESTART IDENTITY CASCADE"
         );
     }

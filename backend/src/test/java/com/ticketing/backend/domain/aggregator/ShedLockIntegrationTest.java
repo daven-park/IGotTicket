@@ -32,7 +32,8 @@ class ShedLockIntegrationTest extends IntegrationTestSupport {
     @Test
     @DisplayName("AGG-12 락을 쥔 동안 같은 이름의 두 번째 획득은 실패하고, 해제 뒤에는 다시 얻는다")
     void lock_heldLock_secondAcquireFails() {
-        LockConfiguration config = lockFor("concert-aggregation-YES24");
+        // Distinct from the scheduler test's lock name: lock rows persist across tests.
+        LockConfiguration config = lockFor("agg-test-raw-provider-lock");
 
         Optional<SimpleLock> first = lockProvider.lock(config);
         Optional<SimpleLock> second = lockProvider.lock(config);
