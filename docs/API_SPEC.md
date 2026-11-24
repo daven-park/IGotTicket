@@ -248,7 +248,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | GET | `/api/external-concerts?source={SOURCE}&page=0&size=20` | 불필요 | 수집한 외부 공연 목록. `source` 생략 시 전체 |
 
 - `source`: `NOL_TICKET`, `INTERPARK`, `MELON_TICKET`, `YES24`. `INTERNAL`이나 알 수 없는 값은 400.
-- `page` ≥ 0, `size` 1~50 (기본 20). 범위 밖이면 400. 정렬은 `startDate` 오름차순, 같으면 `id` 오름차순.
+- `page` ≥ 0, `size` 1~50 (기본 20). 범위 밖이거나 숫자가 아니면 400. 숫자 형식 오류의 400은 전역 처리라 다른 API에도 적용된다. 정렬은 `startDate` 오름차순, 같으면 `id` 오름차순.
 - 응답 `data`: `PageResponse<ExternalConcertResponse>`
 
 ```json

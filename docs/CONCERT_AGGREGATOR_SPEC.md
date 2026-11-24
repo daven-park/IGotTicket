@@ -44,7 +44,7 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | posterUrl | `posterImg`. `/`로 시작하면 `https://cdnticket.melon.co.kr` 접두 | `img[data-src]`. `//`로 시작하면 `https:` 접두 | 없으면 null, 최대 500자 |
 | detailUrl | `https://ticket.melon.com/performance/index.htm?prodId={prodId}` | `https://ticket.yes24.com/Perf/{ID}` | 필수, 최대 500자 |
 
-문자열은 앞뒤 공백을 제거하고 빈 문자열은 null로 본다. 필수값이 없거나 길이 제약을 넘는 항목은 잘라내지 않고 건너뛴다.
+문자열은 앞뒤 공백을 제거하고 빈 문자열은 null로 본다. 접두 붙이기·URL 조립은 공백 제거 **뒤에** 한다. 필수값(externalId, title, detailUrl)이 없거나 길이 제약을 넘는 항목은 잘라내지 않고 건너뛴다.
 출처 사이트의 YES24 목록 요청 키는 `genre=15456`(콘서트 전체), 멜론은 `perfGenreCode=GENRE_CON_ALL`이다.
 
 ## 4. 기간 규칙
@@ -62,17 +62,17 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | AGG-01 | `ExternalConcert`는 `INTERNAL` 출처로 만들 수 없다(`IllegalArgumentException`). DB도 CHECK로 막는다 | `entity/ExternalConcertTest.create_internalSource_throwsException`, `ExternalConcertApiIntegrationTest.insert_internalSource_rejectedByCheckConstraint` |
 | AGG-02 | 수집기가 없는 출처(`NOL_TICKET`, `INTERPARK`) 실행은 외부 요청 없이 `SKIPPED_NO_COLLECTOR` | `service/ConcertAggregationServiceTest.run_sourceWithoutCollector_skips` |
 | AGG-03 | 4장 기간 규칙: 범위 2종·단일 날짜 파싱, 잘못된 형식·없는 날짜·역순은 empty | `collector/PerformancePeriodTest.*` |
-| AGG-03b | 3장의 공통 정규화: 공백 제거, 빈 값 null, 필수값 누락·길이 초과·기간 오류 → empty | `collector/ScrapedConcertTest.*` |
-| AGG-04 | 멜론 JSON을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. `result != 0`, `data` 배열 없음, JSON 아님 → `SourceCollectionException` | `collector/MelonTicketParserTest.*` |
-| AGG-05 | YES24 HTML을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. 항목 0개 fragment는 빈 목록 | `collector/Yes24TicketParserTest.*` |
-| AGG-06 | YES24 수집기는 1~`maxPages` 페이지를 차례로 요청하고 항목 0개 페이지에서 멈춘다. 멜론 목록 API는 한 응답에 전체 목록을 주므로(2026-11-24 확인) `maxPages`와 관계없이 1회 요청한다. 모든 요청은 pacer를 먼저 거친다 | `collector/MelonTicketCollectorTest.*`, `collector/Yes24TicketCollectorTest.*` |
+| AGG-03b | 3장의 공통 정규화: 공백 제거, 빈 값 null, 필수값(detailUrl 포함) 누락·길이 초과·기간 오류 → empty | `collector/ScrapedConcertTest.*` |
+| AGG-04 | 멜론 JSON을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. ID·포스터 경로의 앞뒤 공백은 URL 조립 전에 제거한다. `result != 0`, `data` 배열 없음, JSON 아님 → `SourceCollectionException` | `collector/MelonTicketParserTest.*` |
+| AGG-05 | YES24 HTML을 3장대로 매핑하고 페이지 결과(유효 항목, 불량 포함 원본 항목 수, `#ListTotalCnt` 전체 건수)를 준다. 필수값 누락·기간 오류 항목은 건너뛴다. `#ListTotalCnt`가 없거나 숫자가 아니면 구조 변경으로 `SourceCollectionException` | `collector/Yes24TicketParserTest.*` |
+| AGG-06 | YES24 수집기는 1~`maxPages` 페이지를 차례로 요청하고, 원본 항목 0개 페이지이거나 `페이지 × 20 ≥ 전체 건수`이면 멈춘다. 항목이 모두 불량인 중간 페이지에서는 멈추지 않는다. 중간 페이지의 구조 오류는 예외로 전파되어 부분 결과를 저장하지 않는다. 멜론 목록 API는 한 응답에 전체 목록을 주므로(2026-11-24 확인) `maxPages`와 관계없이 1회 요청한다. 모든 요청은 pacer를 먼저 거친다 | `collector/MelonTicketCollectorTest.*`, `collector/Yes24TicketCollectorTest.*` |
 | AGG-07 | pacer는 같은 인스턴스의 직전 요청 뒤 `requestInterval`이 지나기 전이면 남은 시간만 기다린다 | `collector/RequestPacerTest.*` |
-| AGG-08 | fetcher는 설정한 User-Agent와 timeout으로 GET한다. 2xx 아님·I/O 오류·timeout → `SourceCollectionException`(응답 본문을 메시지에 넣지 않음) | `collector/JsoupPageFetcherTest.*` |
+| AGG-08 | fetcher는 설정한 User-Agent와 timeout으로 GET한다. 2xx 아님·I/O 오류·timeout(헤더 뒤 본문 읽기 중 포함) → `SourceCollectionException`(응답 본문을 메시지에 넣지 않음) | `collector/JsoupPageFetcherTest.*` |
 | AGG-09 | 동기화는 `(source, externalId)` 기준으로 새 항목은 insert, 기존 항목은 필드와 `lastSeenAt`을 갱신한다. 이번 수집에 없는 기존 항목은 삭제하지 않는다. 같은 배치의 중복 externalId는 첫 항목만 쓴다 | `service/ExternalConcertSyncServiceTest.*`, `ExternalConcertApiIntegrationTest.sync_upsertKeepsMissingRows` |
-| AGG-10 | 수집 중 예외(사이트 다운·구조 변경)는 해당 출처만 `FAILED`로 끝내고 DB를 바꾸지 않는다. 결과 0건은 구조 변경 의심으로 `FAILED_EMPTY`, DB를 바꾸지 않는다. 출처 설정이 비활성이면 `SKIPPED_DISABLED` | `service/ConcertAggregationServiceTest.*` |
-| AGG-11 | 스케줄러는 출처별 메서드가 해당 출처 하나만 실행한다. 출처별 cron은 설정으로 바꾼다. `concert-aggregator.enabled=false`(기본)면 스케줄러 bean이 없다 | `scheduler/ConcertAggregationSchedulerTest.*`, `config/ConcertAggregatorPropertiesTest.*` |
-| AGG-12 | 출처별 실행은 ShedLock(JDBC) 락 `concert-aggregation-<SOURCE>`로 보호한다. 락을 쥔 동안 같은 이름의 두 번째 획득은 실패한다 | `ShedLockIntegrationTest.lock_heldLock_secondAcquireFails`, `scheduler/ConcertAggregationSchedulerTest.lockNames_matchSourceNames` |
-| AGG-13 | `GET /api/external-concerts?source=&page=&size=`는 인증 없이 조회한다. `startDate` 오름차순, 같으면 id 오름차순. `source` 생략 시 전체. `size`는 1~50. 알 수 없는 출처·`INTERNAL`·범위 밖 page/size → 400 | `ExternalConcertApiIntegrationTest.*`, `service/ExternalConcertQueryServiceTest.*` |
+| AGG-10 | 수집 중 예외(사이트 다운·구조 변경)는 해당 출처만 `FAILED`로 끝내고 DB를 바꾸지 않는다. 결과 0건은 구조 변경 의심으로 `FAILED_EMPTY`, DB를 바꾸지 않는다. 출처 설정이 비활성이면 `SKIPPED_DISABLED`. 한 출처가 실패해도 다른 출처 실행은 정상 진행한다 | `service/ConcertAggregationServiceTest.*` |
+| AGG-11 | 수집은 Spring 공용 스케줄러(`@Scheduled`, 기본 1 스레드, 대기열 입장 스케줄러가 사용)를 쓰지 않고 수집 전용 스레드 풀(설정된 출처 수만큼, 이름 `concert-aggregation-`)에서 출처별 cron(Asia/Seoul)으로 실행한다. 공용 `TaskScheduler` bean을 추가하지 않는다. `concert-aggregator.enabled=false`(기본)면 스케줄러 bean이 없고, cron `-`인 출처는 등록하지 않는다 | `scheduler/ConcertAggregationSchedulerTest.*`, `config/ConcertAggregatorPropertiesTest.*` |
+| AGG-12 | 출처별 실행은 ShedLock(JDBC) `LockingTaskExecutor`로 락 `concert-aggregation-<SOURCE>`(lockAtMostFor=`lock-at-most-for`, lockAtLeastFor=PT5M)를 잡고 실행한다. 다른 곳이 락을 쥔 동안에는 수집을 호출하지 않고, 해제 뒤에는 호출한다 | `ShedLockIntegrationTest.*`, `scheduler/ConcertAggregationSchedulerTest.*` |
+| AGG-13 | `GET /api/external-concerts?source=&page=&size=`는 인증 없이 조회한다. `startDate` 오름차순, 같으면 id 오름차순. `source` 생략 시 전체. `size`는 1~50. 알 수 없는 출처·`INTERNAL`·범위 밖 page/size → 400. 숫자가 아니거나 int 범위를 넘는 page/size도 400(전역 `MethodArgumentTypeMismatchException` 처리, 다른 API의 같은 형식 오류도 500 대신 400) | `ExternalConcertApiIntegrationTest.*`, `service/ExternalConcertQueryServiceTest.*` |
 
 ## 6. 스케줄과 설정
 
@@ -80,7 +80,7 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 
 | 키 | 기본값 | 의미 |
 | --- | --- | --- |
-| `enabled` (`CONCERT_AGGREGATOR_ENABLED`) | `false` | 스케줄러 bean 생성 여부 |
+| `enabled` (`CONCERT_AGGREGATOR_ENABLED`) | `false` | 수집 스케줄러 생성 여부 |
 | `user-agent` | `VirtualRoomConcertAggregator/1.0` | 요청 User-Agent |
 | `timeout` | `10s` | 연결·읽기 timeout |
 | `request-interval` | `3s` | 같은 출처 요청 사이 최소 간격 |
@@ -97,12 +97,12 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | 상황 | 결과 | DB | 로그 |
 | --- | --- | --- | --- |
 | 연결 실패·timeout·non-2xx | `FAILED` | 변경 없음 | WARN: 출처, 결과, 예외 분류(클래스명). 본문·URL 쿼리 원문 미기록 |
-| JSON/HTML 구조 불일치 | `FAILED` | 변경 없음 | WARN, 위와 같음 |
+| JSON/HTML 구조 불일치(YES24 `#ListTotalCnt` 없음 포함, 중간 페이지 포함) | `FAILED` | 변경 없음 | WARN, 위와 같음 |
 | 결과 0건 | `FAILED_EMPTY` | 변경 없음 | WARN |
 | 일부 항목 불량 | 나머지 저장, `SUCCESS` | upsert | INFO: 수집·insert·update 건수 |
 | 다른 Pod가 락 보유 | 실행 안 함 | 변경 없음 | ShedLock 기본 동작 |
 
-한 출처의 실패는 다른 출처 실행에 영향을 주지 않는다(출처별 독립 스케줄 메서드와 락).
+한 출처의 실패는 다른 출처 실행에 영향을 주지 않는다(출처별 독립 스케줄과 락). 수집 전용 스레드 풀을 쓰므로 느린 사이트가 대기열 입장 스케줄러를 막지 않는다.
 
 ## 8. 다중 Pod 안전성
 
