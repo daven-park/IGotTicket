@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.aggregator.scheduler;
 
+import com.ticketing.backend.domain.aggregator.config.ConcertAggregatorConfig;
 import com.ticketing.backend.domain.aggregator.config.ConcertAggregatorProperties;
 import com.ticketing.backend.domain.aggregator.config.ConcertAggregatorProperties.SourceSettings;
 import com.ticketing.backend.domain.aggregator.entity.ConcertSource;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.Trigger;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
@@ -23,6 +25,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.concurrent.ScheduledExecutorService;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -130,6 +133,25 @@ class ConcertAggregationSchedulerTest {
                 .run(context -> {
                     assertThat(context).hasSingleBean(ConcertAggregationScheduler.class);
                     assertThat(context.getBean(ConcertAggregationScheduler.class).isRunning()).isTrue();
+                });
+    }
+
+    @Test
+    @DisplayName("AGG-11 수집을 켜도 공용 TaskScheduler·ScheduledExecutorService bean을 등록하지 않는다(Spring 기본 스케줄러 대체 방지)")
+    void enabled_registersNoSharedSchedulerBean() {
+        new ApplicationContextRunner()
+                .withUserConfiguration(ConcertAggregatorConfig.class, ConcertAggregationScheduler.class)
+                .withBean(ConcertAggregationService.class, () -> service)
+                .withBean(LockingTaskExecutor.class, () -> lockingExecutor)
+                .withBean(ConcertAggregatorProperties.class, () -> properties(Map.of(
+                        ConcertSource.MELON_TICKET, new SourceSettings(true, "0 0 */6 * * *", 3))))
+                .withPropertyValues("concert-aggregator.enabled=true")
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(ConcertAggregationScheduler.class);
+                    assertThat(context.getBean(ConcertAggregationScheduler.class).isRunning()).isTrue();
+                    assertThat(context).doesNotHaveBean(TaskScheduler.class);
+                    assertThat(context).doesNotHaveBean(ScheduledExecutorService.class);
                 });
     }
 

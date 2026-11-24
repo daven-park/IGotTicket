@@ -54,6 +54,46 @@ class ExternalConcertApiIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("AGG-13 응답은 저장된 외부 공연의 모든 필드를 담는다")
+    void list_responseContainsEveryField() throws Exception {
+        LocalDateTime seenAt = LocalDateTime.of(2026, 11, 24, 12, 0, 30);
+        ExternalConcert saved = repository.save(ExternalConcert.create(new ScrapedConcert(
+                ConcertSource.YES24, "61224", "전체 필드 공연", "테스트 홀",
+                LocalDate.of(2026, 12, 25), LocalDate.of(2026, 12, 27),
+                "https://img.example.test/p.jpg", "https://ticket.yes24.com/Perf/61224"), seenAt));
+
+        mvc.perform(get("/api/external-concerts"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.content[0].id").value(saved.getId()))
+                .andExpect(jsonPath("$.data.content[0].source").value("YES24"))
+                .andExpect(jsonPath("$.data.content[0].externalId").value("61224"))
+                .andExpect(jsonPath("$.data.content[0].title").value("전체 필드 공연"))
+                .andExpect(jsonPath("$.data.content[0].venue").value("테스트 홀"))
+                .andExpect(jsonPath("$.data.content[0].startDate").value("2026-12-25"))
+                .andExpect(jsonPath("$.data.content[0].endDate").value("2026-12-27"))
+                .andExpect(jsonPath("$.data.content[0].posterUrl").value("https://img.example.test/p.jpg"))
+                .andExpect(jsonPath("$.data.content[0].detailUrl").value("https://ticket.yes24.com/Perf/61224"))
+                .andExpect(jsonPath("$.data.content[0].lastSeenAt").value("2026-11-24T12:00:30"));
+    }
+
+    @Test
+    @DisplayName("AGG-13 0이 아닌 페이지는 정렬 순서상 해당 구간의 행을 돌려준다")
+    void list_secondPage_returnsNextRowsInOrder() throws Exception {
+        save(ConcertSource.YES24, "1", LocalDate.of(2026, 12, 1));
+        ExternalConcert second = save(ConcertSource.YES24, "2", LocalDate.of(2026, 12, 2));
+        save(ConcertSource.YES24, "3", LocalDate.of(2026, 12, 3));
+
+        mvc.perform(get("/api/external-concerts").param("page", "1").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page").value(1))
+                .andExpect(jsonPath("$.data.size").value(1))
+                .andExpect(jsonPath("$.data.totalElements").value(3))
+                .andExpect(jsonPath("$.data.totalPages").value(3))
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].id").value(second.getId()));
+    }
+
+    @Test
     @DisplayName("AGG-13 source로 출처를 거른다")
     void list_filterBySource() throws Exception {
         save(ConcertSource.MELON_TICKET, "1", LocalDate.of(2026, 12, 25));
