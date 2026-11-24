@@ -42,7 +42,10 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | venue | `placeName` | 두 번째 `p.list-b-tit2` | 없으면 null, 최대 200자 |
 | startDate / endDate | `periodInfo` | 첫 번째 `p.list-b-tit2` | 4장 기간 규칙 |
 | posterUrl | `posterImg`. `/`로 시작하면 `https://cdnticket.melon.co.kr` 접두 | `img[data-src]`. `//`로 시작하면 `https:` 접두 | 없으면 null, 최대 500자 |
-| detailUrl | `https://ticket.melon.com/performance/index.htm?prodId={prodId}` | `https://ticket.yes24.com/Perf/{ID}` | 필수 |
+| detailUrl | `https://ticket.melon.com/performance/index.htm?prodId={prodId}` | `https://ticket.yes24.com/Perf/{ID}` | 필수, 최대 500자 |
+
+문자열은 앞뒤 공백을 제거하고 빈 문자열은 null로 본다. 필수값이 없거나 길이 제약을 넘는 항목은 잘라내지 않고 건너뛴다.
+출처 사이트의 YES24 목록 요청 키는 `genre=15456`(콘서트 전체), 멜론은 `perfGenreCode=GENRE_CON_ALL`이다.
 
 ## 4. 기간 규칙
 
@@ -59,6 +62,7 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | AGG-01 | `ExternalConcert`는 `INTERNAL` 출처로 만들 수 없다(`IllegalArgumentException`). DB도 CHECK로 막는다 | `entity/ExternalConcertTest.create_internalSource_throwsException`, `ExternalConcertApiIntegrationTest.insert_internalSource_rejectedByCheckConstraint` |
 | AGG-02 | 수집기가 없는 출처(`NOL_TICKET`, `INTERPARK`) 실행은 외부 요청 없이 `SKIPPED_NO_COLLECTOR` | `service/ConcertAggregationServiceTest.run_sourceWithoutCollector_skips` |
 | AGG-03 | 4장 기간 규칙: 범위 2종·단일 날짜 파싱, 잘못된 형식·없는 날짜·역순은 empty | `collector/PerformancePeriodTest.*` |
+| AGG-03b | 3장의 공통 정규화: 공백 제거, 빈 값 null, 필수값 누락·길이 초과·기간 오류 → empty | `collector/ScrapedConcertTest.*` |
 | AGG-04 | 멜론 JSON을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. `result != 0`, `data` 배열 없음, JSON 아님 → `SourceCollectionException` | `collector/MelonTicketParserTest.*` |
 | AGG-05 | YES24 HTML을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. 항목 0개 fragment는 빈 목록 | `collector/Yes24TicketParserTest.*` |
 | AGG-06 | YES24 수집기는 1~`maxPages` 페이지를 차례로 요청하고 항목 0개 페이지에서 멈춘다. 멜론 목록 API는 한 응답에 전체 목록을 주므로(2026-11-24 확인) `maxPages`와 관계없이 1회 요청한다. 모든 요청은 pacer를 먼저 거친다 | `collector/MelonTicketCollectorTest.*`, `collector/Yes24TicketCollectorTest.*` |
@@ -81,6 +85,7 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | `timeout` | `10s` | 연결·읽기 timeout |
 | `request-interval` | `3s` | 같은 출처 요청 사이 최소 간격 |
 | `lock-at-most-for` | `PT10M` | 락 최대 보유 시간(Pod 중단 대비) |
+| (고정) lockAtLeastFor | `PT5M` | 모든 Pod가 같은 cron에 깨어나므로, 빨리 끝난 실행 직후 시계가 조금 늦은 Pod가 다시 실행하지 않도록 최소 보유 |
 | `sources.<SOURCE>.enabled` | 멜론·YES24 `true` | 출처별 실행 여부 |
 | `sources.<SOURCE>.cron` | 멜론 `0 0 */6 * * *`, YES24 `0 30 */6 * * *` | 출처별 주기(Asia/Seoul) |
 | `sources.<SOURCE>.max-pages` | `3` | 1회 실행의 최대 목록 페이지(YES24만 사용) |
