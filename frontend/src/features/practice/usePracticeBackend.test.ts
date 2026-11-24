@@ -1,0 +1,125 @@
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { getMyRecords, getRanking, postResult, type PracticeScope, type PracticeResultRequest, type RankingResponse } from '../../api/practice';
+import { useAuthStore } from '../../store/authStore';
+import { usePracticeBackend } from './usePracticeBackend';
+
+vi.mock('../../api/practice', () => ({ getMyRecords: vi.fn(), getRanking: vi.fn(), postResult: vi.fn() }));
+const scope: PracticeScope = { mode: 'practice', siteId: 'basic', venueId: 'kspo-dome' };
+const request: PracticeResultRequest = { ...scope, reachedRound: 2, totalMs: 1234 };
+const ranking: RankingResponse = { ...scope, period: 'ALL', generatedAt: '', items: [] };
+function login(id = 1) { useAuthStore.setState({ accessToken: 'test-session', user: { id, name: '테스터', email: 'test@example.com', role: 'USER', createdAt: '' } }); }
+function deferred<T>() { let resolve!: (value: T) => void; let reject!: () => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = () => no(new Error()); }); return { promise, resolve, reject }; }
+beforeEach(() => { vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true }); });
+afterEach(cleanup);
+
+describe('PRAC-01·08·15·16 서버 기록 훅', () => {
+  it('익명_조회와등록_공개랭킹만허용', async () => {
+    // Given / When
+    const { result } = renderHook(() => usePracticeBackend(scope));
+    await waitFor(() => expect(result.current.ranking.loading).toBe(false));
+    await act(() => result.current.upload(request));
+    // Then
+    expect(result.current.userId).toBeNull();
+    expect(result.current.ranking.data).toEqual(ranking);
+    expect(result.current.records.data).toEqual({});
+    expect(getMyRecords).not.toHaveBeenCalled();
+    expect(postResult).not.toHaveBeenCalled();
+    expect(result.current.registeredKey).toBeNull();
+  });
+
+  it('로그인_업로드성공_중복차단과조회갱신', async () => {
+    // Given
+    login();
+    const pending = deferred<Awaited<ReturnType<typeof postResult>>>();
+    vi.mocked(postResult).mockReturnValue(pending.promise);
+    const { result, rerender } = renderHook(({ filter }) => usePracticeBackend(filter), { initialProps: { filter: scope } });
+    await waitFor(() => expect(result.current.records.loading).toBe(false));
+    expect(result.current.records.data['practice:basic:kspo-dome'].round).toBe(2);
+    // When
+    let upload!: Promise<void>;
+    act(() => { upload = result.current.upload(request); });
+    expect(result.current.uploadState.status).toBe('uploading');
+    await act(() => result.current.upload(request));
+    expect(postResult).toHaveBeenCalledTimes(1);
+    await act(async () => { pending.resolve({ id: 1, bestUpdated: true }); await upload; });
+    // Then
+    expect(result.current.uploadState.status).toBe('success');
+    expect(result.current.registeredKey).toContain('1234');
+    await waitFor(() => expect(getMyRecords).toHaveBeenCalledTimes(2));
+    expect(getRanking).toHaveBeenCalledTimes(2);
+    rerender({ filter: { mode: 'challenge', siteId: 'basic', venueId: null } });
+    expect(result.current.uploadState.status).toBe('idle');
+    await waitFor(() => expect(result.current.ranking.loading).toBe(false));
+    expect(getRanking).toHaveBeenLastCalledWith('challenge', 'basic', undefined);
+    act(() => useAuthStore.getState().clearAuth());
+    expect(result.current.records.data).toEqual({});
+  });
+
+  it('서버_조회와등록실패_오류표시후재시도', async () => {
+    // Given
+    login(); vi.mocked(getRanking).mockRejectedValue(new Error()); vi.mocked(getMyRecords).mockRejectedValue(new Error());
+    vi.mocked(postResult).mockRejectedValueOnce(new Error());
+    const { result } = renderHook(() => usePracticeBackend(scope));
+    await waitFor(() => expect(result.current.records.error).toContain('내 기록'));
+    expect(result.current.ranking.error).toContain('랭킹');
+    // When / Then
+    await act(() => result.current.upload(request));
+    expect(result.current.uploadState.status).toBe('error');
+    vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({});
+    await act(() => result.current.upload(request));
+    expect(result.current.uploadState.status).toBe('success');
+  });
+
+  it.each(['resolve', 'reject'] as const)('오래된조회_%s_조건과계정변경후무시', async (finish) => {
+    // Given
+    login();
+    const oldRanking = deferred<typeof ranking>(); const oldRecords = deferred<Awaited<ReturnType<typeof getMyRecords>>>();
+    vi.mocked(getRanking).mockReturnValueOnce(oldRanking.promise); vi.mocked(getMyRecords).mockReturnValueOnce(oldRecords.promise);
+    const { result, rerender } = renderHook(({ filter }) => usePracticeBackend(filter), { initialProps: { filter: scope } });
+    // When
+    act(() => login(2));
+    rerender({ filter: { ...scope, siteId: 'nol' } });
+    await waitFor(() => expect(result.current.records.loading).toBe(false));
+    await act(async () => {
+      if (finish === 'resolve') { oldRanking.resolve({ ...ranking, items: [{ rank: 1, nickname: 'old', reachedRound: 1, totalMs: 1 }] }); oldRecords.resolve({ old: { round: 1, totalMs: 1 } }); }
+      else { oldRanking.reject(); oldRecords.reject(); }
+    });
+    // Then
+    expect(result.current.ranking.data).toEqual(ranking);
+    expect(result.current.records.data).not.toHaveProperty('old');
+    expect(result.current.records.error).toBe('');
+    expect(result.current.ranking.error).toBe('');
+  });
+
+  it.each(['resolve', 'reject'] as const)('업로드_%s_계정변경과언마운트후결과무시', async (finish) => {
+    // Given
+    login();
+    const pending = deferred<Awaited<ReturnType<typeof postResult>>>(); vi.mocked(postResult).mockReturnValue(pending.promise);
+    const { result, unmount } = renderHook(() => usePracticeBackend(scope));
+    await waitFor(() => expect(result.current.records.loading).toBe(false));
+    const staleUpload = result.current.upload;
+    // When
+    act(() => login(2));
+    await act(() => staleUpload(request));
+    expect(postResult).not.toHaveBeenCalled();
+    let upload!: Promise<void>;
+    act(() => { upload = result.current.upload(request); });
+    unmount();
+    await act(async () => { if (finish === 'resolve') pending.resolve({ id: 1, bestUpdated: true }); else pending.reject(); await upload; });
+    // Then
+    expect(postResult).toHaveBeenCalledTimes(1);
+    expect(getRanking).toHaveBeenCalledTimes(1);
+  });
+
+  it('인증_토큰만있고사용자없음_익명취급', async () => {
+    // Given
+    useAuthStore.setState({ accessToken: 'test-session', user: null });
+    // When
+    const { result } = renderHook(() => usePracticeBackend(scope));
+    await waitFor(() => expect(result.current.ranking.loading).toBe(false));
+    // Then
+    expect(result.current.userId).toBeNull();
+    expect(getMyRecords).not.toHaveBeenCalled();
+  });
+});

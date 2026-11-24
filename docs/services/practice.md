@@ -274,3 +274,39 @@ V8의 `frontend/coverage/coverage-summary.json`과 `lcov.info`를 생성했다(�
 미실행 모듈의 V8 분기 분모는 실제 모든 분기를 드러내지 않으므로 전체 분기 수치만으로 gate 통과를 판정하지 않는다.
 화면 E2E 통과는 V8 단위 커버리지에 합산하지 않았다. 전체 practice 라인 95%는 **미충족**이며
 훅·컴포넌트 테스트 보강, 전체 회귀·실제 API 통합·배포는 남아 있다. 프로덕션 로직·커버리지 제외 규칙·정책 임계값은 변경하지 않았다.
+
+### UI 단위 테스트 보강 (2026-11-24)
+
+기존 PRAC 계약에 대한 특성 테스트 **67개**를 추가했다. 프로덕션 로직과 API·타입 계약은 변경하지 않았다.
+Vitest/V8의 기존 `src/**/*.{ts,tsx}` 측정 설정을 유지해 기능 폴더·페이지·API를 모두 포함하며,
+`main.tsx`·타입·테스트 파일 외 제외 항목을 추가하지 않았다.
+
+| 계약·관찰 경계 | 추가 테스트 |
+| --- | --- |
+| PRAC-02~09·12~14·17·18: 모든 preset, 오답 재시도, 단계별 시간 초과, 마감 직후 좌석 판정, 타이머 정지, 로컬 최고 기록, 챌린지 전환 | `frontend/src/features/practice/usePracticeGame.test.ts` (15개) |
+| PRAC-03·18: 전체 페이지 조회, 진행중/최근 종료 대표 공연, 좌석 정렬·가격/판매상태 제거, 빈 결과·API 오류 fallback, 오래된 응답 무시, 챌린지 선행 로딩 | `frontend/src/features/practice/usePracticeContent.test.ts` (8개) |
+| PRAC-01·08·15·16: 익명/로그인, 업로드 성공·실패·중복 차단·재시도, 조회 갱신, 계정/조건 변경과 언마운트 | `frontend/src/features/practice/usePracticeBackend.test.ts` (8개) |
+| PRAC-02~05·07·08·11·13~16·18: 입력·확인, 포스터 실패, 구역/표본 좌석, 모달·시간표, 랭킹/내 기록 로딩·오류·빈 결과, 등록 상태 | `frontend/src/features/practice/PracticePanels.test.tsx` (9개; `FlowSelections`·`SourceSeatMap`·`PracticeBackendPanels` 포함) |
+| PRAC-01~18 페이지 연결: seed, 모드·흐름·공연장, 단계별 콜백, 등록/재시도, 로그인 복귀 의도 저장·소비·오류 | `frontend/src/pages/Practice.test.tsx` (24개) |
+| PRAC-08·15·16: 게임 전용 HTTP 경로·응답 추출, 모드/기간별 params, 실패 전파 | `frontend/src/api/practice.test.ts` (3개) |
+
+실행은 이번 요청에서 지정한 Windows 로컬 `frontend/` 경로다. `renderHook`/`render`, API mock,
+`MemoryRouter`, fake timers와 가상 `performance.now()`를 사용했다. jsdom에 없는 dialog 열기/닫기는
+테스트에서 보완했다. 최초 테스트 실행의 dialog 환경 실패와 중복 텍스트 선택자 실패를 수정했으며,
+이 실행을 기능 구현의 red 증거로 취급하지 않는다. 기능 구현 변경은 없다.
+
+최종 `npm run test:coverage`는 **27 files / 237 passed**(practice 관련 142개),
+`npx playwright test e2e/practice-game.spec.ts`는 **40 passed**, `npm run build`는 **exit 0**이다.
+기존 Vitest 전체를 포함했으며 지정 E2E는 mock API 회귀다. 실제 API 통합·배포와 다른 E2E 파일은 실행하지 않았다.
+
+| V8 측정 범위 | 라인 | 분기 |
+| --- | --- | --- |
+| `src/features/practice/**` 프로덕션 11개 파일 | 894/894 = 100% | 458/464 = 98.70% |
+| `src/pages/Practice.tsx` | 100% | 98.83% |
+| `src/api/practice.ts` | 100% | 100% |
+| 위 세 범위 합계 13개 파일 | 1,070/1,070 = 100% | 551/558 = 98.74% |
+
+비율은 V8와 동일하게 소수 둘째 자리까지 내림했다. 개별 대상 파일도 라인·분기 95% 이상이다
+(`usePracticeGame.ts` 분기 95.04%, `usePracticeContent.ts` 분기 97.77%, 나머지는 위 표 또는 100%).
+`frontend/coverage/coverage-summary.json`·`lcov.info`는 무시되는 로컬 산출물이며 E2E 수치를 합산하지 않았다.
+남은 미실행 분기는 비활성 상태의 중복 guard·항상 거치는 CAPTCHA/퍼즐 구간의 기본값 등이며 제외하지 않았다.

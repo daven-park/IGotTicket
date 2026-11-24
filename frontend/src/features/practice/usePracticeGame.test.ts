@@ -1,0 +1,178 @@
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BEST_RECORD_KEY, SITE_PRESETS, type SiteId } from './engine';
+import { usePracticeGame } from './usePracticeGame';
+
+let now = 0;
+beforeEach(() => { localStorage.clear(); now = 0; vi.useFakeTimers(); vi.spyOn(performance, 'now').mockImplementation(() => now); });
+afterEach(() => { cleanup(); vi.useRealTimers(); });
+type Controller = ReturnType<typeof usePracticeGame>;
+function clearRound(current: () => Controller): void {
+  while (!['ROUND_CLEAR', 'GAME_OVER'].includes(current().game.phase)) {
+    now += 100;
+    const { game } = current();
+    act(() => {
+      if (game.phase === 'DATE_SELECT') current().submitDate(game.dateTarget);
+      if (game.phase === 'CAPTCHA') current().submitCaptcha(game.captcha.toLowerCase());
+      if (game.phase === 'POSTER_PUZZLE') current().submitPuzzle(game.puzzleTarget + 3);
+      if (game.phase === 'SECTION_SELECT') current().submitSection(game.sections.find((section) => section.openCount > 0)!.id);
+      if (game.phase === 'SEAT_SELECT') current().submitSeat(game.openSeats[0]);
+    });
+  }
+}
+
+describe('PRAC-02~09·12~14·17 상태 머신과 타이머', () => {
+  it.each(SITE_PRESETS)('흐름_$id_구간기록과다음라운드', ({ id }) => {
+    // Given
+    const { result } = renderHook(() => usePracticeGame(42));
+    act(() => result.current.start({ venueId: 'kspo-dome', siteId: id, mode: 'practice' }));
+    // When
+    clearRound(() => result.current);
+    // Then
+    expect(result.current.game.phase).toBe('ROUND_CLEAR');
+    expect(result.current.game.history[0].totalMs).toBe(SITE_PRESETS.find((preset) => preset.id === id)!.steps.length * 100);
+    expect(result.current.game.history[0].captchaMs).toBe(100);
+    expect(result.current.game.best?.round).toBe(1);
+    expect(JSON.parse(localStorage.getItem(BEST_RECORD_KEY)!)[`${id}:kspo-dome`].round).toBe(1);
+    now += 50000;
+    act(() => vi.advanceTimersByTime(50000));
+    expect(result.current.game.phase).toBe('ROUND_CLEAR');
+    act(() => result.current.nextRound());
+    expect(result.current.game.round).toBe(2);
+    expect(result.current.game.elapsedMs).toBe(0);
+    expect(result.current.game.history).toHaveLength(1);
+  });
+
+  it('제출_다른단계와오답_단계유지및재시도', () => {
+    // Given
+    const { result } = renderHook(() => usePracticeGame(1));
+    act(() => { result.current.submitCaptcha('x'); result.current.submitDate(null); result.current.submitPuzzle(0); result.current.submitSection(null); result.current.submitSeat(null); result.current.nextRound(); });
+    expect(result.current.game.phase).toBe('READY');
+    act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'nol', mode: 'practice' }));
+    // When / Then
+    act(() => result.current.submitDate(null));
+    expect(result.current.game.message).toContain('회차');
+    act(() => result.current.submitDate(result.current.game.dateTarget));
+    const previousCode = result.current.game.captcha;
+    act(() => result.current.submitCaptcha('wrong'));
+    expect(result.current.game.captcha).not.toBe(previousCode);
+    expect(result.current.game.message).toContain('일치하지');
+    act(() => result.current.submitCaptcha(result.current.game.captcha));
+    act(() => result.current.submitPuzzle(0));
+    expect(result.current.game.message).toContain('퍼즐');
+    act(() => result.current.submitPuzzle(result.current.game.puzzleTarget));
+    act(() => result.current.submitSection(null));
+    expect(result.current.game.message).toContain('구역');
+    const closedSection = result.current.game.sections.find((section) => section.openCount === 0);
+    if (closedSection) { act(() => result.current.submitSection(closedSection.id)); expect(result.current.game.phase).toBe('SECTION_SELECT'); }
+    act(() => result.current.submitSection(result.current.game.sections.find((section) => section.openCount > 0)!.id));
+    act(() => result.current.submitSeat(null));
+    expect(result.current.game.message).toBe('좌석을 선택해 주세요');
+    act(() => result.current.submitSeat(-1));
+    expect(result.current.game.message).toBe('예매 가능 좌석을 선택해 주세요');
+    act(() => result.current.submitSeat(result.current.game.openSeats[0]));
+    expect(result.current.game.phase).toBe('ROUND_CLEAR');
+    act(() => result.current.chooseVenue());
+    expect(result.current.game.phase).toBe('READY');
+  });
+
+  it.each(['DATE_SELECT', 'CAPTCHA', 'POSTER_PUZZLE', 'SECTION_SELECT', 'SEAT_SELECT'] as const)('시간초과_%s_제출즉시종료', (phase) => {
+    // Given
+    const { result } = renderHook(() => usePracticeGame(5));
+    act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'nol', mode: 'practice' }));
+    for (const step of ['DATE_SELECT', 'CAPTCHA', 'POSTER_PUZZLE', 'SECTION_SELECT'] as const) {
+      if (result.current.game.phase === phase) break;
+      act(() => {
+        if (step === 'DATE_SELECT') result.current.submitDate(result.current.game.dateTarget);
+        if (step === 'CAPTCHA') result.current.submitCaptcha(result.current.game.captcha);
+        if (step === 'POSTER_PUZZLE') result.current.submitPuzzle(result.current.game.puzzleTarget);
+        if (step === 'SECTION_SELECT') result.current.submitSection(result.current.game.sections.find((section) => section.openCount > 0)!.id);
+      });
+    }
+    // When
+    now = 20001;
+    act(() => {
+      if (phase === 'DATE_SELECT') result.current.submitDate(1);
+      if (phase === 'CAPTCHA') result.current.submitCaptcha('x');
+      if (phase === 'POSTER_PUZZLE') result.current.submitPuzzle(0);
+      if (phase === 'SECTION_SELECT') result.current.submitSection(null);
+      if (phase === 'SEAT_SELECT') result.current.submitSeat(null);
+    });
+    // Then
+    expect(result.current.game.phase).toBe('GAME_OVER');
+    expect(result.current.game.history).toEqual([]);
+  });
+
+  it('타이머_제한시간경계_초과후종료및정리', () => {
+    // Given
+    const { result, unmount } = renderHook(() => usePracticeGame(undefined));
+    act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'basic', mode: 'practice' }));
+    // When / Then
+    now = 20000;
+    act(() => vi.advanceTimersByTime(100));
+    expect(result.current.game.phase).toBe('CAPTCHA');
+    expect(result.current.game.elapsedMs).toBe(20000);
+    now++;
+    act(() => vi.advanceTimersByTime(100));
+    expect(result.current.game.phase).toBe('GAME_OVER');
+    expect(vi.getTimerCount()).toBe(0);
+    unmount();
+  });
+
+  it('좌석제출_검사도중마감통과_최종판정에서시간초과', () => {
+    // Given
+    const { result } = renderHook(() => usePracticeGame(42));
+    act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'basic', mode: 'practice' }));
+    act(() => result.current.submitCaptcha(result.current.game.captcha));
+    act(() => result.current.submitPuzzle(result.current.game.puzzleTarget));
+    vi.mocked(performance.now).mockReturnValueOnce(20000).mockReturnValueOnce(20001);
+    // When
+    act(() => result.current.submitSeat(result.current.game.openSeats[0]));
+    // Then
+    expect(result.current.game.phase).toBe('GAME_OVER');
+    expect(result.current.game.elapsedMs).toBe(20001);
+    expect(result.current.game.history).toEqual([]);
+    expect(localStorage.getItem(BEST_RECORD_KEY)).toBeNull();
+  });
+
+  it('기록_재시작과조건변경_최고기록보존', () => {
+    // Given
+    const { result } = renderHook(() => usePracticeGame(42));
+    const start = (siteId: SiteId = 'basic') => act(() => result.current.start({ venueId: 'kspo-dome', siteId, mode: 'practice' }));
+    start(); clearRound(() => result.current);
+    const best = result.current.game.best;
+    localStorage.clear();
+    // When
+    start();
+    expect(result.current.game.best).toEqual(best);
+    now += 500;
+    clearRound(() => result.current);
+    // Then
+    expect(result.current.game.newRecord).toBe(false);
+    expect(result.current.game.best).toEqual(best);
+    start('melon');
+    expect(result.current.game.best).toBeUndefined();
+  });
+
+  it('콘텐츠_실제좌석과포스터_흐름별범위및챌린지전환', () => {
+    // Given
+    const seats = Array.from({ length: 1100 }, (_, id) => ({ id, section: 'A', row: '1', number: id + 1, grade: 'VIP' as const }));
+    const content = { seats, posters: [{ imageUrl: '/poster.png', title: '포스터' }] };
+    const { result } = renderHook(() => usePracticeGame(42));
+    // When / Then
+    act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'basic', mode: 'practice', sourceContent: content }));
+    expect(result.current.game.seats).toHaveLength(1000);
+    expect(result.current.game.poster).toEqual(content.posters[0]);
+    act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'nol', mode: 'practice', sourceContent: content }));
+    expect(result.current.game.seats).toHaveLength(1100);
+    act(() => result.current.start({ venueId: 'olympic-hall', siteId: 'basic', mode: 'challenge', byVenue: { 'olympic-hall': content } }));
+    expect(result.current.game.totalSeats).toBe(1100);
+    clearRound(() => result.current);
+    expect(JSON.parse(localStorage.getItem(BEST_RECORD_KEY)!)['challenge:basic'].round).toBe(1);
+    act(() => result.current.nextRound()); clearRound(() => result.current);
+    act(() => result.current.nextRound());
+    expect(result.current.game.venueId).toBe('kspo-dome');
+    expect(result.current.game.seats).toBeNull();
+    expect(result.current.game.poster).toBeNull();
+  });
+});
