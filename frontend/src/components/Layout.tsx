@@ -33,6 +33,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const navLinks = [
     { to: '/', label: '콘서트' },
+    { to: '/practice', label: '티켓팅 연습' },
     ...(user ? [
       { to: '/bookings', label: '예매내역' },
       ...(features.inquiry ? [{ to: '/inquiry', label: '문의' }] : []),

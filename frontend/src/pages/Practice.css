@@ -1,0 +1,106 @@
+@font-face {
+  font-family: 'DungGeunMo';
+  src: url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/DungGeunMo.woff') format('woff');
+  font-display: swap;
+}
+
+.practice-game {
+  --practice-red: #ff343f;
+  --practice-lime: #76ff79;
+  --practice-cyan: #53e6f5;
+  background: #09090f;
+  color: #fff;
+  min-height: calc(100vh - 56px);
+  padding: 54px 20px 60px;
+  font-family: 'DungGeunMo', 'Courier New', monospace;
+  position: relative;
+  isolation: isolate;
+}
+.practice-game::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 4px);
+  z-index: -1;
+}
+.practice-content { max-width: 820px; margin: auto; text-align: center; }
+.practice-game h1 { font-size: clamp(32px, 6vw, 58px); font-weight: 900; line-height: 1.05; letter-spacing: -.04em; text-shadow: 4px 4px #8a0010; }
+.practice-game h1 span, .practice-over-heading { color: var(--practice-red); }
+.practice-game h2 { font-size: 26px; font-weight: 800; margin: 0 0 24px; }
+.practice-game h3 { font-weight: 700; margin: 14px 0; }
+.practice-kicker { color: var(--practice-cyan); font-size: 12px; letter-spacing: 3px; margin-bottom: 18px; }
+.practice-game fieldset { border: 0; padding: 0; margin: 30px 0; }
+.practice-game legend { width: 100%; color: var(--practice-cyan); margin-bottom: 12px; font-size: 13px; }
+.practice-choices, .practice-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.practice-actions { margin-top: 32px; }
+.practice-step-choices { margin: 24px 0; }
+.practice-challenge-guide { margin: 30px 0; color: var(--practice-cyan); }
+.practice-game .practice-challenge-guide h2 { font-size: 13px; margin-bottom: 12px; }
+.practice-game button { padding: 12px 18px; border: 2px solid #fff; background: #1b1b29; color: #fff; box-shadow: 4px 4px #000; cursor: pointer; font-weight: 700; }
+.practice-game button[aria-pressed=true], .practice-game .practice-primary { background: var(--practice-red); box-shadow: 4px 4px #850019; }
+.practice-game button:hover:not(:disabled) { border-color: var(--practice-lime); }
+.practice-game button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 2px 2px #000; }
+.practice-game button:disabled { opacity: .55; cursor: not-allowed; }
+.practice-game :focus-visible { outline: 3px solid var(--practice-cyan); outline-offset: 5px; }
+.practice-hud { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: #ffdc57; padding-bottom: 16px; border-bottom: 2px solid #363648; }
+.practice-timer { color: var(--practice-red); font-size: 24px; font-weight: 800; }
+.practice-venue { margin: 20px 0; color: var(--practice-cyan); }
+.practice-panel { background: #12121e; border: 3px solid #37374b; padding: 32px 24px; }
+.practice-panel > .practice-primary { display: block; margin: 26px auto 0; }
+.practice-panel label { display: block; margin: 24px auto 10px; }
+.practice-panel input:not([type=range]) { display: block; margin: auto; width: min(100%, 310px); border: 3px solid #fff; background: #050509; color: #fff; padding: 12px; letter-spacing: 6px; text-align: center; }
+.practice-captcha { display: inline-block; border: 3px solid var(--practice-lime); padding: 16px 20px; color: var(--practice-lime); font-size: clamp(24px, 5vw, 34px); letter-spacing: 8px; text-shadow: 2px 2px #13661c; }
+.practice-poster { position: relative; overflow: hidden; width: min(100%, 360px); height: 230px; margin: auto; border: 3px solid #fff; background: repeating-linear-gradient(135deg, transparent 0 20px, #ff343f33 20px 23px), linear-gradient(135deg, #44102f, #171838 70%); }
+.practice-poster-kicker { position: absolute; top: 16px; left: 18px; font-size: 10px; letter-spacing: 3px; color: #ffdc57; }
+.practice-poster strong { position: absolute; left: 18px; bottom: 14px; text-align: left; font-size: 34px; line-height: 1; text-shadow: 3px 3px #000; }
+.practice-puzzle-track { position: absolute; left: 0; right: 46px; top: 76px; }
+.practice-poster { container-type: inline-size; }
+.practice-poster-image { display: block; width: 100%; height: 230px; object-fit: fill; }
+.practice-source-section { overflow-x: auto; padding: 8px; }
+.practice-source-row { display: flex; align-items: center; justify-content: center; gap: 8px; width: max-content; min-width: 100%; margin: 6px 0; }
+.practice-row-label { min-width: 30px; color: var(--practice-cyan); font-size: 11px; }
+.practice-source-grid { display: grid; gap: 4px; }
+.practice-game .practice-source-seat { font-size: 9px; line-height: 18px; text-align: center; color: #080810; }
+.practice-grade-VIP { background: #ffdc57; }
+.practice-grade-R { background: #ff6770; }
+.practice-grade-S { background: #53e6f5; }
+.practice-grade-A { background: #c6a0ff; }
+.practice-grade-legend, .practice-content-status { color: var(--practice-cyan); font-size: 12px; margin: 16px 0; }
+.practice-puzzle-gap, .practice-puzzle-piece { position: absolute; width: 46px; height: 46px; }
+.practice-puzzle-gap { border: 2px dashed #fff; background: #000c; }
+.practice-puzzle-piece { border: 2px solid var(--practice-lime); background: repeating-linear-gradient(135deg, #4a1739 0 20px, #9f3252 20px 23px); box-shadow: 2px 2px #000; }
+.practice-panel input[type=range] { display: block; width: min(100%, 360px); margin: auto; accent-color: var(--practice-red); cursor: ew-resize; }
+.practice-seat-map { max-width: 620px; margin: auto; }
+.practice-stage { width: 65%; margin: 0 auto 24px; padding: 8px; letter-spacing: 8px; background: #fff; color: #000; }
+.practice-seat-map h3 { font-size: 12px; color: var(--practice-cyan); }
+.practice-seat-grid { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 4px; }
+.practice-seat { display: block; aspect-ratio: 1; background: #363649; min-width: 0; }
+.practice-game button.practice-open-seat { padding: 0; border: 1px solid #fff; background: var(--practice-lime); box-shadow: 0 0 6px #76ff7970; }
+.practice-game button.practice-open-seat[aria-pressed=true] { background: var(--practice-red); outline: 2px solid #fff; }
+.practice-record-table { border-collapse: collapse; width: min(100%, 480px); margin: 20px auto; text-align: left; }
+.practice-record-table caption { color: var(--practice-cyan); margin-bottom: 10px; }
+.practice-record-table th, .practice-record-table td { padding: 10px 8px; border-bottom: 2px solid #37374b; }
+.practice-record-table td { text-align: right; }
+.practice-clear-time { font-size: 32px; color: var(--practice-lime); }
+.practice-message { color: #ffdc57; border: 2px solid #ffdc57; margin-top: 20px; padding: 12px; }
+.practice-disclaimer { font-size: 12px; color: var(--practice-cyan); margin-top: 36px; }
+.practice-game-over { margin: auto; max-width: 560px; width: calc(100% - 32px); max-height: calc(100vh - 40px); overflow: auto; padding: 28px; background: #12121e; color: #fff; border: 4px solid var(--practice-red); text-align: center; font: inherit; box-shadow: 8px 8px #000; }
+.practice-game-over::backdrop { background: #050509d9; backdrop-filter: blur(5px); }
+.practice-game-over p { margin: 10px 0; }
+.practice-game-over h2 { margin: 10px; }
+.practice-over-heading { font-size: 38px; font-weight: 900; text-shadow: 3px 3px #75000e; }
+.practice-skull { font-size: 40px; color: var(--practice-red); }
+.practice-new-record { color: var(--practice-lime); }
+.practice-backend-panels { margin-top: 32px; overflow-x: auto; color: var(--practice-cyan); font-size: 13px; }
+.practice-backend-panels .practice-record-table { min-width: 320px; }
+.practice-backend-panels td { text-align: center; color: #fff; }
+.practice-registration { border: 2px solid var(--practice-cyan); padding: 16px; margin: 24px 0; }
+.practice-registration p, .practice-upload-feedback { color: var(--practice-lime); margin: 12px 0; }
+.practice-upload-feedback [role=alert] { color: #ffdc57; }
+@media (max-width: 540px) {
+  .practice-game { padding: 30px 12px; }
+  .practice-panel { padding: 24px 12px; }
+  .practice-game button { padding: 10px 12px; }
+  .practice-seat-grid { gap: 3px; }
+}

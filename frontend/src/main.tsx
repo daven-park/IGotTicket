@@ -8,6 +8,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
 import ConcertList from './pages/ConcertList';
+import Practice from './pages/Practice';
 import ConcertDetail from './pages/ConcertDetail';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -35,6 +36,7 @@ createRoot(document.getElementById('root')!).render(
             <Layout>
               <Routes>
                 <Route path="/" element={<ConcertList />} />
+                <Route path="/practice" element={<Practice />} />
                 <Route path="/concerts/:id" element={<ConcertDetail />} />
                 <Route
                   path="/booking-room/:concertId"
