@@ -9,7 +9,7 @@
 
 | 포함 | 제외 |
 | --- | --- |
-| 출처 enum, 수집기(멜론티켓·YES24), 주기 실행, 분산 락, 저장(upsert), 조회 API | 외부 공연의 예매·좌석·대기열, 상세 페이지 수집, frontend 화면(후속 작업) |
+| 출처 enum, 수집기(멜론티켓·YES24), 주기 실행, 분산 락, 저장(upsert), 조회 API, frontend 출처별 조회 화면(10장) | 외부 공연의 예매·좌석·대기열, 상세 페이지 수집 |
 
 **저장 모델 결정 (2026-11-24 사용자 확인):** 기존 `concerts`는 좌석 재고·예매·대기열·Phase 7 부하 경로가 읽는
 예매 가능 공연 테이블이다. 외부 공연은 좌석이 없고 예매할 수 없으므로 별도 테이블 `external_concerts`에 저장한다.
@@ -117,3 +117,18 @@ ShedLock은 같은 출처 수집의 중복 실행만 막는다. [AGENTS](../AGEN
 | red/green 실행 | red는 CI 미실행(develop 충돌로 PR CI 미시작). green: PR #163 CI run 45378273028(`4cc00e3`) backend `check` 통과. 1차 run 45377514741의 ShedLock 테스트 1건 실패는 테스트 정리 문제로 수정 |
 | 커버리지(라인·분기, diff) | aggregator 라인 350/350·분기 134/134, diff-cover 100%. [독립 검증](evidence/concert-aggregator-independent-20261124/README.md) gate 1~6 PASS(새 AWS 서버 `clean check` 448건 통과, 2026-11-24) |
 | 실제 사이트 응답 대조 | 2026-11-24 목록 응답 1회 구조 확인. fixture는 그 구조를 따른 합성 데이터 |
+
+## 10. Frontend 출처별 조회 화면 (AGG-14~19)
+
+자체 예매 공연(`/`)과 분리된 읽기 전용 화면 `/external-concerts`("다른 예매처 공연")다. 예매는 각 사이트에서 하며
+화면에 "외부 예매처 정보이며 예매는 각 사이트에서 진행됩니다"를 표시한다. 수집이 기본 비활성이므로 화면도 feature flag 뒤에 둔다.
+테스트 경로 접두 `frontend/src/`.
+
+| ID | 수락 기준 | 테스트 |
+| --- | --- | --- |
+| AGG-14 | `getExternalConcerts({ source, page, size })`는 `GET /api/external-concerts`에 `source`(전체면 생략)·`page`·`size`를 보내고 `data`를 돌려준다. 실패는 호출자에게 전파한다 | `api/externalConcert.test.ts` |
+| AGG-15 | 공연마다 출처 이름(멜론티켓·YES24·NOL티켓·인터파크), 제목, 장소(없으면 "장소 미정"), 기간(같은 날이면 한 날짜, 아니면 `yyyy.MM.dd ~ yyyy.MM.dd`), 포스터(없으면 대체 표시)를 보인다. "예매처에서 보기"는 `http(s)` 주소일 때만 새 창(`target=_blank`, `rel="noopener noreferrer"`) 링크로 만들고, 그 밖의 주소는 링크를 만들지 않는다 | `pages/ExternalConcerts.test.tsx` |
+| AGG-16 | 출처 탭(전체·멜론티켓·YES24·NOL티켓·인터파크)을 고르면 그 출처로 다시 조회하고 첫 페이지로 돌아간다. 선택한 탭은 `aria-pressed=true` | `pages/ExternalConcerts.test.tsx` |
+| AGG-17 | 한 페이지 20건. "이전"은 첫 페이지에서, "다음"은 마지막 페이지에서 비활성이며 누르면 해당 페이지를 조회한다. `현재/전체` 페이지를 보인다 | `pages/ExternalConcerts.test.tsx` |
+| AGG-18 | 조회 중 "불러오는 중", 결과 0건 "수집된 공연이 없습니다", 실패 "공연을 불러오지 못했습니다"와 "다시 시도"(같은 조건 재조회)를 보인다 | `pages/ExternalConcerts.test.tsx` |
+| AGG-19 | `VITE_ENABLE_EXTERNAL_CONCERTS`가 문자열 `true`일 때만 헤더에 "다른 예매처" 메뉴를 보이고 route가 화면을 연다. 그 밖에는 메뉴가 없고 route는 준비 중 화면이다. 기본값 false | `config/features.test.ts`, `components/Layout.test.tsx` |
