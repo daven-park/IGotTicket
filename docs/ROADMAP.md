@@ -1,6 +1,6 @@
 # 단계별 진행 로드맵
 
-2026-11-24 [외부 공연 수집(AGG-01~13)](CONCERT_AGGREGATOR_SPEC.md)을 `feature/concert-aggregator`에서 스펙 → 테스트 → 구현 순서로 커밋했다. 멜론티켓·YES24만 수집기를 두고 NOL/인터파크는 robots.txt `Disallow: /`로 제외했다. 외부 공연은 별도 `external_concerts`에 저장하며 `concerts`·예매·대기열은 변경하지 않았다. 수집 스케줄러는 기본 비활성이다. 같은 날 독립 검증(Codex, 정적 검토)의 결함 5건·위험 4건을 명세 → 테스트 → 수정 순서로 반영했다(전용 수집 스레드 풀로 대기열 입장 스케줄러와 분리, 본문 읽기 오류, detailUrl 필수, URL 공백, 파라미터 형식 400, YES24 페이지 종료). PR #163 CI에서 backend 테스트 통과, aggregator 라인·분기 100%, 변경 코드 diff 100%를 확인했다(CI red 실행은 develop 충돌로 미기록, 독립 커버리지 교차 확인 미실행). 남은 것은 사이트 이용약관 확인, frontend 화면, 독립 커버리지 교차 확인과 PR 리뷰·병합이다.
+2026-11-24 [외부 공연 수집(AGG-01~13)](CONCERT_AGGREGATOR_SPEC.md)을 `feature/concert-aggregator`에서 스펙 → 테스트 → 구현 순서로 커밋했다. 멜론티켓·YES24만 수집기를 두고 NOL/인터파크는 robots.txt `Disallow: /`로 제외했다. 외부 공연은 별도 `external_concerts`에 저장하며 `concerts`·예매·대기열은 변경하지 않았다. 수집 스케줄러는 기본 비활성이다. 같은 날 독립 검증(Codex, 정적 검토)의 결함 5건·위험 4건을 명세 → 테스트 → 수정 순서로 반영했다(전용 수집 스레드 풀로 대기열 입장 스케줄러와 분리, 본문 읽기 오류, detailUrl 필수, URL 공백, 파라미터 형식 400, YES24 페이지 종료). PR #163 CI에서 backend 테스트 통과, aggregator 라인·분기 100%, 변경 코드 diff 100%를 확인했다(CI red 실행은 develop 충돌로 미기록). [독립 커버리지 검증](evidence/concert-aggregator-independent-20261124/README.md)은 새 AWS 서버 재실행 포함 gate 1~6 PASS이며 임시 서버·디스크 삭제를 확인했다. 남은 것은 사이트 이용약관 확인, frontend 화면과 PR 리뷰·병합이다.
 
 2026-11-24 [게임 백엔드 전 구간 통합 검증](services/practice.md#백엔드-전-구간-통합-검증-2026-11-24)을 마쳤다. 다음은 프론트와 실제 HTTP 서버 사이의 통합, 전체 회귀·커버리지 gate와 배포 검증이며 아래 실제 API 통합 미실행 표시는 당시 범위다.
 

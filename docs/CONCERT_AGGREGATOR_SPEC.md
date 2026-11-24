@@ -115,5 +115,5 @@ ShedLock은 같은 출처 수집의 중복 실행만 막는다. [AGENTS](../AGEN
 | --- | --- |
 | 스펙·테스트·구현 커밋 순서 | 브랜치 `feature/concert-aggregator` |
 | red/green 실행 | red는 CI 미실행(develop 충돌로 PR CI 미시작). green: PR #163 CI run 45378273028(`4cc00e3`) backend `check` 통과. 1차 run 45377514741의 ShedLock 테스트 1건 실패는 테스트 정리 문제로 수정 |
-| 커버리지(라인·분기, diff) | aggregator 라인 350/350·분기 134/134, diff-cover 100%(352줄). 독립 검증 에이전트의 커버리지 교차 확인은 미실행 |
+| 커버리지(라인·분기, diff) | aggregator 라인 350/350·분기 134/134, diff-cover 100%. [독립 검증](evidence/concert-aggregator-independent-20261124/README.md) gate 1~6 PASS(새 AWS 서버 `clean check` 448건 통과, 2026-11-24) |
 | 실제 사이트 응답 대조 | 2026-11-24 목록 응답 1회 구조 확인. fixture는 그 구조를 따른 합성 데이터 |

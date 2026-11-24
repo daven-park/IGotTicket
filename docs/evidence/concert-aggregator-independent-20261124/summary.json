@@ -1,0 +1,106 @@
+{
+  "date": "2026-11-24",
+  "pr": 163,
+  "role": "independent_coverage_verifier",
+  "verdict": "PASS",
+  "gates": {
+    "1": "PASS",
+    "2": "PASS",
+    "3": "PASS",
+    "4": "PASS",
+    "5": "PASS",
+    "6": "PASS"
+  },
+  "source": {
+    "commit": "70ccb350c5d2a7d0dabdcf29e6c696e6b2aa4631",
+    "source_digest": "76fc01e04d8a477ef06df6e2f36fbcf5c64db69dd2992b474bd79c9538772ec1",
+    "source_files": 234,
+    "archive_sha256": "f680750179ccad8b77aef23eb5c35d6a0a7155090f005726adfa8a88d61d59fb",
+    "verifier_sha256": "a651d9abd988f64d1b742efa17f6531fd23fffa3a2563a466c940aca2de972e4"
+  },
+  "aws": {
+    "region": "ap-northeast-2",
+    "instance_type": "c7i-flex.large",
+    "instance_id": "i-0170dfc4312494658",
+    "volume_id": "vol-0fbdbb4c52b31ff43",
+    "launch_time": "2026-11-24T13:45:21+00:00",
+    "terminated_observed": "2026-11-24T13:53:59.910114+00:00",
+    "instance_final_state": "terminated",
+    "volume_after_termination": "InvalidVolume.NotFound",
+    "remaining_tagged_instances": 0,
+    "lifetime_seconds_upper_bound": 519
+  },
+  "canary": {
+    "run": "independent0",
+    "source_matches_expected": false,
+    "gradle_exit": null,
+    "verification_errors": [
+      "source_digest_mismatch"
+    ],
+    "verdict": "FAIL"
+  },
+  "clean_run": {
+    "run": "independent1",
+    "source_matches_expected": true,
+    "gradle_exit": 0,
+    "timed_out": false,
+    "task_statuses": {
+      "clean": "UP-TO-DATE",
+      "test": "EXECUTED",
+      "jacocoTestReport": "EXECUTED",
+      "jacocoTestCoverageVerification": "EXECUTED",
+      "check": "EXECUTED"
+    },
+    "suite_counts": {
+      "tests": 448,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "case_counts": {
+      "tests": 448,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "aggregator_test_classes": 17,
+    "aggregator_test_cases": 103
+  },
+  "coverage": {
+    "aggregator": {
+      "LINE": {
+        "covered": 350,
+        "missed": 0
+      },
+      "BRANCH": {
+        "covered": 134,
+        "missed": 0
+      }
+    },
+    "module": {
+      "BRANCH": {
+        "covered": 582,
+        "missed": 83
+      },
+      "LINE": {
+        "covered": 1966,
+        "missed": 124
+      }
+    }
+  },
+  "denominator": {
+    "compiled_classes": 161,
+    "reported_classes": 161,
+    "missing_compiled_classes": 0,
+    "extra_reported_classes": 0,
+    "aggregator_compiled_classes": 29,
+    "aggregator_reported_classes": 29
+  },
+  "ci_comparison": {
+    "run_id": 45383639280,
+    "passed": 448,
+    "failed": 0,
+    "skipped": 0,
+    "discrepancies": 0
+  }
+}
