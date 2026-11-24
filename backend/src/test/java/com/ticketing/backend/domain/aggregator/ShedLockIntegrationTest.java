@@ -52,7 +52,7 @@ class ShedLockIntegrationTest extends IntegrationTestSupport {
         ConcertAggregationService service = mock(ConcertAggregationService.class);
         ConcertAggregationScheduler scheduler = new ConcertAggregationScheduler(service, lockingTaskExecutor,
                 new ConcertAggregatorProperties(true, "agent", Duration.ofSeconds(1), Duration.ofSeconds(1),
-                        Duration.ofMinutes(1), Map.of()),
+                        Duration.ofMinutes(10), Map.of()),
                 Clock.systemUTC());
         SimpleLock heldByOtherPod = lockProvider.lock(lockFor("concert-aggregation-YES24")).orElseThrow();
 

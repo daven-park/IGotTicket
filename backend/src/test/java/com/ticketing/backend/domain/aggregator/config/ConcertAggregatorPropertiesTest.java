@@ -65,6 +65,17 @@ class ConcertAggregatorPropertiesTest {
     }
 
     @Test
+    @DisplayName("AGG-11 lock-at-most-for가 고정 최소 보유 PT5M보다 짧으면 설정 오류, 같으면 허용")
+    void lockAtMostFor_shorterThanMinimumHold_throwsException() {
+        assertThatThrownBy(() -> new ConcertAggregatorProperties(false, "agent", Duration.ofSeconds(10),
+                Duration.ofSeconds(3), Duration.ofMinutes(4), Map.of()))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(new ConcertAggregatorProperties(false, "agent", Duration.ofSeconds(10),
+                Duration.ofSeconds(3), Duration.ofMinutes(5), Map.of()).lockAtMostFor())
+                .isEqualTo(Duration.ofMinutes(5));
+    }
+
+    @Test
     @DisplayName("AGG-11 maxPages가 1보다 작으면 설정 오류")
     void sourceSettings_maxPagesBelowOne_throwsException() {
         assertThatThrownBy(() -> new SourceSettings(true, "-", 0))
