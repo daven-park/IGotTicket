@@ -1,0 +1,114 @@
+# 외부 공연 수집 파이프라인 명세 (AGG)
+
+> 2026-11-24 작성. [테스트 정책](TEST_POLICY.md)의 SDD 기준 문서다. 구현 상태는 [PROGRESS](PROGRESS.md)를 따른다.
+> 이 문서의 수락 기준과 테스트 이름이 다르면 코드 리뷰에서 반려한다.
+
+## 1. 목적과 범위
+
+국내 티켓 판매 사이트의 공개 공연 목록을 주기적으로 수집해 자체 DB에 저장하고, 출처별로 조회하는 읽기 전용 API를 제공한다.
+
+| 포함 | 제외 |
+| --- | --- |
+| 출처 enum, 수집기(멜론티켓·YES24), 주기 실행, 분산 락, 저장(upsert), 조회 API | 외부 공연의 예매·좌석·대기열, 상세 페이지 수집, frontend 화면(후속 작업) |
+
+**저장 모델 결정 (2026-11-24 사용자 확인):** 기존 `concerts`는 좌석 재고·예매·대기열·Phase 7 부하 경로가 읽는
+예매 가능 공연 테이블이다. 외부 공연은 좌석이 없고 예매할 수 없으므로 별도 테이블 `external_concerts`에 저장한다.
+`concerts`, 예매, 대기열 코드는 변경하지 않는다.
+
+## 2. 출처와 수집 대상
+
+출처 enum `ConcertSource`: `NOL_TICKET`, `INTERPARK`, `MELON_TICKET`, `YES24`, `INTERNAL`.
+
+| 출처 | 수집기 | 근거 (2026-11-24 확인) |
+| --- | --- | --- |
+| `MELON_TICKET` | 있음. JSON 목록 API | `ticket.melon.com/robots.txt` 404. 목록 화면은 JS로 `performance/ajax/prodList.json`을 호출 |
+| `YES24` | 있음. HTML fragment(Jsoup) | `ticket.yes24.com/robots.txt` 없음(HTML 오류 페이지). 목록 화면은 `New/Genre/Ajax/GenreList_Data.aspx`를 호출 |
+| `NOL_TICKET` | **없음** | `tickets.interpark.com`이 NOL(`nol.interpark.com` → `nol.yanolja.com`)로 redirect. robots.txt `User-agent: *` → `Disallow: /` |
+| `INTERPARK` | **없음** | 위와 같은 사이트. 사용자 결정으로 enum 값만 유지한다 |
+| `INTERNAL` | 해당 없음 | 자체 예매 공연(`concerts`)을 뜻하는 표시용 값. `external_concerts`에 저장하지 않는다 |
+
+robots.txt가 없다는 것은 이용약관 허용을 뜻하지 않는다. 멜론티켓·YES24 이용약관은 확인하지 않았다.
+운영 활성화(`concert-aggregator.enabled=true`) 전에 사용자가 약관을 확인한다. 기본값은 비활성이다.
+robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다. 이후 허용으로 바뀌면 이 표를 먼저 갱신한다.
+
+## 3. 수집 필드와 매핑
+
+공통 결과 `ScrapedConcert(source, externalId, title, venue, startDate, endDate, posterUrl, detailUrl)`.
+
+| 필드 | 멜론티켓 (JSON `data[]`) | YES24 (HTML) | 제약 |
+| --- | --- | --- | --- |
+| externalId | `prodId` | `onclick='jsf_base_GoToPerfDetail(ID)'`의 ID | 필수, 최대 50자 |
+| title | `title` | `p.list-b-tit1` | 필수, 공백 제거, 최대 300자 |
+| venue | `placeName` | 두 번째 `p.list-b-tit2` | 없으면 null, 최대 200자 |
+| startDate / endDate | `periodInfo` | 첫 번째 `p.list-b-tit2` | 4장 기간 규칙 |
+| posterUrl | `posterImg`. `/`로 시작하면 `https://cdnticket.melon.co.kr` 접두 | `img[data-src]`. `//`로 시작하면 `https:` 접두 | 없으면 null, 최대 500자 |
+| detailUrl | `https://ticket.melon.com/performance/index.htm?prodId={prodId}` | `https://ticket.yes24.com/Perf/{ID}` | 필수 |
+
+## 4. 기간 규칙
+
+- 형식: `yyyy.MM.dd`, 범위는 `yyyy.MM.dd - yyyy.MM.dd` 또는 `yyyy.MM.dd ~ yyyy.MM.dd` (구분자 앞뒤 공백 허용).
+- 단일 날짜는 시작일=종료일이다.
+- 형식이 다르거나, 존재하지 않는 날짜이거나, 종료일이 시작일보다 앞서면 그 항목은 건너뛴다.
+
+## 5. 요구사항과 수락 기준
+
+테스트 경로 접두 `backend/src/test/java/com/ticketing/backend/domain/aggregator/`.
+
+| ID | 수락 기준 | 테스트 |
+| --- | --- | --- |
+| AGG-01 | `ExternalConcert`는 `INTERNAL` 출처로 만들 수 없다(`IllegalArgumentException`). DB도 CHECK로 막는다 | `entity/ExternalConcertTest.create_internalSource_throwsException`, `ExternalConcertApiIntegrationTest.insert_internalSource_rejectedByCheckConstraint` |
+| AGG-02 | 수집기가 없는 출처(`NOL_TICKET`, `INTERPARK`) 실행은 외부 요청 없이 `SKIPPED_NO_COLLECTOR` | `service/ConcertAggregationServiceTest.run_sourceWithoutCollector_skips` |
+| AGG-03 | 4장 기간 규칙: 범위 2종·단일 날짜 파싱, 잘못된 형식·없는 날짜·역순은 empty | `collector/PerformancePeriodTest.*` |
+| AGG-04 | 멜론 JSON을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. `result != 0`, `data` 배열 없음, JSON 아님 → `SourceCollectionException` | `collector/MelonTicketParserTest.*` |
+| AGG-05 | YES24 HTML을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. 항목 0개 fragment는 빈 목록 | `collector/Yes24TicketParserTest.*` |
+| AGG-06 | 수집기는 1~`maxPages` 페이지를 차례로 요청하고 빈 페이지에서 멈춘다. 요청 사이에는 pacer를 거친다 | `collector/MelonTicketCollectorTest.*`, `collector/Yes24TicketCollectorTest.*` |
+| AGG-07 | pacer는 같은 인스턴스의 직전 요청 뒤 `requestInterval`이 지나기 전이면 남은 시간만 기다린다 | `collector/RequestPacerTest.*` |
+| AGG-08 | fetcher는 설정한 User-Agent와 timeout으로 GET한다. 2xx 아님·I/O 오류·timeout → `SourceCollectionException`(응답 본문을 메시지에 넣지 않음) | `collector/JsoupPageFetcherTest.*` |
+| AGG-09 | 동기화는 `(source, externalId)` 기준으로 새 항목은 insert, 기존 항목은 필드와 `lastSeenAt`을 갱신한다. 이번 수집에 없는 기존 항목은 삭제하지 않는다. 같은 배치의 중복 externalId는 첫 항목만 쓴다 | `service/ExternalConcertSyncServiceTest.*`, `ExternalConcertApiIntegrationTest.sync_upsertKeepsMissingRows` |
+| AGG-10 | 수집 중 예외(사이트 다운·구조 변경)는 해당 출처만 `FAILED`로 끝내고 DB를 바꾸지 않는다. 결과 0건은 구조 변경 의심으로 `FAILED_EMPTY`, DB를 바꾸지 않는다. 출처 설정이 비활성이면 `SKIPPED_DISABLED` | `service/ConcertAggregationServiceTest.*` |
+| AGG-11 | 스케줄러는 출처별 메서드가 해당 출처 하나만 실행한다. 출처별 cron은 설정으로 바꾼다. `concert-aggregator.enabled=false`(기본)면 스케줄러 bean이 없다 | `scheduler/ConcertAggregationSchedulerTest.*`, `config/ConcertAggregatorPropertiesTest.*` |
+| AGG-12 | 출처별 실행은 ShedLock(JDBC) 락 `concert-aggregation-<SOURCE>`로 보호한다. 락을 쥔 동안 같은 이름의 두 번째 획득은 실패한다 | `ShedLockIntegrationTest.lock_heldLock_secondAcquireFails`, `scheduler/ConcertAggregationSchedulerTest.lockNames_matchSourceNames` |
+| AGG-13 | `GET /api/external-concerts?source=&page=&size=`는 인증 없이 조회한다. `startDate` 오름차순, 같으면 id 오름차순. `source` 생략 시 전체. `size`는 1~50. 알 수 없는 출처·`INTERNAL`·범위 밖 page/size → 400 | `ExternalConcertApiIntegrationTest.*`, `service/ExternalConcertQueryServiceTest.*` |
+
+## 6. 스케줄과 설정
+
+`concert-aggregator` 접두. 비밀값은 없다. 운영 값은 환경변수로 덮어쓴다.
+
+| 키 | 기본값 | 의미 |
+| --- | --- | --- |
+| `enabled` (`CONCERT_AGGREGATOR_ENABLED`) | `false` | 스케줄러 bean 생성 여부 |
+| `user-agent` | `VirtualRoomConcertAggregator/1.0` | 요청 User-Agent |
+| `timeout` | `10s` | 연결·읽기 timeout |
+| `request-interval` | `3s` | 같은 출처 요청 사이 최소 간격 |
+| `lock-at-most-for` | `PT10M` | 락 최대 보유 시간(Pod 중단 대비) |
+| `sources.<SOURCE>.enabled` | 멜론·YES24 `true` | 출처별 실행 여부 |
+| `sources.<SOURCE>.cron` | 멜론 `0 0 */6 * * *`, YES24 `0 30 */6 * * *` | 출처별 주기(Asia/Seoul) |
+| `sources.<SOURCE>.max-pages` | `3` | 1회 실행의 최대 목록 페이지 |
+
+출처마다 6시간에 최대 3회 요청한다. 서로 다른 출처는 30분 차이로 실행한다.
+
+## 7. 에러 처리 계약
+
+| 상황 | 결과 | DB | 로그 |
+| --- | --- | --- | --- |
+| 연결 실패·timeout·non-2xx | `FAILED` | 변경 없음 | WARN: 출처, 결과, 예외 분류(클래스명). 본문·URL 쿼리 원문 미기록 |
+| JSON/HTML 구조 불일치 | `FAILED` | 변경 없음 | WARN, 위와 같음 |
+| 결과 0건 | `FAILED_EMPTY` | 변경 없음 | WARN |
+| 일부 항목 불량 | 나머지 저장, `SUCCESS` | upsert | INFO: 수집·insert·update 건수 |
+| 다른 Pod가 락 보유 | 실행 안 함 | 변경 없음 | ShedLock 기본 동작 |
+
+한 출처의 실패는 다른 출처 실행에 영향을 주지 않는다(출처별 독립 스케줄 메서드와 락).
+
+## 8. 다중 Pod 안전성
+
+ShedLock은 같은 출처 수집의 중복 실행만 막는다. [AGENTS](../AGENTS.md#상태와-권한)의 다중 Pod 안전성 gate를 통과한 것이 아니며
+이 기능을 근거로 backend replica 증가나 HPA 확장을 하지 않는다. 기존 `QueueAdmissionScheduler`는 이 락을 쓰지 않는다.
+
+## 9. 검증 상태
+
+| 항목 | 상태 |
+| --- | --- |
+| 스펙·테스트·구현 커밋 순서 | 브랜치 `feature/concert-aggregator` |
+| red/green 실행 | **미실행.** 사용자 결정(2026-11-24)으로 AWS 원격 실행 대기 |
+| 커버리지(라인·분기, diff) | **미측정** |
+| 실제 사이트 응답 대조 | 2026-11-24 목록 응답 1회 구조 확인. fixture는 그 구조를 따른 합성 데이터 |
