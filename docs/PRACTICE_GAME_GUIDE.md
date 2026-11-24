@@ -37,8 +37,8 @@
 
 | 계층 | 무엇을 확인하나 | 파일 | 브라우저 |
 | --- | --- | --- | --- |
-| 엔진 (순수 함수) | 보안문자, 좌석 배분, 무작위 좌석, 판정, 난이도, 기록 비교 | `frontend/e2e/practice-engine.spec.ts` (테스트 18개) | 사용 안 함 |
-| 화면 (E2E) | 사용자가 보는 흐름과 시간 초과 | `frontend/e2e/practice-game.spec.ts` (테스트 8개) | Chromium |
+| 엔진 (순수 함수) | 보안문자, 좌석 배분, 무작위 좌석, 판정, 난이도, 기록 비교, 흐름·챌린지 | `frontend/src/features/practice/engine.test.ts` (Vitest) | 사용 안 함 |
+| 화면 (E2E) | 사용자가 보는 흐름과 시간 초과 | `frontend/e2e/practice-game.spec.ts` | Chromium |
 
 한 사이클은 요구사항 ID 하나 단위로 돈다. **세 단계 모두 [0장 코드 스타일](#0-코드-스타일과-클린-코드-읽히는-코드)을 기준으로 한다.**
 
@@ -56,12 +56,11 @@
 최신 테스트 결과·남은 범위는 [구현 내역](services/practice.md#구현-내역)을 따른다.
 아래 초기 상태와 단계별 예시는 TDD 진행 당시의 기록이며 현재 미구현 목록으로 해석하지 않는다.
 
-- 엔진 테스트 `practice-engine.spec.ts`(PRAC-02~09)는 작성되어 있고 **재사용**한다. 게임 플레이 로직은 분리 서비스로 바뀌어도 그대로다.
+- 엔진 테스트는 T-0d에서 `src/features/practice/engine.test.ts`로 이전했다. PRAC-02~09·12·17의 기존 23개 수락 사례를 유지한다.
 - 화면 테스트 `practice-game.spec.ts`: **PRAC-01은 시작 버튼 2개(`익명으로 시작`/`랭킹 등록하기`)로 소폭 수정**, **PRAC-08은 로컬 저장 검증을 유지하고 로그인 업로드 검증을 추가**한다. PRAC-11~14는 아직 없다. [기존 테스트 영향](PRACTICE_GAME_SPEC.md#기존-테스트-영향과-재작성) 참조.
 - 백엔드(게임 전용, 서버 업로드·랭킹)는 테스트·구현 모두 없다. 테스트 선작성 후 진행한다.
 - `frontend/src/features/practice/engine.ts`와 화면은 없다. 지금 실행하면 전부 실패하는 것이 정상이다.
-- 커버리지 도구(T-0)가 아직 없다. 그동안 엔진 테스트는 Playwright 러너로 돌리고, 커버리지는 "미측정"으로 적는다.
-  T-0d가 끝나면 엔진 테스트를 Vitest `src/features/practice/engine.test.ts`로 옮기고 이 문서의 명령을 바꾼다.
+- T-0d 이후에는 엔진·순수 유틸을 Vitest/V8로 측정한다. 현재 커버리지와 미실행 훅·컴포넌트 범위는 [구현 내역](services/practice.md#구현-내역)을 따른다. 앞의 미구현 설명은 초기 기록이다.
 
 ## 3. 폴더·파일
 
@@ -69,12 +68,13 @@
 frontend/
 ├── src/
 │   ├── features/practice/
-│   │   └── engine.ts          # 순수 로직 전부 (1~8단계)
+│   │   ├── engine.ts          # 순수 로직 전부 (1~8단계)
+│   │   ├── engine.test.ts     # Vitest 엔진 수락 사례
+│   │   └── *.test.ts          # 로컬 기록·좌석 구역·로그인 복귀 유틸
 │   ├── pages/Practice.tsx     # 화면과 상태 전환 (9~10단계)
 │   ├── main.tsx               # /practice 라우트 추가
 │   └── components/Layout.tsx  # 상단 메뉴에 "티켓팅 연습" 추가
 └── e2e/
-    ├── practice-engine.spec.ts
     └── practice-game.spec.ts
 ```
 
@@ -89,7 +89,7 @@ frontend/
 ```sh
 npm ci
 npx playwright install chromium
-npx playwright test e2e/practice-engine.spec.ts   # 모듈이 없어서 전부 실패하는 것을 확인
+npx vitest run src/features/practice/engine.test.ts   # 최초 구현 전에는 red, 현재 구현은 green
 ```
 
 ### 1단계 — 뼈대 (red 확인용)
@@ -105,7 +105,7 @@ npx playwright test e2e/practice-engine.spec.ts   # 모듈이 없어서 전부 �
 (예: mulberry32)면 충분하다. `Math.random`을 쓰면 PRAC-09 테스트가 실패한다.
 
 ```sh
-npx playwright test e2e/practice-engine.spec.ts -g "PRAC-09"
+npx vitest run src/features/practice/engine.test.ts -t "PRAC-09"
 ```
 
 ### 3단계 — PRAC-02 보안문자
@@ -118,7 +118,7 @@ npx playwright test e2e/practice-engine.spec.ts -g "PRAC-09"
 예시 사이클이다. 테스트는 이미 있다.
 
 ```ts
-// Red: -g "PRAC-06" 실행 → "not implemented" 실패 2건
+// Red: -t "PRAC-06" 실행 → "not implemented" 실패 2건
 // Green: 명세의 공식을 그대로 옮긴다
 export function getRoundConfig(round: number): RoundConfig {
   if (!Number.isInteger(round) || round < 1) throw new RangeError(`invalid round: ${round}`);
@@ -180,7 +180,7 @@ export function getRoundConfig(round: number): RoundConfig {
 9단계까지는 흐름 기본값(`기본 연습` = 보안문자 → 좌석)만으로 통과한다. 이 단계에서 나머지 흐름을 붙인다.
 테스트는 없으므로 명세의 수락 기준을 보고 먼저 쓴다.
 
-1. **엔진 (PRAC-12):** `SITE_PRESETS`, `isValidFlow`, `nextStep`의 테스트를 `practice-engine.spec.ts`에 쓴다.
+1. **엔진 (PRAC-12):** `SITE_PRESETS`, `isValidFlow`, `nextStep`의 테스트를 `engine.test.ts`에 쓴다.
    preset이 모두 흐름 규칙을 지키는지, 규칙을 어긴 배열을 거부하는지, `nextStep(steps, null)`이 첫 단계를 주는지 확인한다.
 2. **화면 상태:** 9단계의 상태 `'CAPTCHA' | 'SEAT_SELECT'`를 "현재 단계(`FlowStep`)"로 일반화하고, 단계를 완료할 때마다 `nextStep`으로 넘긴다.
    `null`이 나오면 판정한다.
@@ -192,11 +192,12 @@ preset의 단계 순서는 아직 가정이다. 실제 순서를 확인하면 [�
 
 ## 5. 실행과 검증 기준
 
-VM에서 실행한다. Mac에서는 실행하지 않는다 ([실행 위치](../AGENTS.md#실행-위치-2026-10-06-사용자-선호)).
+기본 실행 위치는 [프로젝트 규칙](../AGENTS.md)을 따른다. 이번 T-0d 검증은 사용자가 명시적으로 승인한 Windows 로컬에서 실행했다.
 
 ```sh
-npx playwright test e2e/practice-engine.spec.ts           # 엔진 18개
-npx playwright test e2e/practice-game.spec.ts             # 화면 8개 (+ PRAC-11에서 추가한 수)
+npx vitest run src/features/practice/engine.test.ts       # 엔진 수락 사례
+npm run test:coverage                                    # 순수 유틸 포함 Vitest/V8 측정
+npx playwright test e2e/practice-game.spec.ts             # 화면 E2E
 npx playwright test e2e/booking-room-queue.spec.ts        # 기존 E2E 회귀
 npm run build                                             # 타입 검사와 빌드
 ```
@@ -204,7 +205,7 @@ npm run build                                             # 타입 검사와 빌
 | 단계 | 완료 기준 |
 | --- | --- |
 | 1 | import 오류 없이 엔진 18개가 실패한다 (red 기록) |
-| 2~8 | 해당 `-g "PRAC-xx"` 테스트가 통과하고, 앞 단계 테스트도 계속 통과한다 |
+| 2~8 | 해당 `-t "PRAC-xx"` 테스트가 통과하고, 앞 단계 테스트도 계속 통과한다 |
 | 8 끝 | 엔진 18개 전부 통과 |
 | 9 끝 | 화면 8개 전부 통과, 기존 E2E와 `npm run build` 통과 |
 | 10 끝 | PRAC-11 테스트를 포함해 전부 통과 |

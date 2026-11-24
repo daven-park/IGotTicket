@@ -254,3 +254,23 @@ GAME_OVER에서 사용자가 등록을 선택하면 해당 조건의 로컬 최�
 로그인 후 쿼리를 보존해 복귀하고 해당 요청을 일회성으로 소비한다. 등록 복귀는 READY에서 결과를 표시하고, 시작 복귀는 선택한 조건의 첫 단계로 진입한다.
 익명 플레이에는 자동 POST/내 기록 GET이 없으며 업로드 실패에도 로컬 기록·재시작을 유지하고 재시도를 제공한다.
 기존 예매/로그인 전체 회귀, backend 재실행, T-0d·커버리지 gate, 실제 API 통합·배포는 이번 단계에서 실행하지 않았다.
+
+T-0d·프론트 측정(2026-11-24, 승인된 Windows 로컬): 엔진 수락 사례 23개(PRAC-02~09·12·17)를
+`src/features/practice/engine.test.ts`로 이전하고 기존 `e2e/practice-engine.spec.ts`는 제거했다.
+계산·assertion을 유지하고 Playwright 러너 의존만 Vitest로 바꿨다. 이전 절의 Playwright 엔진 명령은 당시 실행 기록이다.
+`localRecords.test.ts` 21개, `roundSections.test.ts` 2개, `practiceContinuation.test.ts` 29개를 추가해
+손상된 저장 값·저장소 오류·기록 비교·좌석 구역 경계·로그인 복귀 만료 경계와 업로드 허용 범위를 검증했다.
+
+`npm run test:coverage`는 **21 files / 170 passed**(practice 75개),
+`npx playwright test e2e/practice-game.spec.ts`는 **40 passed**, `npm run build`는 **exit 0**이다.
+V8의 `frontend/coverage/coverage-summary.json`과 `lcov.info`를 생성했다(무시되는 로컬 산출물).
+
+| 측정 범위 | 라인 | 분기 |
+| --- | --- | --- |
+| `src/features/practice/**` 전체 프로덕션 11개 파일 | 291/894 = 32.55% | 133/139 = 95.68% |
+| 엔진·순수 유틸 4개 파일 | 291/291 = 100% | 132/132 = 100% |
+
+분모에서 훅·컴포넌트를 제외하지 않았다. 나머지 7개 파일의 라인은 Vitest에서 실행되지 않았으며,
+미실행 모듈의 V8 분기 분모는 실제 모든 분기를 드러내지 않으므로 전체 분기 수치만으로 gate 통과를 판정하지 않는다.
+화면 E2E 통과는 V8 단위 커버리지에 합산하지 않았다. 전체 practice 라인 95%는 **미충족**이며
+훅·컴포넌트 테스트 보강, 전체 회귀·실제 API 통합·배포는 남아 있다. 프로덕션 로직·커버리지 제외 규칙·정책 임계값은 변경하지 않았다.

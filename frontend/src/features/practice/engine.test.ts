@@ -1,6 +1,7 @@
-// 티켓팅 연습 게임 엔진 단위 테스트. 브라우저 없이 Playwright runner로 실행한다.
-// 요구사항: docs/CONTENT_SPEC.md PRAC-*, 계약: docs/services/practice.md
-import { expect, test } from '@playwright/test';
+// @vitest-environment node
+// 티켓팅 연습 게임 엔진 단위 테스트. T-0d: 동일 수락 기준을 Vitest로 이전한다.
+// 요구사항: docs/PRACTICE_GAME_SPEC.md PRAC-*, 계약: docs/services/practice.md
+import { describe, expect, test } from 'vitest';
 import {
   CAPTCHA_LENGTH,
   MAX_OPEN_SEATS,
@@ -21,9 +22,9 @@ import {
   pickOpenSeats,
   verifyCaptcha,
   type FlowStep,
-} from '../src/features/practice/engine';
+} from './engine';
 
-test.describe('PRAC-02 보안문자', () => {
+describe('PRAC-02 보안문자', () => {
   test('6자리 대문자 알파벳을 만든다', () => {
     const rng = createRng(1);
     expect(CAPTCHA_LENGTH).toBe(6);
@@ -47,7 +48,7 @@ test.describe('PRAC-02 보안문자', () => {
   });
 });
 
-test.describe('PRAC-12 단계 흐름', () => {
+describe('PRAC-12 단계 흐름', () => {
   test('모든 사이트 preset이 필수 단계와 흐름 규칙을 지킨다', () => {
     expect(SITE_PRESETS.map((preset) => preset.id)).toEqual(['basic', 'nol', 'interpark', 'melon', 'yes24']);
     for (const preset of SITE_PRESETS) expect(isValidFlow(preset.steps)).toBe(true);
@@ -81,7 +82,7 @@ test.describe('PRAC-12 단계 흐름', () => {
   });
 });
 
-test.describe('PRAC-17 챌린지 공연장', () => {
+describe('PRAC-17 챌린지 공연장', () => {
   test('두 라운드마다 다음 공연장으로 전환하고 마지막은 반복한다', () => {
     expect(CHALLENGE_VENUE_ROUNDS).toBe(2);
     const table = [
@@ -106,7 +107,7 @@ test.describe('PRAC-17 챌린지 공연장', () => {
   });
 });
 
-test.describe('PRAC-03 공연장 좌석 배분', () => {
+describe('PRAC-03 공연장 좌석 배분', () => {
   test('공연장 3곳이 정의되어 있다', () => {
     expect(VENUES.map((v) => v.id).sort()).toEqual(['gocheok-skydome', 'kspo-dome', 'olympic-hall']);
     for (const venue of VENUES) {
@@ -132,7 +133,7 @@ test.describe('PRAC-03 공연장 좌석 배분', () => {
   }
 });
 
-test.describe('PRAC-04 예매 가능 좌석', () => {
+describe('PRAC-04 예매 가능 좌석', () => {
   test('1~4석, 중복 없음, 오름차순, 범위 안', () => {
     const rng = createRng(7);
     const seenCounts = new Set<number>();
@@ -166,7 +167,7 @@ test.describe('PRAC-04 예매 가능 좌석', () => {
   });
 });
 
-test.describe('PRAC-05 / PRAC-07 판정', () => {
+describe('PRAC-05 / PRAC-07 판정', () => {
   const base = { openSeats: [10, 500], timeLimitMs: 20_000 };
 
   test('제한 시간 안에 예매 가능 좌석을 고르면 성공', () => {
@@ -186,7 +187,7 @@ test.describe('PRAC-05 / PRAC-07 판정', () => {
   });
 });
 
-test.describe('PRAC-06 난이도', () => {
+describe('PRAC-06 난이도', () => {
   test('난이도 표와 같다', () => {
     const table = [
       [1, 1000, 20_000],
@@ -211,7 +212,7 @@ test.describe('PRAC-06 난이도', () => {
   });
 });
 
-test.describe('PRAC-08 최고 기록 비교', () => {
+describe('PRAC-08 최고 기록 비교', () => {
   test('기록이 없으면 항상 갱신한다', () => {
     expect(isBetterRecord({ round: 0, totalMs: 0 }, undefined)).toBe(true);
   });
@@ -225,7 +226,7 @@ test.describe('PRAC-08 최고 기록 비교', () => {
   });
 });
 
-test.describe('PRAC-09 결정적 모드', () => {
+describe('PRAC-09 결정적 모드', () => {
   test('같은 seed는 같은 수열, 다른 seed는 다른 수열', () => {
     const run = (seed: number) => {
       const rng = createRng(seed);
