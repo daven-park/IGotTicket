@@ -84,7 +84,7 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | `user-agent` | `VirtualRoomConcertAggregator/1.0` | 요청 User-Agent |
 | `timeout` | `10s` | 연결·읽기 timeout |
 | `request-interval` | `3s` | 같은 출처 요청 사이 최소 간격 |
-| `lock-at-most-for` | `PT10M` | 락 최대 보유 시간(Pod 중단 대비) |
+| `lock-at-most-for` | `PT10M` | 락 최대 보유 시간(Pod 중단 대비). 고정 최소 보유 `PT5M`보다 짧으면 기동 실패(AGG-11, `ConcertAggregatorPropertiesTest`) |
 | (고정) lockAtLeastFor | `PT5M` | 모든 Pod가 같은 cron에 깨어나므로, 빨리 끝난 실행 직후 시계가 조금 늦은 Pod가 다시 실행하지 않도록 최소 보유 |
 | `sources.<SOURCE>.enabled` | 멜론·YES24 `true` | 출처별 실행 여부 |
 | `sources.<SOURCE>.cron` | 멜론 `0 0 */6 * * *`, YES24 `0 30 */6 * * *` | 출처별 주기(Asia/Seoul) |
