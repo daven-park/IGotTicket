@@ -46,6 +46,24 @@ queue:
 server:
   port: 8080
 
+# External concert collection (docs/CONCERT_AGGREGATOR_SPEC.md). Off by default; the
+# sites' terms of service must be checked before enabling it in any environment.
+concert-aggregator:
+  enabled: ${CONCERT_AGGREGATOR_ENABLED:false}
+  user-agent: VirtualRoomConcertAggregator/1.0
+  timeout: 10s
+  request-interval: 3s
+  lock-at-most-for: PT10M
+  sources:
+    melon-ticket:
+      enabled: true
+      cron: "0 0 */6 * * *"
+      max-pages: 3
+    yes24:
+      enabled: true
+      cron: "0 30 */6 * * *"
+      max-pages: 3
+
 booking:
   reservation:
     # The key expires when DB confirmation cannot finish; confirmed keys remain until cancellation.
