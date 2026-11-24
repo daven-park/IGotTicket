@@ -139,7 +139,7 @@ class ConcertAggregationSchedulerTest {
                 .withBean(ConcertAggregationService.class, () -> service)
                 .withBean(LockingTaskExecutor.class, () -> lockingExecutor)
                 .withBean(ConcertAggregatorProperties.class, () -> properties(Map.of()))
-                .withBean(Clock.class, () -> CLOCK);
+                .withBean("aggregatorClock", Clock.class, () -> CLOCK);
     }
 
     private ConcertAggregationScheduler scheduler(Map<ConcertSource, SourceSettings> sources) {
