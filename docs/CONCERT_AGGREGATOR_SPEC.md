@@ -61,7 +61,7 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | AGG-03 | 4장 기간 규칙: 범위 2종·단일 날짜 파싱, 잘못된 형식·없는 날짜·역순은 empty | `collector/PerformancePeriodTest.*` |
 | AGG-04 | 멜론 JSON을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. `result != 0`, `data` 배열 없음, JSON 아님 → `SourceCollectionException` | `collector/MelonTicketParserTest.*` |
 | AGG-05 | YES24 HTML을 3장대로 매핑한다. 필수값 누락·기간 오류 항목은 건너뛴다. 항목 0개 fragment는 빈 목록 | `collector/Yes24TicketParserTest.*` |
-| AGG-06 | 수집기는 1~`maxPages` 페이지를 차례로 요청하고 빈 페이지에서 멈춘다. 요청 사이에는 pacer를 거친다 | `collector/MelonTicketCollectorTest.*`, `collector/Yes24TicketCollectorTest.*` |
+| AGG-06 | YES24 수집기는 1~`maxPages` 페이지를 차례로 요청하고 항목 0개 페이지에서 멈춘다. 멜론 목록 API는 한 응답에 전체 목록을 주므로(2026-11-24 확인) `maxPages`와 관계없이 1회 요청한다. 모든 요청은 pacer를 먼저 거친다 | `collector/MelonTicketCollectorTest.*`, `collector/Yes24TicketCollectorTest.*` |
 | AGG-07 | pacer는 같은 인스턴스의 직전 요청 뒤 `requestInterval`이 지나기 전이면 남은 시간만 기다린다 | `collector/RequestPacerTest.*` |
 | AGG-08 | fetcher는 설정한 User-Agent와 timeout으로 GET한다. 2xx 아님·I/O 오류·timeout → `SourceCollectionException`(응답 본문을 메시지에 넣지 않음) | `collector/JsoupPageFetcherTest.*` |
 | AGG-09 | 동기화는 `(source, externalId)` 기준으로 새 항목은 insert, 기존 항목은 필드와 `lastSeenAt`을 갱신한다. 이번 수집에 없는 기존 항목은 삭제하지 않는다. 같은 배치의 중복 externalId는 첫 항목만 쓴다 | `service/ExternalConcertSyncServiceTest.*`, `ExternalConcertApiIntegrationTest.sync_upsertKeepsMissingRows` |
@@ -83,9 +83,9 @@ robots.txt가 수집을 금지하는 출처는 수집기를 만들지 않는다.
 | `lock-at-most-for` | `PT10M` | 락 최대 보유 시간(Pod 중단 대비) |
 | `sources.<SOURCE>.enabled` | 멜론·YES24 `true` | 출처별 실행 여부 |
 | `sources.<SOURCE>.cron` | 멜론 `0 0 */6 * * *`, YES24 `0 30 */6 * * *` | 출처별 주기(Asia/Seoul) |
-| `sources.<SOURCE>.max-pages` | `3` | 1회 실행의 최대 목록 페이지 |
+| `sources.<SOURCE>.max-pages` | `3` | 1회 실행의 최대 목록 페이지(YES24만 사용) |
 
-출처마다 6시간에 최대 3회 요청한다. 서로 다른 출처는 30분 차이로 실행한다.
+1회 실행당 멜론은 1회, YES24는 최대 3회 요청한다. 서로 다른 출처는 30분 차이로 실행한다.
 
 ## 7. 에러 처리 계약
 
