@@ -1,0 +1,187 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import ExternalConcerts from './ExternalConcerts';
+import { getExternalConcerts } from '../api/externalConcert';
+import type { ExternalConcert } from '../types/externalConcert';
+import type { PageResponse } from '../types/common';
+
+vi.mock('../api/externalConcert', () => ({ getExternalConcerts: vi.fn() }));
+
+function concert(overrides: Partial<ExternalConcert> = {}): ExternalConcert {
+  return {
+    id: 1, source: 'YES24', externalId: '61224', title: '공연 A', venue: '테스트 홀',
+    startDate: '2026-12-25', endDate: '2026-12-26',
+    posterUrl: 'https://img.example.test/a.jpg', detailUrl: 'https://ticket.yes24.com/Perf/61224',
+    lastSeenAt: '2026-11-24T12:00:30', ...overrides,
+  };
+}
+
+function page(content: ExternalConcert[], overrides: Partial<PageResponse<ExternalConcert>> = {}) {
+  return { content, totalElements: content.length, totalPages: content.length ? 1 : 0, page: 0, size: 20, ...overrides };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+}
+
+function show() {
+  return render(<MemoryRouter><ExternalConcerts /></MemoryRouter>);
+}
+
+function items() {
+  return within(screen.getByRole('list', { name: '외부 공연 목록' })).getAllByRole('listitem');
+}
+
+beforeEach(() => vi.mocked(getExternalConcerts).mockResolvedValue(page([concert()])));
+afterEach(() => { cleanup(); vi.resetAllMocks(); });
+
+describe('AGG-15 외부 공연 카드', () => {
+  it('출처·제목·장소·기간·포스터와 새 창 예매처 링크를 보인다', async () => {
+    show();
+
+    await screen.findByText('공연 A');
+    const [card] = items();
+    expect(within(card).getByText('YES24')).toBeTruthy();
+    expect(within(card).getByText('테스트 홀')).toBeTruthy();
+    expect(within(card).getByText('2026.12.25 ~ 2026.12.26')).toBeTruthy();
+    expect(within(card).getByRole('img', { name: '공연 A' }).getAttribute('src')).toBe('https://img.example.test/a.jpg');
+    const link = within(card).getByRole('link', { name: '예매처에서 보기' });
+    expect(link.getAttribute('href')).toBe('https://ticket.yes24.com/Perf/61224');
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    expect(screen.getByText('외부 예매처 정보이며 예매는 각 사이트에서 진행됩니다.')).toBeTruthy();
+  });
+
+  it('단일 날짜·장소 없음·포스터 없음을 표시하고 출처 이름을 바꿔 보인다', async () => {
+    vi.mocked(getExternalConcerts).mockResolvedValue(page([
+      concert({ id: 1, source: 'MELON_TICKET', title: '멜론 공연', venue: null, posterUrl: null,
+        startDate: '2027-01-03', endDate: '2027-01-03', detailUrl: 'http://ticket.melon.com/x' }),
+      concert({ id: 2, source: 'NOL_TICKET', title: 'NOL 공연' }),
+      concert({ id: 3, source: 'INTERPARK', title: '인터파크 공연' }),
+    ]));
+    show();
+
+    await screen.findByText('멜론 공연');
+    const [melon, nol, interpark] = items();
+    expect(within(melon).getByText('멜론티켓')).toBeTruthy();
+    expect(within(melon).getByText('장소 미정')).toBeTruthy();
+    expect(within(melon).getByText('2027.01.03')).toBeTruthy();
+    expect(within(melon).getByText('포스터 없음')).toBeTruthy();
+    expect(within(melon).queryByRole('img')).toBeNull();
+    expect(within(melon).getByRole('link', { name: '예매처에서 보기' }).getAttribute('href')).toBe('http://ticket.melon.com/x');
+    expect(within(nol).getByText('NOL티켓')).toBeTruthy();
+    expect(within(interpark).getByText('인터파크')).toBeTruthy();
+  });
+
+  it.each(['javascript:alert(1)', 'data:text/html,x', '//ticket.yes24.com/Perf/1', ''])(
+    'http(s)가 아닌 주소 %s에는 링크를 만들지 않는다', async (detailUrl) => {
+      vi.mocked(getExternalConcerts).mockResolvedValue(page([concert({ detailUrl })]));
+      show();
+
+      await screen.findByText('공연 A');
+      expect(within(items()[0]).queryByRole('link')).toBeNull();
+      expect(within(items()[0]).getByText('예매처 링크 없음')).toBeTruthy();
+    });
+});
+
+describe('AGG-16 출처 탭', () => {
+  it('처음에는 전체를 조회하고, 탭을 고르면 그 출처로 첫 페이지부터 다시 조회한다', async () => {
+    vi.mocked(getExternalConcerts).mockResolvedValue(page([concert()], { totalPages: 3 }));
+    show();
+    await screen.findByText('공연 A');
+    expect(getExternalConcerts).toHaveBeenLastCalledWith({ source: undefined, page: 0, size: 20 });
+    expect(screen.getByRole('button', { name: '전체' }).getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(screen.getByRole('button', { name: '다음' }));
+    await waitFor(() => expect(getExternalConcerts).toHaveBeenLastCalledWith({ source: undefined, page: 1, size: 20 }));
+
+    fireEvent.click(screen.getByRole('button', { name: '멜론티켓' }));
+    await waitFor(() => expect(getExternalConcerts).toHaveBeenLastCalledWith({ source: 'MELON_TICKET', page: 0, size: 20 }));
+    expect(screen.getByRole('button', { name: '멜론티켓' }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('button', { name: '전체' }).getAttribute('aria-pressed')).toBe('false');
+    for (const name of ['YES24', 'NOL티켓', '인터파크']) {
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    }
+  });
+
+  it('먼저 보낸 요청이 늦게 도착해도 마지막으로 고른 출처의 결과만 보인다', async () => {
+    const first = deferred<PageResponse<ExternalConcert>>();
+    vi.mocked(getExternalConcerts)
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValueOnce(page([concert({ id: 9, title: 'YES24 결과' })]));
+    show();
+
+    fireEvent.click(screen.getByRole('button', { name: 'YES24' }));
+    await screen.findByText('YES24 결과');
+    first.resolve(page([concert({ id: 8, title: '늦게 온 전체 결과' })]));
+
+    await waitFor(() => expect(screen.queryByText('늦게 온 전체 결과')).toBeNull());
+    expect(screen.getByText('YES24 결과')).toBeTruthy();
+  });
+});
+
+describe('AGG-17 페이지 이동', () => {
+  it('첫 페이지와 마지막 페이지에서 이동 버튼을 막고 현재/전체 페이지를 보인다', async () => {
+    vi.mocked(getExternalConcerts).mockImplementation(async ({ page: requested }) =>
+      page([concert({ id: requested + 1, title: `페이지 ${requested + 1}` })], { page: requested, totalPages: 3 }));
+    show();
+
+    await screen.findByText('페이지 1');
+    const previous = screen.getByRole('button', { name: '이전' }) as HTMLButtonElement;
+    const next = screen.getByRole('button', { name: '다음' }) as HTMLButtonElement;
+    expect(screen.getByText('1 / 3')).toBeTruthy();
+    expect(previous.disabled).toBe(true);
+    expect(next.disabled).toBe(false);
+
+    fireEvent.click(next);
+    await screen.findByText('페이지 2');
+    expect(screen.getByText('2 / 3')).toBeTruthy();
+    expect(previous.disabled).toBe(false);
+
+    fireEvent.click(next);
+    await screen.findByText('페이지 3');
+    expect(next.disabled).toBe(true);
+
+    fireEvent.click(previous);
+    await screen.findByText('페이지 2');
+    expect(getExternalConcerts).toHaveBeenLastCalledWith({ source: undefined, page: 1, size: 20 });
+  });
+});
+
+describe('AGG-18 조회 상태', () => {
+  it('조회 중에는 불러오는 중을 보인다', async () => {
+    const pending = deferred<PageResponse<ExternalConcert>>();
+    vi.mocked(getExternalConcerts).mockReturnValue(pending.promise);
+    show();
+
+    expect(screen.getByText('불러오는 중')).toBeTruthy();
+    pending.resolve(page([]));
+    await screen.findByText('수집된 공연이 없습니다');
+    expect(screen.queryByText('불러오는 중')).toBeNull();
+    expect(screen.getByText('1 / 1')).toBeTruthy();
+    expect((screen.getByRole('button', { name: '다음' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('실패하면 안내와 다시 시도를 보이고, 다시 시도는 같은 조건으로 조회한다', async () => {
+    vi.mocked(getExternalConcerts)
+      .mockResolvedValueOnce(page([concert()]))
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(page([concert({ title: '복구된 공연' })]));
+    show();
+    await screen.findByText('공연 A');
+    fireEvent.click(screen.getByRole('button', { name: 'YES24' }));
+
+    await screen.findByText('공연을 불러오지 못했습니다');
+    expect(screen.queryByRole('list', { name: '외부 공연 목록' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    await screen.findByText('복구된 공연');
+    expect(getExternalConcerts).toHaveBeenNthCalledWith(2, { source: 'YES24', page: 0, size: 20 });
+    expect(getExternalConcerts).toHaveBeenNthCalledWith(3, { source: 'YES24', page: 0, size: 20 });
+    expect(screen.queryByText('공연을 불러오지 못했습니다')).toBeNull();
+  });
+});
