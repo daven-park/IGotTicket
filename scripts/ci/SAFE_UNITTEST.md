@@ -43,7 +43,7 @@ trigger, permissions, secrets, 테스트 선택과 실행 명령의 의미는 �
 | CI-EVIDENCE-04 | SECURITY.md의 JWT 접두 패턴, 개인 키 표식/JSON key, Authorization Bearer, setup_data가 포함된 식별자는 `[REDACTED]`로 대체한다. `redacted_fields`는 대체한 필드 수, `redacted_titles`는 대체한 title component 수다. 경로 이탈/절대 외부 경로도 대체한다. | `test_secret_stripping`, `test_paths` |
 | CI-EVIDENCE-05 | 명시한 필드만 새 dict에 복사한다. message, stack, diff, expected/actual, stdout/stderr, attachments, metadata, parameter repr 필드는 저장하지 않는다. | `test_no_raw_payload`, `test_runner_integration` |
 | CI-EVIDENCE-06 | 보고서 없음/손상/저장 실패는 고정 evidence error로 명시하고 기존 테스트 판정은 유지한다. evidence 성공을 테스트 PASS로 취급하지 않는다. | `test_runner_integration`, `test_invalid_values` |
-| CI-EVIDENCE-07 | Vitest adapter는 task의 `each` flag와 구조화된 error name/type/code만 전달한다. `.each`/`.for`의 펼쳐진 title component는 `[PARAMETERIZED_TEST]`로 대체하고 `redacted_titles`/`redacted_fields`에 포함한다. 파일 안 assertion 순서인 `case_index`로 대체된 사례들을 구분한다. | `test_parameterized_metadata`, `test_vitest_adapter` |
+| CI-EVIDENCE-07 | Vitest adapter는 task의 `each` flag와 구조화된 error name/type/code만 전달한다. `.each`의 펼쳐진 title component는 `[PARAMETERIZED_TEST]`로 대체하고 `redacted_titles`/`redacted_fields`에 포함한다. 파일 안 assertion 순서인 `case_index`로 대체된 사례들을 구분한다. | `test_parameterized_metadata`, `test_vitest_adapter` |
 
 최상위 필드는 `schema_version: 1`, `runner: vitest|playwright`, `tests`, `redacted_fields`,
 `redacted_titles`, `error`다. 정상 `error`는 null, 실패는 `EVIDENCE_UNAVAILABLE`,
@@ -59,5 +59,7 @@ adapter 없는 입력과 Playwright에서 구조화된 종류가 없으면 OTHER
 정확한 원인 메시지를 복원할 수 있다는 의미가 아니며, 고정 분류의 한계를 검증 보고서에 남긴다.
 일반 title은 reporter가 제공하는 테스트 식별자이며 별도의 parameter 객체를 직렬화하지 않는다.
 매개변수화된 title의 정확한 입력값은 의도적으로 복원할 수 없다.
+Vitest 3.2의 `.for`와 임의 문자열 보간은 `each` flag가 없어 자동 식별되지 않는다.
+해당 방식으로 입력값을 제목에 넣지 않는다. 현재 저장소의 매개변수 테스트는 `.each`를 사용한다.
 테스트 작성자는 제목에 민감한 입력값을 넣지 않아야 하며 패턴 탐지가 모든 비밀을 보장하지 않는다.
 검증자는 CI source SHA·job 판정·summary·evidence error를 함께 확인해야 한다.

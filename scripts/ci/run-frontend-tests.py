@@ -22,7 +22,7 @@ def main():
     try:
         with tempfile.TemporaryDirectory(prefix='frontend-tests-') as directory:
             report = Path(directory) / 'result.json'
-            completed = subprocess.run(['npm', 'run', 'test:coverage', '--', '--reporter=json', f'--outputFile={report}'], cwd=ROOT / 'frontend', capture_output=True, timeout=600)
+            completed = subprocess.run(['npm', 'run', 'test:coverage', '--', '--reporter=./ci-evidence-reporter.mjs', f'--outputFile={report}'], cwd=ROOT / 'frontend', capture_output=True, timeout=600)
             result['process_exit'] = completed.returncode
             result['stdout_bytes'] = len(completed.stdout)
             result['stderr_bytes'] = len(completed.stderr)

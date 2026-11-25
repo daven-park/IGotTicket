@@ -24,9 +24,19 @@ def array(value):
     return value
 
 
+def metadata(item):
+    meta = item.get('meta')
+    value = meta.get('ciEvidence') if isinstance(meta, dict) else None
+    return value if isinstance(value, dict) else {}
+
+
 def failure_class(item):
     if item.get('status') == 'timedOut':
         return 'TIMEOUT'
+    names = metadata(item).get('errorNames', [])
+    for name in array(names):
+        if isinstance(name, str) and name in CLASSES:
+            return CLASSES[name]
     errors = item.get('errors', [])
     if isinstance(item.get('error'), dict):
         errors = [item['error'], *array(errors)]
@@ -91,8 +101,12 @@ def collect(raw, runner, root):
 
     if runner == 'vitest':
         for suite in array(raw['testResults']):
-            for test in array(suite['assertionResults']):
-                record(suite['name'], [*array(test['ancestorTitles']), test['title']], test, root)
+            for index, test in enumerate(array(suite['assertionResults'])):
+                titles = array(metadata(test).get('titlePath', [*array(test['ancestorTitles']), test['title']]))
+                replaced = titles.count('[PARAMETERIZED_TEST]')
+                result['redacted_fields'] += replaced
+                result['redacted_titles'] += replaced
+                record(suite['name'], titles, test, root, **({'case_index': index} if replaced else {}))
     elif runner == 'playwright':
         # JSON file locations are relative to Playwright config.rootDir (testDir).
         base_value = raw['config']['rootDir']
