@@ -5,6 +5,7 @@ import io
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -99,6 +100,45 @@ class TestEvidenceTests(unittest.TestCase):
                     self.assertFalse(set(forbidden) & set(row))
                     if row['status'] != 'failed':
                         self.assertNotIn('failure_class', row)
+
+    def test_parameterized_metadata(self):
+        test = self.vitest['testResults'][0]['assertionResults'][1]
+        test['title'] = 'RAW-CANARY'
+        test['meta'] = {'ciEvidence': {'titlePath': ['account', '[PARAMETERIZED_TEST]'],
+                                      'errorNames': ['TypeError']}}
+        test.pop('errors')
+        result = self.evidence.collect(self.vitest, 'vitest', ROOT)
+        self.assertEqual(result['tests'][1]['title_path'], ['account', '[PARAMETERIZED_TEST]'])
+        self.assertEqual(result['tests'][1]['case_index'], 1)
+        self.assertEqual(result['tests'][1]['failure_class'], 'TYPE_ERROR')
+        self.assertEqual(result['redacted_titles'], 1)
+        self.assertNotIn('RAW-CANARY', json.dumps(result))
+
+    def test_vitest_adapter(self):
+        # Synthetic Task objects and a stub base reporter; no Vitest/app execution.
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            adapter = base / 'reporter.mjs'
+            shutil.copyfile(ROOT / 'frontend/ci-evidence-reporter.mjs', adapter)
+            package = base / 'node_modules/vitest'
+            package.mkdir(parents=True)
+            (package / 'package.json').write_text(json.dumps({'type': 'module', 'exports': {'./reporters': './reporters.mjs'}}))
+            (package / 'reporters.mjs').write_text('export class JsonReporter { async onFinished(files) { this.finished = files; } }')
+            script = """
+                const {default: Reporter} = await import(process.argv[1]);
+                const test = {type:'test', name:'RAW-CANARY', each:true, meta:{},
+                    result:{errors:[{name:'TypeError', message:'RAW-CANARY', stack:'RAW-CANARY'}, {name:'RAW-CANARY'}]}};
+                const files = [{tasks:[{type:'suite', name:'RAW-CANARY', each:true, tasks:[test]}]}];
+                const reporter = new Reporter();
+                await reporter.onFinished(files, [], null);
+                console.log(JSON.stringify({meta:test.meta.ciEvidence,
+                    preserved:reporter.finished === files && test.name === 'RAW-CANARY'}));
+            """
+            completed = subprocess.run(['node', '--input-type=module', '-e', script, adapter.as_uri()], capture_output=True, timeout=20, check=True)
+            self.assertNotIn(b'RAW-CANARY', completed.stdout)
+            value = json.loads(completed.stdout)
+            self.assertEqual(value['meta'], {'titlePath': ['[PARAMETERIZED_TEST]', '[PARAMETERIZED_TEST]'], 'errorNames': ['TypeError']})
+            self.assertTrue(value['preserved'])
 
     def test_invalid_values(self):
         for field, value in [('status', 'RAW-CANARY'), ('duration', float('nan')),
