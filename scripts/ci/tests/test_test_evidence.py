@@ -101,7 +101,6 @@ class TestEvidenceTests(unittest.TestCase):
                         self.assertNotIn('failure_class', row)
 
     def test_invalid_values(self):
-        assertion = self.vitest['testResults'][0]['assertionResults'][0]
         for field, value in [('status', 'RAW-CANARY'), ('duration', float('nan')),
                              ('duration', -1), ('duration', True), ('title', {}), ('ancestorTitles', 'bad')]:
             with self.subTest(field=field):
@@ -113,6 +112,10 @@ class TestEvidenceTests(unittest.TestCase):
                     result = json.loads(output.read_text())
                     self.assertEqual(result['error'], 'EVIDENCE_INVALID')
                     self.assertEqual(result['tests'], [])
+        with tempfile.TemporaryDirectory() as folder:
+            output = Path(folder) / 'missing.json'
+            self.assertFalse(self.evidence.write(None, 'vitest', ROOT, output))
+            self.assertEqual(json.loads(output.read_text())['error'], 'EVIDENCE_UNAVAILABLE')
 
     def test_runner_integration(self):
         frontend = load('frontend_runner', 'run-frontend-tests.py')
@@ -137,6 +140,19 @@ class TestEvidenceTests(unittest.TestCase):
                 self.assertFalse(self.evidence.write(self.vitest, 'vitest', ROOT, Path(folder) / 'blocked.json'))
             self.assertNotIn('RAW-CANARY', stdout.getvalue())
             self.assertIn('EVIDENCE_WRITE_FAILED', stdout.getvalue())
+            # Valid counts still determine PASS even if diagnostic data is malformed.
+            self.vitest.update(success=True, numTotalTests=1, numPassedTests=1,
+                               numFailedTests=0, numPendingTests=0, numTodoTests=0,
+                               numPassedTestSuites=1, numFailedTestSuites=0)
+            self.vitest['testResults'][0]['assertionResults'][0]['status'] = 'invalid'
+            def successful_vitest(command, **kwargs):
+                completed = fake_vitest(command, **kwargs)
+                completed.returncode = 0
+                return completed
+            with patch.object(sys, 'argv', ['runner', '--output', str(summary)]), patch.object(frontend.subprocess, 'run', side_effect=successful_vitest), contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(frontend.main(), 0)
+            self.assertTrue(json.loads(summary.read_text())['passed'])
+            self.assertEqual(json.loads((Path(folder) / 'frontend-test-evidence.json').read_text())['error'], 'EVIDENCE_INVALID')
 
 
 if __name__ == '__main__':
