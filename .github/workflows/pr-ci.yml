@@ -32,6 +32,14 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: frontend
       - run: python3 scripts/ci/run-ux-e2e.py
+      - name: Upload safe UX per-test evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ux-test-evidence
+          path: ${{ runner.temp }}/ux-test-evidence.json
+          retention-days: 7
+          if-no-files-found: error
 
   backend:
     name: Backend test and image build
@@ -178,6 +186,7 @@ jobs:
           path: |
             frontend/coverage/
             ${{ runner.temp }}/frontend-test-counts.json
+            ${{ runner.temp }}/frontend-test-evidence.json
             ${{ runner.temp }}/frontend-baseline-gate.json
             ${{ runner.temp }}/frontend-diff-coverage.json
           retention-days: 7
