@@ -38,11 +38,19 @@ function safeExternalUrl(url: string) {
 
 function ExternalConcertCard({ concert }: { concert: ExternalConcert }) {
   const detailUrl = safeExternalUrl(concert.detailUrl);
+  const posterUrl = safeExternalUrl(concert.posterUrl ?? '');
+  const [posterFailed, setPosterFailed] = useState(false);
   return (
     <li className="flex gap-4 border-b border-[#f0f0f0] dark:border-[#1c1c1f] py-4">
       <div className="w-20 flex-shrink-0 aspect-[3/4] bg-[#f0f0f0] dark:bg-[#1c1c1f] overflow-hidden flex items-center justify-center">
-        {concert.posterUrl ? (
-          <img src={concert.posterUrl} alt={concert.title} loading="lazy" className="w-full h-full object-cover" />
+        {posterUrl && !posterFailed ? (
+          <img
+            src={posterUrl}
+            alt={concert.title}
+            loading="lazy"
+            onError={() => setPosterFailed(true)}
+            className="w-full h-full object-cover"
+          />
         ) : (
           <span className="text-[10px] text-[#8e8e93]">포스터 없음</span>
         )}
