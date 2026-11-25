@@ -74,6 +74,7 @@ function ExternalConcertCard({ concert }: { concert: ExternalConcert }) {
 export default function ExternalConcerts() {
   const [source, setSource] = useState<ExternalConcertSource | undefined>(undefined);
   const [page, setPage] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
 
@@ -87,7 +88,10 @@ export default function ExternalConcerts() {
         (): LoadState => ({ status: 'error' }),
       )
       .then((next) => {
-        if (isLatestRequest) setState(next);
+        if (isLatestRequest) {
+          setState(next);
+          if (next.status === 'done') setTotalPages(Math.max(next.result.totalPages, 1));
+        }
       });
     return () => {
       isLatestRequest = false;
@@ -95,11 +99,11 @@ export default function ExternalConcerts() {
   }, [source, page, attempt]);
 
   const selectSource = (next?: ExternalConcertSource) => {
+    if (next !== source) setTotalPages(1);
     setSource(next);
     setPage(0);
   };
 
-  const totalPages = state.status === 'done' ? Math.max(state.result.totalPages, 1) : 1;
   const isLoading = state.status === 'loading';
 
   return (
