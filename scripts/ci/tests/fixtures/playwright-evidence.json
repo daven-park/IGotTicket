@@ -1,0 +1,16 @@
+{
+  "config": {"rootDir": "frontend/e2e"},
+  "stats": {"expected": 1, "unexpected": 0, "flaky": 1, "skipped": 1},
+  "suites": [{"title": "sample.spec.ts", "file": "sample.spec.ts", "specs": [], "suites": [
+    {"title": "booking", "specs": [
+      {"file": "sample.spec.ts", "title": "reserves a seat", "tests": [
+        {"projectName": "chromium", "status": "flaky", "results": [
+          {"status": "timedOut", "duration": 30000.1, "error": {"message": "RAW-CANARY", "stack": "RAW-CANARY"}, "stdout": [{"text": "RAW-CANARY"}], "attachments": [{"body": "RAW-CANARY"}]},
+          {"status": "passed", "duration": 24.6}
+        ]},
+        {"projectName": "firefox", "status": "expected", "results": [{"status": "passed", "duration": 12}]}
+      ]},
+      {"file": "sample.spec.ts", "title": "later", "tests": [{"projectName": "chromium", "status": "skipped", "results": []}]}
+    ]}
+  ]}]
+}
