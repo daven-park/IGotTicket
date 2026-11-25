@@ -46,8 +46,9 @@ queue:
 server:
   port: 8080
 
-# External concert collection (docs/CONCERT_AGGREGATOR_SPEC.md). Off by default; the
-# sites' terms of service must be checked before enabling it in any environment.
+# External concert collection (docs/CONCERT_AGGREGATOR_SPEC.md). Keep it off in every environment:
+# the 2026-11-25 terms review found Melon Ticket restricts crawler collection and YES24 terms were not
+# obtained. Enable only after written permission, recorded in the spec's terms review section.
 concert-aggregator:
   enabled: ${CONCERT_AGGREGATOR_ENABLED:false}
   user-agent: VirtualRoomConcertAggregator/1.0
