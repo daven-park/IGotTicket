@@ -13,9 +13,18 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] },
     },
   ],
-  webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
-    url: 'http://127.0.0.1:5173',
-    reuseExistingServer: !process.env.CI,
-  },
+  webServer: [
+    {
+      command: 'npm run dev -- --host 127.0.0.1 --port 5173 --strictPort',
+      url: 'http://127.0.0.1:5173',
+      env: { VITE_ENABLE_EXTERNAL_CONCERTS: 'false' },
+      reuseExistingServer: false,
+    },
+    {
+      command: 'npm run dev -- --host 127.0.0.1 --port 5174 --strictPort',
+      url: 'http://127.0.0.1:5174',
+      env: { VITE_ENABLE_EXTERNAL_CONCERTS: 'true' },
+      reuseExistingServer: false,
+    },
+  ],
 });

@@ -38,6 +38,18 @@ GKE dev 연결은 [배포 기록](PHASE6_MANAGED_DATA_AND_APP_DEPLOYMENT.md),
 [초기 설계](archive/DB_SPEC_LEGACY.md)의 BIGSERIAL·DEFAULT·권장 인덱스 예시는 현재 실행 DDL이 아니다.
 production 복구·migration 승인은 별도 검증 대상이다. 비밀값과 dump는 [보안 규칙](../SECURITY.md)을 따른다.
 
+## 외부 공연 수집 (AGG — 브랜치 구현 중)
+
+[외부 공연 수집 명세](CONCERT_AGGREGATOR_SPEC.md) 구현 시 `V7__create_external_concerts_and_shedlock.sql`로 추가한다.
+develop 반영과 배포 전까지 운영 스키마가 아니다.
+
+| 테이블 | 역할 | 주요 제약 |
+| --- | --- | --- |
+| external_concerts | 외부 사이트 공연 목록 | source CHECK(NOL_TICKET/INTERPARK/MELON_TICKET/YES24, INTERNAL 제외), UNIQUE `(source, external_id)`, `end_date >= start_date`, 인덱스 `(start_date, id)` |
+| shedlock | 스케줄러 분산 락(ShedLock JDBC) | name PK. 예매·대기열 데이터와 무관 |
+
+`concerts`는 변경하지 않는다. 외부 공연은 좌석·예매·대기열과 연결되지 않는다.
+
 ## 계획 변경 (미적용)
 
 [콘텐츠 명세](CONTENT_SPEC.md) 구현 시 새 migration으로 추가한다. 적용 전까지 현재 스키마가 아니다.

@@ -239,6 +239,27 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ---
 
+## 외부 공연 API (AGG — 브랜치 구현 중)
+
+[외부 공연 수집 명세](CONCERT_AGGREGATOR_SPEC.md)의 AGG-13이 기준이다. 외부 공연은 예매할 수 없으며 `/api/concerts`와 별개다.
+
+| Method | Path | 인증 | 설명 |
+|--------|------|------|------|
+| GET | `/api/external-concerts?source={SOURCE}&page=0&size=20` | 불필요 | 수집한 외부 공연 목록. `source` 생략 시 전체 |
+
+- `source`: `NOL_TICKET`, `INTERPARK`, `MELON_TICKET`, `YES24`. `INTERNAL`이나 알 수 없는 값은 400.
+- `page` ≥ 0, `size` 1~50 (기본 20). 범위 밖이거나 숫자가 아니면 400. 숫자 형식 오류의 400은 전역 처리라 다른 API에도 적용된다. 정렬은 `startDate` 오름차순, 같으면 `id` 오름차순.
+- 응답 `data`: `PageResponse<ExternalConcertResponse>`
+
+```json
+{ "id": 1, "source": "YES24", "externalId": "61224", "title": "...", "venue": "...",
+  "startDate": "2026-12-25", "endDate": "2026-12-26",
+  "posterUrl": "https://...", "detailUrl": "https://ticket.yes24.com/Perf/61224",
+  "lastSeenAt": "2026-11-24T12:00:00" }
+```
+
+---
+
 ## 콘텐츠 확장 API (계획 — 미구현)
 
 > 수락 기준과 테스트는 [콘텐츠 명세](CONTENT_SPEC.md)를 따른다. 티켓팅 연습 게임의 기록 API는 아래 표와 별도이며 [practice 계약](services/practice.md#백엔드-계약-게임-전용)을 따른다. 인증 `POST /api/practice/results`(201), 인증 `GET /api/practice/records/me`, 공개 `GET /api/practice/ranking`(200)과 프론트 연동을 구현했다(프론트는 mock 검증, 실제 통합·배포는 미실행).

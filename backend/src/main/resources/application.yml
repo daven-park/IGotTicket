@@ -46,6 +46,25 @@ queue:
 server:
   port: 8080
 
+# External concert collection (docs/CONCERT_AGGREGATOR_SPEC.md). Keep it off in every environment:
+# the 2026-11-25 terms review found Melon Ticket restricts crawler collection and YES24 terms were not
+# obtained. Enable only after written permission, recorded in the spec's terms review section.
+concert-aggregator:
+  enabled: ${CONCERT_AGGREGATOR_ENABLED:false}
+  user-agent: VirtualRoomConcertAggregator/1.0
+  timeout: 10s
+  request-interval: 3s
+  lock-at-most-for: PT10M
+  sources:
+    melon-ticket:
+      enabled: true
+      cron: "0 0 */6 * * *"
+      max-pages: 3
+    yes24:
+      enabled: true
+      cron: "0 30 */6 * * *"
+      max-pages: 3
+
 booking:
   reservation:
     # The key expires when DB confirmation cannot finish; confirmed keys remain until cancellation.

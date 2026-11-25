@@ -50,6 +50,27 @@ export interface ConcertFormData {
 }
 ```
 
+### 외부 공연 타입 (AGG)
+
+`GET /api/external-concerts` 응답. [외부 공연 수집 명세](../CONCERT_AGGREGATOR_SPEC.md)를 따른다.
+
+```typescript
+export type ExternalConcertSource = 'NOL_TICKET' | 'INTERPARK' | 'MELON_TICKET' | 'YES24';
+
+export interface ExternalConcert {
+  id: number;
+  source: ExternalConcertSource;
+  externalId: string;
+  title: string;
+  venue: string | null;
+  startDate: string;   // yyyy-MM-dd
+  endDate: string;     // yyyy-MM-dd
+  posterUrl: string | null;
+  detailUrl: string;
+  lastSeenAt: string;  // ISO LocalDateTime
+}
+```
+
 ### 콘텐츠 확장 타입 (계획 — 미구현)
 
 [GENRE/OPEN/RANK 명세](../CONTENT_SPEC.md)를 구현할 때 위 타입에 반영한다.

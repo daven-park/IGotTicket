@@ -89,6 +89,7 @@ main에 코드가 존재하더라도 운영에서 아직 노출하면 안 되는
 |----------|--------|------|
 | `VITE_ENABLE_INQUIRY` | `false` | 문의 UI/API 노출 |
 | `VITE_ENABLE_ADMIN_DASHBOARD` | `false` | 미구현 관리자 대기열 대시보드 노출 |
+| `VITE_ENABLE_EXTERNAL_CONCERTS` | `false` | 다른 예매처 공연 화면 노출. 수집(`CONCERT_AGGREGATOR_ENABLED`)과 사이트 약관 확인 뒤 켠다 |
 
 ---
 

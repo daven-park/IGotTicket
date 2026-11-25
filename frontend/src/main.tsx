@@ -9,6 +9,7 @@ import AdminRoute from './components/AdminRoute';
 
 import ConcertList from './pages/ConcertList';
 import Practice from './pages/Practice';
+import ExternalConcerts from './pages/ExternalConcerts';
 import ConcertDetail from './pages/ConcertDetail';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -37,6 +38,14 @@ createRoot(document.getElementById('root')!).render(
               <Routes>
                 <Route path="/" element={<ConcertList />} />
                 <Route path="/practice" element={<Practice />} />
+                <Route
+                  path="/external-concerts"
+                  element={features.externalConcerts ? (
+                    <ExternalConcerts />
+                  ) : (
+                    <FeatureComingSoon title="다른 예매처 공연 준비 중" description="외부 공연 수집을 활성화한 뒤 제공됩니다." />
+                  )}
+                />
                 <Route path="/concerts/:id" element={<ConcertDetail />} />
                 <Route
                   path="/booking-room/:concertId"

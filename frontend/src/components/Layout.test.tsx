@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Layout from './Layout';
 import { useAuthStore } from '../store/authStore';
-const state = vi.hoisted(() => ({ logout: vi.fn(), toggle: vi.fn(), isDark: false, flags: { inquiry: false, adminDashboard: false } }));
+const state = vi.hoisted(() => ({ logout: vi.fn(), toggle: vi.fn(), isDark: false, flags: { inquiry: false, adminDashboard: false, externalConcerts: false } }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ logout: state.logout }) }));
 vi.mock('../hooks/useTheme', () => ({ useTheme: () => ({ isDark: state.isDark, toggle: state.toggle }) }));
 vi.mock('../config/features', () => ({ features: state.flags }));
@@ -28,5 +28,12 @@ describe('UX-04 navigation', () => {
     menu(view.container); fireEvent.click(screen.getAllByRole('link', { name: '예매내역' })[1]);
     menu(view.container); fireEvent.click(screen.getAllByRole('button', { name: '로그아웃' })[1]); expect(state.logout).toHaveBeenCalledTimes(2);
     state.flags.inquiry = false; state.flags.adminDashboard = false;
+  });
+  it('AGG-19 shows the external concert link only when its flag is on', () => {
+    useAuthStore.setState({ user: null, isAdmin: false });
+    show(); expect(screen.queryByRole('link', { name: '다른 예매처' })).toBeNull(); cleanup();
+    state.flags.externalConcerts = true;
+    show(); expect(screen.getAllByRole('link', { name: '다른 예매처' })[0].getAttribute('href')).toBe('/external-concerts');
+    state.flags.externalConcerts = false;
   });
 });

@@ -95,6 +95,8 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [티켓팅 연습 게임 명세](PRACTICE_GAME_SPEC.md): 예매와 분리된 독립 게임 서비스(프론트 라우트 + 게임 전용 백엔드, 서버 기록·랭킹, 인증 공유)의 단일 기준
 - [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md): PRAC 구현을 ID 단위 red→green으로 진행하는 순서와 검증 기준
 - [콘텐츠 확장 명세](CONTENT_SPEC.md): 장르·오픈 예정·찜·랭킹의 SDD 기준(요구사항·수락 기준·테스트). 연습 게임은 위 분리 명세로 이동
+- [외부 공연 수집 명세](CONCERT_AGGREGATOR_SPEC.md): 멜론티켓·YES24 수집, 출처 enum, ShedLock 주기 실행, 외부 공연 조회 API의 SDD 기준
+- [외부 공연 수집 독립 검증](evidence/concert-aggregator-independent-20261124/README.md): 새 AWS 서버 clean check와 커버리지 독립 재계산, 임시 자원 정리
 
 ## 환경별 운영·실행
 
