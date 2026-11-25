@@ -142,7 +142,33 @@ backend 테스트·coverage gate·이미지 빌드를 모두 통과했다. 저�
 phase7-runner·aws-candidate·infrastructure·aws-demo-operations와 GitGuardian도 통과했다.
 이번 검증은 승인된 GitHub PR CI에서만 실행했으며 로컬 테스트·빌드·mock 서버와 클라우드 자원 생성은 하지 않았다.
 측정 base는 `72b2818e0a0568780f18999984db00ee8cb86e53`이며 frontend 모듈은 라인 3907/4878·분기 1144/1187로 baseline 비하락을 통과했다.
-이는 전체 모듈 라인 95% 달성이나 새 독립 검증 완료를 뜻하지 않는다. 실행 증거 형식 변경은 이번 범위에서 제외했다.
+당시 PR CI에서는 모듈 전체 라인 95%를 달성하지 못했고 개별 실행 증거 형식은 기존과 같았다.
+
+### 개별 테스트 증거 재실행 (2026-11-25)
+
+[CI 증거 보관 PR #164](https://github.com/daven-park/virtual_room_test/pull/164)의 `ff8b183`을
+PR #163의 원래 red `61af896`과 최신 검증 대상 `3825b05`에 각각 적용했다.
+실행기 충돌은 예매와 외부 공연 E2E 두 파일을 모두 실행하도록 풀었다. 앱 소스와 테스트 본문은
+해당 원래 커밋과 동일하다. 원격 수동 실행에서 이미지 게시와 배포를 끄고 검증했다.
+
+| 실행 | frontend 단위·컴포넌트 | UX E2E |
+| --- | --- | --- |
+| [red 재실행](https://github.com/daven-park/virtual_room_test/actions/runs/45572371482) (`8c28a07`) | 263/271 통과, 8건 실패. 페이지 표시·재시도 2건, 비허용 포스터 5건, 이미지 오류 대체 표시 1건 | 외부 공연 플래그 on/off 2건과 예매 4건 각각 첫 Chromium 시도 통과 |
+| [green 재실행](https://github.com/daven-park/virtual_room_test/actions/runs/45572383826) (`6e14e72`) | 271/271 통과 | 같은 6건 각각 첫 Chromium 시도 통과 |
+
+`frontend-coverage`의 테스트 집계와 테스트별 JSON, `ux-test-evidence`의 경로·제목·상태를
+원래 테스트 소스 및 각 CI job 판정과 대조했다. 최초 독립 재검증에서 미확인이었던 개별 E2E 결과와
+red/green 테스트 식별자를 재실행 근거로 확인했다. 최초 실행의 개별 증거 미보존 이력은 그대로 남는다.
+Green LCOV에서 변경 라인·분기를 다시 계산해 보완분 16/16·7/7, 전체 PR 166/166·48/48을 확인했다.
+이때 사용한 Vitest 기본 reporter는 구조화된 오류 이름이 없어 red 8건을 모두 `OTHER`로 분류했다.
+오류 메시지·stack은 저장하지 않는다.
+
+PR #164의 후속 reporter `69521ef`로 실행한 [red](https://github.com/daven-park/virtual_room_test/actions/runs/45572910519)
+(`265abf9`)에서도 같은 8건이 실패하고 E2E 6건이 각각 통과했다. 포스터 6건은 `ASSERTION`,
+페이지 표시 2건은 `OTHER`로 기록됐다. 비허용 포스터 5건의 입력값은 제목에서 제거됐으며
+동일 파일의 `case_index`로 각 실패를 구분했다.
+[후속 green](https://github.com/daven-park/virtual_room_test/actions/runs/45572923662) (`6ef2d5f`)은
+frontend 271건과 E2E 6건의 개별 통과를 확인했다. 두 재실행 모두 Vitest 매개변수 제목 105개를 대체했다.
 
 ## 10. Frontend 출처별 조회 화면 (AGG-14~19)
 
