@@ -197,6 +197,12 @@ GET /api/concerts/:id/availability  (트래픽 여유 확인)
 - availability `429`이면 `enter → SSE READY → token → booking` 순서로 진행하고 예매 요청의 `X-Queue-Token`을 확인한다.
 - Playwright 다중 페이지 시나리오로 같은 브라우저의 두 번째 탭이 READY여도 token을 발급하지 않는지 검증한다.
 
+[`external-concerts.spec.ts`](../frontend/e2e/external-concerts.spec.ts)는 [AGG-19](CONCERT_AGGREGATOR_SPEC.md#10-frontend-출처별-조회-화면-agg-1419)의 실제 route 분기를 검증한다.
+Playwright는 외부 공연 플래그 false인 Vite 서버(5173, 기존 예매 E2E 유지)와 true인 서버(5174)를 각각 기동한다.
+잘못된 플래그의 기존 서버를 재사용하지 않으며, 두 경우 모두 `/external-concerts`로 직접 진입한다.
+off에서는 준비 중·API 무호출, on에서는 Playwright routing으로 대체한 API 응답의 목록 표시를 검증한다.
+PR CI의 UX browser journeys 실행 목록은 예매와 외부 공연 E2E 두 파일이다.
+
 실행 명령은 `npm run build`, `npm run test:e2e`다. 이 테스트는 백엔드 실환경 부하 검증을 대체하지 않으며, 해당 범위는 k6 시나리오에서 다룬다.
 
 ### 원래 창 ↔ 새 창 통신

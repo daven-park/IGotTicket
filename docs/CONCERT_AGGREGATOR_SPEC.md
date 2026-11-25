@@ -116,8 +116,22 @@ ShedLock은 같은 출처 수집의 중복 실행만 막는다. [AGENTS](../AGEN
 | 스펙·테스트·구현 커밋 순서 | 브랜치 `feature/concert-aggregator` |
 | red/green 실행 | red는 CI 미실행(develop 충돌로 PR CI 미시작). green: PR #163 CI run 45378273028(`4cc00e3`) backend `check` 통과. 1차 run 45377514741의 ShedLock 테스트 1건 실패는 테스트 정리 문제로 수정 |
 | 커버리지(라인·분기, diff) | aggregator 라인 350/350·분기 134/134, diff-cover 100%. [독립 검증](evidence/concert-aggregator-independent-20261124/README.md) gate 1~6 PASS(새 AWS 서버 `clean check` 448건 통과, 2026-11-24) |
-| frontend AGG-14~19 | red: run 45411655434(`96da696`) 새 테스트 파일 4개·10건 실패. green: run 45412775848(`9e83418`) 253건 통과, 변경 줄 154줄·변경 분기 46/46 100%. 독립 검증 미실행 |
+| frontend AGG-14~19 | 최초 red: run 45411655434(`96da696`) 새 테스트 파일 4개·10건 실패; 최초 green: run 45412775848(`9e83418`) 253건 통과, 변경 줄 154/154·분기 46/46. 2026-11-25 독립 검토 후 보완 red: [45521253145](https://github.com/daven-park/virtual_room_test/actions/runs/45521253145)(`61af896`) 271건 중 8건 실패, 실패 파일 `ExternalConcerts.test.tsx`; green: [45521969015](https://github.com/daven-park/virtual_room_test/actions/runs/45521969015)(`09a2cf6`) 271/271 통과. PR 변경 라인 166/166·분기 48/48(모두 100%, 기준 95%), `ExternalConcerts.tsx` 라인 153/153·분기 44/44. 최초 독립 검토의 개별 실행 원본 미보존 한계는 아래와 같이 유지 |
 | 실제 사이트 응답 대조 | 2026-11-24 목록 응답 1회 구조 확인. fixture는 그 구조를 따른 합성 데이터 |
+
+2026-11-25 frontend 보완은 명세 `6fde120` → 테스트 `61af896` → 페이지 표시 수정 `6c884d4` → 포스터 방어 `09a2cf6` 순서다.
+red의 8건 실패는 CI 요약에서 확인했다. 소스로 예상한 실패는 AGG-17 로딩·실패 중 페이지 표시,
+AGG-18 page > 0 재시도 중 표시, AGG-15 비허용 포스터 5종과 이미지 로딩 실패 1건이다.
+기존 CI는 개별 테스트명·실패 원인을 보존하지 않으므로 이 이름별 대응은 정적 추론이며 실행 원본 확인으로 기록하지 않는다.
+AGG-19 on/off route는 구현 변경 없이 red 단계부터 기존 예매 4건과 합쳐 E2E 6건 통과했다.
+늦은 resolve/reject와 출처 탭·전체 복귀·query 직렬화는 기존 행동을 고정하는 특성 테스트로 추가했다.
+API 구현은 Axios가 전체 조회의 undefined source를 실제 query에서 생략하므로 변경하지 않았다.
+green PR CI는 frontend 테스트·baseline/diff gate·앱/이미지 빌드, UX browser journeys 6건,
+backend 테스트·coverage gate·이미지 빌드를 모두 통과했다. 저장소 검사 run `45521968971`의 documents·secrets·
+phase7-runner·aws-candidate·infrastructure·aws-demo-operations와 GitGuardian도 통과했다.
+이번 검증은 승인된 GitHub PR CI에서만 실행했으며 로컬 테스트·빌드·mock 서버와 클라우드 자원 생성은 하지 않았다.
+측정 base는 `72b2818e0a0568780f18999984db00ee8cb86e53`이며 frontend 모듈은 라인 3907/4878·분기 1144/1187로 baseline 비하락을 통과했다.
+이는 전체 모듈 라인 95% 달성이나 새 독립 검증 완료를 뜻하지 않는다. 실행 증거 형식 변경은 이번 범위에서 제외했다.
 
 ## 10. Frontend 출처별 조회 화면 (AGG-14~19)
 
