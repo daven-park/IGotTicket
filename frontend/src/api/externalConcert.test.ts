@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import axios from 'axios';
 import { apiClient } from './axios';
 import { getExternalConcerts } from './externalConcert';
 
@@ -19,7 +20,7 @@ describe('AGG-14 외부 공연 조회 API', () => {
     });
   });
 
-  it('전체 조회는 source를 보내지 않는다', async () => {
+  it('전체 조회는 실제 query에서 source를 생략한다', async () => {
     vi.mocked(apiClient.get).mockResolvedValue({ data: { data: { content: [] } } });
 
     await getExternalConcerts({ page: 0, size: 20 });
@@ -27,6 +28,11 @@ describe('AGG-14 외부 공연 조회 API', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/api/external-concerts', {
       params: { source: undefined, page: 0, size: 20 },
     });
+    const [url, config] = vi.mocked(apiClient.get).mock.calls[0];
+    const query = new URL(axios.getUri({ ...config, url }), 'https://example.test').searchParams;
+    expect(query.has('source')).toBe(false);
+    expect(query.get('page')).toBe('0');
+    expect(query.get('size')).toBe('20');
   });
 
   it('요청 실패는 호출자에게 전파한다', async () => {

@@ -8,7 +8,7 @@ import sys
 root = Path(__file__).resolve().parents[2]
 result = {'passed': False, 'error': 'BROWSER_REPORT_UNAVAILABLE'}
 try:
-    run = subprocess.run(['npx', 'playwright', 'test', 'booking-room-queue.spec.ts', '--reporter=json', '--trace=off'], cwd=root / 'frontend', capture_output=True, timeout=600)
+    run = subprocess.run(['npx', 'playwright', 'test', 'booking-room-queue.spec.ts', 'external-concerts.spec.ts', '--reporter=json', '--trace=off'], cwd=root / 'frontend', capture_output=True, timeout=600)
     report = json.loads(run.stdout)
     stats = report['stats']
     counts = {key: stats[key] for key in ('expected', 'unexpected', 'flaky', 'skipped')}
