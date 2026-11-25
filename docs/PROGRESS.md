@@ -1,5 +1,11 @@
 # 구현 진행 현황
 
+2026-11-25 [CI 테스트별 안전한 증거 계약](../scripts/ci/SAFE_UNITTEST.md#frontend--ux-per-test-evidence-ci-evidence)을 [PR #164](https://github.com/daven-park/virtual_room_test/pull/164)에 구현했다.
+red safety runs `45571547472`(신규 8 ERROR), `45572500135`(추가 1 FAIL·1 ERROR) 후 `69521ef`의 safety run `45572810870`이 156개 테스트와 전체 job을 통과했다.
+PR CI `45572810885`의 실제 artifact에서 frontend 237 PASS·UX 4 PASS, 허용 외 필드/비밀 패턴 0건과 `.each` 제목 88건 대체를 확인했다.
+로컬은 `python -I` 합성 fixture 10개(앱 도구 대신 stub reporter를 쓰는 Node subprocess 포함)만 검증했다. 원시 메시지/stack은 보존하지 않으며 구조화된 오류 종류가 없으면 OTHER다.
+합성 parameter repr이 남았던 중간 frontend artifact `15003295388`, `15002542336`은 승인 후 삭제·목록 재확인했다(실제 secret 없음). 최종 CI 전체 판정과 병합 여부는 PR에서 확인하며 배포는 수행하지 않았다.
+
 2026-11-25 [AGG-14~19 frontend 독립 검토 보완](CONCERT_AGGREGATOR_SPEC.md#9-검증-상태)을 SDD → TDD → 수정 순서로 반영했다. 최초 CI에서 red 8건 실패, green 271건 통과와 변경 라인 166/166·분기 48/48을 확인했다. 독립 재검증에서 미확인이었던 개별 결과는 [격리 CI 재실행](CONCERT_AGGREGATOR_SPEC.md#개별-테스트-증거-재실행-2026-11-25)으로 확인했다. Red 실패 8건의 식별자, green 271건 통과, 두 실행의 E2E 6건 개별 통과를 대조했다. 원래 CI의 개별 증거는 남아 있지 않다.
 
 2026-11-24 [외부 공연 수집(AGG-01~13)](CONCERT_AGGREGATOR_SPEC.md)을 `feature/concert-aggregator`에서 스펙 → 테스트 → 구현 순서로 커밋했다. 멜론티켓·YES24만 수집기를 두고 NOL/인터파크는 robots.txt `Disallow: /`로 제외했다. 외부 공연은 별도 `external_concerts`에 저장하며 `concerts`·예매·대기열은 변경하지 않았다. 수집 스케줄러는 기본 비활성이다. 같은 날 독립 검증(Codex, 정적 검토)의 결함 5건·위험 4건을 명세 → 테스트 → 수정 순서로 반영했다(전용 수집 스레드 풀로 대기열 입장 스케줄러와 분리, 본문 읽기 오류, detailUrl 필수, URL 공백, 파라미터 형식 400, YES24 페이지 종료). PR #163 CI에서 backend 테스트 통과, aggregator 라인·분기 100%, 변경 코드 diff 100%를 확인했다(CI red 실행은 develop 충돌로 미기록). [독립 커버리지 검증](evidence/concert-aggregator-independent-20261124/README.md)은 새 AWS 서버 재실행 포함 gate 1~6 PASS이며 임시 서버·디스크 삭제를 확인했다. frontend 출처별 조회 화면(AGG-14~19, `/external-concerts`, `VITE_ENABLE_EXTERNAL_CONCERTS` 기본 false)을 CI red(10건 실패) 후 구현해 green(253건)과 변경 줄·분기 100%를 확인했다. 2026-11-25 이용약관 검토 결과 멜론티켓 약관(제26조 제2항)이 크롤러 수집을 제한하고 YES24는 약관 본문을 확보하지 못해, 두 출처 모두 사전 허락 전 수집·화면 활성화를 금지했다([명세 2장](CONCERT_AGGREGATOR_SPEC.md#이용약관-검토-2026-11-25-사용자-검토)). 남은 것은 PR 리뷰·병합이다.
