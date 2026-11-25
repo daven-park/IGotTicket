@@ -1,5 +1,11 @@
 # 구현 진행 현황
 
+2026-11-25 [CI 테스트별 안전한 증거 계약](../scripts/ci/SAFE_UNITTEST.md#frontend--ux-per-test-evidence-ci-evidence)을 [PR #164](https://github.com/daven-park/virtual_room_test/pull/164)에 구현했다.
+red safety runs `45571547472`(신규 8 ERROR), `45572500135`(추가 1 FAIL·1 ERROR) 후 `69521ef`의 safety run `45572810870`이 156개 테스트와 전체 job을 통과했다.
+PR CI `45572810885`의 실제 artifact에서 frontend 237 PASS·UX 4 PASS, 허용 외 필드/비밀 패턴 0건과 `.each` 제목 88건 대체를 확인했다.
+로컬은 `python -I` 합성 fixture 10개(앱 도구 대신 stub reporter를 쓰는 Node subprocess 포함)만 검증했다. 원시 메시지/stack은 보존하지 않으며 구조화된 오류 종류가 없으면 OTHER다.
+합성 parameter repr이 남았던 중간 frontend artifact `15003295388`, `15002542336`은 승인 후 삭제·목록 재확인했다(실제 secret 없음). 최종 CI 전체 판정과 병합 여부는 PR에서 확인하며 배포는 수행하지 않았다.
+
 2026-11-24 [게임 백엔드 전 구간 통합 검증](services/practice.md#백엔드-전-구간-통합-검증-2026-11-24)을 완료했다. 실제 JWT 보안 필터부터 PostgreSQL까지 승인된 로컬 Testcontainers에서 확인했다. 전체 회귀·커버리지 gate·브라우저와 실제 API 연동·배포는 별도다.
 
 2026-11-24 [practice UI 단위 테스트 보강](services/practice.md#ui-단위-테스트-보강-2026-11-24)을 완료했다. 훅·화면·API를 포함한 모듈의 라인·분기 gate와 전체 Vitest, 지정 게임 E2E, 프론트 빌드를 승인된 Windows 로컬에서 통과했다. 실제 API 통합·배포와 전체 E2E 회귀는 별도이며 아래 최초 측정은 당시 기록이다.
