@@ -60,6 +60,10 @@ GitGuardian 등 다른 검사 도구의 경고를 닫았다는 뜻이 아니며 
 
 ## 안전한 unittest 진단
 
+Frontend와 UX의 테스트별 허용 필드·비밀 패턴 대체·고정 실패 분류는
+[CI-EVIDENCE 계약](../scripts/ci/SAFE_UNITTEST.md#frontend--ux-per-test-evidence-ci-evidence)을 따른다.
+`documents` job의 `scripts/ci/tests/test_*.py` discovery가 해당 합성 fixture 회귀도 실행한다.
+
 [실행기와 필드 계약](../scripts/ci/SAFE_UNITTEST.md)을 따른다. 현재 checkout source를 실행하므로 index 검사와 구분하며, 실제 테스트는 기존 VM/CI에서 수행한다. CI는 parser 의존성을 [고정 목록](../scripts/ci/requirements-rollout.txt)으로 job 전용 venv에 설치한다. 원시 테스트·subprocess 출력은 보관하지 않고 안전한 결과만 실패 시에도 artifact로 남긴다.
 
 기본 skip 판정은 기존 unittest와 같으며 skip 수/식별자를 명시한다. Collector/Helm을 모두 준비한 VM 완전 회귀는 `--fail-on-skip`을 선택한다. 0개 discovery·출력 실패·진단 budget 초과는 exit2이며 원래 test exit는 별도 보존한다. 이 helper의 정상 동작이 실제 app 부하/guard PASS를 뜻하지 않는다.
