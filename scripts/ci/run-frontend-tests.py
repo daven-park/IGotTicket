@@ -3,11 +3,13 @@
 import argparse
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+write_evidence = runpy.run_path(str(ROOT / 'scripts/ci/test-evidence.py'))['write']
 COUNTERS = ('numTotalTests', 'numPassedTests', 'numFailedTests', 'numPendingTests', 'numTodoTests', 'numTotalTestSuites', 'numPassedTestSuites', 'numFailedTestSuites')
 
 
@@ -16,10 +18,11 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     result = {'passed': False, 'error': 'TEST_REPORT_UNAVAILABLE'}
+    raw = None
     try:
         with tempfile.TemporaryDirectory(prefix='frontend-tests-') as directory:
             report = Path(directory) / 'result.json'
-            completed = subprocess.run(['npm', 'run', 'test:coverage', '--', '--reporter=json', f'--outputFile={report}'], cwd=ROOT / 'frontend', capture_output=True, timeout=600)
+            completed = subprocess.run(['npm', 'run', 'test:coverage', '--', '--reporter=./ci-evidence-reporter.mjs', f'--outputFile={report}'], cwd=ROOT / 'frontend', capture_output=True, timeout=600)
             result['process_exit'] = completed.returncode
             result['stdout_bytes'] = len(completed.stdout)
             result['stderr_bytes'] = len(completed.stderr)
@@ -35,6 +38,7 @@ def main():
                 result = result | {'counts': counts, 'passed': passed, 'error': None if passed else 'TESTS_FAILED'}
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
         result = {'passed': False, 'error': 'TEST_RUN_OR_REPORT_FAILED'}
+    write_evidence(raw, 'vitest', ROOT, args.output.parent / 'frontend-test-evidence.json')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + '\n')
     print(json.dumps(result))
