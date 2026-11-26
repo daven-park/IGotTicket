@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-27 [AWS 앱 EC2 읽기 점검](AWS_OBSERVABILITY_SPEC.md#라이브-ec2-읽기-점검)을 완료했다. 내부 Actuator와 공개 차단을 확인했으며 라이브 표본에 HTTP histogram bucket이 없었다. 합성 및 백엔드 격리 검증은 임시 VM 승인 대기 상태다.
+
 2026-11-27 [AWS EC2 관측성 1차 구성](AWS_OBSERVABILITY_SPEC.md#5-구현과-검증-상태)을 구현했다. 최소 Compose와 기존 Application SLI 계측을 연결하고 합성 테스트를 추가했다. 정적 검사와 Compose 렌더링을 통과했으며 AWS 원격 검증과 실제 수집은 대기 중이다.
 
 2026-11-25 [CI 테스트별 안전한 증거 계약](../scripts/ci/SAFE_UNITTEST.md#frontend--ux-per-test-evidence-ci-evidence)을 [PR #164](https://github.com/daven-park/virtual_room_test/pull/164)에 구현했다.

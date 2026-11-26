@@ -56,4 +56,18 @@
 - [격리 AWS Compose](../observability/aws/compose.json)는 `backend:8080`의 Actuator를 대상으로 한다. [합성 검증 실행](../observability/README.md#aws-ec2-격리-검증)에서만 사용하는 기본 수집 경로다.
 - Application SLI와 5xx 경보는 같은 5분 recording rule을 사용한다. 정상 트래픽에 5xx series가 없으면 0을 반환하고, 요청 증가가 없는 구간에는 값을 내보내지 않는다. 대기열 backlog 규칙은 대기열 gauge와 건강한 대상의 scrape를 함께 확인한다.
 - 정적 구성 검사 4개를 구현 전후로 실행했다. 구현 전에는 최소 Compose 누락 3건과 5xx 패널 기준 불일치 1건, 구현 후에는 4건 모두 통과했다. Compose 선언을 렌더링했다.
-- AWS 세션 만료로 promtool 케이스·합성 smoke·검증용 백엔드의 실제 histogram·SSM·사설 경로 검증은 대기 중이다. 앱 프로필과 AWS 인프라 적용도 대기 상태다.
+- AWS 세션 만료로 원격 검증이 중단됐다. 재로그인 후 아래 라이브 읽기 점검을 완료했다. promtool·합성 smoke·검증용 백엔드 실측·SSM 포트 포워딩은 임시 검증 VM 승인 대기 상태다. 사설 경로와 실제 배포도 대기 중이다.
+
+### 라이브 EC2 읽기 점검
+
+2026-11-27, 프로젝트 AWS 계정 및 서울 리전에서 앱 EC2를 조회했다. 이 리전에서 가동 중이거나 중지된 EC2는 기존 앱 서버 1대였고, 해당 인스턴스는 SSM Online이었다.
+
+| 확인 항목 | 관측 결과 |
+| --- | --- |
+| 배포 백엔드 | 이미지 revision `44e81cdd5729897350dbf4ae636dc95f3a508e6e`, digest `sha256:df56dda883cbf6dc2b7af4f9daedf214928bd5d64362161a81449dcc29f3f248`. 실행 프로필은 검사 허용 목록으로 식별되지 않았다. |
+| 앱 호스트 수집 경계 | 백엔드 8080 포트가 loopback 외 주소에 바인딩됐다. 앱의 SG 규칙에서 3000·5173·8080·9090에 대해 전체 인터넷을 허용하는 규칙은 없었다. 공개 HTTPS에서 공연 조회는 200, `/actuator/prometheus`는 404였다. |
+| 호스트 내부 Actuator | `127.0.0.1:8080/actuator/prometheus`가 200을 반환했다. HTTP 요청 카운터, 대기 인원 gauge, HikariCP active/max를 확인했다. 해당 표본에는 HTTP histogram bucket, 예매 성공·충돌 카운터, 대기열 입장 카운터가 없었다. |
+
+예매·입장 카운터는 첫 이벤트에 등록되는 [계측 코드](../backend/src/main/java/com/ticketing/backend/global/observability/TicketingMetrics.java)를 사용하므로 표본의 부재만으로 계측 실패를 판정하지 않는다. HTTP p95는 현재 표본으로 계산할 수 있어야 하는 수락 기준을 충족하지 않았다. 격리 환경에서 같은 이미지의 bucket 부재를 재현하고, 필요한 경우 검증 범위에서 HTTP histogram을 켠 뒤 series 수와 p95를 확인한다.
+
+첫 SSM 프로브는 컨테이너의 `printenv` 실행 단계에서 실패했다. 두 번째 프로브는 컨테이너 설정의 허용 필드와 Actuator 메트릭 이름 존재 여부만 반환했다. 원본 메트릭·응답 본문을 보관하지 않았으며 앱·네트워크 설정과 데이터는 변경하지 않았다.
