@@ -1,5 +1,21 @@
 # Local Observability Stack
 
+## AWS EC2 격리 검증
+
+AWS 구성과 수락 기준은 [AWS EC2 관측성 구축 명세](../docs/AWS_OBSERVABILITY_SPEC.md)를 따른다.
+승인된 격리 검증 VM의 저장소 루트에서 Docker Engine과 Compose, Python 3를 사용해 실행한다.
+
+```bash
+python3 scripts/aws/observability/tests/smoke.py
+```
+
+스크립트는 별도 Compose 프로젝트에 합성 Actuator, Prometheus, Grafana를 올린다. 호스트의 `127.0.0.1:3000`은 검증 중 비어 있어야 한다.
+합성 자격 증명으로 로컬 바인딩, 인증된 대시보드·데이터소스 조회, scrape timeout·HTTP 500·복구 및 promtool 규칙 테스트를 수행한다.
+실행 시 소유한 컨테이너, 네트워크, 볼륨을 정리한다. VM 종료와 이미지·증거 확인은 검증 절차에서 수행한다.
+SSM 터널, 실제 백엔드 메트릭과 실제 AWS 서비스 연결은 별도로 검증한다.
+
+## 기존 로컬 및 GCP dev VM 구성
+
 로컬/dev VM Docker Compose 환경에서 `ticketing-*` 컨테이너 로그를 Grafana 대시보드로 확인하기 위한 dev/pre-GKE 구성이다.
 
 ## 구성

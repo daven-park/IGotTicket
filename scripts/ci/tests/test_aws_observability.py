@@ -36,6 +36,7 @@ class AwsObservabilityTests(unittest.TestCase):
         compose = self.read_json("observability/aws/compose.json")
         self.assertTrue(compose["networks"]["default"]["internal"])
         grafana = compose["services"]["grafana"]
+        self.assertEqual({"default", "grafana_access"}, set(grafana["networks"]))
         self.assertEqual(["127.0.0.1:3000:3000"], grafana["ports"])
         self.assertEqual("false", grafana["environment"]["GF_AUTH_ANONYMOUS_ENABLED"])
         self.assertEqual("false", grafana["environment"]["GF_USERS_ALLOW_SIGN_UP"])

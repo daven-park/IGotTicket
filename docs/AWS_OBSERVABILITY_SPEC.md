@@ -1,6 +1,6 @@
 # AWS EC2 관측성 구축 명세
 
-2026-11-27 기획 초안. 기준 소스는 `develop`의 `44e81cd`다. 첫 목표는 API 오류와 지연, 예매 충돌, 대기열 정체, DB 연결 풀 포화를 Grafana에서 확인하고 수집 장애를 구분하는 것이다. 현재 상태는 저장소 선언을 정적으로 조사한 결과이며 실제 AWS 연결과 수집은 미검증이다.
+2026-11-27 작성. 기준 소스는 `develop`의 `44e81cd`다. 첫 목표는 API 오류와 지연, 예매 충돌, 대기열 정체, DB 연결 풀 포화를 Grafana에서 확인하고 수집 장애를 구분하는 것이다. 격리 검증용 구성과 합성 테스트를 추가했으며 실제 AWS 연결과 수집은 미검증이다.
 
 ## 1. 기존 자산과 조사 결과
 
@@ -23,7 +23,7 @@
 ```
 
 - 검증 VM에서 스택과 synthetic fixture를 실행한 뒤, 동일 VM의 테스트용 백엔드 및 합성 PostgreSQL·Redis 데이터로 실제 메트릭 계약을 확인한다. 정상 요청은 읽기 API로 발생시키고 예매·대기열 검증에는 격리 데이터를 사용한다. 실제 서비스에는 부하를 보내지 않는다.
-- Grafana는 `127.0.0.1:3000`에 바인딩한다. Prometheus UI/API는 관측용 Compose 네트워크 안에 둔다. Grafana 익명 접근과 가입을 끄고 초기 자격 증명은 승인된 주입 경로에서 받는다. Grafana 접속은 기존 권한으로 SSM Session Manager 사용 가능 여부를 검증한다. [AWS Session Manager 포트 포워딩](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-start-port-forwarding)
+- Grafana는 `127.0.0.1:3000`에 바인딩한다. Grafana만 포트 바인딩을 위한 전용 bridge에 추가로 연결하고, Prometheus UI/API와 fixture는 내부 네트워크에 둔다. Grafana 익명 접근과 가입을 끄고 초기 자격 증명은 승인된 주입 경로에서 받는다. Grafana 접속은 기존 권한으로 SSM Session Manager 사용 가능 여부를 검증한다. [AWS Session Manager 포트 포워딩](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-start-port-forwarding) · [Docker 내부 네트워크의 포트 바인딩](https://github.com/moby/moby/discussions/53256)
 - 실제 수집은 사설 TLS 전용 경로와 관측 호스트 SG만 소스로 허용하는 방안을 후보로 둔다. 정확히 `GET /actuator/prometheus`만 전달하는 접근 경계, TLS 검증, 정상 앱 요청 회귀와 운영 영향이 함께 확인돼야 한다. 현재 공개 edge와 8080을 수집 경로로 사용하지 않는다. 앱 호스트에 수집·저장·시각화 컨테이너를 추가하지 않는다. 실제 경로와 변경 범위는 읽기 점검 후 확정한다.
 - 1차 검증용 초깃값은 30초 scrape/evaluation, 5초 scrape timeout, 24시간/256MB TSDB 보존이다. Prometheus는 256MiB·0.30 vCPU, Grafana는 192MiB·0.20 vCPU를 초기 컨테이너 상한으로 검증한다. 보존 크기 설정 외에 볼륨 여유와 WAL 포함 실제 사용량을 확인한다. 비용 상한·런타임·종료 시각은 VM 생성 전에 정한다. [Prometheus 저장소](https://prometheus.io/docs/prometheus/latest/storage/)
 - 첫 단계는 메트릭과 Prometheus 내 경보 상태까지다. 알림 수신 채널, Loki 로그, OpenTelemetry trace, exporter 및 장기 보존은 수집 결과와 운영 요구를 바탕으로 후속 단계에서 정한다.
@@ -34,7 +34,7 @@
 
 | ID | 수락 기준 | 예정 테스트 |
 | --- | --- | --- |
-| OBS-01 | 최소 Compose에 Prometheus와 Grafana만 구성된다. 합성 Actuator가 200과 유효한 메트릭을 반환하면 두 번 연속 정상 scrape가 기록된다. 이후 timeout 또는 500이면 다음 평가에서 대상이 DOWN으로 표시되고, 복구 후 UP으로 돌아온다. | `test_aws_observability.py`의 `test_obs_01_minimal_compose`, 합성 검증의 `OBS-01` |
+| OBS-01 | 최소 Compose에 Prometheus와 Grafana만 구성된다. 합성 Actuator가 200과 유효한 메트릭을 반환하면 두 번 연속 정상 scrape가 기록된다. 이후 timeout 또는 500이면 실패한 scrape부터 대상이 DOWN으로 표시되고, 복구 후 UP으로 돌아온다. | `test_aws_observability.py`의 `test_obs_01_minimal_compose`, 합성 검증의 `OBS-01` |
 | OBS-02 | 실제 검증용 백엔드에 읽기 API 요청을 보내면 요청률과 유한한 HTTP p95를 조회할 수 있다. 정상 트래픽에 5xx series가 없어도 5xx는 0%로 표시된다. 무트래픽 구간은 오류율 0% 판정과 구분하고, 합성 정상·5xx 혼합 series에 대해서는 기대 비율을 계산한다. 격리 예매·대기열 시나리오 후 예매 성공·충돌, 대기·입장과 HikariCP active/max를 조회한다. | `test_aws_observability.py`의 `test_obs_02_application_dashboard`, 합성 검증의 `OBS-02`, `observability/aws/tests/queries.test.yml`의 `OBS-02 HTTP queries`, 검증용 백엔드 시나리오 |
 | OBS-03 | 규칙 검증에서 backend scrape 중단이 설정한 지속 시간을 채우면 발화하고 복구 시 해제된다. 5xx·DB pool·대기열 규칙은 정상·임계치 지속·회복을 대조한다. 대기열의 입장 series가 아직 없더라도 backlog 증가 조건을 검증하며, 수집 장애를 입장 0건으로 해석하지 않는다. | `observability/aws/tests/alerts.test.yml`의 `OBS-03 backend scrape down`, `OBS-03 application alerts` |
 | OBS-04 | 지정 SSM 세션에서 Grafana 인증과 데이터소스 조회가 성공한다. 익명 대시보드 조회는 거절되고 Prometheus, Grafana, Actuator 메트릭은 공개 경로로 제공되지 않는다. 실제 적용 시 허용한 사설 요청만 성공하며 허용되지 않은 출발지와 다른 Actuator 경로는 거절된다. | `test_aws_observability.py`의 `test_obs_04_private_defaults`, 합성 검증의 `OBS-04`, SSM 및 실제 사설 경로 확인 |
@@ -49,4 +49,11 @@
 3. 실제 적용 전 승인된 읽기 점검에서 현재 앱의 네트워크·Actuator 노출·배포 소스와 대상 SG를 확인한다. 수집 경로, 예상 비용, 앱 영향과 되돌리는 절차를 확정한다. 사설 경로를 검증할 수 없으면 격리 검증 상태를 기록한다.
 4. 실제 연결은 별도 승인 범위에서 진행한다. 적용 후 scrape 성공, 공개 차단, 기존 앱의 health와 읽기 경로를 확인한다. 문제가 생기면 수집을 중지하고 이번에 추가한 전용 경로만 되돌린 뒤 다시 확인한다.
 
-증거에는 소스 SHA와 이미지 digest, 실행 환경·시각, 테스트 ID별 판정, scrape·패널·경보 확인 결과와 정리 결과를 기록한다. 실제 서비스의 메트릭 원문·자격 증명·응답 본문은 [보안 규칙](../SECURITY.md)에 따라 보관하지 않는다. 현재 완료 범위는 기획과 저장소 정적 조사다.
+증거에는 소스 SHA와 이미지 digest, 실행 환경·시각, 테스트 ID별 판정, scrape·패널·경보 확인 결과와 정리 결과를 기록한다. 실제 서비스의 메트릭 원문·자격 증명·응답 본문은 [보안 규칙](../SECURITY.md)에 따라 보관하지 않는다.
+
+## 5. 구현과 검증 상태
+
+- [격리 AWS Compose](../observability/aws/compose.json)는 `backend:8080`의 Actuator를 대상으로 한다. [합성 검증 실행](../observability/README.md#aws-ec2-격리-검증)에서만 사용하는 기본 수집 경로다.
+- Application SLI와 5xx 경보는 같은 5분 recording rule을 사용한다. 정상 트래픽에 5xx series가 없으면 0을 반환하고, 요청 증가가 없는 구간에는 값을 내보내지 않는다. 대기열 backlog 규칙은 대기열 gauge와 건강한 대상의 scrape를 함께 확인한다.
+- 정적 구성 검사 4개를 구현 전후로 실행했다. 구현 전에는 최소 Compose 누락 3건과 5xx 패널 기준 불일치 1건, 구현 후에는 4건 모두 통과했다. Compose 선언을 렌더링했다.
+- AWS 세션 만료로 promtool 케이스·합성 smoke·검증용 백엔드의 실제 histogram·SSM·사설 경로 검증은 대기 중이다. 앱 프로필과 AWS 인프라 적용도 대기 상태다.

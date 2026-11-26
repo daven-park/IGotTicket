@@ -30,7 +30,7 @@
       "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
       "id": 3,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
-      "targets": [{"expr": "100 * sum(rate(http_server_requests_seconds_count{status=~\"5..\",uri!~\"/actuator.*\"}[$__rate_interval])) / clamp_min(sum(rate(http_server_requests_seconds_count{uri!~\"/actuator.*\"}[$__rate_interval])), 1e-9)", "legendFormat": "5xx rate", "refId": "A"}],
+      "targets": [{"expr": "100 * ticketing:http_5xx_ratio:rate5m", "legendFormat": "5xx rate (5m)", "refId": "A"}],
       "title": "HTTP 5xx rate",
       "type": "timeseries"
     },
@@ -93,6 +93,19 @@
       "targets": [{"expr": "sum by (concert_id) (queue_estimated_wait_seconds)", "legendFormat": "concert {{concert_id}}", "refId": "A"}],
       "title": "Estimated queue wait",
       "type": "timeseries"
+    },
+    {
+      "datasource": {"type": "prometheus", "uid": "Prometheus"},
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+      "id": 10,
+      "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
+      "targets": [
+        {"expr": "hikaricp_connections_active", "legendFormat": "{{pool}} active", "refId": "A"},
+        {"expr": "hikaricp_connections_max", "legendFormat": "{{pool}} max", "refId": "B"}
+      ],
+      "title": "HikariCP connection pool",
+      "type": "timeseries"
     }
   ],
   "refresh": "10s",
@@ -103,5 +116,5 @@
   "timezone": "browser",
   "title": "Virtual Room Application SLI",
   "uid": "virtual-room-application-sli",
-  "version": 1
+  "version": 2
 }

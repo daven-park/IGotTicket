@@ -36,6 +36,8 @@ tests:
         values: '10x14'
       - series: 'queue_waiting_users{job="backend",instance="backend:8080",concert_id="1"}'
         values: '0+1x14'
+      - series: 'queue_estimated_wait_seconds{job="backend",instance="backend:8080",concert_id="1"}'
+        values: '0 360x5 30x7'
     alert_rule_test:
       - eval_time: 1m
         alertname: HighApiErrorRate
@@ -75,4 +77,17 @@ tests:
               description: Waiting users increased while no queue admission was recorded for 10 minutes.
       - eval_time: 13m
         alertname: QueueBacklogWithoutAdmission
+        exp_alerts: []
+      - eval_time: 0m
+        alertname: HighEstimatedQueueWait
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: HighEstimatedQueueWait
+        exp_alerts:
+          - exp_labels: {job: backend, instance: 'backend:8080', concert_id: '1', severity: warning, service: queue}
+            exp_annotations:
+              summary: Estimated queue wait exceeds 5 minutes
+              description: At least one concert queue has an estimated wait above 300 seconds.
+      - eval_time: 7m
+        alertname: HighEstimatedQueueWait
         exp_alerts: []

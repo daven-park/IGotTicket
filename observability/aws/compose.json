@@ -1,0 +1,51 @@
+{
+  "name": "ticketing-observability",
+  "services": {
+    "prometheus": {
+      "image": "prom/prometheus:v2.55.1",
+      "cpus": 0.30,
+      "mem_limit": "256m",
+      "command": [
+        "--config.file=/etc/prometheus/prometheus.yml",
+        "--storage.tsdb.path=/prometheus",
+        "--storage.tsdb.retention.time=24h",
+        "--storage.tsdb.retention.size=256MB"
+      ],
+      "volumes": [
+        "./prometheus.yml:/etc/prometheus/prometheus.yml:ro",
+        "../prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro",
+        "prometheus_data:/prometheus"
+      ]
+    },
+    "grafana": {
+      "image": "grafana/grafana:12.0.2",
+      "cpus": 0.20,
+      "mem_limit": "192m",
+      "ports": ["127.0.0.1:3000:3000"],
+      "environment": {
+        "GF_SECURITY_ADMIN_PASSWORD": "${GRAFANA_ADMIN_PASSWORD:?GRAFANA_ADMIN_PASSWORD is required}",
+        "GF_AUTH_ANONYMOUS_ENABLED": "false",
+        "GF_USERS_ALLOW_SIGN_UP": "false",
+        "GF_ANALYTICS_REPORTING_ENABLED": "false",
+        "GF_ANALYTICS_CHECK_FOR_UPDATES": "false",
+        "GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES": "false"
+      },
+      "volumes": [
+        "grafana_data:/var/lib/grafana",
+        "../grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro",
+        "../grafana/provisioning/dashboards/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro",
+        "../grafana/dashboards/application-sli.json:/var/lib/grafana/dashboards/application-sli.json:ro"
+      ],
+      "networks": ["default", "grafana_access"],
+      "depends_on": {"prometheus": {"condition": "service_started"}}
+    }
+  },
+  "networks": {
+    "default": {"internal": true},
+    "grafana_access": {}
+  },
+  "volumes": {
+    "prometheus_data": {},
+    "grafana_data": {}
+  }
+}
