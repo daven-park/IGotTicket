@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-27 [AWS EC2 관측성 구축 명세 초안](AWS_OBSERVABILITY_SPEC.md)을 작성했다. 저장소에서 기존 계측·대시보드 및 AWS 배포 선언을 조사했다. 구현·원격 검증·실제 수집은 예정 상태다.
+
 2026-11-25 [CI 테스트별 안전한 증거 계약](../scripts/ci/SAFE_UNITTEST.md#frontend--ux-per-test-evidence-ci-evidence)을 [PR #164](https://github.com/daven-park/virtual_room_test/pull/164)에 구현했다.
 red safety runs `45571547472`(신규 8 ERROR), `45572500135`(추가 1 FAIL·1 ERROR) 후 `69521ef`의 safety run `45572810870`이 156개 테스트와 전체 job을 통과했다.
 PR CI `45572810885`의 실제 artifact에서 frontend 237 PASS·UX 4 PASS, 허용 외 필드/비밀 패턴 0건과 `.each` 제목 88건 대체를 확인했다.
