@@ -30,15 +30,15 @@
 
 ## 3. 수락 기준과 테스트 계획
 
-아래 테스트 경로와 이름은 구현 단계에서 추가할 예정이다. `AWS 검증`은 앱 서버와 분리된 환경을 뜻하며, 실제 앱 연결 테스트는 별도 적용 단계에 해당한다.
+아래 테스트는 앱 서버와 분리된 AWS 환경에서 실행한다. 합성 검증 스크립트는 `scripts/aws/observability/tests/smoke.py`에 둔다. 검증용 백엔드와 실제 앱 연결 테스트는 각각 별도로 판정한다.
 
 | ID | 수락 기준 | 예정 테스트 |
 | --- | --- | --- |
-| OBS-01 | 최소 Compose에 Prometheus와 Grafana만 구성된다. 합성 Actuator가 200과 유효한 메트릭을 반환하면 두 번 연속 정상 scrape가 기록된다. 이후 timeout 또는 500이면 다음 평가에서 대상이 DOWN으로 표시되고, 복구 후 UP으로 돌아온다. | `scripts/ci/tests/test_aws_observability.py`의 `test_obs_01_minimal_compose`, `scripts/aws/observability/tests/smoke.sh`의 `obs_01_scrape_and_recover` |
-| OBS-02 | 실제 검증용 백엔드에 읽기 API 요청을 보내면 요청률과 유한한 HTTP p95를 조회할 수 있다. 정상 트래픽에 5xx series가 없어도 5xx는 0%로 표시된다. 무트래픽 구간은 오류율 0% 판정과 구분하고, 합성 정상·5xx 혼합 series에 대해서는 기대 비율을 계산한다. 격리 예매·대기열 시나리오 후 예매 성공·충돌, 대기·입장과 HikariCP active/max를 조회한다. | `scripts/aws/observability/tests/smoke.sh`의 `obs_02_application_sli`, `observability/aws/tests/queries.test.yml`의 `OBS-02 HTTP queries` |
+| OBS-01 | 최소 Compose에 Prometheus와 Grafana만 구성된다. 합성 Actuator가 200과 유효한 메트릭을 반환하면 두 번 연속 정상 scrape가 기록된다. 이후 timeout 또는 500이면 다음 평가에서 대상이 DOWN으로 표시되고, 복구 후 UP으로 돌아온다. | `test_aws_observability.py`의 `test_obs_01_minimal_compose`, 합성 검증의 `OBS-01` |
+| OBS-02 | 실제 검증용 백엔드에 읽기 API 요청을 보내면 요청률과 유한한 HTTP p95를 조회할 수 있다. 정상 트래픽에 5xx series가 없어도 5xx는 0%로 표시된다. 무트래픽 구간은 오류율 0% 판정과 구분하고, 합성 정상·5xx 혼합 series에 대해서는 기대 비율을 계산한다. 격리 예매·대기열 시나리오 후 예매 성공·충돌, 대기·입장과 HikariCP active/max를 조회한다. | `test_aws_observability.py`의 `test_obs_02_application_dashboard`, 합성 검증의 `OBS-02`, `observability/aws/tests/queries.test.yml`의 `OBS-02 HTTP queries`, 검증용 백엔드 시나리오 |
 | OBS-03 | 규칙 검증에서 backend scrape 중단이 설정한 지속 시간을 채우면 발화하고 복구 시 해제된다. 5xx·DB pool·대기열 규칙은 정상·임계치 지속·회복을 대조한다. 대기열의 입장 series가 아직 없더라도 backlog 증가 조건을 검증하며, 수집 장애를 입장 0건으로 해석하지 않는다. | `observability/aws/tests/alerts.test.yml`의 `OBS-03 backend scrape down`, `OBS-03 application alerts` |
-| OBS-04 | 지정 SSM 세션에서 Grafana 인증과 데이터소스 조회가 성공한다. 익명 대시보드 조회는 거절되고 Prometheus, Grafana, Actuator 메트릭은 공개 경로로 제공되지 않는다. 실제 적용 시 허용한 사설 요청만 성공하며 허용되지 않은 출발지와 다른 Actuator 경로는 거절된다. | `scripts/ci/tests/test_aws_observability.py`의 `test_obs_04_private_defaults`, `scripts/aws/observability/tests/smoke.sh`의 `obs_04_access_boundaries` |
-| OBS-05 | 컨테이너 상한과 보존 기간·크기가 적용되고 검증 중 볼륨 여유를 확인한다. 도구 실패 시 관측 프로젝트만 중지할 수 있으며, 종료 후 검증 환경이 소유한 컨테이너·리소스 정리를 확인한다. 증거에는 합성 또는 허용된 집계값과 테스트별 상태만 기록한다. | `scripts/ci/tests/test_aws_observability.py`의 `test_obs_05_resource_limits`, `scripts/aws/observability/tests/smoke.sh`의 `obs_05_cleanup` |
+| OBS-04 | 지정 SSM 세션에서 Grafana 인증과 데이터소스 조회가 성공한다. 익명 대시보드 조회는 거절되고 Prometheus, Grafana, Actuator 메트릭은 공개 경로로 제공되지 않는다. 실제 적용 시 허용한 사설 요청만 성공하며 허용되지 않은 출발지와 다른 Actuator 경로는 거절된다. | `test_aws_observability.py`의 `test_obs_04_private_defaults`, 합성 검증의 `OBS-04`, SSM 및 실제 사설 경로 확인 |
+| OBS-05 | 컨테이너 상한과 보존 기간·크기가 적용되고 검증 중 볼륨 여유를 확인한다. 도구 실패 시 관측 프로젝트만 중지할 수 있으며, 종료 후 검증 환경이 소유한 컨테이너·리소스 정리를 확인한다. 증거에는 합성 또는 허용된 집계값과 테스트별 상태만 기록한다. | `test_aws_observability.py`의 `test_obs_05_resource_limits`, 합성 검증의 `OBS-05`, 검증 VM 종료 확인 |
 
 규칙과 합성 PromQL 케이스는 [promtool 규칙 테스트](https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/)로 실행한다. 현재 메트릭 계약의 누락이 확인되면 해당 SLI의 테스트부터 작성한다. 백엔드 애플리케이션 코드 변경이 필요할 경우 [테스트 정책](TEST_POLICY.md)과 [독립 커버리지 검증](BACKEND_TEST_COVERAGE.md#독립-검증-에이전트)을 적용한다.
 

@@ -1,0 +1,78 @@
+rule_files:
+  - ../../prometheus/alerts.yml
+evaluation_interval: 1m
+tests:
+  - name: OBS-03 backend scrape down
+    interval: 1m
+    input_series:
+      - series: 'up{job="backend",instance="backend:8080"}'
+        values: '1 0 0 0 1'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BackendScrapeDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BackendScrapeDown
+        exp_alerts:
+          - exp_labels: {job: backend, instance: 'backend:8080', severity: critical, service: backend}
+            exp_annotations:
+              summary: Backend Prometheus scrape is down
+              description: Prometheus cannot scrape the backend Actuator endpoint for 2 minutes.
+      - eval_time: 4m
+        alertname: BackendScrapeDown
+        exp_alerts: []
+  - name: OBS-03 application alerts
+    interval: 1m
+    input_series:
+      - series: 'up{job="backend",instance="backend:8080"}'
+        values: '1x12 0x2'
+      - series: 'http_server_requests_seconds_count{status="200",uri="/api/concerts"}'
+        values: '0+8x14'
+      - series: 'http_server_requests_seconds_count{status="503",uri="/api/concerts"}'
+        values: '0+2x7 14x6'
+      - series: 'hikaricp_connections_active{pool="test"}'
+        values: '1 9x6 1x6'
+      - series: 'hikaricp_connections_max{pool="test"}'
+        values: '10x14'
+      - series: 'queue_waiting_users{job="backend",instance="backend:8080",concert_id="1"}'
+        values: '0+1x14'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: HighApiErrorRate
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: HighApiErrorRate
+        exp_alerts:
+          - exp_labels: {severity: warning, service: backend}
+            exp_annotations:
+              summary: API 5xx rate is above 5 percent
+              description: The backend 5xx ratio has exceeded 5 percent for 5 minutes.
+      - eval_time: 14m
+        alertname: HighApiErrorRate
+        exp_alerts: []
+      - eval_time: 0m
+        alertname: HighDbPoolUsage
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: HighDbPoolUsage
+        exp_alerts:
+          - exp_labels: {severity: warning, service: backend}
+            exp_annotations:
+              summary: HikariCP pool usage is above 80 percent
+              description: Active DB connections are using more than 80 percent of the configured pool for 5 minutes.
+      - eval_time: 10m
+        alertname: HighDbPoolUsage
+        exp_alerts: []
+      - eval_time: 10m
+        alertname: QueueBacklogWithoutAdmission
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: QueueBacklogWithoutAdmission
+        exp_alerts:
+          - exp_labels: {job: backend, instance: 'backend:8080', concert_id: '1', severity: warning, service: queue}
+            exp_annotations:
+              summary: Queue backlog is growing without admission
+              description: Waiting users increased while no queue admission was recorded for 10 minutes.
+      - eval_time: 13m
+        alertname: QueueBacklogWithoutAdmission
+        exp_alerts: []
