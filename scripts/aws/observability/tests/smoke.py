@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import subprocess
@@ -47,17 +48,17 @@ class Fixture(BaseHTTPRequestHandler):
         samples = int(time.monotonic() - self.start)
         body = (
             "# TYPE http_server_requests_seconds histogram\n"
-            'http_server_requests_seconds_bucket{uri="/api/concerts",status="200",le="0.1"} {0}\n'
-            'http_server_requests_seconds_bucket{uri="/api/concerts",status="200",le="+Inf"} {0}\n'
-            'http_server_requests_seconds_count{uri="/api/concerts",status="200"} {0}\n'
-            'http_server_requests_seconds_sum{uri="/api/concerts",status="200"} {1}\n'
-            'booking_success_total {0}\n'
-            'booking_conflict_total{reason="seat_taken"} {0}\n'
+            f'http_server_requests_seconds_bucket{{uri="/api/concerts",status="200",le="0.1"}} {samples}\n'
+            f'http_server_requests_seconds_bucket{{uri="/api/concerts",status="200",le="+Inf"}} {samples}\n'
+            f'http_server_requests_seconds_count{{uri="/api/concerts",status="200"}} {samples}\n'
+            f'http_server_requests_seconds_sum{{uri="/api/concerts",status="200"}} {samples / 20}\n'
+            f"booking_success_total {samples}\n"
+            f'booking_conflict_total{{reason="reservation_unavailable"}} {samples}\n'
             'queue_waiting_users{concert_id="1"} 3\n'
-            'queue_admit_total {0}\n'
+            f"queue_admit_total {samples}\n"
             'hikaricp_connections_active{pool="synthetic"} 2\n'
             'hikaricp_connections_max{pool="synthetic"} 10\n'
-        ).format(samples, samples / 20).encode()
+        ).encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; version=0.0.4")
         self.end_headers()
@@ -81,7 +82,7 @@ def wait(check, label, seconds=110):
             if check():
                 print(f"{label}: PASS", flush=True)
                 return
-        except (URLError, TimeoutError):
+        except (URLError, ConnectionError, TimeoutError):
             pass
         time.sleep(2)
     raise RuntimeError(label)
@@ -141,10 +142,16 @@ def run():
     ]
     env = dict(os.environ, GRAFANA_ADMIN_PASSWORD=secrets.token_urlsafe(32))
 
-    def command(arguments, *, label, seconds=120):
+    def command(arguments, *, label, seconds=120, fixture_output=False):
         try:
-            return subprocess.run(arguments, cwd=root, env=env, check=True, timeout=seconds,
-                                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+            result = subprocess.run(arguments, cwd=root, env=env, timeout=seconds, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE if fixture_output else subprocess.DEVNULL, text=True)
+            if fixture_output:
+                for line in (result.stdout + result.stderr).splitlines():
+                    if re.fullmatch(r"OBS-[0-9/]+ [a-zA-Z0-9 _:-]+", line):
+                        print(line, flush=True)
+            result.check_returncode()
+            return result
         except (OSError, subprocess.SubprocessError) as error:
             raise RuntimeError(f"{label}: {type(error).__name__}") from None
 
@@ -167,10 +174,9 @@ def run():
         command(compose + ["exec", "-T", "-w", "/rules/aws/tests", "prometheus", "promtool", "test",
                            "rules", "queries.test.yml", "alerts.test.yml"], label="OBS-02/03 promtool rules")
         print("OBS-02/03 promtool synthetic rules: PASS")
-        result = command(compose + ["exec", "-T", "-e", "GRAFANA_ADMIN_PASSWORD", "backend",
-                                    "python", "/fixture/smoke.py", "verify"],
-                         label="OBS-01/02/04 synthetic fixture", seconds=720)
-        print(result.stdout, end="")
+        command(compose + ["exec", "-T", "-e", "GRAFANA_ADMIN_PASSWORD", "backend",
+                           "python", "/fixture/smoke.py", "verify"],
+                label="OBS-01/02/04 synthetic fixture", seconds=720, fixture_output=True)
         if shutil.disk_usage(docker_root).free < 1024 ** 3:
             raise RuntimeError("OBS-05 less than 1 GiB free after smoke")
         print("OBS-05 Docker storage: PASS")

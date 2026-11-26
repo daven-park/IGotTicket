@@ -1,6 +1,6 @@
 # AWS EC2 관측성 구축 명세
 
-2026-11-27 작성. 기준 소스는 `develop`의 `44e81cd`다. 첫 목표는 API 오류와 지연, 예매 충돌, 대기열 정체, DB 연결 풀 포화를 Grafana에서 확인하고 수집 장애를 구분하는 것이다. 격리 검증용 구성과 합성 테스트를 추가했으며 실제 AWS 연결과 수집은 미검증이다.
+2026-11-27 작성. 기준 소스는 `develop`의 `44e81cd`다. 첫 목표는 API 오류와 지연, 예매 충돌, 대기열 정체, DB 연결 풀 포화를 Grafana에서 확인하고 수집 장애를 구분하는 것이다. AWS 격리 환경에서 검증했으며 실제 서비스의 상시 수집은 후속 단계다.
 
 ## 1. 기존 자산과 조사 결과
 
@@ -35,7 +35,7 @@
 | ID | 수락 기준 | 예정 테스트 |
 | --- | --- | --- |
 | OBS-01 | 최소 Compose에 Prometheus와 Grafana만 구성된다. 합성 Actuator가 200과 유효한 메트릭을 반환하면 두 번 연속 정상 scrape가 기록된다. 이후 timeout 또는 500이면 실패한 scrape부터 대상이 DOWN으로 표시되고, 복구 후 UP으로 돌아온다. | `test_aws_observability.py`의 `test_obs_01_minimal_compose`, 합성 검증의 `OBS-01` |
-| OBS-02 | 실제 검증용 백엔드에 읽기 API 요청을 보내면 요청률과 유한한 HTTP p95를 조회할 수 있다. 정상 트래픽에 5xx series가 없어도 5xx는 0%로 표시된다. 무트래픽 구간은 오류율 0% 판정과 구분하고, 합성 정상·5xx 혼합 series에 대해서는 기대 비율을 계산한다. 격리 예매·대기열 시나리오 후 예매 성공·충돌, 대기·입장과 HikariCP active/max를 조회한다. | `test_aws_observability.py`의 `test_obs_02_application_dashboard`, 합성 검증의 `OBS-02`, `observability/aws/tests/queries.test.yml`의 `OBS-02 HTTP queries`, 검증용 백엔드 시나리오 |
+| OBS-02 | 실제 검증용 백엔드에 읽기 API 요청을 보내면 요청률과 유한한 HTTP p95를 조회할 수 있다. 정상 트래픽에 5xx series가 없어도 5xx는 0%로 표시된다. 무트래픽 구간은 오류율 0% 판정과 구분하고, 합성 정상·5xx 혼합 series에 대해서는 기대 비율을 계산한다. 격리 예매·대기열 시나리오 후 예매 성공·충돌, 대기·입장과 HikariCP active/max를 조회한다. | `test_aws_observability.py`의 `test_obs_02_application_dashboard`, 합성 검증의 `OBS-02`, `observability/aws/tests/queries.test.yml`의 `OBS-02 HTTP queries`, [검증용 백엔드 시나리오](../scripts/aws/observability/tests/backend.py) |
 | OBS-03 | 규칙 검증에서 backend scrape 중단이 설정한 지속 시간을 채우면 발화하고 복구 시 해제된다. 5xx·DB pool·대기열 규칙은 정상·임계치 지속·회복을 대조한다. 대기열의 입장 series가 아직 없더라도 backlog 증가 조건을 검증하며, 수집 장애를 입장 0건으로 해석하지 않는다. | `observability/aws/tests/alerts.test.yml`의 `OBS-03 backend scrape down`, `OBS-03 application alerts` |
 | OBS-04 | 지정 SSM 세션에서 Grafana 인증과 데이터소스 조회가 성공한다. 익명 대시보드 조회는 거절되고 Prometheus, Grafana, Actuator 메트릭은 공개 경로로 제공되지 않는다. 실제 적용 시 허용한 사설 요청만 성공하며 허용되지 않은 출발지와 다른 Actuator 경로는 거절된다. | `test_aws_observability.py`의 `test_obs_04_private_defaults`, 합성 검증의 `OBS-04`, SSM 및 실제 사설 경로 확인 |
 | OBS-05 | 컨테이너 상한과 보존 기간·크기가 적용되고 검증 중 볼륨 여유를 확인한다. 도구 실패 시 관측 프로젝트만 중지할 수 있으며, 종료 후 검증 환경이 소유한 컨테이너·리소스 정리를 확인한다. 증거에는 합성 또는 허용된 집계값과 테스트별 상태만 기록한다. | `test_aws_observability.py`의 `test_obs_05_resource_limits`, 합성 검증의 `OBS-05`, 검증 VM 종료 확인 |
@@ -56,7 +56,7 @@
 - [격리 AWS Compose](../observability/aws/compose.json)는 `backend:8080`의 Actuator를 대상으로 한다. [합성 검증 실행](../observability/README.md#aws-ec2-격리-검증)에서만 사용하는 기본 수집 경로다.
 - Application SLI와 5xx 경보는 같은 5분 recording rule을 사용한다. 정상 트래픽에 5xx series가 없으면 0을 반환하고, 요청 증가가 없는 구간에는 값을 내보내지 않는다. 대기열 backlog 규칙은 대기열 gauge와 건강한 대상의 scrape를 함께 확인한다.
 - 정적 구성 검사 4개를 구현 전후로 실행했다. 구현 전에는 최소 Compose 누락 3건과 5xx 패널 기준 불일치 1건, 구현 후에는 4건 모두 통과했다. Compose 선언을 렌더링했다.
-- AWS 세션 만료로 원격 검증이 중단됐다. 재로그인 후 아래 라이브 읽기 점검을 완료했다. promtool·합성 smoke·검증용 백엔드 실측·SSM 포트 포워딩은 임시 검증 VM 승인 대기 상태다. 사설 경로와 실제 배포도 대기 중이다.
+- AWS 재로그인 후 라이브 읽기 점검을 완료했다. 승인된 AWS 임시 VM에서 promtool, 합성 smoke, 검증용 백엔드 실측을 통과했다. 운영자 Windows에서의 SSM 포트 포워딩과 실제 서비스의 사설 수집·배포는 대기 중이다.
 
 ### 라이브 EC2 읽기 점검
 
@@ -71,3 +71,15 @@
 예매·입장 카운터는 첫 이벤트에 등록되는 [계측 코드](../backend/src/main/java/com/ticketing/backend/global/observability/TicketingMetrics.java)를 사용하므로 표본의 부재만으로 계측 실패를 판정하지 않는다. HTTP p95는 현재 표본으로 계산할 수 있어야 하는 수락 기준을 충족하지 않았다. 격리 환경에서 같은 이미지의 bucket 부재를 재현하고, 필요한 경우 검증 범위에서 HTTP histogram을 켠 뒤 series 수와 p95를 확인한다.
 
 첫 SSM 프로브는 컨테이너의 `printenv` 실행 단계에서 실패했다. 두 번째 프로브는 컨테이너 설정의 허용 필드와 Actuator 메트릭 이름 존재 여부만 반환했다. 원본 메트릭·응답 본문을 보관하지 않았으며 앱·네트워크 설정과 데이터는 변경하지 않았다.
+
+### AWS 격리 검증
+
+- 사용자 승인 범위의 서울 리전 `c7i-flex.large` 1대와 암호화된 gp3 25GB를 사용했다. 기존 인스턴스 프로필과 기본 VPC를 재사용했다. Docker 29.1.3, Compose 2.40.3에서 실행했다.
+- 기준 소스 `4dcea5061493ed2c77865fc1ed6f0e79ff63188e`의 필요한 파일만 Git archive로 전송하고 SHA-256을 대조했다. 후속 수정 런은 변경 파일 해시를 확인했다.
+- Prometheus 2.55.1의 promtool은 처음에 `fuzzy_compare` 설정을 거부했다. 규칙의 기대 비율을 정확히 비교할 수 있는 합성 입력으로 수정했다. 기존 규칙의 red는 HTTP 오류율 recording rule과 대기열 경보 단언 2건에서 확인했고, 수정 규칙의 쿼리·경보 테스트가 통과했다.
+- 최초 smoke는 서비스 기동 중 연결이 종료돼 실패했다. 연결 재시도 후 합성 메트릭 포맷 오류를 수정했다. 최종 실행에서 두 번 이상의 정상 scrape, timeout과 HTTP 500 각각의 DOWN→UP, 합성 SLI, Grafana loopback과 익명 조회 거부·인증된 데이터소스 사용, Compose 소유 리소스 정리를 통과했다. 실행한 smoke 스크립트의 SHA-256은 `587d5259b877ec00db419159c0c11a59489cdda4c90894d41577066c24d8234b`다.
+- 검증 도구의 이미지 digest는 Prometheus `sha256:2659f4c2ebb718e7695cb9b25ffa7d6be64db013daba13e05c875451cf51b0d3`, Grafana `sha256:b5b59bfc7561634c2d7b136c4543d702ebcc94a3da477f21ff26f89ffd4214fa`였다.
+- [검증용 백엔드 시나리오](../scripts/aws/observability/tests/backend.py)는 위 라이브 이미지와 같은 digest를 사용했다. 별도 PostgreSQL, Redis와 합성 공연·계정으로 예매 성공, 같은 좌석 예매 충돌 409, 대기열 입장과 HikariCP 메트릭을 확인했다.
+- 기본 설정에서는 HTTP 요청 카운터만 관측됐으며 `management.metrics.distribution.percentiles-histogram.http.server.requests`를 활성화한 뒤 bucket이 발행됐다. Prometheus에서 격리된 공연 조회 요청의 p95 **51.127ms**를 계산했다. 이 값은 histogram과 쿼리 동작 검증에 사용했다. 백엔드 검증 스크립트의 실행 소스 SHA-256은 `6c8b8df88951fee10848234ec09a08f8cbba8fff81084d1a6d3fe75c7ddb3a1e`다.
+- SSM Run Command로 원격 작업을 실행했다. Windows Session Manager 플러그인은 로컬에서 사용할 수 없었고 자동 정책이 패키지 압축 해제 명령을 차단했다. Grafana의 검증 VM loopback 접속까지 확인했으며 Windows에서 터널을 통한 로그인과 실제 사설 수집은 미실행이다. 기존 서비스의 공연 조회 200, 공개 Actuator 404를 다시 확인했다.
+- 시작 후 14.5분 안에 임시 인스턴스의 `terminated` 상태를 확인했다. 소유 gp3 볼륨은 `InvalidVolume.NotFound`로 확인했다.

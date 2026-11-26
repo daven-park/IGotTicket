@@ -1,7 +1,6 @@
 rule_files:
   - ../../prometheus/alerts.yml
 evaluation_interval: 1m
-fuzzy_compare: true
 tests:
   - name: OBS-02 HTTP queries with healthy traffic and no 5xx series
     interval: 1m
@@ -23,7 +22,7 @@ tests:
     interval: 1m
     input_series:
       - series: 'http_server_requests_seconds_count{status="200",uri="/api/concerts"}'
-        values: '0+8x7'
+        values: '0+2x7'
       - series: 'http_server_requests_seconds_count{status="503",uri="/api/concerts"}'
         values: '0+2x7'
     promql_expr_test:
@@ -31,4 +30,4 @@ tests:
         eval_time: 7m
         exp_samples:
           - labels: 'ticketing:http_5xx_ratio:rate5m'
-            value: 0.2
+            value: 0.5

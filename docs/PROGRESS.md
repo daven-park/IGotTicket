@@ -1,6 +1,8 @@
 # 구현 진행 현황
 
-2026-11-27 [AWS 앱 EC2 읽기 점검](AWS_OBSERVABILITY_SPEC.md#라이브-ec2-읽기-점검)을 완료했다. 내부 Actuator와 공개 차단을 확인했으며 라이브 표본에 HTTP histogram bucket이 없었다. 합성 및 백엔드 격리 검증은 임시 VM 승인 대기 상태다.
+2026-11-27 [AWS 격리 관측성 검증](AWS_OBSERVABILITY_SPEC.md#aws-격리-검증)에서 Prometheus 수집 장애·복구와 규칙, Grafana 인증, 실제 배포 백엔드 이미지의 histogram과 예매·대기열·DB 풀 지표를 검증했다. 임시 EC2 종료와 볼륨 삭제를 확인했다. 실제 서비스에 대한 모니터링 배포와 Windows SSM 포트 포워딩 검증은 남아 있다.
+
+2026-11-27 [AWS 앱 EC2 읽기 점검](AWS_OBSERVABILITY_SPEC.md#라이브-ec2-읽기-점검)에서 내부 Actuator와 공개 차단을 확인했다. 라이브 표본에는 HTTP histogram bucket이 없었다.
 
 2026-11-27 [AWS EC2 관측성 1차 구성](AWS_OBSERVABILITY_SPEC.md#5-구현과-검증-상태)을 구현했다. 최소 Compose와 기존 Application SLI 계측을 연결하고 합성 테스트를 추가했다. 정적 검사와 Compose 렌더링을 통과했으며 AWS 원격 검증과 실제 수집은 대기 중이다.
 

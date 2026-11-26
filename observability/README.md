@@ -12,7 +12,16 @@ python3 scripts/aws/observability/tests/smoke.py
 스크립트는 별도 Compose 프로젝트에 합성 Actuator, Prometheus, Grafana를 올린다. 호스트의 `127.0.0.1:3000`은 검증 중 비어 있어야 한다.
 합성 자격 증명으로 로컬 바인딩, 인증된 대시보드·데이터소스 조회, scrape timeout·HTTP 500·복구 및 promtool 규칙 테스트를 수행한다.
 실행 시 소유한 컨테이너, 네트워크, 볼륨을 정리한다. VM 종료와 이미지·증거 확인은 검증 절차에서 수행한다.
-SSM 터널, 실제 백엔드 메트릭과 실제 AWS 서비스 연결은 별도로 검증한다.
+
+같은 검증 VM에 프로젝트의 ECR backend 이미지를 digest로 pull하고 다음 스크립트로 실제 계측을 검증한다.
+
+```bash
+python3 scripts/aws/observability/tests/backend.py --image "$BACKEND_IMAGE_BY_DIGEST"
+```
+
+이 검증은 별도 PostgreSQL·Redis와 합성 공연·계정을 사용한다. 18080과 19090은 호스트 loopback에만 바인딩한다.
+동일 이미지의 기본 설정과 HTTP histogram을 켠 설정을 비교하고, 예매 성공·충돌과 대기열 입장을 발생시킨 뒤 Prometheus p95를 조회한다.
+SSM 터널과 실제 AWS 서비스 연결은 별도로 검증한다.
 
 ## 기존 로컬 및 GCP dev VM 구성
 
