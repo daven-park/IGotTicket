@@ -17,6 +17,18 @@ Grafana의 **Virtual Room** 폴더는 다음 대시보드를 프로비저닝한�
 패널은 Prometheus에서 실제로 수집한 series를 사용한다. HTTP histogram 또는 요청 표본이 없으면 해당 p95 패널은 비어 있다.
 수집 스케줄러, 브라우저 단독 동작과 신규 계측은 [기능 관측성 개편안](../docs/AWS_OBSERVABILITY_SPEC.md#6-현재-기능-관측성-개편안)을 따른다.
 
+### 공개 서비스 점검
+
+공개 HTTPS 점검은 [Compose 오버레이](aws/compose.public-probes.json)를 추가할 때 기동한다. 프로젝트의 승인된 운영 주입 방식으로 `GRAFANA_ADMIN_PASSWORD`를 설정하고 사용한다.
+
+```bash
+docker compose -f observability/aws/compose.json -f observability/aws/compose.public-probes.json up -d
+```
+
+Exporter는 외부로 나가는 별도 네트워크에서 공용 홈페이지와 공연 목록의 HTTPS 상태·본문을 60초에 한 번 확인한다. 서비스 개요 패널은 이 점검의 UP, DOWN, 수집 불가를 표시한다. 운영 경보와 집계 기준은 [운영 우선 지표](../docs/AWS_OBSERVABILITY_SPEC.md#운영-우선-지표)를 따른다.
+
+### 격리 검증 실행
+
 ```bash
 python3 scripts/aws/observability/tests/smoke.py
 ```

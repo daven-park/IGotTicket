@@ -1,0 +1,20 @@
+{
+  "services": {
+    "prometheus": {
+      "volumes": ["./public-probes.yml:/etc/prometheus/scrape.d/public-probes.yml:ro"]
+    },
+    "blackbox": {
+      "image": "prom/blackbox-exporter:v0.27.0",
+      "cpus": 0.10,
+      "mem_limit": "64m",
+      "read_only": true,
+      "cap_drop": ["ALL"],
+      "command": ["--config.file=/config/blackbox.yml"],
+      "volumes": ["./blackbox.yml:/config/blackbox.yml:ro"],
+      "networks": ["default", "public_probe_egress"]
+    }
+  },
+  "networks": {
+    "public_probe_egress": {}
+  }
+}

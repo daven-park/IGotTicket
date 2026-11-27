@@ -156,3 +156,5 @@
 - **OBS-16 대기열·DB 병목.** 현재 대기 인원과 최근 5분 입장 건수, DB 풀 연결 대기를 표시한다. 입장 카운터와 대기열 경보는 target 수준으로 맞춰 대기열 합계가 늘면서 입장이 없는 경우에 발화한다. 무트래픽, 수집 실패, 공연 간 상쇄된 대기는 정체 조건에서 제외한다. 실제 대기시간 p95, scheduler heartbeat와 좌석 정합성은 각각 새 계측이 필요하다. `test_aws_observability.py#test_obs_15_16_overview_operating_signals`, `alerts.test.yml`의 OBS-03/16.
 
 경보 검증은 Prometheus 내 상태 기준이다. 알림 발송 채널과 실제 앱의 사설 Actuator 연결은 배포 단계에서 각각 확인한다.
+
+로컬 Grafana에서 운영 패널 7개와 Prometheus 구문 검사를 확인했다. Blackbox Exporter를 통해 홈페이지와 공연 목록 API가 모두 200·UP이었으며 외부 응답 실패, probe 수집 실패, 예매 5xx, 대기열 정체 규칙이 Prometheus에 등록됐다. 로컬 격리 데이터로 예매 한 건을 확정·취소하고 좌석이 복구되는 것을 확인했으며, 예매 확정과 대기열 입장 증가가 실제 Prometheus에서 조회됐다. 규칙의 발화·해제 fixture는 AWS 원격 실행 대기 상태다.
