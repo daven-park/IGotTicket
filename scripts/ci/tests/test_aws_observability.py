@@ -4,6 +4,13 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[3]
+DASHBOARDS = "observability/grafana/dashboards"
+AWS_DASHBOARDS = {
+    "application-sli.json": "virtual-room-application-sli",
+    "booking-queue.json": "virtual-room-booking-queue",
+    "practice.json": "virtual-room-practice",
+    "external-concerts.json": "virtual-room-external-concerts",
+}
 
 
 class AwsObservabilityTests(unittest.TestCase):
@@ -44,9 +51,42 @@ class AwsObservabilityTests(unittest.TestCase):
         self.assertNotIn("ports", compose["services"]["prometheus"])
         self.assertNotIn("--web.enable-remote-write-receiver", compose["services"]["prometheus"]["command"])
         self.assertEqual(
-            ["/var/lib/grafana/dashboards/application-sli.json"],
-            [volume.split(":")[1] for volume in grafana["volumes"] if ":/var/lib/grafana/dashboards" in volume],
+            {f"/var/lib/grafana/dashboards/{filename}" for filename in AWS_DASHBOARDS},
+            {volume.split(":")[1] for volume in grafana["volumes"] if ":/var/lib/grafana/dashboards" in volume},
         )
+
+    def test_obs_06_07_overview_includes_new_api_groups(self):
+        dashboard = self.read_json(f"{DASHBOARDS}/application-sli.json")
+        expressions = [target["expr"] for panel in dashboard["panels"] for target in panel.get("targets", [])]
+        for signal in ("/api/auth/", "/api/users/me", "/api/concerts", 'status="429"', 'up{job="backend"}'):
+            with self.subTest(signal=signal):
+                self.assertTrue(any(signal in expression for expression in expressions))
+        self.assertEqual(
+            {f"/d/{uid}" for uid in AWS_DASHBOARDS.values() if uid != dashboard["uid"]},
+            {link["url"] for link in dashboard["links"]},
+        )
+
+    def test_obs_08_09_10_feature_dashboards_query_current_metrics(self):
+        expected_signals = {
+            "booking-queue.json": ("queue_entry_contention_total", "queue_token_issued_total", "queue_admission_total",
+                                   "queue_session_expired_total", "booking_error_total", "booking_cancel_total"),
+            "practice.json": ("/api/practice/results", "/api/practice/records/me", "/api/practice/ranking"),
+            "external-concerts.json": ("/api/external-concerts", "http_server_requests_seconds_count",
+                                       "http_server_requests_seconds_bucket"),
+        }
+        for filename, signals in expected_signals.items():
+            with self.subTest(filename=filename):
+                dashboard = self.read_json(f"{DASHBOARDS}/{filename}")
+                self.assertEqual(AWS_DASHBOARDS[filename], dashboard["uid"])
+                self.assertEqual("/d/virtual-room-application-sli", dashboard["links"][0]["url"])
+                panels = [panel for panel in dashboard["panels"] if "targets" in panel]
+                self.assertTrue(panels)
+                queries = [query for panel in panels for query in panel["targets"]]
+                for query in queries:
+                    self.assertIn('job="backend"', query["expr"])
+                    self.assertNotIn("vector(", query["expr"])
+                for signal in signals:
+                    self.assertTrue(any(signal in query["expr"] for query in queries), signal)
 
     def test_obs_05_resource_limits(self):
         services = self.read_json("observability/aws/compose.json")["services"]
