@@ -8,6 +8,8 @@
 
 로컬 격리 관측성 확인 중 같은 좌석 구성을 제출한 관리자 PUT에서 HTTP 500과 PostgreSQL `23505` (`uk_seats_concert_position`)을 관측했다. 기존 좌석과 겹치지 않는 구역으로 바꾼 요청은 200이었다.
 
+수정 코드에서는 기존 좌석의 orphan 삭제를 flush한 뒤 같은 트랜잭션에서 새 좌석을 저장한다. HTTP 재현은 수정 전 배포 이미지에서 관측했다. 새 PostgreSQL 통합 테스트와 커버리지 검증은 AWS 실행 대기 상태다.
+
 ## TypeScript 타입
 
 ```typescript

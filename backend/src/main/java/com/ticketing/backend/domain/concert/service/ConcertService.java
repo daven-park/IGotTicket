@@ -102,9 +102,11 @@ public class ConcertService {
             throw new ConcertUpdateNotAllowedException("예매 이력이 있는 콘서트는 좌석 구성을 변경할 수 없습니다.");
         }
 
+        concert.replaceSeats(List.of());
+        // Flush orphan deletes before inserting seats that reuse the same positions.
+        seatRepository.flush();
         concert.update(request, totalSeats, totalSeats);
-        List<Seat> seats = createSeats(concert, request.seatPlans());
-        concert.replaceSeats(seats);
+        concert.replaceSeats(createSeats(concert, request.seatPlans()));
 
         return ConcertResponse.from(concert);
     }
