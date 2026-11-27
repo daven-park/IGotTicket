@@ -88,6 +88,34 @@ class AwsObservabilityTests(unittest.TestCase):
                 for signal in signals:
                     self.assertTrue(any(signal in query["expr"] for query in queries), signal)
 
+    def test_obs_13_overview_summary_types_and_boundaries(self):
+        dashboard = self.read_json(f"{DASHBOARDS}/application-sli.json")
+        panels = {panel["title"]: panel for panel in dashboard["panels"]}
+        summary = {
+            "백엔드 수집 상태 요약": ("stat", "up"),
+            "API 2xx 응답률": ("gauge", 'status=~"2.."'),
+            "API p95 요약": ("stat", 'uri!="/api/queue/status/{uuid}"'),
+            "DB 연결 풀 사용률": ("gauge", "hikaricp_connections_max"),
+            "예매 처리 결과": ("piechart", "booking_success_total"),
+            "현재 대기열": ("stat", "queue_waiting_users"),
+        }
+        for title, (visualization, signal) in summary.items():
+            with self.subTest(title=title):
+                panel = panels[title]
+                self.assertEqual(visualization, panel["type"])
+                self.assertLess(panel["gridPos"]["y"], 12)
+                self.assertTrue(any(signal in target["expr"] for target in panel["targets"]))
+                self.assertTrue(all(target["instant"] for target in panel["targets"]))
+        ratio = panels["API 2xx 응답률"]["targets"][0]["expr"]
+        self.assertIn("$__range", ratio)
+        self.assertIn("> 0", ratio)
+        donut = panels["예매 처리 결과"]
+        self.assertEqual("donut", donut["options"]["pieType"])
+        self.assertEqual(
+            {"booking_success_total", "booking_conflict_total", "booking_error_total"},
+            {target["expr"].split("(")[1].split("{")[0] for target in donut["targets"]},
+        )
+
     def test_obs_05_resource_limits(self):
         services = self.read_json("observability/aws/compose.json")["services"]
         for name, cpus, memory in [("prometheus", 0.30, "256m"), ("grafana", 0.20, "192m")]:
