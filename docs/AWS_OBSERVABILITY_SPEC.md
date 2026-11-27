@@ -83,3 +83,43 @@
 - 기본 설정에서는 HTTP 요청 카운터만 관측됐으며 `management.metrics.distribution.percentiles-histogram.http.server.requests`를 활성화한 뒤 bucket이 발행됐다. Prometheus에서 격리된 공연 조회 요청의 p95 **51.127ms**를 계산했다. 이 값은 histogram과 쿼리 동작 검증에 사용했다. 백엔드 검증 스크립트의 실행 소스 SHA-256은 `6c8b8df88951fee10848234ec09a08f8cbba8fff81084d1a6d3fe75c7ddb3a1e`다.
 - SSM Run Command로 원격 작업을 실행했다. Windows Session Manager 플러그인은 로컬에서 사용할 수 없었고 자동 정책이 패키지 압축 해제 명령을 차단했다. Grafana의 검증 VM loopback 접속까지 확인했으며 Windows에서 터널을 통한 로그인과 실제 사설 수집은 미실행이다. 기존 서비스의 공연 조회 200, 공개 Actuator 404를 다시 확인했다.
 - 시작 후 14.5분 안에 임시 인스턴스의 `terminated` 상태를 확인했다. 소유 gp3 볼륨은 `InvalidVolume.NotFound`로 확인했다.
+
+## 6. 현재 기능 관측성 개편안
+
+2026-11-27 기획 초안. 원격 `develop` 최신 커밋 `44e81cd`의 백엔드 컨트롤러, 프런트 라우트와 기능 플래그, AWS 빌드 선언을 현재 대시보드 및 규칙과 대조했다. 위 AWS 검증은 수집 도구와 기존 표본에 대한 결과다. 아래 기능별 계측·경보·대시보드·상시 수집은 개편안의 구현 범위다.
+
+### 기능과 지표
+
+| 영역 | 현재 구현과 관측 공백 | 개편 후 관측 |
+| --- | --- | --- |
+| 인증·계정 | 가입·로그인·갱신·로그아웃과 내 정보 조회·수정이 구현됐다. 로그인 동시 실행 제한이 있으며 기존 패널은 인증을 따로 표시하지 않는다. [인증](services/auth.md) · [사용자](services/user.md) | 각 API 요청량·p95·상태와 로그인 제한 횟수를 표시한다. 입력 오류·인증 거절·제한과 서버 오류를 구분한다. |
+| 공연·관리자 | 목록·상세·좌석·가용 여부와 관리자 공연 등록·수정·삭제가 구현됐다. 관리자 대기열 대시보드 플래그는 AWS 빌드에서 꺼져 있다. [공연](services/concert.md) · [AWS 이미지 워크플로](../.github/workflows/aws-images.yml) | 읽기와 관리자 쓰기를 나누고, 좌석·가용 여부 조회와 등록·수정·삭제 결과를 표시한다. 빈 목록은 정상 응답, 권한 거절은 예상 분기로 분류한다. 관리자 쓰기는 격리 환경에서 검증한다. |
+| 대기열·예매 | 생성·재사용·탭 교체·인계·SSE·snapshot·토큰 발급과 예매·취소가 구현됐다. 기존 패널은 대기 인원·입장·예매 성공과 충돌 중심이다. [대기열](services/queue.md) · [예매](services/booking.md) · [기존 계측](../backend/src/main/java/com/ticketing/backend/global/observability/TicketingMetrics.java) | 기존 진입 경합·토큰 판정·만료·교체·인계·예매 시도·오류·취소 카운터를 패널에 연결한다. 스케줄러 마지막 정상 tick과 SSE 첫 상태 수신·snapshot 복구를 관측한다. SSE 연결 지속 시간은 짧은 API p95에서 분리한다. |
+| 티켓팅 연습 게임 | 브라우저에서 익명 연습·챌린지·로컬 기록이 동작한다. 인증 기록 제출·내 기록과 공개 랭킹 API가 구현됐다. 전용 패널은 없다. [연습 게임](services/practice.md) | 제출 성공·검증 실패·제출 제한 429·서버 오류와 내 기록·랭킹 API의 요청량·p95·오류를 분리한다. 익명 플레이·로컬 저장은 합성 브라우저로, 로그인 후 명시적 업로드·랭킹은 격리 브라우저와 실제 백엔드로 검증한다. |
+| 외부 공연 | 출처별 스케줄러·DB 동기화·목록 GET·프런트 조회가 구현됐다. 수집 결과를 로그에 남긴다. 기본 수집 OFF, AWS 조회 UI OFF다. [수집 명세](CONCERT_AGGREGATOR_SPEC.md) · [수집 서비스](../backend/src/main/java/com/ticketing/backend/domain/aggregator/service/ConcertAggregationService.java) | 조회 API와 수집 작업을 분리한다. 출처별 활성 여부·실행 결과·소요시간·마지막 성공 시각·수집/삽입/갱신 수를 표시한다. 빈 응답·수집 오류·저장 오류·잠금 건너뜀·비활성을 구분한다. 검증에는 fixture 응답만 사용하고 실제 출처 활성화는 기존 수집 명세를 따른다. |
+| 준비 화면·학습용 결제 | 문의는 프런트와 백엔드 엔티티 단계이며 운영 API가 없다. 관리자 대기열은 준비 화면 상태이고, 찜도 구현 전이다. 결제는 예매 UX의 학습용 단계다. [문의](services/inquiry.md) · [관리자](services/admin.md) · [찜](services/wishlist.md) · [프런트 라우트](../frontend/src/main.tsx) | 준비 화면과 비활성 플래그를 배포 후 점검한다. 결제 화면과 예매 확정은 브라우저 시나리오로 확인한다. API나 실제 결제 연동이 구현되면 지표를 추가한다. |
+
+### 화면과 경보 설계
+
+- **서비스 개요**에는 공개 목록과 앱 진입 상태, 백엔드 scrape, 기능별 API 요청량·5xx·p95, PostgreSQL 풀·Redis 오류, 배포 revision과 수집 시각을 배치한다. 기존 Application SLI UID를 유지하고 예매·게임·외부 공연 상세 화면으로 연결한다. 공용 HTTP 지표는 고정 라우트 템플릿으로 매핑하고, 격리에서 검증한 histogram은 짧은 API의 허용 목록에 적용한다.
+- **예매·대기열**은 진입, 대기, 준비, 토큰 발급, 예매 확정·취소를 시간축에 표시한다. 비율은 동일 관측 창의 이벤트를 비교한다. 대기 인원은 기존 공연별 gauge를 재사용한다. target 전체 입장 카운터는 target 수준의 정체 판정에 사용하며 공연별 경보는 같은 범위의 입장 신호를 먼저 정의한다.
+- **연습·외부 공연**은 API 상태와 브라우저 동작 또는 백그라운드 작업을 분리한다. 수집과 화면의 플래그 상태를 각각 표시한다. 유효하게 활성화된 출처에만 첫 실행·갱신 지연을 평가하고, 첫 실행 유예는 다음 예정 실행과 허용 지연으로 계산한다. 잠금 건너뜀은 별도 이벤트이며 마지막 성공 시각을 갱신하지 않는다.
+- **합성 브라우저**는 배포 전 격리 검증에서 단계별 실패 구간과 결과만 기록한다. 실제 연결 후에는 공개 페이지 진입·목록 조회 같은 읽기 동작을 가볍게 주기 점검하는 방안을 검토한다. 계정 생성·예매·게임 기록 쓰기 시나리오는 격리 데이터에서 실행한다.
+- **경보**는 수집 중단, 공개 읽기 경로 장애, 최소 표본을 넘는 핵심 API의 지속 5xx, 대기열 정체, 활성 수집 출처 갱신 지연을 후보로 둔다. 인증 거절·429·예매 충돌·일회성 수집 실패는 초기에는 추세를 본다. 무트래픽·수집 중단·기능 OFF·실패를 서로 다른 상태로 표시한다. 임계치와 수신 채널은 AWS 기준선을 확인한 뒤 정한다.
+- **원인 추적**은 기능과 고정 실패 분류가 담긴 구조화 로그부터 시작한다. API와 내부 Redis·PostgreSQL 호출을 연결할 필요가 생기면 제한 표본 OpenTelemetry를 별도 검증한다. 외부 URL·응답·SQL·인증 헤더·쿼리 문자열은 수집하지 않는다. 기존 GCP 로컬 Loki·Promtail 및 Phase 7 진단 결과는 보존한다.
+
+### 구현 순서와 수락 기준
+
+| 순서 | ID | 확인할 결과와 예정 테스트 |
+| --- | --- | --- |
+| 1 | OBS-06 | 서로 다른 실제 ID를 같은 API에 요청해도 URI label 집합이 늘지 않는다. 요청이 있는 짧은 API의 p95는 유한하고 SSE·Actuator는 해당 패널에서 제외된다. `HttpObservabilityIntegrationTest#obs06BoundedRoutesAndHistogram`, `observability/aws/tests/queries.test.yml`의 `OBS-06`. |
+| 1 | OBS-07 | 로그인 성공·거절·429·5xx와 공연 읽기·관리자 쓰기·비인가 쓰기를 구분한다. `AuthApiIntegrationTest#obs07LoginOutcomes`, `ConcertApiIntegrationTest#obs07ReadAndAdminWriteOutcomes`, `UserApiIntegrationTest#obs07AccountReadAndUpdate`. |
+| 1 | OBS-08 | 정상 진입·인계·토큰·예매 성공과 취소, 좌석 충돌과 진입 경합을 식별한다. 수집 중단·정상 유휴·입장 정체·scheduler tick 실패를 구분한다. `QueueLifecycleIntegrationTest#obs08QueueOutcomes`, `BookingApiIntegrationTest#obs08CommittedBookingOutcomes`, `alerts.test.yml`의 `OBS-08`. |
+| 2 | OBS-09 | 제출 201·검증 실패·429를 나누고 트랜잭션 완료 후에 성공을 집계한다. 내 기록·랭킹 오류를 별도 표시한다. `PracticeIntegrationTest#obs09RecordAndRankingSignals`. |
+| 2 | OBS-10 | fixture로 정상·빈 응답·수집 오류·저장 실패를 대조한다. 성공일 때만 마지막 성공 시각이 갱신된다. 비활성 상태와 단발 잠금 건너뜀은 경보를 울리지 않으며, 활성 출처에서 허용 시간이 지난 경우는 감지한다. `ConcertAggregationServiceTest#obs10RunOutcomes`, `ConcertAggregationSchedulerTest#obs10DisabledAndLockedSources`, `alerts.test.yml`의 `OBS-10`. |
+| 3 | OBS-11 | SSE 중단 후 snapshot 복구, 예매 단계·취소, 익명 연습·로컬 기록, 로그인 후 기록 제출·랭킹을 확인한다. 외부 공연의 OFF·정상·오류 화면은 fixture로 확인한다. `frontend/e2e/booking-room-queue.spec.ts`, `practice-game.spec.ts`, `practice-live.spec.ts`, `external-concerts.spec.ts`의 `OBS-11`. |
+| 4 | OBS-12 | 실제 적용 전후 사설 TLS·SG, SSM을 통한 Grafana 접근, 공개 목록과 Actuator 차단, 알림 발화·해제 및 롤백을 검증한다. `test_aws_observability.py`의 `test_obs_12_private_rollout`, [AWS 적용 순서](#4-진행-순서와-완료-근거). |
+
+신규 label은 고정 route·operation·outcome·source 등 코드가 허용한 값만 사용한다. 기존 공연 ID는 신규 라벨로 확산하지 않고 활성 공연 기준 series 수와 메모리를 격리 실행에서 측정한다. 사용자·좌석·세션 식별자, 검색어·원문 예외·기록 점수와 결제 입력값은 내보내지 않는다. 테스트는 쿼리 결과와 실제 발행 series, 트랜잭션 실패 시 성공 카운터가 늘지 않는지, 기존 동작과 카디널리티가 유지되는지를 확인한다. [보안 기준](../SECURITY.md) · [테스트 정책](TEST_POLICY.md)
+
+초기 브라우저 관측의 기본안은 반복 가능한 합성 검증이다. 실제 사용자 환경의 JS 오류나 성능이 필요하면 수집 목적·허용 필드·표본·보존을 정한 뒤 RUM 도입을 별도 검토한다. 이번 기획에서는 코드, 플래그, AWS 리소스와 알림 채널을 적용하지 않았다.

@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-27 [현재 기능 관측성 개편 초안](AWS_OBSERVABILITY_SPEC.md#6-현재-기능-관측성-개편안)을 작성했다. 최신 develop의 인증·공연·관리자 쓰기, 예매·대기열, 연습 게임과 외부 공연 기능을 실제 코드와 대조했다. 기능별 계측·브라우저 검증과 운영 적용은 기획 단계다.
+
 2026-11-27 [AWS 격리 관측성 검증](AWS_OBSERVABILITY_SPEC.md#aws-격리-검증)에서 Prometheus 수집 장애·복구와 규칙, Grafana 인증, 실제 배포 백엔드 이미지의 histogram과 예매·대기열·DB 풀 지표를 검증했다. 임시 EC2 종료와 볼륨 삭제를 확인했다. 실제 서비스에 대한 모니터링 배포와 Windows SSM 포트 포워딩 검증은 남아 있다.
 
 2026-11-27 [AWS 앱 EC2 읽기 점검](AWS_OBSERVABILITY_SPEC.md#라이브-ec2-읽기-점검)에서 내부 Actuator와 공개 차단을 확인했다. 라이브 표본에는 HTTP histogram bucket이 없었다.
