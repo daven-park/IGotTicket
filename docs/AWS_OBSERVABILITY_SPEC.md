@@ -146,3 +146,5 @@
 | 현재 대기열 | Stat | 대기 인원과 READY 세션의 현재값 |
 
 `test_aws_observability.py#test_obs_13_overview_summary_types_and_boundaries`에서 패널 유형·쿼리·표시 위치를 확인한다. 로컬 Grafana에서 실제 Prometheus 응답과 패널 표시를 대조한다.
+
+로컬 프로비저닝과 6개 패널의 실제 쿼리 응답을 확인했다. 표본은 격리 백엔드의 공개 읽기 요청과 기존 테스트 예매 결과에서 수집했다. API 2xx 비율과 p95에는 선택 시간 범위를, 예매 Donut에는 현재 인스턴스 누적 건수를 사용한다.

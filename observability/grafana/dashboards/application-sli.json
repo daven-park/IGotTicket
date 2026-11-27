@@ -9,9 +9,90 @@
   ],
   "panels": [
     {
+      "id": 17,
+      "title": "백엔드 수집 상태 요약",
+      "type": "stat",
+      "description": "선택 시간 범위 끝 시점의 Actuator scrape 상태입니다.",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"x":0,"y":0,"w":6,"h":5},
+      "fieldConfig": {"defaults":{"noValue":"데이터 없음","mappings":[{"type":"value","options":{"0":{"text":"DOWN","color":"red","index":0},"1":{"text":"UP","color":"green","index":1}}}],"thresholds":{"mode":"absolute","steps":[{"color":"red","value":null},{"color":"green","value":1}]}},"overrides":[]},
+      "options": {"reduceOptions":{"values":false,"calcs":["lastNotNull"],"fields":""},"colorMode":"value","graphMode":"none","textMode":"value"},
+      "targets": [
+        {"expr":"min(up{job=\"backend\"})","legendFormat":"백엔드","refId":"A","instant":true,"range":false}
+      ]
+    },
+    {
+      "id": 18,
+      "title": "API 2xx 응답률",
+      "type": "gauge",
+      "description": "선택 기간의 전체 API 응답 중 2xx 비율입니다. Actuator와 대기열 SSE는 집계에서 제외합니다. 요청이 없으면 값을 표시하지 않습니다.",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"x":6,"y":0,"w":6,"h":5},
+      "fieldConfig": {"defaults":{"noValue":"데이터 없음","unit":"percent","min":0,"max":100,"decimals":1,"color":{"mode":"fixed","fixedColor":"blue"}},"overrides":[]},
+      "options": {"reduceOptions":{"values":false,"calcs":["lastNotNull"],"fields":""},"showThresholdLabels":false,"showThresholdMarkers":false},
+      "targets": [
+        {"expr":"100 * (sum(increase(http_server_requests_seconds_count{job=\"backend\",uri=~\"/api/.*\",uri!=\"/api/queue/status/{uuid}\",status=~\"2..\"}[$__range])) or (0 * sum(increase(http_server_requests_seconds_count{job=\"backend\",uri=~\"/api/.*\",uri!=\"/api/queue/status/{uuid}\"}[$__range])))) / (sum(increase(http_server_requests_seconds_count{job=\"backend\",uri=~\"/api/.*\",uri!=\"/api/queue/status/{uuid}\"}[$__range])) > 0)","legendFormat":"2xx 응답률","refId":"A","instant":true,"range":false}
+      ]
+    },
+    {
+      "id": 19,
+      "title": "API p95 요약",
+      "type": "stat",
+      "description": "선택 기간의 HTTP histogram을 합산해 p95를 계산합니다. Actuator와 대기열 SSE는 제외합니다.",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"x":12,"y":0,"w":6,"h":5},
+      "fieldConfig": {"defaults":{"noValue":"데이터 없음","unit":"ms","min":0,"decimals":1,"color":{"mode":"fixed","fixedColor":"blue"}},"overrides":[]},
+      "options": {"reduceOptions":{"values":false,"calcs":["lastNotNull"],"fields":""},"colorMode":"value","graphMode":"none","textMode":"value"},
+      "targets": [
+        {"expr":"histogram_quantile(0.95, sum by (le) (increase(http_server_requests_seconds_bucket{job=\"backend\",uri=~\"/api/.*\",uri!=\"/api/queue/status/{uuid}\"}[$__range]))) * 1000","legendFormat":"p95","refId":"A","instant":true,"range":false}
+      ]
+    },
+    {
+      "id": 20,
+      "title": "DB 연결 풀 사용률",
+      "type": "gauge",
+      "description": "선택 시간 범위 끝 시점의 HikariCP 활성 연결 / 최대 연결입니다.",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"x":18,"y":0,"w":6,"h":5},
+      "fieldConfig": {"defaults":{"noValue":"데이터 없음","unit":"percent","min":0,"max":100,"decimals":1,"thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"red","value":80}]}},"overrides":[]},
+      "options": {"reduceOptions":{"values":false,"calcs":["lastNotNull"],"fields":""},"showThresholdLabels":false,"showThresholdMarkers":true},
+      "targets": [
+        {"expr":"100 * sum(hikaricp_connections_active{job=\"backend\"}) / (sum(hikaricp_connections_max{job=\"backend\"}) > 0)","legendFormat":"사용률","refId":"A","instant":true,"range":false}
+      ]
+    },
+    {
+      "id": 21,
+      "title": "예매 처리 결과",
+      "type": "piechart",
+      "description": "백엔드 시작 이후 관측된 확정·좌석 충돌·서비스 오류의 누적 건수입니다. 취소는 확정 이후의 후속 이벤트입니다.",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"x":0,"y":5,"w":12,"h":7},
+      "fieldConfig": {"defaults":{"noValue":"데이터 없음","unit":"short","decimals":0,"color":{"mode":"palette-classic"}},"overrides":[]},
+      "options": {"reduceOptions":{"values":false,"calcs":["lastNotNull"],"fields":""},"pieType":"donut","displayLabels":["percent"],"legend":{"showLegend":true,"displayMode":"table","placement":"right","values":["value","percent"]},"tooltip":{"mode":"single"}},
+      "targets": [
+        {"expr":"sum(booking_success_total{job=\"backend\"})","legendFormat":"확정","refId":"A","instant":true,"range":false},
+        {"expr":"sum(booking_conflict_total{job=\"backend\"})","legendFormat":"좌석 충돌","refId":"B","instant":true,"range":false},
+        {"expr":"sum(booking_error_total{job=\"backend\"})","legendFormat":"처리 오류","refId":"C","instant":true,"range":false}
+      ]
+    },
+    {
+      "id": 22,
+      "title": "현재 대기열",
+      "type": "stat",
+      "description": "선택 시간 범위 끝 시점의 전체 공연 대기 인원과 READY 세션입니다.",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"x":12,"y":5,"w":12,"h":7},
+      "fieldConfig": {"defaults":{"noValue":"데이터 없음","unit":"short","decimals":0,"color":{"mode":"fixed","fixedColor":"blue"}},"overrides":[]},
+      "options": {"reduceOptions":{"values":false,"calcs":["lastNotNull"],"fields":""},"colorMode":"value","graphMode":"none","textMode":"value_and_name"},
+      "targets": [
+        {"expr":"sum(queue_waiting_users{job=\"backend\"})","legendFormat":"대기 인원","refId":"A","instant":true,"range":false},
+        {"expr":"sum(queue_active_sessions{job=\"backend\"})","legendFormat":"READY 세션","refId":"B","instant":true,"range":false}
+      ]
+    },
+    {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "reqps", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 0},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 12},
       "id": 1,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [{"expr": "sum(rate(http_server_requests_seconds_count{uri!~\"/actuator.*\"}[$__rate_interval]))", "legendFormat": "HTTP requests/s", "refId": "A"}],
@@ -21,7 +102,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "ms", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 0},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 12},
       "id": 2,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "description": "Actuator와 대기열 SSE 연결은 제외합니다. HTTP histogram이 수집되는 기간에만 표시됩니다.",
@@ -32,7 +113,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "percent", "min": 0, "max": 100}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 0},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 12},
       "id": 3,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [{"expr": "100 * ticketing:http_5xx_ratio:rate5m", "legendFormat": "5xx rate (5m)", "refId": "A"}],
@@ -42,7 +123,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "reqps", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 8},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 20},
       "id": 4,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [{"expr": "sum(rate(booking_success_total[$__rate_interval]))", "legendFormat": "success/s", "refId": "A"}],
@@ -52,7 +133,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "reqps", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 8},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 20},
       "id": 5,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [{"expr": "sum by (reason) (rate(booking_conflict_total[$__rate_interval]))", "legendFormat": "{{reason}}", "refId": "A"}],
@@ -62,7 +143,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 8},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 20},
       "id": 6,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [{"expr": "sum by (outcome) (rate(booking_reservation_total[$__rate_interval]))", "legendFormat": "{{outcome}}", "refId": "A"}],
@@ -72,7 +153,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 16},
+      "gridPos": {"h": 8, "w": 8, "x": 0, "y": 28},
       "id": 7,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [{"expr": "sum by (concert_id) (queue_waiting_users)", "legendFormat": "concert {{concert_id}}", "refId": "A"}],
@@ -82,7 +163,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 16},
+      "gridPos": {"h": 8, "w": 8, "x": 8, "y": 28},
       "id": 8,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [{"expr": "sum by (concert_id) (queue_active_sessions)", "legendFormat": "concert {{concert_id}}", "refId": "A"}, {"expr": "sum(rate(queue_admit_total[$__rate_interval]))", "legendFormat": "admit/s", "refId": "B"}],
@@ -92,7 +173,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "s", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 16},
+      "gridPos": {"h": 8, "w": 8, "x": 16, "y": 28},
       "id": 9,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [{"expr": "sum by (concert_id) (queue_estimated_wait_seconds)", "legendFormat": "concert {{concert_id}}", "refId": "A"}],
@@ -102,7 +183,7 @@
     {
       "datasource": {"type": "prometheus", "uid": "Prometheus"},
       "fieldConfig": {"defaults": {"unit": "short", "min": 0}, "overrides": []},
-      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 24},
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 36},
       "id": 10,
       "options": {"legend": {"displayMode": "table", "placement": "bottom"}, "tooltip": {"mode": "multi"}},
       "targets": [
@@ -118,7 +199,7 @@
       "description": "1은 수집 성공, 0은 수집 실패를 뜻합니다.",
       "type": "timeseries",
       "datasource": {"type":"prometheus","uid":"Prometheus"},
-      "gridPos": {"h":8,"w":12,"x":12,"y":24},
+      "gridPos": {"h":8,"w":12,"x":12,"y":36},
       "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"데이터 없음"},"overrides":[]},
       "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
       "targets": [
@@ -131,7 +212,7 @@
       "description": "가입·로그인·갱신·로그아웃과 내 정보 API를 상태별로 표시합니다.",
       "type": "timeseries",
       "datasource": {"type":"prometheus","uid":"Prometheus"},
-      "gridPos": {"h":8,"w":12,"x":0,"y":32},
+      "gridPos": {"h":8,"w":12,"x":0,"y":44},
       "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"데이터 없음"},"overrides":[]},
       "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
       "targets": [
@@ -144,7 +225,7 @@
       "description": "HTTP histogram이 수집되는 기간에만 표시됩니다.",
       "type": "timeseries",
       "datasource": {"type":"prometheus","uid":"Prometheus"},
-      "gridPos": {"h":8,"w":12,"x":12,"y":32},
+      "gridPos": {"h":8,"w":12,"x":12,"y":44},
       "fieldConfig": {"defaults":{"unit":"ms","min":0,"noValue":"데이터 없음"},"overrides":[]},
       "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
       "targets": [
@@ -157,7 +238,7 @@
       "description": "GET은 공연 읽기, POST·PUT·DELETE는 공연 관리입니다. 보안 필터가 MVC 진입 전 거절한 요청은 라우트로 집계되지 않을 수 있습니다.",
       "type": "timeseries",
       "datasource": {"type":"prometheus","uid":"Prometheus"},
-      "gridPos": {"h":8,"w":12,"x":0,"y":40},
+      "gridPos": {"h":8,"w":12,"x":0,"y":52},
       "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"데이터 없음"},"overrides":[]},
       "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
       "targets": [
@@ -170,7 +251,7 @@
       "description": "공연 읽기와 관리자 쓰기 API의 지연을 따로 확인합니다.",
       "type": "timeseries",
       "datasource": {"type":"prometheus","uid":"Prometheus"},
-      "gridPos": {"h":8,"w":12,"x":12,"y":40},
+      "gridPos": {"h":8,"w":12,"x":12,"y":52},
       "fieldConfig": {"defaults":{"unit":"ms","min":0,"noValue":"데이터 없음"},"overrides":[]},
       "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
       "targets": [
@@ -183,7 +264,7 @@
       "description": "로그인 엔드포인트의 HTTP 429 요청률입니다.",
       "type": "timeseries",
       "datasource": {"type":"prometheus","uid":"Prometheus"},
-      "gridPos": {"h":8,"w":12,"x":0,"y":48},
+      "gridPos": {"h":8,"w":12,"x":0,"y":60},
       "fieldConfig": {"defaults":{"unit":"reqps","min":0,"noValue":"데이터 없음"},"overrides":[]},
       "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
       "targets": [
@@ -199,5 +280,5 @@
   "timezone": "browser",
   "title": "Virtual Room Application SLI",
   "uid": "virtual-room-application-sli",
-  "version": 3
+  "version": 4
 }
