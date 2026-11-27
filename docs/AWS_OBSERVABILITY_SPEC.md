@@ -105,6 +105,8 @@
 
 배포 경로는 사설 수집, 대시보드와 Prometheus 경보 규칙을 포함한다. 외부 알림 전달, AWS 상시 관측 호스트 및 운영자 SSM 터널은 별도 확인 항목이다.
 
+[격리 배포 검증기](../scripts/aws/observability/tests/verify-release.py)는 승인된 임시 EC2의 깨끗한 checkout에서 root로 실행한다. Docker Compose·Git·OpenSSL을 준비하고 `--disposable-ec2-private-ip`와 `--caddy-image`에 그 EC2의 사설 IPv4와 승인된 Caddy digest를 지정한다. 검증기는 합성 메트릭, 사설 TLS 경계, Prometheus 규칙, 같은 SSM 페이로드의 정상 배포와 신뢰되지 않은 CA로 인한 실패·복귀를 확인한다. 이 검증에서 실행한 관측 컨테이너와 임시 볼륨은 EC2 종료 및 루트 볼륨 삭제로 정리한다. 전용 운영 호스트와 앱 EC2 간 SG, 운영자 터널 및 실제 이벤트는 별도로 확인한다.
+
 ## 6. 현재 기능 관측성 개편안
 
 2026-11-27 기획 초안. 원격 `develop` 최신 커밋 `44e81cd`의 백엔드 컨트롤러, 프런트 라우트와 기능 플래그, AWS 빌드 선언을 현재 대시보드 및 규칙과 대조했다. 위 AWS 검증은 수집 도구와 기존 표본에 대한 결과다. 아래 기능별 계측·경보·대시보드·상시 수집은 개편안의 구현 범위다.
