@@ -1,0 +1,21 @@
+{
+  "services": {
+    "prometheus": {
+      "restart": "unless-stopped",
+      "networks": ["default", "metrics_egress"],
+      "volumes": [
+        "./prometheus.live.yml:/etc/prometheus/prometheus.yml:ro",
+        "./backend-ca.pem:/etc/prometheus/backend-ca.pem:ro"
+      ]
+    },
+    "grafana": {
+      "restart": "unless-stopped"
+    },
+    "blackbox": {
+      "restart": "unless-stopped"
+    }
+  },
+  "networks": {
+    "metrics_egress": {}
+  }
+}

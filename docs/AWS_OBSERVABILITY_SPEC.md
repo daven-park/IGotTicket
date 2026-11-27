@@ -68,6 +68,8 @@
 
 ### 라이브 EC2 읽기 점검
 
+배포와 운영자 검증 절차는 [AWS 배포 실행 순서](#aws-배포-실행-순서)를 따른다.
+
 2026-11-27, 프로젝트 AWS 계정 및 서울 리전에서 앱 EC2를 조회했다. 이 리전에서 가동 중이거나 중지된 EC2는 기존 앱 서버 1대였고, 해당 인스턴스는 SSM Online이었다.
 
 | 확인 항목 | 관측 결과 |
@@ -91,6 +93,17 @@
 - 기본 설정에서는 HTTP 요청 카운터만 관측됐으며 `management.metrics.distribution.percentiles-histogram.http.server.requests`를 활성화한 뒤 bucket이 발행됐다. Prometheus에서 격리된 공연 조회 요청의 p95 **51.127ms**를 계산했다. 이 값은 histogram과 쿼리 동작 검증에 사용했다. 백엔드 검증 스크립트의 실행 소스 SHA-256은 `6c8b8df88951fee10848234ec09a08f8cbba8fff81084d1a6d3fe75c7ddb3a1e`다.
 - SSM Run Command로 원격 작업을 실행했다. Windows Session Manager 플러그인은 로컬에서 사용할 수 없었고 자동 정책이 패키지 압축 해제 명령을 차단했다. Grafana의 검증 VM loopback 접속까지 확인했으며 Windows에서 터널을 통한 로그인과 실제 사설 수집은 미실행이다. 기존 서비스의 공연 조회 200, 공개 Actuator 404를 다시 확인했다.
 - 시작 후 14.5분 안에 임시 인스턴스의 `terminated` 상태를 확인했다. 소유 gp3 볼륨은 `InvalidVolume.NotFound`로 확인했다.
+
+### AWS 배포 실행 순서
+
+1. [develop 앱 배포](AWS_DEVELOP_CI_SPEC.md)에서 테스트, 이미지 게시, 정확한 두 digest 적용, DB/Redis 보존을 확인한다. 운영에서 HTTP p95를 표시하려면 앱 런타임 설정의 `management.metrics.distribution.percentiles-histogram.[http.server.requests]`를 활성화하고 bucket 발행을 확인한다. 기존 앱 설정을 보존해서 승인된 앱 설정 변경으로 적용한다.
+2. 앱으로 라우팅할 수 있는 별도 SSM 관리 EC2를 준비한다. 앱 SG의 TCP 9443 인바운드는 관측 호스트 SG만 허용한다. 관측 호스트의 Grafana·Prometheus 인바운드는 닫고 이미지 pull, SSM 및 두 공개 HTTPS probe에 필요한 egress를 확인한다.
+3. 앱 EC2의 한 디렉터리에 [Caddy 구성](../observability/aws/metrics.Caddyfile)과 [별도 Compose](../observability/aws/compose.metrics-edge.json)를 배치한다. `CADDY_METRICS_IMAGE`에는 검토한 공식 Caddy 이미지 digest, `METRICS_PRIVATE_IP`에는 앱 사설 IPv4, `METRICS_TLS_DIRECTORY`에는 해당 IPv4가 SAN인 인증서 `tls.crt`와 root만 읽는 `tls.key`의 디렉터리를 지정한다. 승인 후 `docker compose -f compose.metrics-edge.json run --rm --no-deps metrics-edge caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`와 `docker compose -f compose.metrics-edge.json up -d`를 실행한다. 관측 호스트의 신뢰 CA로 GET 성공, POST와 다른 경로의 404, 허용되지 않은 출발지 차단, 공개 API 200과 공개 Actuator 404를 확인한다.
+4. 관측 EC2의 root 관리 디렉터리 `/opt/virtual_room/observability`에 `backend-ip`(앱 사설 IPv4 한 줄), `backend-ca.pem`(인증서 발급 CA), `.env`(승인된 경로로 주입한 `GRAFANA_ADMIN_PASSWORD`, root 소유 및 0600)를 준비한다. 이 디렉터리는 root 소유로 두고 group/other 쓰기를 차단한다.
+5. 기존 [develop OIDC 신뢰 정책](../infra/aws/iam/develop-deploy-trust.json)과 [관측성 권한 예제](../infra/aws/iam/observability-deploy-permissions.example.json)로 관측 EC2 한 대 전용 `ticketing-aws-observability-deploy` 역할을 승인 후 준비한다. GitHub의 `AWS_OBSERVABILITY_DEPLOY_ROLE_ARN`, `AWS_OBSERVABILITY_INSTANCE_ID`를 지정한 뒤 `AWS_OBSERVABILITY_DEPLOY_ENABLED=true`를 설정한다. 앱 배포 성공 후 관측 EC2의 SSM 명령에서 release source와 PASS를 확인한다.
+6. `AWS-StartPortForwardingSession`으로 관측 EC2의 3000을 로컬에 연결한다. Grafana 인증, 데이터소스와 대시보드 4개, 사설 수집, probe 결과 및 경보를 확인한다. 실패 시 workflow는 직전 관측성 릴리스를 복귀한다. 앱 TLS edge를 복귀해야 하면 별도 Compose의 `down`을 사용한다.
+
+배포 경로는 사설 수집, 대시보드와 Prometheus 경보 규칙을 포함한다. 외부 알림 전달, AWS 상시 관측 호스트 및 운영자 SSM 터널은 별도 확인 항목이다.
 
 ## 6. 현재 기능 관측성 개편안
 

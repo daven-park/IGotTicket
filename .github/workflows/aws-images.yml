@@ -142,3 +142,41 @@ jobs:
         run: |
           export DEVELOP_HEAD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)"
           python3 scripts/aws/deploy-from-ci.py
+
+  observability:
+    needs: [deploy]
+    if: ${{ github.ref == 'refs/heads/develop' && vars.AWS_OBSERVABILITY_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    concurrency:
+      group: aws-develop-observability
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      CLOUD_PLATFORM: ${{ vars.CLOUD_PLATFORM }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_OBSERVABILITY_DEPLOY_ENABLED: ${{ vars.AWS_OBSERVABILITY_DEPLOY_ENABLED }}
+      AWS_OBSERVABILITY_DEPLOY_ROLE_ARN: ${{ vars.AWS_OBSERVABILITY_DEPLOY_ROLE_ARN }}
+      AWS_OBSERVABILITY_INSTANCE_ID: ${{ vars.AWS_OBSERVABILITY_INSTANCE_ID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate dedicated host and latest develop revision
+        run: |
+          export DEVELOP_HEAD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)"
+          python3 scripts/aws/observability/deploy-from-ci.py --check-context
+      - name: Request dedicated observability credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.0
+        with:
+          aws-region: ap-northeast-2
+          role-to-assume: ${{ vars.AWS_OBSERVABILITY_DEPLOY_ROLE_ARN }}
+          allowed-account-ids: '762108242355'
+          mask-aws-account-id: true
+      - name: Apply and verify the exact observability revision
+        run: |
+          export DEVELOP_HEAD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)"
+          python3 scripts/aws/observability/deploy-from-ci.py

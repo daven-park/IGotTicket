@@ -28,6 +28,8 @@
 3. 기존 AWS workflow를 `gh workflow run aws-images.yml --ref develop -f publish=true -f deploy=true`로 실행하거나 다음 develop push를 사용한다. 별도 역할 준비 전에는 실제 배포 성공으로 기록하지 않는다.
 4. 실행 source와 digest, HTTPS health/API, DB/Redis 보존을 확인한다. 실패 시 helper는 이전 앱 이미지를 복귀하며 DB migration을 자동 되돌리지 않는다.
 
+관측성 배포는 같은 workflow에서 앱 배포 성공 뒤 실행되는 선택 job이다. 관측 호스트·전용 OIDC 역할·사설 수집을 준비한 후 [AWS 배포 실행 순서](AWS_OBSERVABILITY_SPEC.md#aws-배포-실행-순서)에 따라 활성화한다.
+
 재사용 workflow는 [GitHub 공식 계약](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), SSM 대상 권한은 [AWS 공식 권한 표](https://docs.aws.amazon.com/service-authorization/latest/reference/list_ssm.html)를 따른다.
 
 ## 제한 시간과 실패 판정

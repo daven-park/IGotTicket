@@ -1,0 +1,24 @@
+{
+  "name": "ticketing-metrics-edge",
+  "services": {
+    "metrics-edge": {
+      "image": "${CADDY_METRICS_IMAGE:?Set the reviewed official Caddy digest}",
+      "network_mode": "host",
+      "restart": "unless-stopped",
+      "read_only": true,
+      "cap_drop": ["ALL"],
+      "security_opt": ["no-new-privileges:true"],
+      "cpus": 0.1,
+      "mem_limit": "64m",
+      "environment": {
+        "METRICS_PRIVATE_IP": "${METRICS_PRIVATE_IP:?Set the EC2 private IPv4 address}"
+      },
+      "volumes": [
+        "./metrics.Caddyfile:/etc/caddy/Caddyfile:ro",
+        "${METRICS_TLS_DIRECTORY:?Set the host certificate directory}:/run/metrics:ro"
+      ],
+      "tmpfs": ["/config", "/data"],
+      "logging": {"driver": "none"}
+    }
+  }
+}
