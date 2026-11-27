@@ -8,6 +8,7 @@ import com.ticketing.backend.domain.concert.dto.ConcertResponse;
 import com.ticketing.backend.domain.concert.dto.SeatPlanRequest;
 import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.entity.SeatGrade;
+import com.ticketing.backend.domain.concert.entity.SeatStatus;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.repository.SeatRepository;
 import com.ticketing.backend.domain.concert.service.ConcertService;
@@ -16,6 +17,8 @@ import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.util.JwtUtil;
 import com.ticketing.backend.support.IntegrationTestSupport;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -126,6 +129,46 @@ class ConcertApiIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isNoContent()).andExpect(content().string(""));
         assertThat(concertRepository.existsById(id)).isFalse();
         assertThat(seats.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(id)).isEmpty();
+    }
+
+    @ParameterizedTest(name = "CONCERT-01 replaces seats at {0} existing positions")
+    @ValueSource(ints = {3, 2})
+    void concert01UpdatesSeatsAtOverlappingPositions(int seatCount) throws Exception {
+        long id = concerts.createConcert(request("Original", "Artist", 1)).id();
+        List<Long> oldSeatIds = seats.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(id)
+                .stream().map(seat -> seat.getId()).toList();
+        ConcertCreateRequest update = new ConcertCreateRequest("Revised", "Artist", "Venue",
+                LocalDateTime.now().plusDays(5), 20000, null, ConcertStatus.AVAILABLE,
+                List.of(new SeatPlanRequest(" a ", SeatGrade.R, 20000, seatCount, 2)));
+
+        mvc.perform(admin(put("/api/concerts/{id}", id)).contentType(MediaType.APPLICATION_JSON)
+                        .content(json(update)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.title").value("Revised"))
+                .andExpect(jsonPath("$.data.totalSeats").value(seatCount))
+                .andExpect(jsonPath("$.data.availableSeats").value(seatCount));
+
+        mvc.perform(get("/api/concerts/{id}", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.title").value("Revised"))
+                .andExpect(jsonPath("$.data.totalSeats").value(seatCount))
+                .andExpect(jsonPath("$.data.availableSeats").value(seatCount));
+        mvc.perform(get("/api/concerts/{id}/seats", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(seatCount))
+                .andExpect(jsonPath("$.data[0].row").value("1"))
+                .andExpect(jsonPath("$.data[0].number").value(1))
+                .andExpect(jsonPath("$.data[1].number").value(2));
+
+        assertThat(seats.findAllById(oldSeatIds)).isEmpty();
+        assertThat(seats.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(id))
+                .hasSize(seatCount)
+                .allSatisfy(seat -> {
+                    assertThat(seat.getSection()).isEqualTo("A");
+                    assertThat(seat.getGrade()).isEqualTo(SeatGrade.R);
+                    assertThat(seat.getPrice()).isEqualTo(20000);
+                    assertThat(seat.getStatus()).isEqualTo(SeatStatus.AVAILABLE);
+                });
     }
 
     @Test
