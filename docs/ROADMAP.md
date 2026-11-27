@@ -74,7 +74,7 @@ AWS 배포는 별도 작업이며 미검증 리팩토링을 배포 소스에 섞
 
 ## 현재 AWS 작업 순서
 
-관측성은 [AWS 격리 검증](AWS_OBSERVABILITY_SPEC.md#aws-격리-검증)에서 기존 수집·대시보드·경보와 실제 배포 백엔드 이미지를 확인했다. [현재 기능 관측성 개편안](AWS_OBSERVABILITY_SPEC.md#6-현재-기능-관측성-개편안)에 따라 공통 API·핵심 예매, 연습·외부 공연, 브라우저 시나리오, SSM과 실제 사설 수집 순서로 진행한다.
+관측성은 [AWS 격리 검증](AWS_OBSERVABILITY_SPEC.md#aws-격리-검증)과 기존 메트릭을 사용하는 [기능별 대시보드](AWS_OBSERVABILITY_SPEC.md#대시보드-구현-범위)까지 진행했다. [현재 기능 관측성 개편안](AWS_OBSERVABILITY_SPEC.md#6-현재-기능-관측성-개편안)에 따라 신규 업무 계측·경보, 브라우저 시나리오, SSM과 실제 사설 수집을 검증한다.
 
 2026-11-17 사용자가 기존 GCP 환경에서 AWS로 전환해 진행하도록 요청했다.
 현재 AWS 상태, 중단한 GCP 자동화, AWS 후보와 후속 작업은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.

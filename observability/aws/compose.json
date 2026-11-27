@@ -34,7 +34,10 @@
         "grafana_data:/var/lib/grafana",
         "../grafana/provisioning/datasources/prometheus.yml:/etc/grafana/provisioning/datasources/prometheus.yml:ro",
         "../grafana/provisioning/dashboards/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro",
-        "../grafana/dashboards/application-sli.json:/var/lib/grafana/dashboards/application-sli.json:ro"
+        "../grafana/dashboards/application-sli.json:/var/lib/grafana/dashboards/application-sli.json:ro",
+        "../grafana/dashboards/booking-queue.json:/var/lib/grafana/dashboards/booking-queue.json:ro",
+        "../grafana/dashboards/practice.json:/var/lib/grafana/dashboards/practice.json:ro",
+        "../grafana/dashboards/external-concerts.json:/var/lib/grafana/dashboards/external-concerts.json:ro"
       ],
       "networks": ["default", "grafana_access"],
       "depends_on": {"prometheus": {"condition": "service_started"}}

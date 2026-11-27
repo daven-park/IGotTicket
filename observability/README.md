@@ -5,6 +5,18 @@
 AWS 구성과 수락 기준은 [AWS EC2 관측성 구축 명세](../docs/AWS_OBSERVABILITY_SPEC.md)를 따른다.
 승인된 격리 검증 VM의 저장소 루트에서 Docker Engine과 Compose, Python 3를 사용해 실행한다.
 
+Grafana의 **Virtual Room** 폴더는 다음 대시보드를 프로비저닝한다.
+
+| 대시보드 | 현재 패널 |
+| --- | --- |
+| [서비스 개요](grafana/dashboards/application-sli.json) | HTTP, 백엔드 수집, 인증·계정, 공연 읽기·관리자 쓰기, 예매·대기열 요약, DB 연결 풀 |
+| [예매·대기열](grafana/dashboards/booking-queue.json) | 진입 경합, 세션 교체·인계, 토큰·만료, 예매 시도·확정·취소·충돌, SSE·snapshot HTTP 상태 |
+| [티켓팅 연습 게임](grafana/dashboards/practice.json) | 결과 제출, 내 기록과 공개 랭킹 API의 요청량·p95·HTTP 상태 |
+| [외부 공연](grafana/dashboards/external-concerts.json) | 조회 API의 요청량·p95·HTTP 상태 |
+
+패널은 Prometheus에서 실제로 수집한 series를 사용한다. HTTP histogram 또는 요청 표본이 없으면 해당 p95 패널은 비어 있다.
+수집 스케줄러, 브라우저 단독 동작과 신규 계측은 [기능 관측성 개편안](../docs/AWS_OBSERVABILITY_SPEC.md#6-현재-기능-관측성-개편안)을 따른다.
+
 ```bash
 python3 scripts/aws/observability/tests/smoke.py
 ```
