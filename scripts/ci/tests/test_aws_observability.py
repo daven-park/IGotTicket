@@ -35,7 +35,7 @@ class AwsObservabilityTests(unittest.TestCase):
         self.assertIn("ticketing:http_5xx_ratio:rate5m", panels["HTTP 5xx rate"]["targets"][0]["expr"])
         pool = panels["HikariCP connection pool"]
         self.assertEqual(
-            {"hikaricp_connections_active", "hikaricp_connections_max"},
+            {"hikaricp_connections_active", "hikaricp_connections_max", "hikaricp_connections_pending"},
             {target["expr"] for target in pool["targets"]},
         )
 
@@ -115,6 +115,39 @@ class AwsObservabilityTests(unittest.TestCase):
             {"booking_success_total", "booking_conflict_total", "booking_error_total"},
             {target["expr"].split("(")[1].split("{")[0] for target in donut["targets"]},
         )
+
+    def test_obs_14_public_probe_is_opt_in(self):
+        overlay = self.read_json("observability/aws/compose.public-probes.json")
+        exporter = overlay["services"]["blackbox"]
+        self.assertNotIn("ports", exporter)
+        self.assertEqual({"default", "public_probe_egress"}, set(exporter["networks"]))
+        self.assertNotIn("networks", overlay["services"]["prometheus"])
+        self.assertIn(
+            "./public-probes.yml:/etc/prometheus/scrape.d/public-probes.yml:ro",
+            overlay["services"]["prometheus"]["volumes"],
+        )
+        config = (ROOT / "observability/aws/public-probes.yml").read_text(encoding="utf-8")
+        host = self.read_json("deploy/aws-demo/site.json")["hostname"]
+        self.assertIn(f"https://{host}/", config)
+        self.assertIn(f"https://{host}/api/concerts?size=1", config)
+        self.assertIn("scrape_interval: 60s", config)
+
+    def test_obs_15_16_overview_operating_signals(self):
+        dashboard = self.read_json(f"{DASHBOARDS}/application-sli.json")
+        panels = {panel["title"]: panel for panel in dashboard["panels"]}
+        required = {
+            "공개 서비스 접속 상태": ("probe_success",),
+            "API 요청 표본": ("http_server_requests_seconds_count", "$__range"),
+            "예매 제출·결과 건수": ('uri="/api/bookings"', 'status=~"2.."', 'status=~"5.."'),
+            "예매 API 시스템 실패율": ('status=~"5.."', "> 0"),
+            "최근 5분 대기열 입장": ("queue_admit_total", "[5m]"),
+            "HikariCP connection pool": ("hikaricp_connections_pending",),
+        }
+        for title, signals in required.items():
+            with self.subTest(title=title):
+                expressions = " ".join(target["expr"] for target in panels[title]["targets"])
+                for signal in signals:
+                    self.assertIn(signal, expressions)
 
     def test_obs_05_resource_limits(self):
         services = self.read_json("observability/aws/compose.json")["services"]

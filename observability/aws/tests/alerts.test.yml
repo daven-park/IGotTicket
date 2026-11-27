@@ -71,7 +71,7 @@ tests:
       - eval_time: 12m
         alertname: QueueBacklogWithoutAdmission
         exp_alerts:
-          - exp_labels: {job: backend, instance: 'backend:8080', concert_id: '1', severity: warning, service: queue}
+          - exp_labels: {job: backend, instance: 'backend:8080', severity: warning, service: queue}
             exp_annotations:
               summary: Queue backlog is growing without admission
               description: Waiting users increased while no queue admission was recorded for 10 minutes.
@@ -90,4 +90,71 @@ tests:
               description: At least one concert queue has an estimated wait above 300 seconds.
       - eval_time: 7m
         alertname: HighEstimatedQueueWait
+        exp_alerts: []
+  - name: OBS-14 public endpoint failure and exporter failure are distinct
+    interval: 1m
+    input_series:
+      - series: 'up{job="public_http",instance="homepage",route="homepage"}'
+        values: '1 1 1 1 0 0 0 1'
+      - series: 'probe_success{job="public_http",instance="homepage",route="homepage"}'
+        values: '1 0 0 0 stale _ _ 1'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: PublicEndpointDown
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: PublicEndpointDown
+        exp_alerts:
+          - exp_labels: {job: public_http, instance: homepage, route: homepage, severity: critical, service: public}
+            exp_annotations:
+              summary: Public HTTPS endpoint probe failed
+              description: The public endpoint has failed its HTTPS content check for 2 minutes.
+      - eval_time: 6m
+        alertname: PublicEndpointDown
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: PublicProbeUnavailable
+        exp_alerts:
+          - exp_labels: {job: public_http, instance: homepage, route: homepage, severity: warning, service: public}
+            exp_annotations:
+              summary: Public HTTPS probe is unavailable
+              description: Prometheus could not scrape the public endpoint probe for 2 minutes.
+      - eval_time: 7m
+        alertname: PublicProbeUnavailable
+        exp_alerts: []
+  - name: OBS-15 booking system failures exclude seat conflicts
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{job="backend",uri="/api/bookings",method="POST",status="201"}'
+        values: '0+12x10 120x13'
+      - series: 'http_server_requests_seconds_count{job="backend",uri="/api/bookings",method="POST",status="409"}'
+        values: '0+6x24'
+      - series: 'http_server_requests_seconds_count{job="backend",uri="/api/bookings",method="POST",status="503"}'
+        values: '0+2x10 20x13'
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: BookingSystemFailures
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: BookingSystemFailures
+        exp_alerts:
+          - exp_labels: {severity: warning, service: booking}
+            exp_annotations:
+              summary: Booking submission has sustained server failures
+              description: Booking POST 5xx exceeds 5 percent with at least three failures in 10 minutes.
+      - eval_time: 22m
+        alertname: BookingSystemFailures
+        exp_alerts: []
+  - name: OBS-16 queue changes which cancel out do not raise a target alert
+    interval: 1m
+    input_series:
+      - series: 'up{job="backend",instance="backend:8080"}'
+        values: '1x15'
+      - series: 'queue_waiting_users{job="backend",instance="backend:8080",concert_id="1"}'
+        values: '0+1x15'
+      - series: 'queue_waiting_users{job="backend",instance="backend:8080",concert_id="2"}'
+        values: '15-1x15'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: QueueBacklogWithoutAdmission
         exp_alerts: []
