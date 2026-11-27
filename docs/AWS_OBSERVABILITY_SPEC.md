@@ -148,3 +148,11 @@
 `test_aws_observability.py#test_obs_13_overview_summary_types_and_boundaries`에서 패널 유형·쿼리·표시 위치를 확인한다. 로컬 Grafana에서 실제 Prometheus 응답과 패널 표시를 대조한다.
 
 로컬 프로비저닝과 6개 패널의 실제 쿼리 응답을 확인했다. 표본은 격리 백엔드의 공개 읽기 요청과 기존 테스트 예매 결과에서 수집했다. API 2xx 비율과 p95에는 선택 시간 범위를, 예매 Donut에는 현재 인스턴스 누적 건수를 사용한다.
+
+### 운영 우선 지표
+
+- **OBS-14 외부 가용성.** 선택 Compose 오버레이에서만 Blackbox Exporter를 기동한다. 공개 홈페이지와 공연 목록 API를 60초마다 HTTPS GET으로 확인한다. HTTP 200, 홈페이지 앱 루트 또는 API 성공 본문, TLS 검증을 통과해야 UP이다. 외부 응답 실패와 probe 수집 실패는 별도 경보다. Exporter에 공개 포트를 할당하지 않는다. `test_aws_observability.py#test_obs_14_public_probe_is_opt_in`, `alerts.test.yml`의 OBS-14.
+- **OBS-15 예매와 요청 표본.** 선택 범위의 API 표본 수, 예매 제출·HTTP 2xx·HTTP 5xx 건수, 5xx 비율을 서비스 개요에 배치한다. 409 충돌은 시스템 실패에서 제외하고 예매 제출이 없는 구간의 비율은 값 없음으로 표시한다. 10분 5xx가 3건 이상이고 전체의 5%를 초과하는 상태가 5분 유지되면 예매 경보가 발화한다. 운영 기준선이 생기면 이 초기 임계치를 검토한다. `test_aws_observability.py#test_obs_15_16_overview_operating_signals`, `alerts.test.yml`의 OBS-15.
+- **OBS-16 대기열·DB 병목.** 현재 대기 인원과 최근 5분 입장 건수, DB 풀 연결 대기를 표시한다. 입장 카운터와 대기열 경보는 target 수준으로 맞춰 대기열 합계가 늘면서 입장이 없는 경우에 발화한다. 무트래픽, 수집 실패, 공연 간 상쇄된 대기는 정체 조건에서 제외한다. 실제 대기시간 p95, scheduler heartbeat와 좌석 정합성은 각각 새 계측이 필요하다. `test_aws_observability.py#test_obs_15_16_overview_operating_signals`, `alerts.test.yml`의 OBS-03/16.
+
+경보 검증은 Prometheus 내 상태 기준이다. 알림 발송 채널과 실제 앱의 사설 Actuator 연결은 배포 단계에서 각각 확인한다.
