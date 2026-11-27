@@ -30,6 +30,14 @@
 
 ## 3. 수락 기준과 테스트 계획
 
+### AWS 배포 계약
+
+| ID | 수락 기준 | 테스트 |
+| --- | --- | --- |
+| OBS-17 | 앱 배포는 기존 이미지 쌍과 보존 검증을 사용한다. 관측성은 같은 develop 리비전의 앱 배포 성공과 전용 활성화 설정이 필요하다. 대상은 앱 EC2와 달라야 하며 서울 리전의 지정 역할만 사용한다. 오래된 리비전과 잘못된 대상은 SSM 호출 전에 거부한다. | `test_aws_observability_release.py`의 `test_obs_17_context`, `test_obs_17_workflow` |
+| OBS-18 | 관측 호스트에 버전화한 설정을 전송하고, 비밀값과 사설 TLS 설정은 해당 호스트에서 주입한다. 사설 IPv4의 TCP 9443에 CA 검증을 강제한다. 앱 TLS edge는 `GET /actuator/prometheus`만 전달하고 공개 경로와 분리한다. Blackbox의 두 공개 HTTPS probe를 유지한다. | `test_obs_18_bundle_and_private_target`, `test_obs_18_edge`, AWS 격리 TLS fixture |
+| OBS-19 | Compose 및 promtool 사전 검증 후 후보를 적용한다. Grafana DB, 사설 backend scrape, Blackbox 수집 및 공개 probe 결과 시계열을 확인한다. 실패하면 직전 릴리스로 복귀하고 첫 배포 실패 시 컨테이너만 내린다. named volume 및 검증된 리비전 표식을 보존하며, 앱 배포를 되돌리지 않는다. | `test_obs_19_activation`, `test_obs_19_ssm_result`, AWS 격리 적용/실패·복귀와 Prometheus 경보 규칙 테스트 |
+
 아래 테스트는 앱 서버와 분리된 AWS 환경에서 실행한다. 합성 검증 스크립트는 `scripts/aws/observability/tests/smoke.py`에 둔다. 검증용 백엔드와 실제 앱 연결 테스트는 각각 별도로 판정한다.
 
 | ID | 수락 기준 | 예정 테스트 |
