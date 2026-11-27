@@ -131,3 +131,18 @@
 로컬 Grafana 12.0.2에서 대시보드 4개와 패널 31개의 프로비저닝, 서비스 개요에서 연습 게임 화면으로 이동하는 동작, Prometheus 패널 쿼리 43개의 성공 응답을 확인했다. 로컬 확인용 Grafana는 loopback에만 바인딩한 읽기 전용 뷰어다. 애플리케이션 연결 전에는 기능별 요청·지연·업무 지표가 비어 있을 수 있다. 저장소의 AWS 구성은 Grafana 인증을 요구한다.
 
 이번 변경은 이미 발행되는 HTTP·예매·대기열 메트릭을 사용한다. 배포된 백엔드에서 HTTP histogram을 활성화하는 작업, 스케줄러·수집 출처 업무 지표, 브라우저 관측·신규 경보, 실제 사설 수집 적용은 위 수락 기준에 따라 계속 진행한다.
+
+### 서비스 개요 요약 패널
+
+**OBS-13**. 기존 서비스 개요의 맨 위에 실제 Prometheus 지표로 다음 요약을 제공한다. 시계열은 아래에 유지해 추이를 확인할 수 있게 한다.
+
+| 패널 | Grafana 유형 | 값 |
+| --- | --- | --- |
+| 백엔드 수집 상태 | Stat | 현재 scrape의 UP/DOWN |
+| API 2xx 응답률 | Gauge | 선택 시간 범위의 2xx ÷ 전체 API 응답 × 100. 요청이 없으면 데이터 없음 |
+| API p95 | Stat | 선택 시간 범위의 HTTP histogram. Actuator와 대기열 SSE 제외 |
+| DB 연결 풀 사용률 | Gauge | 현재 HikariCP active ÷ max × 100 |
+| 예매 처리 결과 | Donut | 현재 백엔드 시작 이후 관측된 확정·좌석 충돌·서비스 오류의 구성. 후속 취소는 합계에서 제외 |
+| 현재 대기열 | Stat | 대기 인원과 READY 세션의 현재값 |
+
+`test_aws_observability.py#test_obs_13_overview_summary_types_and_boundaries`에서 패널 유형·쿼리·표시 위치를 확인한다. 로컬 Grafana에서 실제 Prometheus 응답과 패널 표시를 대조한다.
