@@ -53,15 +53,16 @@ def status(private_ip, context, path="/actuator/prometheus", method="GET"):
         return error.code
 
 
-def verify(private_ip, caddy_image):
+def verify(private_ip, caddy_image, source_revision=None):
     if os.geteuid() != 0 or STATE.exists():
         raise RuntimeError("fixture requires a fresh observability host")
     if not re.fullmatch(r"(?:docker\.io/library/)?caddy@sha256:[a-f0-9]{64}", caddy_image):
         raise ValueError("official Caddy digest required")
     client = runpy.run_path(str(ROOT / "scripts/aws/observability/deploy-from-ci.py"))
-    client_revision = run("git", "-C", str(ROOT), "rev-parse", "HEAD").stdout.strip()
-    if run("git", "-C", str(ROOT), "status", "--porcelain").stdout.strip():
-        raise RuntimeError("fixture requires a clean checkout")
+    if source_revision is None:
+        source_revision = run("git", "-C", str(ROOT), "rev-parse", "HEAD").stdout.strip()
+        if run("git", "-C", str(ROOT), "status", "--porcelain").stdout.strip():
+            raise RuntimeError("fixture requires a clean checkout")
 
     with TemporaryDirectory(prefix="observability-fixture-") as directory:
         fixture = Path(directory)
@@ -97,12 +98,12 @@ def verify(private_ip, caddy_image):
                         or status(private_ip, context, method="POST") != 404):
                     raise RuntimeError("TLS edge accepted an unapproved request")
                 print(json.dumps({"private_tls_edge": "PASS"}), flush=True)
-                command = client["remote_command"](client_revision)
+                command = client["remote_command"](source_revision)
                 result = run("sh", "-c", command)
-                expected = {"status": "PASS", "source": client_revision}
+                expected = {"status": "PASS", "source": source_revision}
                 if json.loads(result.stdout) != expected:
                     raise RuntimeError("initial release not verified")
-                print(json.dumps({"release_and_promtool": "PASS", "source": client_revision}), flush=True)
+                print(json.dumps({"release_and_promtool": "PASS", "source": source_revision}), flush=True)
                 marker = STATE / "current"
                 previous = marker.read_text()
                 shutil.copyfile(fixture / "different/tls.crt", ca)
@@ -129,9 +130,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--disposable-ec2-private-ip", required=True, type=ipaddress.IPv4Address)
     parser.add_argument("--caddy-image", required=True)
+    parser.add_argument("--source-revision", help="Git commit verified by the exporter of this source archive")
     args = parser.parse_args()
     try:
-        verify(str(args.disposable_ec2_private_ip), args.caddy_image)
+        if args.source_revision and not re.fullmatch(r"[a-f0-9]{40}", args.source_revision):
+            raise ValueError("invalid exported source revision")
+        verify(str(args.disposable_ec2_private_ip), args.caddy_image, args.source_revision)
     except Exception as error:
         print(json.dumps({"status": "FAIL", "classification": type(error).__name__}))
         raise SystemExit(1)
