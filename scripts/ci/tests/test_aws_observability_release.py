@@ -60,8 +60,7 @@ class ObservabilityReleaseTests(unittest.TestCase):
         snippet = (ROOT / "observability/aws/metrics.Caddyfile").read_text(encoding="utf-8")
         self.assertIn("method GET", snippet)
         self.assertIn("path /actuator/prometheus", snippet)
-        self.assertIn("reverse_proxy @metrics 127.0.0.1:8080", snippet)
-        self.assertIn("respond 404", snippet)
+        self.assertRegex(snippet, r"route\s*\{\s*reverse_proxy @metrics 127\.0\.0\.1:8080\s+respond 404\s*\}")
 
     def test_obs_19_activation(self):
         release = load("scripts/aws/observability/release.py")
