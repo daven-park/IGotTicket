@@ -96,7 +96,7 @@
 
 ### AWS 배포 실행 순서
 
-1. [develop 앱 배포](AWS_DEVELOP_CI_SPEC.md)에서 테스트, 이미지 게시, 정확한 두 digest 적용, DB/Redis 보존을 확인한다. 운영에서 HTTP p95를 표시하려면 앱 런타임 설정의 `management.metrics.distribution.percentiles-histogram.[http.server.requests]`를 활성화하고 bucket 발행을 확인한다. 기존 앱 설정을 보존해서 승인된 앱 설정 변경으로 적용한다.
+1. [develop 앱 배포](AWS_DEVELOP_CI_SPEC.md)에서 테스트, 이미지 게시, 정확한 두 digest 적용, DB/Redis 보존을 확인한다. OBS-02 HTTP p95를 위해 앱 배포가 `TICKETING_HTTP_HISTOGRAM_ENABLED=true`를 Spring 설정에 전달한다. 다른 실행 경로의 기본값은 false다. `test_obs_02_aws_enables_http_histogram`으로 두 설정의 연결을 검사한다. AWS 적용 후 공개 읽기 요청과 정상 scrape를 기다려 bucket과 유한한 p95 값을 확인한다.
 2. 앱으로 라우팅할 수 있는 별도 SSM 관리 EC2를 준비한다. 앱 SG의 TCP 9443 인바운드는 관측 호스트 SG만 허용한다. 관측 호스트의 Grafana·Prometheus 인바운드는 닫고 이미지 pull, SSM 및 두 공개 HTTPS probe에 필요한 egress를 확인한다.
 3. 앱 EC2의 한 디렉터리에 [Caddy 구성](../observability/aws/metrics.Caddyfile)과 [별도 Compose](../observability/aws/compose.metrics-edge.json)를 배치한다. `CADDY_METRICS_IMAGE`에는 검토한 공식 Caddy 이미지 digest, `METRICS_PRIVATE_IP`에는 앱 사설 IPv4, `METRICS_TLS_DIRECTORY`에는 해당 IPv4가 SAN인 인증서 `tls.crt`와 root만 읽는 `tls.key`의 디렉터리를 지정한다. 승인 후 `docker compose -f compose.metrics-edge.json run --rm --no-deps metrics-edge caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`와 `docker compose -f compose.metrics-edge.json up -d`를 실행한다. 관측 호스트의 신뢰 CA로 GET 성공, POST와 다른 경로의 404, 허용되지 않은 출발지 차단, 공개 API 200과 공개 Actuator 404를 확인한다.
 4. 관측 EC2의 root 관리 디렉터리 `/opt/virtual_room/observability`에 `backend-ip`(앱 사설 IPv4 한 줄), `backend-ca.pem`(인증서 발급 CA), `.env`(승인된 경로로 주입한 `GRAFANA_ADMIN_PASSWORD`, root 소유 및 0600)를 준비한다. 이 디렉터리는 root 소유로 두고 group/other 쓰기를 차단한다.
