@@ -14,6 +14,12 @@ def load(path):
 
 
 class ObservabilityReleaseTests(unittest.TestCase):
+    def test_obs_02_aws_enables_http_histogram(self):
+        app = (ROOT / "backend/src/main/resources/application.yml").read_text(encoding="utf-8")
+        self.assertIn('"[http.server.requests]": ${TICKETING_HTTP_HISTOGRAM_ENABLED:false}', app)
+        deploy = (ROOT / "scripts/aws/deploy-ec2-release.py").read_text(encoding="utf-8")
+        self.assertIn("'TICKETING_HTTP_HISTOGRAM_ENABLED': 'true'", deploy)
+
     def test_obs_17_context(self):
         release = load("scripts/aws/observability/deploy-from-ci.py")
         sha = "a" * 40
