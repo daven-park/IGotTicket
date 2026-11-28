@@ -13,6 +13,8 @@ https://{$METRICS_PRIVATE_IP}:9443 {
         method GET
         path /actuator/prometheus
     }
-    reverse_proxy @metrics 127.0.0.1:8080
-    respond 404
+    route {
+        reverse_proxy @metrics 127.0.0.1:8080
+        respond 404
+    }
 }
