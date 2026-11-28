@@ -123,6 +123,23 @@
 
 사설 TLS는 한 검증 호스트 안에서 합성 백엔드로 확인했다. 운영 연결에는 전용 관측 호스트와 앱 사이의 보안 그룹, 운영자 SSM 포트 포워딩, 실제 이벤트 계측 및 HTTP histogram 검증이 남아 있다.
 
+### AWS 실제 서비스 연결
+
+2026-11-29, 앱과 같은 VPC의 전용 관측 EC2(`t3.small`, 암호화한 gp3 25GB)를 연결했다. 관측 호스트 보안 그룹에 인바운드 규칙이 없으며, 앱의 TCP 9443 인바운드는 관측 호스트 보안 그룹으로 제한했다. 관측 호스트에서 서명 검증을 활성화한 채 GET 메트릭 200, POST 및 Actuator health 404를 확인했다. 공개 공연 목록 200, 공개 Actuator 404, 공개 TCP 9443 연결 불가도 확인했다.
+
+실제 Grafana에서 인증 후 대시보드 4개, 백엔드 수집 상태, HTTP 요청 카운터, DB 연결 풀, 대기열 대기 인원, 공개 HTTPS 점검 2개 정상 결과를 확인했다. 익명 대시보드 조회는 거절됐다. 사용자 쓰기 트래픽을 인위적으로 만들지 않았다.
+
+[develop 자동 배포](https://github.com/daven-park/virtual_room_test/actions/runs/46157987415)에서 리비전 `26d36f7`의 앱과 관측성 job 모두 성공했다. 배포 후 대시보드와 실제 수집을 재확인했고, 공연 목록 API의 HTTP 요청 histogram bucket 시계열 69개와 p95 83.79ms를 한 시점의 운영 표본으로 확인했다.
+
+운영자는 [Session Manager 포트 포워딩](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-start-port-forwarding)으로 관측 인스턴스의 3000을 로컬 3300으로 연결한다. Windows CLI에는 [Session Manager 플러그인](https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-windows.html)이 필요하다.
+
+```powershell
+aws ssm start-session --profile buschanny --region ap-northeast-2 --target i-0af2351a19e71509c --document-name AWS-StartPortForwardingSession --parameters 'portNumber=3000,localPortNumber=3300'
+```
+
+터널 실행 뒤 `http://127.0.0.1:3300/d/virtual-room-application-sli`로 접속한다. 초기 `admin` 암호는 관측 호스트의 root 전용 `/opt/virtual_room/observability/.env`에 있다.
+현재 작업 PC에는 플러그인이 없어 Windows 터널 자체는 실행하지 않았다. Grafana 인증과 수집 판정은 관측 EC2의 loopback에서 확인했다.
+
 ## 6. 현재 기능 관측성 개편안
 
 2026-11-27 기획 초안. 원격 `develop` 최신 커밋 `44e81cd`의 백엔드 컨트롤러, 프런트 라우트와 기능 플래그, AWS 빌드 선언을 현재 대시보드 및 규칙과 대조했다. 위 AWS 검증은 수집 도구와 기존 표본에 대한 결과다. 아래 기능별 계측·경보·대시보드·상시 수집은 개편안의 구현 범위다.

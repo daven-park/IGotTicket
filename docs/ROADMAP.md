@@ -74,7 +74,7 @@ AWS 배포는 별도 작업이며 미검증 리팩토링을 배포 소스에 섞
 
 ## 현재 AWS 작업 순서
 
-[AWS 관측성 배포 경로](AWS_OBSERVABILITY_SPEC.md#aws-배포-실행-순서)의 TLS 수집·규칙·복귀를 [격리 EC2에서 검증](AWS_OBSERVABILITY_SPEC.md#aws-배포-경로-격리-검증)했다. 다음은 전용 관측 EC2, 사설 수집 경로, 전용 IAM 역할을 준비하고 개발 배포에서 확인하는 것이다.
+[AWS 관측성 배포 경로](AWS_OBSERVABILITY_SPEC.md#aws-배포-실행-순서)는 [실제 서비스](AWS_OBSERVABILITY_SPEC.md#aws-실제-서비스-연결)와 연결됐다. develop 앱·관측성 자동 배포와 실제 HTTP p95를 확인했다. 후속 검증은 운영자 Windows 터널, 실제 예매 이벤트와 외부 알림 전달이다.
 
 격리 관측성 점검에서 발견한 [공연 수정 좌석 중복 회귀](services/concert.md#공연-수정과-좌석-위치-재사용)는 AWS PostgreSQL에서 수정 전후를 검증했다. 다음은 검증된 소스의 이미지 반영이다.
 
