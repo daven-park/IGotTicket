@@ -1,0 +1,129 @@
+{
+  "uid": "virtual-room-booking-queue",
+  "title": "Virtual Room · 예매·대기열",
+  "description": "대기열과 예매의 기존 백엔드 메트릭을 표시합니다. 스케줄러 heartbeat와 SSE 브라우저 복구율은 계측 예정입니다.",
+  "editable": false,
+  "schemaVersion": 41,
+  "version": 1,
+  "tags": ["virtual-room","application-sli"],
+  "timezone": "browser",
+  "time": {"from":"now-30m","to":"now"},
+  "refresh": "30s",
+  "links": [{"title":"서비스 개요","type":"link","url":"/d/virtual-room-application-sli","keepTime":true,"targetBlank":false}],
+  "panels": [
+    {
+      "id": 1,
+      "title": "진입과 탭 인계",
+      "description": "기존 대기열 진입, 세션 교체와 탭 인계 카운터입니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":12,"x":0,"y":0},
+      "fieldConfig": {"defaults":{"unit":"ops","min":0,"noValue":"데이터 없음"},"overrides":[]},
+      "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
+      "targets": [
+        {"expr":"sum by (outcome) (rate(queue_enter_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"진입 · {{outcome}}","refId":"A"},
+        {"expr":"sum (rate(queue_replace_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"세션 교체","refId":"B"},
+        {"expr":"sum (rate(queue_takeover_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"탭 인계","refId":"C"},
+        {"expr":"sum (rate(queue_exit_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"퇴장","refId":"D"}
+      ]
+    },
+    {
+      "id": 2,
+      "title": "대기·준비·입장",
+      "description": "대기와 준비는 공연별 현재값입니다. 입장률은 백엔드 전체 값이며 별도 패널에서 봅니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":12,"x":12,"y":0},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"데이터 없음"},"overrides":[]},
+      "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
+      "targets": [
+        {"expr":"queue_waiting_users{job=\"backend\"}","legendFormat":"공연 {{concert_id}} · 대기","refId":"A"},
+        {"expr":"queue_active_sessions{job=\"backend\"}","legendFormat":"공연 {{concert_id}} · 준비","refId":"B"}
+      ]
+    },
+    {
+      "id": 3,
+      "title": "입장·토큰 발급·세션 만료",
+      "description": "입장과 토큰 발급은 다른 이벤트입니다. 만료는 기존 상태별 카운터입니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":12,"x":0,"y":8},
+      "fieldConfig": {"defaults":{"unit":"ops","min":0,"noValue":"데이터 없음"},"overrides":[]},
+      "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
+      "targets": [
+        {"expr":"sum (rate(queue_admit_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"입장","refId":"A"},
+        {"expr":"sum (rate(queue_token_issued_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"토큰 발급","refId":"B"},
+        {"expr":"sum by (status) (rate(queue_session_expired_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"만료 · {{status}}","refId":"C"}
+      ]
+    },
+    {
+      "id": 4,
+      "title": "진입 경합과 토큰 판정",
+      "description": "예상 거절·점유와 처리 실패를 구분합니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":12,"x":12,"y":8},
+      "fieldConfig": {"defaults":{"unit":"ops","min":0,"noValue":"데이터 없음"},"overrides":[]},
+      "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
+      "targets": [
+        {"expr":"sum by (outcome) (rate(queue_entry_contention_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"진입 경합 · {{outcome}}","refId":"A"},
+        {"expr":"sum by (outcome) (rate(queue_admission_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"토큰 · {{outcome}}","refId":"B"}
+      ]
+    },
+    {
+      "id": 5,
+      "title": "예매 시도·확정·취소",
+      "description": "각 이벤트의 초당 발생률입니다. 한 세션의 단계 전환율을 뜻하지 않습니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":12,"x":0,"y":16},
+      "fieldConfig": {"defaults":{"unit":"ops","min":0,"noValue":"데이터 없음"},"overrides":[]},
+      "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
+      "targets": [
+        {"expr":"sum (rate(booking_attempt_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"시도","refId":"A"},
+        {"expr":"sum (rate(booking_success_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"확정","refId":"B"},
+        {"expr":"sum (rate(booking_cancel_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"취소","refId":"C"}
+      ]
+    },
+    {
+      "id": 6,
+      "title": "좌석 충돌과 예매 오류",
+      "description": "좌석 경합은 정상 분기로 별도 표시합니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":12,"x":12,"y":16},
+      "fieldConfig": {"defaults":{"unit":"ops","min":0,"noValue":"데이터 없음"},"overrides":[]},
+      "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
+      "targets": [
+        {"expr":"sum by (reason) (rate(booking_conflict_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"충돌 · {{reason}}","refId":"A"},
+        {"expr":"sum by (reason) (rate(booking_error_total{job=\"backend\"}[$__rate_interval]))","legendFormat":"오류 · {{reason}}","refId":"B"}
+      ]
+    },
+    {
+      "id": 7,
+      "title": "대기열 SSE와 snapshot 응답 상태",
+      "description": "HTTP 요청 상태 기준입니다. 브라우저가 첫 상태를 받기까지의 시간과 복구율은 별도 계측이 필요합니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":12,"x":0,"y":24},
+      "fieldConfig": {"defaults":{"unit":"ops","min":0,"noValue":"데이터 없음"},"overrides":[]},
+      "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
+      "targets": [
+        {"expr":"sum by (uri, status) (rate(http_server_requests_seconds_count{job=\"backend\",uri=~\"/api/queue/status/[{]uuid[}](/snapshot)?\"}[$__rate_interval]))","legendFormat":"{{uri}} · {{status}}","refId":"A"}
+      ]
+    },
+    {
+      "id": 8,
+      "title": "공연별 예상 대기 시간",
+      "description": "백엔드가 제공하는 현재 예상 대기 시간입니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":12,"x":12,"y":24},
+      "fieldConfig": {"defaults":{"unit":"s","min":0,"noValue":"데이터 없음"},"overrides":[]},
+      "options": {"legend":{"displayMode":"list","placement":"bottom"},"tooltip":{"mode":"multi"}},
+      "targets": [
+        {"expr":"queue_estimated_wait_seconds{job=\"backend\"}","legendFormat":"공연 {{concert_id}}","refId":"A"}
+      ]
+    }
+  ]
+}

@@ -1,5 +1,54 @@
 # Local Observability Stack
 
+## AWS EC2 격리 검증
+
+AWS 구성과 수락 기준은 [AWS EC2 관측성 구축 명세](../docs/AWS_OBSERVABILITY_SPEC.md)를 따른다.
+승인된 격리 검증 VM의 저장소 루트에서 Docker Engine과 Compose, Python 3를 사용해 실행한다.
+
+Grafana의 **Virtual Room** 폴더는 다음 대시보드를 프로비저닝한다.
+
+| 대시보드 | 현재 패널 |
+| --- | --- |
+| [서비스 개요](grafana/dashboards/application-sli.json) | HTTP, 백엔드 수집, 인증·계정, 공연 읽기·관리자 쓰기, 예매·대기열 요약, DB 연결 풀 |
+| [예매·대기열](grafana/dashboards/booking-queue.json) | 진입 경합, 세션 교체·인계, 토큰·만료, 예매 시도·확정·취소·충돌, SSE·snapshot HTTP 상태 |
+| [티켓팅 연습 게임](grafana/dashboards/practice.json) | 결과 제출, 내 기록과 공개 랭킹 API의 요청량·p95·HTTP 상태 |
+| [외부 공연](grafana/dashboards/external-concerts.json) | 조회 API의 요청량·p95·HTTP 상태 |
+
+패널은 Prometheus에서 실제로 수집한 series를 사용한다. HTTP histogram 또는 요청 표본이 없으면 해당 p95 패널은 비어 있다.
+수집 스케줄러, 브라우저 단독 동작과 신규 계측은 [기능 관측성 개편안](../docs/AWS_OBSERVABILITY_SPEC.md#6-현재-기능-관측성-개편안)을 따른다.
+
+### 공개 서비스 점검
+
+공개 HTTPS 점검은 [Compose 오버레이](aws/compose.public-probes.json)를 추가할 때 기동한다. 프로젝트의 승인된 운영 주입 방식으로 `GRAFANA_ADMIN_PASSWORD`를 설정하고 사용한다.
+
+```bash
+docker compose -f observability/aws/compose.json -f observability/aws/compose.public-probes.json up -d
+```
+
+Exporter는 외부로 나가는 별도 네트워크에서 공용 홈페이지와 공연 목록의 HTTPS 상태·본문을 60초에 한 번 확인한다. 서비스 개요 패널은 이 점검의 UP, DOWN, 수집 불가를 표시한다. 운영 경보와 집계 기준은 [운영 우선 지표](../docs/AWS_OBSERVABILITY_SPEC.md#운영-우선-지표)를 따른다.
+
+### 격리 검증 실행
+
+```bash
+python3 scripts/aws/observability/tests/smoke.py
+```
+
+스크립트는 별도 Compose 프로젝트에 합성 Actuator, Prometheus, Grafana를 올린다. 호스트의 `127.0.0.1:3000`은 검증 중 비어 있어야 한다.
+합성 자격 증명으로 로컬 바인딩, 인증된 대시보드·데이터소스 조회, scrape timeout·HTTP 500·복구 및 promtool 규칙 테스트를 수행한다.
+실행 시 소유한 컨테이너, 네트워크, 볼륨을 정리한다. VM 종료와 이미지·증거 확인은 검증 절차에서 수행한다.
+
+같은 검증 VM에 프로젝트의 ECR backend 이미지를 digest로 pull하고 다음 스크립트로 실제 계측을 검증한다.
+
+```bash
+python3 scripts/aws/observability/tests/backend.py --image "$BACKEND_IMAGE_BY_DIGEST"
+```
+
+이 검증은 별도 PostgreSQL·Redis와 합성 공연·계정을 사용한다. 18080과 19090은 호스트 loopback에만 바인딩한다.
+동일 이미지의 기본 설정과 HTTP histogram을 켠 설정을 비교하고, 예매 성공·충돌과 대기열 입장을 발생시킨 뒤 Prometheus p95를 조회한다.
+SSM 터널과 실제 AWS 서비스 연결은 별도로 검증한다.
+
+## 기존 로컬 및 GCP dev VM 구성
+
 로컬/dev VM Docker Compose 환경에서 `ticketing-*` 컨테이너 로그를 Grafana 대시보드로 확인하기 위한 dev/pre-GKE 구성이다.
 
 ## 구성

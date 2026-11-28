@@ -1,0 +1,33 @@
+rule_files:
+  - ../../prometheus/alerts.yml
+evaluation_interval: 1m
+tests:
+  - name: OBS-02 HTTP queries with healthy traffic and no 5xx series
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{status="200",uri="/api/concerts"}'
+        values: '0+10x7 70x6'
+      - series: 'http_server_requests_seconds_count{status="500",uri="/actuator/prometheus"}'
+        values: '0+100x14'
+    promql_expr_test:
+      - expr: ticketing:http_5xx_ratio:rate5m
+        eval_time: 7m
+        exp_samples:
+          - labels: 'ticketing:http_5xx_ratio:rate5m'
+            value: 0
+      - expr: ticketing:http_5xx_ratio:rate5m
+        eval_time: 14m
+        exp_samples: []
+  - name: OBS-02 HTTP queries with normal and failed traffic
+    interval: 1m
+    input_series:
+      - series: 'http_server_requests_seconds_count{status="200",uri="/api/concerts"}'
+        values: '0+2x7'
+      - series: 'http_server_requests_seconds_count{status="503",uri="/api/concerts"}'
+        values: '0+2x7'
+    promql_expr_test:
+      - expr: ticketing:http_5xx_ratio:rate5m
+        eval_time: 7m
+        exp_samples:
+          - labels: 'ticketing:http_5xx_ratio:rate5m'
+            value: 0.5

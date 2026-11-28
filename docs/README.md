@@ -108,6 +108,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - GKE IaC: [bootstrap](../infra/bootstrap/README.md), [dev](../infra/envs/dev/README.md).
 - [저장소 검사·스킬 역할](REPOSITORY_CHECKS.md): 로컬과 CI의 보안·문서·IaC gate.
 - [관측 설계](OBSERVABILITY_SPEC.md), [환경별 운영 정책](OBSERVABILITY_OPERATIONS.md), [로컬 관측](../observability/README.md)
+- [AWS EC2 관측성 구축 명세](AWS_OBSERVABILITY_SPEC.md) · [현재 기능 관측성 개편안](AWS_OBSERVABILITY_SPEC.md#6-현재-기능-관측성-개편안)
 - [부하 명세](LOAD_TEST_SPEC.md), [Gatling 실행](../load/gatling/README.md)
 
 ## Phase 6 — 완료 기준·실험 근거

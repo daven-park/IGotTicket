@@ -1,5 +1,19 @@
 # Concert 서비스
 
+## 공연 수정과 좌석 위치 재사용
+
+**CONCERT-01**. 예매 이력이 없는 공연은 관리자 수정 요청의 좌석 구성을 저장한다. 요청에 기존과 같거나 일부가 겹치는 구역·행·번호가 들어 있어도 `PUT /api/concerts/{id}`는 200을 반환한다. 수정 후 공연 상세와 좌석 조회에는 새 제목과 좌석 수, 가격·등급이 반영되고 이전 좌석 행은 제거된다. 예매 이력이 있으면 기존 409 응답과 원래 좌석을 유지한다. 좌석 위치의 고유 제약을 유지하며 공연 수정과 좌석 교체는 한 트랜잭션이다.
+
+수락 테스트는 `ConcertApiIntegrationTest#concert01UpdatesSeatsAtOverlappingPositions`에서 동일 좌석 위치와 일부 위치 재사용을 실제 PostgreSQL로 확인한다. 예매 이력 409는 기존 `ConcertApiIntegrationTest#bookedConcertCannotReplaceSeatConfiguration`에서 확인한다.
+
+로컬 격리 관측성 확인 중 같은 좌석 구성을 제출한 관리자 PUT에서 HTTP 500과 PostgreSQL `23505` (`uk_seats_concert_position`)을 관측했다. 기존 좌석과 겹치지 않는 구역으로 바꾼 요청은 200이었다.
+
+수정 코드에서는 기존 좌석의 orphan 삭제를 flush한 뒤 같은 트랜잭션에서 새 좌석을 저장한다.
+
+2026-11-27 AWS 격리 EC2에서 테스트 커밋 `2a2b505`의 두 PostgreSQL 통합 수락 사례가 각각 HTTP 500으로 실패했다. 첫 집계기의 오류 메시지 패턴을 고쳐 JUnit의 두 HTTP 판정을 다시 확인했다. 수정 커밋 `b0940fa` 적용 후 `./gradlew --no-daemon --console=plain --max-workers=1 clean check`에서 해당 두 사례 포함 450개가 통과했다. 실패와 skip은 0개였다. 운영과 로컬의 실행 중인 배포 이미지는 적용 대기 상태다.
+
+실행 전 backend archive와 수정 Java 파일의 SHA-256을 원격에서 대조했다. 검증 EC2는 시작 후 7.3분 이내에 종료 상태를 확인했고, 소유 gp3 볼륨의 삭제도 확인했다.
+
 ## TypeScript 타입
 
 ```typescript

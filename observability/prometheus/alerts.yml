@@ -1,6 +1,15 @@
 groups:
   - name: virtual-room-application
     rules:
+      - record: ticketing:http_5xx_ratio:rate5m
+        expr: |
+          (
+            sum(rate(http_server_requests_seconds_count{status=~"5..",uri!~"/actuator.*"}[5m]))
+            or 0 * sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m]))
+          )
+          /
+          (sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m])) > 0)
+
       - alert: BackendScrapeDown
         expr: up{job="backend"} == 0
         for: 2m
@@ -12,12 +21,7 @@ groups:
           description: Prometheus cannot scrape the backend Actuator endpoint for 2 minutes.
 
       - alert: HighApiErrorRate
-        expr: |
-          (
-            sum(rate(http_server_requests_seconds_count{status=~"5..",uri!~"/actuator.*"}[5m]))
-            /
-            clamp_min(sum(rate(http_server_requests_seconds_count{uri!~"/actuator.*"}[5m])), 1e-9)
-          ) > 0.05
+        expr: ticketing:http_5xx_ratio:rate5m > 0.05
         for: 5m
         labels:
           severity: warning
@@ -25,6 +29,25 @@ groups:
         annotations:
           summary: API 5xx rate is above 5 percent
           description: The backend 5xx ratio has exceeded 5 percent for 5 minutes.
+
+      - record: ticketing:booking_submit:increase10m
+        expr: sum(increase(http_server_requests_seconds_count{job="backend",uri="/api/bookings",method="POST"}[10m]))
+
+      - record: ticketing:booking_submit_5xx:increase10m
+        expr: sum(increase(http_server_requests_seconds_count{job="backend",uri="/api/bookings",method="POST",status=~"5.."}[10m]))
+
+      - alert: BookingSystemFailures
+        expr: |
+          (ticketing:booking_submit_5xx:increase10m >= 3)
+          and
+          (ticketing:booking_submit_5xx:increase10m / (ticketing:booking_submit:increase10m > 0) > 0.05)
+        for: 5m
+        labels:
+          severity: warning
+          service: booking
+        annotations:
+          summary: Booking submission has sustained server failures
+          description: Booking POST 5xx exceeds 5 percent with at least three failures in 10 minutes.
 
       - alert: HighDbPoolUsage
         expr: |
@@ -43,8 +66,13 @@ groups:
 
       - alert: QueueBacklogWithoutAdmission
         expr: |
-          delta(queue_waiting_users[10m]) > 0
-          and on() sum(rate(queue_admit_total[5m])) == 0
+          sum by(job, instance)(delta(queue_waiting_users{job="backend"}[10m])) > 0
+          and on(job, instance) (sum by(job, instance)(queue_waiting_users{job="backend"}) > 0)
+          and on(job, instance) (up{job="backend"} == 1)
+          and on(job, instance) (
+            (sum by(job, instance)(rate(queue_admit_total[5m])) == 0)
+            or (up{job="backend"} == 1 unless on(job, instance) queue_admit_total)
+          )
         for: 10m
         labels:
           severity: warning
@@ -62,3 +90,23 @@ groups:
         annotations:
           summary: Estimated queue wait exceeds 5 minutes
           description: At least one concert queue has an estimated wait above 300 seconds.
+
+      - alert: PublicEndpointDown
+        expr: probe_success{job="public_http"} == 0 and on(job, instance) (up{job="public_http"} == 1)
+        for: 2m
+        labels:
+          severity: critical
+          service: public
+        annotations:
+          summary: Public HTTPS endpoint probe failed
+          description: The public endpoint has failed its HTTPS content check for 2 minutes.
+
+      - alert: PublicProbeUnavailable
+        expr: up{job="public_http"} == 0
+        for: 2m
+        labels:
+          severity: warning
+          service: public
+        annotations:
+          summary: Public HTTPS probe is unavailable
+          description: Prometheus could not scrape the public endpoint probe for 2 minutes.

@@ -1,5 +1,25 @@
 # 구현 진행 현황
 
+2026-11-28 [AWS 배포 경로 격리 검증](AWS_OBSERVABILITY_SPEC.md#aws-배포-경로-격리-검증)에서 Caddy 경로 순서를 수정하고 사설 TLS 수집과 신뢰하지 않는 CA의 거부·롤백을 확인했다. 전용 관측 호스트에서의 실제 연결과 자동 배포 활성화는 대기 중이다.
+
+2026-11-27 [AWS 관측성 배포 경로](AWS_OBSERVABILITY_SPEC.md#aws-배포-실행-순서)를 구현했다. 기존 앱 배포에 연결되는 전용 SSM job, 앱 사설 TLS edge, 수집과 복귀 확인을 추가했다. AWS 계정에는 앱 EC2만 확인됐고 전용 배포 역할과 운영 적용은 대기 중이다.
+
+2026-11-27 [운영 우선 지표](AWS_OBSERVABILITY_SPEC.md#운영-우선-지표)를 보완했다. 로컬에서 공개 HTTPS 점검 두 경로, 예매·대기열 표본과 DB 풀 연결 대기 패널, 경보 규칙 로딩을 확인했다. 규칙의 상태 전이와 알림 전달, AWS 상시 수집은 별도 검증 범위다.
+
+2026-11-27 [공연 수정 좌석 중복 회귀](services/concert.md#공연-수정과-좌석-위치-재사용)를 AWS 격리 PostgreSQL에서 수정 전 HTTP 500 두 건으로 재현했다. 좌석 교체 순서를 변경한 뒤 동일·부분 중복 사례와 전체 테스트 450개가 통과했다. 배포는 대기 중이다.
+
+2026-11-27 [Grafana 서비스 개요 요약 패널](AWS_OBSERVABILITY_SPEC.md#서비스-개요-요약-패널)을 추가했다. 로컬에서 Gauge·Donut·Stat 6개의 실제 Prometheus 데이터를 확인했다.
+
+2026-11-27 [기능별 Grafana 대시보드](AWS_OBSERVABILITY_SPEC.md#대시보드-구현-범위)를 저장소 프로비저닝에 추가했다. 공통 API·인증·공연과 예매·대기열 상세, 연습 API, 외부 공연 조회를 기존 메트릭에 연결했다. 신규 업무 계측과 실제 AWS 수집은 별도 단계다.
+
+2026-11-27 [현재 기능 관측성 개편 초안](AWS_OBSERVABILITY_SPEC.md#6-현재-기능-관측성-개편안)을 작성했다. 최신 develop의 인증·공연·관리자 쓰기, 예매·대기열, 연습 게임과 외부 공연 기능을 실제 코드와 대조했다. 기능별 계측·브라우저 검증과 운영 적용은 기획 단계다.
+
+2026-11-27 [AWS 격리 관측성 검증](AWS_OBSERVABILITY_SPEC.md#aws-격리-검증)에서 Prometheus 수집 장애·복구와 규칙, Grafana 인증, 실제 배포 백엔드 이미지의 histogram과 예매·대기열·DB 풀 지표를 검증했다. 임시 EC2 종료와 볼륨 삭제를 확인했다. 실제 서비스에 대한 모니터링 배포와 Windows SSM 포트 포워딩 검증은 남아 있다.
+
+2026-11-27 [AWS 앱 EC2 읽기 점검](AWS_OBSERVABILITY_SPEC.md#라이브-ec2-읽기-점검)에서 내부 Actuator와 공개 차단을 확인했다. 라이브 표본에는 HTTP histogram bucket이 없었다.
+
+2026-11-27 [AWS EC2 관측성 1차 구성](AWS_OBSERVABILITY_SPEC.md#5-구현과-검증-상태)을 구현했다. 최소 Compose와 기존 Application SLI 계측을 연결하고 합성 테스트를 추가했다. 정적 검사와 Compose 렌더링을 통과했으며 AWS 원격 검증과 실제 수집은 대기 중이다.
+
 2026-11-25 [CI 테스트별 안전한 증거 계약](../scripts/ci/SAFE_UNITTEST.md#frontend--ux-per-test-evidence-ci-evidence)을 [PR #164](https://github.com/daven-park/virtual_room_test/pull/164)에 구현했다.
 red safety runs `45571547472`(신규 8 ERROR), `45572500135`(추가 1 FAIL·1 ERROR) 후 `69521ef`의 safety run `45572810870`이 156개 테스트와 전체 job을 통과했다.
 PR CI `45572810885`의 실제 artifact에서 frontend 237 PASS·UX 4 PASS, 허용 외 필드/비밀 패턴 0건과 `.each` 제목 88건 대체를 확인했다.

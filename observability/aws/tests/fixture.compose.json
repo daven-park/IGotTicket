@@ -1,0 +1,15 @@
+{
+  "services": {
+    "prometheus": {
+      "volumes": [
+        "../prometheus:/rules/prometheus:ro",
+        "./tests:/rules/aws/tests:ro"
+      ]
+    },
+    "backend": {
+      "image": "python:3.13-alpine",
+      "command": ["python", "/fixture/smoke.py", "fixture"],
+      "volumes": ["../../scripts/aws/observability/tests/smoke.py:/fixture/smoke.py:ro"]
+    }
+  }
+}

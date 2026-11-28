@@ -276,6 +276,7 @@ def main():
     settings = {'SPRING_JPA_HIBERNATE_DDL_AUTO': 'validate', 'SPRING_SQL_INIT_MODE': 'never',
                 'SPRING_FLYWAY_BASELINE_ON_MIGRATE': 'false',
                 'SPRING_FLYWAY_BASELINE_VERSION': '2',
+                'TICKETING_HTTP_HISTOGRAM_ENABLED': 'true',
                 'CORS_ALLOWED_ORIGINS': manifest['frontend_origin']}
     payload = {'services': {s: {'image': manifest['images'][s]} for s in SERVICES}}
     payload['services']['backend']['environment'] = settings
