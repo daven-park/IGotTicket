@@ -78,6 +78,8 @@ class TicketingMetricsTest {
         assertThat(timer.totalTime(TimeUnit.SECONDS)).isEqualTo(5);
         assertThat(timer.getId().getTags()).isEmpty();
         assertThat(registry.scrape()).contains("queue_admission_wait_seconds_bucket");
+        assertThat(registry.scrape())
+                .containsPattern("queue_admission_wait_seconds_bucket\\{le=\"86400(?:\\.0)?\"}");
     }
 
     @Test
