@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-30 [EC2-SPLIT-02F 첫 앱 설치](../infra/aws/envs/ec2-test-ssm/README.md#ec2-split-02f-첫-앱-검증)에서 승인 develop을 SSM 테스트 EC2에 설치했다. Flyway와 루프백 health, 합성 사용자 기능·정리, 데이터 컨테이너/볼륨 보존과 임시 DB 복원을 확인했다. 이전 앱 이미지 복귀는 미실행이다.
+
 2026-11-29 [EC2-SPLIT-02E 임시 SSM 전용 구성](AWS_EC2_TEST_SPEC.md#ec2-split-02e-임시-ssm-전용-호스트)을 서울 2b에 적용했다. SSM Online과 PostgreSQL·Redis의 비공개 상태 및 인증 검증, [비용과 종료 인벤토리](../infra/aws/envs/ec2-test-ssm/README.md)를 기록했다.
 
 2026-11-29 [EC2-SPLIT-02 적용 전 후보](AWS_EC2_TEST_SPEC.md)를 원격 검증했다. [승인과 실제 검증 절차](AWS_EC2_TEST_RUNBOOK.md)에 서울 리전 비용·접근과 기능·복구 기준을 기록했다. 실제 생성·배포·부하, 테스트 정책 등록은 승인 이후다.
