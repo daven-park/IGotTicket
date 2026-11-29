@@ -93,6 +93,38 @@ public class QueueService {
             redis.call('HSET', KEYS[1], 'admissionToken', ARGV[5])
             return 'O'
             """, String.class);
+
+    private static final DefaultRedisScript<String> CLAIM_LEGACY_OWNER_SCRIPT = new DefaultRedisScript<>("""
+            if redis.call('GET', KEYS[2]) ~= ARGV[3] then return 'N' end
+            if redis.call('HGET', KEYS[1], 'userId') ~= ARGV[1] then return 'N' end
+            if redis.call('HGET', KEYS[1], 'concertId') ~= ARGV[2] then return 'N' end
+
+            local status = redis.call('HGET', KEYS[1], 'status')
+            local expirationKey
+            if status == 'WAITING' then
+                if not redis.call('ZRANK', KEYS[3], ARGV[3]) then return 'N' end
+                expirationKey = KEYS[5]
+            elseif status == 'READY' then
+                if redis.call('SISMEMBER', KEYS[4], ARGV[3]) ~= 1 then return 'N' end
+                expirationKey = KEYS[6]
+            else
+                return 'N'
+            end
+            local expiresAt = redis.call('ZSCORE', expirationKey, ARGV[3])
+            if expiresAt then
+                local now = redis.call('TIME')
+                local nowMs = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
+                if tonumber(expiresAt) <= nowMs then return 'N' end
+            end
+
+            local owner = redis.call('HGET', KEYS[1], 'ownerClientId')
+            if not owner then
+                owner = ARGV[4]
+                redis.call('HSET', KEYS[1], 'ownerClientId', owner)
+            end
+            return 'O:' .. owner
+            """, String.class);
+
     private static final DefaultRedisScript<String> TAKE_OVER_SCRIPT = new DefaultRedisScript<>("""
             if redis.call('HGET', KEYS[1], 'userId') ~= ARGV[1] then return 'N' end
             local status = redis.call('HGET', KEYS[1], 'status')
@@ -463,9 +495,19 @@ public class QueueService {
                 redisTemplate.opsForHash().get(sessionKey, OWNER_CLIENT_ID_FIELD), null
         );
         if (ownerClientId == null) {
-            // 기존 세션은 현재 요청 탭을 owner로 승격해 배포 중 세션도 안전하게 이어간다.
-            ownerClientId = clientId;
-            redisTemplate.opsForHash().put(sessionKey, OWNER_CLIENT_ID_FIELD, ownerClientId);
+            String claim = redisTemplate.execute(CLAIM_LEGACY_OWNER_SCRIPT,
+                    List.of(sessionKey, QueueRedisKeys.userConcertSession(userId, concertId),
+                            QueueRedisKeys.waiting(concertId), QueueRedisKeys.active(concertId),
+                            QueueRedisKeys.waitingExpiration(concertId), QueueRedisKeys.readyExpiration(concertId)),
+                    userId.toString(), concertId.toString(), uuid.toString(), clientId);
+            if ("N".equals(claim)) {
+                Phase7RequestDiagnostics.record(SESSION_UNAVAILABLE, attempt);
+                return null;
+            }
+            if (claim == null || !claim.startsWith("O:") || claim.length() == 2) {
+                throw new IllegalStateException("대기열 세션 소유자를 조회할 수 없습니다.");
+            }
+            ownerClientId = claim.substring(2);
         }
 
         QueueSession session = new QueueSession(uuid, userId, concertId, status, ownerClientId);
