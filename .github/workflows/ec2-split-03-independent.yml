@@ -175,8 +175,9 @@ jobs:
           test_prefix = 'backend/src/test/java/'
           for name in git('diff', '--name-only', os.environ['SOURCE'], candidate, '--', test_prefix).splitlines():
               patch = git('diff', '-U0', os.environ['SOURCE'], candidate, '--', name)
-              methods[name[len(test_prefix):-5].replace('/', '.')] = set(
-                  re.findall(r'^\+\s+void (\w+)\(', patch, re.M))
+              methods[name[len(test_prefix):-5].replace('/', '.')] = (
+                  set(re.findall(r'^\+\s+void (\w+)\(', patch, re.M)),
+                  set(re.findall(r'^\+\s+@DisplayName\("([^"]+)"\)', patch, re.M)))
           for path in suites:
               suite = ET.parse(path).getroot()
               cases = suite.findall('testcase')
@@ -190,17 +191,18 @@ jobs:
                   identity = klass, label
                   require(identity not in identities, 'DUPLICATE_TEST_CASE')
                   identities.add(identity)
+                  method_names, display_names = methods.get(klass, (set(), set()))
                   match = re.match(r'\w+', label)
-                  if match and match[0] in methods.get(klass, ()):
-                      release_cases.append([klass, match[0]])
+                  if (match and match[0] in method_names) or label in display_names:
+                      release_cases.append(klass)
           require(totals['tests'] > 0 and not (totals['failures'] or totals['errors'] or totals['skipped']), 'JUNIT_NOT_GREEN')
           # Gradle parameterized display names may omit the Java method. Use class
           # totals for new classes and method names for the existing integration suite.
           for klass in methods:
               if klass.endswith('QueueLifecycleIntegrationTest'):
-                  require(sum(row[0] == klass for row in release_cases) == 2, 'INTEGRATION_CASES_MISSING')
+                  require(release_cases.count(klass) == 2, 'INTEGRATION_CASES_MISSING')
           release_tally = {klass.rsplit('.', 1)[1]: (
-              sum(row[0] == klass for row in release_cases) if klass.endswith('QueueLifecycleIntegrationTest')
+              release_cases.count(klass) if klass.endswith('QueueLifecycleIntegrationTest')
               else sum(row[0] == klass for row in identities)) for klass in methods}
           require(sum(release_tally.values()) == 21, 'RELEASE_CASE_COUNT_MISMATCH')
           result = {'source': os.environ['SOURCE'], 'candidate': candidate, 'base': base,
@@ -248,6 +250,7 @@ jobs:
               raise SystemExit('CI_COUNT_MISMATCH')
           PY
       - name: Observe two simultaneous legacy owner claims against Redis
+        if: ${{ always() && steps.clean.outcome == 'success' }}
         run: |
           umask 077
           cat > "$RUNNER_TEMP/LegacyOwnerProbe.java" <<'JAVA'
