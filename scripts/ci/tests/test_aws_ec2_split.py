@@ -1,8 +1,11 @@
 """EC2-SPLIT-01 admission, publication provenance and host safety regressions."""
 import contextlib
 import fcntl
+import http.client
 import json
 from pathlib import Path
+import socket
+import ssl
 import tempfile
 import unittest
 from unittest import mock
@@ -66,6 +69,12 @@ class SplitTests(unittest.TestCase):
         with mock.patch.dict(DEPLOY.POLICY.PROFILES, test=self.sample_policy()):
             args = self.env | {'AWS_EC2_TARGET': 'test'}
             self.assertEqual(DEPLOY.context(args)['profile'], self.sample_policy())
+            manual = {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'AWS_DEPLOY_REQUESTED': 'true',
+                      'AWS_PUBLISH_REQUESTED': 'true', 'AWS_FIRST_INSTALL': 'true'}
+            self.assertEqual(DEPLOY.context(args | manual)['mode'], 'first-install')
+            for denied in (self.env | manual, args | {'AWS_FIRST_INSTALL': 'true'}):
+                with self.assertRaises(ValueError):
+                    DEPLOY.context(denied)
             with mock.patch.dict(DEPLOY.POLICY.PROFILES, test=self.sample_policy() | {'origin': DEPLOY.ORIGIN}):
                 with self.assertRaises(ValueError):
                     DEPLOY.context(args)
@@ -181,8 +190,28 @@ class SplitTests(unittest.TestCase):
         handler = RELEASE.NoRedirect()
         self.assertIsNone(handler.redirect_request(None, None, 302, '', {}, 'https://other.example.net'))
         with mock.patch.object(RELEASE, 'public_status', side_effect=[200, 302]):
-            with self.assertRaisesRegex(RuntimeError, 'public_application_health_failed'):
+            with mock.patch.object(RELEASE, 'validate_dns'):
+                with self.assertRaisesRegex(RuntimeError, 'public_application_health_failed'):
+                    RELEASE.public_health(profile['origin'])
+
+    def test_EC2_SPLIT_01C_public_health_rechecks_dns_and_pins_tls_endpoint(self):
+        profile = self.sample_policy()
+        with mock.patch.object(RELEASE, 'validate_dns', side_effect=RuntimeError('https_dns_not_current_app')), \
+             mock.patch.object(RELEASE, 'public_status', return_value=200) as status:
+            with self.assertRaisesRegex(RuntimeError, 'https_dns_not_current_app'):
                 RELEASE.public_health(profile['origin'])
+            status.assert_not_called()
+        with mock.patch.object(socket, 'create_connection') as connect, \
+             mock.patch.object(ssl, 'create_default_context') as context, \
+             mock.patch.object(http.client, 'HTTPSConnection') as https, \
+             mock.patch.object(urllib.request, 'build_opener', side_effect=AssertionError('unpinned transport')):
+            raw = connect.return_value.__enter__.return_value
+            tls = context.return_value
+            https.return_value.getresponse.return_value.__enter__.return_value.status = 200
+            self.assertEqual(RELEASE.public_status(profile['origin'], '/health', profile['address']), 200)
+            self.assertEqual(connect.call_args.args[0], (profile['address'], 443))
+            tls.wrap_socket.assert_called_once_with(raw, server_hostname='test.example.net')
+            https.return_value.request.assert_called_once_with('GET', '/health')
 
     def release_fixture(self, mode):
         case = release_tests.Ec2ReleaseTests()
