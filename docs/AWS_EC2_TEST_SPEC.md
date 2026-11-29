@@ -35,3 +35,13 @@ Free 플랜의 단기 검증은 별도 Terraform root와 S3 state key를 사용�
 
 - 명세 `ee25cb0` 다음의 테스트 `ea2717e`에서 Compose 파일과 Terraform root 부재로 두 새 검증이 실패했다. [원격 red](https://github.com/daven-park/virtual_room_test/actions/runs/46273620248)
 - 구현 `5da6bac`에서 새 Terraform mock 2개와 Docker 데이터 smoke가 통과했다. 기존 공개 TLS root의 Terraform mock 2개와 합성 TLS smoke, 공통 helper 193개도 통과했다. [원격 green](https://github.com/daven-park/virtual_room_test/actions/runs/46273984718)
+
+## EC2-SPLIT-02F SSM 전용 첫 앱 설치 수락 기준
+
+| 기준 | 검증 |
+| --- | --- |
+| develop의 승인 전체 SHA를 확인한 GitHub-hosted amd64 빌드에서 두 이미지의 ID와 전송 아카이브 SHA-256을 계산한다. 프런트엔드 API origin은 `http://127.0.0.1:8080`이다. 테스트 전용 실행 역할과 호스트에서 검증한 전용 비공개 경로가 있어야 설치한다. | `EC2-SPLIT-02F exact build`, `EC2-SPLIT-02F transfer gate` |
+| SSM 대상과 암호화 데이터 마운트, 비어 있는 첫 스키마, PostgreSQL·Redis 컨테이너와 전용 Compose 프로젝트를 검증한다. 앱 두 서비스만 기동하고 공개 인바운드를 추가하지 않는다. 기존 데이터 컨테이너 ID와 마운트를 비교하고 Flyway 결과와 localhost health를 확인한다. | `EC2-SPLIT-02F first-install acceptance` |
+| 알려진 개발 seed 계정의 로그인 차단, 합성 공연·계정으로 가입·로그인·SSE·예매·취소·로그아웃과 소유 데이터 정리를 검증한다. 주 DB의 쓰기와 연결을 분리한 임시 복원 DB의 fingerprint를 대조한다. 승인한 호환 이전 이미지 쌍의 증거가 있어야 앱 복귀를 검증한다. | `EC2-SPLIT-02F loopback journey and recovery` |
+
+02F의 SSM·루프백 검증 범위에는 공개 HTTPS 브라우저 및 부하 시험이 포함되지 않는다. 기능 검증에는 운영 환경 접근과 운영 데이터가 필요하지 않다. 설치 또는 복구 gate가 실패하면 실패 지점을 기록한다. 전송 권한 변경, 새 유료 리소스 추가, 기존 배포 workflow 전환은 별도 승인 사항이다.
