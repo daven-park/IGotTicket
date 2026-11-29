@@ -20,7 +20,6 @@ run "private_data_and_narrow_edge" {
       aws_instance.test.metadata_options[0].http_tokens == "required" &&
       aws_instance.test.metadata_options[0].http_put_response_hop_limit == 1 &&
       aws_instance.test.associate_public_ip_address == false &&
-      aws_instance.test.key_name == null &&
       aws_instance.test.root_block_device[0].encrypted &&
       aws_instance.test.credit_specification[0].cpu_credits == "standard" &&
       aws_ebs_volume.data.encrypted && aws_ebs_volume.data.type == "gp3" &&
@@ -32,7 +31,6 @@ run "private_data_and_narrow_edge" {
 
   assert {
     condition = (
-      length(aws_security_group.edge.ingress) == 0 &&
       length(aws_vpc_security_group_ingress_rule.client) == 1 &&
       aws_vpc_security_group_ingress_rule.client["8.8.8.8/32"].from_port == 443 &&
       aws_vpc_security_group_ingress_rule.client["8.8.8.8/32"].to_port == 443 &&

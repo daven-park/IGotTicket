@@ -1,5 +1,4 @@
 import importlib.util
-import os
 from pathlib import Path
 import sys
 import tempfile
@@ -30,6 +29,8 @@ class TestEc2TestHost(unittest.TestCase):
     def test_EC2_SPLIT_02A_state_and_identity(self):
         versions = (INFRA / 'versions.tf').read_text()
         iam = (INFRA / 'iam.tf').read_text()
+        host = (INFRA / 'host.tf').read_text()
+        network = (INFRA / 'network.tf').read_text()
         self.assertIn('virtual-room/aws-ec2-test/terraform.tfstate', versions)
         self.assertIn('use_lockfile = true', versions)
         self.assertIn('allowed_account_ids', versions)
@@ -37,6 +38,8 @@ class TestEc2TestHost(unittest.TestCase):
         self.assertNotIn('ssm:GetParametersByPath', iam)
         self.assertNotIn('ecr:PutImage', iam)
         self.assertIn('AmazonSSMManagedInstanceCore', iam)
+        self.assertNotRegex(host, r'(?m)^\s*key_name\s*=')
+        self.assertNotRegex(network, r'(?m)^\s*ingress\s*(=|\{)')
         policy = load('test_profile_policy', ROOT / 'scripts/aws/ec2_release_policy.py')
         self.assertIsNone(policy.PROFILES['test'])
 
