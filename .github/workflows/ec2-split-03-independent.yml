@@ -1,0 +1,199 @@
+name: EC2-SPLIT-03 independent owner verification
+
+on:
+  push:
+    branches: [validation/ec2-split-03-owner-independent]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ticketing
+          POSTGRES_USER: ticketing
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ticketing -d ticketing"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['127.0.0.1:6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    env:
+      SOURCE: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
+      BASE: 473f09dce9d9f609d0a4d96328ca154b6d227083
+      PREVIOUS: bcd4db11f5f1d46a6363cfa2a8de9c240a30f5c7
+      CANDIDATE: e3f0a8c47248fb72cc2ec1f7b7060cc55ec2a32d
+      TZ: UTC
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USERNAME: ticketing
+      DB_PASSWORD: ''
+      REDIS_HOST: localhost
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ''
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    steps:
+      - name: Initialize allowlisted evidence
+        run: |
+          umask 077
+          mkdir "$RUNNER_TEMP/independent-evidence" "$RUNNER_TEMP/independent-diagnostics"
+          for stage in source gradle verification ci; do
+            printf '{"stage":"%s","reason":"NOT_RUN"}\n' "$stage" > "$RUNNER_TEMP/independent-diagnostics/$stage.json"
+          done
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Pin inputs and verify a fresh checkout
+        run: |
+          umask 077
+          reason=SOURCE_INPUT_INVALID
+          trap 'printf "{\"stage\":\"source\",\"reason\":\"%s\"}\n" "$reason" > "$RUNNER_TEMP/independent-diagnostics/source.json"' EXIT
+          workflow=.github/workflows/ec2-split-03-independent.yml
+          verifier=scripts/ci/verify-ec2-split-03-independent.py
+          queue=backend/src/main/java/com/ticketing/backend/domain/queue/service/QueueService.java
+          test "$(git diff --name-only "$CANDIDATE" HEAD)" = "$(printf '%s\n' "$workflow" "$verifier")"
+          test "$(git merge-base "$BASE" "$CANDIDATE")" = "$BASE"
+          test "$(git rev-parse "$SOURCE:backend")" = bff068b39c328a6b88a5fced2d9f2721d038d270
+          git merge-base --is-ancestor "$PREVIOUS" "$CANDIDATE"
+          test "$(git rev-parse "$PREVIOUS:backend/src/main")" = fa38ae3087352b783bdfb5ada8eebf460f9999a6
+          test "$(git rev-parse "$CANDIDATE:backend")" = 3947efbd4578f21a88364a489f37173157f309cf
+          test "$(git rev-parse "$CANDIDATE:backend/src/main")" = 66d00e40007a0d77f5b342f500901536a7683d55
+          test "$(git rev-parse "$CANDIDATE:backend/src/test")" = cfe1468c7bf262be3d52416033ead10432c941d2
+          test "$(git diff --name-only "$PREVIOUS" "$CANDIDATE" -- backend/src/main)" = "$queue"
+          git diff --quiet "$SOURCE" "$CANDIDATE" -- backend ':!backend/src/test/java' ":(exclude)$queue" frontend scripts/test scripts/ci/coverage-gate.py scripts/ci/requirements-coverage.txt .github/workflows/pr-ci.yml
+          cp "$verifier" "$RUNNER_TEMP/independent-verifier.py"
+          git checkout --quiet --detach "$CANDIDATE"
+          reason=CHECKOUT_NOT_CLEAN
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test ! -e backend/build
+          git archive "$CANDIDATE" backend | sha256sum | cut -d ' ' -f1 > "$RUNNER_TEMP/backend-archive.sha256"
+          reason=PASS
+      - name: Execute clean check with Gradle TaskState instrumentation
+        id: clean
+        working-directory: backend
+        run: |
+          umask 077
+          reason=GRADLE_SETUP_FAILED
+          trap 'printf "{\"stage\":\"gradle\",\"reason\":\"%s\"}\n" "$reason" > "$RUNNER_TEMP/independent-diagnostics/gradle.json"' EXIT
+          export GRADLE_USER_HOME="$RUNNER_TEMP/independent-gradle-home"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          test ! -e "$GRADLE_USER_HOME"
+          cat > "$RUNNER_TEMP/independent-state.init.gradle" <<'GRADLE'
+          import groovy.json.JsonOutput
+          import java.util.concurrent.ConcurrentHashMap
+          import org.gradle.api.Task
+          import org.gradle.api.tasks.TaskState
+
+          def allowed = [':clean', ':compileJava', ':compileTestJava', ':test',
+                         ':jacocoTestReport', ':jacocoTestCoverageVerification', ':check'] as Set
+          def started = new ConcurrentHashMap<String, Long>()
+          def output = new File(System.getenv('RUNNER_TEMP'), 'backend-task-states.jsonl')
+          gradle.taskGraph.beforeTask { Task task ->
+              if (task.path in allowed) {
+                  started.put(task.path, System.currentTimeMillis())
+              }
+          }
+          gradle.taskGraph.afterTask { Task task, TaskState state ->
+              if (task.path in allowed) {
+                  def skip = ['UP-TO-DATE': 'UP_TO_DATE',
+                              'FROM-CACHE': 'FROM_CACHE', 'NO-SOURCE': 'NO_SOURCE']
+                  def skipKind = state.skipMessage == null ? 'NONE' : (skip[state.skipMessage] ?: 'OTHER')
+                  def event = [path: task.path, start_ms: started.remove(task.path),
+                      finish_ms: System.currentTimeMillis(), executed: state.executed, did_work: state.didWork,
+                      skipped: state.skipped, up_to_date: state.upToDate, no_source: state.noSource,
+                      failed: state.failure != null, skip_kind: skipKind]
+                  synchronized (output) {
+                      output.append(JsonOutput.toJson(event) + '\n', 'UTF-8')
+                  }
+              }
+          }
+          GRADLE
+          date +%s%3N > "$RUNNER_TEMP/backend-start-ms"
+          rc=0
+          reason=GRADLE_EXIT_NONZERO
+          ./gradlew --no-daemon --console=plain --max-workers=1 --no-build-cache \
+            --no-configuration-cache --rerun-tasks -I "$RUNNER_TEMP/independent-state.init.gradle" clean check \
+            >/dev/null 2>&1 || rc=$?
+          date +%s%3N > "$RUNNER_TEMP/backend-finish-ms"
+          printf '%s\n' "$rc" > "$RUNNER_TEMP/backend-gradle.exit"
+          [ "$rc" -eq 0 ] || exit "$rc"
+          reason=PASS
+      - name: Reconcile Gradle state, JUnit, JaCoCo, bytecode and main diff
+        id: reconcile
+        if: ${{ always() && (steps.clean.outcome == 'success' || steps.clean.outcome == 'failure') }}
+        run: |
+          umask 077
+          python3 "$RUNNER_TEMP/independent-verifier.py"
+      - name: Cross-check the original CI gates
+        run: |
+          umask 077
+          reason=DIFF_COVER_SETUP_FAILED
+          trap 'printf "{\"stage\":\"ci\",\"reason\":\"%s\"}\n" "$reason" > "$RUNNER_TEMP/independent-diagnostics/ci.json"' EXIT
+          python3 -m venv "$RUNNER_TEMP/diff-cover" >/dev/null 2>&1
+          "$RUNNER_TEMP/diff-cover/bin/pip" install --disable-pip-version-check -q -r scripts/ci/requirements-coverage.txt >/dev/null 2>&1
+          report=backend/build/reports/jacoco/test/jacocoTestReport.xml
+          reason=BASELINE_GATE_FAILED
+          python3 scripts/ci/coverage-gate.py --module backend --report "$report" --branch-report "$report" \
+            --baseline scripts/test/coverage-baseline.json --base-revision "$BASE" --output "$RUNNER_TEMP/baseline.json" >/dev/null 2>&1
+          reason=DIFF_COVER_GATE_FAILED
+          "$RUNNER_TEMP/diff-cover/bin/diff-cover" "$report" --compare-branch "$BASE" \
+            --src-roots backend/src/main/java --include 'backend/src/main/java/**' --fail-under 95 \
+            --json-report "$RUNNER_TEMP/diff-cover.json" >/dev/null 2>&1
+          reason=CI_CROSS_CHECK_FAILED
+          python3 - >/dev/null 2>&1 <<'PY'
+          import json, os
+          from pathlib import Path
+
+          temp = Path(os.environ['RUNNER_TEMP'])
+          evidence = temp / 'independent-evidence'
+          independent = json.loads((evidence / 'coverage.json').read_text())
+          baseline = json.loads((temp / 'baseline.json').read_text())
+          diff = json.loads((temp / 'diff-cover.json').read_text())
+          branch = baseline['changed_branches']
+          lines = diff['total_num_lines']
+          checks = {
+              'same_branch_counts': independent['changed']['branch'] == [branch['covered'], branch['total']],
+              'same_line_counts': independent['changed']['line'] == [lines - diff['total_num_violations'], lines],
+              'same_changed_file_count': independent['changed_production_files'] == baseline['changed_production_files'],
+          }
+          if not all(checks.values()):
+              raise SystemExit(1)
+          (evidence / 'ci-cross-check.json').write_text(json.dumps(checks) + '\n')
+          PY
+          reason=PASS
+      - name: Retain verification diagnostics
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-backend-diagnostics
+          path: ${{ runner.temp }}/independent-diagnostics/*.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Retain aggregate coverage evidence
+        if: ${{ always() && steps.reconcile.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-backend-evidence
+          path: ${{ runner.temp }}/independent-evidence/*.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Discard private build outputs
+        if: ${{ always() }}
+        run: |
+          rm -rf "$RUNNER_TEMP/independent-gradle-home" backend/build
