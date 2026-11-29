@@ -10,11 +10,22 @@ reviewed_account=762108242355
 reviewed_region=ap-northeast-2
 reviewed_instance=i-0ffa726a155252f0c
 reviewed_sha=25075c7f7604c3107c4792f9aa020bdf0bd2c569
+phase=first-install
+session_prefix=ec2-split-02f
+case "${4:-first-install}" in
+  first-install) ;;
+  rollback)
+    reviewed_sha=ea2d189d72401c2ad1333d05b176b11b88023f93
+    phase=rollback
+    session_prefix=ec2-split-02g
+    ;;
+  *) exit 1 ;;
+esac
 [[ "$GITHUB_REF" = refs/heads/operation/aws-ec2-split-02e && "$GITHUB_RUN_ATTEMPT" = 1 ]]
 [[ "$GITHUB_RUN_ID" =~ ^[0-9]+$ && "$backend" =~ ^sha256:[a-f0-9]{64}$ && "$frontend" =~ ^sha256:[a-f0-9]{64}$ ]]
 [[ "$AWS_REGION" = "$reviewed_region" ]]
-key="virtual-room/aws-ec2-test-ssm/first-install/$reviewed_sha/$GITHUB_RUN_ID/bundle.tar.gz"
-session="ec2-split-02f-$GITHUB_RUN_ID"
+key="virtual-room/aws-ec2-test-ssm/$phase/$reviewed_sha/$GITHUB_RUN_ID/bundle.tar.gz"
+session="$session_prefix-$GITHUB_RUN_ID"
 role="arn:aws:iam::$reviewed_account:role/virtual-room-ec2-test-ssm-executor"
 host_role="arn:aws:iam::$reviewed_account:role/virtual-room-ec2-test-ssm"
 instance_arn="arn:aws:ec2:$reviewed_region:$reviewed_account:instance/$reviewed_instance"
@@ -23,6 +34,23 @@ account_session="arn:aws:sts::$reviewed_account:assumed-role/virtual-room-ec2-te
 test "$(aws sts get-caller-identity --query Arn --output text)" = "$account_session"
 session_user=$(aws sts get-caller-identity --query UserId --output text)
 [[ "$session_user" = *":$session" ]]
+if [[ "$phase" = rollback ]]; then
+  aws freetier get-account-plan-state --region us-east-1 |
+    python3 -c '
+import json, sys
+from datetime import datetime, timezone
+plan = json.load(sys.stdin)
+expiry = datetime.fromisoformat(plan["accountPlanExpirationDate"])
+hours = (expiry - datetime.now(timezone.utc)).total_seconds() / 3600
+assert plan["accountId"] == "762108242355"
+assert plan["accountPlanType"] == "FREE" and plan["accountPlanStatus"] == "ACTIVE"
+assert expiry == datetime.fromisoformat("2026-12-02T06:19:37+00:00")
+estimate = hours * (0.09576 + 0.005 + 50 * 0.0912 / 730) + 1
+assert hours > 0.5 and estimate <= 10
+assert float(plan["accountPlanRemainingCredits"]["amount"]) >= estimate
+print("Free plan and existing expiry confirmed within reviewed budget")
+'
+fi
 
 aws ec2 describe-instances --instance-ids "$reviewed_instance" --output json |
   jq -e '.Reservations[0].Instances[0] | .State.Name == "running" and
@@ -77,10 +105,11 @@ cleanup() {
        [[ "$deleted_version" = "$version" ]]; then
       echo 'S3 deletion response confirmed the exact owned object version'
       if "${s3[@]}" list-object-versions "${scope[@]}" --prefix "$key" 2>/dev/null |
-         jq -e --arg key "$key" --arg version "$version" 'all(.Versions[]?; .Key != $key or .VersionId != $version)' >/dev/null; then
+         jq -e --arg key "$key" 'all((.Versions[]?,.DeleteMarkers[]?); .Key != $key)' >/dev/null; then
         echo 'Owned version absence confirmed by readback'
       else
         echo 'Object version absence readback unavailable'
+        if [[ "$phase" = rollback ]]; then rc=1; fi
       fi
     else
       echo 'Owned S3 object version deletion needs follow-up'
@@ -101,13 +130,18 @@ cleanup() {
 trap cleanup EXIT
 deadline=$(date -u -d '25 minutes' +%Y-%m-%dT%H:%M:%SZ)
 jq -S --arg role "$role" --arg host "$host_role" --arg instance "$instance_arn" \
-  --arg object "$object_arn" --arg user "$session_user" --arg deadline "$deadline" '
+  --arg object "$object_arn" --arg user "$session_user" --arg deadline "$deadline" \
+  --arg phase "$phase" --arg key "$key" --arg bucket "arn:aws:s3:::$reviewed_bucket" '
   .Statement += [
     {Sid:"EC2Split02FUpload",Effect:"Allow",Principal:{AWS:$role},Action:["s3:PutObject","s3:DeleteObjectVersion"],
      Resource:$object,Condition:{StringEquals:{"aws:userid":$user},DateLessThan:{"aws:CurrentTime":$deadline}}},
     {Sid:"EC2Split02FDownload",Effect:"Allow",Principal:{AWS:$host},Action:"s3:GetObject",
      Resource:$object,Condition:{ArnEquals:{"ec2:SourceInstanceARN":$instance},DateLessThan:{"aws:CurrentTime":$deadline}}}
-  ]' "$work/before.json" > "$work/after.json"
+  ] | if $phase == "rollback" then .Statement += [
+    {Sid:"EC2Split02GOwnedVersionReadback",Effect:"Allow",Principal:{AWS:$role},
+     Action:"s3:ListBucketVersions",Resource:$bucket,
+     Condition:{StringEquals:{"aws:userid":$user,"s3:prefix":$key},DateLessThan:{"aws:CurrentTime":$deadline}}}
+  ] else . end' "$work/before.json" > "$work/after.json"
 granted=1
 if ! put_policy "$work/after.json" >/dev/null 2>&1; then
   echo 'Temporary S3 policy write failed'
@@ -123,8 +157,8 @@ version=$("${s3[@]}" put-object "${scope[@]}" --key "$key" --body "$bundle" --if
 
 {
   printf '#!/usr/bin/env bash\nset -euo pipefail\numask 077\n'
-  printf 'instance=%q\nbucket=%q\naccount=%q\nregion=%q\nkey=%q\nsha=%q\nbackend=%q\nfrontend=%q\nhash=%q\n' \
-    "$reviewed_instance" "$reviewed_bucket" "$reviewed_account" "$reviewed_region" "$key" "$reviewed_sha" "$backend" "$frontend" "$hash"
+  printf 'instance=%q\nbucket=%q\naccount=%q\nregion=%q\nkey=%q\nsha=%q\nbackend=%q\nfrontend=%q\nhash=%q\nphase=%q\n' \
+    "$reviewed_instance" "$reviewed_bucket" "$reviewed_account" "$reviewed_region" "$key" "$reviewed_sha" "$backend" "$frontend" "$hash" "$phase"
   cat <<'REMOTE'
 trap 'echo "SSM bundle bootstrap or verification failed"' ERR
 mountpoint -q /opt/virtual_room
@@ -141,7 +175,11 @@ fi
 printf '%s  %s\n' "$hash" "$work/bundle.tar.gz" | sha256sum --check --status
 echo 'Downloaded S3 bundle matched runner SHA-256'
 tar -xzf "$work/bundle.tar.gz" -C "$work"
-bash "$work/ec2-test-ssm-first-install.sh" "$sha" "$backend" "$frontend" "$work"
+case "$phase" in
+  rollback) bash "$work/ec2-test-ssm-rollback.sh" "$sha" "$backend" "$frontend" "$work" ;;
+  first-install) bash "$work/ec2-test-ssm-first-install.sh" "$sha" "$backend" "$frontend" "$work" ;;
+  *) exit 1 ;;
+esac
 REMOTE
 } | jq -Rs '{commands:[.],executionTimeout:["900"]}' > "$work/command.json"
 command_id=$(aws ssm send-command --document-name AWS-RunShellScript --instance-ids "$reviewed_instance" \
@@ -155,6 +193,6 @@ for attempt in {1..120}; do
   sleep 8
 done
 aws ssm get-command-invocation --command-id "$command_id" --instance-id "$reviewed_instance" --query StandardOutputContent --output text |
-  grep -E '^(SSM (bundle bootstrap or verification failed|install or regression failed at [a-z_]+|test verification failed with [a-zA-Z]+)|AWS CLI missing on test host|Scoped S3 download failed on test host|Downloaded S3 bundle matched runner SHA-256|Loaded both app images and matched archived config digests|Flyway V1-V7, source checksums and both loopback health checks passed|Both exact development seed accounts removed transactionally|Both removed development seed identities denied login|Private backup restored and compared across 5 tables and Flyway history; temporary database removed; backup bytes=[0-9]+|PostgreSQL and Redis container identities and encrypted data mount preserved|Data container identities and mount preserved|Previous app image absent on first install; image rollback unverified)$|^\{"status": "(PASS|FAIL)",' || true
+  grep -E '^(SSM (bundle bootstrap or verification failed|install or regression failed at [a-z_]+|test verification failed with [a-zA-Z]+)|AWS CLI missing on test host|Scoped S3 download failed on test host|Downloaded S3 bundle matched runner SHA-256|Loaded both app images and matched archived config digests|Flyway V1-V7, source checksums and both loopback health checks passed|Both exact development seed accounts removed transactionally|Both removed development seed identities denied login|Private backup restored and compared across 5 tables and Flyway history; temporary database removed; backup bytes=[0-9]+|PostgreSQL and Redis container identities and encrypted data mount preserved|Data container identities and mount preserved|Previous app image absent on first install; image rollback unverified|Baseline verified: Flyway V1-V7 source checksums, two fixtures and 32 available seats|Both candidate containers replaced and healthy; Flyway, fixture and data state preserved|Injected failure after candidate verification|Original loopback health, Flyway, fixture and data state verified|recovery=(rollback|failed)|Rehearsal unexpected result=[0-9]+|Candidate tag already exists before rehearsal|Scope-owned candidate tags removed|((Current|Candidate|Restored) (source=[a-f0-9]{40} backend=sha256:[a-f0-9]{64} frontend=sha256:[a-f0-9]{64}|containers backend=[a-f0-9]{64} frontend=[a-f0-9]{64})))$|^\{"status": "(PASS|FAIL)",' || true
 echo "SSM status $status"
 test "$status" = Success

@@ -26,11 +26,11 @@ for failure in inject start restore; do
       test "$(cat "$work/$failure")" = "$(printf 'candidate-start\ncandidate-verified\nInjected failure after candidate verification\noriginal-start\noriginal-verified\nrecovery=rollback')"
       ;;
     start)
-      test "$status" != 42 && test "$status" != 0
+      [[ "$status" != 42 && "$status" != 0 ]]
       test "$(cat "$work/$failure")" = "$(printf 'candidate-start\noriginal-start\noriginal-verified\nrecovery=rollback')"
       ;;
     restore)
-      test "$status" != 42 && test "$status" != 0
+      [[ "$status" != 42 && "$status" != 0 ]]
       grep -qx 'recovery=failed' "$work/$failure"
       ! grep -qx 'original-verified' "$work/$failure"
       ;;
