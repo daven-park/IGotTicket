@@ -26,12 +26,15 @@ jobs:
         run: |
           mkdir -m 700 "$RUNNER_TEMP/ec2-split-evidence"
           python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern 'test_*.py' --output "$RUNNER_TEMP/ec2-split-evidence/helpers.json"
+      - name: Exercise existing Phase 7 queue runner tests
+        if: ${{ github.ref == 'refs/heads/validation/aws-ec2-split-02' }}
+        run: python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/load/tests --pattern 'test_phase7_runner.py' --output "$RUNNER_TEMP/ec2-split-evidence/queue-runner.json"
       - name: Preserve sanitized test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: aws-ec2-split-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ec2-split-evidence/helpers.json
+          path: ${{ runner.temp }}/ec2-split-evidence/*.json
           if-no-files-found: error
           retention-days: 7
   infrastructure:

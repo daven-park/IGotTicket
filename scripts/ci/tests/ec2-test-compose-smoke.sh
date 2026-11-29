@@ -26,7 +26,10 @@ REDIS_PASSWORD=$(openssl rand -hex 24)
 JWT_SECRET=$(openssl rand -hex 32)
 EOF
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$root/tls/key.pem" -out "$root/tls/fullchain.pem" \
-  -subj /CN=isolated.example.com -addext subjectAltName=DNS:isolated.example.com -days 1 >/dev/null 2>&1
+  -subj /CN=isolated.example.com -addext subjectAltName=DNS:isolated.example.com -days 2 >/dev/null 2>&1
+sudo chown root:root "$root/tls/fullchain.pem" "$root/tls/key.pem"
+sudo python3 -c 'import runpy, sys; from pathlib import Path; runpy.run_path(sys.argv[1])["validate_tls"](Path(sys.argv[2]), "isolated.example.com")' \
+  infra/aws/envs/ec2-test/files/test-host.py "$root/tls"
 docker network create --driver bridge --label virtual-room.environment=ec2-test virtual_room_default >/dev/null
 "${app[@]}" config --quiet
 "${app[@]}" up -d --wait --wait-timeout 90 postgres redis
@@ -34,8 +37,11 @@ docker network create --driver bridge --label virtual-room.environment=ec2-test 
 [[ $(docker exec ticketing-postgres psql -U ticketing -d ticketing -Atc \
   "SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace") == 0 ]]
 [[ $(docker inspect --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' ticketing-postgres) == "$root/compose.test.yml" ]]
+before=$(docker inspect --format '{{.Id}}' ticketing-postgres ticketing-redis)
+"${app[@]}" up -d --wait --wait-timeout 90 postgres redis
+[[ $before == "$(docker inspect --format '{{.Id}}' ticketing-postgres ticketing-redis)" ]]
 "${edge[@]}" up -d --wait --wait-timeout 30
-probe=(curl -sS --noproxy '*' --cacert "$root/tls/fullchain.pem" --resolve isolated.example.com:443:127.0.0.1 -o /dev/null -w '%{http_code}')
+probe=(sudo curl -sS --noproxy '*' --cacert "$root/tls/fullchain.pem" --resolve isolated.example.com:443:127.0.0.1 -o /dev/null -w '%{http_code}')
 status=0
 for attempt in {1..10}; do
   status=$("${probe[@]}" https://isolated.example.com/actuator/health) && break
