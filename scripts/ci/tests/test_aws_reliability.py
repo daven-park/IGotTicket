@@ -17,9 +17,9 @@ def load(name):
 
 class ReliabilityTests(unittest.TestCase):
     def test_obs_22_seat_check_setting_is_explicit_and_aws_only(self):
-        app = (ROOT / "backend/src/main/resources/application.yml").read_text()
+        app = (ROOT / "backend/src/main/resources/application.yml").read_text(encoding="utf-8")
         self.assertIn("enabled: ${TICKETING_MONITORING_SEAT_CONSISTENCY_ENABLED:false}", app)
-        deploy = (ROOT / "scripts/aws/deploy-ec2-release.py").read_text()
+        deploy = (ROOT / "scripts/aws/deploy-ec2-release.py").read_text(encoding="utf-8")
         self.assertIn("'TICKETING_MONITORING_SEAT_CONSISTENCY_ENABLED': 'true'", deploy)
 
     def test_obs_20_sns_delivers_firing_and_recovery(self):
