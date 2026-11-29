@@ -1,0 +1,24 @@
+name: EC2-SPLIT-02G SSM rollback rehearsal
+
+on:
+  push:
+    branches: [operation/aws-ec2-split-02e]
+    paths: [.github/workflows/aws-ec2-ssm-rollback.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ec2-split-02e-one-time
+  cancel-in-progress: false
+
+jobs:
+  rollback-contract:
+    name: EC2-SPLIT-02G rollback contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/ci/tests/ec2-ssm-rollback-smoke.sh
