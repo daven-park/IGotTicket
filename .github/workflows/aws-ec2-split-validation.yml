@@ -2,7 +2,7 @@ name: EC2 split mock validation
 
 on:
   push:
-    branches: [validation/aws-ec2-split-01]
+    branches: [validation/aws-ec2-split-01, validation/aws-ec2-split-02]
 
 permissions:
   contents: read
@@ -34,3 +34,24 @@ jobs:
           path: ${{ runner.temp }}/ec2-split-evidence/helpers.json
           if-no-files-found: error
           retention-days: 7
+  infrastructure:
+    if: ${{ github.ref == 'refs/heads/validation/aws-ec2-split-02' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.3
+          terraform_wrapper: false
+      - name: Validate isolated Terraform without an AWS account
+        working-directory: infra/aws/envs/ec2-test
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          terraform test
+      - name: Exercise Compose bootstrap and TLS with synthetic data
+        run: bash scripts/ci/tests/ec2-test-compose-smoke.sh
