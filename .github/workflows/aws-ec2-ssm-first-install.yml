@@ -8,26 +8,44 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ec2-split-02e-one-time
+  cancel-in-progress: false
+
 jobs:
-  exact-build:
-    name: EC2-SPLIT-02F exact build
+  first-install:
+    name: EC2-SPLIT-02F exact build and first-install acceptance
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 38
+    permissions:
+      contents: read
+      id-token: write
     env:
       SOURCE_SHA: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
+      AWS_REGION: ap-northeast-2
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
+          path: source
+          persist-credentials: false
+      - name: Validate installation scripts
+        run: |
+          bash -n scripts/aws/ec2-test-ssm-first-install.sh
+          bash -n scripts/aws/ec2-test-ssm-transfer.sh
+          python3 -m py_compile scripts/aws/ec2-test-ssm-verify.py
       - name: Build and fingerprint exact develop tree
+        id: build
+        working-directory: source
         run: |
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
           test -z "$(git status --porcelain)"
           umask 077
-          archive=$(mktemp "$RUNNER_TEMP/ec2-test-images.XXXXXXXX")
-          trap 'rm -f -- "$archive"' EXIT
+          work=$(mktemp -d "$RUNNER_TEMP/ec2-test-bundle.XXXXXXXX")
           for service in backend frontend; do
             image="local/ec2-test-$service:$SOURCE_SHA"
             args=()
@@ -40,39 +58,26 @@ jobs:
               exit 1
             fi
             docker image inspect --format 'image={{.Id}} platform={{.Os}}/{{.Architecture}} revision={{index .Config.Labels "org.opencontainers.image.revision"}}' "$image"
+            printf '%s=%s\n' "$service" "$(docker image inspect --format '{{.Id}}' "$image")" >> "$GITHUB_OUTPUT"
           done
-          docker save "local/ec2-test-backend:$SOURCE_SHA" "local/ec2-test-frontend:$SOURCE_SHA" | gzip -n > "$archive"
-          printf 'private archive sha256=%s bytes=%s\n' "$(sha256sum "$archive" | cut -d' ' -f1)" "$(stat -c %s "$archive")"
-  transfer-gate:
-    name: EC2-SPLIT-02F transfer gate
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      id-token: write
-    env:
-      AWS_REGION: ap-northeast-2
-      ACCOUNT: '762108242355'
-      STATE_BUCKET: vr-ec2-split02e-762108242355-apne2
-    steps:
+          docker save --output "$work/images.tar" "local/ec2-test-backend:$SOURCE_SHA" "local/ec2-test-frontend:$SOURCE_SHA"
+          mkdir "$work/demo"
+          cp scripts/aws/demo/{journey.py,operations.py,seed.sql} "$work/demo/"
+          cp -R backend/src/main/resources/db/migration "$work/"
+          cp ../scripts/aws/ec2-test-ssm-{first-install.sh,verify.py} "$work/"
+          tar -C "$work" -czf "$RUNNER_TEMP/ec2-test-bundle.tar.gz" .
       - uses: aws-actions/configure-aws-credentials@v5
         with:
           aws-region: ap-northeast-2
           role-to-assume: arn:aws:iam::762108242355:role/virtual-room-ec2-test-ssm-executor
-          role-session-name: ec2-split-02f-preflight
-          role-duration-seconds: 900
+          role-session-name: ec2-split-02f-${{ github.run_id }}
+          role-duration-seconds: 1800
           allowed-account-ids: '762108242355'
           retry-max-attempts: 2
-      - name: Check dedicated S3 authorization
+      - name: Transfer, install and verify with the dedicated executor
+        env:
+          BACKEND_ID: ${{ steps.build.outputs.backend }}
+          FRONTEND_ID: ${{ steps.build.outputs.frontend }}
         run: |
           set -euo pipefail
-          host="arn:aws:iam::$ACCOUNT:role/virtual-room-ec2-test-ssm"
-          path="arn:aws:s3:::$STATE_BUCKET/virtual-room/aws-ec2-test-ssm/first-install/*"
-          if ! policy=$(aws s3api get-bucket-policy --bucket "$STATE_BUCKET" --expected-bucket-owner "$ACCOUNT" --query Policy --output text 2>/dev/null); then
-            echo 'Unable to verify private S3 transfer authorization with the dedicated executor'
-            exit 1
-          fi
-          if ! jq -e --arg host "$host" --arg path "$path" 'any(.Statement[]; .Effect == "Allow" and .Principal.AWS == $host and .Action == "s3:GetObject" and .Resource == $path)' <<< "$policy" >/dev/null; then
-            echo 'Dedicated host role has no bucket-policy grant for the first-install path'
-            exit 1
-          fi
+          bash scripts/aws/ec2-test-ssm-transfer.sh "$RUNNER_TEMP/ec2-test-bundle.tar.gz" "$BACKEND_ID" "$FRONTEND_ID"
