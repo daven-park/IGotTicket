@@ -101,6 +101,20 @@ GCP에서 수행한 실험과 당시 미완료 결과는 아래 과거 기록으
 
 2026-11-17 사용자 수락으로 [AWS EKS 이전](AWS_EKS_MIGRATION_PLAN.md)을 별도 작업으로 시작했다. [구현/미완료 목록](../infra/aws)에 따라 원격 검증 환경/권한→mock/Helm/Ansible 검증→배치·LB IAM/Secret 주입→plan/비용 확인→생성·smoke를 진행한다. backend1/HPA OFF를 유지하고 과거 Phase7 실행은 자동 재개하지 않는다.
 
+## 병행 기능 개발 — 2026-11-29
+
+| 기능 | 브랜치 | 상태 | 비고 |
+|------|--------|------|------|
+| AWS 모니터링·관측 | `feature/monitoring-observability` | ✅ 완료 | Prometheus/Grafana/Alertmanager, HTTP 레이턴시 히스토그램, OBS-02·17~19 테스트, 독립 검증 완료 |
+| 티켓팅 연습 게임 | `feature/practice-game` | 🔄 진행 중 | 백엔드 기록·제출·랭킹 API (PRAC-BE-01/02/15/16), 프론트 연동, E2E 2건 완료; 잔여 PRAC 항목 계속 |
+| 콘서트 어그리게이터 | `feature/concert-aggregator` | ⛔ 보류 | 이용약관 검토 결과 사전 허락 없이 스크래핑 불가; 사이트별 허락 취득 후 활성화 |
+
+2026-11-29 모니터링·관측 설정은 `feature/monitoring-observability`에서 완료했다. AWS EC2 환경에서 Prometheus + Grafana + Alertmanager를 배포하고, 기존 `TicketingMetrics`를 활용한 HTTP 레이턴시 히스토그램(OBS-02)을 Caddy 메트릭 라우팅과 함께 활성화했다. OBS-17~19 릴리스 안전장치 테스트와 독립 검증을 통과했다. 다음 단계는 develop 병합 후 AWS 배포 반영이다.
+
+2026-11-29 티켓팅 연습 게임은 `feature/practice-game`에서 진행 중이다. PRAC-BE-01/02(게임 기록 스키마·결과 제출), PRAC-15/16(내 기록·랭킹 API), PRAC-08(프론트↔백엔드 연동)이 완료됐다. 단위·통합·E2E 테스트를 포함하고 커버리지 gate를 통과했다. 잔여 PRAC 항목 구현이 다음이다.
+
+2026-11-29 콘서트 어그리게이터는 `feature/concert-aggregator`에서 착수했으나 이용약관 검토 후 보류 상태다. NOL·인터파크·멜론티켓·YES24 등 국내 티켓팅 사이트는 명시적 허락 없는 자동 수집을 금지하고 있다. CI 인프라는 준비됐으며, 운영 활성화는 각 사이트로부터 허락을 취득한 뒤 별도 진행한다.
+
 ## GCP에서 수행한 과거 기록
 
 2026-10-26 [#134 READY 원인 경로 재현·controlled WAITING 전체 VM 선행 검증/독립 보존·종료 점검](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 GKE 부하·최대 capacity·일반 C5·원래7-04/05 완료와 구분한다. 다음은 [변경 검토/병합→fresh 실제 한 단계 gate](PHASE7_BOUNDED_CAPACITY_ENTRY.md#현재-중단과-다음-순서)이며 과거 FAIL/누락 상태 UNKNOWN을 보존한다.

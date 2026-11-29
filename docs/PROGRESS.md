@@ -86,6 +86,14 @@ PR CI `45572810885`의 실제 artifact에서 frontend 237 PASS·UX 4 PASS, 허�
 
 2026-11-17 AWS 배포 준비: 기본 브랜치에는 수동 AWS 이미지 workflow와 사전 검증기만 추가한다. 실제 앱 소스는 검증된 develop에서 빌드하며 이 변경은 main 앱 업그레이드나 자동 배포를 실행하지 않는다. 기존 GCP workflow는 비활성 상태로 보존한다.
 
+## 병행 기능 개발 (2026-11-29)
+
+2026-11-29 **모니터링·관측 설정** (`feature/monitoring-observability`) — AWS 환경에서 Prometheus + Grafana + Alertmanager 파이프라인을 완전히 배포하고 독립 검증을 완료했다. 기존 `TicketingMetrics` 계측을 활용해 HTTP 레이턴시 히스토그램(OBS-02)을 Caddy 메트릭 라우팅과 함께 활성화했다. OBS-17~19 AWS 릴리스 안전장치 테스트, TLS 격리 검증, 롤백 시나리오 포함. 최신 커밋: `docs: record live monitoring and independent AWS verification`.
+
+2026-11-29 **티켓팅 연습 게임** (`feature/practice-game`) — 프론트엔드 엔진·화면과 백엔드를 완전 연동했다. PRAC-BE-01/02: 게임 기록 스키마·엔티티·결과 제출 API; PRAC-15/16: 내 기록 + 공개 랭킹 API; PRAC-08: 프론트↔백엔드 랭킹 등록·UI 완성. 단위 테스트(엔진·유틸 100%, 모듈 커버리지 95%), @SpringBootTest 통합 11건, 프론트↔실백엔드 라이브 E2E 2건 포함. 인증 가드·랭킹 null 분기 CI coverage gate까지 통과. 구현 진행 중.
+
+2026-11-29 **콘서트 어그리게이터** (`feature/concert-aggregator`) — NOL·인터파크·멜론티켓·YES24 등 국내 콘서트 사이트 이용약관을 검토한 결과, 사전 명시적 허락 없이 스크래핑을 활성화할 수 없다는 판단을 내렸다. CI 증거 수집 인프라(parameterized title redaction, privacy contract)는 구축 완료했으나 실제 외부 스크래핑 파이프라인은 비활성 대기 상태. 운영 활성화는 각 사이트 허락 취득 후 별도 진행.
+
 ## 클라우드 전환 — GCP → AWS ✅ 완료
 
 2026-11-17 사용자 요청으로 GCP 환경을 종료하고 AWS로 전환했다. 기존 GCP 실험 기록은 아래 "GCP에서 수행한 과거 기록" 섹션에 보존한다. 이후 모든 실행(테스트·빌드·부하)은 AWS 원격 환경에서 진행하며 과거 GCP 명령을 현재 명령으로 재실행하지 않는다. 상세 전환 기준: [클라우드 전환 기준](CLOUD_TRANSITION.md)
