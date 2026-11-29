@@ -8,10 +8,89 @@ permissions:
   contents: read
 
 jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Confirm fixed source, main base and application trees
+        env:
+          SOURCE_SHA: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
+          MAIN_SHA: 473f09dce9d9f609d0a4d96328ca154b6d227083
+        run: |
+          test "$GITHUB_REF" = refs/heads/validation/ec2-split-03-main-ci
+          git merge-base --is-ancestor "$SOURCE_SHA" HEAD
+          git merge-base --is-ancestor "$MAIN_SHA" "$SOURCE_SHA"
+          test "$(git rev-parse "$MAIN_SHA:backend")" = a8f8f09628654590e3b7342e4dd5cb920b5db4d2
+          test "$(git rev-parse "$MAIN_SHA:frontend")" = 7e44916c6fad1bcfdecee659fd31da3b1512714e
+          test "$(git rev-parse HEAD:backend)" = bff068b39c328a6b88a5fced2d9f2721d038d270
+          test "$(git rev-parse HEAD:frontend)" = a8e94f64a6edf8d781d357898d413cbd689d234d
+          git diff --exit-code "$SOURCE_SHA" HEAD -- backend frontend docker-compose.deploy.yml .github/workflows/pr-ci.yml .github/workflows/repository-checks.yml
+
+  tests:
+    needs: source
+    uses: ./.github/workflows/pr-ci.yml
+    with:
+      base_revision: 473f09dce9d9f609d0a4d96328ca154b6d227083
+
+  safety:
+    needs: source
+    uses: ./.github/workflows/repository-checks.yml
+
   compose-contract:
     runs-on: ubuntu-latest
+    needs: source
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s scripts/ci/tests -p test_ec2_split_03_compose.py
+
+  build-only:
+    name: Production flags, build-only images and synthetic Compose
+    needs: [source, compose-contract]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      SYNTHETIC_ORIGIN: https://release-ci.invalid
+      BACKEND_IMAGE: release-ci-backend:local
+      FRONTEND_IMAGE: release-ci-frontend:local
+      SOURCE_SHA: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Render and verify synthetic production Compose without starting services
+        shell: bash
+        run: |
+          export SPRING_PROFILES_ACTIVE=production CORS_ALLOWED_ORIGINS="$SYNTHETIC_ORIGIN"
+          export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
+          export REDIS_PASSWORD="$(openssl rand -hex 24)"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          override="$RUNNER_TEMP/release-compose.json"
+          python3 -c 'import json; print(json.dumps({"services":{"backend":{"environment":{"SPRING_JPA_HIBERNATE_DDL_AUTO":"validate","SPRING_SQL_INIT_MODE":"never","SPRING_FLYWAY_ENABLED":"true","SPRING_FLYWAY_BASELINE_ON_MIGRATE":"false","CONCERT_AGGREGATOR_ENABLED":"false"}}}}))' > "$override"
+          docker compose -f docker-compose.deploy.yml -f "$override" config --format json |
+            python3 scripts/ci/verify-ec2-split-03-compose.py
+      - name: Build backend bootJar and container locally
+        run: docker build --label "org.opencontainers.image.revision=$SOURCE_SHA" --tag "$BACKEND_IMAGE" ./backend
+      - name: Build frontend locally with production feature flags
+        run: |
+          docker build --label "org.opencontainers.image.revision=$SOURCE_SHA" --tag "$FRONTEND_IMAGE" \
+            --build-arg "VITE_API_BASE_URL=$SYNTHETIC_ORIGIN" \
+            --build-arg VITE_ENABLE_INQUIRY=false \
+            --build-arg VITE_ENABLE_ADMIN_DASHBOARD=false \
+            --build-arg VITE_ENABLE_EXTERNAL_CONCERTS=false ./frontend
+      - name: Confirm local image labels and the synthetic origin in built assets
+        run: |
+          for image in "$BACKEND_IMAGE" "$FRONTEND_IMAGE"; do
+            test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$SOURCE_SHA"
+          done
+          container="$(docker create "$FRONTEND_IMAGE")"
+          trap 'docker rm "$container" >/dev/null' EXIT
+          docker cp "$container:/usr/share/nginx/html/assets" "$RUNNER_TEMP/release-assets"
+          grep -rlF --include='*.js' -- "$SYNTHETIC_ORIGIN" "$RUNNER_TEMP/release-assets" >/dev/null
+          echo 'Both images built locally and the synthetic API origin is present in frontend assets.' >> "$GITHUB_STEP_SUMMARY"
