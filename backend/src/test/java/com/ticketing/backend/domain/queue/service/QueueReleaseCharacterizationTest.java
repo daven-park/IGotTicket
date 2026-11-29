@@ -78,6 +78,7 @@ class QueueReleaseCharacterizationTest {
         when(hashes.get(key, "ownerClientId")).thenReturn("original-tab");
         @SuppressWarnings("unchecked") ZSetOperations<String, String> positions = mock(ZSetOperations.class);
         when(redis.opsForZSet()).thenReturn(positions);
+        when(positions.rank(QueueRedisKeys.waiting(CONCERT), sessionId.toString())).thenReturn(null);
         doReturn("E:" + sessionId, "C:0:1").when(redis)
                 .execute(ArgumentMatchers.<RedisScript<String>>any(), anyList(), any(Object[].class));
 
