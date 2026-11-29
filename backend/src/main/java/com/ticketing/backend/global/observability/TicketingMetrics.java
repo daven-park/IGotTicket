@@ -3,8 +3,12 @@ package com.ticketing.backend.global.observability;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.format.DateTimeParseException;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -35,9 +39,55 @@ public class TicketingMetrics {
 
     private final MeterRegistry registry;
     private final Map<Long, QueueSnapshot> queueSnapshots = new ConcurrentHashMap<>();
+    private final Timer queueWait;
+    private final AtomicLong queueSchedulerEnabled = new AtomicLong();
+    private final AtomicLong queueSchedulerLastSuccess = new AtomicLong();
+    private final AtomicLong bookingSeatMismatch = new AtomicLong();
+    private final AtomicLong bookingSeatConsistencyEnabled = new AtomicLong();
+    private final AtomicLong bookingSeatConsistencyLastSuccess = new AtomicLong();
 
     public TicketingMetrics(MeterRegistry registry) {
         this.registry = registry;
+        queueWait = Timer.builder("queue.admission.wait")
+                .description("Elapsed time from queue entry to successful admission")
+                .publishPercentileHistogram()
+                .minimumExpectedValue(Duration.ofMillis(10))
+                .maximumExpectedValue(Duration.ofMinutes(10))
+                .serviceLevelObjectives(Duration.ofMinutes(5))
+                .register(registry);
+        registry.gauge("queue.scheduler.enabled", queueSchedulerEnabled);
+        registry.gauge("queue.scheduler.last.success.timestamp.seconds", queueSchedulerLastSuccess);
+        registry.gauge("booking.seat.inconsistencies", bookingSeatMismatch);
+        registry.gauge("booking.seat.consistency.enabled", bookingSeatConsistencyEnabled);
+        registry.gauge("booking.seat.consistency.last.success.timestamp.seconds", bookingSeatConsistencyLastSuccess);
+    }
+
+    public void queueAdmissionWait(String enteredAt, Instant admittedAt) {
+        try {
+            Duration elapsed = Duration.between(Instant.parse(enteredAt), admittedAt);
+            if (!elapsed.isNegative() && elapsed.toSeconds() <= 86400) {
+                queueWait.record(elapsed);
+            }
+        } catch (DateTimeParseException ignored) {
+            // An old or malformed timestamp does not affect the successful Redis admission.
+        }
+    }
+
+    public void queueSchedulerEnabled(boolean enabled) {
+        queueSchedulerEnabled.set(enabled ? 1 : 0);
+    }
+
+    public void queueSchedulerSucceeded(Instant now) {
+        queueSchedulerLastSuccess.set(now.getEpochSecond());
+    }
+
+    public void bookingSeatConsistencySample(long mismatches, Instant now) {
+        bookingSeatMismatch.set(mismatches);
+        bookingSeatConsistencyLastSuccess.set(now.getEpochSecond());
+    }
+
+    public void bookingSeatConsistencyEnabled() {
+        bookingSeatConsistencyEnabled.set(1);
     }
 
     public void bookingAttempt() {

@@ -118,7 +118,7 @@ def verify(private_ip, caddy_image, source_revision=None):
                 mounts = json.loads(run("docker", "inspect", "--format", "{{json .Mounts}}", prometheus).stdout)
                 mounted_paths = {item["Source"] for item in mounts}
                 previous_path = STATE / "releases" / previous.strip() / "observability/aws/prometheus.live.yml"
-                if len(containers) != 3 or str(previous_path) not in mounted_paths:
+                if len(containers) != 4 or str(previous_path) not in mounted_paths:
                     raise RuntimeError("previous release did not return")
                 print(json.dumps({"bad_ca_rejected_and_previous_release_restored": "PASS"}), flush=True)
             finally:

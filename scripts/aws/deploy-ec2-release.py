@@ -277,6 +277,7 @@ def main():
                 'SPRING_FLYWAY_BASELINE_ON_MIGRATE': 'false',
                 'SPRING_FLYWAY_BASELINE_VERSION': '2',
                 'TICKETING_HTTP_HISTOGRAM_ENABLED': 'true',
+                'TICKETING_MONITORING_SEAT_CONSISTENCY_ENABLED': 'true',
                 'CORS_ALLOWED_ORIGINS': manifest['frontend_origin']}
     payload = {'services': {s: {'image': manifest['images'][s]} for s in SERVICES}}
     payload['services']['backend']['environment'] = settings

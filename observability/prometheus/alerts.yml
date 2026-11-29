@@ -91,6 +91,56 @@ groups:
           summary: Estimated queue wait exceeds 5 minutes
           description: At least one concert queue has an estimated wait above 300 seconds.
 
+      - alert: HighActualQueueWait
+        expr: |
+          histogram_quantile(0.95, sum by(job, instance, le)(increase(queue_admission_wait_seconds_bucket{job="backend"}[15m]))) > 300
+          and on(job, instance) (sum by(job, instance)(increase(queue_admission_wait_seconds_count{job="backend"}[15m])) >= 5)
+          and on(job, instance) (up{job="backend"} == 1)
+        for: 5m
+        labels:
+          severity: warning
+          service: queue
+        annotations:
+          summary: Measured admission p95 exceeds 5 minutes
+
+      - alert: QueueSchedulerStalled
+        expr: |
+          (time() - queue_scheduler_last_success_timestamp_seconds{job="backend"} > 90)
+          and on(job, instance) (queue_scheduler_enabled{job="backend"} == 1)
+          and on(job, instance) (process_uptime_seconds{job="backend"} > 90)
+          and on(job, instance) (up{job="backend"} == 1)
+        for: 1m
+        labels:
+          severity: critical
+          service: queue
+        annotations:
+          summary: Queue scheduler stopped completing ticks
+
+      - alert: BookingSeatInconsistency
+        expr: |
+          (booking_seat_inconsistencies{job="backend"} > 0)
+          and on(job, instance) (time() - booking_seat_consistency_last_success_timestamp_seconds{job="backend"} < 150)
+          and on(job, instance) (up{job="backend"} == 1)
+        for: 2m
+        labels:
+          severity: critical
+          service: booking
+        annotations:
+          summary: Confirmed bookings and sold seats disagree
+
+      - alert: BookingSeatConsistencyCheckStalled
+        expr: |
+          (time() - booking_seat_consistency_last_success_timestamp_seconds{job="backend"} > 150)
+          and on(job, instance) (booking_seat_consistency_enabled{job="backend"} == 1)
+          and on(job, instance) (process_uptime_seconds{job="backend"} > 150)
+          and on(job, instance) (up{job="backend"} == 1)
+        for: 1m
+        labels:
+          severity: warning
+          service: booking
+        annotations:
+          summary: Seat consistency samples have stopped
+
       - alert: PublicEndpointDown
         expr: probe_success{job="public_http"} == 0 and on(job, instance) (up{job="public_http"} == 1)
         for: 2m
