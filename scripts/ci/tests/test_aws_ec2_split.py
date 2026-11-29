@@ -47,6 +47,7 @@ class SplitTests(unittest.TestCase):
         self.assertIn("refs/heads/main", jobs['production-plan']['if'])
         self.assertNotIn('id-token', json.dumps(jobs['production-plan']))
         self.assertNotIn('aws-actions/', json.dumps(jobs['production-plan']))
+        self.assertNotIn('id-token', json.dumps(jobs['build-only']))
         self.assertIn("refs/heads/develop", jobs['images']['steps'][0].get('if', jobs['images']['if']))
         self.assertIn('AWS_EC2_TARGET', jobs['observability']['if'])
         self.assertNotIn('AWS_TEST', json.dumps(jobs['observability']))
@@ -187,6 +188,8 @@ class SplitTests(unittest.TestCase):
         case = release_tests.Ec2ReleaseTests()
         case.setUp()
         self.addCleanup(case.doCleanups)
+        case.config = case.app / 'compose.test.yml'
+        case.config.write_text('{}')
         profile = self.sample_policy()
         case.value.update(target='test', mode=mode, baseline_existing_empty_schema=False,
                           frontend_origin=profile['origin'], api_origin=profile['origin'])
@@ -220,11 +223,10 @@ class SplitTests(unittest.TestCase):
     def first_install_fixture(self):
         case = self.release_fixture('first-install')
         case.value.pop('previous_images')
-        case.config = case.app / 'compose.test.yml'
-        case.config.write_text('{}')
-        original_sql, original_run = case.sql, case.fake_run
+        original_sql, original_run, original_inspect = case.sql, case.fake_run, case.inspect
         case.public_tables = '0'
         case.present = b''
+        self.stack.enter_context(mock.patch.object(RELEASE, 'public_status', return_value=503))
 
         def sql(query):
             if 'pg_catalog.pg_class' in query:
@@ -241,7 +243,10 @@ class SplitTests(unittest.TestCase):
                 return case.present
             return b''
 
-        case.sql, case.fake_run = sql, run
+        def inspect(name):
+            return original_inspect(name) | {'State': {'Running': True}}
+
+        case.sql, case.fake_run, case.inspect = sql, run, inspect
         return case
 
     def test_EC2_SPLIT_01D_first_install_accepts_only_clean_test_bootstrap(self):

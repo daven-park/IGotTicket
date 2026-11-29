@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 import time
 import zlib
 
@@ -83,7 +84,12 @@ OBS_RELEASE"""
 def aws_client():
     spec = importlib.util.spec_from_file_location("app_ci", ROOT / "scripts/aws/deploy-from-ci.py")
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    original_path = sys.path[:]
+    try:
+        sys.path.insert(0, str(Path(spec.origin).parent))
+        spec.loader.exec_module(module)
+    finally:
+        sys.path[:] = original_path
     return module.aws
 
 

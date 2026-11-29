@@ -1,4 +1,4 @@
-"""Run on the existing EC2 host; preserve data and replace only reviewed app images."""
+"""Apply a reviewed EC2 app release while preserving the host's data services."""
 import argparse
 import base64
 import contextlib
@@ -18,12 +18,14 @@ import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
+import ec2_release_policy as POLICY
 
 
 APP = Path('/opt/virtual_room')
-SERVICES = ('backend', 'frontend')
+SERVICES = POLICY.SERVICES
 CONTAINERS = {s: f'ticketing-{s}' for s in SERVICES}
-REPOSITORY = '762108242355.dkr.ecr.ap-northeast-2.amazonaws.com/ticketing-aws-baseline/'
+REPOSITORY = POLICY.REGISTRY + '/' + POLICY.PROFILES['live']['repository']
+DATA_CONTAINERS = ('ticketing-postgres', 'ticketing-redis')
 SCHEMA_QUERY = """SELECT json_build_object(
 'database',current_database(),'schema',current_schema(),'search_path',current_setting('search_path'),
 'columns',(SELECT json_agg(r ORDER BY table_name,ordinal_position) FROM
@@ -49,7 +51,7 @@ def validate_origins(frontend, api):
         raise RuntimeError('unreviewed_application_origins')
 
 
-def validate_dns(frontend):
+def validate_dns(frontend, address=POLICY.PROFILES['live']['address']):
     if frontend == 'http://43.200.227.2:5173':
         return
     try:
@@ -57,8 +59,56 @@ def validate_dns(frontend):
                                                                  type=socket.SOCK_STREAM)}
     except OSError:
         raise RuntimeError('https_dns_lookup_failed') from None
-    if addresses != {'43.200.227.2'}:
+    if addresses != {address}:
         raise RuntimeError('https_dns_not_current_app')
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def metadata_instance():
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    metadata = 'http://169.254.169.254'
+    token_request = urllib.request.Request(metadata + '/latest/api/token', method='PUT',
+                                          headers={'X-aws-ec2-metadata-token-ttl-seconds': '60'})
+    with opener.open(token_request, timeout=3) as response:
+        token = response.read(4096).decode('ascii')
+    request = urllib.request.Request(metadata + '/latest/meta-data/instance-id',
+                                     headers={'X-aws-ec2-metadata-token': token})
+    with opener.open(request, timeout=3) as response:
+        return response.read(64).decode('ascii')
+
+
+def public_status(origin, path):
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    try:
+        with opener.open(origin + path, timeout=10) as response:
+            return response.status
+    except urllib.error.HTTPError as error:
+        return error.code
+    except OSError:
+        return 0
+
+
+def public_health(origin):
+    if any(public_status(origin, path) != 200 for path in ('/health', '/api/concerts')):
+        raise RuntimeError('public_application_health_failed')
+
+
+def remote_profile(manifest):
+    target = manifest.get('target')
+    if target not in ('live', 'test'):
+        raise RuntimeError('unreviewed_remote_target')
+    profile = POLICY.profile(target)
+    origin = profile['origin']
+    if (manifest.get('frontend_origin'), manifest.get('api_origin')) != (origin, origin):
+        raise RuntimeError('unreviewed_application_origins')
+    if metadata_instance() != profile['instance']:
+        raise RuntimeError('unexpected_instance_id')
+    validate_dns(origin, profile['address'])
+    return profile
 
 
 _deadline_active = False
@@ -122,7 +172,7 @@ def decode_registry_auth(data):
     return decoded[4:]
 
 
-def registry_password():
+def registry_password(expected_role=POLICY.LIVE_HOST_ROLE):
     # The host already has boto3. Use its instance profile, never copied operator credentials.
     import boto3
     from botocore.config import Config
@@ -130,9 +180,9 @@ def registry_password():
 
     credentials = InstanceMetadataFetcher(timeout=3, num_attempts=2,
                                           config={'ec2_metadata_v1_disabled': True}).retrieve_iam_role_credentials()
-    if credentials.get('role_name') != 'ticketing-aws-baseline-ec2' or not credentials.get('token'):
+    if credentials.get('role_name') != expected_role or not credentials.get('token'):
         raise RuntimeError('unexpected_instance_role')
-    client = boto3.client('ecr', region_name='ap-northeast-2',
+    client = boto3.client('ecr', region_name=POLICY.REGION,
                           aws_access_key_id=credentials['access_key'], aws_secret_access_key=credentials['secret_key'],
                           aws_session_token=credentials['token'],
                           config=Config(connect_timeout=3, read_timeout=10, retries={'max_attempts': 2}))
@@ -141,7 +191,8 @@ def registry_password():
 
 def status(url):
     try:
-        with urllib.request.urlopen(url, timeout=5) as response:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+        with opener.open(url, timeout=5) as response:
             return response.status, response.read(65536)
     except urllib.error.HTTPError as error:
         return error.code, b''
@@ -177,7 +228,8 @@ def wait_frontend():
 
 def smoke(frontend_origin, api_origin):
     request = urllib.request.Request('http://127.0.0.1:8080/api/concerts', headers={'Origin': frontend_origin})
-    with urllib.request.urlopen(request, timeout=10) as response:
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+    with opener.open(request, timeout=10) as response:
         if response.status != 200 or response.headers.get('Access-Control-Allow-Origin') != frontend_origin:
             raise RuntimeError('api_cors_smoke_failed')
         if response.headers.get('Access-Control-Allow-Credentials') != 'true':
@@ -203,6 +255,77 @@ def sql(query):
                'database_inspection_failed', text=True).strip()
 
 
+def ci_manifest(payload):
+    if payload.get('target') not in ('live', 'test'):
+        raise RuntimeError('unreviewed_remote_target')
+    origin = POLICY.profile(payload['target'])['origin']
+    manifest = dict(payload, baseline_existing_empty_schema=False, frontend_origin=origin, api_origin=origin)
+    if payload.get('mode') == 'replace':
+        current = {service: inspect(CONTAINERS[service]) for service in SERVICES}
+        manifest['previous_images'] = {s: row['Config']['Image'] for s, row in current.items()}
+        manifest['previous_ids'] = {s: row['Image'] for s, row in current.items()}
+        manifest['previous_container_ids'] = {s: row['Id'] for s, row in current.items()}
+    return manifest
+
+
+def app_containers_present():
+    names = run(['docker', 'ps', '-a', '--filter', 'name=^/ticketing-(backend|frontend)$',
+                 '--format', '{{.Names}}'], 'app_container_list_failed')
+    return bool(names.strip())
+
+
+def test_bootstrap(manifest):
+    if manifest.get('target') != 'test' or any(key in manifest for key in
+            ('previous_images', 'previous_ids', 'previous_container_ids')):
+        raise RuntimeError('first_install_requires_test_bootstrap')
+    if app_containers_present():
+        raise RuntimeError('first_install_app_already_present')
+    compose_file = APP / 'compose.test.yml'
+    if not compose_file.is_file() or compose_file.resolve() != compose_file:
+        raise RuntimeError('unreviewed_test_compose_file')
+    for name in DATA_CONTAINERS:
+        container = inspect(name)
+        labels = container['Config']['Labels']
+        if (container.get('State', {}).get('Running') is not True
+                or labels.get('com.docker.compose.project') != 'virtual_room'
+                or labels.get('com.docker.compose.project.config_files') != str(compose_file)):
+            raise RuntimeError('test_data_services_not_ready')
+    if sql("""SELECT (SELECT count(*) FROM pg_catalog.pg_class WHERE relnamespace='public'::regnamespace)
+                    + (SELECT count(*) FROM pg_catalog.pg_proc WHERE pronamespace='public'::regnamespace)
+                    + (SELECT count(*) FROM pg_catalog.pg_type WHERE typnamespace='public'::regnamespace)""") != '0':
+        raise RuntimeError('first_install_schema_not_empty')
+    if public_status(manifest['frontend_origin'], '/health') not in (200, 404, 502, 503):
+        raise RuntimeError('test_edge_not_ready')
+    return 'virtual_room', [str(compose_file)]
+
+
+def reviewed_replacement(manifest, ci):
+    current = {s: inspect(CONTAINERS[s]) for s in SERVICES}
+    old_images = {s: v['Config']['Image'] for s, v in current.items()}
+    old_ids = {s: v['Image'] for s, v in current.items()}
+    if (old_images != manifest['previous_images']
+            or (ci and old_ids != manifest.get('previous_ids'))
+            or ('previous_container_ids' in manifest and
+                {s: v['Id'] for s, v in current.items()} != manifest['previous_container_ids'])):
+        raise RuntimeError('deployment_changed_since_review')
+    labels = current['backend']['Config']['Labels']
+    project = labels['com.docker.compose.project']
+    files = labels['com.docker.compose.project.config_files'].split(',')
+    if project != 'virtual_room' or any(not Path(p).resolve().is_relative_to(APP) or not Path(p).is_file() for p in files):
+        raise RuntimeError('unreviewed_compose_configuration')
+    frontend_labels = current['frontend']['Config']['Labels']
+    if (frontend_labels['com.docker.compose.project'] != project
+            or frontend_labels['com.docker.compose.project.config_files'].split(',') != files):
+        raise RuntimeError('inconsistent_compose_configuration')
+    if manifest.get('target') == 'test':
+        base = APP / 'compose.test.yml'
+        if (files[0] != str(base) or base.resolve() != base
+                or any(not re.fullmatch(r'releases/[0-9a-f]{12}-[0-9]{8}T[0-9]{6}Z/(?:rollback-)?compose\.json',
+                                       Path(path).resolve().relative_to(APP).as_posix()) for path in files[1:])):
+            raise RuntimeError('unreviewed_test_compose_file')
+    return project, files, old_images, old_ids
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', type=Path, required=True)
@@ -210,30 +333,40 @@ def main():
     args = parser.parse_args()
     os.umask(0o077)
     manifest = json.loads(args.manifest.read_text())
-    lock = open(APP / '.aws-release.lock', 'a')
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with open(APP / '.aws-release.lock', 'a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        release_app(manifest, args.apply)
+
+
+def release_app(manifest, apply):
     source = manifest['source']
-    if not re.fullmatch(r'[0-9a-f]{40}', source):
+    if not re.fullmatch(POLICY.SHA, source):
         raise RuntimeError('invalid_source')
-    validate_origins(manifest.get('frontend_origin', ''), manifest.get('api_origin', ''))
-    validate_dns(manifest['frontend_origin'])
+    ci = 'target' in manifest
+    mode = manifest.get('mode')
+    first = mode == 'first-install'
+    profile = POLICY.PROFILES['live']
+    if ci:
+        if mode not in ('replace', 'first-install') or manifest.get('baseline_existing_empty_schema') is not False:
+            raise RuntimeError('unreviewed_remote_release_mode')
+        profile = remote_profile(manifest)
+    else:
+        if mode is not None:
+            raise RuntimeError('unreviewed_remote_release_mode')
+        validate_origins(manifest.get('frontend_origin', ''), manifest.get('api_origin', ''))
+        validate_dns(manifest['frontend_origin'])
+    repository = POLICY.REGISTRY + '/' + profile['repository']
+    if set(manifest['images']) != set(SERVICES):
+        raise RuntimeError('invalid_image')
     for service in SERVICES:
-        if not re.fullmatch(re.escape(REPOSITORY + service) + r'@sha256:[0-9a-f]{64}',
-                            manifest['images'][service]):
+        if not re.fullmatch(re.escape(repository + service) + '@' + POLICY.DIGEST, manifest['images'][service]):
             raise RuntimeError('invalid_image')
-    current = {s: inspect(CONTAINERS[s]) for s in SERVICES}
-    old_images = {s: v['Config']['Image'] for s, v in current.items()}
-    old_ids = {s: v['Image'] for s, v in current.items()}
-    if old_images != manifest['previous_images']:
-        raise RuntimeError('deployment_changed_since_review')
-    labels = current['backend']['Config']['Labels']
-    project = labels['com.docker.compose.project']
-    files = labels['com.docker.compose.project.config_files'].split(',')
-    if project != 'virtual_room' or any(not Path(p).resolve().is_relative_to(APP) or not Path(p).is_file() for p in files):
-        raise RuntimeError('unreviewed_compose_configuration')
-    if current['frontend']['Config']['Labels']['com.docker.compose.project.config_files'].split(',') != files:
-        raise RuntimeError('inconsistent_compose_configuration')
-    baseline = sql("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='flyway_schema_history'") == '0'
+    if first:
+        project, files = test_bootstrap(manifest)
+        old_images, old_ids = {}, {}
+    else:
+        project, files, old_images, old_ids = reviewed_replacement(manifest, ci)
+    baseline = not first and sql("SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename='flyway_schema_history'") == '0'
     if baseline:
         if manifest.get('baseline_existing_empty_schema') is not True:
             raise RuntimeError('baseline_requires_explicit_review')
@@ -245,18 +378,25 @@ def main():
         fingerprint = hashlib.sha256(sql(SCHEMA_QUERY).encode()).hexdigest()
         if fingerprint != manifest.get('reviewed_schema_sha256'):
             raise RuntimeError('schema_changed_since_review')
-    if not healthy():
-        raise RuntimeError('original_application_unhealthy')
+    if not first:
+        if not healthy():
+            raise RuntimeError('original_application_unhealthy')
+        if ci:
+            if manifest['target'] == 'live' and sql(
+                    "SELECT count(*) FROM flyway_schema_history WHERE version='2' AND type='BASELINE' AND success") != '1':
+                raise RuntimeError('unreviewed_existing_migration_history')
+            public_health(profile['origin'])
     if shutil.disk_usage(APP).free < 4 * 1024**3:
         raise RuntimeError('insufficient_disk')
-    print(json.dumps({'preflight': 'PASS', 'source': source, 'baseline_required': baseline, 'apply': args.apply}), flush=True)
-    if not args.apply:
+    print(json.dumps({'preflight': 'PASS', 'source': source, 'baseline_required': baseline, 'apply': apply}), flush=True)
+    if not apply:
         return
-    password = registry_password()
+    password = registry_password(profile['host_role'])
     release = APP / 'releases' / (source[:12] + '-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ'))
     release.mkdir(parents=True, mode=0o700, exist_ok=False)
     save(release / 'manifest.json', manifest)
-    save(release / 'previous.json', {'images': old_images, 'ids': old_ids, 'files': files, 'project': project})
+    if not first:
+        save(release / 'previous.json', {'images': old_images, 'ids': old_ids, 'files': files, 'project': project})
     cfg = inspect('ticketing-postgres')
     env = dict(v.split('=', 1) for v in cfg['Config']['Env'] if '=' in v)
     with open(release / 'database.dump', 'xb') as output:
@@ -270,8 +410,13 @@ def main():
     database_id = cfg['Id']
     redis_id = inspect('ticketing-redis')['Id']
     compose = ['docker', 'compose', '--project-directory', str(APP), '-p', project, '--env-file', str(APP / '.env')]
+    reviewed_compose = compose[:]
     for path in files:
-        compose.extend(['-f', path])
+        reviewed_compose.extend(['-f', path])
+    if manifest.get('target') == 'test':
+        compose.extend(['-f', files[0]])
+    else:
+        compose = reviewed_compose
     override = release / 'compose.json'
     settings = {'SPRING_JPA_HIBERNATE_DDL_AUTO': 'validate', 'SPRING_SQL_INIT_MODE': 'never',
                 'SPRING_FLYWAY_BASELINE_ON_MIGRATE': 'false',
@@ -284,7 +429,8 @@ def main():
     save(override, payload)
     deploy = compose + ['-f', str(override)]
     rollback_override = release / 'rollback-compose.json'
-    save(rollback_override, {'services': {s: {'image': old_images[s]} for s in SERVICES}})
+    if not first:
+        save(rollback_override, {'services': {s: {'image': old_images[s]} for s in SERVICES}})
     with tempfile.TemporaryDirectory(prefix='aws-ecr-') as docker_config:
         run(['docker', '--config', docker_config, 'login', '--username', 'AWS', '--password-stdin', REPOSITORY.split('/')[0]],
             'registry_login_failed', input=password)
@@ -310,7 +456,7 @@ def main():
             if sql("SELECT count(*) FROM flyway_schema_history WHERE version IN ('1','2') AND type='SQL'") != '0':
                 raise RuntimeError('development_seed_not_skipped')
         changed = True
-        run(deploy + ['up', '-d', '--no-deps', 'backend', 'frontend'], 'application_start_failed')
+        run(deploy + ['up', '-d', '--no-deps', '--pull', 'never', 'backend', 'frontend'], 'application_start_failed')
         wait_backend()
         wait_frontend()
         smoke(manifest['frontend_origin'], manifest['api_origin'])
@@ -319,22 +465,42 @@ def main():
                 raise RuntimeError('runtime_image_mismatch')
         if inspect('ticketing-postgres')['Id'] != database_id or inspect('ticketing-redis')['Id'] != redis_id:
             raise RuntimeError('data_container_changed')
+        if ci:
+            public_health(profile['origin'])
+        seed_skipped = sql("SELECT count(*) FROM flyway_schema_history WHERE version='2' AND type='SQL' AND success") == '0'
+        if first and (seed_skipped or sql("SELECT count(*) FROM flyway_schema_history WHERE version IN ('1','2') AND type='SQL' AND success") != '2'):
+            raise RuntimeError('initial_migration_not_confirmed')
+        if ci and manifest['target'] == 'live' and not seed_skipped:
+            raise RuntimeError('development_seed_not_skipped')
         result = {'status': 'PASS', 'source': source, 'images': manifest['images'], 'data_containers_preserved': True,
-                  'baseline_reset_to_false': True, 'migration_version': sql('SELECT max(version) FROM flyway_schema_history WHERE success'),
-                  'development_seed_skipped': sql("SELECT count(*) FROM flyway_schema_history WHERE version='2' AND type='SQL' AND success") == '0',
+                  'baseline_reset_to_false': True, 'migration_version': sql('SELECT version FROM flyway_schema_history WHERE success AND version IS NOT NULL ORDER BY installed_rank DESC LIMIT 1'),
+                  'development_seed_skipped': seed_skipped,
                   'business_rows_after': int(sql('SELECT (SELECT count(*) FROM users)+(SELECT count(*) FROM concerts)+(SELECT count(*) FROM seats)+(SELECT count(*) FROM bookings)+(SELECT count(*) FROM inquiries)'))}
+        if ci:
+            result.update(target=manifest['target'], mode=mode, public_health_verified=True)
         save(release / 'result.json', result)
         print(json.dumps(result), flush=True)
     except Exception:
         # Every forward failure, including ordinary command errors, gets the full rollback budget.
         cancel_deployment_deadline()
-        if changed:
-            run(compose + ['-f', str(rollback_override), 'up', '-d', '--no-deps', 'backend', 'frontend'], 'rollback_failed')
+        if changed and first:
+            run(deploy + ['rm', '-s', '-f', 'backend', 'frontend'], 'first_install_cleanup_failed')
+            if (app_containers_present() or inspect('ticketing-postgres')['Id'] != database_id
+                    or inspect('ticketing-redis')['Id'] != redis_id):
+                raise RuntimeError('first_install_cleanup_unconfirmed')
+            print(json.dumps({'recovery': 'app-cleanup', 'database_restore': 'NOT_ATTEMPTED'}), flush=True)
+        elif changed:
+            run(reviewed_compose + ['-f', str(rollback_override), 'up', '-d', '--no-deps', '--pull', 'never',
+                           'backend', 'frontend'], 'rollback_failed')
             wait_backend()
             wait_frontend()
             if any(inspect(CONTAINERS[s])['Image'] != old_ids[s] for s in SERVICES):
                 raise RuntimeError('rollback_image_mismatch')
-            print(json.dumps({'rollback': 'PASS', 'database_restore': 'NOT_ATTEMPTED'}), flush=True)
+            if inspect('ticketing-postgres')['Id'] != database_id or inspect('ticketing-redis')['Id'] != redis_id:
+                raise RuntimeError('rollback_data_container_changed')
+            if ci:
+                public_health(profile['origin'])
+            print(json.dumps({'rollback': 'PASS', 'recovery': 'rollback', 'database_restore': 'NOT_ATTEMPTED'}), flush=True)
         raise
 
 

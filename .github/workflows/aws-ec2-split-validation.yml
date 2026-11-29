@@ -22,10 +22,10 @@ jobs:
           echo "$RUNNER_TEMP/ec2-split-python/bin" >> "$GITHUB_PATH"
       - name: Check repository links
         run: python3 scripts/ci/check-doc-links.py
-      - name: Run AWS helper tests
+      - name: Run repository helper tests
         run: |
           mkdir -m 700 "$RUNNER_TEMP/ec2-split-evidence"
-          python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern 'test_aws_*.py' --output "$RUNNER_TEMP/ec2-split-evidence/helpers.json"
+          python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern 'test_*.py' --output "$RUNNER_TEMP/ec2-split-evidence/helpers.json"
       - name: Preserve sanitized test evidence
         if: ${{ always() }}
         uses: actions/upload-artifact@v4

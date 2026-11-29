@@ -17,6 +17,10 @@
 
 원격 red/green은 지정 검증 브랜치의 GitHub-hosted Linux에서 mock 단위 회귀로 판정한다. 검증 workflow는 contents 읽기만 사용하며 클라우드 credential, ECR 게시, SSM, 앱 배포를 호출하는 job이 없다. 실제 AWS 권한·인프라·TLS·앱 검증은 후속 단계다.
 
+[환경 정책](../scripts/aws/ec2_release_policy.py)에는 현재 live와 운영 계획의 고정값을 기록했다. 테스트 정책은 준비 전까지 비어 있으며 `AWS_EC2_TARGET=test`만 설정해도 인증 전에 차단된다. 테스트 호스트는 `/opt/virtual_room/compose.test.yml`의 `virtual_room` 프로젝트로 데이터 서비스를 준비하고 `/opt/virtual_room/.env`와 같은 origin의 HTTPS edge를 갖춘다. 초기 앱 설치에서 개발 seed가 적용되므로 테스트 HTTPS 접근 제한과 합성 데이터 조건을 먼저 확인한다.
+
+운영 계획은 이후 해당 workflow가 main에 반영된 시점에 `production_plan=true`, `expected_main_sha=<40자리 SHA>`로 요청한다. 계획 출력의 고정 호스트, 주소와 저장소는 검토 대상이다. 실제 main 이미지 게시와 digest 공급·검증은 이후 운영 승인과 함께 정의한다. 기존 기본 브랜치에 등록된 workflow에는 아직 이 진입점이 없다.
+
 2026-11-18 사용자 요청에 따라 main을 변경하지 않고 develop 통합 브랜치에서 진행한다.
 새 UX PR #151은 최신 develop 병합으로 반영하며 다른 기능 브랜치의 이력을 재작성하지 않는다.
 이전 GCP 구현과 실행 결과는 보존한다. 실제 AWS 앱은 기존 단일 EC2를 사용한다.

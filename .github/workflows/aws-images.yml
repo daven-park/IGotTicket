@@ -1,4 +1,4 @@
-name: AWS develop tests, images and guarded EC2 deployment
+name: AWS images, guarded develop deployment and main release plan
 
 on:
   push:
@@ -10,9 +10,21 @@ on:
         type: boolean
         default: false
       deploy:
-        description: 'Deploy published develop images to the existing EC2 (requires enabled deploy role)'
+        description: 'Deploy published develop images to the reviewed develop target'
         type: boolean
         default: false
+      first_install:
+        description: 'First app install on the reviewed, clean test EC2'
+        type: boolean
+        default: false
+      production_plan:
+        description: 'Review a main release candidate with production apply disabled'
+        type: boolean
+        default: false
+      expected_main_sha:
+        description: 'Reviewed full main commit SHA for the production plan'
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -22,6 +34,15 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  invalid-dispatch:
+    if: ${{ github.event_name == 'workflow_dispatch' && ((inputs.production_plan && (github.ref != 'refs/heads/main' || inputs.publish || inputs.deploy || inputs.first_install)) || (!inputs.production_plan && ((inputs.publish && github.ref != 'refs/heads/develop') || (inputs.deploy && !inputs.publish) || (inputs.first_install && (!inputs.deploy || vars.AWS_EC2_TARGET != 'test'))))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: |
+          echo 'Invalid AWS workflow dispatch combination'
+          exit 1
+
   tests:
     if: ${{ vars.CLOUD_PLATFORM == 'aws' }}
     uses: ./.github/workflows/pr-ci.yml
@@ -33,7 +54,7 @@ jobs:
 
   images:
     needs: [tests, safety]
-    if: ${{ vars.CLOUD_PLATFORM == 'aws' && (github.event_name == 'workflow_dispatch' || vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true') }}
+    if: ${{ github.ref == 'refs/heads/develop' && vars.CLOUD_PLATFORM == 'aws' && (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch' && inputs.publish == true && !inputs.production_plan && (!inputs.first_install || (inputs.deploy && vars.AWS_EC2_TARGET == 'test'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -43,6 +64,15 @@ jobs:
       fail-fast: false
       matrix:
         service: [backend, frontend]
+    env:
+      CLOUD_PLATFORM: ${{ vars.CLOUD_PLATFORM }}
+      AWS_EC2_TARGET: ${{ vars.AWS_EC2_TARGET }}
+      PUBLISH: 'true'
+      SERVICE: ${{ matrix.service }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      AWS_IMAGE_ROLE_ARN: ${{ vars.AWS_IMAGE_ROLE_ARN }}
+      ECR_REPOSITORY: ${{ matrix.service == 'backend' && vars.AWS_ECR_BACKEND_REPOSITORY || vars.AWS_ECR_FRONTEND_REPOSITORY }}
+      AWS_VITE_API_BASE_URL: ${{ vars.AWS_VITE_API_BASE_URL }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,26 +80,17 @@ jobs:
       - name: Validate AWS context before credentials
         id: metadata
         run: python3 scripts/aws/image-config.py
-        env:
-          CLOUD_PLATFORM: ${{ vars.CLOUD_PLATFORM }}
-          PUBLISH: ${{ inputs.publish == true || (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true') }}
-          SERVICE: ${{ matrix.service }}
-          AWS_REGION: ${{ vars.AWS_REGION }}
-          AWS_IMAGE_ROLE_ARN: ${{ vars.AWS_IMAGE_ROLE_ARN }}
-          ECR_REPOSITORY: ${{ matrix.service == 'backend' && vars.AWS_ECR_BACKEND_REPOSITORY || vars.AWS_ECR_FRONTEND_REPOSITORY }}
-          AWS_VITE_API_BASE_URL: ${{ vars.AWS_VITE_API_BASE_URL }}
       - uses: docker/setup-buildx-action@v3
       - name: Request short-lived AWS credentials only for explicit publication
-        if: ${{ inputs.publish == true || (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true') }}
+        if: ${{ steps.metadata.outputs.publish == 'true' }}
         uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
           aws-region: ${{ vars.AWS_REGION }}
-          role-to-assume: ${{ vars.AWS_IMAGE_ROLE_ARN }}
+          role-to-assume: ${{ steps.metadata.outputs.image_role }}
           allowed-account-ids: ${{ steps.metadata.outputs.aws_account_id }}
           mask-aws-account-id: true
       - name: Login to ECR only for explicit publication
-        if: ${{ inputs.publish == true || (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true') }}
-        id: ecr
+        if: ${{ steps.metadata.outputs.publish == 'true' }}
         uses: aws-actions/amazon-ecr-login@v2
         with:
           mask-password: true
@@ -78,36 +99,84 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: ./${{ matrix.service }}
-          push: ${{ inputs.publish == true || (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true') }}
-          tags: ${{ (inputs.publish == true || (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true')) && format('{0}/{1}:{2}', steps.ecr.outputs.registry, steps.metadata.outputs.repository, steps.metadata.outputs.tag) || steps.metadata.outputs.local_image }}
+          push: true
+          tags: ${{ format('{0}/{1}:{2}', steps.metadata.outputs.registry, steps.metadata.outputs.repository, steps.metadata.outputs.tag) }}
           build-args: |
             VITE_API_BASE_URL=${{ steps.metadata.outputs.frontend_api_base_url }}
             VITE_ENABLE_INQUIRY=false
             VITE_ENABLE_ADMIN_DASHBOARD=false
             VITE_ENABLE_EXTERNAL_CONCERTS=false
-          cache-from: type=gha,scope=aws-${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=aws-${{ matrix.service }}
+          cache-from: type=gha,scope=aws-${{ steps.metadata.outputs.target }}-${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=aws-${{ steps.metadata.outputs.target }}-${{ matrix.service }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
       - name: Record source and image digest
         env:
-          SERVICE: ${{ matrix.service }}
-          SOURCE_REVISION: ${{ github.sha }}
           IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
-          PUBLISH: ${{ inputs.publish == true || (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true') }}
-        run: |
-          python3 - <<'PY'
-          import os, re
-          digest = os.environ['IMAGE_DIGEST']
-          if os.environ['PUBLISH'] == 'true' and not re.fullmatch(r'sha256:[0-9a-f]{64}', digest):
-              raise SystemExit('image_digest_missing')
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as output:
-              output.write(f"{os.environ['SERVICE']}: source={os.environ['SOURCE_REVISION']}, digest={digest}, published={os.environ['PUBLISH']}\n")
-          PY
+        run: python3 scripts/aws/image-config.py --record "$RUNNER_TEMP/aws-image-receipt/$SERVICE.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aws-image-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.service }}
+          path: ${{ runner.temp }}/aws-image-receipt/${{ matrix.service }}.json
+          if-no-files-found: error
+          retention-days: 7
+
+  build-only:
+    needs: [tests, safety]
+    if: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish && !inputs.deploy && !inputs.production_plan && !inputs.first_install }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate build configuration
+        id: metadata
+        run: python3 scripts/aws/image-config.py
+        env:
+          CLOUD_PLATFORM: ${{ vars.CLOUD_PLATFORM }}
+          SERVICE: ${{ matrix.service }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECR_REPOSITORY: ${{ matrix.service == 'backend' && vars.AWS_ECR_BACKEND_REPOSITORY || vars.AWS_ECR_FRONTEND_REPOSITORY }}
+          AWS_VITE_API_BASE_URL: ${{ vars.AWS_VITE_API_BASE_URL }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./${{ matrix.service }}
+          push: false
+          tags: ${{ steps.metadata.outputs.local_image }}
+          build-args: |
+            VITE_API_BASE_URL=${{ steps.metadata.outputs.frontend_api_base_url }}
+            VITE_ENABLE_INQUIRY=false
+            VITE_ENABLE_ADMIN_DASHBOARD=false
+            VITE_ENABLE_EXTERNAL_CONCERTS=false
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+
+  production-plan:
+    needs: [tests, safety]
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.production_plan && !inputs.publish && !inputs.deploy && !inputs.first_install }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check the reviewed main revision
+        run: python3 scripts/aws/deploy-from-ci.py --production-plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_MAIN_SHA: ${{ inputs.expected_main_sha }}
+          CLOUD_PLATFORM: ${{ vars.CLOUD_PLATFORM }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
 
   deploy:
     needs: [images]
-    if: ${{ github.ref == 'refs/heads/develop' && vars.CLOUD_PLATFORM == 'aws' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true' && (github.event_name == 'push' || (inputs.deploy == true && inputs.publish == true)) }}
+    if: ${{ github.ref == 'refs/heads/develop' && vars.CLOUD_PLATFORM == 'aws' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.deploy == true && inputs.publish == true && !inputs.production_plan)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     concurrency:
@@ -119,6 +188,10 @@ jobs:
     env:
       CLOUD_PLATFORM: ${{ vars.CLOUD_PLATFORM }}
       AWS_DEVELOP_DEPLOY_ENABLED: ${{ vars.AWS_DEVELOP_DEPLOY_ENABLED }}
+      AWS_EC2_TARGET: ${{ vars.AWS_EC2_TARGET }}
+      AWS_DEPLOY_REQUESTED: ${{ inputs.deploy == true }}
+      AWS_PUBLISH_REQUESTED: ${{ inputs.publish == true }}
+      AWS_FIRST_INSTALL: ${{ inputs.first_install == true }}
       AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
       AWS_REGION: ${{ vars.AWS_REGION }}
       AWS_VITE_API_BASE_URL: ${{ vars.AWS_VITE_API_BASE_URL }}
@@ -128,24 +201,28 @@ jobs:
         with:
           persist-credentials: false
       - name: Reject stale source before deployment credentials
-        run: |
-          export DEVELOP_HEAD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)"
-          python3 scripts/aws/deploy-from-ci.py --check-context
-      - name: Request separate develop deployment credentials
+        id: context
+        run: python3 scripts/aws/deploy-from-ci.py --check-context
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: aws-image-${{ github.run_id }}-${{ github.run_attempt }}-*
+          path: ${{ runner.temp }}/aws-image-receipts
+          merge-multiple: true
+      - name: Request reviewed develop deployment credentials
         uses: aws-actions/configure-aws-credentials@v6.3.0
         with:
           aws-region: ap-northeast-2
-          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ steps.context.outputs.deploy_role }}
           allowed-account-ids: '762108242355'
           mask-aws-account-id: true
       - name: Deploy exact image pair and verify preservation
-        run: |
-          export DEVELOP_HEAD_SHA="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)"
-          python3 scripts/aws/deploy-from-ci.py
+        run: python3 scripts/aws/deploy-from-ci.py
+        env:
+          AWS_IMAGE_RECEIPTS: ${{ runner.temp }}/aws-image-receipts
 
   observability:
     needs: [deploy]
-    if: ${{ github.ref == 'refs/heads/develop' && vars.AWS_OBSERVABILITY_DEPLOY_ENABLED == 'true' }}
+    if: ${{ github.ref == 'refs/heads/develop' && vars.AWS_OBSERVABILITY_DEPLOY_ENABLED == 'true' && (vars.AWS_EC2_TARGET == '' || vars.AWS_EC2_TARGET == 'live') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     concurrency:

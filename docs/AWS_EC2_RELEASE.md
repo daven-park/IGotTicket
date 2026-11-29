@@ -20,6 +20,8 @@
 manifest는 source, backend/frontend의 ECR digest, 검토한 이전 이미지와 origin을 고정한다.
 기본 실행은 preflight이며 실제 변경에는 `--apply`가 필요하다. 이번 사용자 요청이 실제 앱 배포 범위다.
 
+분리 후보의 CI 실행기는 helper와 [대상 정책](../scripts/aws/ec2_release_policy.py)을 같은 패키지로 전달한다. 현재 수동 릴리스의 manifest를 계속 읽으며, 새 helper를 직접 옮길 때는 두 파일을 같은 디렉터리에 둔다. 테스트 호스트 첫 설치와 기존 이미지 교체의 세부 게이트는 [분리 실행 계약](AWS_DEVELOP_CI_SPEC.md#ec2-split-01-실행-계약)을 따른다.
+
 배포 전 기존 이미지와 Compose 설정, backend health, 디스크 여유를 확인한다.
 서버 내부 전용 release 디렉터리는 700, manifest와 DB 백업은 600으로 저장한다.
 DB dump는 EC2 밖으로 전송하거나 Git, CI artifact에 저장하지 않는다. 백업은 `pg_restore --list`로 형식을 확인하지만
