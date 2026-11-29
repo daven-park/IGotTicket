@@ -3,13 +3,16 @@ from pathlib import Path
 import unittest
 import os
 import subprocess
+import sys
 import tempfile
 import yaml
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[3]
 SPEC = importlib.util.spec_from_file_location('aws_image_config', ROOT / 'scripts/aws/image-config.py')
 CONFIG = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(CONFIG)
+with patch.object(sys, 'path', [str(ROOT / 'scripts/aws'), *sys.path]):
+    SPEC.loader.exec_module(CONFIG)
 
 
 class CloudTransitionTests(unittest.TestCase):
@@ -45,7 +48,7 @@ class CloudTransitionTests(unittest.TestCase):
         self.assertIs(events['workflow_dispatch']['inputs']['publish']['default'], False)
         for step in workflow['jobs']['images']['steps']:
             if 'aws-actions/' in step.get('uses', ''):
-                self.assertEqual(step.get('if'), "${{ inputs.publish == true || (github.event_name == 'push' && vars.AWS_DEVELOP_DEPLOY_ENABLED == 'true') }}")
+                self.assertEqual(step.get('if'), "${{ steps.metadata.outputs.publish == 'true' }}")
 
     def test_build_only_needs_no_cloud_role_and_tags_are_unique_by_run(self):
         env = self.environment()
@@ -56,7 +59,9 @@ class CloudTransitionTests(unittest.TestCase):
         self.assertEqual(first['aws_account_id'], '')
 
     def test_publication_rejects_feature_branch_and_missing_role_before_authentication(self):
-        env = self.environment() | {'PUBLISH': 'true', 'GITHUB_REF': 'refs/heads/feature/test'}
+        env = self.environment() | {'PUBLISH': 'true', 'GITHUB_REF': 'refs/heads/feature/test',
+                                    'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                                    'GITHUB_REPOSITORY': 'daven-park/virtual_room_test'}
         with self.assertRaisesRegex(ValueError, 'PUBLICATION_REQUIRES_INTEGRATION_BRANCH'):
             CONFIG.configuration(env)
         env['GITHUB_REF'] = 'refs/heads/develop'
@@ -80,12 +85,14 @@ class CloudTransitionTests(unittest.TestCase):
 
     def test_publication_requires_explicit_api_and_accepts_reviewed_oidc_role(self):
         env = self.environment() | {'PUBLISH': 'true', 'GITHUB_REF': 'refs/heads/develop',
-                                    'AWS_IMAGE_ROLE_ARN': 'arn:aws:iam::000000000000:role/test-image-role'}
+                                    'GITHUB_EVENT_NAME': 'workflow_dispatch',
+                                    'GITHUB_REPOSITORY': 'daven-park/virtual_room_test',
+                                    'AWS_IMAGE_ROLE_ARN': 'arn:aws:iam::762108242355:role/ticketing-aws-baseline-github-build'}
         with self.assertRaisesRegex(ValueError, 'EXPLICIT_FRONTEND_API_ORIGIN_REQUIRED'):
             CONFIG.configuration(env)
-        result = CONFIG.configuration(env | {'AWS_VITE_API_BASE_URL': '/api'})
-        self.assertEqual(result['aws_account_id'], '000000000000')
-        self.assertEqual(result['frontend_api_base_url'], '/api')
+        result = CONFIG.configuration(env | {'AWS_VITE_API_BASE_URL': 'https://igott.duckdns.org'})
+        self.assertEqual(result['aws_account_id'], '762108242355')
+        self.assertEqual(result['frontend_api_base_url'], 'https://igott.duckdns.org')
 
     def test_retired_setup_scripts_stop_before_any_external_cloud_command(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -9,12 +9,14 @@ import tempfile
 import types
 import unittest
 import signal
+import sys
 from unittest import mock
 
 
 SPEC = importlib.util.spec_from_file_location('ec2_release', Path(__file__).resolve().parents[2] / 'aws/deploy-ec2-release.py')
 MODULE = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(MODULE)
+with mock.patch.object(sys, 'path', [str(Path(SPEC.origin).parent), *sys.path]):
+    SPEC.loader.exec_module(MODULE)
 
 
 class Ec2ReleaseTests(unittest.TestCase):
