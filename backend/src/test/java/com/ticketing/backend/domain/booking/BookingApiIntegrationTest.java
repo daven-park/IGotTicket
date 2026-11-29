@@ -50,6 +50,25 @@ class BookingApiIntegrationTest extends IntegrationTestSupport {
     @Autowired StringRedisTemplate redis;
 
     @Test
+    void obs22CountsBothDirectionsEvenWhenAggregateSeatTotalsMatch() {
+        User owner = user();
+        ConcertResponse concert = concert();
+        List<Seat> concertSeats = seats.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(concert.id());
+        Long first = concertSeats.get(0).getId();
+        Long second = concertSeats.get(1).getId();
+        bookings.createBooking(owner.getId(), new BookingCreateRequest(concert.id(), first));
+        assertThat(bookingRepository.countInconsistentSeats()).isZero();
+
+        jdbc.update("UPDATE seats SET status='AVAILABLE' WHERE id=?", first);
+        jdbc.update("UPDATE seats SET status='SOLD' WHERE id=?", second);
+        assertThat(bookingRepository.countInconsistentSeats()).isEqualTo(2);
+
+        jdbc.update("UPDATE bookings SET status='CANCELLED' WHERE seat_id=?", first);
+        jdbc.update("UPDATE seats SET status='AVAILABLE' WHERE id=?", second);
+        assertThat(bookingRepository.countInconsistentSeats()).isZero();
+    }
+
+    @Test
     @DisplayName("DEMO-08 cancelled seat can be booked again while retaining both users' history")
     void cancelledSeatCanBeRebookedWithoutDeletingHistory() throws Exception {
         User first = user();

@@ -20,6 +20,7 @@ import com.ticketing.backend.global.exception.QueueAdmissionNotReadyException;
 import com.ticketing.backend.global.exception.QueueSessionExpiredException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import com.ticketing.backend.support.IntegrationTestSupport;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -62,6 +63,8 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
     private QueueAdmissionService queueAdmissionService;
     @Autowired
     private QueueProperties queueProperties;
+    @Autowired
+    private MeterRegistry meterRegistry;
 
     @Test
     void redisContainerIsConnected(){
@@ -69,6 +72,22 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
 
         assertThat(redisTemplate.opsForValue().get("test:connection"))
                 .isEqualTo("ok");
+    }
+
+    @Test
+    void obs21RecordsWaitOnlyWhenRedisAdmitsARealSession() {
+        Concert concert = createConcert();
+        Authentication owner = authentication(1L);
+        QueueEnterResponse entered = queueService.enter(owner, new QueueEnterRequest(concert.getId()));
+        redisTemplate.opsForHash().put(QueueRedisKeys.session(entered.uuid()), "createdAt",
+                Instant.now().minusSeconds(10).toString());
+        var timer = meterRegistry.get("queue.admission.wait").timer();
+        long baseline = timer.count();
+        queueAdmissionScheduler.processQueues();
+        assertThat(queueService.getStatus(owner, entered.uuid()).status()).isEqualTo(QueueSessionStatus.READY);
+        assertThat(timer.count()).isEqualTo(baseline + 1);
+        queueAdmissionScheduler.processQueues();
+        assertThat(timer.count()).isEqualTo(baseline + 1);
     }
 
     @Test
