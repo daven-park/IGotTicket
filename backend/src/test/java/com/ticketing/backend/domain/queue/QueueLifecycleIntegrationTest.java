@@ -803,6 +803,66 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
+    @DisplayName("QUEUE-OWNER-01/02 Redis adoption checks identity, lifecycle and membership atomically")
+    void legacyOwnerClaimRequiresConsistentLiveRedisState() {
+        @SuppressWarnings("unchecked")
+        RedisScript<String> claim = (RedisScript<String>) ReflectionTestUtils.getField(QueueService.class, "CLAIM_LEGACY_OWNER_SCRIPT");
+        long concertId = createConcert().getId();
+        var uuid = UUID.randomUUID();
+        String member = uuid.toString();
+        String session = QueueRedisKeys.session(uuid);
+        String index = QueueRedisKeys.userConcertSession(1L, concertId);
+        String waiting = QueueRedisKeys.waiting(concertId);
+        String active = QueueRedisKeys.active(concertId);
+        String waitingExpiration = QueueRedisKeys.waitingExpiration(concertId);
+        String readyExpiration = QueueRedisKeys.readyExpiration(concertId);
+        List<String> keys = List.of(session, index, waiting, active, waitingExpiration, readyExpiration);
+        java.util.function.Function<String, String> execute = client -> redisTemplate.execute(
+                claim, keys, "1", Long.toString(concertId), member, client);
+
+        redisTemplate.opsForValue().set(index, member);
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        assertThat(redisTemplate.hasKey(session)).isFalse();
+
+        redisTemplate.opsForHash().putAll(session, Map.of("userId", "1", "concertId", Long.toString(concertId), "status", "EXPIRED"));
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        redisTemplate.opsForHash().put(session, "status", "WAITING");
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        redisTemplate.opsForZSet().add(waiting, member, 8);
+        double past = Instant.now().minusSeconds(30).toEpochMilli();
+        double future = Instant.now().plusSeconds(60).toEpochMilli();
+        redisTemplate.opsForZSet().add(waitingExpiration, member, past);
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        redisTemplate.opsForZSet().add(waitingExpiration, member, future);
+
+        redisTemplate.opsForHash().put(session, "userId", "2");
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        redisTemplate.opsForHash().put(session, "userId", "1");
+        redisTemplate.opsForHash().put(session, "concertId", Long.toString(concertId + 1));
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        redisTemplate.opsForHash().put(session, "concertId", Long.toString(concertId));
+        redisTemplate.opsForValue().set(index, UUID.randomUUID().toString());
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        redisTemplate.opsForValue().set(index, member);
+
+        redisTemplate.opsForHash().put(session, "status", "READY");
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        redisTemplate.opsForSet().add(active, member);
+        redisTemplate.opsForZSet().add(readyExpiration, member, past);
+        assertThat(execute.apply("first-tab")).isEqualTo("N");
+        assertThat(redisTemplate.opsForHash().hasKey(session, "ownerClientId")).isFalse();
+
+        redisTemplate.opsForZSet().add(readyExpiration, member, future);
+        redisTemplate.opsForHash().put(session, "admissionToken", "fixture-token-marker");
+        assertThat(execute.apply("first-tab")).isEqualTo("O:first-tab");
+        assertThat(execute.apply("second-tab")).isEqualTo("O:first-tab");
+        assertThat(redisTemplate.opsForHash().entries(session)).containsEntry("ownerClientId", "first-tab")
+                .containsEntry("status", "READY").containsEntry("admissionToken", "fixture-token-marker");
+        assertThat(redisTemplate.opsForZSet().score(readyExpiration, member)).isEqualTo(future);
+        assertThat(redisTemplate.opsForZSet().score(waiting, member)).isEqualTo(8);
+    }
+
+    @Test
     @DisplayName("EC2-SPLIT-03-BE-02 expiry repair removes corrupt indexes and preserves valid sessions")
     void expiryIndexesDoNotDropValidOppositeStateMembership() {
         var concertId = createConcert().getId();

@@ -154,6 +154,76 @@ class QueueReleaseCharacterizationTest {
         verifyNoInteractions(metrics);
     }
 
+    @Test
+    @DisplayName("QUEUE-OWNER-01 reuse uses the authoritative Redis owner")
+    void legacyClaimUsesAuthoritativeOwner() {
+        prepareLegacyWaitingSession();
+        when(redis.execute(ArgumentMatchers.<RedisScript<String>>any(), anyList(), any(Object[].class)))
+                .thenReturn("E:" + sessionId, "O:stored-tab", "W:0:1");
+
+        var result = queue.enter(identity, new QueueEnterRequest(CONCERT, "requesting-tab"));
+        assertThat(result.uuid()).isEqualTo(sessionId);
+        assertThat(result.reused()).isTrue();
+        assertThat(result.owner()).isFalse();
+        assertThat(result.ownerClientId()).isEqualTo("stored-tab");
+        verify(hashes, never()).put(eq(key), any(), any());
+    }
+
+    @Test
+    @DisplayName("QUEUE-OWNER-02 unavailable adoption retries the current index without restoring the old hash")
+    void legacyClaimRechecksIndexWhenUnavailable() {
+        prepareLegacyWaitingSession();
+        when(redis.execute(ArgumentMatchers.<RedisScript<String>>any(), anyList(), any(Object[].class)))
+                .thenReturn("E:" + sessionId, "N", "C:0:1");
+
+        var result = queue.enter(identity, new QueueEnterRequest(CONCERT, "requesting-tab"));
+        assertThat(result.uuid()).isNotEqualTo(sessionId);
+        assertThat(result.reused()).isFalse();
+        assertThat(result.ownerClientId()).isEqualTo("requesting-tab");
+        verify(hashes, never()).put(eq(key), any(), any());
+        verify(metrics).queueEntryContention("snapshot_unavailable");
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"unexpected", "O:"})
+    @DisplayName("QUEUE-OWNER-02 unexpected adoption results cannot produce ownership or success metrics")
+    void legacyClaimDoesNotConvertUnexpectedResultIntoSuccess(String response) {
+        prepareLegacyWaitingSession();
+        when(redis.execute(ArgumentMatchers.<RedisScript<String>>any(), anyList(), any(Object[].class)))
+                .thenReturn("E:" + sessionId, response);
+
+        assertThatThrownBy(() -> queue.enter(identity, new QueueEnterRequest(CONCERT, "requesting-tab")))
+                .isInstanceOf(IllegalStateException.class);
+        verify(hashes, never()).put(eq(key), any(), any());
+        verifyNoInteractions(metrics);
+    }
+
+    @Test
+    @DisplayName("QUEUE-OWNER-02 datastore errors preserve the failure without recording ownership success")
+    void legacyClaimPropagatesDatastoreFailure() {
+        prepareLegacyWaitingSession();
+        var failure = new org.springframework.dao.QueryTimeoutException("fixture timeout");
+        when(redis.execute(ArgumentMatchers.<RedisScript<String>>any(), anyList(), any(Object[].class)))
+                .thenReturn("E:" + sessionId).thenThrow(failure);
+
+        assertThatThrownBy(() -> queue.enter(identity, new QueueEnterRequest(CONCERT, "requesting-tab"))).isSameAs(failure);
+        verify(hashes, never()).put(eq(key), any(), any());
+        verifyNoInteractions(metrics);
+    }
+
+    private void prepareLegacyWaitingSession() {
+        authenticate();
+        concertExists();
+        when(redis.opsForHash()).thenReturn(hashes);
+        when(hashes.get(key, "userId")).thenReturn(Long.toString(USER));
+        when(hashes.get(key, "concertId")).thenReturn(Long.toString(CONCERT));
+        when(hashes.get(key, "status")).thenReturn("WAITING");
+        @SuppressWarnings("unchecked") ZSetOperations<String, String> positions = mock(ZSetOperations.class);
+        when(redis.opsForZSet()).thenReturn(positions);
+        when(positions.rank(QueueRedisKeys.waiting(CONCERT), sessionId.toString())).thenReturn(0L);
+    }
+
     private void authenticate() {
         var principal = mock(AuthenticatedUser.class);
         when(principal.getId()).thenReturn(USER);

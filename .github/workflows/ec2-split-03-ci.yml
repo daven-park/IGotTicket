@@ -2,7 +2,7 @@ name: EC2-SPLIT-03 release candidate validation
 
 on:
   push:
-    branches: [validation/ec2-split-03-main-ci]
+    branches: [validation/ec2-split-03-owner-fix]
 
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
           SOURCE_SHA: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
           MAIN_SHA: 473f09dce9d9f609d0a4d96328ca154b6d227083
         run: |
-          test "$GITHUB_REF" = refs/heads/validation/ec2-split-03-main-ci
+          test "$GITHUB_REF" = refs/heads/validation/ec2-split-03-owner-fix
           git merge-base --is-ancestor "$SOURCE_SHA" HEAD
           git merge-base --is-ancestor "$MAIN_SHA" "$SOURCE_SHA"
           test "$(git rev-parse "$MAIN_SHA:backend")" = a8f8f09628654590e3b7342e4dd5cb920b5db4d2
@@ -29,9 +29,9 @@ jobs:
           test "$(git rev-parse "$SOURCE_SHA:backend")" = bff068b39c328a6b88a5fced2d9f2721d038d270
           test "$(git rev-parse "$SOURCE_SHA:frontend")" = a8e94f64a6edf8d781d357898d413cbd689d234d
           test "$(git rev-parse "$SOURCE_SHA:backend/src/main")" = fa38ae3087352b783bdfb5ada8eebf460f9999a6
-          test "$(git rev-parse HEAD:backend/src/main)" = fa38ae3087352b783bdfb5ada8eebf460f9999a6
           test "$(git rev-parse HEAD:frontend)" = a8e94f64a6edf8d781d357898d413cbd689d234d
           git diff --exit-code "$SOURCE_SHA" HEAD -- backend ':!backend/src/test/java' frontend docker-compose.deploy.yml \
+            ':!backend/src/main/java/com/ticketing/backend/domain/queue/service/QueueService.java' \
             .github/workflows/pr-ci.yml .github/workflows/repository-checks.yml scripts/ci/coverage-gate.py \
             scripts/ci/requirements-coverage.txt scripts/test
 
@@ -64,7 +64,7 @@ jobs:
       SYNTHETIC_ORIGIN: https://release-ci.invalid
       BACKEND_IMAGE: release-ci-backend:local
       FRONTEND_IMAGE: release-ci-frontend:local
-      SOURCE_SHA: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
+      SOURCE_SHA: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
