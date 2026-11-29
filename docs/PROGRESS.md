@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-30 [EC2-SPLIT-03 백엔드 특성 테스트](AWS_EC2_SPLIT_03_CI_SPEC.md#백엔드-보완-원격-판정) 원격 CI에서 고정 `main` 기준 변경 분기·라인 gate가 통과했다. 독립 검증 대기 상태다.
+
 2026-11-30 [EC2-SPLIT-03 격리 릴리스 CI](AWS_EC2_SPLIT_03_CI_SPEC.md#2026-11-30-실행-결과)에서 프런트·UX·저장소·합성 Compose와 별도 이미지를 확인했다. `main` 기준 백엔드 변경 분기 gate는 실패했다.
 
 2026-11-29 [AWS 실제 서비스 연결](AWS_OBSERVABILITY_SPEC.md#aws-실제-서비스-연결)을 완료했다. 전용 관측 EC2에서 사설 TLS 수집, Grafana 대시보드 4개와 공개 점검 2개를 확인했다. develop 앱·관측성 자동 배포가 성공했고 실제 공연 목록 요청의 HTTP p95가 계산됐다.

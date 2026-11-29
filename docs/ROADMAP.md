@@ -1,6 +1,6 @@
 # 단계별 진행 로드맵
 
-[EC2-SPLIT-03 격리 릴리스 CI](AWS_EC2_SPLIT_03_CI_SPEC.md#2026-11-30-실행-결과)의 백엔드 변경 분기 gate와 운영 복원·복귀 수락 조건을 해결한 뒤 첫 `main` 전환을 검토한다.
+[EC2-SPLIT-03 격리 릴리스 CI](AWS_EC2_SPLIT_03_CI_SPEC.md#백엔드-보완-원격-판정)의 백엔드 변경 분기·라인 gate가 통과했다. 독립 검증과 운영 복원·복귀 수락 조건을 충족한 뒤 첫 `main` 전환을 검토한다.
 
 2026-11-25 [AGG-14~19 frontend 보완 재검증](CONCERT_AGGREGATOR_SPEC.md#개별-테스트-증거-재실행-2026-11-25)에서 red 실패 8건, green 통과 271건, 각 실행의 E2E 6건을 개별 증거와 대조했다. [CI 증거 보관 PR #164](https://github.com/daven-park/virtual_room_test/pull/164)와 외부 공연 PR #163의 develop 병합은 보류한다. 두 출처의 활성화 조건은 [수집 명세](CONCERT_AGGREGATOR_SPEC.md#이용약관-검토-2026-11-25-사용자-검토)를 따른다.
 

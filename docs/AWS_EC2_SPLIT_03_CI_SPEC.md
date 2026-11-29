@@ -24,7 +24,15 @@ Compose override는 검증 fixture다. 운영 대상의 설정과 운영 DB 상�
 
 | ID | 입력과 결과 | 수락 테스트 |
 | --- | --- | --- |
-| EC2-SPLIT-03-BE-01 | JFR을 사용할 수 없거나 다른 소유자의 recording이 있거나 저장소가 비정상이면 시작을 거부한다. 허용된 구성에서는 고정 이벤트·flush·실패를 숫자 버퍼에 반영하고 예상된 종료에서 실패를 만들지 않는다. 저장소 파일 크기, symlink와 한도 거부를 대조한다. 활성 녹화와 raw 저장 대신 JFR 경계 fixture와 테스트 전용 디렉터리를 사용한다. | `Phase7GcStreamTest` |
+| EC2-SPLIT-03-BE-01 | JFR을 사용할 수 없거나 다른 소유자의 recording이 있거나 저장소가 비정상이면 시작을 거부한다. 허용된 구성에서는 고정 이벤트·flush·실패를 숫자 버퍼에 반영하고 닫힌 후에도 첫 실패를 보존한다. 저장소 파일 크기, symlink와 한도 거부를 대조한다. 활성 녹화와 raw 저장 대신 JFR 경계 fixture와 테스트 전용 디렉터리를 사용한다. | `Phase7GcStreamTest` |
 | EC2-SPLIT-03-BE-02 | Redis 상태 스냅샷과 원자 연산의 실패는 토큰, 새 owner, 성공 응답을 만들어내지 않는다. 오래되거나 손상된 index는 Redis 재검사 후 새 세션을 반환하며, 정상 기존 세션의 owner 권한과 격리되어야 한다. Redis 스케줄러는 잘못된 만료 멤버를 지우고 정상 membership을 보존한다. | `QueueReleaseCharacterizationTest`, `QueueLifecycleIntegrationTest` |
 | EC2-SPLIT-03-BE-03 | Redis 지연 계측은 잘못된 표본을 거부하고 close 뒤 Netty 소유권을 침범하지 않는다. 위임 실패의 예외 신원을 보존한다. 혼합·과도하게 깊은 예외는 안전한 고정 코드로 보고한다. | `Phase7NumericReleaseTest` |
 | EC2-SPLIT-03-BE-04 | 원본 후보 backend 전체 tree는 source SHA에서 계속 확인한다. 검증 head에서만 `backend/src/test/java`를 변경할 수 있다. 생산 subtree, frontend tree, gate 구현 및 baseline, 비교 `main` SHA와 95% 기준을 유지한 채 같은 reusable CI를 실행한다. | 검증 브랜치 `source` job과 PR CI의 JaCoCo/diff-cover 보고서 |
+
+### 백엔드 보완 원격 판정
+
+- `81e78b5`에 스펙을 먼저 고정하고 `1a99d2d`에서 특성 테스트를 추가했다. `bc19809`는 검증 workflow의 backend tree 확인을 후보 전체 tree와 검증 head의 `backend/src/main` tree `fa38ae3087352b783bdfb5ada8eebf460f9999a6`로 나눴다. 후보 SHA·frontend tree·비교 `main`·gate 구현·분모·baseline·95% 기준을 유지했다.
+- 첫 [46284319430](https://github.com/daven-park/virtual_room_test/actions/runs/46284319430)은 백엔드 477건 중 새 테스트 1건이 실패했다. 존재하지 않는 Redis ZSET 멤버의 순위는 `null`이지만 테스트 더블이 기본 `0`을 돌려줘 다른 경로를 탔다. `bcd4db1`에서 해당 키의 누락 결과를 명시했다.
+- [46284753843](https://github.com/daven-park/virtual_room_test/actions/runs/46284753843)은 전체와 백엔드 모든 step이 성공했다. 고정 `main` 대비 변경 분기는 JaCoCo 기준 **584/609 (95.89%)**, 변경 라인은 diff-cover 기준 **1623/1647** (미포함 24, 도구 표기 **98%**)로 각각 95% gate를 통과했다. 변경 파일은 98개로 유지했다. Backend 테스트·기존 baseline·이미지, 저장소 검사, frontend, UX, 별도 build-only와 Compose도 통과했다. 독립 검증은 대기 중이다. [Backend job과 원본 실행](https://github.com/daven-park/virtual_room_test/actions/runs/46284753843/job/141414788338)
+- 새 테스트 21건의 개별 통과를 GitHub job에서 확인했다. 테스트는 Redis 응답 오류의 예외와 성공 계측 부재, 순차 legacy owner 보존과 다른 탭의 owner 거부, 손상 만료 인덱스 삭제와 정상 세션 READY 보존을 확인했다. JFR fixture에서 숫자 종류·필드·크기·실패 기록을 대조했고 Redis 관측 close 이후 무출력과 위임 예외의 동일 객체 전달 및 과도한 진단 cause 분류를 확인했다.
+- 남은 분기는 25개다. JFR 실제 스트림의 외부 종료·레코더 경합, Redis 지연의 희귀 수치·시간 경계, 스케줄러의 비정상 script 응답과 SSE·HTTP·인증 경계 등에 남았다. 이번 보완은 격리된 경계 테스트와 실제 테스트 Redis의 상태 전이를 우선했다. 소스 검토에서 legacy owner가 없는 세션은 읽기와 쓰기가 분리돼 동시 요청에 두 탭이 각각 자신을 owner로 응답할 여지가 있다. 이번 통합 케이스는 순차 요청만 검증했다. 동시 재현 및 원자적 채택 필요성은 별도 운영 검토 항목이다.
