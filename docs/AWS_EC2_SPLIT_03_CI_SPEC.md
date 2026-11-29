@@ -17,3 +17,14 @@ Compose override는 검증 fixture다. 운영 대상의 설정과 운영 DB 상�
 - 별도 build-only job은 backend `bootJar` 및 컨테이너, frontend 운영 플래그 컨테이너, 소스 revision label, 이미지 JS의 `https://release-ci.invalid`를 확인했다. 합성 Compose에서 `production`, `validate`, SQL init `never`, Flyway 활성/baseline OFF, 외부 수집 OFF, CORS, 데이터 포트 loopback을 확인했다. AWS 인증·ECR·SSM·배포를 호출하지 않았고 원격 `main`과 `develop`은 고정 SHA를 유지했다. [Build-only job](https://github.com/daven-park/virtual_room_test/actions/runs/46283262669/job/141410105654)
 
 운영 전환 전에 변경 분기 gate를 해소하고 변경 라인 gate까지 재실행한다. 지속 운영 계정·대상·HTTPS origin을 확정하고 운영 DB 이력·checksum 및 최신 백업 복원 또는 seed 없는 신규 초기화, 실제 이전 이미지의 PostgreSQL·Redis 호환 복귀, 관측성 이전을 검증한다. 이번 합성 Compose는 서비스 기동과 대상 운영 설정을 검증하지 않았다.
+
+## 백엔드 특성 테스트 보완 계약
+
+`46283262669`의 JaCoCo XML을 기존 gate의 변경 줄 집합과 교차 확인했다. 변경 분기 누락 80개 중 `Phase7GcStream` 25개, `QueueService` 22개, `QueueAdmissionScheduler` 9개, `Phase7RedisLatency` 6개가 우선 범위다. 진단 분류와 수명주기는 같은 변경 줄에서 확인한다. 이 실행의 529/609 분기 gate 실패를 보완 전 기준으로 유지하며, 이미 있는 동작을 테스트하는 작업의 red로 사용한다.
+
+| ID | 입력과 결과 | 수락 테스트 |
+| --- | --- | --- |
+| EC2-SPLIT-03-BE-01 | JFR을 사용할 수 없거나 다른 소유자의 recording이 있거나 저장소가 비정상이면 시작을 거부한다. 허용된 구성에서는 고정 이벤트·flush·실패를 숫자 버퍼에 반영하고 예상된 종료에서 실패를 만들지 않는다. 저장소 파일 크기, symlink와 한도 거부를 대조한다. 활성 녹화와 raw 저장 대신 JFR 경계 fixture와 테스트 전용 디렉터리를 사용한다. | `Phase7GcStreamTest` |
+| EC2-SPLIT-03-BE-02 | Redis 상태 스냅샷과 원자 연산의 실패는 토큰, 새 owner, 성공 응답을 만들어내지 않는다. 오래되거나 손상된 index는 Redis 재검사 후 새 세션을 반환하며, 정상 기존 세션의 owner 권한과 격리되어야 한다. Redis 스케줄러는 잘못된 만료 멤버를 지우고 정상 membership을 보존한다. | `QueueReleaseCharacterizationTest`, `QueueLifecycleIntegrationTest` |
+| EC2-SPLIT-03-BE-03 | Redis 지연 계측은 잘못된 표본을 거부하고 close 뒤 Netty 소유권을 침범하지 않는다. 위임 실패의 예외 신원을 보존한다. 혼합·과도하게 깊은 예외는 안전한 고정 코드로 보고한다. | `Phase7NumericReleaseTest` |
+| EC2-SPLIT-03-BE-04 | 원본 후보 backend 전체 tree는 source SHA에서 계속 확인한다. 검증 head에서만 `backend/src/test/java`를 변경할 수 있다. 생산 subtree, frontend tree, gate 구현 및 baseline, 비교 `main` SHA와 95% 기준을 유지한 채 같은 reusable CI를 실행한다. | 검증 브랜치 `source` job과 PR CI의 JaCoCo/diff-cover 보고서 |
