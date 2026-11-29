@@ -779,6 +779,76 @@ public class QueueLifecycleIntegrationTest extends IntegrationTestSupport {
         org.mockito.Mockito.verifyNoInteractions(recorded);
     }
 
+    @Test
+    @DisplayName("EC2-SPLIT-03-BE-02 a legacy session adopts exactly one owner while other tabs reuse it")
+    void legacySessionKeepsItsFirstAdoptedOwner() {
+        var concert = createConcert();
+        var owner = authentication(1L);
+        var original = queueService.enter(owner, new QueueEnterRequest(concert.getId(), "legacy"));
+        var key = QueueRedisKeys.session(original.uuid());
+        redisTemplate.opsForHash().delete(key, "ownerClientId");
+
+        var adopted = queueService.enter(owner, new QueueEnterRequest(concert.getId(), "first-tab"));
+        assertThat(adopted.uuid()).isEqualTo(original.uuid());
+        assertThat(adopted.reused()).isTrue();
+        assertThat(adopted.owner()).isTrue();
+        assertThat(adopted.ownerClientId()).isEqualTo("first-tab");
+        var second = queueService.enter(owner, new QueueEnterRequest(concert.getId(), "second-tab"));
+        assertThat(second.uuid()).isEqualTo(original.uuid());
+        assertThat(second.reused()).isTrue();
+        assertThat(second.owner()).isFalse();
+        assertThat(second.ownerClientId()).isEqualTo("first-tab");
+        assertThat(redisTemplate.opsForHash().get(key, "ownerClientId")).isEqualTo("first-tab");
+        assertThat(redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concert.getId()))).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("EC2-SPLIT-03-BE-02 expiry repair removes corrupt indexes and preserves valid sessions")
+    void expiryIndexesDoNotDropValidOppositeStateMembership() {
+        var concertId = createConcert().getId();
+        var readyOwner = authentication(1L);
+        var waitingOwner = authentication(2L);
+        var ready = queueService.enter(readyOwner, new QueueEnterRequest(concertId));
+        queueAdmissionScheduler.processQueues();
+        assertThat(queueService.getStatus(readyOwner, ready.uuid()).status()).isEqualTo(QueueSessionStatus.READY);
+        var waiting = queueService.enter(waitingOwner, new QueueEnterRequest(concertId));
+        double expiredAt = Instant.now().minusSeconds(2).toEpochMilli();
+        var wrongReady = waiting.uuid().toString();
+        var wrongWaiting = ready.uuid().toString();
+        redisTemplate.opsForSet().add(QueueRedisKeys.active(concertId), wrongReady);
+        redisTemplate.opsForZSet().add(QueueRedisKeys.readyExpiration(concertId), wrongReady, expiredAt);
+        redisTemplate.opsForZSet().add(QueueRedisKeys.waiting(concertId), wrongWaiting, 0);
+        redisTemplate.opsForZSet().add(QueueRedisKeys.waitingExpiration(concertId), wrongWaiting, expiredAt);
+
+        UUID missingHash = UUID.randomUUID();
+        UUID missingUser = UUID.randomUUID();
+        UUID invalidUser = UUID.randomUUID();
+        redisTemplate.opsForHash().put(QueueRedisKeys.session(missingUser), "status", "WAITING");
+        redisTemplate.opsForHash().putAll(QueueRedisKeys.session(invalidUser), Map.of("status", "WAITING", "userId", "invalid"));
+        var corrupt = List.of("invalid-uuid", missingHash.toString(), missingUser.toString(), invalidUser.toString());
+        for (String member : corrupt) {
+            redisTemplate.opsForSet().add(QueueRedisKeys.active(concertId), member);
+            redisTemplate.opsForZSet().add(QueueRedisKeys.readyExpiration(concertId), member, expiredAt);
+            redisTemplate.opsForZSet().add(QueueRedisKeys.waiting(concertId), member, 0);
+            redisTemplate.opsForZSet().add(QueueRedisKeys.waitingExpiration(concertId), member, expiredAt);
+        }
+
+        queueAdmissionScheduler.processQueues();
+
+        for (String member : corrupt) {
+            assertThat(redisTemplate.opsForSet().isMember(QueueRedisKeys.active(concertId), member)).isFalse();
+            assertThat(redisTemplate.opsForZSet().score(QueueRedisKeys.readyExpiration(concertId), member)).isNull();
+            assertThat(redisTemplate.opsForZSet().score(QueueRedisKeys.waiting(concertId), member)).isNull();
+            assertThat(redisTemplate.opsForZSet().score(QueueRedisKeys.waitingExpiration(concertId), member)).isNull();
+        }
+        assertThat(queueService.getStatus(readyOwner, ready.uuid()).status()).isEqualTo(QueueSessionStatus.READY);
+        assertThat(queueService.getStatus(waitingOwner, waiting.uuid()).status()).isEqualTo(QueueSessionStatus.READY);
+        assertThat(redisTemplate.opsForSet().members(QueueRedisKeys.active(concertId)))
+                .containsExactlyInAnyOrder(wrongReady, wrongWaiting);
+        assertThat(redisTemplate.opsForZSet().score(QueueRedisKeys.waiting(concertId), wrongWaiting)).isNull();
+        assertThat(redisTemplate.opsForZSet().score(QueueRedisKeys.readyExpiration(concertId), wrongReady)).isGreaterThan(expiredAt);
+    }
+
     private Concert createConcert(){
         return concertRepository.save(
                 Concert.builder()
