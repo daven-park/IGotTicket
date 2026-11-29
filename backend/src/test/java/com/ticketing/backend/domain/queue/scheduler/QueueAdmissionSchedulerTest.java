@@ -21,25 +21,24 @@ class QueueAdmissionSchedulerTest {
     @Test
     void obs21HeartbeatMovesOnlyOnASuccessfulEnabledTick() {
         ConcertRepository concerts = mock(ConcertRepository.class);
-        try (var registry = new SimpleMeterRegistry()) {
-            QueueAdmissionScheduler scheduler = new QueueAdmissionScheduler(
-                    mock(QueueProperties.class), concerts, mock(StringRedisTemplate.class),
-                    mock(QueueSseEmitterRegistry.class), new TicketingMetrics(registry));
-            var lastSuccess = registry.get("queue.scheduler.last.success.timestamp.seconds").gauge();
-            scheduler.publishSchedulerSetting();
-            scheduler.scheduledProcessQueues();
-            assertThat(lastSuccess.value()).isZero();
-            verifyNoInteractions(concerts);
+        var registry = new SimpleMeterRegistry();
+        QueueAdmissionScheduler scheduler = new QueueAdmissionScheduler(
+                mock(QueueProperties.class), concerts, mock(StringRedisTemplate.class),
+                mock(QueueSseEmitterRegistry.class), new TicketingMetrics(registry));
+        var lastSuccess = registry.get("queue.scheduler.last.success.timestamp.seconds").gauge();
+        scheduler.publishSchedulerSetting();
+        scheduler.scheduledProcessQueues();
+        assertThat(lastSuccess.value()).isZero();
+        verifyNoInteractions(concerts);
 
-            ReflectionTestUtils.setField(scheduler, "schedulerEnabled", true);
-            scheduler.publishSchedulerSetting();
-            when(concerts.findAll()).thenReturn(List.of()).thenThrow(new IllegalStateException());
-            scheduler.scheduledProcessQueues();
-            double timestamp = lastSuccess.value();
-            assertThat(timestamp).isPositive();
-            assertThat(registry.get("queue.scheduler.enabled").gauge().value()).isEqualTo(1);
-            assertThatThrownBy(scheduler::scheduledProcessQueues).isInstanceOf(IllegalStateException.class);
-            assertThat(lastSuccess.value()).isEqualTo(timestamp);
-        }
+        ReflectionTestUtils.setField(scheduler, "schedulerEnabled", true);
+        scheduler.publishSchedulerSetting();
+        when(concerts.findAll()).thenReturn(List.of()).thenThrow(new IllegalStateException());
+        scheduler.scheduledProcessQueues();
+        double timestamp = lastSuccess.value();
+        assertThat(timestamp).isPositive();
+        assertThat(registry.get("queue.scheduler.enabled").gauge().value()).isEqualTo(1);
+        assertThatThrownBy(scheduler::scheduledProcessQueues).isInstanceOf(IllegalStateException.class);
+        assertThat(lastSuccess.value()).isEqualTo(timestamp);
     }
 }
