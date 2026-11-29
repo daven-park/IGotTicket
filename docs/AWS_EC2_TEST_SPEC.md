@@ -45,3 +45,13 @@ Free 플랜의 단기 검증은 별도 Terraform root와 S3 state key를 사용�
 | 알려진 개발 seed 계정의 로그인 차단, 합성 공연·계정으로 가입·로그인·SSE·예매·취소·로그아웃과 소유 데이터 정리를 검증한다. 주 DB의 쓰기와 연결을 분리한 임시 복원 DB의 fingerprint를 대조한다. 승인한 호환 이전 이미지 쌍의 증거가 있어야 앱 복귀를 검증한다. | `EC2-SPLIT-02F loopback journey and recovery` |
 
 02F의 SSM·루프백 검증 범위에는 공개 HTTPS 브라우저 및 부하 시험이 포함되지 않는다. 기능 검증에는 운영 환경 접근과 운영 데이터가 필요하지 않다. 설치 또는 복구 gate가 실패하면 실패 지점을 기록한다. 전송 권한 변경, 새 유료 리소스 추가, 기존 배포 workflow 전환은 별도 승인 사항이다.
+
+## EC2-SPLIT-02G SSM 전용 이미지 교체와 복귀
+
+| 수락 기준 | 검증 |
+| --- | --- |
+| 현재 develop은 02F의 설정 digest와 source label로 확인한다. GitHub-hosted runner에서 호환 이전 SHA의 amd64 backend/frontend를 빌드하고 아카이브 설정 digest를 확인한다. 후보 두 digest가 현재와 각각 달라야 한다. | `EC2-SPLIT-02G exact candidate` |
+| SSM 한 대에서 Compose lock을 잡고 backend/frontend만 후보로 교체한다. 두 후보 컨테이너가 실제 새 ID로 시작하고 루프백 health를 통과한 뒤 고정 실패를 발생시킨다. 기존 Compose 설정으로 두 앱을 다시 기동하고 원래 이미지 쌍과 루프백 health를 확인한다. 후보 기동 중 오류에도 복귀를 시도한다. | `EC2-SPLIT-02G rollback contract`, `EC2-SPLIT-02G live rehearsal` |
+| 데이터 컨테이너 ID·암호화 마운트, Flyway checksum과 합성 fixture 상태는 시작, 후보 기동, 복귀 후 비교한다. 전송은 승인된 전용 S3 객체 한 개와 SSM을 사용하고 객체 버전 및 임시 정책 제거를 검증한다. | `EC2-SPLIT-02G live rehearsal` |
+
+두 앱 컨테이너 ID는 교체 및 복귀 전후 달라진다. 성공 판정은 처음의 두 앱 이미지 ID 복귀를 요구한다. 공개 HTTPS, 운영 리소스 및 실제 부하는 이 시험의 범위 밖이다.
