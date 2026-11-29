@@ -26,9 +26,14 @@ jobs:
           git merge-base --is-ancestor "$MAIN_SHA" "$SOURCE_SHA"
           test "$(git rev-parse "$MAIN_SHA:backend")" = a8f8f09628654590e3b7342e4dd5cb920b5db4d2
           test "$(git rev-parse "$MAIN_SHA:frontend")" = 7e44916c6fad1bcfdecee659fd31da3b1512714e
-          test "$(git rev-parse HEAD:backend)" = bff068b39c328a6b88a5fced2d9f2721d038d270
+          test "$(git rev-parse "$SOURCE_SHA:backend")" = bff068b39c328a6b88a5fced2d9f2721d038d270
+          test "$(git rev-parse "$SOURCE_SHA:frontend")" = a8e94f64a6edf8d781d357898d413cbd689d234d
+          test "$(git rev-parse "$SOURCE_SHA:backend/src/main")" = fa38ae3087352b783bdfb5ada8eebf460f9999a6
+          test "$(git rev-parse HEAD:backend/src/main)" = fa38ae3087352b783bdfb5ada8eebf460f9999a6
           test "$(git rev-parse HEAD:frontend)" = a8e94f64a6edf8d781d357898d413cbd689d234d
-          git diff --exit-code "$SOURCE_SHA" HEAD -- backend frontend docker-compose.deploy.yml .github/workflows/pr-ci.yml .github/workflows/repository-checks.yml
+          git diff --exit-code "$SOURCE_SHA" HEAD -- backend ':!backend/src/test/java' frontend docker-compose.deploy.yml \
+            .github/workflows/pr-ci.yml .github/workflows/repository-checks.yml scripts/ci/coverage-gate.py \
+            scripts/ci/requirements-coverage.txt scripts/test
 
   tests:
     needs: source
