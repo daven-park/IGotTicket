@@ -24,3 +24,11 @@ AWS 인증, 실제 Terraform backend/plan/apply, 앱 이미지 게시 및 외부
 | 보강 Green | `e4020d3` | 만료·hostname 명령을 분리했다. helper 193개, 기존 queue runner 22개, Terraform fmt/init/validate와 mock plan 2개, 빈 public schema·반복 Compose에서 동일 data 컨테이너·합성 TLS/차단 경로 smoke를 통과했다. 두 정제 artifact의 테스트·저장 exit는 0이다. [원격 green](https://github.com/daven-park/virtual_room_test/actions/runs/46263200003) |
 
 실제 AWS 부팅·EBS mount·SSM IAM·공개 DNS/TLS, 처음 앱 설치·기능·복구 및 발생기 observer는 [승인 후 절차](AWS_EC2_TEST_RUNBOOK.md)에 남아 있다.
+
+## EC2-SPLIT-02E 임시 SSM 전용 호스트
+
+Free 플랜의 단기 검증은 별도 Terraform root와 S3 state key를 사용한다. 승인 대상은 서울 2b 또는 2d의 Amazon 소유 Free Tier 적격 AL2023 x86_64와 `c7i-flex.large` 한 대, 암호화 gp3 root 20 GiB와 분리된 data 30 GiB, EIP 한 개다. VPC와 subnet을 별도로 만들고 인바운드 규칙은 0개, 아웃바운드는 TCP 443만 허용한다. 인스턴스는 IMDSv2 hop 1을 요구하고 key pair 없이 부팅한다. AWS 생성 전에 Free 플랜 상태, 크레딧과 만료 시각, 만료까지 USD 10 이하의 공개 단가 추정치를 확인한다. 만료 태그는 관리·종료 확인에 사용한다.
+
+표준 AL2023에서 Docker와 디스크 도구를 준비한 뒤 검토한 전용 EBS가 장착돼야 Docker를 시작한다. 데이터 볼륨에만 임의의 독립 DB/Redis 비밀번호를 root 전용으로 보관하고 재시작에서 재사용한다. 이미지 digest를 고정하고 앱, 엣지, 공개 포트, 운영 DNS, TLS 파라미터에 의존하지 않는다. 호스트 역할은 SSM 등록·채널만 허용하며 실행 역할의 SSM 명령은 전용 인스턴스와 승인 문서에 제한한다.
+
+원격 수락 확인은 `tests/temporary.tftest.hcl`에서 네트워크, 크기, 스토리지, 태그, host IAM, 허용 AZ 및 만료 입력을 검증하고 `scripts/ci/tests/ec2-ssm-compose-smoke.sh`에서 내장 health, 인증된 질의, 빈 PostgreSQL 스키마, 비밀번호 재사용과 공개 포트 부재를 검증한다. 실제 AWS 적용 후에는 EC2와 SSM 읽기 결과와 호스트의 정제된 상태를 대조한다. 기존 공개 HTTPS, GitHub CD, 실제 부하는 별도 실행 단계다.
