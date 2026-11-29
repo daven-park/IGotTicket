@@ -38,7 +38,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   infrastructure:
-    if: ${{ github.ref == 'refs/heads/validation/aws-ec2-split-02' }}
+    if: ${{ startsWith(github.ref, 'refs/heads/validation/aws-ec2-split-02') }}
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:

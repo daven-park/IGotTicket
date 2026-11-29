@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+Free 플랜의 도메인 없는 기초 검증은 [EC2-SPLIT-02E 임시 SSM 전용 구성](../infra/aws/envs/ec2-test-ssm/README.md)에서 진행한다. 공개 HTTPS와 첫 앱 설치는 별도 단계다.
+
 [EC2-SPLIT-02 적용 전 후보](AWS_EC2_TEST_SPEC.md)의 다음 진입점은 [비용·접근 승인과 테스트 EC2 확인](AWS_EC2_TEST_RUNBOOK.md)이다. 테스트 자원, 첫 설치, 기능과 복구를 실제로 확인한 뒤 환경 분리 계획의 다음 단계로 진행한다. 부하와 운영 권한 변경은 각각 별도 승인 범위다.
 
 [EC2-SPLIT-01 원격 mock 검증](AWS_DEVELOP_CI_SPEC.md#ec2-split-01-원격-검증)을 완료했다. 운영 권한과 자동 배포는 이후 단계에서 승인 조건을 확인한다.

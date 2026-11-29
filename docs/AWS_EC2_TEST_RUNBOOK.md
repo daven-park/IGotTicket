@@ -1,5 +1,7 @@
 # 테스트 EC2 승인과 검증 절차
 
+Free 플랜의 임시 SSM 전용 구성을 선택한 경우 [별도 Terraform root](../infra/aws/envs/ec2-test-ssm/README.md)의 실행 절차를 사용한다.
+
 [EC2-SPLIT-02 명세](AWS_EC2_TEST_SPEC.md)와 [테스트 EC2 선언](../infra/aws/envs/ec2-test/README.md)의 적용 절차다. 실제 인스턴스·주소·역할과 테스트 정책 등록은 적용 승인과 읽기 검증 이후에 진행한다.
 
 ## 승인에 필요한 선택

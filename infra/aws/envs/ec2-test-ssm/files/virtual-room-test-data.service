@@ -1,0 +1,21 @@
+[Unit]
+Description=Start private Virtual Room temporary data services
+Wants=network-online.target
+Requires=docker.service opt-virtual_room.mount
+After=cloud-final.service network-online.target docker.service opt-virtual_room.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+UMask=0077
+TimeoutStartSec=300
+Restart=on-failure
+RestartSec=20
+StandardOutput=null
+StandardError=null
+ExecStartPre=/usr/bin/mountpoint -q /opt/virtual_room
+ExecStartPre=/usr/bin/install -m 0600 /usr/local/lib/virtual-room-test/compose.yml /opt/virtual_room/compose.yml
+ExecStart=/usr/bin/bash /usr/local/lib/virtual-room-test/start-data.sh /opt/virtual_room
+
+[Install]
+WantedBy=multi-user.target

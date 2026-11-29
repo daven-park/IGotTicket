@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-29 [EC2-SPLIT-02E 임시 SSM 전용 구성](AWS_EC2_TEST_SPEC.md#ec2-split-02e-임시-ssm-전용-호스트)의 명세·테스트와 별도 Terraform root를 준비했다. 실제 적용과 확인 범위는 [임시 호스트 실행 절차](../infra/aws/envs/ec2-test-ssm/README.md)를 따른다.
+
 2026-11-29 [EC2-SPLIT-02 적용 전 후보](AWS_EC2_TEST_SPEC.md)를 원격 검증했다. [승인과 실제 검증 절차](AWS_EC2_TEST_RUNBOOK.md)에 서울 리전 비용·접근과 기능·복구 기준을 기록했다. 실제 생성·배포·부하, 테스트 정책 등록은 승인 이후다.
 
 2026-11-29 [EC2-SPLIT-01 배포 계약과 원격 mock 검증](AWS_DEVELOP_CI_SPEC.md#ec2-split-01-원격-검증)을 완료했다. 기존 develop live 설정과 호환되는 코드에 테스트 전용 첫 설치·교체 및 main 운영 계획을 추가했다. 테스트 정책 등록과 실제 AWS 전환은 후속 단계다.
