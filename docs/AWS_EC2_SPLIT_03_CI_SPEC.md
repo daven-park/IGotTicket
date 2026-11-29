@@ -8,3 +8,12 @@
 | EC2-SPLIT-03-CI-02 | 별도 job은 원래 coverage 판정을 바꾸지 않고 로컬 runner Docker에 두 이미지를 빌드한다. backend Dockerfile에서 `bootJar`, frontend Dockerfile에서 운영용 compile flags 세 개 OFF를 적용한다. `https://release-ci.invalid`를 frontend에 주입하고 해당 주소가 빌드한 이미지의 JS에 들어 있는지 확인한다. `docker compose config --format json`에서 합성 데이터 서비스와 두 로컬 이미지, production 프로필, Hibernate validate, SQL init never, Flyway on/baseline off, 외부 수집 off, CORS와 사설 데이터 포트를 대조한다. 오설정을 거부하며 Compose 서비스는 기동하지 않는다. | `test_ec2_split_03_compose.py`의 정상·거부 테스트, GitHub runner의 실제 렌더링 및 이미지 빌드 |
 
 Compose override는 검증 fixture다. 운영 대상의 설정과 운영 DB 상태·seed 차단을 입증하는 데 사용하지 않는다. 외부 수집 OFF는 개발 seed 실행을 막지 않는다. `main` 기준 coverage gate 실패와 원본 job 결과를 유지한다.
+
+## 2026-11-30 실행 결과
+
+- 스펙 `14e2f19` 뒤 계약 테스트 `9662de4`를 원격 실행했다. 검사기 파일이 구현되기 전 `setUpClass`에서 `FileNotFoundError`가 발생해 0건 실행, 오류 1건으로 실패했다. [Red 46283125000](https://github.com/daven-park/virtual_room_test/actions/runs/46283125000)
+- `61e9ffc608e001711be973b1495e36355e0311a5`에서 소스 tree 검사와 합성 Compose 계약 테스트 3건을 통과했다. 두 PR CI job 모두 `base_revision`과 `BASE_REVISION`에 고정한 전체 `main` SHA를 사용했다. Frontend 테스트·coverage gate·이미지, UX 브라우저, 저장소 검사 6개 job이 성공했다. Terraform 검사는 `infra/vm-baseline`의 backend 비활성 init과 validate를 포함했다. [실행 46283262669](https://github.com/daven-park/virtual_room_test/actions/runs/46283262669)
+- Backend `./gradlew check`와 전체 baseline 비교는 통과했다. 같은 CI의 `backend-baseline-gate.json`에서 `main` 대비 변경 파일 98개, 변경 분기 **529/609 (86.86%)**를 확인했다. 95% 변경 분기 조건에서 exit 1이 나 `diff-cover` 변경 라인 검사와 이 job의 이미지 빌드는 건너뛰었다. 전체 run은 **실패**로 유지했다. 이 결과는 CI의 원본 판정이며 새 독립 커버리지 달성 판정은 미실행이다. [Backend job](https://github.com/daven-park/virtual_room_test/actions/runs/46283262669/job/141410066999)
+- 별도 build-only job은 backend `bootJar` 및 컨테이너, frontend 운영 플래그 컨테이너, 소스 revision label, 이미지 JS의 `https://release-ci.invalid`를 확인했다. 합성 Compose에서 `production`, `validate`, SQL init `never`, Flyway 활성/baseline OFF, 외부 수집 OFF, CORS, 데이터 포트 loopback을 확인했다. AWS 인증·ECR·SSM·배포를 호출하지 않았고 원격 `main`과 `develop`은 고정 SHA를 유지했다. [Build-only job](https://github.com/daven-park/virtual_room_test/actions/runs/46283262669/job/141410105654)
+
+운영 전환 전에 변경 분기 gate를 해소하고 변경 라인 gate까지 재실행한다. 지속 운영 계정·대상·HTTPS origin을 확정하고 운영 DB 이력·checksum 및 최신 백업 복원 또는 seed 없는 신규 초기화, 실제 이전 이미지의 PostgreSQL·Redis 호환 복귀, 관측성 이전을 검증한다. 이번 합성 Compose는 서비스 기동과 대상 운영 설정을 검증하지 않았다.
