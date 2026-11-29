@@ -1,6 +1,6 @@
 # 단계별 진행 로드맵
 
-Free 플랜의 도메인 없는 기초 검증과 develop 첫 설치는 [임시 SSM 전용 구성과 EC2-SPLIT-02F 검증](../infra/aws/envs/ec2-test-ssm/README.md)에서 확인했다. 이 호스트에는 승인된 이전 앱 이미지 복귀 리허설이 남아 있으며 공개 HTTPS 구성은 별도 단계다.
+Free 플랜의 도메인 없는 기초 검증, develop 첫 설치 및 실패 후 앱 이미지 복귀는 [임시 SSM 전용 검증](../infra/aws/envs/ec2-test-ssm/README.md)에서 확인했다. 공개 HTTPS 구성과 스키마가 달라지는 릴리스 복귀는 별도 단계다.
 
 [EC2-SPLIT-02 적용 전 후보](AWS_EC2_TEST_SPEC.md)의 다음 진입점은 [비용·접근 승인과 테스트 EC2 확인](AWS_EC2_TEST_RUNBOOK.md)이다. 테스트 자원, 첫 설치, 기능과 복구를 실제로 확인한 뒤 환경 분리 계획의 다음 단계로 진행한다. 부하와 운영 권한 변경은 각각 별도 승인 범위다.
 

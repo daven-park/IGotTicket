@@ -50,3 +50,25 @@ AWS OIDC 실행 역할은 전용 작업 브랜치와 제한 시간에만 수임�
 백업은 테스트 EC2의 암호화 데이터 볼륨에만 있다. 기존 앱 이미지 복귀, 공개 HTTPS 브라우저 및 부하는 미실행이다. 새 유료 인프라와 만료 변경은 없다.
 
 두 아카이브의 버전 목록 readback에는 기존 실행 역할의 기본 권한이 부족했다. 최초 readback workflow는 YAML 파싱 단계에서 중단됐다. [수정 후 정리 검증](https://github.com/daven-park/virtual_room_test/actions/runs/46279578447)에서 두 객체 키의 버전과 삭제 마커가 각각 0개임을 확인했다. 해당 두 키의 전체 prefix와 실행 세션에 한정한 목록 권한을 회수하고 기존 TLS-only 정책을 다시 읽어 확인했다. 이번 일회성 workflow를 비활성화했다.
+
+## EC2-SPLIT-02G 앱 이미지 교체와 복귀
+
+[복귀 수락 기준](../../../../docs/AWS_EC2_TEST_SPEC.md#ec2-split-02g-ssm-전용-이미지-교체와-복귀) `fcd7ca0` 이후 테스트 `2fce98d`를 작성했다. [원격 red](https://github.com/daven-park/virtual_room_test/actions/runs/46281019661)는 아직 복귀 코드가 없어 실패했다. 원격 테스트는 정상 후보에서 검증 후 실패 주입, 후보 기동 실패, 원래 앱 복귀 실패의 세 경로를 평가한다.
+
+이 리허설은 동일한 backend/frontend 소스 트리의 이전 SHA를 별도로 빌드한다. 후보 두 이미지의 설정 digest와 출처 label을 확인하고 기존 SSM 프로젝트의 두 앱 서비스만 후보로 교체한다. 두 후보가 healthy이고 데이터가 보존된 뒤 시험 스크립트에서만 실패를 반환한다. 원래 Compose 파일에 따라 두 앱을 다시 기동하고 앱 이미지·컨테이너 ID, 루프백 health, Flyway, fixture와 데이터 컨테이너를 대조한다.
+
+[첫 실행](https://github.com/daven-park/virtual_room_test/actions/runs/46281304969)에서 원격 테스트와 후보 빌드는 통과했다. 만료값을 승인 기록과 정확히 일치시키는 조건에서 전송 전에 중단했다. 수정은 최초 자원 적용 시 사용한 1초 미만의 정밀도 비교를 재사용한다.
+
+[재시도 원격 실행](https://github.com/daven-park/virtual_room_test/actions/runs/46281632508)에서 계약 테스트와 실제 SSM 리허설을 통과했다. 기존 앱의 전체 SHA는 `25075c7f7604c3107c4792f9aa020bdf0bd2c569`, 별도 빌드한 후보의 전체 SHA는 `ea2d189d72401c2ad1333d05b176b11b88023f93`이다. 두 소스의 backend 및 frontend 트리가 각각 일치했고 후보 이미지 설정 digest는 기존 쌍과 모두 달랐다.
+
+| 단계 | Backend 컨테이너 ID 앞 12자리 | Frontend 컨테이너 ID 앞 12자리 | 결과 |
+| --- | --- | --- | --- |
+| 시작 | `7c912db405c8` | `9f9697a67702` | 첫 설치의 develop 이미지 쌍과 루프백 health 확인 |
+| 후보 교체 | `7265c962ad91` | `a8b9d7034ff6` | 후보 이미지 두 개로 교체, 루프백 health 통과 후 고정 실패 주입 |
+| 복귀 | `b7e1faef7f316` | `41185653910a` | 원래 develop 이미지 두 개로 재기동, 루프백 health 통과 |
+
+- 후보 backend 설정 digest `sha256:49a8120df80bd25b2b3766c39661fc1cb438239a65d69108ab0b9f92d9e2b80d`
+- 후보 frontend 설정 digest `sha256:7992408b02bbbca31ae588953eb4e004a490a3b5461949952734026985ba312c`
+- 전송 아카이브 SHA-256 `45942ffd733861dda78717a874437a47b82c58ce23f5e62f76d63b4db98858fd`
+
+세 단계에서 Flyway V1–V7 checksum, 다섯 테이블의 지문, 합성 공연 2개와 가용 32석, PostgreSQL·Redis 컨테이너 및 암호화 볼륨이 보존됐다. 복귀 후 원래 두 앱의 loopback 게시 주소를 확인했고 후보 태그를 제거했다. 전송 키의 S3 버전 및 삭제 마커가 0개임을 읽어 확인했고 기존 TLS-only 정책을 복원했다. 일회성 workflow를 비활성화했다. Free 플랜, 예산과 기존 만료를 확인했다. 이번 결과는 동일한 애플리케이션 소스 트리에서 이미지 교체와 복귀를 입증한다. 스키마가 달라지는 릴리스, 공개 HTTPS 및 부하는 별도 검증 범위다.
