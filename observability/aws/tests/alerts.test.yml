@@ -212,7 +212,7 @@ tests:
       - series: 'up{job="backend",instance="backend:8080"}'
         values: '1x8'
       - series: 'booking_seat_inconsistencies{job="backend",instance="backend:8080"}'
-        values: '0 2x3 0x3'
+        values: '0 2x2 0x4'
       - series: 'booking_seat_consistency_enabled{job="backend",instance="backend:8080"}'
         values: '1x8'
       - series: 'process_uptime_seconds{job="backend",instance="backend:8080"}'
