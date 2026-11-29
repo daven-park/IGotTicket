@@ -30,6 +30,18 @@ class ReliabilityTests(unittest.TestCase):
         services = json.loads((ROOT / "observability/aws/compose.live.json").read_text())["services"]
         self.assertNotIn("ports", services["alertmanager"])
 
+    def test_obs_20_only_alertmanager_bridge_can_reach_instance_metadata(self):
+        compose = json.loads((ROOT / "observability/aws/compose.live.json").read_text())
+        egress = compose["networks"]["notification_egress"]
+        self.assertEqual("br-ticket-am", egress["driver_opts"]["com.docker.network.bridge.name"])
+        self.assertEqual("172.29.211.2", compose["services"]["alertmanager"]["networks"]
+                         ["notification_egress"]["ipv4_address"])
+        guard = (ROOT / "observability/aws/alertmanager-imds.sh").read_text()
+        self.assertIn("-i br-ticket-am -s 172.29.211.2/32 -d 169.254.169.254/32", guard)
+        self.assertIn("-d 169.254.169.254/32 -j DROP", guard)
+        unit = (ROOT / "observability/aws/alertmanager-imds.service").read_text()
+        self.assertIn("Before=docker.service", unit)
+
     def test_obs_23_reports_unhealthy_services_and_root_disk(self):
         watchdog = load("cloudwatch-health.py")
         disk = SimpleNamespace(total=100, used=86)
