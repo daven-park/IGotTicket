@@ -1,0 +1,370 @@
+name: EC2-SPLIT-03 independent backend verification
+
+on:
+  push:
+    branches: [validation/ec2-split-03-independent]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ticketing
+          POSTGRES_USER: ticketing
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['127.0.0.1:5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ticketing -d ticketing"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['127.0.0.1:6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s --health-timeout 5s --health-retries 10
+    env:
+      SOURCE: 25075c7f7604c3107c4792f9aa020bdf0bd2c569
+      BASE: 473f09dce9d9f609d0a4d96328ca154b6d227083
+      CANDIDATE: bcd4db11f5f1d46a6363cfa2a8de9c240a30f5c7
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USERNAME: ticketing
+      DB_PASSWORD: ''
+      REDIS_HOST: localhost
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ''
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Pin inputs and verify a fresh checkout
+        run: |
+          test "$(git diff --name-only "$CANDIDATE" HEAD)" = .github/workflows/ec2-split-03-independent.yml
+          test "$(git merge-base "$BASE" "$CANDIDATE")" = "$BASE"
+          test "$(git rev-parse "$SOURCE:backend")" = bff068b39c328a6b88a5fced2d9f2721d038d270
+          test "$(git rev-parse "$CANDIDATE:backend")" = e44f77ecfeb8719634b456c5af956743c3f9b336
+          test "$(git rev-parse "$SOURCE:backend/src/main")" = fa38ae3087352b783bdfb5ada8eebf460f9999a6
+          git diff --exit-code "$SOURCE" "$CANDIDATE" -- backend ':!backend/src/test/java' frontend scripts/test scripts/ci/coverage-gate.py scripts/ci/requirements-coverage.txt
+          git checkout --detach "$CANDIDATE"
+          test "$(git rev-parse HEAD)" = "$CANDIDATE"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          test ! -e backend/build
+          umask 077
+          git archive "$CANDIDATE" backend | sha256sum | cut -d ' ' -f1 > "$RUNNER_TEMP/backend-archive.sha256"
+      - name: Execute clean check with an empty Gradle home
+        id: clean
+        working-directory: backend
+        run: |
+          umask 077
+          export GRADLE_USER_HOME="$RUNNER_TEMP/independent-gradle-home"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          test ! -e "$GRADLE_USER_HOME"
+          # Capture the test runtime classpath for the later standalone probe.
+          cat > "$RUNNER_TEMP/backend-classpath.init.gradle" <<'GRADLE'
+          gradle.projectsEvaluated {
+              rootProject.tasks.register('independentRuntimeClasspath') {
+                  doLast {
+                      new File(System.getenv('RUNNER_TEMP'), 'backend-classpath').text =
+                          rootProject.sourceSets.test.runtimeClasspath.asPath
+                  }
+              }
+          }
+          GRADLE
+          date +%s%3N > "$RUNNER_TEMP/backend-start-ms"
+          rc=0
+          ./gradlew --no-daemon --console=plain --max-workers=1 --no-build-cache --rerun-tasks \
+            -I "$RUNNER_TEMP/backend-classpath.init.gradle" clean check independentRuntimeClasspath \
+            > "$RUNNER_TEMP/backend-gradle.raw" 2>&1 || rc=$?
+          date +%s%3N > "$RUNNER_TEMP/backend-finish-ms"
+          echo "$rc" > "$RUNNER_TEMP/backend-gradle.exit"
+          exit "$rc"
+      - name: Independently reconcile XML, bytecode and main diff
+        if: ${{ always() && steps.clean.outcome != 'skipped' }}
+        run: |
+          python3 - <<'PY'
+          from collections import Counter
+          from hashlib import sha256
+          from pathlib import Path
+          import json, os, re, subprocess
+          import xml.etree.ElementTree as ET
+
+          temp = Path(os.environ['RUNNER_TEMP'])
+          base, candidate = (os.environ[key] for key in ('BASE', 'CANDIDATE'))
+          prefix = 'backend/src/main/java/'
+          build = Path('backend/build')
+          jacoco = build / 'reports/jacoco/test/jacocoTestReport.xml'
+          def git(*args):
+              return subprocess.check_output(['git', *args]).decode()
+          def require(condition, code):
+              if not condition:
+                  raise SystemExit(code)
+          require(jacoco.is_file(), 'MISSING_JACOCO')
+          root = ET.parse(jacoco).getroot()
+          start, finish = (int((temp / ('backend-' + key + '-ms')).read_text()) for key in ('start', 'finish'))
+          sessions = root.findall('sessioninfo')
+          require(sessions and all(start <= int(s.attrib['start']) <= int(s.attrib['dump']) <= finish
+                                   for s in sessions), 'STALE_JACOCO')
+          raw = (temp / 'backend-gradle.raw').read_text(errors='replace')
+          tasks = {}
+          for task in ('clean', 'compileJava', 'compileTestJava', 'test', 'jacocoTestReport',
+                       'jacocoTestCoverageVerification', 'check'):
+              state = re.findall(r'^> Task :' + task + r'(?: ([A-Z][A-Z-]*))?[ \t]*$', raw, re.M)
+              require(len(state) == 1 and state[0] in (['', 'UP-TO-DATE'] if task in ('clean', 'check') else ['']),
+                      'UNEXPECTED_TASK_STATE_' + task)
+              tasks[task] = state[0] or 'EXECUTED'
+          gradle_exit = int((temp / 'backend-gradle.exit').read_text())
+          require(gradle_exit == 0, 'GRADLE_FAILED')
+          source = {name for name in git('ls-tree', '-r', '--name-only', candidate, '--', prefix).splitlines()
+                    if name.endswith('.java')}
+          classes_dir = build / 'classes/java/main'
+          classes = {p.relative_to(classes_dir).as_posix()[:-6]: sha256(p.read_bytes()).hexdigest()
+                     for p in classes_dir.rglob('*.class')}
+          xml_classes = [c.attrib['name'] for p in root.findall('package') for c in p.findall('class')]
+          require(len(xml_classes) == len(classes) and set(xml_classes) == set(classes), 'CLASS_INVENTORY_MISMATCH')
+          xml_lines = {}
+          for pkg in root.findall('package'):
+              for file in pkg.findall('sourcefile'):
+                  name = prefix + pkg.attrib['name'] + '/' + file.attrib['name']
+                  require(name not in xml_lines, 'DUPLICATE_SOURCE')
+                  rows = file.findall('line')
+                  xml_lines[name] = {int(x.attrib['nr']): tuple(int(x.attrib[k]) for k in ('ci','mi','cb','mb')) for x in rows}
+                  require(len(xml_lines[name]) == len(rows), 'DUPLICATE_LINE')
+          require(set(xml_lines) == source, 'SOURCE_INVENTORY_MISMATCH')
+          def summarize(rows):
+              rows = list(rows)
+              return {'line': [sum(ci > 0 for ci, mi, cb, mb in rows), sum(ci + mi > 0 for ci, mi, cb, mb in rows)],
+                      'branch': [sum(cb for ci, mi, cb, mb in rows), sum(cb + mb for ci, mi, cb, mb in rows)]}
+          all_counts = summarize(fields for rows in xml_lines.values() for fields in rows.values())
+          for node in root.findall('counter'):
+              key = node.attrib['type'].lower()
+              if key in all_counts:
+                  covered, missed = map(int, (node.attrib['covered'], node.attrib['missed']))
+                  require(all_counts[key] == [covered, covered + missed], 'ROOT_COUNTER_MISMATCH')
+          changed = {}
+          for name in git('diff', '--name-only', '--diff-filter=ACMR', base, candidate, '--', prefix).splitlines():
+              if name not in source:
+                  continue
+              patch = git('diff', '--no-ext-diff', '-U0', base, candidate, '--', name)
+              spans = re.findall(r'^@@ -[0-9]+(?:,[0-9]+)? \+([0-9]+)(?:,([0-9]+))? @@', patch, re.M)
+              changed[name] = {n for start, size in spans
+                               for n in range(int(start), int(start) + (int(size) if size else 1))}
+          diff_counts = summarize(fields for name, lines in changed.items()
+                                  for number, fields in xml_lines[name].items() if number in lines)
+          manifest = json.loads(git('show', candidate + ':scripts/test/coverage-baseline.json'))
+          floors = manifest['modules']['backend']['counts']
+          for key, floor in (('line', floors['lines']), ('branch', floors['branches'])):
+              covered, total = all_counts[key]
+              require(covered * floor['total'] >= floor['covered'] * total, 'BASELINE_FAILED')
+              covered, total = diff_counts[key]
+              require(covered * 100 >= total * manifest['target_percent'], 'DIFF_THRESHOLD_FAILED')
+          suites = sorted((build / 'test-results/test').glob('TEST-*.xml'))
+          totals, identities, release_cases = Counter(), set(), []
+          methods = {}
+          test_prefix = 'backend/src/test/java/'
+          for name in git('diff', '--name-only', os.environ['SOURCE'], candidate, '--', test_prefix).splitlines():
+              patch = git('diff', '-U0', os.environ['SOURCE'], candidate, '--', name)
+              methods[name[len(test_prefix):-5].replace('/', '.')] = set(
+                  re.findall(r'^\+\s+void (\w+)\(', patch, re.M))
+          for path in suites:
+              suite = ET.parse(path).getroot()
+              cases = suite.findall('testcase')
+              observed = {'tests': len(cases), 'failures': sum(c.find('failure') is not None for c in cases),
+                          'errors': sum(c.find('error') is not None for c in cases),
+                          'skipped': sum(c.find('skipped') is not None for c in cases)}
+              require(all(int(suite.attrib.get(k, '0')) == n for k, n in observed.items()), 'JUNIT_SUITE_MISMATCH')
+              totals.update(observed)
+              for case in cases:
+                  klass, label = (case.attrib[key] for key in ('classname', 'name'))
+                  identity = klass, label
+                  require(identity not in identities, 'DUPLICATE_TEST_CASE')
+                  identities.add(identity)
+                  match = re.match(r'\w+', label)
+                  if match and match[0] in methods.get(klass, ()):
+                      release_cases.append([klass, match[0]])
+          require(totals['tests'] > 0 and not (totals['failures'] or totals['errors'] or totals['skipped']), 'JUNIT_NOT_GREEN')
+          # Gradle parameterized display names may omit the Java method. Use class
+          # totals for new classes and method names for the existing integration suite.
+          for klass in methods:
+              if klass.endswith('QueueLifecycleIntegrationTest'):
+                  require(sum(row[0] == klass for row in release_cases) == 2, 'INTEGRATION_CASES_MISSING')
+          release_tally = {klass.rsplit('.', 1)[1]: (
+              sum(row[0] == klass for row in release_cases) if klass.endswith('QueueLifecycleIntegrationTest')
+              else sum(row[0] == klass for row in identities)) for klass in methods}
+          require(sum(release_tally.values()) == 21, 'RELEASE_CASE_COUNT_MISMATCH')
+          result = {'source': os.environ['SOURCE'], 'candidate': candidate, 'base': base,
+                    'backend_archive_sha256': (temp / 'backend-archive.sha256').read_text().strip(),
+                    'gradle_exit': gradle_exit, 'tasks': tasks, 'jacoco_sessions': len(sessions),
+                    'junit_suites': len(suites), 'junit': dict(totals), 'release_cases': release_tally,
+                    'java_sources': len(source), 'compiled_and_reported_classes': len(classes),
+                    'class_inventory_sha256': sha256(json.dumps(classes, sort_keys=True).encode()).hexdigest(),
+                    'changed_production_files': len(changed), 'changed_text_lines': sum(map(len, changed.values())),
+                    'overall': all_counts, 'changed': diff_counts}
+          evidence = temp / 'independent-evidence'
+          evidence.mkdir(exist_ok=True)
+          (evidence / 'coverage.json').write_text(json.dumps(result, indent=2) + '\n')
+          print(json.dumps(result))
+          PY
+      - name: Cross-check the original CI gates
+        run: |
+          umask 077
+          python3 -m venv "$RUNNER_TEMP/diff-cover"
+          "$RUNNER_TEMP/diff-cover/bin/pip" install --disable-pip-version-check -q -r scripts/ci/requirements-coverage.txt
+          report=backend/build/reports/jacoco/test/jacocoTestReport.xml
+          export VALIDATION_EVIDENCE="$RUNNER_TEMP/independent-evidence"
+          python3 scripts/ci/coverage-gate.py --module backend --report "$report" --branch-report "$report" \
+            --baseline scripts/test/coverage-baseline.json --base-revision "$BASE" --output "$RUNNER_TEMP/baseline.json"
+          "$RUNNER_TEMP/diff-cover/bin/diff-cover" "$report" --compare-branch "$BASE" \
+            --src-roots backend/src/main/java --include 'backend/src/main/java/**' --fail-under 95 \
+            --json-report "$RUNNER_TEMP/diff-cover.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          temp = Path(os.environ['RUNNER_TEMP'])
+          summaries = Path(os.environ['VALIDATION_EVIDENCE'])
+          independent = json.loads((summaries / 'coverage.json').read_text())
+          baseline = json.loads((temp / 'baseline.json').read_text())
+          diff = json.loads((temp / 'diff-cover.json').read_text())
+          changed = baseline['changed_branches']
+          lines = diff['total_num_lines']
+          checks = {
+              'same_branch_counts': independent['changed']['branch'] == [changed['covered'], changed['total']],
+              'same_line_counts': independent['changed']['line'] == [lines - diff['total_num_violations'], lines],
+              'same_changed_file_count': independent['changed_production_files'] == baseline['changed_production_files'],
+          }
+          (summaries / 'ci-cross-check.json').write_text(json.dumps(checks) + '\n')
+          if not all(checks.values()):
+              raise SystemExit('CI_COUNT_MISMATCH')
+          PY
+      - name: Observe two simultaneous legacy owner claims against Redis
+        run: |
+          umask 077
+          cat > "$RUNNER_TEMP/LegacyOwnerProbe.java" <<'JAVA'
+          import com.ticketing.backend.domain.concert.entity.Concert;
+          import com.ticketing.backend.domain.concert.repository.ConcertRepository;
+          import com.ticketing.backend.domain.queue.config.QueueProperties;
+          import com.ticketing.backend.domain.queue.dto.QueueEnterRequest;
+          import com.ticketing.backend.domain.queue.dto.QueueEnterResponse;
+          import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
+          import com.ticketing.backend.domain.queue.service.QueueService;
+          import com.ticketing.backend.global.exception.ForbiddenException;
+          import com.ticketing.backend.global.observability.TicketingMetrics;
+          import com.ticketing.backend.global.security.AuthenticatedUser;
+          import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+          import java.time.Instant;
+          import java.util.*;
+          import java.util.concurrent.*;
+          import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
+          import org.springframework.data.redis.core.HashOperations;
+          import org.springframework.data.redis.core.StringRedisTemplate;
+          import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+          import static org.mockito.AdditionalAnswers.delegatesTo;
+          import static org.mockito.Mockito.*;
+
+          class LegacyOwnerProbe {
+              static void check(boolean condition, String label) {
+                  if (!condition) throw new IllegalStateException(label);
+              }
+
+              @SuppressWarnings("unchecked")
+              public static void main(String[] args) throws Exception {
+                  var factory = new LettuceConnectionFactory("127.0.0.1", 6379);
+                  factory.afterPropertiesSet();
+                  factory.start();
+                  try (var executor = Executors.newFixedThreadPool(2);
+                       var meters = new SimpleMeterRegistry()) {
+                      var redis = new StringRedisTemplate(factory);
+                      var instrumented = spy(redis);
+                      HashOperations<String, Object, Object> hash = redis.opsForHash();
+                      HashOperations<String, Object, Object> interposed = mock(HashOperations.class, delegatesTo(hash));
+                      long id = 823037L;
+                      UUID uuid = UUID.randomUUID();
+                      String key = QueueRedisKeys.session(uuid);
+                      String index = QueueRedisKeys.userConcertSession(id, id);
+                      String active = QueueRedisKeys.active(id);
+                      hash.putAll(key, Map.of("userId", Long.toString(id), "concertId", Long.toString(id),
+                          "status", "READY", "createdAt", Instant.now().toString()));
+                      redis.opsForValue().set(index, uuid.toString());
+                      redis.opsForSet().add(active, uuid.toString());
+                      try {
+                          var reads = new CyclicBarrier(2);
+                          doAnswer(call -> {
+                              Object owner = hash.get(key, "ownerClientId");
+                              if (owner == null) reads.await(8, TimeUnit.SECONDS);
+                              return owner;
+                          }).when(interposed).get(key, "ownerClientId");
+                          doReturn(interposed).when(instrumented).opsForHash();
+                          var concerts = mock(ConcertRepository.class);
+                          var concert = mock(Concert.class);
+                          when(concert.getId()).thenReturn(id);
+                          when(concerts.findById(id)).thenReturn(Optional.of(concert));
+                          var service = new QueueService(instrumented, concerts,
+                              new QueueProperties(2, 2, 60, 1000, 1000, 60, 60, 60),
+                              new TicketingMetrics(meters));
+                          var principal = AuthenticatedUser.fromClaims(id, "probe@example.invalid", "USER");
+                          var auth = UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities());
+                          var first = executor.submit(() -> service.enter(auth, new QueueEnterRequest(id, "tab-a")));
+                          var second = executor.submit(() -> service.enter(auth, new QueueEnterRequest(id, "tab-b")));
+                          QueueEnterResponse a = first.get(15, TimeUnit.SECONDS);
+                          QueueEnterResponse b = second.get(15, TimeUnit.SECONDS);
+                          check(a.reused() && b.reused() && uuid.equals(a.uuid()) && uuid.equals(b.uuid()), "REUSE_FAILED");
+                          check(a.owner() && b.owner() && "tab-a".equals(a.ownerClientId())
+                              && "tab-b".equals(b.ownerClientId()), "DUAL_OWNER_NOT_REPRODUCED");
+                          String winner = Objects.toString(hash.get(key, "ownerClientId"));
+                          check(Set.of("tab-a", "tab-b").contains(winner), "OWNER_NOT_PERSISTED");
+                          String loser = winner.equals("tab-a") ? "tab-b" : "tab-a";
+                          boolean loserRejected = false;
+                          try {
+                              service.issueToken(auth, uuid, loser);
+                          } catch (ForbiddenException expected) {
+                              loserRejected = true;
+                          }
+                          check(loserRejected, "LOSER_NOT_REJECTED");
+                          check(service.issueToken(auth, uuid, winner) != null, "WINNER_NOT_ADMITTED");
+                          System.out.println("LEGACY_OWNER_DUAL_RESPONSE_REDIS_SINGLE_OWNER_TOKEN_LOSER_FORBIDDEN");
+                      } finally {
+                          Object token = hash.get(key, "admissionToken");
+                          if (token instanceof String value) redis.delete(QueueRedisKeys.token(value));
+                          redis.delete(List.of(key, index, active));
+                      }
+                  } finally {
+                      factory.destroy();
+                  }
+              }
+          }
+          JAVA
+          rc=0
+          timeout 45s java -classpath "$(cat "$RUNNER_TEMP/backend-classpath")" "$RUNNER_TEMP/LegacyOwnerProbe.java" \
+            > "$RUNNER_TEMP/backend-probe.raw" 2>&1 || rc=$?
+          if [ "$rc" != 0 ]; then
+            grep -Eo 'REUSE_FAILED|DUAL_OWNER_NOT_REPRODUCED|OWNER_NOT_PERSISTED|LOSER_NOT_REJECTED|WINNER_NOT_ADMITTED|TimeoutException|IllegalArgumentException|MockitoException|error:' \
+              "$RUNNER_TEMP/backend-probe.raw" | sort -u || true
+            exit "$rc"
+          fi
+          grep -qx 'LEGACY_OWNER_DUAL_RESPONSE_REDIS_SINGLE_OWNER_TOKEN_LOSER_FORBIDDEN' "$RUNNER_TEMP/backend-probe.raw"
+          printf '%s\n' '{"dual_owner_response":true,"one_persisted_owner":true,"loser_token_forbidden":true,"winner_token_issued":true}' \
+            > "$RUNNER_TEMP/independent-evidence/legacy-owner.json"
+      - name: Retain allowlisted verification evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: independent-backend-evidence
+          path: ${{ runner.temp }}/independent-evidence/*.json
+          retention-days: 7
+          if-no-files-found: error
+      - name: Discard private logs and test reports
+        if: ${{ always() }}
+        run: |
+          rm -f "$RUNNER_TEMP/backend-gradle.raw" "$RUNNER_TEMP/backend-probe.raw"
+          rm -rf "$RUNNER_TEMP/independent-gradle-home" backend/build/test-results backend/build/reports/tests
