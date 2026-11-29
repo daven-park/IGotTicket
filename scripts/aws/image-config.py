@@ -77,7 +77,8 @@ def main():
                 args.record.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                 args.record.write_text(json.dumps(receipt), encoding='utf-8')
             with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as output:
-                output.write(f"{service}: source={result['source']}, published={result['publish']}\n")
+                checked_digest = f', digest={digest}' if result['publish'] == 'true' else ''
+                output.write(f"{service}: source={result['source']}{checked_digest}, published={result['publish']}\n")
             return 0
     except Exception as error:
         print(json.dumps({'configured': False, 'classification': type(error).__name__}))

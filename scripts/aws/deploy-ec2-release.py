@@ -5,6 +5,7 @@ import contextlib
 import datetime
 import fcntl
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -12,6 +13,7 @@ import re
 import shutil
 import signal
 import socket
+import ssl
 import subprocess
 import tempfile
 import time
@@ -81,19 +83,24 @@ def metadata_instance():
         return response.read(64).decode('ascii')
 
 
-def public_status(origin, path):
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect())
+def public_status(origin, path, address):
+    hostname = urlsplit(origin).hostname
+    connection = http.client.HTTPSConnection(hostname, timeout=10)
     try:
-        with opener.open(origin + path, timeout=10) as response:
-            return response.status
-    except urllib.error.HTTPError as error:
-        return error.code
-    except OSError:
+        with socket.create_connection((address, 443), timeout=10) as raw:
+            connection.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=hostname)
+            connection.request('GET', path)
+            with connection.getresponse() as response:
+                return response.status
+    except (OSError, http.client.HTTPException):
         return 0
+    finally:
+        connection.close()
 
 
-def public_health(origin):
-    if any(public_status(origin, path) != 200 for path in ('/health', '/api/concerts')):
+def public_health(origin, address=POLICY.PROFILES['live']['address']):
+    validate_dns(origin, address)
+    if any(public_status(origin, path, address) != 200 for path in ('/health', '/api/concerts')):
         raise RuntimeError('public_application_health_failed')
 
 
@@ -274,7 +281,7 @@ def app_containers_present():
     return bool(names.strip())
 
 
-def test_bootstrap(manifest):
+def test_bootstrap(manifest, profile):
     if manifest.get('target') != 'test' or any(key in manifest for key in
             ('previous_images', 'previous_ids', 'previous_container_ids')):
         raise RuntimeError('first_install_requires_test_bootstrap')
@@ -294,7 +301,7 @@ def test_bootstrap(manifest):
                     + (SELECT count(*) FROM pg_catalog.pg_proc WHERE pronamespace='public'::regnamespace)
                     + (SELECT count(*) FROM pg_catalog.pg_type WHERE typnamespace='public'::regnamespace)""") != '0':
         raise RuntimeError('first_install_schema_not_empty')
-    if public_status(manifest['frontend_origin'], '/health') not in (200, 404, 502, 503):
+    if public_status(profile['origin'], '/health', profile['address']) not in (200, 404, 502, 503):
         raise RuntimeError('test_edge_not_ready')
     return 'virtual_room', [str(compose_file)]
 
@@ -362,7 +369,7 @@ def release_app(manifest, apply):
         if not re.fullmatch(re.escape(repository + service) + '@' + POLICY.DIGEST, manifest['images'][service]):
             raise RuntimeError('invalid_image')
     if first:
-        project, files = test_bootstrap(manifest)
+        project, files = test_bootstrap(manifest, profile)
         old_images, old_ids = {}, {}
     else:
         project, files, old_images, old_ids = reviewed_replacement(manifest, ci)
@@ -385,7 +392,7 @@ def release_app(manifest, apply):
             if manifest['target'] == 'live' and sql(
                     "SELECT count(*) FROM flyway_schema_history WHERE version='2' AND type='BASELINE' AND success") != '1':
                 raise RuntimeError('unreviewed_existing_migration_history')
-            public_health(profile['origin'])
+            public_health(profile['origin'], profile['address'])
     if shutil.disk_usage(APP).free < 4 * 1024**3:
         raise RuntimeError('insufficient_disk')
     print(json.dumps({'preflight': 'PASS', 'source': source, 'baseline_required': baseline, 'apply': apply}), flush=True)
@@ -466,7 +473,7 @@ def release_app(manifest, apply):
         if inspect('ticketing-postgres')['Id'] != database_id or inspect('ticketing-redis')['Id'] != redis_id:
             raise RuntimeError('data_container_changed')
         if ci:
-            public_health(profile['origin'])
+            public_health(profile['origin'], profile['address'])
         seed_skipped = sql("SELECT count(*) FROM flyway_schema_history WHERE version='2' AND type='SQL' AND success") == '0'
         if first and (seed_skipped or sql("SELECT count(*) FROM flyway_schema_history WHERE version IN ('1','2') AND type='SQL' AND success") != '2'):
             raise RuntimeError('initial_migration_not_confirmed')
@@ -499,7 +506,7 @@ def release_app(manifest, apply):
             if inspect('ticketing-postgres')['Id'] != database_id or inspect('ticketing-redis')['Id'] != redis_id:
                 raise RuntimeError('rollback_data_container_changed')
             if ci:
-                public_health(profile['origin'])
+                public_health(profile['origin'], profile['address'])
             print(json.dumps({'rollback': 'PASS', 'recovery': 'rollback', 'database_restore': 'NOT_ATTEMPTED'}), flush=True)
         raise
 

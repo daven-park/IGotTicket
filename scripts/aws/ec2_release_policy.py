@@ -48,10 +48,13 @@ def profile(target):
 
     label = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
     role_pattern = re.escape(ROLE_PREFIX) + r'[A-Za-z0-9_+=,.@-]{1,64}'
-    if (set(policy) != set(PROFILES['live'])
-            or not re.fullmatch(r'i-[0-9a-f]{17}', policy['instance'])
+    if set(policy) != set(PROFILES['live']):
+        raise ValueError('UNREVIEWED_TEST_POLICY')
+    address = ipaddress.IPv4Address(policy['address'])
+    if (not re.fullmatch(r'i-[0-9a-f]{17}', policy['instance'])
             or not re.fullmatch(r'https://' + label + r'(?:\.' + label + r')*\.[a-z]{2,63}', policy['origin'])
-            or not ipaddress.IPv4Address(policy['address']).is_global
+            or len(policy['origin']) > 261
+            or not address.is_global or address.is_multicast or address.is_reserved
             or not re.fullmatch(r'[a-z0-9]+(?:[._/-][a-z0-9]+)*/', policy['repository'])
             or not re.fullmatch(r'[A-Za-z0-9_+=,.@-]{1,64}', policy['host_role'])
             or not re.fullmatch(role_pattern, policy['image_role'])
