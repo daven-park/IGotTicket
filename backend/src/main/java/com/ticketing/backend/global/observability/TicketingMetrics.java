@@ -52,7 +52,7 @@ public class TicketingMetrics {
                 .description("Elapsed time from queue entry to successful admission")
                 .publishPercentileHistogram()
                 .minimumExpectedValue(Duration.ofMillis(10))
-                .maximumExpectedValue(Duration.ofMinutes(10))
+                .maximumExpectedValue(Duration.ofDays(1))
                 .serviceLevelObjectives(Duration.ofMinutes(5))
                 .register(registry);
         registry.gauge("queue.scheduler.enabled", queueSchedulerEnabled);
