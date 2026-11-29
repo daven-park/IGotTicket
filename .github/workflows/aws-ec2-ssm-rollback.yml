@@ -25,7 +25,7 @@ jobs:
   live-rehearsal:
     name: EC2-SPLIT-02G live rehearsal
     if: >-
-      ${{ github.event.head_commit.message == 'feat: rehearse EC2-SPLIT-02G app image rollback' }}
+      ${{ github.event.head_commit.message == 'fix: honor approved EC2 expiry precision' }}
     needs: rollback-contract
     runs-on: ubuntu-latest
     timeout-minutes: 35

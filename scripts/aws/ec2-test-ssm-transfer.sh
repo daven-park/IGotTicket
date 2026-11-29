@@ -38,13 +38,13 @@ if [[ "$phase" = rollback ]]; then
   aws freetier get-account-plan-state --region us-east-1 |
     python3 -c '
 import json, sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 plan = json.load(sys.stdin)
 expiry = datetime.fromisoformat(plan["accountPlanExpirationDate"])
 hours = (expiry - datetime.now(timezone.utc)).total_seconds() / 3600
 assert plan["accountId"] == "762108242355"
 assert plan["accountPlanType"] == "FREE" and plan["accountPlanStatus"] == "ACTIVE"
-assert expiry == datetime.fromisoformat("2026-12-02T06:19:37+00:00")
+assert abs(expiry - datetime.fromisoformat("2026-12-02T06:19:37+00:00")) < timedelta(seconds=1), "reviewed_expiry_mismatch"
 estimate = hours * (0.09576 + 0.005 + 50 * 0.0912 / 730) + 1
 assert hours > 0.5 and estimate <= 10
 assert float(plan["accountPlanRemainingCredits"]["amount"]) >= estimate
