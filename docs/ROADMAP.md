@@ -1,6 +1,6 @@
 # 단계별 진행 로드맵
 
-[EC2-SPLIT-03 첫 main 릴리스 후보](AWS_EC2_MAIN_RELEASE_CANDIDATE.md)는 소스 검토를 마쳤다. 지속 운영 대상과 데이터 보존을 결정하고 릴리스 PR 검사, DB 복원·복귀 및 관측성 수락 기준을 통과한 뒤 다음 단계로 진행한다.
+[EC2-SPLIT-03 첫 main 릴리스 후보](AWS_EC2_MAIN_RELEASE_CANDIDATE.md)는 검증 SHA의 전체 CI·독립 clean check와 로컬 후보의 파일 대조를 마쳤다. 지속 운영 대상과 데이터 보존을 결정하고 실제 릴리스 PR 검사, DB 복원·복귀, 운영 HTTPS와 관측성 수락 기준을 충족하기 전까지 EC2-SPLIT-04 진입을 보류한다.
 
 Free 플랜의 도메인 없는 기초 검증, develop 첫 설치 및 실패 후 앱 이미지 복귀는 [임시 SSM 전용 검증](../infra/aws/envs/ec2-test-ssm/README.md)에서 확인했다. 공개 HTTPS 구성과 스키마가 달라지는 릴리스 복귀는 별도 단계다.
 

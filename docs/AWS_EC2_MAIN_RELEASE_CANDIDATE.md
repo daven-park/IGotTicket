@@ -1,6 +1,6 @@
 # EC2-SPLIT-03 첫 main 릴리스 후보
 
-2026-11-30 기준으로 소스 검토를 완료했다. 운영 승인 판정은 보류다. 현재 Free 계정 만료는 2026-12-02 15:19 KST이며 사용자는 그 전에 계정을 닫을 예정이다. 아래 수락 기준은 지속 운영 대상이 별도로 정해진 뒤 적용한다. [EC2 분리 계획](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md) · [Free 플랜 확인 기록](../infra/aws/envs/ec2-test-ssm/README.md)
+2026-11-30 기준으로 검토한 소스를 별도 로컬 릴리스 후보에 정리했다. 운영 승인과 EC2-SPLIT-04 진입은 보류다. Free 계정 만료 예정은 2026-12-02 15:19 KST이며 사용자는 그 전에 계정을 닫을 예정이다. 지속 운영 계정·대상과 데이터 처리는 미확정이며, 아래 수락 기준은 지속 운영 대상이 정해진 뒤 적용한다. [EC2 분리 계획](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md) · [당시 Free 플랜 확인 기록](../infra/aws/envs/ec2-test-ssm/README.md)
 
 ## 고정 소스와 변경 범위
 
@@ -8,6 +8,8 @@
 | --- | --- |
 | 릴리스 PR 기준 | `origin/main` `473f09dce9d9f609d0a4d96328ca154b6d227083` |
 | 소스 검증 후보 | `origin/develop` `25075c7f7604c3107c4792f9aa020bdf0bd2c569`. 로컬 `release-candidate/ec2-split-03`이 이 SHA를 가리킨다. |
+| 검토한 로컬 릴리스 후보 | `release-candidate/ec2-split-03-reviewed` `7adfbed22f1e0933b8ffb73cf0073ccb51cb688a`. `25075c7` 기반으로 레거시 owner 원자 채택, 백엔드 테스트, 관련 스펙 및 Phase 7 fixture pin을 반영했다. |
+| CI에서 검증한 소스 | `e3f0a8c47248fb72cc2ec1f7b7060cc55ec2a32d`. 릴리스 후보와 전체 backend 트리 `3947efbd4578f21a88364a489f37173157f309cf`, frontend 트리 `a8e94f64a6edf8d781d357898d413cbd689d234d`, `scripts/load/tests/test_phase7_redis_fixture_proxy.py` blob `f53b3fcecdfcdceaed0248309fe978eb8ac4ce5b`가 일치한다. 검증 전용 workflow와 Compose 검증 도구, 일회성 SSM workflow, 임시 IaC, 실행 로그·클라우드 값은 후보 변경에서 제외했다. |
 | 분리 검증 이력 | 작업 시작 SHA `67f32a89c60b45205d8a79716d1c88431bfb7756`. SPLIT-01/02의 임시 호스트·운영용 정제 기록과 일회성 SSM workflow를 담은 브랜치이므로 release PR head로 사용하지 않는다. |
 | 비교 | `main...develop`의 고유 커밋 수는 0 / 654다. Backend 트리 `bff068b39c328a6b88a5fced2d9f2721d038d270`, frontend 트리 `a8e94f64a6edf8d781d357898d413cbd689d234d`는 `ea2d189`와 작업 시작 SHA에서도 같다. 비교 차이에는 기존 GCP/Phase 7 이력, 인프라 검증 및 실험 증거도 포함된다. PR 전 파일별로 운영에 들어갈 범위를 검토한다. |
 
@@ -52,4 +54,9 @@
 | 이번 읽기 전용 검증 | `git ls-remote`로 기준 SHA, merge-base와 커밋 범위, 코드/워크플로/SQL 차이, migration checksum을 확인했다. `git diff --check`의 후보 전체 비교에서는 기존 문서 `PHASE4_LOAD_TEST_TROUBLESHOOTING.md`, `PHASE6_GKE_LOAD_TEST.md`의 각 4행에 공백 경고가 있었다. GitHub Actions job 메타데이터를 재조회했다. |
 | 동일 SHA의 기존 CI | [46211142118](https://github.com/daven-park/virtual_room_test/actions/runs/46211142118)은 backend, frontend, UX, 저장소 검사, 두 이미지 및 앱 배포 성공, 관측성 실패다. `develop` push의 비교 기준을 사용했다. 직전 [46208400490](https://github.com/daven-park/virtual_room_test/actions/runs/46208400490)은 앱·관측성 성공이다. |
 | 기존 격리 리허설 | [46281632508](https://github.com/daven-park/virtual_room_test/actions/runs/46281632508)은 계약과 실제 SSM 교체/복귀 성공이다. 같은 앱 트리에서 별도 빌드한 이미지 쌍과 테스트 데이터 및 Flyway 이력을 검증했다. 공개 HTTPS, 실제 부하, 지속 CD 및 schema 변경 후의 이전 앱 호환성은 미실행이다. [SPLIT-02F/02G 근거](../infra/aws/envs/ec2-test-ssm/README.md#ec2-split-02g-앱-이미지-교체와-복귀) |
-| 미실행 | `main` 기준 새 CI 및 운영 설정으로 별도 빌드, PR 생성/병합, 운영 DB 조회·복원·배포, 관측성 이전, 신규 독립 커버리지 검증. 기존 동일 SHA CI를 소스 후보 근거로 사용해 임시 원격 검증 브랜치는 만들지 않았다. |
+| 첫 `main` 기준 CI와 보완 | 초기 [46283262669](https://github.com/daven-park/virtual_room_test/actions/runs/46283262669)는 변경 분기 529/609로 실패했다. 특성 테스트 보완 [46284753843](https://github.com/daven-park/virtual_room_test/actions/runs/46284753843) 및 기존 독립 [46286639330](https://github.com/daven-park/virtual_room_test/actions/runs/46286639330)은 `bcd4db1`의 근거다. 레거시 owner 원자 채택 전 [red 46287397291](https://github.com/daven-park/virtual_room_test/actions/runs/46287397291)에서 회귀 8건이 실패했다. 첫 수정 실행 [46287774512](https://github.com/daven-park/virtual_room_test/actions/runs/46287774512)의 Phase 7 fixture pin 불일치는 create/delete/snapshot Lua 내용을 유지하고 테스트의 파일 SHA-256 pin만 갱신해 해소했다. |
+| 최종 검증 SHA의 전체 CI | [46288004382](https://github.com/daven-park/virtual_room_test/actions/runs/46288004382)에서 `e3f0a8c`의 백엔드·프런트·UX·저장소 검사 및 별도 build-only/합성 Compose가 성공했다. `main` 기준 변경 분기 592/617(95.95%), 변경 라인 1,633/1,657(도구 표기 98%)이다. |
+| 독립 원격 clean check | [46288797569](https://github.com/daven-park/virtual_room_test/actions/runs/46288797569)는 `e3f0a8c`를 체크아웃해 Gradle clean check, JaCoCo 및 비교 수치 대조를 통과했다. 정제 artifact `independent-backend-evidence`와 `independent-backend-diagnostics`에서 JUnit 485건 전부 통과, owner 회귀 8건, 변경 분기·라인 및 변경 파일 98개가 전체 CI와 일치함을 확인했다. |
+| 로컬 검토 후보와 미실행 범위 | `7adfbed`의 전체 CI와 PR은 미실행이다. 앱·테스트 파일 일치는 위 검증을 이어 볼 근거이며, 실제 릴리스 PR head의 검사는 별도로 수행한다. 새 후보의 기존 AWS VM 기동·검증과 실제 HTTP 동시 owner 검증, 운영 DB 조회·복원, 운영 HTTPS, 계정 전환 및 관측성 이전도 미실행이다. |
+
+EC2-SPLIT-04 진입 전 지속 운영 계정과 운영/테스트 대상을 승인하고, 실제 릴리스 PR 기준 CI를 통과해야 한다. 최신 운영 DB 이력·백업을 확인해 복원 및 PostgreSQL·Redis 호환 복귀를 검증하거나 신규 DB의 seed 없는 초기화를 검증한다. 실제 HTTPS·CORS, owner 동시 요청과 관측성 수락 조건 및 배포 권한 경계는 지속 운영 대상에서 확인한다.

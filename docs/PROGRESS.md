@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-30 [EC2-SPLIT-03 검토 후보](AWS_EC2_MAIN_RELEASE_CANDIDATE.md#고정-소스와-변경-범위)를 로컬에 정리했다. 검증 SHA의 전체 CI와 독립 clean check가 통과했고, 검토 후보와 앱·테스트 파일을 대조했다. 새 후보 SHA의 전체 CI와 운영 수락은 대기다.
+
 2026-11-30 [EC2-SPLIT-03 첫 main 릴리스 후보](AWS_EC2_MAIN_RELEASE_CANDIDATE.md)의 소스를 고정하고 기존 CI와 Flyway 이력을 대조했다. 운영 DB의 현재 상태, seed 없는 초기화와 최신 백업 복원, main 기준 CI, 지속 운영 대상은 확인 대기다.
 
 2026-11-30 [EC2-SPLIT-02G 앱 이미지 교체와 복귀](../infra/aws/envs/ec2-test-ssm/README.md#ec2-split-02g-앱-이미지-교체와-복귀)에서 호환 후보 두 앱 이미지를 실제로 기동했다. 고정 실패 후 원래 develop 이미지 쌍과 루프백 health를 복구했고 Flyway, fixture, 데이터 컨테이너와 볼륨 보존 및 S3 전송 정리를 확인했다.
