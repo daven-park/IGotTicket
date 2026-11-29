@@ -3,6 +3,7 @@
 2026-11-17 사용자가 리팩토링은 하위 에이전트에게 맡기고 AWS에 앱을 배포하도록 요청했다.
 이 작업은 기존 EC2 baseline을 사용한다. EKS, RDS, ALB 생성이나 서버 사양 증가는 포함하지 않는다.
 이전에는 GCP에서 운영과 실험을 수행했으며 그 구현과 근거는 [전환 기준](CLOUD_TRANSITION.md)에 따라 보존한다.
+EC2 환경 분리의 첫 main 릴리스는 [별도 후보와 수락 기준](AWS_EC2_MAIN_RELEASE_CANDIDATE.md)을 따른다.
 
 ## 배포 기준
 

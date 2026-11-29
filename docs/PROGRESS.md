@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-30 [EC2-SPLIT-03 첫 main 릴리스 후보](AWS_EC2_MAIN_RELEASE_CANDIDATE.md)의 소스를 고정하고 기존 CI와 Flyway 이력을 대조했다. 운영 DB의 현재 상태, seed 없는 초기화와 최신 백업 복원, main 기준 CI, 지속 운영 대상은 확인 대기다.
+
 2026-11-30 [EC2-SPLIT-02G 앱 이미지 교체와 복귀](../infra/aws/envs/ec2-test-ssm/README.md#ec2-split-02g-앱-이미지-교체와-복귀)에서 호환 후보 두 앱 이미지를 실제로 기동했다. 고정 실패 후 원래 develop 이미지 쌍과 루프백 health를 복구했고 Flyway, fixture, 데이터 컨테이너와 볼륨 보존 및 S3 전송 정리를 확인했다.
 
 2026-11-30 [EC2-SPLIT-02F 첫 앱 설치](../infra/aws/envs/ec2-test-ssm/README.md#ec2-split-02f-첫-앱-검증)에서 승인 develop을 SSM 테스트 EC2에 설치했다. Flyway와 루프백 health, 합성 사용자 기능·정리, 데이터 컨테이너/볼륨 보존과 임시 DB 복원을 확인했다. 이전 앱 이미지 복귀는 미실행이다.

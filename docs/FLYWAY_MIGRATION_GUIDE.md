@@ -1,5 +1,7 @@
 # Flyway migration 운영 가이드
 
+EC2 분리에서 첫 main 릴리스의 V1–V7 checksum, 기존 baseline 승계와 빈 운영 DB의 seed 차단, 복원 수락 기준은 [릴리스 후보](AWS_EC2_MAIN_RELEASE_CANDIDATE.md#운영-설정과-flyway-대조)를 따른다.
+
 ## 현재 정책
 
 - Hibernate는 `ddl-auto=validate`만 수행한다. schema를 생성·수정하지 않는다.

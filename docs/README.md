@@ -1,6 +1,7 @@
 # 문서 지도
 
 - [AWS EC2 운영·테스트 환경 분리 계획](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md)
+- [첫 main 릴리스 후보와 DB·복귀 수락 기준](AWS_EC2_MAIN_RELEASE_CANDIDATE.md)
 - [테스트 EC2 명세](AWS_EC2_TEST_SPEC.md) 및 [승인·첫 설치·복구 절차](AWS_EC2_TEST_RUNBOOK.md)
 
 게임 백엔드의 현재 통합 검증 범위와 실행 근거는 [practice 전 구간 통합 검증](services/practice.md#백엔드-전-구간-통합-검증-2026-11-24)을 따른다.

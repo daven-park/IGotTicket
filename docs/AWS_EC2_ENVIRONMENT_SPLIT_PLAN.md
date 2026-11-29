@@ -31,6 +31,7 @@ Vite API 주소는 빌드 시 주입한다. 동일 커밋이라도 환경별 HTT
 
 EC2-SPLIT-02 적용 전 구현·원격 결과는 [테스트 호스트 명세](AWS_EC2_TEST_SPEC.md)에서 확인한다.
 신규 자원 승인과 실제 수락 판정은 [테스트 EC2 실행 절차](AWS_EC2_TEST_RUNBOOK.md)를 따른다.
+EC2-SPLIT-03의 고정 소스, 기존 근거, 다음 단계에 앞선 수락 기준은 [첫 main 릴리스 후보](AWS_EC2_MAIN_RELEASE_CANDIDATE.md)를 따른다.
 
 1. **EC2-SPLIT-01 — 배포 조건과 테스트를 먼저 고정한다.** `aws-images.yml`의 테스트·보안 검사를 재사용하고 `develop` 테스트 배포와 `main` 운영 배포 진입점을 분리한다. `scripts/aws/deploy-from-ci.py`와 `deploy-ec2-release.py`는 ref·역할·리전·실대상·origin·저장소를 환경별 허용값으로 검증하도록 수정한다. 다른 환경의 입력, 뒤늦은 SHA, 출처가 다른 digest, PR에서의 배포, 동시 교체, 잘못된 인증/health를 거부하는 회귀를 `scripts/ci/tests/test_aws_develop_ci.py` 등에 먼저 추가한다. 첫 설치와 교체를 구별하고 기존 rollback·정제 로그·백업 조건을 유지한다. 선언은 스펙 → 원격 red → 구현 → 원격 green 순으로 적용한다. [테스트 정책](TEST_POLICY.md)
 2. **EC2-SPLIT-02 — 테스트 EC2를 준비하고 전환 전에 검증한다.** EC2용 IaC 상태를 환경별로 분리해 EC2·EBS·SG·instance profile, SSM, Compose·edge·HTTPS 초기 구성을 선언한다. 기존 EKS 후보와 별도로 관리한다. 비용·인스턴스 유형·주소·접근 방식 승인 후 새 호스트를 구축한다. 빈 DB에서 전체 migration을 검증하고 합성 계정으로 가입·로그인·대기열/SSE·예매·취소를 확인한다. 이어서 기존 데이터 보존, 이미지 교체 실패와 복구, 대상 식별 및 테스트 주소에만 부하를 허용하는 runner 사전 검사를 통과한다. 부하는 별도 승인 후 소규모부터 시작한다. [AWS 후보 인프라](../infra/aws/README.md)
