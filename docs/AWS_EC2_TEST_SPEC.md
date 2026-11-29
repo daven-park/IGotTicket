@@ -32,3 +32,6 @@ Free 플랜의 단기 검증은 별도 Terraform root와 S3 state key를 사용�
 표준 AL2023에서 Docker와 디스크 도구를 준비한 뒤 검토한 전용 EBS가 장착돼야 Docker를 시작한다. 데이터 볼륨에만 임의의 독립 DB/Redis 비밀번호를 root 전용으로 보관하고 재시작에서 재사용한다. 이미지 digest를 고정하고 앱, 엣지, 공개 포트, 운영 DNS, TLS 파라미터에 의존하지 않는다. 호스트 역할은 SSM 등록·채널만 허용하며 실행 역할의 SSM 명령은 전용 인스턴스와 승인 문서에 제한한다.
 
 원격 수락 확인은 `tests/temporary.tftest.hcl`에서 네트워크, 크기, 스토리지, 태그, host IAM, 허용 AZ 및 만료 입력을 검증하고 `scripts/ci/tests/ec2-ssm-compose-smoke.sh`에서 내장 health, 인증된 질의, 빈 PostgreSQL 스키마, 비밀번호 재사용과 공개 포트 부재를 검증한다. 실제 AWS 적용 후에는 EC2와 SSM 읽기 결과와 호스트의 정제된 상태를 대조한다. 기존 공개 HTTPS, GitHub CD, 실제 부하는 별도 실행 단계다.
+
+- 명세 `ee25cb0` 다음의 테스트 `ea2717e`에서 Compose 파일과 Terraform root 부재로 두 새 검증이 실패했다. [원격 red](https://github.com/daven-park/virtual_room_test/actions/runs/46273620248)
+- 구현 `5da6bac`에서 새 Terraform mock 2개와 Docker 데이터 smoke가 통과했다. 기존 공개 TLS root의 Terraform mock 2개와 합성 TLS smoke, 공통 helper 193개도 통과했다. [원격 green](https://github.com/daven-park/virtual_room_test/actions/runs/46273984718)
