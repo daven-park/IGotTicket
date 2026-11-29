@@ -1,0 +1,11 @@
+[Unit]
+Description=Restrict container access to EC2 instance metadata
+Before=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/sh /opt/virtual_room/observability/alertmanager-imds.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=docker.service

@@ -19,7 +19,11 @@
       "restart": "unless-stopped",
       "cpus": 0.15,
       "mem_limit": "96m",
-      "networks": ["default", "notification_egress"],
+      "networks": {
+        "default": {},
+        "notification_egress": {"ipv4_address": "172.29.211.2", "gw_priority": 1}
+      },
+      "cap_drop": ["ALL"],
       "command": [
         "--config.file=/etc/alertmanager/alertmanager.yml",
         "--storage.path=/alertmanager",
@@ -33,7 +37,10 @@
   },
   "networks": {
     "metrics_egress": {},
-    "notification_egress": {}
+    "notification_egress": {
+      "driver_opts": {"com.docker.network.bridge.name": "br-ticket-am"},
+      "ipam": {"config": [{"subnet": "172.29.211.0/28"}]}
+    }
   },
   "volumes": {"alertmanager_data": {}}
 }
