@@ -151,6 +151,26 @@ aws ssm start-session --profile buschanny --region ap-northeast-2 --target i-0af
 | OBS-22 | 한 SQL 스냅샷에서 SOLD 좌석과 CONFIRMED 예약의 좌석별 불일치를 집계한다. 취소 이력은 제외하고 값과 마지막 성공 시각만 공개한다. 읽기 전용 제한 시간과 전용 스케줄러를 쓴다. 불일치가 두 실행 이상 지속되거나 검사가 멈추면 알린다. | `BookingApiIntegrationTest`, `TicketingMetricsTest`, `alerts.test.yml` |
 | OBS-23 | CloudWatch가 관측 EC2 상태, 1분마다 별도 호스트 프로세스가 발행하는 Grafana·Prometheus 상태 및 루트 디스크 사용량을 감시한다. 프로그램이나 호스트 중단으로 상태가 누락돼도 알린다. 디스크 85% 초과와 데몬 중단을 격리 데이터로 검증하고 정상 복귀 시 SNS 복구 알림을 확인한다. | `test_aws_reliability.py`, AWS 임시 EC2의 CloudWatch 상태 전이 |
 
+#### 운영 구성
+
+- Alertmanager는 사설 Compose 네트워크에서 Prometheus 경보를 받는다. 승인한 SNS 주제와 이메일 구독은 AWS에서 관리한다. 해제 알림을 발송하며 반복 간격은 4시간이다. 인스턴스 역할에는 지정 주제의 `sns:Publish`와 `Ticketing/Observability`의 `cloudwatch:PutMetricData`를 추가하고 Parameter Store 읽기를 차단한다. 호스트의 [메타데이터 필터](../observability/aws/alertmanager-imds.sh)는 전용 Alertmanager bridge만 컨테이너의 IMDSv2에 접근하게 한다.
+- 대기 시간은 Redis에서 성공한 입장 전이만 기록한다. 기존 생성 시각을 사용하며, 미래·손상·누락 또는 하루 초과 표본은 제외한다. 판매 좌석 검사는 60초 간격의 읽기 전용 SQL로 확정 예약과의 양방향 불일치를 센다. 대기열·예매 대시보드에 실제 p95, 스케줄러 마지막 성공 경과, 좌석 불일치를 표시한다.
+- [호스트 타이머](../observability/aws/host-health.timer)와 [발행기](../scripts/aws/observability/cloudwatch-health.py)는 Prometheus에 의존하지 않는다. CloudWatch에는 EC2 상태 검사, `StackReady`, 루트 디스크 사용량의 세 알람을 둔다. 스택 준비는 Grafana DB health와 Prometheus·Alertmanager 준비 응답을 함께 검사한다. 신규 설치 시 정상 표본이 세 개 이상 수집된 뒤 알람을 생성한다. 스택 측정 누락도 경보로 처리하므로 첫 표본 전에 알람을 만들면 초기 발화가 발생할 수 있다.
+
+#### AWS 격리 검증 근거
+
+- 검증 전 `530658b`는 새 Java 테스트가 구현을 찾지 못해 컴파일에 실패했다. 최종 소스 `27d7d5e`에서 백엔드 테스트 456개가 모두 통과했고 건너뜀은 0개였다. 독립 검증에서 AWS·CI Java 소스, 운영 측정 클래스 162개와 JaCoCo의 측정 클래스 집합을 대조했다. 변경 줄 48/48과 분기 8/8을 확인했다. 전체 백엔드 줄 94.29%, 분기 87.78%이며 기준선 검사를 통과했다. [동일 PR 리비전 CI](https://github.com/daven-park/virtual_room_test/actions/runs/46207988632)
+- AWS 격리 Prometheus와 Alertmanager에서 합성 경보 발화·복구, promtool 규칙, 갱신한 Compose 릴리스와 잘못된 CA 롤백을 확인했다. Alertmanager 중단과 시작에 독립 감시기가 반응했다.
+- CloudWatch에서 격리 스택 장애와 디스크 초과의 `ALARM` 및 `OK`가 SNS를 거쳐 격리 SQS에서 수신됐다. watchdog 데이터가 없는 별도 시계열도 `ALARM`에 들어갔고 정상 표본을 넣은 뒤 `OK`로 돌아왔다. 검증용 알람·주제·큐와 임시 EC2·루트 볼륨을 정리했다.
+
+#### AWS 실제 적용 결과
+
+2026-11-29 [develop 앱·관측성 자동 배포](https://github.com/daven-park/virtual_room_test/actions/runs/46208400490)에서 `ea2d189`의 두 배포 job이 모두 성공했다. 공개 공연 목록은 200, 공개 Actuator는 404였다.
+
+- 운영 Alertmanager가 테스트로 표시한 발화와 해제 알림을 SNS로 발행했다. 같은 운영 주제의 임시 SQS 구독에서 두 메시지를 확인하고 구독과 큐를 삭제했다. 승인된 이메일의 구독은 확인 상태였다. 받은편지함 조회는 검증 범위에 포함하지 않았다.
+- Grafana에서 백엔드·Alertmanager가 UP이고 새 패널 세 개와 최근 정상 스케줄러·좌석 검사 표본을 확인했다. 좌석 불일치 0건, 실제 대기시간 histogram 108개 시계열과 입장 표본 0개였다. 운영 표본이 쌓이면 대기시간 p95가 표시된다.
+- CloudWatch에서 운영 알람 3개가 모두 `OK`였다. 스택 준비 1, 루트 디스크 사용률 12.87%를 확인했다. 신규 스택 알람은 처음에 표본 부족으로 발화했고 정상 표본이 쌓인 뒤 `OK`로 복귀했다.
+
 2026-11-27 기획 초안. 원격 `develop` 최신 커밋 `44e81cd`의 백엔드 컨트롤러, 프런트 라우트와 기능 플래그, AWS 빌드 선언을 현재 대시보드 및 규칙과 대조했다. 위 AWS 검증은 수집 도구와 기존 표본에 대한 결과다. 아래 기능별 계측·경보·대시보드·상시 수집은 개편안의 구현 범위다.
 
 ### 기능과 지표
