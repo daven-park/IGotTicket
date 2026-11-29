@@ -1,5 +1,22 @@
 # develop AWS CI와 EC2 배포 계약
 
+현재 단일 EC2 배포 계약을 기록한다. `develop` 테스트·`main` 운영으로 분리하는 후속 변경은 [EC2 분리 계획](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md)을 따른다.
+
+## EC2-SPLIT-01 실행 계약
+
+| 세부 ID | 관찰 가능한 수락 기준 | 회귀 위치 |
+| --- | --- | --- |
+| EC2-SPLIT-01A | AWS workflow는 기존 테스트·저장소 검사를 선행한다. `develop` push/명시적 dispatch만 개발 앱 게시·배포가 가능하다. 기본 대상은 현재 live이며 기존 변수·수동 build-only·선택적 관측성에 호환된다. `AWS_EC2_TARGET=test`를 명시하면 테스트 전용 경로를 선택하며 누락·교차·오타 정책에서 live로 대체하지 않는다. 테스트 경로에는 현재 관측성 SSM job이 실행되지 않는다. `main`은 별도의 수동 운영 계획 진입점에서 명시 SHA와 최신 main SHA를 비교한다. 일반 main build-only는 허용하며 main 게시·배포 및 운영 계획 OIDC 권한은 없다. PR·다른 ref·이벤트는 배포를 거부한다. | `test_aws_ec2_split.py`의 `test_EC2_SPLIT_01A_workflow_boundaries`, `test_EC2_SPLIT_01A_live_test_and_production_context`, `test_EC2_SPLIT_01A_publication_context` |
+| EC2-SPLIT-01B | 코드에서 검토한 환경별 서울 리전, 계정, 게시·배포·호스트 역할, SSM instance ID, ECR repository 쌍, HTTPS origin 및 DNS IP를 고정한다. 준비되지 않은 테스트 정책은 거부한다. 운영 인스턴스/주소/역할을 테스트 값으로 재사용할 수 없다. controller는 실제 STS assumed role을 확인하고 게시 실행의 source·run ID·attempt·서비스별 digest 영수증을 같은 run에서 읽는다. ECR 조회 결과가 동일 태그 및 digest 하나와 일치해야 하며 SSM 직전 최신 SHA를 다시 읽는다. SSM 호출과 상태 조회는 고정 인스턴스만 사용한다. | 같은 파일의 `test_EC2_SPLIT_01B_controller_uses_only_verified_publication_and_target`, `test_EC2_SPLIT_01B_rejects_digest_role_or_stale_before_ssm` |
+| EC2-SPLIT-01C | EC2는 SSM manifest의 환경에 해당하는 패키지 내 정책을 선택한다. IMDSv2 인스턴스 ID, 호스트 역할, origin 문자열 및 DNS의 단일 고정 주소가 일치해야 한다. 공개 health/API는 TLS 확인과 함께 redirect를 거부한다. 교체는 이전 두 앱의 이미지 참조와 실제 ID, Compose project 및 기존 health를 lock 안에서 확인한다. DB 백업과 검증 후 backend/frontend만 교체하며 revision label, 양쪽 health, CORS, 번들 origin, 데이터 컨테이너 및 공개 health/API를 확인한다. 실패 시 이전 두 이미지와 health를 검증하고 DB 복원은 운영자 판단으로 남긴다. | 같은 파일의 `test_EC2_SPLIT_01C_remote_profile_and_public_health`, `test_EC2_SPLIT_01C_remote_checks_serialize_and_recover` 및 `test_aws_ec2_release.py` 기존 복귀·backup 회귀 |
+| EC2-SPLIT-01D | 첫 설치는 테스트 전용 명시 dispatch다. IaC가 제공하는 고정 Compose 파일과 준비된 DB/Redis·edge를 사용한다. 앱 컨테이너가 둘 다 없고 public schema가 비어 있어야 하며 baseline은 금지한다. 백업 후 정상 Flyway 초기 migration과 테스트 seed 이력을 검증한다. 기존/부분 설치 및 비어 있지 않은 DB에는 쓰기 없이 거부한다. 이전 이미지가 없으므로 실패 시 이 실행의 앱만 제거하고 DB/Redis와 DB 변경 이력을 보존한다. 재시도 전 실제 상태를 확인한다. 결과는 검증한 필드와 정제된 복귀/제거 판정만 남긴다. | 같은 파일의 `test_EC2_SPLIT_01D_first_install_accepts_only_clean_test_bootstrap`, `test_EC2_SPLIT_01D_first_install_cleanup_and_safe_result` |
+
+기존 live와 분리 테스트 모두 개발 배포 활성화 gate를 사용한다. 테스트 선택이 명시되면 기존 live 게시·배포 설정으로 fallback하지 않는다. 대상 정책을 채우고 테스트 자동 배포를 실제 전환하는 단계는 이후 승인 범위다. 테스트 전환에서 현행 관측성 job은 생략되며 기존 IAM은 여전히 운영 앱에 도달할 수 있다. 권한 회수와 운영·테스트 관측성 경로 분리는 EC2-SPLIT-04에 남긴다.
+
+운영 계획은 AWS 호출과 image publish가 없는 사전 검증이다. 운영 대상은 기존 서버이며 운영용 ECR과 역할 식별자는 후보 계약이다. 현재 GitHub에서 브랜치 보호와 환경 승인을 사용할 수 없는 상태이므로 운영 권한 부여 및 실제 배포는 AWS 측 운영자 승인 절차를 정의하는 후속 단계에서 다룬다.
+
+원격 red/green은 지정 검증 브랜치의 GitHub-hosted Linux에서 mock 단위 회귀로 판정한다. 검증 workflow는 contents 읽기만 사용하며 클라우드 credential, ECR 게시, SSM, 앱 배포를 호출하는 job이 없다. 실제 AWS 권한·인프라·TLS·앱 검증은 후속 단계다.
+
 2026-11-18 사용자 요청에 따라 main을 변경하지 않고 develop 통합 브랜치에서 진행한다.
 새 UX PR #151은 최신 develop 병합으로 반영하며 다른 기능 브랜치의 이력을 재작성하지 않는다.
 이전 GCP 구현과 실행 결과는 보존한다. 실제 AWS 앱은 기존 단일 EC2를 사용한다.

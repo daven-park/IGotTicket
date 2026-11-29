@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-29 `main` 운영·`develop` 테스트 [EC2 분리 사전 조사](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md)를 기록했다. 최신 `develop` 실행은 앱 배포 성공, 관측성 적용 실패다. 분리 구현과 실제 전환은 계획 단계다.
+
 2026-11-29 [AWS 실제 서비스 연결](AWS_OBSERVABILITY_SPEC.md#aws-실제-서비스-연결)을 완료했다. 전용 관측 EC2에서 사설 TLS 수집, Grafana 대시보드 4개와 공개 점검 2개를 확인했다. develop 앱·관측성 자동 배포가 성공했고 실제 공연 목록 요청의 HTTP p95가 계산됐다.
 
 2026-11-28 [AWS 배포 경로 격리 검증](AWS_OBSERVABILITY_SPEC.md#aws-배포-경로-격리-검증)에서 Caddy 경로 순서를 수정하고 사설 TLS 수집과 신뢰하지 않는 CA의 거부·롤백을 확인했다. 전용 관측 호스트에서의 실제 연결과 자동 배포 활성화는 대기 중이다.
