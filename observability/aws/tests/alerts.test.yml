@@ -158,3 +158,81 @@ tests:
       - eval_time: 15m
         alertname: QueueBacklogWithoutAdmission
         exp_alerts: []
+  - name: OBS-21 stalled queue scheduler fires and a recovered or disabled scheduler is quiet
+    interval: 1m
+    input_series:
+      - series: 'up{job="backend",instance="backend:8080"}'
+        values: '1x7'
+      - series: 'queue_scheduler_enabled{job="backend",instance="backend:8080"}'
+        values: '1x5 0x1'
+      - series: 'process_uptime_seconds{job="backend",instance="backend:8080"}'
+        values: '0+60x7'
+      - series: 'queue_scheduler_last_success_timestamp_seconds{job="backend",instance="backend:8080"}'
+        values: '0x3 240x3'
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: QueueSchedulerStalled
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: QueueSchedulerStalled
+        exp_alerts:
+          - exp_labels: {job: backend, instance: 'backend:8080', severity: critical, service: queue}
+            exp_annotations: {summary: Queue scheduler stopped completing ticks}
+      - eval_time: 4m
+        alertname: QueueSchedulerStalled
+        exp_alerts: []
+      - eval_time: 7m
+        alertname: QueueSchedulerStalled
+        exp_alerts: []
+  - name: OBS-21 admission p95 needs traffic and a sustained threshold
+    interval: 1m
+    input_series:
+      - series: 'up{job="backend",instance="backend:8080"}'
+        values: '1x8'
+      - series: 'queue_admission_wait_seconds_bucket{job="backend",instance="backend:8080",le="300"}'
+        values: '0x8'
+      - series: 'queue_admission_wait_seconds_bucket{job="backend",instance="backend:8080",le="600"}'
+        values: '0+2x8'
+      - series: 'queue_admission_wait_seconds_bucket{job="backend",instance="backend:8080",le="+Inf"}'
+        values: '0+2x8'
+      - series: 'queue_admission_wait_seconds_count{job="backend",instance="backend:8080"}'
+        values: '0+2x8'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: HighActualQueueWait
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: HighActualQueueWait
+        exp_alerts:
+          - exp_labels: {job: backend, instance: 'backend:8080', severity: warning, service: queue}
+            exp_annotations: {summary: Measured admission p95 exceeds 5 minutes}
+  - name: OBS-22 persistent discrepancies and stale checks alarm independently
+    interval: 1m
+    input_series:
+      - series: 'up{job="backend",instance="backend:8080"}'
+        values: '1x8'
+      - series: 'booking_seat_inconsistencies{job="backend",instance="backend:8080"}'
+        values: '0 2x3 0x3'
+      - series: 'booking_seat_consistency_enabled{job="backend",instance="backend:8080"}'
+        values: '1x8'
+      - series: 'process_uptime_seconds{job="backend",instance="backend:8080"}'
+        values: '0+60x8'
+      - series: 'booking_seat_consistency_last_success_timestamp_seconds{job="backend",instance="backend:8080"}'
+        values: '0+60x4 240x3'
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: BookingSeatInconsistency
+        exp_alerts: []
+      - eval_time: 3m
+        alertname: BookingSeatInconsistency
+        exp_alerts:
+          - exp_labels: {job: backend, instance: 'backend:8080', severity: critical, service: booking}
+            exp_annotations: {summary: Confirmed bookings and sold seats disagree}
+      - eval_time: 4m
+        alertname: BookingSeatInconsistency
+        exp_alerts: []
+      - eval_time: 8m
+        alertname: BookingSeatConsistencyCheckStalled
+        exp_alerts:
+          - exp_labels: {job: backend, instance: 'backend:8080', severity: warning, service: booking}
+            exp_annotations: {summary: Seat consistency samples have stopped}
