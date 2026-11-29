@@ -21,6 +21,12 @@
 
 운영 계획은 이후 해당 workflow가 main에 반영된 시점에 `production_plan=true`, `expected_main_sha=<40자리 SHA>`로 요청한다. 계획 출력의 고정 호스트, 주소와 저장소는 검토 대상이다. 실제 main 이미지 게시와 digest 공급·검증은 이후 운영 승인과 함께 정의한다. 기존 기본 브랜치에 등록된 workflow에는 아직 이 진입점이 없다.
 
+### EC2-SPLIT-01 원격 검증
+
+- `a9cfc5d` 스펙 후 `e6930f7`에서 ref·이벤트, 역할·origin, digest, 교체 상태 확인 회귀를 실행했다. 기존 코드의 거부 누락으로 assertion이 실패했고 새 진입점과 첫 설치 경계의 사전 구현 오류도 정제 결과에 남겼다. `102a220` 구현에서 저장소 helper 186개가 통과했다. [첫 red](https://github.com/daven-park/virtual_room_test/actions/runs/46260255246) · [첫 green](https://github.com/daven-park/virtual_room_test/actions/runs/46261048362)
+- `53002f8`에서 DNS가 달라졌을 때 공개 health가 통과하는 회귀를 재현했다. `0c277b5`는 DNS를 다시 확인하고 TLS SNI와 인증서 확인에 원래 호스트명을 유지하면서 고정 IP에 직접 연결한다. 저장소 helper 187개가 모두 통과했고 정제 결과에 원시 출력과 예외 메시지가 없음을 확인했다. [TLS red](https://github.com/daven-park/virtual_room_test/actions/runs/46261161152) · [최종 코드 green](https://github.com/daven-park/virtual_room_test/actions/runs/46261264590)
+- GitHub-hosted mock, 문서 상대 링크, 변경 workflow 정적 검사와 스테이징 Gitleaks를 확인했다. 실제 OIDC 역할, ECR 게시, SSM, 현행 앱·관측성 배포 연속성, 새 테스트 호스트의 TLS/Compose/Flyway 및 운영 복원은 적용 단계의 검증으로 남아 있다. GitHub 보호 설정, AWS IAM과 변수는 이 단계에서 변경하지 않았다.
+
 2026-11-18 사용자 요청에 따라 main을 변경하지 않고 develop 통합 브랜치에서 진행한다.
 새 UX PR #151은 최신 develop 병합으로 반영하며 다른 기능 브랜치의 이력을 재작성하지 않는다.
 이전 GCP 구현과 실행 결과는 보존한다. 실제 AWS 앱은 기존 단일 EC2를 사용한다.

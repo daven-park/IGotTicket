@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-29 [EC2-SPLIT-01 배포 계약과 원격 mock 검증](AWS_DEVELOP_CI_SPEC.md#ec2-split-01-원격-검증)을 완료했다. 기존 develop live 설정과 호환되는 코드에 테스트 전용 첫 설치·교체 및 main 운영 계획을 추가했다. 테스트 정책 등록과 실제 AWS 전환은 후속 단계다.
+
 2026-11-29 `main` 운영·`develop` 테스트 [EC2 분리 사전 조사](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md)를 기록했다. 최신 `develop` 실행은 앱 배포 성공, 관측성 적용 실패다. 분리 구현과 실제 전환은 계획 단계다.
 
 2026-11-29 [AWS 실제 서비스 연결](AWS_OBSERVABILITY_SPEC.md#aws-실제-서비스-연결)을 완료했다. 전용 관측 EC2에서 사설 TLS 수집, Grafana 대시보드 4개와 공개 점검 2개를 확인했다. develop 앱·관측성 자동 배포가 성공했고 실제 공연 목록 요청의 HTTP p95가 계산됐다.

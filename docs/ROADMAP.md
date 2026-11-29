@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+[EC2-SPLIT-01 원격 mock 검증](AWS_DEVELOP_CI_SPEC.md#ec2-split-01-원격-검증)을 완료했다. 다음 진입점은 [EC2-SPLIT-02 테스트 EC2 준비](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md#변경-순서와-수락-기준)다. 운영 권한과 자동 배포는 이후 단계에서 승인 조건을 확인한다.
+
 AWS EC2에 [운영·테스트 분리 계획](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md)을 추가했다. 테스트 대상 선검증, `main` 릴리스 후보와 DB 리허설, 기존 `develop`의 운영 쓰기 권한 제거, 첫 `main` 배포 순으로 진행한다.
 
 2026-11-25 [AGG-14~19 frontend 보완 재검증](CONCERT_AGGREGATOR_SPEC.md#개별-테스트-증거-재실행-2026-11-25)에서 red 실패 8건, green 통과 271건, 각 실행의 E2E 6건을 개별 증거와 대조했다. [CI 증거 보관 PR #164](https://github.com/daven-park/virtual_room_test/pull/164)와 외부 공연 PR #163의 develop 병합은 보류한다. 두 출처의 활성화 조건은 [수집 명세](CONCERT_AGGREGATOR_SPEC.md#이용약관-검토-2026-11-25-사용자-검토)를 따른다.
