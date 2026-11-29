@@ -1,0 +1,179 @@
+name: EC2-SPLIT-02E one-time operation
+
+on:
+  push:
+    branches: [operation/aws-ec2-split-02e]
+    paths: [.github/workflows/aws-ec2-ssm-operation.yml]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ec2-split-02e-one-time
+  cancel-in-progress: false
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    env:
+      AWS_REGION: ap-northeast-2
+      AWS_ACCOUNT_ID: '762108242355'
+      STATE_BUCKET: vr-ec2-split02e-762108242355-apne2
+      TF_VAR_expected_account_id: '762108242355'
+      TF_VAR_availability_zone: ap-northeast-2b
+      TF_VAR_ami_id: ami-03f8d2bb26cac5e1e
+      TF_VAR_expires_at: '2026-12-02T06:19:37Z'
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.15.3
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          aws-region: ap-northeast-2
+          role-to-assume: arn:aws:iam::762108242355:role/virtual-room-ec2-test-ssm-executor
+          role-session-name: virtual-room-ec2-test-ssm
+          role-duration-seconds: 1800
+          allowed-account-ids: '762108242355'
+      - name: Read plan and verify approved price boundary
+        run: |
+          set -euo pipefail
+          aws freetier get-account-plan-state --region us-east-1 --output json | python3 -c '
+          import json, os, sys
+          from datetime import datetime, timedelta, timezone
+          d = json.load(sys.stdin)
+          expiry = datetime.fromisoformat(d["accountPlanExpirationDate"])
+          hours = (expiry - datetime.now(timezone.utc)).total_seconds() / 3600
+          subtotal = hours * (0.09576 + 0.005 + 50 * 0.0912 / 730)
+          assert abs(expiry - datetime.fromisoformat(os.environ["TF_VAR_expires_at"])) < timedelta(seconds=1)
+          assert d["accountId"] == os.environ["AWS_ACCOUNT_ID"]
+          assert d["accountPlanType"] == "FREE" and d["accountPlanStatus"] == "ACTIVE"
+          assert 0 < subtotal <= 9 and float(d["accountPlanRemainingCredits"]["amount"]) >= subtotal + 1
+          print(f"Hours left {hours:.1f}; public price estimate with USD 1 reserve: {subtotal + 1:.2f}")
+          '
+          aws ec2 describe-images --image-ids "$TF_VAR_ami_id" --owners amazon --output json |
+            jq -e '.Images | length == 1 and .[0].Architecture == "x86_64" and .[0].FreeTierEligible and .[0].State == "available"' >/dev/null
+          aws ec2 describe-instance-types --instance-types c7i-flex.large --output json |
+            jq -e '.InstanceTypes[0].FreeTierEligible' >/dev/null
+      - name: Prepare dedicated private state
+        run: |
+          set -euo pipefail
+          if ! aws s3api head-bucket --bucket "$STATE_BUCKET" --expected-bucket-owner "$AWS_ACCOUNT_ID" >/dev/null 2>&1; then
+            aws s3api create-bucket --bucket "$STATE_BUCKET" --create-bucket-configuration LocationConstraint="$AWS_REGION" >/dev/null
+          fi
+          aws s3api put-public-access-block --bucket "$STATE_BUCKET" --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+          aws s3api put-bucket-versioning --bucket "$STATE_BUCKET" --versioning-configuration Status=Enabled
+          aws s3api put-bucket-encryption --bucket "$STATE_BUCKET" --server-side-encryption-configuration '{"Rules":[{"ApplyServerSideEncryptionByDefault":{"SSEAlgorithm":"AES256"}}]}'
+          aws s3api put-bucket-tagging --bucket "$STATE_BUCKET" --tagging "TagSet=[{Key=Environment,Value=aws-ec2-test-ssm},{Key=ExpiresAt,Value=$TF_VAR_expires_at}]"
+          policy=$(jq -cn --arg bucket "$STATE_BUCKET" '{Version:"2012-10-17",Statement:[{Sid:"OnlyTLS",Effect:"Deny",Principal:"*",Action:"s3:*",Resource:[("arn:aws:s3:::"+$bucket),("arn:aws:s3:::"+$bucket+"/*")],Condition:{Bool:{"aws:SecureTransport":"false"}}}]}')
+          aws s3api put-bucket-policy --bucket "$STATE_BUCKET" --policy "$policy"
+          aws s3api get-bucket-policy --bucket "$STATE_BUCKET" --output json |
+            jq -e '.Policy | fromjson | .Statement[0].Condition.Bool["aws:SecureTransport"] == "false"' >/dev/null
+          aws s3api get-public-access-block --bucket "$STATE_BUCKET" --output json |
+            jq -e '.PublicAccessBlockConfiguration | all(.[]; . == true)' >/dev/null
+          aws s3api get-bucket-versioning --bucket "$STATE_BUCKET" --output json | jq -e '.Status == "Enabled"' >/dev/null
+          aws s3api get-bucket-encryption --bucket "$STATE_BUCKET" --output json |
+            jq -e '.ServerSideEncryptionConfiguration.Rules[0].ApplyServerSideEncryptionByDefault.SSEAlgorithm == "AES256"' >/dev/null
+      - name: Review creation-only plan and apply
+        working-directory: infra/aws/envs/ec2-test-ssm
+        run: |
+          set -euo pipefail
+          umask 077
+          plan="$RUNNER_TEMP/ec2-split-02e.tfplan"
+          trap 'rm -f -- "$plan"' EXIT
+          terraform init -input=false -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" >"$RUNNER_TEMP/tf-init" 2>&1 ||
+            { echo 'Private state initialization failed'; exit 1; }
+          terraform plan -input=false -out="$plan" >"$RUNNER_TEMP/tf-plan-log" 2>&1 ||
+            { echo 'Terraform plan failed'; exit 1; }
+          terraform show -json "$plan" | jq -e '
+            [.resource_changes[].address] | sort == ([
+              "aws_ebs_volume.data", "aws_eip.test", "aws_eip_association.test", "aws_iam_instance_profile.host",
+              "aws_iam_role.host", "aws_iam_role_policy.host", "aws_instance.test", "aws_internet_gateway.test",
+              "aws_route.internet", "aws_route_table.test", "aws_route_table_association.test", "aws_security_group.edge",
+              "aws_subnet.test", "aws_volume_attachment.data", "aws_vpc.test"
+            ] | sort)' >/dev/null
+          terraform show -json "$plan" | jq -e --arg ami "$TF_VAR_ami_id" --arg az "$TF_VAR_availability_zone" --arg expiry "$TF_VAR_expires_at" '
+            ([.resource_changes[] | .change.actions | select(. != ["create"] and . != ["no-op"])] | length == 0)
+            and ([.resource_changes[] | select(.address == "aws_instance.test").change.after] | .[0] |
+                 .ami == $ami and .availability_zone == $az and .instance_type == "c7i-flex.large"
+                 and .associate_public_ip_address == false
+                 and .metadata_options[0].http_tokens == "required" and .metadata_options[0].http_put_response_hop_limit == 1
+                 and .root_block_device[0].encrypted and .root_block_device[0].volume_type == "gp3" and .root_block_device[0].volume_size == 20
+                 and .tags.Environment == "aws-ec2-test-ssm" and .tags.ExpiresAt == $expiry)
+            and ([.resource_changes[] | select(.address == "aws_ebs_volume.data").change.after] | .[0] |
+                 .encrypted and .type == "gp3" and .size == 30 and .availability_zone == $az)
+            and ([.resource_changes[] | select(.address == "aws_security_group.edge").change.after] | .[0] |
+                 .ingress == [] and (.egress | length == 1 and .[0].from_port == 443 and .[0].to_port == 443 and .[0].protocol == "tcp"))
+          ' >/dev/null
+          echo 'Reviewed 15 dedicated addresses, zero updates or deletes, one instance, one EIP and two encrypted volumes'
+          if ! terraform apply -input=false "$plan" >"$RUNNER_TEMP/tf-apply" 2>&1; then
+            grep -oE 'UnauthorizedOperation|AccessDenied|FreeTierRestrictionError|Unsupported|RequestLimitExceeded|InstanceLimitExceeded|InsufficientInstanceCapacity|Invalid[A-Za-z0-9]+[.]?[A-Za-z0-9]*' "$RUNNER_TEMP/tf-apply" | sort -u || true
+            echo 'Terraform apply failed'
+            exit 1
+          fi
+          terraform output -json test_target | jq -r '"Target inventory: " + (to_entries | map(.key + "=" + .value) | join(" "))'
+      - name: Verify AWS and private data services
+        working-directory: infra/aws/envs/ec2-test-ssm
+        run: |
+          set -euo pipefail
+          target=$(terraform output -json test_target)
+          instance=$(jq -r .instance <<< "$target")
+          sg=$(jq -r .sg <<< "$target")
+          eip=$(jq -r .eip <<< "$target")
+          aws ec2 wait instance-status-ok --instance-ids "$instance"
+          aws ec2 describe-instances --instance-ids "$instance" --output json |
+            jq -e '.Reservations[0].Instances[0] | .State.Name == "running" and .InstanceType == "c7i-flex.large" and .MetadataOptions.HttpTokens == "required" and .MetadataOptions.HttpPutResponseHopLimit == 1 and .KeyName == null' >/dev/null
+          aws ec2 describe-security-groups --group-ids "$sg" --output json |
+            jq -e '.SecurityGroups[0] | (.IpPermissions | length == 0) and (.IpPermissionsEgress | length == 1 and .[0].FromPort == 443 and .[0].ToPort == 443)' >/dev/null
+          aws ec2 describe-addresses --allocation-ids "$eip" --output json | jq -e --arg id "$instance" '.Addresses[0].InstanceId == $id' >/dev/null
+          aws ec2 describe-volumes --filters "Name=attachment.instance-id,Values=$instance" --output json |
+            jq -e '.Volumes | length == 2 and all(.[]; .Encrypted and .VolumeType == "gp3") and ([.[].Size] | sort) == [20,30]' >/dev/null
+          for i in {1..18}; do
+            if aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$instance" --output json |
+              jq -e '.InstanceInformationList[0].PingStatus == "Online"' >/dev/null; then
+              break
+            fi
+            test "$i" != 18
+            sleep 10
+          done
+          echo 'AWS checks passed: running, encrypted gp3 20+30, EIP attached, zero ingress, IMDSv2, SSM Online'
+          cat >"$RUNNER_TEMP/ssm-check.sh" <<'SCRIPT'
+          #!/bin/bash
+          set -euo pipefail
+          for i in {1..24}; do
+            if systemctl is-active --quiet virtual-room-test-data.service; then break; fi
+            test "$i" != 24
+            sleep 10
+          done
+          mountpoint -q /opt/virtual_room
+          ! systemctl is-active --quiet sshd
+          cd /opt/virtual_room
+          test "$(stat -c '%u:%a' .env)" = 0:600
+          compose=(docker compose --env-file .env -p virtual_room_test_ssm -f compose.yml)
+          test "$("${compose[@]}" ps --services --status running | sort)" = "$(printf 'postgres\nredis')"
+          for id in $("${compose[@]}" ps -q); do
+            test "$(docker inspect --format '{{.State.Health.Status}}' "$id")" = healthy
+            test "$(docker inspect --format '{{len .HostConfig.PortBindings}}' "$id")" = 0
+          done
+          test "$("${compose[@]}" exec -T postgres sh -ec 'PGPASSWORD="$POSTGRES_PASSWORD" psql -X -h 127.0.0.1 -U ticketing -d ticketing -Atqc "select count(*) from pg_class where relnamespace = '\''public'\''::regnamespace"')" = 0
+          test "$("${compose[@]}" exec -T redis sh -ec 'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli ping')" = PONG
+          echo 'SSM health, EBS mount, private environment, two healthy unpublished services, empty PostgreSQL schema and authenticated Redis verified'
+          SCRIPT
+          jq -Rs '{commands:[.],executionTimeout:["360"]}' "$RUNNER_TEMP/ssm-check.sh" >"$RUNNER_TEMP/ssm-check.json"
+          command_id=$(aws ssm send-command --document-name AWS-RunShellScript --instance-ids "$instance" --parameters "file://$RUNNER_TEMP/ssm-check.json" --query 'Command.CommandId' --output text)
+          for i in {1..45}; do
+            status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance" --query Status --output text 2>/dev/null || true)
+            case "$status" in
+              Success) echo 'SSM data checks passed'; exit 0 ;;
+              Failed|Cancelled|TimedOut) echo "SSM data checks: $status"; exit 1 ;;
+            esac
+            sleep 8
+          done
+          echo 'SSM data checks did not complete'
+          exit 1
