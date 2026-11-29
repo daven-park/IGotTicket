@@ -1,0 +1,17 @@
+name: EC2-SPLIT-03 release candidate validation
+
+on:
+  push:
+    branches: [validation/ec2-split-03-main-ci]
+
+permissions:
+  contents: read
+
+jobs:
+  compose-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s scripts/ci/tests -p test_ec2_split_03_compose.py
