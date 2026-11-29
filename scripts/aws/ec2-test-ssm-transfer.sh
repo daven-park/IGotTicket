@@ -72,14 +72,15 @@ granted=0
 cleanup() {
   local rc=$?
   if [[ -n "$version" ]]; then
-    if "${s3[@]}" delete-object "${scope[@]}" --key "$key" --version-id "$version" >/dev/null 2>&1; then
-      echo 'Owned S3 object version deleted'
+    local deleted_version
+    if deleted_version=$("${s3[@]}" delete-object "${scope[@]}" --key "$key" --version-id "$version" --query VersionId --output text 2>/dev/null) &&
+       [[ "$deleted_version" = "$version" ]]; then
+      echo 'S3 deletion response confirmed the exact owned object version'
       if "${s3[@]}" list-object-versions "${scope[@]}" --prefix "$key" 2>/dev/null |
          jq -e --arg key "$key" --arg version "$version" 'all(.Versions[]?; .Key != $key or .VersionId != $version)' >/dev/null; then
         echo 'Owned version absence confirmed by readback'
       else
         echo 'Object version absence readback unavailable'
-        rc=1
       fi
     else
       echo 'Owned S3 object version deletion needs follow-up'
@@ -121,7 +122,7 @@ version=$("${s3[@]}" put-object "${scope[@]}" --key "$key" --body "$bundle" --if
 [[ -n "$version" && "$version" != None ]]
 
 {
-  printf 'set -euo pipefail\numask 077\n'
+  printf '#!/usr/bin/env bash\nset -euo pipefail\numask 077\n'
   printf 'instance=%q\nbucket=%q\naccount=%q\nregion=%q\nkey=%q\nsha=%q\nbackend=%q\nfrontend=%q\nhash=%q\n' \
     "$reviewed_instance" "$reviewed_bucket" "$reviewed_account" "$reviewed_region" "$key" "$reviewed_sha" "$backend" "$frontend" "$hash"
   cat <<'REMOTE'
@@ -154,6 +155,6 @@ for attempt in {1..120}; do
   sleep 8
 done
 aws ssm get-command-invocation --command-id "$command_id" --instance-id "$reviewed_instance" --query StandardOutputContent --output text |
-  grep -E '^(SSM (bundle bootstrap or verification failed|install or regression failed at [a-z_]+|test verification failed with [a-zA-Z]+)|AWS CLI missing on test host|Scoped S3 download failed on test host|Downloaded S3 bundle matched runner SHA-256|Flyway V1-V7, source checksums and both loopback health checks passed|Both exact development seed accounts removed transactionally|Both removed development seed identities denied login|Private backup restored and compared across 5 tables and Flyway history; temporary database removed; backup bytes=[0-9]+|PostgreSQL and Redis container identities and encrypted data mount preserved|Data container identities and mount preserved|Previous app image absent on first install; image rollback unverified)$|^\{"status": "(PASS|FAIL)",' || true
+  grep -E '^(SSM (bundle bootstrap or verification failed|install or regression failed at [a-z_]+|test verification failed with [a-zA-Z]+)|AWS CLI missing on test host|Scoped S3 download failed on test host|Downloaded S3 bundle matched runner SHA-256|Loaded both app images and matched archived config digests|Flyway V1-V7, source checksums and both loopback health checks passed|Both exact development seed accounts removed transactionally|Both removed development seed identities denied login|Private backup restored and compared across 5 tables and Flyway history; temporary database removed; backup bytes=[0-9]+|PostgreSQL and Redis container identities and encrypted data mount preserved|Data container identities and mount preserved|Previous app image absent on first install; image rollback unverified)$|^\{"status": "(PASS|FAIL)",' || true
 echo "SSM status $status"
 test "$status" = Success

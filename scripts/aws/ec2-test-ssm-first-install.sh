@@ -36,14 +36,16 @@ pg() {
 }
 test "$(pg <<< "SELECT count(*) FROM pg_class WHERE relnamespace='public'::regnamespace")" = 0
 
-stage=images
-docker load -i "$bundle/images.tar" >/dev/null 2>&1
+stage=images_load
+docker load -i "$bundle/images.tar" >"$bundle/docker-load.log" 2>&1
+stage=images_config
 for pair in "backend:$backend_id" "frontend:$frontend_id"; do
   service=${pair%%:*}
   expected=${pair#*:}
   tag="local/ec2-test-$service:$source_sha"
   test "$(docker image inspect --format '{{.Id}} {{.Os}}/{{.Architecture}} {{index .Config.Labels "org.opencontainers.image.revision"}}' "$tag")" = "$expected linux/amd64 $source_sha"
 done
+echo 'Loaded both app images and matched archived config digests'
 
 stage=app_start
 if [[ ! -e .first-install-jwt ]]; then

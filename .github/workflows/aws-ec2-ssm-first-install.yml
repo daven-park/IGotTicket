@@ -58,9 +58,17 @@ jobs:
               exit 1
             fi
             docker image inspect --format 'image={{.Id}} platform={{.Os}}/{{.Architecture}} revision={{index .Config.Labels "org.opencontainers.image.revision"}}' "$image"
-            printf '%s=%s\n' "$service" "$(docker image inspect --format '{{.Id}}' "$image")" >> "$GITHUB_OUTPUT"
           done
           docker save --output "$work/images.tar" "local/ec2-test-backend:$SOURCE_SHA" "local/ec2-test-frontend:$SOURCE_SHA"
+          tar -xOf "$work/images.tar" manifest.json > "$work/image-manifest.json"
+          for service in backend frontend; do
+            image="local/ec2-test-$service:$SOURCE_SHA"
+            config=$(jq -er --arg image "$image" '.[] | select(any(.RepoTags[]?; . == $image)) | .Config' "$work/image-manifest.json")
+            test -n "$config"
+            digest=$(tar -xOf "$work/images.tar" "$config" | sha256sum | cut -d' ' -f1)
+            printf '%s config=sha256:%s\n' "$service" "$digest"
+            printf '%s=sha256:%s\n' "$service" "$digest" >> "$GITHUB_OUTPUT"
+          done
           mkdir "$work/demo"
           cp scripts/aws/demo/{journey.py,operations.py,seed.sql} "$work/demo/"
           cp -R backend/src/main/resources/db/migration "$work/"
