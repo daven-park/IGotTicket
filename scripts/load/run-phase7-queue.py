@@ -19,6 +19,7 @@ import os
 from pathlib import Path
 import re
 import signal
+import socket
 import subprocess
 import threading
 import time
@@ -143,10 +144,51 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None  # Never forward Authorization to another URL.
 
 
+def ec2_profile():
+    path = ROOT / 'scripts/aws/ec2_release_policy.py'
+    spec = importlib.util.spec_from_file_location('ec2_release_policy', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.profile('test')
+
+
+def pin_https(connection, address):
+    def connect(target, timeout, source_address):
+        if target[1] != 443:
+            raise ValueError('Unexpected EC2 TLS port')
+        return socket.create_connection((address, 443), timeout, source_address)
+    connection._create_connection = connect
+
+
+def ec2_https_status(origin, address, path):
+    connection = http.client.HTTPSConnection(urllib.parse.urlsplit(origin).hostname, timeout=5)
+    pin_https(connection, address)
+    try:
+        connection.request('GET', path)
+        with connection.getresponse() as response:
+            return response.status
+    finally:
+        connection.close()
+
+
+def preflight_ec2(origin):
+    profile = ec2_profile()
+    if origin != profile['origin']:
+        raise ValueError('Reviewed EC2 test origin required')
+    hostname = urllib.parse.urlsplit(origin).hostname
+    addresses = {row[4][0] for row in socket.getaddrinfo(hostname, 443, type=socket.SOCK_STREAM)}
+    if addresses != {profile['address']}:
+        raise ValueError('EC2 test DNS does not match policy')
+    if any(ec2_https_status(origin, profile['address'], path) != 200 for path in ('/health', '/api/concerts')):
+        raise ValueError('EC2 test edge is not healthy')
+    return profile
+
+
 class ConnectionTrace:
     """Per-thread numeric timings only; never retain URLs, headers or bodies."""
-    def __init__(self, local):
+    def __init__(self, local, address=None):
         self.local = local
+        self.address = address
 
     def wrap(self, phase, action, *args, **kwargs):
         trace = self.local.trace
@@ -160,6 +202,13 @@ class ConnectionTrace:
     def connection(self, base):
         tracer = self
         class TracedConnection(base):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                if tracer.address:
+                    if base is not http.client.HTTPSConnection:
+                        raise ValueError('HTTPS required for EC2 test')
+                    pin_https(self, tracer.address)
+
             def connect(self):
                 return tracer.wrap('connect', super().connect)
 
@@ -186,12 +235,12 @@ class ConnectionTrace:
 
 
 class Transport:
-    def __init__(self, base_url, timeout=5, trace_sampling=None):
+    def __init__(self, base_url, timeout=5, trace_sampling=None, address=None):
         self.base_url, self.timeout = base_url, timeout
         self.deadline = None
         self.local = threading.local()
         self.trace_sampling = TraceSampling(trace_sampling)
-        self.tracer = ConnectionTrace(self.local)
+        self.tracer = ConnectionTrace(self.local, address)
         self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(), *self.tracer.handlers())
 
     def request(self, method, path, token, body=None):
@@ -826,7 +875,7 @@ class Runner:
                 'windows': self.window_samples, 'observations': self.observations}
 
 
-def validate_manifest(manifest, local):
+def validate_manifest(manifest, local, *, ec2=False):
     checked_trace_sampling(manifest.get('trace_sampling'))
     url = urllib.parse.urlsplit(manifest['base_url'])
     if not url.hostname or url.scheme not in ('http', 'https') or url.username or url.password or url.query or url.fragment or url.path not in ('', '/'):
@@ -845,7 +894,8 @@ def validate_manifest(manifest, local):
                     'redis_spec', 'admission_policy', 'generator_location', 'account_run_id'):
             if not manifest.get(key):
                 raise ValueError('Complete fixed conditions and approval reference before execution')
-        if (manifest.get('environment') != 'gke-dev' or manifest.get('backend_replicas') != 1 or type(manifest.get('backend_replicas')) is not int
+        if (manifest.get('environment') != ('ec2-test' if ec2 else 'gke-dev')
+                or manifest.get('backend_replicas') != 1 or type(manifest.get('backend_replicas')) is not int
                 or manifest.get('hpa_enabled') is not False
                 or manifest.get('max_runtime_seconds') != 660):
             raise ValueError('Invalid dev/budget/single-pod execution gate')
@@ -853,6 +903,11 @@ def validate_manifest(manifest, local):
             if (not finite(manifest.get('cost_ceiling')) or manifest['cost_ceiling'] <= 0
                     or not manifest.get('cost_currency')):
                 raise ValueError('Specify a budget or explicit user-managed cost policy')
+        if ec2 and (manifest['vus'] != 5 or url.scheme != 'https'
+                    or not re.fullmatch(r'[0-9a-f]{40}', manifest['revision'])
+                    or not re.fullmatch(r'sha256:[0-9a-f]{64}', manifest['image'])
+                    or manifest.get('trace_sampling') is not None):
+            raise ValueError('EC2 test requires a pinned revision, image and one approved 5 VU stage')
         if manifest['vus'] != 5:
             previous = json.loads(Path(manifest['previous_recovery_evidence']).read_text())
             expected = STAGES[STAGES.index(manifest['vus']) - 1]
@@ -864,20 +919,36 @@ def validate_manifest(manifest, local):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--manifest', required=True)
-    parser.add_argument('--tokens', required=True)
-    observers = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument('--manifest')
+    parser.add_argument('--tokens')
+    observers = parser.add_mutually_exclusive_group()
     observers.add_argument('--observer')
     observers.add_argument('--gke-observer-config')
-    parser.add_argument('--output', required=True)
+    parser.add_argument('--output')
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument('--local-mock', action='store_true')
     mode.add_argument('--execute-approved-stage', action='store_true')
+    mode.add_argument('--preflight-ec2-origin')
+    mode.add_argument('--execute-approved-ec2-stage', action='store_true')
     args = parser.parse_args()
+    stage_inputs = (args.manifest, args.tokens, args.output, args.observer or args.gke_observer_config)
+    if args.preflight_ec2_origin is not None:
+        if any(value is not None for value in stage_inputs):
+            parser.error('EC2 preflight accepts only the test origin')
+    elif not all(stage_inputs):
+        parser.error('Execution requires a manifest, tokens, an observer, and an output path')
     try:
-        manifest = validate_manifest(json.loads(Path(args.manifest).read_text()), args.local_mock)
+        if args.preflight_ec2_origin is not None:
+            preflight_ec2(args.preflight_ec2_origin)
+            print('Reviewed EC2 test edge preflight passed')
+            return 0
+        ec2 = args.execute_approved_ec2_stage
+        if ec2 and not args.observer:
+            raise ValueError('EC2 test requires a separately reviewed EC2 observer')
+        manifest = validate_manifest(json.loads(Path(args.manifest).read_text()), args.local_mock, ec2=ec2)
         if manifest.get('trace_sampling') is not None:
             raise ValueError('Bounded tracing requires the session controller and evidence sink')
+        address = preflight_ec2(manifest['base_url'])['address'] if ec2 else None
         tokens = load_tokens(args.tokens, manifest['vus'], 720)
         output = Path(args.output)
         if output.exists():
@@ -902,7 +973,7 @@ def main():
             context = module.env.port_forward(observer.origin, True)
         else:
             observer = Observer(args.observer)
-        stage = Runner(tokens, Transport(manifest['base_url'].rstrip('/')), observer,
+        stage = Runner(tokens, Transport(manifest['base_url'].rstrip('/'), address=address), observer,
                        concert_id=manifest['concert_id'],
                        max_wait=max(120, math.ceil(manifest['vus'] / manifest['admission_policy']['admit-rate-per-second']) + 60))
         for sig in (signal.SIGINT, signal.SIGTERM):

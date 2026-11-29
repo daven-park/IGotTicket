@@ -1,0 +1,17 @@
+[Unit]
+Description=Start Virtual Room test data services and HTTPS edge
+Wants=network-online.target
+Requires=docker.service opt-virtual_room.mount
+After=cloud-final.service network-online.target docker.service opt-virtual_room.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+UMask=0077
+TimeoutStartSec=420
+Restart=on-failure
+RestartSec=20
+ExecStart=/usr/bin/python3 /usr/local/lib/virtual-room-test/test-host.py bootstrap
+
+[Install]
+WantedBy=multi-user.target

@@ -14,6 +14,9 @@ for module in infra/bootstrap infra/envs/dev infra/modules/gke infra/modules/net
 done
 terraform -chdir=infra/envs/dev test
 terraform -chdir=infra/modules/gke test
+terraform -chdir=infra/aws/envs/ec2-test init -backend=false -input=false -lockfile=readonly
+terraform -chdir=infra/aws/envs/ec2-test validate
+terraform -chdir=infra/aws/envs/ec2-test test
 helm lint deploy/helm/virtual-room --namespace virtual-room-dev -f deploy/envs/dev/virtual-room-values.yaml
 helm template virtual-room-dev deploy/helm/virtual-room --namespace virtual-room-dev -f deploy/envs/dev/virtual-room-values.yaml >/dev/null
 helm lint deploy/helm/gke-echo -f deploy/envs/dev/echo-values.yaml

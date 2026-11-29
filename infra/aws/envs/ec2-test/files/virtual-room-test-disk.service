@@ -1,0 +1,9 @@
+[Unit]
+Description=Prepare the dedicated Virtual Room test EBS volume
+Before=opt-virtual_room.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=200
+ExecStart=/usr/bin/python3 /usr/local/lib/virtual-room-test/test-host.py prepare-disk

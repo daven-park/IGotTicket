@@ -1,0 +1,20 @@
+services:
+  edge:
+    image: ${CADDY_IMAGE:?pin Caddy}
+    container_name: ticketing-test-edge
+    restart: unless-stopped
+    mem_limit: 128m
+    logging:
+      driver: none
+    environment:
+      TEST_HOSTNAME: ${TEST_HOSTNAME:?reviewed test hostname}
+    ports: ["443:443"]
+    networks: [app]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls:/run/test-tls:ro
+
+networks:
+  app:
+    external: true
+    name: virtual_room_default

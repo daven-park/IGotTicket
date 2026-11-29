@@ -1,0 +1,98 @@
+x-logging: &bounded-logs
+  driver: local
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: ${POSTGRES_IMAGE:?pin PostgreSQL}
+    container_name: ticketing-postgres
+    restart: unless-stopped
+    logging: *bounded-logs
+    mem_limit: 768m
+    shm_size: 128m
+    networks: [data]
+    environment:
+      POSTGRES_DB: ticketing
+      POSTGRES_USER: ticketing
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?runtime credential}
+    volumes:
+      - type: bind
+        source: ./data/postgres
+        target: /var/lib/postgresql/data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: ${REDIS_IMAGE:?pin Redis}
+    container_name: ticketing-redis
+    restart: unless-stopped
+    logging: *bounded-logs
+    mem_limit: 512m
+    networks: [data]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?runtime credential}
+    command:
+      - sh
+      - -ec
+      - |
+        exec docker-entrypoint.sh redis-server --requirepass "$${REDIS_PASSWORD}" --appendonly yes --maxmemory 320mb --maxmemory-policy noeviction
+    volumes:
+      - type: bind
+        source: ./data/redis
+        target: /data
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -qx PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    image: ${BACKEND_IMAGE:-virtual-room-test-backend:uninstalled}
+    container_name: ticketing-backend
+    restart: unless-stopped
+    logging: *bounded-logs
+    mem_limit: 1536m
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [default, data]
+    environment:
+      SPRING_PROFILES_ACTIVE: vm-load
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: "false"
+      SPRING_SQL_INIT_MODE: never
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      CONCERT_AGGREGATOR_ENABLED: "false"
+      DB_HOST: postgres
+      DB_USERNAME: ticketing
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?runtime credential}
+      REDIS_HOST: redis
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?runtime credential}
+      JWT_SECRET: ${JWT_SECRET:?runtime credential}
+      CORS_ALLOWED_ORIGINS: https://${TEST_HOSTNAME:?reviewed test hostname}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    image: ${FRONTEND_IMAGE:-virtual-room-test-frontend:uninstalled}
+    container_name: ticketing-frontend
+    restart: unless-stopped
+    logging: *bounded-logs
+    mem_limit: 128m
+    ports: ["127.0.0.1:5173:80"]
+
+networks:
+  default:
+    name: virtual_room_default
+    external: true
+  data:
+    internal: true

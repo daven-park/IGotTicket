@@ -7,6 +7,7 @@ edge=(docker compose --project-directory "$root" -p virtual_room_test_edge --env
 cleanup() {
   "${edge[@]}" down >/dev/null 2>&1 || true
   "${app[@]}" down >/dev/null 2>&1 || true
+  docker network rm virtual_room_default >/dev/null 2>&1 || true
   sudo rm -rf -- "$root"
 }
 trap cleanup EXIT
@@ -26,6 +27,7 @@ JWT_SECRET=$(openssl rand -hex 32)
 EOF
 openssl req -x509 -newkey rsa:2048 -nodes -keyout "$root/tls/key.pem" -out "$root/tls/fullchain.pem" \
   -subj /CN=isolated.example.com -addext subjectAltName=DNS:isolated.example.com -days 1 >/dev/null 2>&1
+docker network create --driver bridge --label virtual-room.environment=ec2-test virtual_room_default >/dev/null
 "${app[@]}" config --quiet
 "${app[@]}" up -d --wait --wait-timeout 90 postgres redis
 [[ $("${app[@]}" ps --services --status running | sort | paste -sd,) == postgres,redis ]]

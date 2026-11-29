@@ -1,0 +1,14 @@
+[Unit]
+Description=Mount the dedicated Virtual Room test data disk
+DefaultDependencies=no
+Requires=virtual-room-test-disk.service
+After=virtual-room-test-disk.service
+Conflicts=umount.target
+Before=umount.target
+
+[Mount]
+What=DATA_DEVICE
+Where=/opt/virtual_room
+Type=ext4
+Options=nodev,nosuid,noexec
+TimeoutSec=30
