@@ -36,3 +36,7 @@ Compose override는 검증 fixture다. 운영 대상의 설정과 운영 DB 상�
 - [46284753843](https://github.com/daven-park/virtual_room_test/actions/runs/46284753843)은 전체와 백엔드 모든 step이 성공했다. 고정 `main` 대비 변경 분기는 JaCoCo 기준 **584/609 (95.89%)**, 변경 라인은 diff-cover 기준 **1623/1647** (미포함 24, 도구 표기 **98%**)로 각각 95% gate를 통과했다. 변경 파일은 98개로 유지했다. Backend 테스트·기존 baseline·이미지, 저장소 검사, frontend, UX, 별도 build-only와 Compose도 통과했다. 독립 검증은 대기 중이다. [Backend job과 원본 실행](https://github.com/daven-park/virtual_room_test/actions/runs/46284753843/job/141414788338)
 - 새 테스트 21건의 개별 통과를 GitHub job에서 확인했다. 테스트는 Redis 응답 오류의 예외와 성공 계측 부재, 순차 legacy owner 보존과 다른 탭의 owner 거부, 손상 만료 인덱스 삭제와 정상 세션 READY 보존을 확인했다. JFR fixture에서 숫자 종류·필드·크기·실패 기록을 대조했고 Redis 관측 close 이후 무출력과 위임 예외의 동일 객체 전달 및 과도한 진단 cause 분류를 확인했다.
 - 남은 분기는 25개다. JFR 실제 스트림의 외부 종료·레코더 경합, Redis 지연의 희귀 수치·시간 경계, 스케줄러의 비정상 script 응답과 SSE·HTTP·인증 경계 등에 남았다. 이번 보완은 격리된 경계 테스트와 실제 테스트 Redis의 상태 전이를 우선했다. 소스 검토에서 legacy owner가 없는 세션은 읽기와 쓰기가 분리돼 동시 요청에 두 탭이 각각 자신을 owner로 응답할 여지가 있다. 이번 통합 케이스는 순차 요청만 검증했다. 동시 재현 및 원자적 채택 필요성은 별도 운영 검토 항목이다.
+
+### 레거시 owner 원자 채택 후보 검증
+
+`validation/ec2-split-03-owner-fix`는 `5709e98`의 스펙·테스트를 보존한 별도 검증 브랜치다. [대기열의 단일 owner 및 만료 계약](services/queue.md#레거시-세션-소유자-채택)에 따른다. 검증 workflow는 원래 source와 `main` 기준을 고정하며 해당 브랜치에서는 `QueueService.java`만 production 변경을 허용한다. 배포 없이 동일 PR CI, 저장소 검사와 build-only를 실행하고 원본 95% 비교를 유지한다. 이전 독립 CI [46286639330](https://github.com/daven-park/virtual_room_test/actions/runs/46286639330)은 `bcd4db1` 대상의 근거이며, 원자 채택 후보의 독립 판정은 별도 실행을 요구한다.

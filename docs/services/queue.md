@@ -101,3 +101,8 @@ owner와 token을 보존하여 재사용한다. 제한 소진은 `503` + `Retry-
 손상 UUID·null/알 수 없는 Lua 결과·일관성 오류는 이 재시도로 숨기지 않는다.
 신규 생성 직후 퇴장하는 등 모든 경합을 제거하는 전역 transaction은 아니며, 정상 lifecycle과
 복구 절차는 계속 필요하다. 구현 근거·배포 여부는 [Phase 7 트러블슈팅](../PHASE7_TROUBLESHOOTING.md)을 따른다.
+
+### 레거시 세션 소유자 채택
+
+- **QUEUE-OWNER-01** `ownerClientId`가 없는 기존 세션의 채택은 Redis Lua 한 번으로 처리한다. 현재 사용자·공연 인덱스가 가리키는 동일 UUID이고 HASH의 사용자·공연, `WAITING` 또는 `READY` 상태와 해당 멤버십이 일치할 때만 채택한다. 설정된 만료 시각은 Redis 시각으로 확인한다. 유효 세션에서 처음 실행된 요청의 `clientId`를 저장하고, 이후 요청에는 Redis가 보유한 실제 owner를 반환한다. 해당 owner만 `owner=true`가 된다. `QueueLifecycleIntegrationTest.legacySessionKeepsItsFirstAdoptedOwner`, `legacyOwnerClaimRequiresConsistentLiveRedisState`와 `QueueReleaseCharacterizationTest.legacyClaimUsesAuthoritativeOwner`로 검증한다.
+- **QUEUE-OWNER-02** 만료·삭제·교체됐거나 사용자/공연/멤버십이 맞지 않는 세션의 채택 결과는 `N`이다. HASH와 관련 자료구조를 변경하지 않으며 서비스는 기존 최대 3회의 재확인 절차를 따른다. 채택 응답이 누락되거나 형식이 잘못됐거나 Redis 예외가 나면 성공으로 처리하지 않는다. 채택은 순번·만료 시각·token을 바꾸지 않는다. `QueueLifecycleIntegrationTest.legacyOwnerClaimRequiresConsistentLiveRedisState`, `QueueReleaseCharacterizationTest.legacyClaimRechecksIndexWhenUnavailable`, `legacyClaimDoesNotConvertUnexpectedResultIntoSuccess`, `legacyClaimPropagatesDatastoreFailure`로 검증한다.
