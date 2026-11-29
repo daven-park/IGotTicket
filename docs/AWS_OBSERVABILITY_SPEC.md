@@ -142,6 +142,15 @@ aws ssm start-session --profile buschanny --region ap-northeast-2 --target i-0af
 
 ## 6. 현재 기능 관측성 개편안
 
+### 알림·업무 이상·관측 호스트
+
+| ID | 수락 기준 | 검증 |
+| --- | --- | --- |
+| OBS-20 | Prometheus 경보를 사설 Alertmanager로 전달한다. AWS SNS 등록 시 firing과 resolved를 모두 발행한다. 승인된 수신처만 등록한다. 합성 알림은 운영 주제와 분리한다. | `test_aws_reliability.py`의 전달 설정 검사, AWS 격리 발화·복구 수신 |
+| OBS-21 | 실제 WAITING→READY 성공 시에만 기존 세션 생성 시각부터 대기시간을 기록한다. 누락·손상·미래 시각은 표본에서 제외해도 입장 결과와 SSE에는 영향이 없다. 허용 목록 외 라벨을 사용하지 않는다. 스케줄러 비활성 시 침묵하고 마지막 성공이 90초 이상 없으면 정상 scrape에서 알린다. 대기시간 p95는 15분 내 5개 이상 표본에서 300초 초과가 지속되면 알린다. | `TicketingMetricsTest`, `QueueLifecycleIntegrationTest`, `alerts.test.yml` |
+| OBS-22 | 한 SQL 스냅샷에서 SOLD 좌석과 CONFIRMED 예약의 좌석별 불일치를 집계한다. 취소 이력은 제외하고 값과 마지막 성공 시각만 공개한다. 읽기 전용 제한 시간과 전용 스케줄러를 쓴다. 불일치가 두 실행 이상 지속되거나 검사가 멈추면 알린다. | `BookingApiIntegrationTest`, `TicketingMetricsTest`, `alerts.test.yml` |
+| OBS-23 | CloudWatch가 관측 EC2 상태, 1분마다 별도 호스트 프로세스가 발행하는 Grafana·Prometheus 상태 및 루트 디스크 사용량을 감시한다. 프로그램이나 호스트 중단으로 상태가 누락돼도 알린다. 디스크 85% 초과와 데몬 중단을 격리 데이터로 검증하고 정상 복귀 시 SNS 복구 알림을 확인한다. | `test_aws_reliability.py`, AWS 임시 EC2의 CloudWatch 상태 전이 |
+
 2026-11-27 기획 초안. 원격 `develop` 최신 커밋 `44e81cd`의 백엔드 컨트롤러, 프런트 라우트와 기능 플래그, AWS 빌드 선언을 현재 대시보드 및 규칙과 대조했다. 위 AWS 검증은 수집 도구와 기존 표본에 대한 결과다. 아래 기능별 계측·경보·대시보드·상시 수집은 개편안의 구현 범위다.
 
 ### 기능과 지표
