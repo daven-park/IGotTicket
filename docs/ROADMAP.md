@@ -1,6 +1,8 @@
 # 단계별 진행 로드맵
 
-[EC2-SPLIT-01 원격 mock 검증](AWS_DEVELOP_CI_SPEC.md#ec2-split-01-원격-검증)을 완료했다. 다음 진입점은 [EC2-SPLIT-02 테스트 EC2 준비](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md#변경-순서와-수락-기준)다. 운영 권한과 자동 배포는 이후 단계에서 승인 조건을 확인한다.
+[EC2-SPLIT-02 적용 전 후보](AWS_EC2_TEST_SPEC.md)의 다음 진입점은 [비용·접근 승인과 테스트 EC2 확인](AWS_EC2_TEST_RUNBOOK.md)이다. 테스트 자원, 첫 설치, 기능과 복구를 실제로 확인한 뒤 환경 분리 계획의 다음 단계로 진행한다. 부하와 운영 권한 변경은 각각 별도 승인 범위다.
+
+[EC2-SPLIT-01 원격 mock 검증](AWS_DEVELOP_CI_SPEC.md#ec2-split-01-원격-검증)을 완료했다. 운영 권한과 자동 배포는 이후 단계에서 승인 조건을 확인한다.
 
 AWS EC2에 [운영·테스트 분리 계획](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md)을 추가했다. 테스트 대상 선검증, `main` 릴리스 후보와 DB 리허설, 기존 `develop`의 운영 쓰기 권한 제거, 첫 `main` 배포 순으로 진행한다.
 

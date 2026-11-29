@@ -6,6 +6,8 @@ Mac에서 무거운 테스트와 빌드를 실행하지 않는 원칙은 유지�
 현재 백엔드 검증은 [테스트와 커버리지](../../docs/BACKEND_TEST_COVERAGE.md)를 따르며
 새 AWS 검증 서버 사용은 실제 부하나 기존 앱 배포를 승인하지 않는다.
 
+[EC2-SPLIT-02 실행 절차](../../docs/AWS_EC2_TEST_RUNBOOK.md#부하-사전-점검과-종료)에서 별도 AWS 발생기의 테스트 DNS/TLS/IP 사전 검사와 5 VU 수락 조건을 확인한다.
+
 2026-10-24 추가한 opt-in [bounded trace 후보](../../docs/PHASE7_BOUNDED_TRACE_PLAN.md)는 기본 full tracing과 별도로 선언한다. 전체 요청 진단과 표본 span coverage를 구분하며 새 이미지 capability·동일 조건 검증 전 실행하지 않는다.
 
 배포 guard의 #116 명시 client/안전 진단과 VM 검증은 [guard 계약](PHASE7_ROLLOUT_GUARD.md#명시적-in-cluster-client-계약--116)을 따른다.

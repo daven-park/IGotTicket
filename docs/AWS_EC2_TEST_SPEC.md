@@ -11,3 +11,16 @@
 
 원격 red/green은 `validation/aws-ec2-split-02` push의 읽기 전용 Actions에서 실행한다.
 AWS 인증, 실제 Terraform backend/plan/apply, 앱 이미지 게시 및 외부 부하는 실행하지 않는다.
+
+## 2026-11-29 원격 증거
+
+| 단계 | 정확한 소스 | 결과 |
+| --- | --- | --- |
+| 명세 | `421447c` | 수락 기준과 검증을 코드보다 먼저 커밋했다. |
+| Red | `d28c3fb` | 새 helper 6개가 선언·bootstrap 파일·EC2 runner 인자 부재로 오류를 반환했다. Terraform root도 아직 없었다. 정제된 오류 artifact를 보존했다. [원격 red](https://github.com/daven-park/virtual_room_test/actions/runs/46262020639) |
+| 첫 구현 | `5252030` | helper가 통과했다. mock plan에서 provider 계산값인 미지정 key pair와 inline ingress를 단언해 Terraform 검증이 실패했다. 두 부재 조건은 선언 검사로 옮겼다. [첫 구현 검증](https://github.com/daven-park/virtual_room_test/actions/runs/46262725432) |
+| Green | `ced43a4` | helper 193개, Terraform validate 및 mock plan 2개, 합성 Compose/TLS가 통과했다. [초기 green](https://github.com/daven-park/virtual_room_test/actions/runs/46262839639) |
+| 보강 Red | `358b0c3` | 기존 Phase 7 queue suite와 호스트 TLS 검사를 추가했다. 합성 인증서에 대한 OpenSSL 만료 검사가 hostname 검사 출력을 덮어 bootstrap helper가 실패했다. [TLS 보강 red](https://github.com/daven-park/virtual_room_test/actions/runs/46263063815) |
+| 보강 Green | `e4020d3` | 만료·hostname 명령을 분리했다. helper 193개, 기존 queue runner 22개, Terraform fmt/init/validate와 mock plan 2개, 빈 public schema·반복 Compose에서 동일 data 컨테이너·합성 TLS/차단 경로 smoke를 통과했다. 두 정제 artifact의 테스트·저장 exit는 0이다. [원격 green](https://github.com/daven-park/virtual_room_test/actions/runs/46263200003) |
+
+실제 AWS 부팅·EBS mount·SSM IAM·공개 DNS/TLS, 처음 앱 설치·기능·복구 및 발생기 observer는 [승인 후 절차](AWS_EC2_TEST_RUNBOOK.md)에 남아 있다.

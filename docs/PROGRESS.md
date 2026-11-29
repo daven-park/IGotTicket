@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-11-29 [EC2-SPLIT-02 적용 전 후보](AWS_EC2_TEST_SPEC.md)를 원격 검증했다. [승인과 실제 검증 절차](AWS_EC2_TEST_RUNBOOK.md)에 서울 리전 비용·접근과 기능·복구 기준을 기록했다. 실제 생성·배포·부하, 테스트 정책 등록은 승인 이후다.
+
 2026-11-29 [EC2-SPLIT-01 배포 계약과 원격 mock 검증](AWS_DEVELOP_CI_SPEC.md#ec2-split-01-원격-검증)을 완료했다. 기존 develop live 설정과 호환되는 코드에 테스트 전용 첫 설치·교체 및 main 운영 계획을 추가했다. 테스트 정책 등록과 실제 AWS 전환은 후속 단계다.
 
 2026-11-29 `main` 운영·`develop` 테스트 [EC2 분리 사전 조사](AWS_EC2_ENVIRONMENT_SPLIT_PLAN.md)를 기록했다. 최신 `develop` 실행은 앱 배포 성공, 관측성 적용 실패다. 분리 구현과 실제 전환은 계획 단계다.

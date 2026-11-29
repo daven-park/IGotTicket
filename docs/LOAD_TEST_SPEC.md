@@ -7,6 +7,8 @@
 아래 GCP VM, GKE, Cloud SQL, Memorystore와 당시 운영 명령, 수치는 이전 설계와 검증 기록으로 보존한다.
 이를 AWS 배포 완료나 현재 실행 지시로 해석하지 않는다.
 
+격리 테스트 EC2의 대상 검사와 승인 후 5 VU 진입 기준은 [테스트 EC2 실행 절차](AWS_EC2_TEST_RUNBOOK.md#부하-사전-점검과-종료)를 따른다.
+
 ## 이전 설계와 실행 기록
 
 > 현재 상태 (2026-10-03): [Phase 6 단일 backend GKE dev baseline](PHASE6_EXIT_CRITERIA.md) 완료.

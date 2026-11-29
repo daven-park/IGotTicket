@@ -17,7 +17,7 @@
 
 원격 red/green은 지정 검증 브랜치의 GitHub-hosted Linux에서 mock 단위 회귀로 판정한다. 검증 workflow는 contents 읽기만 사용하며 클라우드 credential, ECR 게시, SSM, 앱 배포를 호출하는 job이 없다. 실제 AWS 권한·인프라·TLS·앱 검증은 후속 단계다.
 
-[환경 정책](../scripts/aws/ec2_release_policy.py)에는 현재 live와 운영 계획의 고정값을 기록했다. 테스트 정책은 준비 전까지 비어 있으며 `AWS_EC2_TARGET=test`만 설정해도 인증 전에 차단된다. 테스트 호스트는 `/opt/virtual_room/compose.test.yml`의 `virtual_room` 프로젝트로 데이터 서비스를 준비하고 `/opt/virtual_room/.env`와 같은 origin의 HTTPS edge를 갖춘다. 초기 앱 설치에서 개발 seed가 적용되므로 테스트 HTTPS 접근 제한과 합성 데이터 조건을 먼저 확인한다.
+[환경 정책](../scripts/aws/ec2_release_policy.py)에는 현재 live와 운영 계획의 고정값을 기록했다. 테스트 정책은 준비 전까지 비어 있으며 `AWS_EC2_TARGET=test`만 설정해도 인증 전에 차단된다. 테스트 호스트는 `/opt/virtual_room/compose.test.yml`의 `virtual_room` 프로젝트로 데이터 서비스를 준비하고 `/opt/virtual_room/.env`와 같은 origin의 HTTPS edge를 갖춘다. 초기 앱 설치에서 개발 seed가 적용되므로 테스트 HTTPS 접근 제한과 합성 데이터 조건을 먼저 확인한다. 호스트 선언과 실제 주소 등록 조건은 [EC2-SPLIT-02 명세](AWS_EC2_TEST_SPEC.md)와 [실행 절차](AWS_EC2_TEST_RUNBOOK.md)를 따른다.
 
 운영 계획은 이후 해당 workflow가 main에 반영된 시점에 `production_plan=true`, `expected_main_sha=<40자리 SHA>`로 요청한다. 계획 출력의 고정 호스트, 주소와 저장소는 검토 대상이다. 실제 main 이미지 게시와 digest 공급·검증은 이후 운영 승인과 함께 정의한다. 기존 기본 브랜치에 등록된 workflow에는 아직 이 진입점이 없다.
 
