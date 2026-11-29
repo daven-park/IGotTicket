@@ -109,8 +109,9 @@ def configure_tls(chain_path, key_path, hostname):
 def validate_tls(directory, hostname):
     cert = str(private_file(directory / 'fullchain.pem'))
     key = str(private_file(directory / 'key.pem'))
-    check = command(['openssl', 'x509', '-in', cert, '-noout', '-checkhost', hostname,
-                     '-checkend', '86400'])
+    # x509 processes inspection options in order and checkend can suppress checkhost output.
+    command(['openssl', 'x509', '-in', cert, '-noout', '-checkend', '86400'])
+    check = command(['openssl', 'x509', '-in', cert, '-noout', '-checkhost', hostname])
     if b' does match certificate' not in check.stdout:
         raise ValueError('test_certificate_hostname_mismatch')
     public = command(['openssl', 'x509', '-in', cert, '-noout', '-pubkey']).stdout
