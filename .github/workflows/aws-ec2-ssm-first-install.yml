@@ -14,7 +14,9 @@ concurrency:
 
 jobs:
   first-install:
-    if: ${{ github.event.head_commit.message != 'ops: verify EC2 transfer cleanup' }}
+    if: >-
+      ${{ github.event.head_commit.message == 'feat: install and verify develop through the isolated EC2 transfer path' ||
+          github.event.head_commit.message == 'fix: verify EC2 transfer against archive configuration digests' }}
     name: EC2-SPLIT-02F exact build and first-install acceptance
     runs-on: ubuntu-latest
     timeout-minutes: 38
@@ -91,7 +93,8 @@ jobs:
           set -euo pipefail
           bash scripts/aws/ec2-test-ssm-transfer.sh "$RUNNER_TEMP/ec2-test-bundle.tar.gz" "$BACKEND_ID" "$FRONTEND_ID"
   cleanup-readback:
-    if: ${{ github.event.head_commit.message == 'ops: verify EC2 transfer cleanup' }}
+    if: >-
+      ${{ github.event.head_commit.message == 'ops: verify EC2 transfer cleanup' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
