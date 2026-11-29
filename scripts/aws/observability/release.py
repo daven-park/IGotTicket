@@ -28,6 +28,25 @@ def backend_scrape(private_ip):
     }
 
 
+def alertmanager_config(topic):
+    receiver = {"name": "operations"}
+    if topic:
+        if not re.fullmatch(
+            r"arn:aws:sns:ap-northeast-2:762108242355:ticketing-observability-(alerts|verify-[a-z0-9]+)", topic
+        ):
+            raise ValueError("unreviewed notification topic")
+        receiver["sns_configs"] = [{
+            "topic_arn": topic, "sigv4": {"region": "ap-northeast-2"}, "send_resolved": True,
+        }]
+    return {
+        "route": {
+            "receiver": "operations", "group_by": ["alertname", "service"],
+            "group_wait": "30s", "group_interval": "2m", "repeat_interval": "4h",
+        },
+        "receivers": [receiver],
+    }
+
+
 def trusted_file(path, secret=False):
     metadata = path.lstat()
     prohibited = 0o077 if secret else 0o022
@@ -42,11 +61,17 @@ def render(directory):
     ca = aws / "backend-ca.pem"
     ca.write_bytes(trusted_file(STATE / ca.name).read_bytes())
     ca.chmod(0o644)
+    topic_path = STATE / "sns-topic-arn"
+    topic = trusted_file(topic_path).read_text().strip() if topic_path.is_file() else None
+    (aws / "alertmanager.live.yml").write_text(json.dumps(alertmanager_config(topic)))
     (aws / "prometheus.live.yml").write_text(json.dumps({
         "global": {"scrape_interval": "30s", "scrape_timeout": "5s", "evaluation_interval": "30s"},
         "rule_files": ["/etc/prometheus/alerts.yml"],
         "scrape_config_files": ["/etc/prometheus/scrape.d/*.yml"],
-        "scrape_configs": [scrape],
+        "alerting": {"alertmanagers": [{"static_configs": [{"targets": ["alertmanager:9093"]}]}]},
+        "scrape_configs": [scrape, {
+            "job_name": "alertmanager", "static_configs": [{"targets": ["alertmanager:9093"]}],
+        }],
     }))
 
 
@@ -75,11 +100,15 @@ def ready(directory):
     backend = 'up{job="backend"}'
     probes = 'up{job="public_http"}'
     successes = 'probe_success{job="public_http"}'
+    alertmanager = 'up{job="alertmanager"}'
     expression = (
         f'count(({backend} == 1) and (timestamp({backend}) > {fresh})) == 1 and '
         f'count(({probes} == 1) and (timestamp({probes}) > {fresh})) == 2 and '
         f'count(timestamp({successes}) > {fresh}) == 2'
     )
+    # Existing releases use their own three-service stack when a new release is rolled back.
+    if (directory / "observability/aws/alertmanager.live.yml").is_file():
+        expression += f' and count(({alertmanager} == 1) and (timestamp({alertmanager}) > {fresh})) == 1'
     query = "http://localhost:9090/api/v1/query?" + urlencode({"query": expression})
     deadline = time.monotonic() + 100
     while time.monotonic() < deadline:
@@ -111,7 +140,7 @@ def activate(candidate, previous, apply, verify, mark):
 
 def change(directory, action):
     if action == "up":
-        compose(directory, "up", "-d", "--force-recreate", "--pull", "never")
+        compose(directory, "up", "-d", "--force-recreate", "--pull", "never", "--remove-orphans")
     else:
         compose(directory, "down")
 
@@ -144,6 +173,8 @@ def apply(candidate):
         compose(candidate, "pull")
         compose(candidate, "run", "--rm", "--no-deps", "--entrypoint", "/bin/promtool",
                 "prometheus", "check", "config", "/etc/prometheus/prometheus.yml")
+        compose(candidate, "run", "--rm", "--no-deps", "--entrypoint", "/bin/amtool",
+                "alertmanager", "check-config", "/etc/alertmanager/alertmanager.yml")
         check_rules(candidate)
         activate(candidate, previous, change, ready, mark)
 

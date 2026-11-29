@@ -1,0 +1,13 @@
+[Unit]
+Description=Publish independent Virtual Room observability health
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/ticketing-observability/health.env
+ExecStart=/usr/bin/python3 /opt/virtual_room/observability/cloudwatch-health.py --instance ${OBSERVABILITY_INSTANCE_ID}
+TimeoutStartSec=55
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full

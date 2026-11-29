@@ -124,6 +124,40 @@
       "targets": [
         {"expr":"queue_estimated_wait_seconds{job=\"backend\"}","legendFormat":"공연 {{concert_id}}","refId":"A"}
       ]
+    },
+    {
+      "id": 9,
+      "title": "실제 대기 시간 p95",
+      "description": "최근 15분 동안 입장한 사용자 중 95%가 이 시간 안에 입장했습니다. 최소 5개 표본이 필요합니다.",
+      "type": "timeseries",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":10,"x":0,"y":32},
+      "fieldConfig": {"defaults":{"unit":"s","min":0,"noValue":"표본 부족"},"overrides":[]},
+      "targets": [
+        {"expr":"histogram_quantile(0.95, sum by (le) (increase(queue_admission_wait_seconds_bucket{job=\"backend\"}[15m]))) and (sum(increase(queue_admission_wait_seconds_count{job=\"backend\"}[15m])) >= 5)","legendFormat":"입장 p95","refId":"A"}
+      ]
+    },
+    {
+      "id": 10,
+      "title": "입장 스케줄러 마지막 성공 경과",
+      "type": "stat",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":7,"x":10,"y":32},
+      "fieldConfig": {"defaults":{"unit":"s","min":0,"noValue":"성공 기록 없음","thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"red","value":90}]}},"overrides":[]},
+      "targets": [
+        {"expr":"(time() - queue_scheduler_last_success_timestamp_seconds{job=\"backend\"}) and (queue_scheduler_last_success_timestamp_seconds{job=\"backend\"} > 0)","refId":"A","instant":true,"range":false}
+      ]
+    },
+    {
+      "id": 11,
+      "title": "판매 좌석·확정 예매 불일치",
+      "type": "stat",
+      "datasource": {"type":"prometheus","uid":"Prometheus"},
+      "gridPos": {"h":8,"w":7,"x":17,"y":32},
+      "fieldConfig": {"defaults":{"unit":"short","min":0,"noValue":"최근 점검 없음","thresholds":{"mode":"absolute","steps":[{"color":"green","value":null},{"color":"red","value":1}]}},"overrides":[]},
+      "targets": [
+        {"expr":"booking_seat_inconsistencies{job=\"backend\"} and on(job,instance) (time() - booking_seat_consistency_last_success_timestamp_seconds{job=\"backend\"} < 150) and on(job,instance) (booking_seat_consistency_enabled{job=\"backend\"} == 1)","refId":"A","instant":true,"range":false}
+      ]
     }
   ]
 }

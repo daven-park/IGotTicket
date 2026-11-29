@@ -8,6 +8,7 @@ import com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys;
 import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
 import com.ticketing.backend.global.observability.TicketingMetrics;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -48,6 +49,7 @@ public class QueueAdmissionScheduler {
                     redis.call('HSET', sessionKey, 'status', 'READY', 'readyAt', ARGV[3])
                     redis.call('ZADD', KEYS[4], ARGV[4], uuid)
                     table.insert(admitted, uuid)
+                    table.insert(admitted, redis.call('HGET', sessionKey, 'createdAt') or '')
                 else
                     -- 손상되었거나 이미 전환된 waiting member가 정상 후보를 계속 막지 않도록 정리한다.
                     redis.call('ZREM', KEYS[1], uuid)
@@ -55,11 +57,12 @@ public class QueueAdmissionScheduler {
                 end
             end
 
-            if #admitted > 0 then
+            local admittedCount = #admitted / 2
+            if admittedCount > 0 then
                 if admittedInWindow == 0 then
-                    redis.call('SET', KEYS[5], #admitted, 'PX', 1000)
+                    redis.call('SET', KEYS[5], admittedCount, 'PX', 1000)
                 else
-                    redis.call('INCRBY', KEYS[5], #admitted)
+                    redis.call('INCRBY', KEYS[5], admittedCount)
                 end
             end
             return admitted
@@ -91,6 +94,11 @@ public class QueueAdmissionScheduler {
     @Value("${queue.scheduler.enabled:true}")
     private boolean schedulerEnabled;
 
+    @PostConstruct
+    void publishSchedulerSetting() {
+        metrics.queueSchedulerEnabled(schedulerEnabled);
+    }
+
     @Scheduled(fixedDelayString = "${queue.scheduler-delay-ms}")
     public void scheduledProcessQueues(){
         if (!schedulerEnabled){
@@ -98,6 +106,7 @@ public class QueueAdmissionScheduler {
         }
 
         processQueues();
+        metrics.queueSchedulerSucceeded(Instant.now());
     }
 
     public void processQueues() {
@@ -275,10 +284,11 @@ public class QueueAdmissionScheduler {
             return;
         }
 
-        for (Object admittedValue : admittedValues) {
+        for (int index = 0; index < admittedValues.size(); index += 2) {
             metrics.queueAdmit();
+            metrics.queueAdmissionWait(admittedValues.get(index + 1).toString(), now);
             try {
-                UUID sessionUuid = UUID.fromString(admittedValue.toString());
+                UUID sessionUuid = UUID.fromString(admittedValues.get(index).toString());
                 queueSseEmitterRegistry.send(
                         sessionUuid,
                         new QueueStatusResponse(

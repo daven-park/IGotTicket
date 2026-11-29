@@ -123,7 +123,33 @@
 
 사설 TLS는 한 검증 호스트 안에서 합성 백엔드로 확인했다. 운영 연결에는 전용 관측 호스트와 앱 사이의 보안 그룹, 운영자 SSM 포트 포워딩, 실제 이벤트 계측 및 HTTP histogram 검증이 남아 있다.
 
+### AWS 실제 서비스 연결
+
+2026-11-29, 앱과 같은 VPC의 전용 관측 EC2(`t3.small`, 암호화한 gp3 25GB)를 연결했다. 관측 호스트 보안 그룹에 인바운드 규칙이 없으며, 앱의 TCP 9443 인바운드는 관측 호스트 보안 그룹으로 제한했다. 관측 호스트에서 서명 검증을 활성화한 채 GET 메트릭 200, POST 및 Actuator health 404를 확인했다. 공개 공연 목록 200, 공개 Actuator 404, 공개 TCP 9443 연결 불가도 확인했다.
+
+실제 Grafana에서 인증 후 대시보드 4개, 백엔드 수집 상태, HTTP 요청 카운터, DB 연결 풀, 대기열 대기 인원, 공개 HTTPS 점검 2개 정상 결과를 확인했다. 익명 대시보드 조회는 거절됐다. 사용자 쓰기 트래픽을 인위적으로 만들지 않았다.
+
+[develop 자동 배포](https://github.com/daven-park/virtual_room_test/actions/runs/46157987415)에서 리비전 `26d36f7`의 앱과 관측성 job 모두 성공했다. 배포 후 대시보드와 실제 수집을 재확인했고, 공연 목록 API의 HTTP 요청 histogram bucket 시계열 69개와 p95 83.79ms를 한 시점의 운영 표본으로 확인했다.
+
+운영자는 [Session Manager 포트 포워딩](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-start-port-forwarding)으로 관측 인스턴스의 3000을 로컬 3300으로 연결한다. Windows CLI에는 [Session Manager 플러그인](https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-windows.html)이 필요하다.
+
+```powershell
+aws ssm start-session --profile buschanny --region ap-northeast-2 --target i-0af2351a19e71509c --document-name AWS-StartPortForwardingSession --parameters 'portNumber=3000,localPortNumber=3300'
+```
+
+터널 실행 뒤 `http://127.0.0.1:3300/d/virtual-room-application-sli`로 접속한다. 초기 `admin` 암호는 관측 호스트의 root 전용 `/opt/virtual_room/observability/.env`에 있다.
+현재 작업 PC에는 플러그인이 없어 Windows 터널 자체는 실행하지 않았다. Grafana 인증과 수집 판정은 관측 EC2의 loopback에서 확인했다.
+
 ## 6. 현재 기능 관측성 개편안
+
+### 알림·업무 이상·관측 호스트
+
+| ID | 수락 기준 | 검증 |
+| --- | --- | --- |
+| OBS-20 | Prometheus 경보를 사설 Alertmanager로 전달한다. AWS SNS 등록 시 firing과 resolved를 모두 발행한다. 승인된 수신처만 등록한다. 합성 알림은 운영 주제와 분리한다. | `test_aws_reliability.py`의 전달 설정 검사, AWS 격리 발화·복구 수신 |
+| OBS-21 | 실제 WAITING→READY 성공 시에만 기존 세션 생성 시각부터 대기시간을 기록한다. 누락·손상·미래 시각은 표본에서 제외해도 입장 결과와 SSE에는 영향이 없다. 허용 목록 외 라벨을 사용하지 않는다. 스케줄러 비활성 시 침묵하고 마지막 성공이 90초 이상 없으면 정상 scrape에서 알린다. 대기시간 p95는 15분 내 5개 이상 표본에서 300초 초과가 지속되면 알린다. | `TicketingMetricsTest`, `QueueLifecycleIntegrationTest`, `alerts.test.yml` |
+| OBS-22 | 한 SQL 스냅샷에서 SOLD 좌석과 CONFIRMED 예약의 좌석별 불일치를 집계한다. 취소 이력은 제외하고 값과 마지막 성공 시각만 공개한다. 읽기 전용 제한 시간과 전용 스케줄러를 쓴다. 불일치가 두 실행 이상 지속되거나 검사가 멈추면 알린다. | `BookingApiIntegrationTest`, `TicketingMetricsTest`, `alerts.test.yml` |
+| OBS-23 | CloudWatch가 관측 EC2 상태, 1분마다 별도 호스트 프로세스가 발행하는 Grafana·Prometheus 상태 및 루트 디스크 사용량을 감시한다. 프로그램이나 호스트 중단으로 상태가 누락돼도 알린다. 디스크 85% 초과와 데몬 중단을 격리 데이터로 검증하고 정상 복귀 시 SNS 복구 알림을 확인한다. | `test_aws_reliability.py`, AWS 임시 EC2의 CloudWatch 상태 전이 |
 
 2026-11-27 기획 초안. 원격 `develop` 최신 커밋 `44e81cd`의 백엔드 컨트롤러, 프런트 라우트와 기능 플래그, AWS 빌드 선언을 현재 대시보드 및 규칙과 대조했다. 위 AWS 검증은 수집 도구와 기존 표본에 대한 결과다. 아래 기능별 계측·경보·대시보드·상시 수집은 개편안의 구현 범위다.
 
