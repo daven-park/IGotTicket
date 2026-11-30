@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import ConcertDetail from './ConcertDetail';
 import { checkAvailability, getConcertById, deleteConcert, getSeats } from '../api/concert';
 import { within } from '@testing-library/react';
@@ -9,6 +9,7 @@ vi.mock('../api/concert', () => ({ checkAvailability: vi.fn(), getConcertById: v
 const concert = { id: 1, title: 'Test concert', artist: 'Artist', venue: 'Hall', concertDate: '2026-12-31T19:00:00', totalSeats: 400, availableSeats: 300, price: 100000, status: 'AVAILABLE' as const };
 function Destination() { const location = useLocation(); return <div>{location.pathname}:{location.state?.queueToken}<span>{location.state?.queueRequiredFor}</span></div>; }
 function show() { return render(<MemoryRouter initialEntries={['/concerts/1']}><Routes><Route path="/concerts/:id" element={<ConcertDetail />} /><Route path="*" element={<Destination />} /></Routes></MemoryRouter>); }
+function ChangeConcert() { const navigate = useNavigate(); return <button onClick={() => navigate('/concerts/2')}>다른 공연</button>; }
 const vip = { id: 1, concertId: 1, section: 'A', row: '1', number: 1, grade: 'VIP' as const, price: 50000, status: 'AVAILABLE' as const };
 beforeEach(() => { vi.mocked(getConcertById).mockResolvedValue(concert); vi.mocked(getSeats).mockResolvedValue([vip, { ...vip, id: 2, price: 70000 }, { ...vip, id: 3, section: 'B', grade: 'R', price: 30000 }]); useAuthStore.setState({ user: { id: 1, name: 'Tester', email: 'test@example.com', createdAt: '', role: 'USER' }, isAdmin: false }); });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
@@ -78,7 +79,7 @@ describe('UX-05 일반 입장과 로그인 / UX-06 지연·시간 초과·실패
     vi.mocked(checkAvailability).mockReturnValue(new Promise((done) => { resolve = done; }));
     show(); const button = await screen.findByRole('button', { name: '예매하기' });
     vi.useFakeTimers();
-    fireEvent.click(button); fireEvent.click(button);
+    act(() => { fireEvent.click(button); fireEvent.click(button); });
     expect(button).toHaveProperty('disabled', true);
     expect(checkAvailability).toHaveBeenCalledTimes(1);
     await act(async () => { await vi.advanceTimersByTimeAsync(299); });
@@ -91,6 +92,17 @@ describe('UX-05 일반 입장과 로그인 / UX-06 지연·시간 초과·실패
     await act(async () => { resolve({ queueRequired: false }); });
     expect(screen.queryByText('/booking-room/1:')).toBeNull();
   });
+  it('UX-06 handles transport rejection when its deadline aborts the request', async () => {
+    vi.mocked(checkAvailability).mockImplementation((_id, signal) => new Promise((_, reject) => {
+      signal!.addEventListener('abort', () => reject(new Error('cancelled')), { once: true });
+    }));
+    show(); const button = await screen.findByRole('button', { name: '예매하기' });
+    vi.useFakeTimers(); fireEvent.click(button);
+    await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(button).toHaveProperty('disabled', false);
+    expect(screen.queryByText('/booking-room/1:')).toBeNull();
+  });
   it('UX-06 ignores a response after leaving the detail', async () => {
     let resolve!: (value: { queueRequired: boolean }) => void;
     vi.mocked(checkAvailability).mockReturnValue(new Promise((done) => { resolve = done; }));
@@ -98,6 +110,17 @@ describe('UX-05 일반 입장과 로그인 / UX-06 지연·시간 초과·실패
     fireEvent.click(screen.getByRole('button', { name: '목록으로' }));
     await act(async () => { resolve({ queueRequired: false }); });
     expect(screen.getByText('/:')).toBeTruthy();
+  });
+  it('UX-06 cancels timers and ignores an old concert response on param change', async () => {
+    let resolve!: (value: { queueRequired: boolean }) => void;
+    vi.mocked(checkAvailability).mockReturnValue(new Promise((done) => { resolve = done; }));
+    render(<MemoryRouter initialEntries={['/concerts/1']}><ChangeConcert /><Routes><Route path="/concerts/:id" element={<ConcertDetail />} /><Route path="*" element={<Destination />} /></Routes></MemoryRouter>);
+    const button = await screen.findByRole('button', { name: '예매하기' });
+    vi.useFakeTimers(); fireEvent.click(button); fireEvent.click(screen.getByText('다른 공연'));
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000); resolve({ queueRequired: false }); });
+    expect(screen.queryByText('입장 확인 중…')).toBeNull(); expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('/booking-room/1:')).toBeNull();
+    expect(vi.mocked(checkAvailability).mock.calls[0][1]?.aborted).toBe(true);
   });
   it('requires login and renders fetch failure', async () => {
     useAuthStore.setState({ user: null }); show();

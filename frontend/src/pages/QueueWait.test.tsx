@@ -14,12 +14,13 @@ vi.mock('../hooks/useQueueSSE', () => ({ useQueueSSE: vi.fn() }));
 const postMessage = vi.fn();
 const channels: { onmessage: ((event: { data: unknown }) => void) | null }[] = [];
 function Destination() { const location = useLocation(); return <div>{location.pathname}:{location.state?.queueToken}</div>; }
-function show(state: unknown = { queueRequiredFor: 1 }, strict = false) {
-  const app = <MemoryRouter initialEntries={[{ pathname: '/queue/1', state }]}><Routes><Route path="/queue/:concertId" element={<QueueWait />} /><Route path="*" element={<Destination />} /></Routes></MemoryRouter>;
+function show(state: unknown = { queueRequiredFor: 1 }, strict = false, pathname = '/queue/1') {
+  const app = <MemoryRouter initialEntries={[{ pathname, state }]}><Routes><Route path="/queue/:concertId" element={<QueueWait />} /><Route path="*" element={<Destination />} /></Routes></MemoryRouter>;
   return render(strict ? <StrictMode>{app}</StrictMode> : app);
 }
 beforeEach(() => {
   localStorage.clear(); sessionStorage.clear();
+  for (const mock of [enterQueue, getQueueStatus, getQueueToken, takeOverQueue, replaceQueue]) vi.mocked(mock).mockReset();
   sessionStorage.setItem('ticketvault-queue-client-id', 'owner');
   useAuthStore.setState({ user: { id: 1, name: 'Tester', email: 'test@example.com', createdAt: '', role: 'USER' } });
   channels.length = 0;
@@ -137,6 +138,17 @@ describe('UX-07 대기열 입장과 재시도 / UX-08 세션 복구와 READY 소
     expect(screen.getByRole('button', { name: '다시 시도' })).toHaveProperty('disabled', false);
     expect(enterQueue).toHaveBeenCalledTimes(1);
   });
+  it('UX-07 respects Retry-After as an HTTP date', async () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-11-29T00:00:00Z'));
+    vi.mocked(enterQueue).mockRejectedValue({ response: { status: 503, headers: { 'retry-after': 'Sun, 29 Nov 2026 00:00:03 GMT' } } });
+    show(); await act(async () => {});
+    expect(screen.getByRole('button', { name: /3초 후/ })).toHaveProperty('disabled', true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    expect(screen.getByRole('button', { name: /2초 후/ })).toHaveProperty('disabled', true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(screen.getByRole('button', { name: '다시 시도' })).toHaveProperty('disabled', false);
+    expect(enterQueue).toHaveBeenCalledTimes(1);
+  });
   it.each(['WAITING', 'READY'])('UX-08 restores the stored UUID and owner on %s', async (status) => {
     saveQueueTabSession(1, { uuid: 'saved', ownerClientId: 'owner' });
     vi.mocked(getQueueStatus).mockResolvedValue({ uuid: 'saved', status, position: 8, totalWaiting: 20, estimatedWaitSeconds: 30 } as never);
@@ -177,10 +189,90 @@ describe('UX-07 대기열 입장과 재시도 / UX-08 세션 복구와 READY 소
     useAuthStore.setState({ user: null }); show();
     expect(await screen.findByText('/login:')).toBeTruthy(); expect(enterQueue).not.toHaveBeenCalled();
   });
+  it.each(['/queue/not-a-number', '/queue/0'])('UX-08 rejects an invalid concert route: %s', async (pathname) => {
+    show(null, false, pathname);
+    expect(await screen.findByText('/:')).toBeTruthy();
+    expect(enterQueue).not.toHaveBeenCalled(); expect(getQueueStatus).not.toHaveBeenCalled();
+  });
   it('UX-08 ignores token and entry responses after unmount', async () => {
     let resolve!: (value: never) => void;
     vi.mocked(enterQueue).mockReturnValue(new Promise((done) => { resolve = done; }));
     const view = show(); view.unmount();
+    await act(async () => { resolve({ uuid: 'queue', status: 'READY', owner: true, ownerClientId: 'owner' } as never); });
+    expect(getQueueToken).not.toHaveBeenCalled();
+  });
+  it('UX-08 uses the latest stored owner after a delayed snapshot', async () => {
+    let resolve!: (value: never) => void;
+    saveQueueTabSession(1, { uuid: 'saved', ownerClientId: 'owner' });
+    vi.mocked(getQueueStatus).mockReturnValue(new Promise((done) => { resolve = done; }));
+    show(null); await act(async () => {});
+    saveQueueTabSession(1, { uuid: 'saved', ownerClientId: 'other-tab' });
+    await act(async () => { resolve({ uuid: 'saved', status: 'READY' } as never); });
+    expect(screen.getByText('다른 탭에서 대기 중')).toBeTruthy();
+    expect(getQueueToken).not.toHaveBeenCalled();
+    expect(localStorage.getItem('ticketvault-queue-session:1')).toContain('other-tab');
+  });
+  it('UX-08 preserves a valid restored session on a token authorization failure', async () => {
+    saveQueueTabSession(1, { uuid: 'saved', ownerClientId: 'owner' });
+    vi.mocked(getQueueStatus).mockResolvedValue({ uuid: 'saved', status: 'READY' } as never);
+    vi.mocked(getQueueToken).mockRejectedValue({ response: { status: 403 } });
+    show(null); await screen.findByRole('button', { name: '다시 시도' });
+    expect(screen.queryByText('/concerts/1:')).toBeNull();
+    expect(localStorage.getItem('ticketvault-queue-session:1')).toContain('saved');
+  });
+  it('UX-08 fences a late token from a replaced session', async () => {
+    let resolve!: (value: never) => void;
+    await waiting();
+    vi.mocked(getQueueToken).mockReturnValue(new Promise((done) => { resolve = done; }));
+    const callback = vi.mocked(useQueueSSE).mock.lastCall![1];
+    act(() => { callback({ uuid: 'queue', status: 'READY' } as never); });
+    saveQueueTabSession(1, { uuid: 'replacement', ownerClientId: 'owner' });
+    await act(async () => { resolve({ token: 'stale' } as never); });
+    expect(screen.queryByText('/booking-room/1:stale')).toBeNull();
+    expect(localStorage.getItem('ticketvault-queue-session:1')).toContain('replacement');
+  });
+  it('UX-08 preserves a replacement UUID arriving during snapshot restore', async () => {
+    let resolve!: (value: never) => void;
+    saveQueueTabSession(1, { uuid: 'saved', ownerClientId: 'owner' });
+    vi.mocked(getQueueStatus).mockReturnValue(new Promise((done) => { resolve = done; }));
+    show(null); await act(async () => {});
+    saveQueueTabSession(1, { uuid: 'replacement', ownerClientId: 'other-tab' });
+    await act(async () => { resolve({ uuid: 'saved', status: 'WAITING' } as never); });
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeTruthy();
+    expect(localStorage.getItem('ticketvault-queue-session:1')).toContain('replacement');
+    expect(getQueueToken).not.toHaveBeenCalled();
+  });
+  it.each(['success', 'failure'])('UX-08 ignores a timed-out snapshot late %s', async (outcome) => {
+    let resolve!: (value: never) => void;
+    let reject!: (error: unknown) => void;
+    saveQueueTabSession(1, { uuid: 'saved', ownerClientId: 'owner' });
+    vi.mocked(getQueueStatus).mockReturnValue(new Promise((done, failed) => { resolve = done; reject = failed; }));
+    vi.useFakeTimers(); show(null);
+    await act(async () => { await vi.advanceTimersByTimeAsync(10_000); });
+    expect(screen.getByRole('button', { name: '다시 시도' })).toBeTruthy();
+    await act(async () => {
+      if (outcome === 'success') resolve({ uuid: 'saved', status: 'READY' } as never);
+      else reject({ response: { status: 404 } });
+    });
+    expect(screen.queryByText('/concerts/1:')).toBeNull(); expect(getQueueToken).not.toHaveBeenCalled();
+    expect(localStorage.getItem('ticketvault-queue-session:1')).toContain('saved');
+  });
+  it('UX-08 observes ownership removal through storage events and ignores stale UUID events', async () => {
+    await waiting();
+    const callback = vi.mocked(useQueueSSE).mock.lastCall![1];
+    await act(async () => { callback({ uuid: 'older-session', status: 'READY' } as never); });
+    expect(getQueueToken).not.toHaveBeenCalled(); expect(screen.getByText('현재 대기 순번')).toBeTruthy();
+    fireEvent(window, new StorageEvent('storage', { key: 'unrelated' }));
+    localStorage.removeItem('ticketvault-queue-session:1');
+    fireEvent(window, new StorageEvent('storage', { key: 'ticketvault-queue-session:1' }));
+    await update('READY'); expect(screen.getByText('다른 탭에서 대기 중')).toBeTruthy();
+    expect(getQueueToken).not.toHaveBeenCalled();
+  });
+  it('UX-08 ignores a late takeover response after leaving the queue', async () => {
+    let resolve!: (value: never) => void;
+    await waiting(false); await update('READY');
+    vi.mocked(takeOverQueue).mockReturnValue(new Promise((done) => { resolve = done; }));
+    fireEvent.click(screen.getByRole('button', { name: '이 창에서 계속 진행' })); cleanup();
     await act(async () => { resolve({ uuid: 'queue', status: 'READY', owner: true, ownerClientId: 'owner' } as never); });
     expect(getQueueToken).not.toHaveBeenCalled();
   });

@@ -48,6 +48,12 @@ describe('FE-QUEUE-02 enterQueue retry contract', () => {
     expect(post).toHaveBeenCalledTimes(1);
     expect(post).toHaveBeenCalledWith('/api/queue/enter', REQ, { signal: controller.signal });
   });
+  test('UX-07 single-attempt success returns the server session with cancellation enabled', async () => {
+    const controller = new AbortController();
+    post.mockResolvedValueOnce({ data: { data: ENTER_RES } });
+    expect(await enterQueue(REQ, { signal: controller.signal, retry: false })).toEqual(ENTER_RES);
+    expect(post).toHaveBeenCalledTimes(1);
+  });
 
   test('succeeds on first attempt without retry', async () => {
     post.mockResolvedValueOnce({ data: { data: ENTER_RES } });
