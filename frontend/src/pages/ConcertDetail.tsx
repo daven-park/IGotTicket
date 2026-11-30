@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Concert } from '../types/concert';
-import { getConcertById, deleteConcert } from '../api/concert';
+import { checkAvailability, getConcertById, deleteConcert } from '../api/concert';
 import { useAuthStore } from '../store/authStore';
 import { useSeatPricing } from '../hooks/useSeatPricing';
 import SeatPriceLabel from '../components/SeatPriceLabel';
@@ -36,8 +36,11 @@ export default function ConcertDetail() {
   const [loading, setLoading] = useState(true);
   const [availableSeats, setAvailableSeats] = useState<number>(0);
   const [deleting, setDeleting] = useState(false);
-  const queueWindow = useRef<Window | null>(null);
-  const [popupError, setPopupError] = useState('');
+  const admissionRequest = useRef<AbortController | null>(null);
+  const clearAdmissionTimers = useRef<() => void>(() => {});
+  const [checkingAdmission, setCheckingAdmission] = useState(false);
+  const [slowAdmission, setSlowAdmission] = useState(false);
+  const [admissionError, setAdmissionError] = useState('');
 
   const fetchConcert = useCallback(async () => {
     if (!id) return;
@@ -58,17 +61,15 @@ export default function ConcertDetail() {
   }, [fetchConcert]);
 
   useEffect(() => {
-    const handler = (e: MessageEvent) => {
-      if (e.origin !== window.location.origin || !queueWindow.current || e.source !== queueWindow.current) return;
-      if (e.data?.concertId !== Number(id)) return;
-      if (e.data?.type === 'QUEUE_ADMITTED') {
-        queueWindow.current = null;
-        navigate(`/booking-room/${id}`, { state: { queueToken: e.data.token ?? null } });
-      }
+    setCheckingAdmission(false);
+    setSlowAdmission(false);
+    setAdmissionError('');
+    return () => {
+      admissionRequest.current?.abort();
+      admissionRequest.current = null;
+      clearAdmissionTimers.current();
     };
-    window.addEventListener('message', handler);
-    return () => window.removeEventListener('message', handler);
-  }, [id, navigate]);
+  }, [id, user]);
 
   const handleDelete = async () => {
     if (!concert) return;
@@ -83,18 +84,53 @@ export default function ConcertDetail() {
     }
   };
 
-  const handleBooking = () => {
+  const handleBooking = async () => {
     if (!user) {
       navigate('/login', { state: { from: { pathname: `/concerts/${id}` } } });
       return;
     }
-    setPopupError('');
-    queueWindow.current = window.open(
-      `/queue/${id}`,
-      'queue_window',
-      'width=420,height=640,resizable=no,scrollbars=yes'
-    );
-    if (!queueWindow.current) setPopupError('팝업이 차단되었습니다. 팝업을 허용한 뒤 다시 예매해주세요.');
+    if (admissionRequest.current) return;
+    const request = new AbortController();
+    admissionRequest.current = request;
+    setCheckingAdmission(true);
+    setAdmissionError('');
+    const delayedLabel = window.setTimeout(() => { if (!request.signal.aborted) setSlowAdmission(true); }, 300);
+    const fail = () => {
+      setAdmissionError('입장 가능 여부를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      setCheckingAdmission(false);
+      setSlowAdmission(false);
+    };
+    const deadline = window.setTimeout(() => {
+      request.abort();
+      if (admissionRequest.current === request) {
+        admissionRequest.current = null;
+        window.clearTimeout(delayedLabel);
+        fail();
+      }
+    }, 5000);
+    clearAdmissionTimers.current = () => {
+      window.clearTimeout(delayedLabel);
+      window.clearTimeout(deadline);
+    };
+    try {
+      const decision = await checkAvailability(Number(id), request.signal);
+      if (request.signal.aborted) return;
+      if (decision?.queueRequired !== false) throw new Error('Invalid availability response');
+      navigate(`/booking-room/${id}`);
+    } catch (error) {
+      if (request.signal.aborted) return;
+      if ((error as { response?: { status?: number } })?.response?.status === 429) {
+        navigate(`/queue/${id}`, { state: { queueRequiredFor: Number(id) } });
+      } else fail();
+    } finally {
+      window.clearTimeout(delayedLabel);
+      window.clearTimeout(deadline);
+      if (admissionRequest.current === request) {
+        admissionRequest.current = null;
+        setCheckingAdmission(false);
+        setSlowAdmission(false);
+      }
+    }
   };
 
   if (loading) {
@@ -275,13 +311,14 @@ export default function ConcertDetail() {
               ) : (
                 <button
                   onClick={handleBooking}
+                  disabled={checkingAdmission}
                   className="w-full py-3.5 bg-[#e8003d] dark:bg-[#ff2d55] text-white font-bold text-sm hover:bg-[#c20033] dark:hover:bg-[#e8003d] active:scale-[0.98] transition-all"
                 >
-                  예매하기
+                  {slowAdmission ? '입장 확인 중…' : '예매하기'}
                 </button>
               )}
 
-              {popupError && <p role="alert" className="mt-3 text-sm text-red-500">{popupError}</p>}
+              {admissionError && <p role="alert" className="mt-3 text-sm text-red-500">{admissionError}</p>}
               {!user && !isSoldOut && (
                 <p className="text-[11px] text-center text-[#8e8e93] mt-3">
                   예매하려면 로그인이 필요합니다

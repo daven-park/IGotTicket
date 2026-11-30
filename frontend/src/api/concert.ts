@@ -53,10 +53,10 @@ export interface ConcertAvailability {
   queueRequired: boolean;
 }
 
-// Phase 4: 429 응답은 BookingRoom이 대기열 진입으로 분기할 수 있도록 그대로 전파한다.
-export const checkAvailability = async (concertId: number): Promise<ConcertAvailability> => {
+// ConcertDetail uses 429 to enter the same-tab queue without a second check.
+export const checkAvailability = async (concertId: number, signal?: AbortSignal): Promise<ConcertAvailability> => {
   const res = await apiClient.get<ApiResponse<ConcertAvailability>>(
-    `/api/concerts/${concertId}/availability`
+    `/api/concerts/${concertId}/availability`, { signal }
   );
   return res.data.data;
 };
