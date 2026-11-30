@@ -276,4 +276,26 @@ describe('UX-07 대기열 입장과 재시도 / UX-08 세션 복구와 READY 소
     await act(async () => { resolve({ uuid: 'queue', status: 'READY', owner: true, ownerClientId: 'owner' } as never); });
     expect(getQueueToken).not.toHaveBeenCalled();
   });
+  it('UX-08 retries the failed takeover action', async () => {
+    await waiting(false); await update('READY');
+    vi.mocked(takeOverQueue).mockRejectedValueOnce(new Error());
+    fireEvent.click(screen.getByRole('button', { name: '이 창에서 계속 진행' }));
+    const retry = await screen.findByRole('button', { name: '다시 시도' });
+    vi.mocked(takeOverQueue).mockResolvedValueOnce({ uuid: 'queue', status: 'WAITING', owner: true, ownerClientId: 'owner', position: 4 } as never);
+    fireEvent.click(retry);
+    expect(await screen.findByText('4')).toBeTruthy();
+    expect(takeOverQueue).toHaveBeenCalledTimes(2); expect(enterQueue).toHaveBeenCalledTimes(1);
+  });
+  it('UX-08 reconfirms replacement on retry', async () => {
+    await waiting(false); await update('READY');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(true).mockReturnValueOnce(false).mockReturnValueOnce(true);
+    vi.mocked(replaceQueue).mockRejectedValueOnce(new Error());
+    fireEvent.click(screen.getByRole('button', { name: '기존 권한을 포기하고 새 대기열로 이동' }));
+    const retry = await screen.findByRole('button', { name: '다시 시도' });
+    fireEvent.click(retry); expect(replaceQueue).toHaveBeenCalledTimes(1);
+    vi.mocked(replaceQueue).mockResolvedValueOnce({ uuid: 'replacement', status: 'WAITING', owner: true, ownerClientId: 'owner', position: 5 } as never);
+    fireEvent.click(retry);
+    expect(await screen.findByText('5')).toBeTruthy();
+    expect(confirm).toHaveBeenCalledTimes(3); expect(replaceQueue).toHaveBeenCalledTimes(2); expect(enterQueue).toHaveBeenCalledTimes(1);
+  });
 });
