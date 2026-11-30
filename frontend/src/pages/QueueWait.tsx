@@ -233,6 +233,7 @@ export default function QueueWait() {
 
   const handleTakeOver = () => {
     if (!queueUuid) return;
+    retryRef.current = handleTakeOver;
     void run(async (signal) => {
       const entry = await takeOverQueue({ uuid: queueUuid, clientId });
       if (signal.aborted) return;
@@ -243,6 +244,7 @@ export default function QueueWait() {
   };
   const handleReplace = () => {
     if (!queueUuid || !window.confirm('기존 입장 권한을 포기하고 새 대기열로 이동할까요? 기존 순번은 복구할 수 없습니다.')) return;
+    retryRef.current = handleReplace;
     void run(async (signal) => {
       const entry = await replaceQueue({ uuid: queueUuid, concertId: id, clientId });
       if (!signal.aborted) { tokenRequestedRef.current = false; applyEntry(entry); }
