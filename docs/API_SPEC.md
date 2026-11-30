@@ -330,49 +330,23 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ---
 
-## 예매 전체 플로우 (새 창 방식)
+## 예매 전체 플로우
 
 ```
-[원래 창] 콘서트 상세 페이지 — 예매 버튼 클릭
-    │
-    └─ window.open('/booking-room/:concertId')  ← 새 브라우저 창 오픈
-                          │
-              [새 창] GET /api/concerts/:id/availability
-                          │
-              ┌───────────┴────────────┐
-          여유 있음                  초과 (429)
-              │                        │
-              ▼                        ▼
-      step: SEAT_SELECT         POST /api/queue/enter
-      (구역/좌석 선택)                 │ uuid 수신
-              │                        │
-              │              SSE: GET /api/queue/status/:uuid
-              │                        │
-              │               ├─ WAITING: 순번/대기시간 갱신
-              │               └─ READY
-              │                        │
-              │               GET /api/queue/token/:uuid
-              │                        │ token 수신
-              │                        ▼
-              └──────────→  step: SEAT_SELECT
-                            (구역/좌석 선택)
-                                        │
-                                        ▼
-                            POST /api/bookings
-                            (헤더: X-Queue-Token: {token} — Phase 4~)
-                                        │
-                            ┌───────────┴────────┐
-                         성공 (201)           실패
-                            │                   └─ 에러 표시
-                            ▼
-                     step: PAYMENT (더미 결제)
-                            │
-                            ▼
-                     step: COMPLETE
-                            │
-                     postMessage → 원래 창 갱신
-                     window.close()
+공연 상세의 예매 클릭 → GET /api/concerts/:id/availability
+    ├─ 200·queueRequired=false → 같은 탭에서 날짜 선택
+    └─ 429 → 같은 탭에서 대기열 화면 → POST /api/queue/enter
+               ├─ WAITING → SSE로 순번·대기시간 갱신
+               └─ READY → 소유 탭이 GET /api/queue/token/:uuid
+                           → 같은 탭에서 날짜 선택
+
+날짜 선택 → 좌석 선택 → 주문 확인 → 모의 결제 → POST /api/bookings
+    ├─ 대기열 통과 시 X-Queue-Token 헤더 전달
+    ├─ 성공 (201) → 예매 완료
+    └─ 실패 → 오류 표시
 ```
+
+지연·재시도와 세션 복구 동작은 [프런트엔드 예매 진입 계약](FRONTEND_SPEC.md#같은-탭에서-예매와-대기열-진입)을 따른다.
 
 ---
 

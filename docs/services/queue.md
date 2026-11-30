@@ -67,8 +67,8 @@ query JWT만 전달하면 `401`이다. 계약과 경로 목록은 [API 명세](.
 | 예매 입장 제어 | JWT 뒤 token 단일 claim, 성공 예매 뒤 admission 소비 | `backend/.../global/filter/QueueAdmissionFilter.java`, `backend/.../domain/queue/service/QueueAdmissionService.java` | `POST /api/bookings`에만 적용. 같은 token의 동시 예매 검증은 Lua `SET NX EX` claim으로 하나만 통과 |
 | 입장 가능 여부 | active 정원 또는 대기자 존재 시 `429` | `backend/.../domain/queue/service/QueueAvailabilityService.java` | `GET /api/concerts/{id}/availability` |
 | 백엔드 자동화 테스트 | Testcontainers PostgreSQL 16 + Redis 7, MockMvc | `backend/src/test/java/com/ticketing/backend/domain/queue/**` | lifecycle, 만료, 소유권, availability/SSE HTTP 계약, 예매 Token 필터·소모 검증 완료 |
-| 예매 대기열 E2E | Playwright Chromium + API 계약 모킹 | `frontend/e2e/booking-room-queue.spec.ts` | 일반 입장과 `429 → enter → SSE READY → token → booking` 브라우저 흐름 검증 |
-| 다중 탭 owner 제어 | `clientId`, `localStorage`, `BroadcastChannel`, replace/takeover | `backend/.../QueueService.java`, `frontend/src/{pages/BookingRoom.tsx,utils/queueTab.ts}` | 기존 세션 재사용, READY 단일 token 발급, 이전 token 무효화 검증 |
+| 예매 대기열 E2E | Playwright Chromium + API 계약 모킹 | `frontend/e2e/booking-room-queue.spec.ts` | 같은 탭의 일반 입장과 `429 → enter → SSE READY → token → booking`을 검증. [프런트엔드 진입 계약](../FRONTEND_SPEC.md#같은-탭에서-예매와-대기열-진입) |
+| 다중 탭 owner 제어 | `clientId`, `localStorage`, `BroadcastChannel`, replace/takeover | `backend/.../QueueService.java`, `frontend/src/{pages/QueueWait.tsx,utils/queueTab.ts}` | 기존 세션 재사용, READY 단일 token 발급, 이전 token 무효화 검증 |
 
 > 상태: ✅ Phase 4 완료. Redis 내부 상태 변경은 Lua로 원자화했고, Dev VM에서 REST lifecycle 500 VU·L4 spike 500명·SSE 500 연결을 모두 검증했다. 실제 Tomcat SSE timeout ASYNC dispatch도 테스트 전용 100ms timeout으로 회귀 검증한다. 관리자 큐 API는 별도 후속 범위이며, 다중 인스턴스 SSE event fan-out은 Phase 6에서 HPA를 열기 전 구현·검증한다.
 
