@@ -40,6 +40,21 @@ beforeEach(() => {
 describe('FE-QUEUE-02 enterQueue retry contract', () => {
   afterEach(() => vi.useRealTimers());
 
+  test('UX-07 single-attempt entry exposes Retry-After and passes cancellation', async () => {
+    const controller = new AbortController();
+    const failure = { response: { status: 503, headers: { 'retry-after': '30' } } };
+    post.mockRejectedValueOnce(failure);
+    await expect(enterQueue(REQ, { signal: controller.signal, retry: false })).rejects.toBe(failure);
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(post).toHaveBeenCalledWith('/api/queue/enter', REQ, { signal: controller.signal });
+  });
+  test('UX-07 single-attempt success returns the server session with cancellation enabled', async () => {
+    const controller = new AbortController();
+    post.mockResolvedValueOnce({ data: { data: ENTER_RES } });
+    expect(await enterQueue(REQ, { signal: controller.signal, retry: false })).toEqual(ENTER_RES);
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
   test('succeeds on first attempt without retry', async () => {
     post.mockResolvedValueOnce({ data: { data: ENTER_RES } });
     const result = await enterQueue(REQ);

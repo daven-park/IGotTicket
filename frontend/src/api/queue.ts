@@ -10,7 +10,10 @@ import {
 } from '../types/queue';
 import { ApiResponse } from '../types/common';
 
-export const enterQueue = async (data: QueueEnterRequest): Promise<QueueEnterResponse> => {
+export const enterQueue = async (
+  data: QueueEnterRequest,
+  options?: { signal: AbortSignal; retry: false },
+): Promise<QueueEnterResponse> => {
   // Queue enter is idempotent per user/concert. Reusing the same clientId lets
   // Redis return the existing session if the first request committed but its
   // response was lost during a transient overload.
@@ -18,10 +21,12 @@ export const enterQueue = async (data: QueueEnterRequest): Promise<QueueEnterRes
 
   for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
     try {
-      const res = await apiClient.post<ApiResponse<QueueEnterResponse>>('/api/queue/enter', data);
+      const res = options
+        ? await apiClient.post<ApiResponse<QueueEnterResponse>>('/api/queue/enter', data, { signal: options.signal })
+        : await apiClient.post<ApiResponse<QueueEnterResponse>>('/api/queue/enter', data);
       return res.data.data;
     } catch (error) {
-      if (!isTransientQueueEnterFailure(error) || attempt === retryDelaysMs.length) {
+      if (options?.retry === false || !isTransientQueueEnterFailure(error) || attempt === retryDelaysMs.length) {
         throw error;
       }
       await delay(retryDelaysMs[attempt]);

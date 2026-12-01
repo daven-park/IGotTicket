@@ -27,7 +27,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        {/* QueueWait: no Layout (popup window) */}
+        {/* QueueWait uses the full page without the shared Layout. */}
         <Route path="/queue/:concertId" element={<QueueWait />} />
 
         {/* All other routes wrapped in Layout */}

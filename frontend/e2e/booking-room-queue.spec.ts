@@ -68,8 +68,10 @@ async function stubConcertAndSeats(page: Page) {
   );
 }
 
-test('UX-02 입장 여유가 있으면 대기열을 거치지 않고 좌석 선택 화면으로 이동한다', async ({ page }) => {
+test('UX-05 팝업 없는 날짜 선택', async ({ page }) => {
   let queueEnterRequests = 0;
+  let popupCount = 0;
+  page.on('popup', () => { popupCount += 1; });
 
   await setAuthenticatedUser(page);
   await stubConcertAndSeats(page);
@@ -82,12 +84,12 @@ test('UX-02 입장 여유가 있으면 대기열을 거치지 않고 좌석 선�
   });
 
   await page.goto('/concerts/1');
-  const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: '예매하기' }).click();
-  const popup = await popupPromise;
 
   await expect(page.getByRole('button', { name: '좌석 선택 →' })).toBeVisible();
   expect(queueEnterRequests).toBe(0);
+  expect(popupCount).toBe(0);
+  await expect(page).toHaveURL(/booking-room\/1/);
 });
 
 test('UX-04 로그인 과부하 429는 Retry-After 동안 재요청하지 않고 재시도를 안내한다', async ({ page }) => {
@@ -113,18 +115,27 @@ test('UX-04 로그인 과부하 429는 Retry-After 동안 재요청하지 않고
   expect(loginRequests).toBe(1);
 });
 
-test('UX-03 429 응답이면 대기열 입장 후 READY 토큰으로 예매 요청을 보낸다', async ({ page }) => {
+test('UX-08 READY 토큰으로 예매 / UX-07 추가 클릭 없는 대기열 입장', async ({ page }) => {
   let releaseReadyEvent: (() => void) | undefined;
   let statusStreamRequested = false;
   let bookingRequestReceived = false;
+  let availabilityRequests = 0;
+  let enterRequests = 0;
+  let popupCount = 0;
+  let releaseEntry!: () => void;
+  const entryReleased = new Promise<void>((resolve) => { releaseEntry = resolve; });
+  page.on('popup', () => { popupCount += 1; });
 
   await setAuthenticatedUser(page);
   await stubConcertAndSeats(page);
-  await page.context().route(`${API_BASE_URL}/api/concerts/1/availability`, (route) =>
-    fulfillJson(route, JSON.stringify({ success: false }), 429)
-  );
-  await page.context().route(`${API_BASE_URL}/api/queue/enter`, (route) =>
-    fulfillJson(route, success({
+  await page.context().route(`${API_BASE_URL}/api/concerts/1/availability`, (route) => {
+    availabilityRequests += 1;
+    return fulfillJson(route, JSON.stringify({ success: false }), 429);
+  });
+  await page.context().route(`${API_BASE_URL}/api/queue/enter`, async (route) => {
+    enterRequests += 1;
+    await entryReleased;
+    await fulfillJson(route, success({
       uuid: queueUuid,
       position: 1,
       totalWaiting: 1,
@@ -132,9 +143,9 @@ test('UX-03 429 응답이면 대기열 입장 후 READY 토큰으로 예매 요�
       status: 'WAITING',
       reused: false,
       owner: true,
-      ownerClientId: 'e2e-owner-tab',
-    }), 201)
-  );
+      ownerClientId: JSON.parse(route.request().postData() ?? '{}').clientId,
+    }), 201);
+  });
   await page.context().route(`${API_BASE_URL}/api/queue/status/${queueUuid}?token=e2e-access-token`, async (route) => {
     statusStreamRequested = true;
     await new Promise<void>((resolve) => {
@@ -166,11 +177,12 @@ test('UX-03 429 응답이면 대기열 입장 후 READY 토큰으로 예매 요�
   });
 
   await page.goto('/concerts/1');
-  const popupPromise = page.waitForEvent('popup');
   await page.getByRole('button', { name: '예매하기' }).click();
-  const popup = await popupPromise;
-
-  await expect(popup.getByText('현재 대기 순번')).toBeVisible();
+  await expect(page).toHaveURL(/queue\/1/);
+  await expect(page.getByText('대기열 입장 중', { exact: true })).toBeVisible();
+  await expect.poll(() => enterRequests).toBe(1);
+  releaseEntry();
+  await expect(page.getByText('현재 대기 순번')).toBeVisible();
   await expect.poll(() => statusStreamRequested).toBe(true);
 
   releaseReadyEvent?.();
@@ -189,9 +201,10 @@ test('UX-03 429 응답이면 대기열 입장 후 READY 토큰으로 예매 요�
 
   await expect(page.getByRole('heading', { name: /예매.*완료/ })).toBeVisible();
   expect(bookingRequestReceived).toBe(true);
+  expect(availabilityRequests).toBe(1); expect(enterRequests).toBe(1); expect(popupCount).toBe(0);
 });
 
-test('UX-02 같은 브라우저의 두 번째 탭은 READY여도 입장 토큰을 발급하지 않는다', async ({ context }) => {
+test('UX-08 다중 탭 소유권', async ({ context }) => {
   let ownerClientId = '';
   let enterRequests = 0;
   let tokenRequests = 0;
@@ -251,13 +264,17 @@ test('UX-02 같은 브라우저의 두 번째 탭은 READY여도 입장 토큰�
       })}\n\n`,
     });
   });
+  await context.route(`${API_BASE_URL}/api/queue/status/${queueUuid}/snapshot`, (route) => fulfillJson(route, success({
+    uuid: queueUuid, status: 'WAITING', position: 1, totalWaiting: 1, estimatedWaitSeconds: 10,
+  })));
   await context.route(`${API_BASE_URL}/api/queue/token/${queueUuid}`, async (route) => {
     tokenRequests += 1;
     await fulfillJson(route, success({ token: 'owner-token', concertId: 1, expiresAt: '2026-12-31T19:05:00Z' }));
   });
 
   const ownerPage = await context.newPage();
-  await ownerPage.goto('/queue/1');
+  await ownerPage.goto('/concerts/1');
+  await ownerPage.getByRole('button', { name: '예매하기' }).click();
   await expect(ownerPage.getByText('현재 대기 순번')).toBeVisible();
 
   const otherPage = await context.newPage();
@@ -269,9 +286,30 @@ test('UX-02 같은 브라우저의 두 번째 탭은 READY여도 입장 토큰�
   await expect.poll(() => tokenRequests).toBe(1);
   await expect(otherPage.getByText('다른 탭에서 대기 중')).toBeVisible();
 
-  // React StrictMode 개발 렌더에서는 effect가 재실행될 수 있다.
-  // 서버의 단일 세션 재사용 계약은 backend 통합 테스트에서 검증하고,
-  // 여기서는 두 탭 중 owner 하나만 token을 요청하는 UI 정책을 검증한다.
-  expect(enterRequests).toBeGreaterThanOrEqual(2);
+  expect(enterRequests).toBe(1);
   expect(tokenRequests).toBe(1);
+});
+
+test('UX-06 상세에서 조회 대기와 재시도', async ({ page }) => {
+  let availabilityRequests = 0;
+  let popupCount = 0;
+  let release!: () => void;
+  const delayed = new Promise<void>((resolve) => { release = resolve; });
+  page.on('popup', () => { popupCount += 1; });
+  await setAuthenticatedUser(page); await stubConcertAndSeats(page);
+  await page.context().route(`${API_BASE_URL}/api/concerts/1/availability`, async (route) => {
+    availabilityRequests += 1;
+    if (availabilityRequests === 1) { await delayed; await fulfillJson(route, success({ queueRequired: false })); }
+    else await fulfillJson(route, success({ queueRequired: false }));
+  });
+  await page.goto('/concerts/1');
+  await page.getByRole('button', { name: '예매하기' }).click();
+  await expect(page.getByRole('button', { name: '입장 확인 중…' })).toBeDisabled();
+  await expect(page).toHaveURL(/concerts\/1/);
+  await expect(page.getByRole('alert')).toBeVisible({ timeout: 7000 });
+  release();
+  await expect(page).toHaveURL(/concerts\/1/);
+  await page.getByRole('button', { name: '예매하기' }).click();
+  await expect(page).toHaveURL(/booking-room\/1/);
+  expect(availabilityRequests).toBe(2); expect(popupCount).toBe(0);
 });
