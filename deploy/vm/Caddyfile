@@ -1,0 +1,15 @@
+{$PORTABLE_HTTPS_HOST} {
+    @management path /actuator /actuator/* /metrics /metrics/*
+    handle @management {
+        respond 404
+    }
+
+    @api path /api /api/*
+    handle @api {
+        reverse_proxy backend:8080
+    }
+
+    handle {
+        reverse_proxy frontend:80
+    }
+}

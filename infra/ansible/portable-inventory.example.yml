@@ -1,0 +1,14 @@
+all:
+  children:
+    virtual_room_test:
+      hosts:
+        test-vm.example.invalid:
+          virtual_room_environment: test
+          virtual_room_expected_hostname: test-vm
+          virtual_room_prepare: false
+    virtual_room_production:
+      hosts:
+        production-vm.example.invalid:
+          virtual_room_environment: production
+          virtual_room_expected_hostname: production-vm
+          virtual_room_prepare: false

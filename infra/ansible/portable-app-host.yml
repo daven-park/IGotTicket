@@ -1,0 +1,76 @@
+---
+- name: Prepare an approved Virtual Room application VM
+  hosts: virtual_room_test:virtual_room_production
+  become: true
+  gather_facts: true
+  any_errors_fatal: true
+  vars:
+    portable_vm_root: /opt/virtual-room-vm
+  tasks:
+    - name: Confirm the intended environment, host and OS before changes
+      ansible.builtin.assert:
+        that:
+          - virtual_room_prepare | default(false) | bool
+          - virtual_room_environment | default('') in ['test', 'production']
+          - (group_names | intersect(['virtual_room_test', 'virtual_room_production']) | length) == 1
+          - ('virtual_room_' + (virtual_room_environment | default(''))) in group_names
+          - ansible_facts.hostname == virtual_room_expected_hostname | default('')
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+          - ansible_facts.architecture == 'x86_64'
+        fail_msg: Rejected unapproved or mismatched portable VM
+
+    - name: Check whether Docker Compose is already installed
+      ansible.builtin.command: docker compose version --short
+      register: compose_before
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Install the Ubuntu Docker and Compose packages on a fresh VM
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2]
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+      when: compose_before.rc | default(1) != 0
+
+    - name: Read the Docker Compose version
+      ansible.builtin.command: docker compose version --short
+      register: compose_version
+      changed_when: false
+      when: not ansible_check_mode or compose_before.rc | default(1) == 0
+
+    - name: Verify support for Compose merge tags
+      ansible.builtin.assert:
+        that: (compose_version.stdout | regex_search('[0-9]+\.[0-9]+\.[0-9]+')) is version('2.24.4', '>=')
+        fail_msg: Docker Compose 2.24.4 or newer is required
+      when: not ansible_check_mode or compose_before.rc | default(1) == 0
+
+    - name: Enable Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+      when: not ansible_check_mode or compose_before.rc | default(1) == 0
+
+    - name: Create the private deployment directories
+      ansible.builtin.file:
+        path: "{{ portable_vm_root }}{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0750'
+      loop: ['', '/deploy', '/deploy/vm']
+
+    - name: Install the shared source-controlled stack files
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../../{{ item }}"
+        dest: "{{ portable_vm_root }}/{{ item }}"
+        owner: root
+        group: root
+        mode: '0644'
+      loop:
+        - docker-compose.deploy.yml
+        - deploy/vm/compose.portable.yml
+        - deploy/vm/Caddyfile
