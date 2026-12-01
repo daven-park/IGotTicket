@@ -1,0 +1,71 @@
+name: Portable VM configuration checks
+
+on:
+  push:
+    branches: [validation/portable-vm]
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - '.github/workflows/portable-vm-checks.yml'
+      - 'deploy/vm/**'
+      - 'docker-compose.deploy.yml'
+      - 'infra/ansible/portable-*'
+      - 'scripts/ci/verify-portable-vm.py'
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/ci/verify-portable-vm.py
+
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install the isolated Ansible runner
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ansible"
+          "$RUNNER_TEMP/ansible/bin/python" -m pip install ansible-core==2.19.3
+      - name: Verify Ubuntu host preparation and idempotence
+        run: |
+          playbook=infra/ansible/portable-app-host.yml
+          test -f "$playbook" || { echo 'PORTABLE-VM-03: playbook missing'; exit 1; }
+          cat > "$RUNNER_TEMP/inventory.yml" <<EOF
+          all:
+            children:
+              virtual_room_test:
+                hosts:
+                  runner:
+                    ansible_connection: local
+                    ansible_python_interpreter: /usr/bin/python3
+                    virtual_room_environment: test
+                    virtual_room_expected_hostname: $(hostname -s)
+                    virtual_room_prepare: true
+          EOF
+          run_playbook() {
+            "$RUNNER_TEMP/ansible/bin/ansible-playbook" -i "$RUNNER_TEMP/inventory.yml" "$playbook" "$@"
+          }
+          run_playbook --syntax-check
+          for mismatch in virtual_room_expected_hostname=wrong-host virtual_room_environment=production virtual_room_prepare=false; do
+            if run_playbook -e "$mismatch" > "$RUNNER_TEMP/rejected.txt"; then
+              echo 'PORTABLE-VM-03: incorrect target accepted'
+              exit 1
+            fi
+            grep -q 'Rejected unapproved or mismatched portable VM' "$RUNNER_TEMP/rejected.txt"
+            test ! -e /opt/virtual-room-vm
+          done
+          run_playbook
+          run_playbook | tee "$RUNNER_TEMP/repeat.txt"
+          grep -E 'runner +: .*changed=0 .*unreachable=0 .*failed=0' "$RUNNER_TEMP/repeat.txt"
+          sudo test ! -e /opt/virtual-room-vm/.env
+          sudo test -f /opt/virtual-room-vm/deploy/vm/Caddyfile
