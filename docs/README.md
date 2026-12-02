@@ -1,6 +1,10 @@
 # 문서 지도
 
+See the [offline integrated rollout acceptance](services/integrated-rollout.md) for the combined candidate.
+
 The [standalone practice contract](services/standalone-practice.md) covers the game image, private core interface and database reconciliation.
+
+- [GCP MSA 1단계 외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md)
 
 게임 백엔드의 현재 통합 검증 범위와 실행 근거는 [practice 전 구간 통합 검증](services/practice.md#백엔드-전-구간-통합-검증-2026-11-24)을 따른다.
 

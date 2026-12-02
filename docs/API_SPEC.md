@@ -242,6 +242,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 ## 외부 공연 API (AGG — 브랜치 구현 중)
 
 [외부 공연 수집 명세](CONCERT_AGGREGATOR_SPEC.md)의 AGG-13이 기준이다. 외부 공연은 예매할 수 없으며 `/api/concerts`와 별개다.
+같은 HTTP 계약을 사용하는 별도 빌드는 [외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md)를 따른다.
 
 | Method | Path | 인증 | 설명 |
 |--------|------|------|------|
