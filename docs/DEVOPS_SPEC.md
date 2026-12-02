@@ -1,5 +1,7 @@
 # DevOps Specification — 콘서트 티켓팅 시스템
 
+2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+
 ## 현재 AWS 기준
 
 이전에는 GCP에서 구현과 운영 검증을 수행했고 2026-11-17 사용자 확인에 따라 현재 작업 기준을 AWS로 전환했다.

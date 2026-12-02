@@ -1,0 +1,61 @@
+---
+# Adapted from the host preparation in 412e78f. Operator supplies one approved target.
+- name: Stage reviewed Compose declarations on one approved VM
+  hosts: all
+  become: true
+  gather_facts: true
+  any_errors_fatal: true
+  vars:
+    branch_map:
+      refs/heads/develop: test
+      refs/heads/main: production
+    placement_env: "{{ branch_map[release_ref] }}"
+    expected_host: "vr-{{ placement_env }}-{{ service_role }}"
+    config_dir: "/etc/virtual-room/{{ placement_env }}/{{ service_role }}"
+  tasks:
+    - name: Verify exact target before staging
+      ansible.builtin.assert:
+        that:
+          - placement_approved | default(false) | bool
+          - ansible_play_hosts_all | length == 1
+          - release_ref in branch_map
+          - service_role in ['core', 'catalog', 'game']
+          - inventory_hostname == expected_host
+          - ansible_facts.hostname == expected_host
+          - ansible_facts.distribution == 'Ubuntu'
+          - ansible_facts.distribution_version == '24.04'
+          - ansible_facts.architecture == 'x86_64'
+
+    - name: Install Compose and Docker from the approved OS mirror
+      ansible.builtin.apt:
+        name: [docker.io, docker-compose-v2]
+        state: present
+
+    - name: Render declarations on the controller
+      ansible.builtin.command:
+        argv: "{{ [ansible_playbook_python, playbook_dir + '/render.py', release_ref, service_role] + (['--split'] if split_routes | default(false) | bool else []) }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      register: rendered
+
+    - name: Create private service directory
+      ansible.builtin.file:
+        path: "{{ config_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+
+    - name: Stage Compose project
+      ansible.builtin.copy:
+        dest: "{{ config_dir }}/compose.json"
+        content: "{{ (rendered.stdout | from_json).compose | to_nice_json }}"
+        mode: '0600'
+
+    - name: Stage routing candidate for reviewed edge reload
+      ansible.builtin.copy:
+        dest: "{{ config_dir }}/Caddyfile.next"
+        content: "{{ (rendered.stdout | from_json).caddyfile }}"
+        mode: '0600'
+      when: service_role == 'core'

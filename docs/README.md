@@ -1,5 +1,7 @@
 # 문서 지도
 
+2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+
 See the [offline integrated rollout acceptance](services/integrated-rollout.md) for the combined candidate.
 
 The [standalone practice contract](services/standalone-practice.md) covers the game image, private core interface and database reconciliation.

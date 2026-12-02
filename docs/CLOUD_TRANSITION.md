@@ -1,5 +1,7 @@
 # GCP에서 AWS로 전환한 현재 실행 기준
 
+2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+
 ## 전환 배경과 보존 원칙
 
 이 프로젝트는 **GCP에서 VM baseline, GKE, Cloud SQL, Memorystore, GitOps와 부하, 장애 실험을 수행한 뒤 AWS로 전환했다.**

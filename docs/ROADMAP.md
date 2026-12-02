@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+
 Review the [combined candidate and placement prerequisites](services/integrated-rollout.md) before planning any GCP traffic or writer switch.
 
 2026-12-02 [Standalone practice](services/standalone-practice.md) awaits private route isolation, data reconciliation and rollback review before routing can change.

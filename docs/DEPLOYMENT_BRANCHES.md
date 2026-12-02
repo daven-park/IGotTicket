@@ -1,5 +1,7 @@
 # 환경별 배포 브랜치
 
+2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+
 ## 현재 AWS 기준
 
 이전 GCP 배포 흐름을 운영한 뒤 현재는 AWS 기준으로 전환했다.

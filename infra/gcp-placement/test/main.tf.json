@@ -1,0 +1,42 @@
+{
+  "terraform": {
+    "required_version": "~> 1.9.0",
+    "required_providers": {
+      "google": {
+        "source": "hashicorp/google",
+        "version": "= 6.50.0"
+      }
+    },
+    "backend": {
+      "gcs": {
+        "bucket": "igotticket-516502-test-tfstate",
+        "prefix": "placement"
+      }
+    }
+  },
+  "provider": {
+    "google": {
+      "project": "igotticket-516502",
+      "region": "asia-northeast3",
+      "zone": "asia-northeast3-a"
+    }
+  },
+  "variable": {
+    "ubuntu_image": {
+      "type": "string",
+      "description": "Reviewed immutable Ubuntu 24.04 amd64 image self-link (not a family).",
+      "validation": {
+        "condition": "${can(regex(\"^projects/ubuntu-os-cloud/global/images/ubuntu-2404-noble-amd64-v[0-9]+$\", var.ubuntu_image))}",
+        "error_message": "Supply a dated Ubuntu 24.04 amd64 image."
+      }
+    }
+  },
+  "module": {
+    "placement": {
+      "source": "../module",
+      "environment": "test",
+      "subnet": "10.20.0.0/24",
+      "ubuntu_image": "${var.ubuntu_image}"
+    }
+  }
+}
