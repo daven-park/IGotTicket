@@ -1,3 +1,5 @@
+TRUNCATE TABLE external_concerts RESTART IDENTITY;
+
 INSERT INTO external_concerts
     (source, external_id, title, venue, start_date, end_date, poster_url, detail_url,
      last_seen_at, created_at, updated_at)

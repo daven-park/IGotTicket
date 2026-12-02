@@ -30,6 +30,13 @@ jobs:
       - name: Start and test the standalone catalog with PostgreSQL
         working-directory: backend
         run: ./gradlew -p external-concert-catalog check bootJar --no-daemon
+      - name: Preserve the candidate coverage summary data
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-jacoco
+          path: backend/external-concert-catalog/build/reports/jacoco/test/jacocoTestReport.xml
+          if-no-files-found: error
+          retention-days: 7
       - name: Inspect both JARs and verify unchanged legacy V7
         working-directory: backend
         run: |

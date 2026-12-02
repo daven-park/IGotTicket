@@ -39,7 +39,7 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
                 "management.endpoint.health.show-components=always"
         })
 @Testcontainers
-@Sql(scripts = "/catalog-fixture.sql", executionPhase = Sql.ExecutionPhase.BEFORE_TEST_CLASS)
+@Sql("/catalog-fixture.sql")
 class CatalogHttpTest {
     private static final String CATALOG_PATH = "/api/external-concerts";
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -144,10 +144,14 @@ class CatalogHttpTest {
         JsonNode health = getJson("/actuator/health", 200);
         assertThat(health.get("status").asText()).isEqualTo("UP");
         assertThat(health.at("/components/db/status").asText()).isEqualTo("UP");
-        for (String path : List.of("/api/concerts", "/api/concerts/1/seats", "/api/bookings",
-                "/api/queue/1/status", "/api/practice/rankings", "/actuator/beans")) {
+        for (String path : List.of("/api/concerts", "/api/concerts/1/seats", "/api/bookings/me",
+                "/api/queue/status/00000000-0000-0000-0000-000000000001/snapshot",
+                "/api/practice/ranking", "/actuator/beans")) {
             assertThat(get(path).statusCode()).as(path).isEqualTo(404);
         }
+        HttpResponse<Void> write = HTTP.send(request(CATALOG_PATH).POST(HttpRequest.BodyPublishers.noBody()).build(),
+                HttpResponse.BodyHandlers.discarding());
+        assertThat(write.statusCode()).isEqualTo(405);
     }
 
     private JsonNode getJson(String path, int expectedStatus) throws Exception {
@@ -157,7 +161,11 @@ class CatalogHttpTest {
     }
 
     private HttpResponse<String> get(String path) throws Exception {
-        return HTTP.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
-                .timeout(Duration.ofSeconds(5)).GET().build(), HttpResponse.BodyHandlers.ofString());
+        return HTTP.send(request(path).GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .timeout(Duration.ofSeconds(5));
     }
 }
