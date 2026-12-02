@@ -1,5 +1,7 @@
 # 문서 지도
 
+The [standalone practice contract](services/standalone-practice.md) covers the game image, private core interface and database reconciliation.
+
 게임 백엔드의 현재 통합 검증 범위와 실행 근거는 [practice 전 구간 통합 검증](services/practice.md#백엔드-전-구간-통합-검증-2026-11-24)을 따른다.
 
 2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
@@ -258,5 +260,3 @@ API·DB 변경은 관련 SPEC과 services 문서, 운영 변경은 환경 README
 후속 승인 실행은 1,250 VU 초기 enter의 5초 timeout 2건에서 중단했고 회복을 통과했다. 1,500 VU는 미실행이며 VM은 다시 중지했다. 지연 경로와 증설 효과는 미확정이다. 선행 성공·회복 검토와 첫 문제 구간 중단·기록 기준은 [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md)을 따른다.
 
 - [고정 실패 코드·점진 trace 회수 VM 검증](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)
-
-[Standalone practice candidate](services/standalone-practice.md)

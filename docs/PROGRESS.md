@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-12-02 The [standalone practice candidate](services/standalone-practice.md) builds a separate game image and retains the core routes. Synthetic CI verification and the route-cutover gate are tracked on the candidate branch.
+
 2026-11-29 [같은 탭의 예매와 대기열 진입](FRONTEND_SPEC.md#같은-탭에서-예매와-대기열-진입)을 구현했다. 정상 입장과 혼잡 분기에서 팝업 0개, 조회 시간 제한, 세션 복구와 READY 토큰을 확인했다. [AWS 격리 검증](FRONTEND_SPEC.md#aws-격리-검증-결과)에서 수정 전 실패 재현 후 최종 회귀와 커버리지 gate를 통과했다. 실제 서비스 지연 측정과 배포는 미실행이다.
 
 2026-11-29 [AWS 실제 서비스 연결](AWS_OBSERVABILITY_SPEC.md#aws-실제-서비스-연결)을 완료했다. 전용 관측 EC2에서 사설 TLS 수집, Grafana 대시보드 4개와 공개 점검 2개를 확인했다. develop 앱·관측성 자동 배포가 성공했고 실제 공연 목록 요청의 HTTP p95가 계산됐다.
@@ -561,5 +563,3 @@ Buildx 설치/새 JAR 이미지·profile gate·event/Redis 연결·VM 회귀 계
 준비 코드의 전체 VM 회귀를 통과한 뒤 [preflight 별칭 우회](PHASE7_TROUBLESHOOTING.md#사전-점검-별칭-우회-차단--2026-10-06)를 추가 차단했다. 후속 regression을 VM에서 확인하고 새 관측의 실행·정리 근거를 기록한다. 실제 GKE 변경/고부하는 미실행이다.
 
 [Redis 오류 prefix와 원격 실패 전달](PHASE7_TROUBLESHOOTING.md#redis-오류-종류와-원격-실패-전달-보강--2026-10-06)을 보강했다. 초기 fixture의 failed_calls 증가를 실제 요청 실패로 단정하지 않고 안전한 INFO 오류 분류를 VM에서 대조한다.
-
-[Standalone practice candidate](services/standalone-practice.md)

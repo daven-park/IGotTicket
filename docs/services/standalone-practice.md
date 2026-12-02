@@ -9,7 +9,19 @@ The game process owns only the three existing practice routes. Core continues to
 | GAME-03 | Protected records and submissions accept the caller's actual access token. Core applies the existing JWT filter and current revocation state on every request. Missing, invalid, expired, refresh and logged-out tokens receive 401. Revocation unavailability receives 503 and Retry-After. Caller identity headers have no authority. | protected route integration and private core authentication tests |
 | GAME-04 | Opt-in private HTTPS POST endpoints accept only a separately authenticated game client. Direct TLS and a dedicated high-entropy service credential are required. Disabled channel, missing or wrong service authentication, timeouts and malformed replies fail closed. No redirects, user-supplied destinations or credential logging. | core service-channel rejection and game client tests |
 | GAME-05 | Caller lookup returns only a positive numeric ID. Name lookup accepts up to 50 positive user IDs and returns only matched IDs and public ranking names. Empty rankings skip lookup. A successful lookup with a missing user preserves the existing fallback. A failed lookup fails the request. Public ranking retains period, UTC boundary, ordering, limit and response envelope. | public ranking, name fallback and identity tests |
-| GAME-06 | Preserve the existing submission validation, 201 envelope, record keys, per-user lock, rate-limit response and ranking tie order. | existing practice assertions and HTTP parity tests |
+| GAME-06 | Preserve the configured browser origin allowlist and authenticated preflight behavior. Preserve the existing submission validation, 201 envelope, record keys, per-user lock, rate-limit response and ranking tie order. | existing practice assertions and HTTP parity tests |
+
+## Build and runtime contract
+
+Use the repository Gradle wrapper with Java 21: `bash backend/gradlew -p practice-game bootJar`. Build the image from the repository root with `docker build -f practice-game/Dockerfile .`. The image starts the same executable jar as an unprivileged user on port 8080. CI builds and exercises it on an ephemeral amd64 runner.
+
+Give the game its own PostgreSQL database and role using `PRACTICE_DB_URL`, `PRACTICE_DB_USER` and `PRACTICE_DB_PASSWORD`. The URL must target the dedicated game database. Its only application tables are the two practice tables. The role has no core database grants. Preserve PostgreSQL 16, timestamp semantics and the source time zone. Both migration resources come from the original backend, so a fresh game database records V5 and V6 with the original checksums. Existing core migration history remains owned by core.
+
+Configure `PRACTICE_CORE_ORIGIN` as a private HTTPS origin with a certificate trusted by the game JVM. Set `PRACTICE_BRIDGE_ENABLED=true` only on the intended core candidate and inject the same separately generated service credential through `PRACTICE_BRIDGE_SECRET` on both processes. Use 32 random bytes encoded as hex. Keep this credential separate from all user-token keys. The core connector must terminate TLS itself. Only the game may reach the private paths, and the public edge must deny `/internal/practice/**`. The candidate branch provides neither edge rules nor cloud resources.
+
+- `POST /internal/practice/identity` receives the original bearer header and the game service credential. The existing JWT filter validates token type, expiry and revocation before the handler returns the numeric user ID.
+- `POST /internal/practice/names` receives the service credential and a bounded list of numeric IDs in `X-Practice-Ids`. Only ID and public name are projected from core. A missing account produces the existing fallback after a successful lookup.
+- The client uses a fixed origin, disables redirects, limits connect/read waits to 1.5/2 seconds and caps replies at 32 KiB. Keep credentials, request headers, names, identifiers and raw response bodies out of access/debug logs.
 
 ## Reconciliation gate
 

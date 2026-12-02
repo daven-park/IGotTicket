@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-02 [Standalone practice](services/standalone-practice.md) awaits private route isolation, data reconciliation and rollback review before routing can change.
+
 2026-11-29 [같은 탭의 예매와 대기열 진입](FRONTEND_SPEC.md#같은-탭에서-예매와-대기열-진입)은 명세 → 실패 재현 → 구현 → [AWS 격리 회귀·커버리지 검증](FRONTEND_SPEC.md#aws-격리-검증-결과)까지 완료했다. 브랜치 통합과 배포는 미실행이다.
 
 2026-11-25 [AGG-14~19 frontend 보완 재검증](CONCERT_AGGREGATOR_SPEC.md#개별-테스트-증거-재실행-2026-11-25)에서 red 실패 8건, green 통과 271건, 각 실행의 E2E 6건을 개별 증거와 대조했다. [CI 증거 보관 PR #164](https://github.com/daven-park/virtual_room_test/pull/164)와 외부 공연 PR #163의 develop 병합은 보류한다. 두 출처의 활성화 조건은 [수집 명세](CONCERT_AGGREGATOR_SPEC.md#이용약관-검토-2026-11-25-사용자-검토)를 따른다.
@@ -608,5 +610,3 @@ Buildx 설치/새 JAR 이미지·profile gate·event/Redis 연결·VM 회귀 계
 준비 코드의 전체 VM 회귀를 통과한 뒤 [preflight 별칭 우회](PHASE7_TROUBLESHOOTING.md#사전-점검-별칭-우회-차단--2026-10-06)를 추가 차단했다. 후속 regression을 VM에서 확인하고 새 관측의 실행·정리 근거를 기록한다. 실제 GKE 변경/고부하는 미실행이다.
 
 [Redis 오류 prefix와 원격 실패 전달](PHASE7_TROUBLESHOOTING.md#redis-오류-종류와-원격-실패-전달-보강--2026-10-06)을 보강했다. 초기 fixture의 failed_calls 증가를 실제 요청 실패로 단정하지 않고 안전한 INFO 오류 분류를 VM에서 대조한다.
-
-[Standalone practice candidate](services/standalone-practice.md)
