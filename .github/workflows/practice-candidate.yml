@@ -26,3 +26,26 @@ jobs:
           python -m unittest test_candidate.StandaloneContract.test_package test_candidate.StandaloneContract.test_migrations
       - name: Verify candidate on synthetic fixtures
         run: bash practice-game/tests/verify.sh
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Core practice and authentication tests
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          bash backend/gradlew -p backend test --tests '*Practice*' --tests '*JwtAuthenticationFilter*' --tests '*TokenRevocationService*' --quiet >"$RUNNER_TEMP/core-build" 2>&1 || { sed -nE 's/^.*\/([^/ ]+\.java):([0-9]+): error:.*/compile error \1 line \2/p' "$RUNNER_TEMP/core-build"; exit 1; }
+      - name: Record sanitized counters
+        if: always()
+        run: python practice-game/tests/evidence.py backend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-counters
+          path: backend/evidence.json
