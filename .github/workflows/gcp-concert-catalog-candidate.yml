@@ -22,14 +22,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Confirm isolated amd64 runner
         run: test "$(uname -m)" = x86_64
-      - name: Start and test legacy API through the existing Spring Boot integration suite
-        working-directory: backend
-        env:
-          CONCERT_AGGREGATOR_ENABLED: 'false'
-        run: ./gradlew test --tests '*ExternalConcertApiIntegrationTest' bootJar --no-daemon
       - name: Start and test the standalone catalog with PostgreSQL
         working-directory: backend
-        run: ./gradlew -p external-concert-catalog check bootJar --no-daemon
+        run: ./gradlew -p external-concert-catalog check --no-daemon
       - name: Preserve the candidate coverage summary data
         uses: actions/upload-artifact@v4
         with:
@@ -37,6 +32,14 @@ jobs:
           path: backend/external-concert-catalog/build/reports/jacoco/test/jacocoTestReport.xml
           if-no-files-found: error
           retention-days: 7
+      - name: Start and test legacy API through the existing Spring Boot integration suite
+        working-directory: backend
+        env:
+          CONCERT_AGGREGATOR_ENABLED: 'false'
+        run: ./gradlew test --tests '*ExternalConcertApiIntegrationTest' bootJar --no-daemon
+      - name: Build the standalone executable JAR
+        working-directory: backend
+        run: ./gradlew -p external-concert-catalog bootJar --no-daemon
       - name: Inspect both JARs and verify unchanged legacy V7
         working-directory: backend
         run: |
