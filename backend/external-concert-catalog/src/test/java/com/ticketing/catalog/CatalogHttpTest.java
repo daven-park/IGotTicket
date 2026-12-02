@@ -112,6 +112,22 @@ class CatalogHttpTest {
 
     @ParameterizedTest
     @CsvSource({
+            "page=3&size=1,3,1,3,3",
+            "page=2147483647&size=1,2147483647,1,3,3",
+            "page=1073741824&size=2&source=%20yes24%20,1073741824,2,2,1",
+            "page=2147483647&size=50,2147483647,50,3,1"
+    })
+    @DisplayName("CAT-01 returns exact empty page metadata across the JPA offset boundary")
+    void returnsEmptyPageMetadata(String query, int page, int size, int count, int pages) throws Exception {
+        var expected = JSON.createObjectNode();
+        expected.put("success", true).putNull("message");
+        expected.putObject("data").put("totalElements", count).put("totalPages", pages)
+                .put("page", page).put("size", size).putArray("content");
+        assertThat(getJson(CATALOG_PATH + "?" + query, 200)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
             "source=INTERNAL, 자체 공연은 /api/concerts에서 조회합니다.",
             "source=UNKNOWN_SITE, 지원하지 않는 출처입니다.",
             "page=-1, page는 0 이상이어야 합니다.",

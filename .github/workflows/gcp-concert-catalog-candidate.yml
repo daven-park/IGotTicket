@@ -1,7 +1,7 @@
 name: GCP external concert catalog candidate
 on:
   push:
-    branches: [daven-park/gcp-concert-catalog]
+    branches: [daven-park/gcp-concert-catalog-codex-fix]
 
 permissions:
   contents: read
