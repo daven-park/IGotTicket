@@ -258,3 +258,5 @@ API·DB 변경은 관련 SPEC과 services 문서, 운영 변경은 환경 README
 후속 승인 실행은 1,250 VU 초기 enter의 5초 timeout 2건에서 중단했고 회복을 통과했다. 1,500 VU는 미실행이며 VM은 다시 중지했다. 지연 경로와 증설 효과는 미확정이다. 선행 성공·회복 검토와 첫 문제 구간 중단·기록 기준은 [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md)을 따른다.
 
 - [고정 실패 코드·점진 trace 회수 VM 검증](evidence/phase7-single-pod/diagnostic-validation-20261012/README.md)
+
+[Standalone practice candidate](services/standalone-practice.md)

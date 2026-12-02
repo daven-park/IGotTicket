@@ -362,3 +362,5 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | `queue:token:{token}` | String (TTL) | 입장 허가 토큰 → 세션 UUID 매핑 |
 
 Phase7 JWT/controller timeout의 고정 서버 실패 코드는 [로그 계약](../scripts/load/PHASE7_RUNNER.md#fixed-failure-v1-구현-2026-10-12)을 따른다. 기존503·Retry-After·응답 body는 유지하며 진단 코드가 API payload에 추가되는 것은 아니다.
+
+[Standalone practice candidate](services/standalone-practice.md)
