@@ -60,4 +60,6 @@ Probe health privately for each role and confirm the public origin denies manage
 
 ## Offline verification
 
+Acceptance requires Terraform 1.9.8 to validate the test, production and shared module directories with backend access disabled and the committed Google 6.50.0 locks read-only. Record the linux_amd64 and windows_amd64 package content hashes from the signed origin distribution. Run plan-only provider mocks, parse all twelve environment, role and routing combinations with Compose, and syntax-check the staging playbook on a disposable runner.
+
 The [static tests](../deploy/gcp-placement/test_placement.py) cover rejected refs, both target maps, role secrets, registry, state, IP bindings and both route modes. The [candidate-only workflow](../.github/workflows/gcp-placement-offline.yml) defines Terraform backend-disabled initialization, validation, a plan-only mock provider and Compose configuration parsing on a disposable ubuntu-24.04 runner. The workflow has read-only repository access and no cloud identity. IAM enforcement, effective firewall rules, boot, TLS, database recovery, quota, latency, availability and live placement require separate acceptance.

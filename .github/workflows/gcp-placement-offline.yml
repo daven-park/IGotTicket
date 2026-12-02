@@ -16,6 +16,16 @@ jobs:
         with:
           terraform_version: 1.9.8
           terraform_wrapper: false
+      - name: Derive platform checksums from signed registry packages
+        run: |
+          for platform in linux_amd64 windows_amd64; do
+            dir="$RUNNER_TEMP/$platform"
+            mkdir "$dir"
+            cp infra/gcp-placement/module/main.tf "$dir/"
+            terraform -chdir="$dir" providers lock -platform="$platform"
+            grep '"h1:' "$dir/.terraform.lock.hcl"
+            diff <(grep '"zh:' "$dir/.terraform.lock.hcl") <(grep '"zh:' infra/gcp-placement/module/.terraform.lock.hcl)
+          done
       - name: Check placement and provider schema
         run: |
           python3 -B deploy/gcp-placement/test_placement.py
