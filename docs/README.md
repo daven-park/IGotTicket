@@ -1,5 +1,7 @@
 # 문서 지도
 
+- [GCP MSA 1단계 외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md)
+
 게임 백엔드의 현재 통합 검증 범위와 실행 근거는 [practice 전 구간 통합 검증](services/practice.md#백엔드-전-구간-통합-검증-2026-11-24)을 따른다.
 
 2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.
