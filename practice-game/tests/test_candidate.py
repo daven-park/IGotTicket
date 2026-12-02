@@ -99,3 +99,16 @@ class StandaloneContract(unittest.TestCase):
         status, body = self.request("POST", "results", "first", dict(self.score(), totalMs=-1))
         self.assertEqual(status, 400)
         self.assertIn("totalMs", body["message"])
+
+    def test_cross_origin_preflight(self):
+        for origin, expected in (("http://localhost:5173", 200), ("https://unlisted.invalid", 403)):
+            conn = http.client.HTTPConnection("localhost", 18080, timeout=5)
+            conn.request("OPTIONS", "/api/practice/results", headers={
+                "Origin": origin, "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization,Content-Type"})
+            response = conn.getresponse()
+            self.assertEqual(response.status, expected)
+            if expected == 200:
+                self.assertEqual(response.getheader("Access-Control-Allow-Origin"), origin)
+                self.assertEqual(response.getheader("Access-Control-Allow-Credentials"), "true")
+            conn.close()

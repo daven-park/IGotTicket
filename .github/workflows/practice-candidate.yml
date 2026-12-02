@@ -73,3 +73,16 @@ jobs:
             backend/inventory.json
             backend/evidence.json
             backend/build/reports/jacoco/test/jacocoTestReport.xml
+  safety:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python scripts/ci/check-doc-links.py
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+          cache: false
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: bash scripts/ci/check-secrets.sh history >/dev/null 2>&1
