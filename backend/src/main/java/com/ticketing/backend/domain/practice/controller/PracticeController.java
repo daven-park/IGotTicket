@@ -9,7 +9,7 @@ import com.ticketing.backend.domain.practice.service.PracticeQueryService;
 import com.ticketing.backend.domain.practice.service.PracticeService;
 import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.response.ApiResponse;
-import com.ticketing.backend.global.security.AuthenticatedUser;
+import com.ticketing.backend.domain.practice.service.PracticeCaller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -31,7 +31,7 @@ public class PracticeController {
     private final PracticeQueryService queries;
 
     @GetMapping("/records/me")
-    public ResponseEntity<ApiResponse<Map<String, PracticeRecordResponse>>> myRecords(@AuthenticationPrincipal AuthenticatedUser principal) {
+    public ResponseEntity<ApiResponse<Map<String, PracticeRecordResponse>>> myRecords(@AuthenticationPrincipal PracticeCaller principal) {
         if (principal == null || principal.getId() == null) throw new UnauthorizedException("인증이 필요합니다.");
         return ResponseEntity.ok(ApiResponse.success(queries.getMyRecords(principal.getId())));
     }
@@ -46,7 +46,7 @@ public class PracticeController {
 
     @PostMapping("/results")
     public ResponseEntity<ApiResponse<PracticeResultResponse>> submit(
-            @AuthenticationPrincipal AuthenticatedUser principal, @RequestBody @Valid PracticeResultRequest request) {
+            @AuthenticationPrincipal PracticeCaller principal, @RequestBody @Valid PracticeResultRequest request) {
         if (principal == null || principal.getId() == null) throw new UnauthorizedException("인증이 필요합니다.");
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.submit(principal.getId(), request)));
     }

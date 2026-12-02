@@ -1,5 +1,6 @@
 package com.ticketing.backend.global.security;
 
+import com.ticketing.backend.domain.practice.service.PracticeCaller;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.entity.UserRole;
 import lombok.Getter;
@@ -11,7 +12,7 @@ import java.util.Collection;
 import java.util.List;
 
 @Getter
-public class AuthenticatedUser implements UserDetails {
+public class AuthenticatedUser implements UserDetails, PracticeCaller {
 
     private final Long id;
     private final String email;

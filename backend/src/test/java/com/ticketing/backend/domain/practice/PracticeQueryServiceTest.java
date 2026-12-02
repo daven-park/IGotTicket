@@ -4,14 +4,12 @@ import com.ticketing.backend.domain.practice.dto.PracticeRankingQuery;
 import com.ticketing.backend.domain.practice.entity.PracticeBest;
 import com.ticketing.backend.domain.practice.repository.PracticeBestRepository;
 import com.ticketing.backend.domain.practice.service.PracticeQueryService;
-import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -52,15 +50,13 @@ class PracticeQueryServiceTest {
         when(bests.findRanking("practice", "basic", "kspo-dome", null, 10)).thenReturn(List.of(
                 best(43L, "practice", "basic", "kspo-dome", 5, 9000),
                 best(42L, "practice", "basic", "kspo-dome", 4, 1000)));
-        var user = User.builder().name("현재 표시명").email("practice@example.test").password("unused").build();
-        ReflectionTestUtils.setField(user, "id", 43L);
-        when(users.findAllById(List.of(43L, 42L))).thenReturn(List.of(user));
+        when(users.publicNames(List.of(43L, 42L))).thenReturn(java.util.Map.of(43L, "\ud604\uc7ac \ud45c\uc2dc\uba85"));
         var ranking = service().getRanking(new PracticeRankingQuery("practice", "basic", "kspo-dome", "ALL", 10));
         assertThat(ranking.generatedAt()).isEqualTo(now);
         assertThat(ranking.items()).extracting(entry -> entry.rank()).containsExactly(1, 2);
         assertThat(ranking.items()).extracting(entry -> entry.nickname()).containsExactly("현재 표시명", "탈퇴한 사용자");
         assertThat(ranking.items()).extracting(entry -> entry.reachedRound()).containsExactly(5, 4);
-        verify(users).findAllById(List.of(43L, 42L));
+        verify(users).publicNames(List.of(43L, 42L));
         verifyNoMoreInteractions(users);
     }
 

@@ -26,6 +26,14 @@ jobs:
           python -m unittest test_candidate.StandaloneContract.test_package test_candidate.StandaloneContract.test_migrations
       - name: Verify candidate on synthetic fixtures
         run: bash practice-game/tests/verify.sh
+      - name: Record game counters
+        if: always()
+        run: python practice-game/tests/evidence.py practice-game
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-counters
+          path: practice-game/evidence.json
   core:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
