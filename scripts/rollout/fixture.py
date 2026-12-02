@@ -52,6 +52,7 @@ class Fixture:
         self.storepass = secrets.token_hex(24)
         self.secret = secrets.token_hex(32)
         self.network = "rollout-private"
+        self.catalog_network = "rollout-catalog"
         self.containers = []
 
     def start(self, name, image, env=None, args=(), extra=(), network=None):
@@ -71,7 +72,9 @@ class Fixture:
         docker("pull", pin)
         self.caddy = docker("inspect", "--format", "{{index .RepoDigests 0}}", pin)
         docker("network", "create", "--internal", self.network)
+        docker("network", "create", "--internal", self.catalog_network)
         self.start("rollout-db", "postgres:16", {"POSTGRES_PASSWORD": secrets.token_hex(32)})
+        docker("network", "connect", self.catalog_network, "rollout-db")
         # The entrypoint temporarily serves a Unix socket while initializing; TCP opens at final startup.
         until(lambda: command("docker", "exec", "rollout-db", "pg_isready", "-h", "127.0.0.1",
                               "-U", "postgres", check=False).returncode == 0)
@@ -104,7 +107,7 @@ class Fixture:
                    "JAVA_TOOL_OPTIONS": "-Djavax.net.ssl.trustStore=/tls/trust.jks -Djavax.net.ssl.trustStoreType=JKS"},
                    extra=("-v", trust + ":/tls/trust.jks:ro"))
         self.start(CAT, CAT + ":offline", {"CATALOG_DB_HOST": "rollout-db", "CATALOG_DB_USERNAME": "catalog_writer",
-                   "CATALOG_DB_PASSWORD": self.passwords["catalog_writer"]})
+                   "CATALOG_DB_PASSWORD": self.passwords["catalog_writer"]}, network=self.catalog_network)
         self.edge(False)
 
     def edge(self, split):
@@ -123,6 +126,7 @@ class Fixture:
         self.start("rollout-edge", self.caddy, {"SSL_CERT_FILE": "/tls/cert"},
                    extra=("-p", "127.0.0.1:18443:8443", *mounts), network="bridge")
         docker("network", "connect", self.network, "rollout-edge")
+        docker("network", "connect", self.catalog_network, "rollout-edge")
         until(lambda: self.request("GET", "/api/external-concerts")[0] == 200)
 
     def request(self, method, path, data=None, token=None, headers=None):
@@ -142,4 +146,4 @@ class Fixture:
     def close(self):
         if self.containers:
             docker("rm", "-f", "-v", *reversed(self.containers), check=False)
-        docker("network", "rm", self.network, check=False)
+        docker("network", "rm", self.network, self.catalog_network, check=False)

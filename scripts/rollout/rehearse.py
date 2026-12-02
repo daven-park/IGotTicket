@@ -77,6 +77,11 @@ class Rehearsal:
     def run(self):
         pids = [docker("inspect", "-f", "{{.State.Pid}}", n) for n in (CORE, GAME, CAT)]
         assert len(set(pids)) == 3 and all(int(pid) > 0 for pid in pids)
+        def networks(name):
+            return set(docker("inspect", "-f", "{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}",
+                              name).split())
+        assert networks(CAT).isdisjoint(networks(CORE) | networks(GAME))
+        assert networks(CORE) & networks(GAME)
         for role, db in DBS.items():
             until(lambda: sql(role, "select to_regclass('flyway_schema_history') is not null") == "t")
             assert sql(role, "select not (rolsuper or rolcreaterole or rolcreatedb or rolreplication or rolbypassrls) "
@@ -117,6 +122,11 @@ class Rehearsal:
         self.passed("frozen restore, bidirectional equality and table/sequence ownership")
         self.catalog()
         self.passed("catalog image four offset and metadata cases")
+        for path, method in (("/api/external-concerts", "GET"), (RESULTS, "POST")):
+            status, _, headers = self.f.request("OPTIONS", path, headers={"Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": method, "Access-Control-Request-Headers": "Authorization"})
+            assert status == 200 and headers["access-control-allow-origin"] == "http://localhost:5173"
+            assert headers["access-control-allow-credentials"] == "true"
         for path in ("/internal/practice", "/internal/practice/identity", "/internal/practice/names"):
             for method in ("POST", "OPTIONS"):
                 status, _, headers = self.f.request(method, path, headers={"Origin": "http://localhost:5173",

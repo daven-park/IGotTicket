@@ -36,6 +36,7 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
                 "spring.datasource.url=jdbc:postgresql://127.0.0.1:1/ticketing",
                 "spring.flyway.url=jdbc:postgresql://127.0.0.1:1/ticketing",
                 "concert-aggregator.enabled=true",
+                "cors.allowed-origins= https://browser.test, ,https://second.test",
                 "management.endpoint.health.show-components=always"
         })
 @Testcontainers
@@ -66,6 +67,26 @@ class CatalogHttpTest {
 
     @Autowired
     ApplicationContext context;
+
+    @Test
+    @DisplayName("ROLL-05 public catalog preserves configured credentialed browser reads")
+    void catalogBrowserOrigins() throws Exception {
+        var uri = URI.create("http://localhost:" + port + CATALOG_PATH);
+        for (String method : List.of("GET", "OPTIONS")) {
+            var request = HttpRequest.newBuilder(uri).header("Origin", "https://browser.test")
+                    .method(method, HttpRequest.BodyPublishers.noBody());
+            if (method.equals("OPTIONS")) request.header("Access-Control-Request-Method", "GET");
+            var reply = HTTP.send(request.build(), HttpResponse.BodyHandlers.discarding());
+            assertThat(reply.statusCode()).isEqualTo(200);
+            assertThat(reply.headers().firstValue("Access-Control-Allow-Origin")).contains("https://browser.test");
+            assertThat(reply.headers().firstValue("Access-Control-Allow-Credentials")).contains("true");
+        }
+        var denied = HttpRequest.newBuilder(uri).header("Origin", "https://unlisted.test")
+                .header("Access-Control-Request-Method", "GET").method("OPTIONS", HttpRequest.BodyPublishers.noBody());
+        var reply = HTTP.send(denied.build(), HttpResponse.BodyHandlers.discarding());
+        assertThat(reply.statusCode()).isEqualTo(403);
+        assertThat(reply.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
+    }
 
     @Test
     @DisplayName("CAT-01 public success envelope and start date/id order")
