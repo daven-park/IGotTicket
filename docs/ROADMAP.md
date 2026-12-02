@@ -1,6 +1,6 @@
 # 단계별 진행 로드맵
 
-2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+2026-12-02 The GCP placement candidate passed offline CI. Platform and data owners still need to review the [live placement prerequisites](GCP_VM_PLACEMENT.md#infrastructure-prerequisites).
 
 Review the [combined candidate and placement prerequisites](services/integrated-rollout.md) before planning any GCP traffic or writer switch.
 

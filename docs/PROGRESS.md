@@ -1,6 +1,6 @@
 # 구현 진행 현황
 
-2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+2026-12-02 Hosted offline validation passed for the [GCP test and production VM placement candidate](GCP_VM_PLACEMENT.md#offline-verification).
 
 The core, catalog and game images completed the first [offline integration and rollback rehearsal](services/integrated-rollout.md). The catalog browser-origin regression and its repair are tracked on the combined candidate.
 
