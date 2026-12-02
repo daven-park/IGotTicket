@@ -14,6 +14,11 @@
 
 수집은 비활성 상태를 유지한다. 외부 URL은 합성 `example.test` 응답 데이터로만 사용한다. 이번 검증은 전용 ref를 사용하는 GitHub-hosted amd64 runner에서 수행한다. 실제 외부 호출, 레지스트리 게시, 클라우드 자원 변경, 운영 연결, 부하 시험은 범위 밖이다. 자체 공연의 실시간 재고·좌석, 게임, 실제 게이트웨이 전환은 후보 리뷰 이후의 별도 단계다.
 
+## 감사 회귀 계약
+
+- CAT-03. 후보 DB 호스트는 단일 ASCII DNS 이름(각 레이블 1~63자, 전체 253자 이하, 영문자로 시작하는 최종 레이블, 레이블 양끝 하이픈 금지) 또는 선행 0 없는 네 옥텟의 십진 IPv4 리터럴이다. 단일 레이블 이름도 허용한다. 빈 값, 공백, 후행 점, IPv6, 내장 포트, 경로, 사용자 정보, 쿼리, 다중 호스트, 잘못된 주소는 데이터소스 생성 전에 고정 오류로 거부한다. 포트는 별도 설정이며 DB 이름은 항상 고정이다. 검증은 후보의 CatalogEndpointTest.acceptsSingleHost 및 rejectsInvalidHost에서 연결 없이 수행한다.
+- CAT-01. 유효한 page·size의 곱이 JPA의 최대 int 오프셋과 같거나 이를 초과해도 범위 밖 페이지는 HTTP 200, 빈 content, 요청한 page·size, 출처 조건에 맞는 totalElements·totalPages를 반환한다. 후보의 CatalogHttpTest.returnsEmptyPageMetadata는 일반 범위, 경계와 초과 입력을 공유 조회 경로에서 검사한다.
+
 ## 빌드와 실행 계약
 
 [전용 검증 워크플로](../.github/workflows/gcp-concert-catalog-candidate.yml)는 `backend/`에서 아래 후보 명령을 실행한다.
