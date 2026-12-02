@@ -70,10 +70,10 @@ tasks.named('jacocoTestReport') {
 tasks.named('jacocoTestCoverageVerification') {
     dependsOn tasks.named('jacocoTestReport')
     violationRules {
-        // The report includes all compiled sources. Gate each newly owned Java class.
+        // The report includes all compiled sources. Gate the candidate classes and the shared query service changed for CAT-01.
         rule {
             element = 'CLASS'
-            includes = ['com.ticketing.catalog.*']
+            includes = ['com.ticketing.catalog.*', 'com.ticketing.backend.domain.aggregator.service.ExternalConcertQueryService']
             limit {
                 counter = 'LINE'
                 minimum = 0.95

@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 
@@ -66,8 +67,20 @@ def verify_legacy(legacy, original_v7):
             raise SystemExit("Legacy V7 migration differs from the baseline")
 
 
+def verify_junit(jar, suites):
+    reports = jar.parents[1] / "test-results/test"
+    for suite in suites:
+        xml = ElementTree.parse(reports / f"TEST-{suite}.xml").getroot()
+        counts = {key: int(xml.attrib[key]) for key in ("tests", "failures", "errors", "skipped")}
+        print(suite, counts)
+        if not counts["tests"] or any(counts[key] for key in ("failures", "errors", "skipped")):
+            raise SystemExit("Incomplete catalog regression suite")
+
+
 if __name__ == "__main__":
     legacy_jar, catalog_jar, baseline_v7 = map(Path, sys.argv[1:])
     verify_legacy(legacy_jar, baseline_v7)
+    verify_junit(legacy_jar, ["com.ticketing.backend.domain.aggregator.ExternalConcertApiIntegrationTest"])
+    verify_junit(catalog_jar, ["com.ticketing.catalog.CatalogEndpointTest", "com.ticketing.catalog.CatalogHttpTest"])
     verify_catalog(catalog_jar)
     print("Legacy bootJar and catalog archive boundaries verified")
