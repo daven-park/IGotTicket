@@ -60,6 +60,16 @@ class PracticeBridgeTest {
         }
     }
 
+    @Test void omitsLegacyNamesOutsideCurrentWriteContract() {
+        tls();
+        req.addHeader("X-Practice-Service", secret);
+        req.addHeader("X-Practice-Ids", "1,2,3");
+        var ids = java.util.List.of(1L, 2L, 3L);
+        String boundary = "x".repeat(50);
+        when(users.publicNames(ids)).thenReturn(java.util.Map.of(1L, boundary, 2L, " ", 3L, "x".repeat(51)));
+        assertThat(bridge.names(req)).isEqualTo(java.util.Map.of(1L, boundary));
+    }
+
     @Test void GAME05_rejectsOversizedAndMalformedBatches() {
         tls();
         req.addHeader("X-Practice-Service", secret);

@@ -85,6 +85,14 @@ class StandaloneContract(unittest.TestCase):
         # Seed this test's own ranking group.
         score = dict(self.score(), siteId="nol")
         self.assertEqual(self.request("POST", "results", "first", score)[0], 201)
+        for valid in (" x ", "x" * 50, "😀" * 25):
+            with self.peer_reply(200, {"1": valid}):
+                code, body = self.request("GET", "ranking?mode=challenge&siteId=nol")
+                self.assertEqual(code, 200)
+                self.assertEqual(body["data"]["items"][0]["nickname"], valid)
+        for invalid in ("", "  ", "x" * 51, "😀" * 26):
+            with self.subTest(length=len(invalid)), self.peer_reply(200, {"1": invalid}):
+                self.assertEqual(self.request("GET", "ranking?mode=challenge&siteId=nol")[0], 503)
         for status, value in ((401, None), (200, []), (200, {"unknown": "name"}),
                               (200, {"99": "unknown"}), (200, {"1": 6}), (200, {"1": "x"*101})):
             with self.peer_reply(status, value):

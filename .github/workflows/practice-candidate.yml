@@ -1,7 +1,7 @@
 name: Standalone practice candidate
 on:
   push:
-    branches: [feature/standalone-practice-game]
+    branches: [feature/standalone-practice-game, daven-park/gcp-integrated-rollout-codex]
 permissions:
   contents: read
 jobs:
@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
+      - run: test "$(uname -m)" = x86_64
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -41,6 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
+      - run: test "$(uname -m)" = x86_64
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -76,6 +78,7 @@ jobs:
   safety:
     runs-on: ubuntu-24.04
     steps:
+      - run: test "$(uname -m)" = x86_64
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0

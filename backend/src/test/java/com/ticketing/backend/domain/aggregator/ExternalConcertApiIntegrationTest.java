@@ -174,6 +174,27 @@ class ExternalConcertApiIntegrationTest extends IntegrationTestSupport {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+            "2147483647,1,,3,3", "2147483647,1,yes24,2,2",
+            "1073741824,2,,3,2", "1073741824,2,yes24,2,1"})
+    void largeOffsetPreservesMetadata(int page, int size, String source, int total, int pages) throws Exception {
+        insertRaw("YES24", "1");
+        insertRaw("YES24", "2");
+        insertRaw("MELON_TICKET", "3");
+        var request = get("/api/external-concerts").param("page", String.valueOf(page))
+                .param("size", String.valueOf(size));
+        if (source != null) request.param("source", source);
+        mvc.perform(request).andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.data.content").isArray())
+                .andExpect(jsonPath("$.data.content.length()").value(0))
+                .andExpect(jsonPath("$.data.page").value(page))
+                .andExpect(jsonPath("$.data.size").value(size))
+                .andExpect(jsonPath("$.data.totalElements").value(total))
+                .andExpect(jsonPath("$.data.totalPages").value(pages));
+    }
+
     private void insertRaw(String source, String externalId) {
         jdbcTemplate.update("""
                 INSERT INTO external_concerts
