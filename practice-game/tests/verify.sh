@@ -6,6 +6,7 @@ export PRACTICE_BRIDGE_SECRET=$(openssl rand -hex 32)
 export PRACTICE_DB_PASSWORD=$(openssl rand -hex 32)
 export PRACTICE_DB_USER=practice
 export PRACTICE_DB_URL=jdbc:postgresql://127.0.0.1:15432/practice
+export CORS_ALLOWED_ORIGINS=" http://localhost:5173, ,http://127.0.0.1:5173"
 export PRACTICE_CORE_ORIGIN=https://localhost:18443
 export POSTGRES_PASSWORD="$PRACTICE_DB_PASSWORD"
 db=$(docker run -d -e POSTGRES_USER=practice -e POSTGRES_PASSWORD -p 127.0.0.1:15432:5432 postgres:16)
