@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+GCP MSA의 첫 작업은 [외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md)다. 첫 작업의 검증 범위와 수락 증거를 검토한 뒤, 자체 공연 재고·좌석과 게임을 포함한 후속 분리 및 게이트웨이 전환 여부를 결정한다.
+
 2026-11-29 [같은 탭의 예매와 대기열 진입](FRONTEND_SPEC.md#같은-탭에서-예매와-대기열-진입)은 명세 → 실패 재현 → 구현 → [AWS 격리 회귀·커버리지 검증](FRONTEND_SPEC.md#aws-격리-검증-결과)까지 완료했다. 브랜치 통합과 배포는 미실행이다.
 
 2026-11-25 [AGG-14~19 frontend 보완 재검증](CONCERT_AGGREGATOR_SPEC.md#개별-테스트-증거-재실행-2026-11-25)에서 red 실패 8건, green 통과 271건, 각 실행의 E2E 6건을 개별 증거와 대조했다. [CI 증거 보관 PR #164](https://github.com/daven-park/virtual_room_test/pull/164)와 외부 공연 PR #163의 develop 병합은 보류한다. 두 출처의 활성화 조건은 [수집 명세](CONCERT_AGGREGATOR_SPEC.md#이용약관-검토-2026-11-25-사용자-검토)를 따른다.

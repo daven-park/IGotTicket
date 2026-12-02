@@ -13,3 +13,25 @@
 후보는 기존 읽기 컨트롤러, 조회 서비스, DTO, 응답·페이지 envelope, 저장소와 엔티티를 소스에서 명시적으로 공유한다. 빌드는 모놀리스 JAR 또는 넓은 패키지 스캔에 의존하지 않는다. 후보 전용 DB 이름은 JDBC 구성에서 고정하며 전용 접속 설정은 `CATALOG_DB_HOST`, `CATALOG_DB_PORT`, `CATALOG_DB_USERNAME`, `CATALOG_DB_PASSWORD`다.
 
 수집은 비활성 상태를 유지한다. 외부 URL은 합성 `example.test` 응답 데이터로만 사용한다. 이번 검증은 전용 ref를 사용하는 GitHub-hosted amd64 runner에서 수행한다. 실제 외부 호출, 레지스트리 게시, 클라우드 자원 변경, 운영 연결, 부하 시험은 범위 밖이다. 자체 공연의 실시간 재고·좌석, 게임, 실제 게이트웨이 전환은 후보 리뷰 이후의 별도 단계다.
+
+## 빌드와 실행 계약
+
+[전용 검증 워크플로](../.github/workflows/gcp-concert-catalog-candidate.yml)는 `backend/`에서 아래 후보 명령을 실행한다.
+
+```sh
+./gradlew -p external-concert-catalog check bootJar
+docker build --platform linux/amd64 --file external-concert-catalog/Dockerfile --tag external-concert-catalog:candidate .
+```
+
+실행 가능한 JAR은 `external-concert-catalog/build/libs/external-concert-catalog.jar`에 생성된다. 기동에는 후보 전용 PostgreSQL DB 및 전용 사용자·비밀번호가 필요하며, `CATALOG_DB_PORT` 기본값은 5432다. 앱의 기본 포트는 8080이며 `GET /actuator/health`로 DB를 포함한 상태를 확인한다. [합성 fixture](../backend/external-concert-catalog/src/test/resources/catalog-fixture.sql)는 Testcontainers PostgreSQL에만 삽입하며 실행 JAR에는 포함하지 않는다.
+
+[후보 V1](../backend/external-concert-catalog/src/main/resources/db/catalog-migration/V1__create_external_concerts.sql)은 레거시 V7의 `external_concerts` DDL을 전용 DB에 적용한다. 엔티티 재사용에 필요한 값 타입은 후보 JAR에 포함되며, 사이트 수집기와 스케줄러는 JAR에 포함되지 않는다.
+
+## 1차 수락 증거
+
+- 명세 `a409853` 후 회귀를 추가했다. 최초 실행은 레거시 API와 저장소 검사에 성공하고 후보 main class 확인에서 중단됐다. [최초 실행](https://github.com/daven-park/virtual_room_test/actions/runs/46804460890)
+- 후보 아카이브 조립을 테스트 뒤로 옮긴 `750e5d3`에서 `CatalogHttpTest`가 아직 없는 `CatalogApplication`을 참조해 `compileTestJava`에서 실패하는 red를 확인했다. 이 실행에서 HTTP assertion은 실행 전이었다. [회귀 red](https://github.com/daven-park/virtual_room_test/actions/runs/46804811128)
+- `e1966a9`의 GitHub-hosted amd64 green에서 레거시 통합 9건, 후보의 실제 HTTP 및 전용 PostgreSQL 기동 회귀, 독립 bootJar, 두 JAR의 경계와 V7 원본 대조, 후보 이미지 build-only, 문서 링크·공백·Gitleaks 검사를 통과했다. 루트 Dockerfile은 기준 커밋과 동일하며 CI 이미지 빌드는 후보 Dockerfile에 적용했다. [구현 green](https://github.com/daven-park/virtual_room_test/actions/runs/46805106183)
+- 구현 `e1966a9`의 JaCoCo 보고서에서 신규 두 클래스의 실행 가능 라인 13/13과 분기 분모 0을 확인했다. 공유 조회 서비스는 라인 22/22, 분기 14/14였다. 기존 모델 쓰기 헬퍼와 파서 등 공유 소스를 포함한 전체 후보 아카이브의 보고서 분모는 라인 64/122, 분기 14/54다. 클래스별 신규 코드 95% gate와 전체 아카이브 측정은 범위가 다르다. [구현 검증 및 JaCoCo XML](https://github.com/daven-park/virtual_room_test/actions/runs/46805106183)
+
+후보 수락은 합성 PostgreSQL 기반 CI 범위다. 백엔드 커버리지의 작성자 외 독립 검증과 다음 단계 진입은 코디네이터 검토 후 결정한다. 실제 VM 기동, 데이터 이관, 배포 설정, 레지스트리 게시, 외부 수집, 운영 연결 및 트래픽 전환은 이 단계에서 검증하지 않았다.

@@ -50,6 +50,8 @@ develop 반영과 배포 전까지 운영 스키마가 아니다.
 
 `concerts`는 변경하지 않는다. 외부 공연은 좌석·예매·대기열과 연결되지 않는다.
 
+[외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md#빌드와-실행-계약)의 전용 DB에는 별도 Flyway 위치에서 `external_concerts`만 생성한다. 레거시 V7 및 그 마이그레이션 이력은 유지한다.
+
 ## 계획 변경 (미적용)
 
 [콘텐츠 명세](CONTENT_SPEC.md) 구현 시 새 migration으로 추가한다. 적용 전까지 현재 스키마가 아니다.
