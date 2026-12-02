@@ -40,3 +40,9 @@ docker build --platform linux/amd64 --file external-concert-catalog/Dockerfile -
 - 구현 `e1966a9`의 JaCoCo 보고서에서 신규 두 클래스의 실행 가능 라인 13/13과 분기 분모 0을 확인했다. 공유 조회 서비스는 라인 22/22, 분기 14/14였다. 기존 모델 쓰기 헬퍼와 파서 등 공유 소스를 포함한 전체 후보 아카이브의 보고서 분모는 라인 64/122, 분기 14/54다. 클래스별 신규 코드 95% gate와 전체 아카이브 측정은 범위가 다르다. [구현 검증 및 JaCoCo XML](https://github.com/daven-park/virtual_room_test/actions/runs/46805106183)
 
 후보 수락은 합성 PostgreSQL 기반 CI 범위다. 백엔드 커버리지의 작성자 외 독립 검증과 다음 단계 진입은 코디네이터 검토 후 결정한다. 실제 VM 기동, 데이터 이관, 배포 설정, 레지스트리 게시, 외부 수집, 운영 연결 및 트래픽 전환은 이 단계에서 검증하지 않았다.
+
+## 감사 수정 검증
+
+- 명세 `28db74b`를 먼저 커밋했다. 테스트 `cae89b9`의 [수정 전 실행](https://github.com/daven-park/virtual_room_test/actions/runs/46818287993)에서 잘못된 호스트 25건이 예외 단언에 실패했고 JPA 경계를 초과한 HTTP 2건이 상태 코드 단언에 실패했다. 경계와 같은 오프셋은 통과했다.
+- 구현 `7cdef46`의 [GitHub-hosted amd64 실행](https://github.com/daven-park/virtual_room_test/actions/runs/46818696650)에서 JUnit XML 기준 후보 호스트 30건, 후보 HTTP 16건, 레거시 통합 9건이 통과했다. 세 suite 모두 실패·오류·skip 0건이다. 후보 전용 DB·V1·테이블, 두 JAR 경계, 기존 V7 일치, 후보 이미지 build-only, 링크·공백·Gitleaks 검사를 통과했다.
+- 같은 실행의 JaCoCo XML에서 CatalogApplication은 라인 12/12·분기 4/4, ExternalConcertQueryService는 라인 26/26·분기 16/16이었다. ExternalConcertRepository 인터페이스에는 실행 가능한 라인·분기 카운터가 없다. 정규화한 출처와 전체 조회의 큰 오프셋 SQL은 합성 PostgreSQL HTTP 회귀에서 실행했다. 다음 단계는 작성자 외 독립 감사와 코디네이터 판정이다.
