@@ -7,3 +7,15 @@ Run on an ephemeral GitHub-hosted amd64 runner with generated credentials and is
 3. Preserve valid names unchanged (nonblank, at most 50 Java UTF-16 units). Core omits legacy stored names outside its current write contract, using the existing missing-name fallback. Game treats an explicit invalid peer value as unavailable.
 4. Freeze writers, restore both practice tables under a dedicated database role, compare full rows in both directions and test ownership, cross-database denial, generated IDs, ranking and period boundaries. Freeze again, reconcile all accepted target writes before returning the writer to core.
 5. Require executable red evidence before fixes, standalone regressions and changed-production coverage. Keep provisioning, real data, deployment, image publication and traffic outside this rehearsal.
+
+| ID | Executable acceptance |
+| --- | --- |
+| ROLL-01 | `ExternalConcertApiIntegrationTest.largeOffsetPreservesMetadata`, `CatalogHttpTest` and `Rehearsal.catalog` compare filtered and unfiltered boundary responses. |
+| ROLL-02 | `EdgeContract.test_ROLL_02_split_is_opt_in` and `Rehearsal.run` verify route ownership, outages, positive booking and queue requests, and private preflight denial. |
+| ROLL-03 | `PracticeBridgeTest.omitsLegacyNamesOutsideCurrentWriteContract` and `StandaloneContract.test_untrusted_names` exercise stored and peer names. `Rehearsal.run` asserts ownership, TLS and logout. |
+| ROLL-04 | `copy_frozen`, `compare` and `Rehearsal.run` verify the two writer transitions and database contracts. |
+| ROLL-05 | `CatalogHttpTest.catalogBrowserOrigins` and `Rehearsal.run` require credentialed GET/preflight for a configured browser origin, denied preflight for other origins and existing game preflight behavior. |
+
+The [hosted workflow](../../.github/workflows/offline-rollout.yml) runs the [image rehearsal](../../scripts/rollout/rehearse.py). In the [edge renderer](../../scripts/aws/demo/edge-config.py), omission of `--split-services` preserves the existing upstream. Opt-in requires the catalog and game DNS aliases, direct TLS on core, a certificate valid for its private DNS name and a trusted CA in both the game JVM and edge. Configure the same browser allowlist as core. Mount a read-only JVM trust store and set `javax.net.ssl.trustStore` and its type; for a private CA supply the edge trust bundle through `SSL_CERT_FILE`. The fixture binds a single HTTPS origin to loopback and uses generated trust material. Public paths and origin stay fixed across both writer transitions.
+
+Before GCP placement, select a service and data topology, approve cost and service identities, prepare reviewed images, secrets, private DNS, certificates, network restrictions, database backups and observability. Verify restore and writer fencing with representative data volume and appoint cutover and rollback owners. This runner uses dedicated database owners for migration and ordinary DML. A production operator must control privileged access during a freeze and keep a recoverable snapshot before switching.
