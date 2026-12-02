@@ -1,0 +1,28 @@
+name: Standalone practice candidate
+on:
+  push:
+    branches: [feature/standalone-practice-game]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build independent jar when present
+        if: hashFiles('practice-game/build.gradle') != ''
+        run: bash backend/gradlew -p practice-game bootJar --quiet
+      - name: Assert standalone packaging
+        working-directory: .
+        run: |
+          export PYTHONPATH=practice-game/tests
+          python -m unittest test_candidate.StandaloneContract.test_package test_candidate.StandaloneContract.test_migrations
+      - name: Verify candidate on synthetic fixtures
+        run: bash practice-game/tests/verify.sh
