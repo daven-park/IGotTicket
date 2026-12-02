@@ -1,6 +1,6 @@
 # 단계별 진행 로드맵
 
-See the [offline integrated rollout acceptance](services/integrated-rollout.md) for the combined candidate.
+Review the [combined candidate and placement prerequisites](services/integrated-rollout.md) before planning any GCP traffic or writer switch.
 
 2026-12-02 [Standalone practice](services/standalone-practice.md) awaits private route isolation, data reconciliation and rollback review before routing can change.
 

@@ -17,8 +17,11 @@ TABLES = ("practice_result", "practice_best")
 
 
 def command(*args, stdin=None, env=None, check=True):
-    result = subprocess.run(args, input=stdin, capture_output=True, text=True,
-                            env={**os.environ, **(env or {})}, timeout=900)
+    try:
+        result = subprocess.run(args, input=stdin, capture_output=True, text=True,
+                                env={**os.environ, **(env or {})}, timeout=900)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"{args[0]} {args[1]} timed out") from None
     if check and result.returncode:
         raise RuntimeError(f"{args[0]} {args[1]} failed ({result.returncode})")
     return result

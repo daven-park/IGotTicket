@@ -15,6 +15,12 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
+import org.springframework.util.StringUtils;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
+
+import java.util.List;
 import java.util.regex.Pattern;
 
 @SpringBootApplication(proxyBeanMethods = false)
@@ -30,6 +36,19 @@ public class CatalogApplication {
 
     public static void main(String[] args) {
         SpringApplication.run(CatalogApplication.class, args);
+    }
+
+    @Bean
+    CorsFilter catalogCors(@Value("${cors.allowed-origins}") String origins) {
+        var cors = new CorsConfiguration();
+        cors.setAllowedOrigins(List.of(StringUtils.tokenizeToStringArray(origins, ",")));
+        cors.setAllowedMethods(List.of("GET", "OPTIONS"));
+        cors.setAllowedHeaders(List.of("*"));
+        cors.setAllowCredentials(true);
+        cors.setMaxAge(3600L);
+        var source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/external-concerts", cors);
+        return new CorsFilter(source);
     }
 
     @Bean

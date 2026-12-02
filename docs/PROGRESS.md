@@ -1,6 +1,6 @@
 # 구현 진행 현황
 
-See the [offline integrated rollout acceptance](services/integrated-rollout.md) for the combined candidate.
+The core, catalog and game images completed the first [offline integration and rollback rehearsal](services/integrated-rollout.md). The catalog browser-origin regression and its repair are tracked on the combined candidate.
 
 2026-12-02 The [standalone practice candidate](services/standalone-practice.md) builds a separate game image and retains the core routes. Synthetic CI verification and the route-cutover gate are tracked on the candidate branch.
 
