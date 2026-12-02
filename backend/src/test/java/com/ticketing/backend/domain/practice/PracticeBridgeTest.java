@@ -44,10 +44,27 @@ class PracticeBridgeTest {
         assertThat(bridge.identity(req, principal)).isEqualTo(9L);
     }
 
+    @Test void GAME04_rejectsWeakConfigurationAndSpoofedTls() {
+        assertThatThrownBy(() -> new PracticeBridge("short", users)).isInstanceOf(IllegalArgumentException.class);
+        req.setSecure(true);
+        req.addHeader("X-Practice-Service", secret);
+        assertThatThrownBy(() -> bridge.names(req)).isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test void GAME03_rejectsInvalidPrincipalIds() {
+        tls();
+        req.addHeader("X-Practice-Service", secret);
+        for (Long id : new Long[]{null, 0L}) {
+            assertThatThrownBy(() -> bridge.identity(req, AuthenticatedUser.fromClaims(id, "", "USER")))
+                    .isInstanceOf(ResponseStatusException.class);
+        }
+    }
+
     @Test void GAME05_rejectsOversizedAndMalformedBatches() {
         tls();
         req.addHeader("X-Practice-Service", secret);
-        for (String ids : new String[]{"", "0", "-1", "1,x", "1,".repeat(50) + "1"}) {
+        assertThatThrownBy(() -> bridge.names(req)).isInstanceOf(ResponseStatusException.class);
+        for (String ids : new String[]{"1".repeat(1000), "9999999999999999999", "", "0", "-1", "1,x", "1,".repeat(50) + "1"}) {
             req.removeHeader("X-Practice-Ids");
             req.addHeader("X-Practice-Ids", ids);
             assertThatThrownBy(() -> bridge.names(req)).isInstanceOf(ResponseStatusException.class);

@@ -19,7 +19,8 @@ trap cleanup EXIT
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext subjectAltName=DNS:localhost -keyout "$tmp/key" -out "$tmp/cert" 2>/dev/null
 storepass=$(openssl rand -hex 16)
 keytool -importcert -noprompt -alias fixture -file "$tmp/cert" -keystore "$tmp/trust" -storepass "$storepass" >/dev/null 2>&1
-python practice-game/tests/core_fixture.py "$tmp/cert" "$tmp/key" &
+export FIXTURE_CONTROL="$tmp/response"
+python practice-game/tests/core_fixture.py "$tmp/cert" "$tmp/key" "$FIXTURE_CONTROL" &
 peer=$!
 bash backend/gradlew -p practice-game prepareAgent test --quiet
 mkdir -p practice-game/build/jacoco

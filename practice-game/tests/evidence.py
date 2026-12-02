@@ -8,9 +8,14 @@ from pathlib import Path
 
 root = Path(sys.argv[1])
 totals = dict.fromkeys(("tests", "failures", "errors", "skipped"), 0)
+suites = []
 failed = []
 for report in (root / "build/test-results/test").glob("TEST-*.xml"):
     suite = ET.parse(report).getroot()
+    cases = suite.findall("testcase")
+    suites.append(dict(name=suite.get("name"), reported={k:int(suite.get(k,0)) for k in totals},
+                       observed=dict(tests=len(cases), failures=len(suite.findall("testcase/failure")),
+                                     errors=len(suite.findall("testcase/error")), skipped=len(suite.findall("testcase/skipped")))))
     for field in totals:
         totals[field] += int(suite.get(field, 0))
     for case in suite.findall("testcase"):
@@ -50,4 +55,10 @@ result = dict(junit=totals, failed=failed, changedLines=lines, changedBranches=b
               coverageAvailable=report.exists(), missingSources=unmeasured, coveragePassed=passed)
 (root / "evidence.json").write_text(json.dumps(result))
 print(json.dumps(result))
+compiled = root / "build/classes/java/main"
+inventory = dict(commit=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip(),
+                 tree=subprocess.check_output(["git","rev-parse","HEAD:"+str(root)],text=True).strip(),
+                 classes=sorted(p.relative_to(compiled).as_posix() for p in compiled.rglob("*.class")),
+                 suites=suites)
+(root / "inventory.json").write_text(json.dumps(inventory))
 sys.exit(0 if passed else 1)

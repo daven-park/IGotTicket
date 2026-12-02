@@ -2,6 +2,7 @@
 import http.client
 import json
 import os
+from contextlib import contextmanager
 import unittest
 import zipfile
 from pathlib import Path
@@ -62,3 +63,39 @@ class StandaloneContract(unittest.TestCase):
         self.assertEqual([item["nickname"] for item in result["data"]["items"]],
                          ["Synthetic player", "탈퇴한 사용자"])
         self.assertEqual([item["rank"] for item in result["data"]["items"]], [1, 2])
+
+    @contextmanager
+    def peer_reply(self, status, value):
+        control = Path(os.environ["FIXTURE_CONTROL"])
+        control.write_text("timeout" if status is None else json.dumps([status, value]))
+        try:
+            yield
+        finally:
+            control.unlink()
+
+    def test_untrusted_identity_responses(self):
+        for status, value in ((403, None), (302, None), (503, None), (200, "1"), (200, 2**65),
+                              (200, 0), (200, "x" * 33000), (None, None)):
+            with self.peer_reply(status, value):
+                code, body = self.request("GET", "records/me", "first")
+                self.assertEqual(code, 503)
+                self.assertFalse(body["success"])
+
+    def test_untrusted_names(self):
+        # Seed this test's own ranking group.
+        score = dict(self.score(), siteId="nol")
+        self.assertEqual(self.request("POST", "results", "first", score)[0], 201)
+        for status, value in ((401, None), (200, []), (200, {"unknown": "name"}),
+                              (200, {"99": "unknown"}), (200, {"1": 6}), (200, {"1": "x"*101})):
+            with self.peer_reply(status, value):
+                code, body = self.request("GET", "ranking?mode=challenge&siteId=nol")
+                self.assertEqual(code, 503)
+                self.assertFalse(body["success"])
+
+    def test_validation_envelopes(self):
+        status, body = self.request("GET", "ranking?mode=unknown&siteId=basic")
+        self.assertEqual(status, 400)
+        self.assertFalse(body["success"])
+        status, body = self.request("POST", "results", "first", dict(self.score(), totalMs=-1))
+        self.assertEqual(status, 400)
+        self.assertIn("totalMs", body["message"])

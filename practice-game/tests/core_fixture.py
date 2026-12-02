@@ -2,6 +2,8 @@
 import hmac
 import json
 import os
+from pathlib import Path
+import time
 import ssl
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -14,6 +16,14 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not hmac.compare_digest(self.headers.get("X-Practice-Service", ""), os.environ["PRACTICE_BRIDGE_SECRET"]):
             return self.reply(403, None)
+        control = Path(sys.argv[3])
+        if control.exists():
+            mode = control.read_text()
+            if mode == "timeout":
+                time.sleep(3)
+                return
+            status, value = json.loads(mode)
+            return self.reply(status, value)
         if self.path == "/internal/practice/identity":
             token = self.headers.get("Authorization", "").removeprefix("Bearer ")
             caller = {"first": 1, "deleted": 2}.get(token)
