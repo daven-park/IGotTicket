@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 
 
-def configuration(hostname, image):
+def configuration(hostname, image, *, split_services=False):
     label = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
     if len(hostname) > 253 or not re.fullmatch(label + r'(?:\.' + label + r')*\.[a-z]{2,63}', hostname):
         raise ValueError('public_dns_hostname_required')
@@ -42,6 +42,18 @@ HOSTNAME {
     }
 }
 '''.replace('HOSTNAME', hostname)
+    if split_services:
+        caddyfile = caddyfile.replace("@private path ", "@private path /internal/practice /internal/practice/* ")
+        caddyfile = caddyfile.replace("reverse_proxy ticketing-backend:", "reverse_proxy https://ticketing-backend:")
+        caddyfile = caddyfile.replace("    @api path", """    @catalog path /api/external-concerts
+    handle @catalog {
+        reverse_proxy external-concert-catalog:8080
+    }
+    @game path /api/practice/results /api/practice/records/me /api/practice/ranking
+    handle @game {
+        reverse_proxy practice-game:8080
+    }
+    @api path""")
     directory = '/opt/virtual_room/edge'
     compose = {'name': 'virtual_room_edge', 'services': {'edge': {
         'image': image, 'container_name': 'ticketing-edge', 'restart': 'unless-stopped',
@@ -57,8 +69,9 @@ def main():
     parser.add_argument('--hostname', required=True)
     parser.add_argument('--image', required=True)
     parser.add_argument('--directory', type=Path, required=True)
+    parser.add_argument('--split-services', action='store_true')
     args = parser.parse_args()
-    rendered = configuration(args.hostname, args.image)
+    rendered = configuration(args.hostname, args.image, split_services=args.split_services)
     os.umask(0o077)
     args.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     for name, value in [('Caddyfile', rendered['caddyfile']), ('compose.json', json.dumps(rendered['compose'], indent=2))]:

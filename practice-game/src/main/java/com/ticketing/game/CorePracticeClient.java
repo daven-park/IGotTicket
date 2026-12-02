@@ -55,7 +55,7 @@ class CorePracticeClient implements RankingNames {
                 throw new BridgeUnavailable();
             }
             var name = field.getValue();
-            if (!ids.contains(id) || !name.isTextual() || name.textValue().length() > 100) throw new BridgeUnavailable();
+            if (!ids.contains(id) || !name.isTextual() || !RankingNames.accepts(name.textValue())) throw new BridgeUnavailable();
             names.put(id, name.textValue());
         }
         return names;

@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.practicebridge;
 
+import com.ticketing.backend.domain.practice.service.RankingNames;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.servlet.http.HttpServletRequest;
@@ -52,7 +53,9 @@ public class PracticeBridge {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         try {
-            return users.publicNames(Arrays.stream(input.split(",")).map(Long::valueOf).toList());
+            var names = new java.util.HashMap<>(users.publicNames(Arrays.stream(input.split(",")).map(Long::valueOf).toList()));
+            names.values().removeIf(name -> !RankingNames.accepts(name));
+            return names;
         } catch (NumberFormatException invalid) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
