@@ -67,11 +67,14 @@ class Fixture:
                                 (GAME, "practice-game/Dockerfile", ".")]:
             print("Building", name, flush=True)
             docker("build", "--platform", "linux/amd64", "-q", "-t", name + ":offline", "-f", file, ctx)
-        docker("pull", "caddy:2-alpine")
-        self.caddy = docker("inspect", "--format", "{{index .RepoDigests 0}}", "caddy:2-alpine")
+        pin = json.loads(Path("deploy/aws-demo/image.json").read_text())["caddy_image"]
+        docker("pull", pin)
+        self.caddy = docker("inspect", "--format", "{{index .RepoDigests 0}}", pin)
         docker("network", "create", "--internal", self.network)
         self.start("rollout-db", "postgres:16", {"POSTGRES_PASSWORD": secrets.token_hex(32)})
-        until(lambda: sql("postgres", "select 1") == "1")
+        # The entrypoint temporarily serves a Unix socket while initializing; TCP opens at final startup.
+        until(lambda: command("docker", "exec", "rollout-db", "pg_isready", "-h", "127.0.0.1",
+                              "-U", "postgres", check=False).returncode == 0)
         for role, db in DBS.items():
             sql("postgres", f"create role {role} login password '{self.passwords[role]}';\n"
                 f"create database {db} owner {role};\nrevoke connect on database {db} from public;")

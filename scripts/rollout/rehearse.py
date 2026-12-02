@@ -125,8 +125,14 @@ class Rehearsal:
         self.passed("private edge denial including credentialed preflight")
         for tok, ms in ((one, 101), (two, 202)):
             self.score(tok, "nol", ms)
+        self.score(one, "interpark", 303)
+        for tok, ms, basic in ((one, 101, 1000), (two, 202, 1200)):
             records = self.http("GET", RECORDS, 200, token=tok)
-            assert records["challenge:nol:all"] == {"round": 2, "totalMs": ms}
+            expected = {"nol": ms, "basic": basic, "melon": 900}
+            if tok == one:
+                expected["interpark"] = 303
+            assert records == {"challenge:" + site + ":all": {"round": 2, "totalMs": value}
+                               for site, value in expected.items()}
         for t, old in zip(TABLES, maxima):
             assert int(sql(TARGET, f"select min(id) from {t} where site_id='nol'")) > old
         self.passed("TLS identity, distinct owner writes and reads, both new sequence IDs")
@@ -145,7 +151,18 @@ class Rehearsal:
         self.http("GET", "/api/external-concerts", 502)
         self.http("GET", RECORDS, 200, token=two)
         assert self.http("GET", "/api/bookings/me", 200, token=two) == []
-        self.http("GET", "/api/queue/status/00000000-0000-4000-8000-000000000001/snapshot", 404, token=two)
+        seat = sql(SOURCE, "select s.concert_id,s.id from seats s join concerts c on c.id=s.concert_id "
+                           "where s.status='AVAILABLE' and c.status='AVAILABLE' order by s.id limit 1")
+        concert_id, seat_id = map(int, seat.split("|"))
+        booking = self.http("POST", "/api/bookings", 201, token=two, data={"concertId": concert_id, "seatId": seat_id})
+        assert booking["status"] == "CONFIRMED" and booking["userId"] == b["user"]["id"]
+        self.http("DELETE", "/api/bookings/" + str(booking["id"]), 204, token=two)
+        entry = self.http("POST", "/api/queue/enter", 201, token=two,
+                          data={"concertId": concert_id, "clientId": "offline-browser"})
+        assert entry["owner"] and entry["ownerClientId"] == "offline-browser"
+        snapshot = self.http("GET", "/api/queue/status/" + entry["uuid"] + "/snapshot", 200, token=two)
+        assert snapshot["uuid"] == entry["uuid"] and snapshot["status"] in ("WAITING", "READY")
+        self.http("POST", "/api/queue/exit", 204, token=two, data={"uuid": entry["uuid"]})
         self.http("GET", "/api/practice/ranking-extra", 401)
         self.http("GET", "/api/external-concerts-extra", 401)
         docker("start", CAT)
