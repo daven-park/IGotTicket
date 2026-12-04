@@ -1,0 +1,44 @@
+# GCP 테스트 환경 비용 절감 구성
+
+2026-12-05 요청에 따른 배포 후보 변경이다. GCP 자원 생성과 데이터 변경은 별도 실행 범위다.
+[기존 배치 계약](GCP_VM_PLACEMENT.md)의 테스트 환경을 아래 구성으로 대체한다.
+
+## 요구사항과 수락 기준
+
+| ID | 동작과 오류 경계 | 검증 |
+| --- | --- | --- |
+| COST-01 | develop은 `core` 진입점으로 `vr-test-app` 한 대와 전체 Compose 프로젝트를 선택한다. catalog/game 단독 develop 호출은 거부한다. main의 세 VM과 기존 역할별 출력은 보존한다. | `test_compact.py`의 target/rejected_targets/production, Terraform compact/production mock |
+| COST-02 | 테스트 VM은 e2-standard-2, 50GiB pd-balanced, 고정 공인 IPv4 하나를 사용한다. 방화벽은 공개 443과 IAP 소스의 22만 허용한다. production에 compact 옵션을 주면 거부한다. | Terraform compact/production/reject_production_compact mock |
+| COST-03 | core/catalog/game은 개별 이미지·런타임 파일·TLS 인증서와 컨테이너 DNS 별칭을 유지한다. 호스트에 게시하는 포트는 edge의 443 하나다. 기본 코어 경로와 opt-in split 경로, private API 차단을 유지한다. | `test_compact.py`의 containers/routing, Compose parser |
+| COST-04 | PostgreSQL/Redis는 같은 테스트 VM의 별도 컨테이너와 영속 볼륨을 사용한다. PostgreSQL 초기화는 서비스별 LOGIN과 소유 DB 3개를 만들고 PUBLIC CONNECT와 교차 DB 접근을 거부한다. 인증정보는 외부 런타임 파일에서만 읽는다. Redis도 런타임 인증을 요구한다. | `test_compact.py`의 data; hosted synthetic DB bootstrap rehearsal |
+| COST-05 | 컨테이너별 메모리/JVM heap을 제한한다. 테스트의 런타임 SA는 vr-test-app이며 production의 이미지·시크릿·state를 참조하지 않는다. Ansible은 한 호스트 확인 후 모든 테스트 디렉터리와 초기화 스크립트를 배치한다. | `test_compact.py`의 isolation, Ansible syntax |
+| COST-06 | CI는 후보 브랜치의 GitHub-hosted ubuntu-24.04에서 backend-disabled validate, mock plan, Compose parser, Ansible syntax와 합성 PostgreSQL/Redis 검증을 수행한다. 실제 클라우드·실데이터·이미지 게시는 실행하지 않는다. | 후보 workflow 및 실행 기록 |
+
+## 선택한 구성과 제약
+
+테스트 한 호스트에 세 Java 서비스, frontend, Caddy, PostgreSQL 16, Redis 7을 배치한다.
+공인 IP의 443에서 Caddy가 TLS를 종료하고 앱 간 기존 사설 TLS를 사용한다. 80은 열지 않는다.
+인증서는 DNS 검증 또는 사전 발급·갱신 경로를 준비한다. 이미지·OS 패키지는 이 VM의 외부 경로로 받는다.
+테스트에서는 관리형 SQL/Redis, 로드밸런서와 NAT gateway를 추가하지 않는다.
+
+이 테스트 구성은 기능 확인·합성 데이터용이다. 세 서비스와 DB가 CPU·메모리·디스크와
+VM 장애 경계를 공유한다. 로컬 데이터 연결은 Docker 네트워크를 사용한다. VM의 runtime SA도
+테스트 역할들을 묶으므로 호스트 내 역할 간 IAM 격리는 제공하지 않는다. 운영은 기존 역할별 SA와
+VM 경계를 사용한다. 부하 용량·운영 가용성의 근거로 이 테스트 구성을 사용하지 않는다.
+
+PostgreSQL 앱 역할은 각자 DB의 소유자이며 Flyway용 DDL을 수행한다. 초기화는 빈 볼륨에서 한 번만
+실행한다. 기존 볼륨의 암호 변경·삭제·데이터 재초기화는 자동화하지 않는다. 배포 전에 합성 fixture로
+시작하고, 기존 데이터가 있다면 백업·별도 복원·쓰기 전환 계약을 따른다.
+
+## 배포 준비 입력
+
+test 환경의 core/catalog/game/frontend/postgres/redis SHA256, 검증된 Caddy mirror, 공개 DNS와 TLS,
+각 Java 서비스의 runtime.env와 TLS 파일, data/postgres.env와 data/redis.env, data/redis.conf를 준비한다.
+postgres.env에는 POSTGRES_PASSWORD와 CORE_DB_PASSWORD/CATALOG_DB_PASSWORD/GAME_DB_PASSWORD가 필요하다.
+앱 runtime.env의 DB 암호와 bootstrap 암호를 일치시킨다. redis.env의 REDISCLI_AUTH, redis.conf의
+requirepass, core runtime.env의 REDIS_PASSWORD도 일치시킨다. 값은 Git·채팅·CI 로그에 저장하지 않는다.
+외부 스크립트·시크릿 주입과 서비스 기동은 현재 Ansible staging 이후의 실행 단계다.
+
+## 검증 기록
+
+스펙 선작성 이후 테스트 red와 구현 green을 별도 커밋으로 남긴다. 실제 실행 결과를 이 절에 기록한다.
