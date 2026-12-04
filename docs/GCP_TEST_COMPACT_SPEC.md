@@ -41,7 +41,9 @@ requirepass, core runtime.env의 REDIS_PASSWORD도 일치시킨다. 값은 Git·
 
 ## 검증 기록
 
-스펙 bb6f300 → 테스트 d22657a에서 7개 중 4 fail/2 error로 기존 3-host 구성이 수락 기준에 미달하는 것을 확인했다. 구현 후 가벼운 정적 검사에서 13개 placement 테스트와 8개 Compose 정의가 통과했다. production의 역할/라우팅 6개 출력은 e5b6546과 전체 JSON equality로 동일함을 확인했다. Terraform mock과 실제 합성 데이터 초기화는 GitHub-hosted 실행으로 판정한다.
+스펙 bb6f300 → 테스트 d22657a에서 7개 중 4 fail/2 error로 기존 3-host 구성이 수락 기준에 미달하는 것을 확인했다. 구현 후 가벼운 정적 검사에서 13개 placement 테스트와 8개 Compose 정의가 통과했다. production의 역할/라우팅 6개 출력은 e5b6546과 전체 JSON equality로 동일함을 확인했다. 구현 989ebae의 [GitHub-hosted 실행 47372553161](https://github.com/daven-park/virtual_room_test/actions/runs/47372553161)이 통과했다. Terraform fmt, 세 디렉터리 read-only lock/backend-disabled init·validate, production/compact/rejected-production mock 세 건, placement 13개, Compose 8개, Ansible syntax와 합성 data rehearsal을 확인했다. 합성 PG의 역할별 쓰기·잘못된 암호 거부·교차 DB/관리 DB 거부, Redis 익명 접근 거부와 PG/Redis 재시작 후 보존을 통과했다. 해당 fixture는 애플리케이션 이미지 기동이나 VM 메모리 용량을 검증하지 않는다.
+
+문서 링크는 index 전체 2,592개 대상에서 누락 0개였다. 후보 변경의 파일명 전용 위험 패턴 검사와 whitespace 검사를 통과했다. 전용 Gitleaks/GitGuardian 검사는 미실행이다. 애플리케이션 production 코드를 변경하지 않아 이 작업의 앱 커버리지는 측정하지 않았다. GCP API·계정·리소스·실데이터·이미지 게시·실서비스 배포는 실행하지 않았다.
 
 ## 비용 산정 기준
 
