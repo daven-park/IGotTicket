@@ -41,4 +41,10 @@ requirepass, core runtime.env의 REDIS_PASSWORD도 일치시킨다. 값은 Git·
 
 ## 검증 기록
 
-스펙 선작성 이후 테스트 red와 구현 green을 별도 커밋으로 남긴다. 실제 실행 결과를 이 절에 기록한다.
+스펙 bb6f300 → 테스트 d22657a에서 7개 중 4 fail/2 error로 기존 3-host 구성이 수락 기준에 미달하는 것을 확인했다. 구현 후 가벼운 정적 검사에서 13개 placement 테스트와 8개 Compose 정의가 통과했다. production의 역할/라우팅 6개 출력은 e5b6546과 전체 JSON equality로 동일함을 확인했다. Terraform mock과 실제 합성 데이터 초기화는 GitHub-hosted 실행으로 판정한다.
+
+## 비용 산정 기준
+
+서울 리전의 일반 온디맨드, 월 730시간, 크레딧·약정·세금 제외로 산정한다. e2-standard-2 한 대 $62.75, 50GiB pd-balanced $6.50, 사용 중 IPv4 하나 $3.65, 사설 DNS 영역 $0.20으로 월 고정 약 $73.10이다. 작은 이미지/시크릿/state와 소량 전송을 $1~5 예산으로 더하면 약 $74~78이다. 계산용 환율 $1=1,450원으로 약 10.7~11.3만원이다. 도메인 구매와 부하 트래픽은 별도다. 호스트를 정지해도 보존한 디스크와 주소 등에는 비용이 발생할 수 있다.
+
+[Compute 서울 단가](https://cloud.google.com/products/compute/pricing/general-purpose), [디스크 단가](https://cloud.google.com/compute/disks-image-pricing), [IPv4·DNS 단가](https://cloud.google.com/vpc/network-pricing)를 사용한다. 계정별 할인·잔액은 조회하지 않았다.

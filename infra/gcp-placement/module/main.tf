@@ -11,9 +11,23 @@ variable "environment" { type = string }
 variable "subnet" { type = string }
 variable "ubuntu_image" { type = string }
 
+variable "compact_test" {
+  type    = bool
+  default = false
+  validation {
+    condition     = !var.compact_test || var.environment == "test"
+    error_message = "The compact host is restricted to the test environment."
+  }
+}
+
 locals {
   prefix = "vr-${var.environment}"
-  hosts  = { core = 10, catalog = 11, game = 12 }
+  hosts  = var.compact_test ? { app = 10 } : { core = 10, catalog = 11, game = 12 }
+}
+
+resource "google_compute_address" "test" {
+  count = var.compact_test ? 1 : 0
+  name  = "${local.prefix}-ip"
 }
 
 resource "google_compute_network" "app" {
@@ -31,7 +45,7 @@ resource "google_compute_subnetwork" "app" {
 resource "google_compute_instance" "app" {
   for_each            = local.hosts
   name                = "${local.prefix}-${each.key}"
-  machine_type        = each.key == "core" ? "e2-standard-2" : "e2-medium"
+  machine_type        = contains(["core", "app"], each.key) ? "e2-standard-2" : "e2-medium"
   deletion_protection = true
   labels              = { environment = var.environment, role = each.key }
   tags                = ["${local.prefix}-${each.key}"]
@@ -40,7 +54,7 @@ resource "google_compute_instance" "app" {
   boot_disk {
     initialize_params {
       image = var.ubuntu_image
-      size  = 30
+      size  = var.compact_test ? 50 : 30
       type  = "pd-balanced"
     }
   }
@@ -48,6 +62,12 @@ resource "google_compute_instance" "app" {
   network_interface {
     subnetwork = google_compute_subnetwork.app.id
     network_ip = cidrhost(var.subnet, each.value)
+    dynamic "access_config" {
+      for_each = var.compact_test ? [true] : []
+      content {
+        nat_ip = google_compute_address.test[0].address
+      }
+    }
   }
 
   service_account {
@@ -57,7 +77,7 @@ resource "google_compute_instance" "app" {
 }
 
 resource "google_compute_firewall" "peer" {
-  for_each    = { core = ["game"], game = ["core"], catalog = ["core"] }
+  for_each    = var.compact_test ? {} : { core = ["game"], game = ["core"], catalog = ["core"] }
   name        = "${local.prefix}-to-${each.key}"
   network     = google_compute_network.app.id
   source_tags = [for role in each.value : "${local.prefix}-${role}"]
@@ -65,6 +85,30 @@ resource "google_compute_firewall" "peer" {
   allow {
     protocol = "tcp"
     ports    = ["8080"]
+  }
+}
+
+resource "google_compute_firewall" "test_https" {
+  count         = var.compact_test ? 1 : 0
+  name          = "${local.prefix}-https"
+  network       = google_compute_network.app.id
+  source_ranges = ["0.0.0.0/0"]
+  target_tags   = ["${local.prefix}-app"]
+  allow {
+    protocol = "tcp"
+    ports    = ["443"]
+  }
+}
+
+resource "google_compute_firewall" "test_iap" {
+  count         = var.compact_test ? 1 : 0
+  name          = "${local.prefix}-iap"
+  network       = google_compute_network.app.id
+  source_ranges = ["35.235.240.0/20"]
+  target_tags   = ["${local.prefix}-app"]
+  allow {
+    protocol = "tcp"
+    ports    = ["22"]
   }
 }
 

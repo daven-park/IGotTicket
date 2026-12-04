@@ -10,7 +10,7 @@
       refs/heads/develop: test
       refs/heads/main: production
     placement_env: "{{ branch_map[release_ref] }}"
-    expected_host: "vr-{{ placement_env }}-{{ service_role }}"
+    expected_host: "vr-{{ placement_env }}-{{ 'app' if placement_env == 'test' else service_role }}"
     config_dir: "/etc/virtual-room/{{ placement_env }}/{{ service_role }}"
   tasks:
     - name: Verify exact target before staging
@@ -20,6 +20,7 @@
           - ansible_play_hosts_all | length == 1
           - release_ref in branch_map
           - service_role in ['core', 'catalog', 'game']
+          - placement_env != 'test' or service_role == 'core'
           - inventory_hostname == expected_host
           - ansible_facts.hostname == expected_host
           - ansible_facts.distribution == 'Ubuntu'
@@ -52,6 +53,23 @@
         dest: "{{ config_dir }}/compose.json"
         content: "{{ (rendered.stdout | from_json).compose | to_nice_json }}"
         mode: '0600'
+
+    - name: Create compact test runtime directories
+      ansible.builtin.file:
+        path: "/etc/virtual-room/test/{{ item }}"
+        state: directory
+        owner: root
+        group: root
+        mode: '0700'
+      loop: [catalog, game, data, core/edge-tls]
+      when: placement_env == 'test'
+
+    - name: Stage empty-volume database bootstrap for compact test
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/postgres-init.sh"
+        dest: /etc/virtual-room/test/data/postgres-init.sh
+        mode: '0755'
+      when: placement_env == 'test'
 
     - name: Stage routing candidate for reviewed edge reload
       ansible.builtin.copy:

@@ -18,7 +18,7 @@ jobs:
           terraform_wrapper: false
       - name: Check placement and provider schema
         run: |
-          python3 -B deploy/gcp-placement/test_placement.py
+          python3 -B -m unittest discover -s deploy/gcp-placement -p 'test_*.py'
           terraform fmt -check -recursive infra/gcp-placement
           for target in test production module; do
             dir="infra/gcp-placement/$target"
@@ -28,20 +28,11 @@ jobs:
           terraform -chdir=infra/gcp-placement/module test
           git diff --exit-code -- infra/gcp-placement
       - name: Parse both routing modes and all service definitions
-        run: |
-          export PUBLIC_HOST=offline.invalid
-          for role in CORE CATALOG GAME FRONTEND; do export "${role}_SHA256=$(printf '%064d' 0)"; done
-          for pair in develop:test main:production; do
-            for role in core catalog game; do
-              path="/etc/virtual-room/${pair#*:}/$role"
-              sudo mkdir -p "$path"
-              sudo touch "$path/runtime.env"
-              for mode in '' '--split'; do
-                python3 deploy/gcp-placement/render.py "refs/heads/${pair%:*}" "$role" $mode | jq '.compose' > "$RUNNER_TEMP/compose.json"
-                docker compose -f "$RUNNER_TEMP/compose.json" config --quiet
-              done
-            done
-          done
+        run: python3 -B deploy/gcp-placement/check_compose.py
+      - name: Rehearse synthetic compact database bootstrap
+        env:
+          PLACEMENT_DISPOSABLE_RUNNER: ${{ runner.environment }}
+        run: python3 -B deploy/gcp-placement/rehearse_compact.py
       - name: Check Ansible staging playbook syntax
         run: |
           python3 -m venv "$RUNNER_TEMP/placement-parser"

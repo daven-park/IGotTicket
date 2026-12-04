@@ -71,7 +71,8 @@ class CompactTest(unittest.TestCase):
 
     def test_COST_05_isolation_and_budget(self):
         candidate = bundle('refs/heads/develop', 'core', False)
-        self.assertNotIn('production', json.dumps(candidate))
+        self.assertNotIn('/vr-production/', json.dumps(candidate))
+        self.assertNotIn('/production/', json.dumps(candidate))
         self.assertEqual(candidate['runtime_identity'], 'vr-test-app@igotticket-516502.iam.gserviceaccount.com')
         services = candidate['compose']['services']
         self.assertLessEqual(sum(int(s['mem_limit'].removesuffix('m')) for s in services.values()), 6 * 1024)

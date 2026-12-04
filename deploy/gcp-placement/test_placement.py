@@ -29,7 +29,7 @@ class Placement(unittest.TestCase):
             self.assertEqual(config["module"]["placement"]["source"], "../module")
 
     def test_PLACE_02_addresses_match_state_owner(self):
-        for branch, env, subnet in [("develop", "test", 20), ("main", "production", 30)]:
+        for branch, env, subnet in [("main", "production", 30)]:
             root = ROOT / "infra/gcp-placement" / env / "main.tf.json"
             module = json.loads(root.read_text())["module"]["placement"]
             self.assertEqual(module["subnet"], f"10.{subnet}.0.0/24")
@@ -55,7 +55,7 @@ class Placement(unittest.TestCase):
             self.assertNotIn(forbidden, workflow)
 
     def test_PLACE_03_role_composition_and_routing(self):
-        for branch, env, other in [("develop", "test", "production"), ("main", "production", "test")]:
+        for branch, env, other in [("main", "production", "test")]:
             for role in ("core", "catalog", "game"):
                 result = render("refs/heads/" + branch, role, "--split")
                 self.assertEqual(result.returncode, 0)

@@ -35,6 +35,7 @@
     "placement": {
       "source": "../module",
       "environment": "test",
+      "compact_test": true,
       "subnet": "10.20.0.0/24",
       "ubuntu_image": "${var.ubuntu_image}"
     }

@@ -9,7 +9,7 @@ ENVIRONMENTS = {"refs/heads/develop": ("test", 20), "refs/heads/main": ("product
 HOSTS = {"core": 10, "catalog": 11, "game": 12}
 
 
-def bundle(ref, role, split):
+def service_bundle(ref, role, split):
     env, subnet = ENVIRONMENTS[ref]
     host = f"vr-{env}-{role}"
     base = f"/etc/virtual-room/{env}/{role}"
@@ -64,10 +64,77 @@ def bundle(ref, role, split):
     return result
 
 
+def bundle(ref, role, split):
+    if ref != 'refs/heads/develop':
+        return service_bundle(ref, role, split)
+    if role != 'core':
+        raise ValueError('compact_test_requires_core_entrypoint')
+
+    result = service_bundle(ref, 'core', split)
+    services = result['compose']['services']
+    for peer in ('catalog', 'game'):
+        services[peer] = service_bundle(ref, peer, split)['compose']['services'][peer]
+    base = '/etc/virtual-room/test'
+    registry = 'asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test'
+    memory = {'core': 1536, 'catalog': 768, 'game': 768, 'frontend': 128,
+              'edge': 128, 'postgres': 1024, 'redis': 256}
+    for name, heap in (('core', 1024), ('catalog', 512), ('game', 512)):
+        app = services[name]
+        del app['ports']
+        app['networks'] = {'default': {'aliases': [f'{name}.test.vr.internal']}}
+        settings = app['environment']
+        settings['JAVA_TOOL_OPTIONS'] = (
+            settings.get('JAVA_TOOL_OPTIONS', '') + f' -Xms128m -Xmx{heap}m'
+        ).strip()
+        app['depends_on'] = {'postgres': {'condition': 'service_healthy'}}
+    services['core']['environment'].update(DB_HOST='postgres', DB_PORT='5432', DB_USERNAME='core_writer',
+                                         REDIS_HOST='redis', REDIS_PORT='6379')
+    services['core']['depends_on']['redis'] = {'condition': 'service_healthy'}
+    services['catalog']['environment'].update(CATALOG_DB_HOST='postgres', CATALOG_DB_PORT='5432',
+                                            CATALOG_DB_USERNAME='catalog_writer')
+    services['game']['environment'].update(PRACTICE_DB_URL='jdbc:postgresql://postgres/practice',
+                                         PRACTICE_DB_USER='game_writer')
+    services['edge']['ports'] = ['443:443']
+    services['postgres'] = {
+        'image': registry + '/postgres@sha256:${POSTGRES_SHA256:?release digest required}',
+        'restart': 'unless-stopped', 'env_file': [base + '/data/postgres.env'],
+        'environment': {'POSTGRES_USER': 'postgres', 'POSTGRES_DB': 'postgres'},
+        'command': ['postgres', '-c', 'shared_buffers=128MB', '-c', 'max_connections=80', '-c', 'work_mem=4MB'],
+        'volumes': ['postgres_data:/var/lib/postgresql/data',
+                    base + '/data/postgres-init.sh:/docker-entrypoint-initdb.d/10-databases.sh:ro'],
+        'healthcheck': {'test': ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres'],
+                        'interval': '5s', 'timeout': '3s', 'retries': 20},
+    }
+    services['redis'] = {
+        'image': registry + '/redis@sha256:${REDIS_SHA256:?release digest required}',
+        'restart': 'unless-stopped', 'env_file': [base + '/data/redis.env'],
+        'command': ['redis-server', '/usr/local/etc/redis/redis.conf', '--appendonly', 'yes',
+                    '--maxmemory', '128mb', '--maxmemory-policy', 'noeviction'],
+        'volumes': ['redis_data:/data', base + '/data/redis.conf:/usr/local/etc/redis/redis.conf:ro'],
+        'healthcheck': {'test': ['CMD-SHELL', 'test "$(redis-cli --no-auth-warning ping)" = PONG'],
+                        'interval': '5s', 'timeout': '3s', 'retries': 20},
+    }
+    for name, app in services.items():
+        app['mem_limit'] = str(memory[name]) + 'm'
+    result['host'] = 'vr-test-app'
+    result['runtime_identity'] = 'vr-test-app@igotticket-516502.iam.gserviceaccount.com'
+    result['secret_resources'] = {
+        name: f'projects/igotticket-516502/secrets/vr-test-{name}-runtime'
+        for name in ('core', 'catalog', 'game', 'postgres', 'redis')
+    }
+    result['compose']['name'] = 'vr-test-app'
+    result['compose']['volumes'] = {'postgres_data': {}, 'redis_data': {}}
+    return result
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ref", choices=ENVIRONMENTS)
     parser.add_argument("role", choices=HOSTS)
     parser.add_argument("--split", action="store_true", help="Select the fenced standalone writer routes")
     args = parser.parse_args()
-    print(json.dumps(bundle(args.ref, args.role, args.split), indent=2))
+    try:
+        rendered = bundle(args.ref, args.role, args.split)
+    except ValueError as error:
+        parser.error(str(error))
+    print(json.dumps(rendered, indent=2))

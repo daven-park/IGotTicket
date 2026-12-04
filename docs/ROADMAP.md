@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-05 [테스트 환경 비용 절감 구성](GCP_TEST_COMPACT_SPEC.md)을 작성했다. 단일 VM·로컬 데이터 컨테이너 후보이며 실제 GCP 적용 전이다.
+
 2026-12-02 The GCP placement candidate passed offline CI. Platform and data owners still need to review the [live placement prerequisites](GCP_VM_PLACEMENT.md#infrastructure-prerequisites).
 
 Review the [combined candidate and placement prerequisites](services/integrated-rollout.md) before planning any GCP traffic or writer switch.
