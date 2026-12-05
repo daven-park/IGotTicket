@@ -103,6 +103,31 @@ class LiveAcceptance(unittest.TestCase):
         self.assertTrue(config[2] & 0o004)
         self.assertEqual({call.args[2] for call in write.call_args_list if call.args[0].suffix == '.env'}, {0o600})
 
+    def test_LIVE_06_mixed_pinned_versions(self):
+        runtime = module('runtime')
+        versions = {role: '2' if role == 'core' else '1' for role in runtime.ROLES}
+        def fixture(token, role, version):
+            self.assertEqual(version, versions[role])
+            return version, {'env': {key: 'a' * 64 for key in runtime.ENV_KEYS[role]}, 'files': {}}
+        with patch.object(runtime, 'read_bundle', side_effect=fixture) as read:
+            with patch.object(runtime, 'write_file'):
+                runtime.materialize('synthetic', versions)
+        self.assertEqual(read.call_count, 5)
+
+    def test_LIVE_06_reject_unpinned_maps_before_reads_or_writes(self):
+        runtime = module('runtime')
+        valid = {role: '1' for role in runtime.ROLES}
+        for invalid in ({}, {**valid, 'production': '1'},
+                        {**valid, 'core': 'latest'}, {**valid, 'core': '0'},
+                        {**valid, 'core': '1/../../2'}, {**valid, 'core': 2}):
+            with self.subTest(case=invalid):
+                with patch.object(runtime, 'read_bundle') as read:
+                    with patch.object(runtime, 'write_file') as write:
+                        with self.assertRaises(ValueError):
+                            runtime.materialize('synthetic', invalid)
+                read.assert_not_called()
+                write.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()
