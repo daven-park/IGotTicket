@@ -20,6 +20,26 @@ variable "compact_test" {
   }
 }
 
+variable "test_schedule" {
+  type = object({
+    start_hour    = number
+    stop_hour     = number
+    weekdays_only = bool
+  })
+  default = null
+  validation {
+    condition = var.test_schedule == null ? true : (
+      var.compact_test && var.environment == "test" &&
+      var.test_schedule.start_hour >= 0 && var.test_schedule.start_hour <= 23 &&
+      var.test_schedule.stop_hour >= 0 && var.test_schedule.stop_hour <= 23 &&
+      floor(var.test_schedule.start_hour) == var.test_schedule.start_hour &&
+      floor(var.test_schedule.stop_hour) == var.test_schedule.stop_hour &&
+      var.test_schedule.stop_hour > var.test_schedule.start_hour
+    )
+    error_message = "Scheduling requires compact test with integer hours 0-23 and a later stop hour."
+  }
+}
+
 locals {
   prefix = "vr-${var.environment}"
   hosts  = var.compact_test ? { app = 10 } : { core = 10, catalog = 11, game = 12 }
@@ -42,11 +62,27 @@ resource "google_compute_subnetwork" "app" {
   private_ip_google_access = true
 }
 
+resource "google_compute_resource_policy" "test_hours" {
+  count  = var.test_schedule == null ? 0 : 1
+  name   = "${local.prefix}-hours"
+  region = google_compute_subnetwork.app.region
+  instance_schedule_policy {
+    time_zone = "Asia/Seoul"
+    vm_start_schedule {
+      schedule = "0 ${var.test_schedule.start_hour} * * ${var.test_schedule.weekdays_only ? "MON-FRI" : "*"}"
+    }
+    vm_stop_schedule {
+      schedule = "0 ${var.test_schedule.stop_hour} * * ${var.test_schedule.weekdays_only ? "MON-FRI" : "*"}"
+    }
+  }
+}
+
 resource "google_compute_instance" "app" {
   for_each            = local.hosts
   name                = "${local.prefix}-${each.key}"
   machine_type        = contains(["core", "app"], each.key) ? "e2-standard-2" : "e2-medium"
   deletion_protection = true
+  resource_policies   = var.test_schedule == null ? [] : [google_compute_resource_policy.test_hours[0].self_link]
   labels              = { environment = var.environment, role = each.key }
   tags                = ["${local.prefix}-${each.key}"]
   metadata            = { enable-oslogin = "TRUE", block-project-ssh-keys = "TRUE" }

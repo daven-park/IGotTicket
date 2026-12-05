@@ -29,4 +29,9 @@ run "private_service_targets" {
     condition     = length(google_compute_address.test) == 0 && length(google_compute_firewall.peer) == 3 && alltrue([for vm in google_compute_instance.app : vm.boot_disk[0].initialize_params[0].size == 30])
     error_message = "Production must keep three private hosts and 30 GiB boot disks."
   }
+
+  assert {
+    condition     = length(google_compute_resource_policy.test_hours) == 0 && alltrue([for vm in google_compute_instance.app : length(vm.resource_policies) == 0])
+    error_message = "TIME-02 keeps production without a scheduled shutdown."
+  }
 }

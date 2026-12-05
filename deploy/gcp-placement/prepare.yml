@@ -40,6 +40,13 @@
       changed_when: false
       register: rendered
 
+    - name: Enable Docker on compact test VM boots
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
+      when: placement_env == 'test'
+
     - name: Create private service directory
       ansible.builtin.file:
         path: "{{ config_dir }}"

@@ -29,6 +29,15 @@
         "condition": "${can(regex(\"^projects/ubuntu-os-cloud/global/images/ubuntu-2404-noble-amd64-v[0-9]+$\", var.ubuntu_image))}",
         "error_message": "Supply a dated Ubuntu 24.04 amd64 image."
       }
+    },
+    "test_schedule": {
+      "type": "object({ start_hour = number, stop_hour = number, weekdays_only = bool })",
+      "description": "Asia/Seoul automatic VM operating hours. Set null to detach the schedule.",
+      "default": {
+        "start_hour": 9,
+        "stop_hour": 18,
+        "weekdays_only": true
+      }
     }
   },
   "module": {
@@ -37,7 +46,8 @@
       "environment": "test",
       "compact_test": true,
       "subnet": "10.20.0.0/24",
-      "ubuntu_image": "${var.ubuntu_image}"
+      "ubuntu_image": "${var.ubuntu_image}",
+      "test_schedule": "${var.test_schedule}"
     }
   }
 }

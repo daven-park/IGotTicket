@@ -64,6 +64,14 @@ Docker 부팅 자동 시작과 초기 Compose 배포가 필요하다. 직접 sto
 unless-stopped 정책에 따라 재시작 대상에서 제외되므로 다음 사용 전에 Compose up으로 복구한다.
 중지 중에는 웹·대기열·테스트가 중단되고 디스크·고정 IP·DNS·보관 자료는 유지된다.
 
+일정은 test 루트의 test_schedule 입력으로 변경하며 null로 분리할 수 있다. 기본 입력은 평일
+09–18시(Asia/Seoul)다. 모듈은 production 일정과 잘못된 시간을 거부한다. 수동 유지보수 이후에는
+예약 정책 연결 상태와 다음 실행 시각을 확인한다. 사용자 계정의 체험 크레딧·잔액은 조회하지 않았다.
+
+스펙 c2bbe89와 테스트 b3c0bb8 순서로 작성했다. test_schedule 입력이 없는 기존 소스에서
+TIME-01이 KeyError로 red였고, 구현 후 정적 placement 16개가 통과했다. Terraform mock과
+호스팅 CI 결과는 실행 후 기록한다.
+
 [GCP 예약 가동과 권한·시간 제약](https://docs.cloud.google.com/compute/docs/instances/schedule-instance-start-stop),
 [Docker 재시작 정책](https://docs.docker.com/engine/containers/start-containers-automatically/)을 따른다.
 

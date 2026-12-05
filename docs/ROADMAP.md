@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-05 [테스트 예약 가동](GCP_TEST_COMPACT_SPEC.md#예약-가동-계약--2026-12-05)을 한국시간 평일 09–18시로 선언했다. 실제 GCP 활성화와 부팅 검증은 배포 단계다.
+
 2026-12-05 [테스트 환경 비용 절감 구성](GCP_TEST_COMPACT_SPEC.md)을 단일 VM·로컬 데이터 컨테이너로 변경했다. 후보 CI에서 mock·접근 차단·데이터 보존 검증을 통과했으며 실제 GCP 적용 전이다.
 
 2026-12-02 The GCP placement candidate passed offline CI. Platform and data owners still need to review the [live placement prerequisites](GCP_VM_PLACEMENT.md#infrastructure-prerequisites).
