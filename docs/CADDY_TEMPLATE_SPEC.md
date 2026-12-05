@@ -26,6 +26,18 @@ AWS wrapper는 기존 서비스 이름·TLS 선택·Compose 네트워크와 port
 
 ## 검증 기록
 
-스펙 → 실패 테스트 → 구현 순서로 기록한다. 기존 출력 fixture는 구현 변경 전에 현재 커밋에서
-생성하며 실제 비밀값·런타임 파일·cloud state를 포함하지 않는다. 운영 스크립트 변경이므로
-앱 커버리지 gate 대상이 아니며 실제 source·테스트/CI 결과와 배포 상태를 구분해 기록한다.
+스펙 `7514ec5` → 테스트 `86c8aba` → 구현 `47f1721` 순서로 작성했다.
+수정 전 소스에서 8개 테스트 중 7개가 공통 모듈/검증기 부재로 error였고 기존 출력 검사는 통과했다.
+기존 출력 fixture는 구현 전에 7514ec5에서 생성했으며 실제 비밀값·runtime 파일·cloud state를 포함하지 않는다.
+
+[CI 47490649183](https://github.com/daven-park/virtual_room_test/actions/runs/47490649183)은 고정된 테스트
+커밋을 별도 디렉터리에 checkout해 8개 중 7 error의 red를 재현하고, 현재 source에서 공통 템플릿 8개,
+AWS demo 18개, 통합 라우팅 1개, placement 26개로 총 53개 unit test를 통과했다.
+AWS 두 조합과 GCP 열 조합의 전체 bundle canonical hash 및 Caddyfile 원문이 기존 fixture와 같았다.
+네트워크를 끈 컨테이너의 Caddy validate 8개와 Compose parser 10개를 통과했다.
+기존 Terraform fmt·세 디렉터리 init/validate·plan mock 10개·합성 data 재시작/인증·Ansible syntax도 통과했다.
+
+공통 renderer와 두 wrapper의 Caddy 생성에서 replace 호출을 제거했다.
+설정과 예제의 파일 링크 2,620개, Actionlint 1.7.12, staged whitespace와 Gitleaks 8.30.1 검사를 통과했다.
+운영 스크립트 변경이므로 앱 커버리지는 측정하지 않았다. 실제 VM·edge 설정은 재배포하지 않았고
+기존 [GCP 실제 배포 근거](evidence/gcp-test-release-20261205/README.md)의 소스/상태는 그대로 보존한다.
