@@ -15,6 +15,7 @@ AWS, 과거 GCP 프로젝트, production 루트, main/develop 및 기존 workflo
 | LIVE-03 | 선택적 자동 HTTPS는 compact test에만 허용한다. HTTP challenge와 HTTP redirect를 끄고 공개 443 TLS-ALPN으로 인증서를 발급·갱신하며 Caddy data/config를 보존한다. 기본 renderer와 production 출력은 유지한다. 임시 주소는 고정 IP 기반 DNS를 사용하며 AWS 주소를 변경하지 않는다. | `test_live.py`의 automatic HTTPS, production rejection, default preservation; Compose/Caddy parser와 공개 인증서 검증 |
 | LIVE-04 | runtime bootstrap은 정확한 VM hostname과 metadata의 프로젝트·SA를 확인한다. 비밀값은 VM에서 생성해 exact test secret들에 저장하고, 배포는 고정 version을 읽는다. 원시 명령 출력·인증정보를 로그에 남기지 않는다. 초기화는 기존 DB/secret을 덮어쓰지 않는다. 임시 version-adder 권한은 bootstrap 후 제거한다. | `test_live.py`의 runtime guard, secret binding, existing-secret refusal; 실제 secret version 수/권한 및 비밀값 없는 기동 검사 |
 | LIVE-05 | Ansible로 준비하고 Docker/Compose로 일곱 컨테이너를 시작한다. fresh synthetic-only DB에서 split routes를 선택한다. 공개 internal/management 경로 차단, 사설 CA 검증, DB/Redis 인증, 로그인·연습 API를 확인한다. 재부팅 뒤 동일 서비스 복구와 일정 연결을 확인한다. | 실제 기동/HTTP 상태와 수치만 기록; 현재 health와 미래 예약 이벤트 성공을 구분 |
+| LIVE-06 | 기존 Flyway 학습용 계정의 기본 암호는 공개 VM에 유지하지 않는다. seed 계정만 암호를 무작위 값의 bcrypt hash로 교체하고 USER로 제한한다. core JWT 키를 새 secret version으로 교체하고 이전 version을 disable한다. 다른 역할의 secret version은 유지하므로 materialize는 역할별 고정 version map도 지원하며 누락·다른 역할·latest·잘못된 version은 쓰기 전에 거부한다. | `test_live.py`의 mixed pinned versions 및 잘못된 map 거부; 기본 계정 변경 수·ADMIN 수·이전 JWT 401/새 로그인 성공 확인 |
 
 운영 스크립트·Terraform 변경은 앱 커버리지 gate 대상이 아니다. 소스 변경은 스펙 → 실패 테스트 →
 구현 순서를 지키며 새로운 운영 스크립트의 guard와 오류 경계는 가벼운 합성 unit test로 확인한다.
