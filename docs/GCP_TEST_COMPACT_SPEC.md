@@ -41,6 +41,32 @@ requirepass, core runtime.env의 REDIS_PASSWORD도 일치시킨다. 값은 Git·
 
 ## 검증 기록
 
+### 예약 가동 계약 — 2026-12-05
+
+| ID | 수락 기준 | 검증 |
+| --- | --- | --- |
+| TIME-01 | test 루트는 기본 한국시간 평일 09시 시작·18시 중지 일정을 전달한다. 모듈은 같은 리전의 Compute Engine instance schedule policy를 만들고 vr-test-app에 연결한다. 사용자가 시간을 고르면 해당 입력에 반영한다. | `test_schedule.py`, `schedule.tftest.hcl`의 scheduled_test |
+| TIME-02 | 공용 모듈의 일정 기본값은 null이다. production 루트에는 일정을 전달하지 않는다. production 일정과 잘못된 시간(소수·0~23 밖·종료가 시작 이하)은 거부한다. 같은 날의 시간 단위 일정으로 범위를 정한다. | root/production static checks, disabled/production/invalid-hours mock |
+| TIME-03 | compact test 준비 시 Docker 서비스를 부팅 자동 시작으로 설정한다. 승인된 최초 Compose 배포를 마친 컨테이너는 기존 unless-stopped 정책으로 재시작한다. | Ansible syntax, 기존 컨테이너 restart 설정 회귀 |
+| TIME-04 | GCP IAM·API·자원 조작은 현재 실행 범위에 포함하지 않는다. 실제 배포 시 Compute Engine Service Agent의 대상 VM start/stop 권한, 정책 연결, 부팅과 앱 health, 예약 실행 audit log를 확인한다. | 실행 경계 및 배포 체크리스트 |
+
+시간대는 `Asia/Seoul`, 시작/종료 cron은 분 0과 선택한 시, 요일 MON-FRI 또는 매일로 만든다.
+Google 예약 작업은 예정 시각에서 최대 15분 늦게 시작할 수 있다. 이는 start/stop 이벤트이며
+수동 기동을 차단하거나 최초 생성 직후의 상태를 운영 시간에 맞춰 바꾸는 기능은 아니다.
+운영 시간 밖에서 최초 배포·수동 작업을 했다면 종료 후 VM을 중지하고 다음 예약을 확인한다.
+주말 및 한국 공휴일은 cron 요일 기준이며 공휴일 달력은 추가하지 않는다.
+
+실제 활성화 전에 프로젝트 Compute Engine Service Agent의 `compute.instances.start`와
+`compute.instances.stop` 유효 권한을 검토한다. 대상 테스트 VM에 한정한 역할을 bootstrap 담당자가
+설정한다. 이 변경은 IAM grant와 서비스 계정 키를 만들지 않는다. 정책을 만든 뒤 대상 VM에
+연결해야 작동하며 예약 시간이 지났다면 다음 이벤트 또는 명시적 수동 기동을 기다린다.
+Docker 부팅 자동 시작과 초기 Compose 배포가 필요하다. 직접 stop한 컨테이너는
+unless-stopped 정책에 따라 재시작 대상에서 제외되므로 다음 사용 전에 Compose up으로 복구한다.
+중지 중에는 웹·대기열·테스트가 중단되고 디스크·고정 IP·DNS·보관 자료는 유지된다.
+
+[GCP 예약 가동과 권한·시간 제약](https://docs.cloud.google.com/compute/docs/instances/schedule-instance-start-stop),
+[Docker 재시작 정책](https://docs.docker.com/engine/containers/start-containers-automatically/)을 따른다.
+
 스펙 bb6f300 → 테스트 d22657a에서 7개 중 4 fail/2 error로 기존 3-host 구성이 수락 기준에 미달하는 것을 확인했다. 구현 후 가벼운 정적 검사에서 13개 placement 테스트와 8개 Compose 정의가 통과했다. production의 역할/라우팅 6개 출력은 e5b6546과 전체 JSON equality로 동일함을 확인했다. 구현 989ebae의 [GitHub-hosted 실행 47372553161](https://github.com/daven-park/virtual_room_test/actions/runs/47372553161)이 통과했다. Terraform fmt, 세 디렉터리 read-only lock/backend-disabled init·validate, production/compact/rejected-production mock 세 건, placement 13개, Compose 8개, Ansible syntax와 합성 data rehearsal을 확인했다. 합성 PG의 역할별 쓰기·잘못된 암호 거부·교차 DB/관리 DB 거부, Redis 익명 접근 거부와 PG/Redis 재시작 후 보존을 통과했다. 해당 fixture는 애플리케이션 이미지 기동이나 VM 메모리 용량을 검증하지 않는다.
 
 문서 링크는 index 전체 2,592개 대상에서 누락 0개였다. 후보 변경의 파일명 전용 위험 패턴 검사와 whitespace 검사를 통과했다. 전용 Gitleaks/GitGuardian 검사는 미실행이다. 애플리케이션 production 코드를 변경하지 않아 이 작업의 앱 커버리지는 측정하지 않았다. GCP API·계정·리소스·실데이터·이미지 게시·실서비스 배포는 실행하지 않았다.
