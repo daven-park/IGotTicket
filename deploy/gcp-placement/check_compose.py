@@ -19,13 +19,14 @@ if __name__ == "__main__":
             roles = ('core',) if ref == 'refs/heads/develop' else HOSTS
             for role in roles:
                 for split in (False, True):
-                    compose = bundle(ref, role, split)["compose"]
-                    # The placement tests check the original Linux runtime file locations.
-                    for service in compose['services'].values():
-                        if 'env_file' in service:
-                            service['env_file'] = [str(fixture)]
-                    subprocess.run(["docker", "compose", "-f", "-", "config", "--quiet",
-                                    "--no-env-resolution", "--no-path-resolution"],
-                                   input=json.dumps(compose), text=True, env=env, check=True)
-                    count += 1
+                    for automatic in ((False, True) if ref == 'refs/heads/develop' else (False,)):
+                        compose = bundle(ref, role, split, automatic_https=automatic)["compose"]
+                        # The placement tests check the original Linux runtime file locations.
+                        for service in compose['services'].values():
+                            if 'env_file' in service:
+                                service['env_file'] = [str(fixture)]
+                        subprocess.run(["docker", "compose", "-f", "-", "config", "--quiet",
+                                        "--no-env-resolution", "--no-path-resolution"],
+                                       input=json.dumps(compose), text=True, env=env, check=True)
+                        count += 1
     print(f"{count} offline Compose configurations passed with an empty runtime fixture.")

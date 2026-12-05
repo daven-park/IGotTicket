@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)의 출력 동등성과 정적 회귀를 확인했다. 다음 게이트는 disposable runner의 Caddy/Compose parser 검증이다.
+
 2026-12-05 [GCP 테스트 실제 배포 결과](evidence/gcp-test-release-20261205/README.md)에 수락 검증과 운영 시간 밖 중지를 기록했다. 다음 운영 확인은 연결된 예약 정책의 실제 이벤트다. Production 전환과 실데이터 이동은 수행하지 않았다.
 
 2026-12-05 [테스트 예약 가동](GCP_TEST_COMPACT_SPEC.md#예약-가동-계약--2026-12-05)을 한국시간 평일 09–18시로 선언했다. 실제 GCP 활성화와 부팅 검증은 배포 단계다.

@@ -5,11 +5,14 @@ from pathlib import Path
 import runpy
 
 ROOT = Path(__file__).resolve().parents[2]
+render_caddy = runpy.run_path(str(ROOT / 'scripts/edge/caddy.py'))['render_caddy']
 ENVIRONMENTS = {"refs/heads/develop": ("test", 20), "refs/heads/main": ("production", 30)}
 HOSTS = {"core": 10, "catalog": 11, "game": 12}
 
 
-def service_bundle(ref, role, split):
+def service_bundle(ref, role, split, *, automatic_https=False):
+    if automatic_https and ref != 'refs/heads/develop':
+        raise ValueError('automatic_https_requires_compact_test')
     env, subnet = ENVIRONMENTS[ref]
     host = f"vr-{env}-{role}"
     base = f"/etc/virtual-room/{env}/{role}"
@@ -44,16 +47,12 @@ def service_bundle(ref, role, split):
               "compose": {"name": host, "services": services}}
     if role == "core":
         pin = json.loads((ROOT / "deploy/aws-demo/image.json").read_text())["caddy_image"]
-        render_edge = runpy.run_path(str(ROOT / "scripts/aws/demo/edge-config.py"))["configuration"]
-        edge = render_edge("placeholder.invalid", pin, split_services=split)["caddyfile"]
-        edge = edge.replace("placeholder.invalid {", "{$PUBLIC_HOST} {\n    tls /tls/public.crt /tls/public.key")
-        if not split:
-            edge = edge.replace("@private path ", "@private path /internal/practice /internal/practice/* ")
-            edge = edge.replace("reverse_proxy ticketing-backend:", "reverse_proxy https://ticketing-backend:")
-        edge = edge.replace("ticketing-backend:", f"core.{domain}:")
-        edge = edge.replace("reverse_proxy external-concert-catalog:", f"reverse_proxy https://catalog.{domain}:")
-        edge = edge.replace("reverse_proxy practice-game:", f"reverse_proxy https://game.{domain}:")
-        result["caddyfile"] = edge.replace("ticketing-frontend:80", "frontend:80")
+        result["caddyfile"] = render_caddy(
+            '{$PUBLIC_HOST}', split_services=split, block_private_bridge=True,
+            tls_mode='tls-alpn' if automatic_https else 'manual',
+            upstreams={**{name: f'https://{name}.{domain}:8080' for name in HOSTS},
+                       'frontend': 'frontend:80'},
+        )
         services["core"]["networks"] = {"default": {"aliases": [f"core.{domain}"]}}
         services["frontend"] = {"image": image("frontend"), "restart": "unless-stopped"}
         services["edge"] = {
@@ -72,7 +71,7 @@ def bundle(ref, role, split, *, automatic_https=False):
     if role != 'core':
         raise ValueError('compact_test_requires_core_entrypoint')
 
-    result = service_bundle(ref, 'core', split)
+    result = service_bundle(ref, 'core', split, automatic_https=automatic_https)
     services = result['compose']['services']
     for peer in ('catalog', 'game'):
         services[peer] = service_bundle(ref, peer, split)['compose']['services'][peer]
@@ -127,10 +126,6 @@ def bundle(ref, role, split, *, automatic_https=False):
     result['compose']['name'] = 'vr-test-app'
     result['compose']['volumes'] = {'postgres_data': {}, 'redis_data': {}}
     if automatic_https:
-        result['caddyfile'] = result['caddyfile'].replace(
-            '    admin off', '    admin off\n    auto_https disable_redirects'
-        ).replace('    tls /tls/public.crt /tls/public.key',
-                  '    tls {\n        issuer acme {\n            disable_http_challenge\n        }\n    }')
         services['edge']['volumes'] += ['caddy_data:/data', 'caddy_config:/config']
         result['compose']['volumes'].update(caddy_data={}, caddy_config={})
     return result

@@ -4,6 +4,9 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
+
+render_caddy = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'edge/caddy.py'))['render_caddy']
 
 
 def configuration(hostname, image, *, split_services=False):
@@ -12,48 +15,11 @@ def configuration(hostname, image, *, split_services=False):
         raise ValueError('public_dns_hostname_required')
     if not re.fullmatch(r'(?:docker.io/library/)?caddy@sha256:[a-f0-9]{64}', image):
         raise ValueError('official_caddy_digest_required')
-    caddyfile = '''{
-    admin off
-    log {
-        output discard
-    }
-}
-HOSTNAME {
-    @private path /actuator /actuator/* /metrics /metrics/*
-    handle @private {
-        respond 404
-    }
-    @api path /api /api/*
-    handle @api {
-        reverse_proxy ticketing-backend:8080 {
-            flush_interval -1
-        }
-    }
-    handle {
-        reverse_proxy ticketing-frontend:80
-    }
-    header {
-        -Server
-        X-Content-Type-Options nosniff
-        Referrer-Policy strict-origin-when-cross-origin
-    }
-    log {
-        output discard
-    }
-}
-'''.replace('HOSTNAME', hostname)
-    if split_services:
-        caddyfile = caddyfile.replace("@private path ", "@private path /internal/practice /internal/practice/* ")
-        caddyfile = caddyfile.replace("reverse_proxy ticketing-backend:", "reverse_proxy https://ticketing-backend:")
-        caddyfile = caddyfile.replace("    @api path", """    @catalog path /api/external-concerts
-    handle @catalog {
-        reverse_proxy external-concert-catalog:8080
-    }
-    @game path /api/practice/results /api/practice/records/me /api/practice/ranking
-    handle @game {
-        reverse_proxy practice-game:8080
-    }
-    @api path""")
+    caddyfile = render_caddy(hostname, split_services=split_services, upstreams={
+        'core': ('https://' if split_services else '') + 'ticketing-backend:8080',
+        'catalog': 'external-concert-catalog:8080', 'game': 'practice-game:8080',
+        'frontend': 'ticketing-frontend:80',
+    })
     directory = '/opt/virtual_room/edge'
     compose = {'name': 'virtual_room_edge', 'services': {'edge': {
         'image': image, 'container_name': 'ticketing-edge', 'restart': 'unless-stopped',
