@@ -69,8 +69,13 @@ unless-stopped 정책에 따라 재시작 대상에서 제외되므로 다음 �
 예약 정책 연결 상태와 다음 실행 시각을 확인한다. 사용자 계정의 체험 크레딧·잔액은 조회하지 않았다.
 
 스펙 c2bbe89와 테스트 b3c0bb8 순서로 작성했다. test_schedule 입력이 없는 기존 소스에서
-TIME-01이 KeyError로 red였고, 구현 후 정적 placement 16개가 통과했다. Terraform mock과
-호스팅 CI 결과는 실행 후 기록한다.
+TIME-01이 KeyError로 red였고, 구현 후 정적 placement 16개가 통과했다.
+[e339c93의 CI 47471432182](https://github.com/daven-park/virtual_room_test/actions/runs/47471432182)에서
+Terraform fmt·세 디렉터리 init/validate·plan-only mock 10개·placement 16개·Compose 8개·합성 데이터
+재시작/접근 차단·Ansible syntax를 통과했다. 첫 CI의 테스트 파일 정렬을 수정했고, Terraform 1.9
+plan 단계에서 unknown인 self_link/region 값 비교는 정책 이름·입력·VM 연결 개수 검사로 바꿨다.
+모듈은 subnet region과 생성 정책 self_link를 직접 참조한다. 실제 GCP 정책 ID·서비스 에이전트
+권한·예약 이벤트와 VM 부팅 복구는 배포 후 확인 대상이다. 문서 상대 링크 2,595개도 통과했다.
 
 [GCP 예약 가동과 권한·시간 제약](https://docs.cloud.google.com/compute/docs/instances/schedule-instance-start-stop),
 [Docker 재시작 정책](https://docs.docker.com/engine/containers/start-containers-automatically/)을 따른다.
