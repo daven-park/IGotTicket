@@ -43,7 +43,10 @@ test secret accessor만 유지한다. 예약용 Compute service agent에는 대�
 2026-12-05 읽기 전용 확인에서 대상 프로젝트 ACTIVE, 결제 연결 enabled, 기존 vr-test 자원 0개,
 state bucket 없음, 서울 E2 CPU quota 8개 중 사용 0개를 확인했다. 테스트 사전 API 9개를 활성화했다.
 선택 OS는 `projects/ubuntu-os-cloud/global/images/ubuntu-2404-noble-amd64-v20261130`이다.
-VM 생성·앱 기동·실제 HTTPS·예약 이벤트 검증은 아직 대기 중이다.
+이후 테스트 root의 9개 자원 생성과 앱 배포·HTTPS·기능·stop/start 복구를 확인했다.
+최종 상태는 운영 시간 밖 중지다. 실제 근거와 고정 digest/secret version, bootstrap 소유권,
+seed credential 마감 및 미검증 범위는 [배포 결과](evidence/gcp-test-release-20261205/README.md)를 따른다.
+미래 예약 이벤트의 실제 성공은 아직 확인하지 않았다.
 
 [GCP 일정 권한](https://docs.cloud.google.com/compute/docs/instances/schedule-instance-start-stop),
 [Caddy TLS-ALPN](https://caddyserver.com/docs/automatic-https),

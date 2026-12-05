@@ -1,5 +1,7 @@
 # DevOps Specification — 콘서트 티켓팅 시스템
 
+2026-12-05 사용자 요청으로 [GCP 테스트 배포](GCP_TEST_DEPLOYMENT.md)를 수행했다. [실제 결과](evidence/gcp-test-release-20261205/README.md)의 소스·상태·범위를 따른다. 인프라 적용과 Ansible/Compose 앱 배포를 분리했으며 기존 AWS와 legacy GCP gate는 변경하지 않았다.
+
 2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
 
 ## 현재 AWS 기준

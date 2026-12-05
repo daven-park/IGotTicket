@@ -1,0 +1,231 @@
+{
+  "recorded_date": "2026-12-05",
+  "project": "igotticket-516502",
+  "zone": "asia-northeast3-a",
+  "public_origin": "https://34-47-64-232.sslip.io",
+  "vm": {
+    "vm": "vr-test-app",
+    "status": "TERMINATED",
+    "external_ip": "34.47.64.232",
+    "schedule": [
+      "vr-test-hours"
+    ],
+    "last_start": "2026-12-04T20:11:44.207-08:00",
+    "last_stop": "2026-12-04T20:31:32.082-08:00",
+    "deletion_protection": true
+  },
+  "stopped_at_kst": "2026-12-05T13:31:32.082000+09:00",
+  "machine_type": "e2-standard-2",
+  "vcpus": 2,
+  "memory_gib": 8,
+  "boot_disk_gib": 50,
+  "terraform": {
+    "initial_creates": 9,
+    "initial_deletes": 0,
+    "initial_replaces": 0,
+    "post_apply_plan": {
+      "exit": 0,
+      "no_changes": true
+    }
+  },
+  "schedule": {
+    "policy": "vr-test-hours",
+    "timezone": "Asia/Seoul",
+    "start_cron": "0 9 * * MON-FRI",
+    "stop_cron": "0 18 * * MON-FRI",
+    "next_expected_start_kst": "2026-12-07T09:00:00+09:00",
+    "future_scheduled_event_observed": false
+  },
+  "publication_run": 47475864773,
+  "runtime_validation_run": 47478333922,
+  "placement_tests": 26,
+  "smoke": {
+    "status": "pass",
+    "checks": [
+      {
+        "check": "public_https_frontend_core_catalog",
+        "pass": true
+      },
+      {
+        "check": "private_management_denial_and_browser_cors",
+        "pass": true,
+        "blocked_requests": 10
+      },
+      {
+        "check": "synthetic_signup_login",
+        "pass": true,
+        "accounts": 2
+      },
+      {
+        "check": "game_private_tls_bridge_write_ownership_ranking",
+        "pass": true
+      },
+      {
+        "check": "admin_fixture_queue_sse_booking_owner_denial_cancel",
+        "pass": true
+      },
+      {
+        "check": "logout_revokes_game_bridge_and_core_identity",
+        "pass": true
+      },
+      {
+        "check": "vm_stop_for_boot_recovery",
+        "pass": true
+      },
+      {
+        "check": "vm_start_for_boot_recovery",
+        "pass": true
+      },
+      {
+        "check": "boot_restores_https_apps_postgres_records_and_redis_revocation",
+        "pass": true
+      }
+    ],
+    "synthetic_only": true
+  },
+  "writer_and_auth": {
+    "exit": 0,
+    "results": [
+      {
+        "db_transport": "Docker service address",
+        "db_own_unprivileged": 3,
+        "db_cross_denied": 6,
+        "db_wrong_password_denied": 3
+      },
+      {
+        "legacy_core_game_rows": 0,
+        "legacy_core_write_denials": 6,
+        "standalone_writer": "game_writer"
+      },
+      {
+        "interrupted_synthetic_booking_cancelled": 1
+      }
+    ]
+  },
+  "peer_isolation": {
+    "game_write_after_fence": true,
+    "catalog_outage_isolated": true,
+    "catalog_recovered": true
+  },
+  "credential_retirement": {
+    "exit": 0,
+    "results": [
+      {
+        "seed_credentials_retired": 2,
+        "remaining_admin_accounts": 0
+      },
+      {
+        "jwt_key_rotated": true,
+        "core_secret_version": "2",
+        "role_versions": {
+          "core": "2",
+          "catalog": "1",
+          "game": "1",
+          "postgres": "1",
+          "redis": "1"
+        }
+      }
+    ],
+    "old_jwt_denied": true,
+    "new_login_and_game_write": true
+  },
+  "private_tls": {
+    "verified": 3,
+    "untrusted_ca_denied": 3,
+    "wrong_hostname_denied": 3
+  },
+  "redis": {
+    "anonymous_denied": true,
+    "authenticated_ping": true
+  },
+  "public_tcp_blocked": [
+    22,
+    80,
+    8080,
+    5432,
+    6379
+  ],
+  "public_tls": {
+    "verified": true,
+    "protocol": "TLSv1.3",
+    "certificate_not_after_utc": "2027-03-05T03:04:39Z"
+  },
+  "containers_before_stop": [
+    {
+      "role": "catalog",
+      "status": "running",
+      "restart_policy": "unless-stopped",
+      "oom": false,
+      "published_ports": []
+    },
+    {
+      "role": "core",
+      "status": "running",
+      "restart_policy": "unless-stopped",
+      "oom": false,
+      "published_ports": []
+    },
+    {
+      "role": "edge",
+      "status": "running",
+      "restart_policy": "unless-stopped",
+      "oom": false,
+      "published_ports": [
+        "443/tcp"
+      ]
+    },
+    {
+      "role": "frontend",
+      "status": "running",
+      "restart_policy": "unless-stopped",
+      "oom": false,
+      "published_ports": []
+    },
+    {
+      "role": "game",
+      "status": "running",
+      "restart_policy": "unless-stopped",
+      "oom": false,
+      "published_ports": []
+    },
+    {
+      "role": "postgres",
+      "status": "running",
+      "restart_policy": "unless-stopped",
+      "oom": false,
+      "published_ports": []
+    },
+    {
+      "role": "redis",
+      "status": "running",
+      "restart_policy": "unless-stopped",
+      "oom": false,
+      "published_ports": []
+    }
+  ],
+  "image_manifest_matches": 7,
+  "runtime_effective_core_secret_permissions": [
+    "secretmanager.versions.access"
+  ],
+  "idle_sample": {
+    "memory_available_mib": 6347,
+    "disk_available_gib": 42
+  },
+  "cleanup": {
+    "temporary_ssh_authorization_removed": true,
+    "temporary_local_ssh_files_removed": true,
+    "temporary_secret_version_adders_removed": true,
+    "publisher_wif_disabled": true,
+    "publisher_registry_writer_removed": true,
+    "one_off_release_variable_removed": true,
+    "core_secret_version_1_disabled": true
+  },
+  "scope": {
+    "synthetic_only": true,
+    "production_applied": false,
+    "aws_modified": false,
+    "main_or_develop_pushed": false,
+    "real_data_migrated": false,
+    "production_readiness_claimed": false
+  }
+}

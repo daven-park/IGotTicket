@@ -1,5 +1,7 @@
 # GitOps Specification — 콘서트 티켓팅 시스템
 
+2026-12-05 [GCP 테스트 실제 배포](evidence/gcp-test-release-20261205/README.md)는 후보 branch의 승인된 정확한 SHA에 한정한 일회성 이미지 게시와 수동 VM 배포다. 게시 후 WIF와 쓰기 권한을 회수했다. 기존 AWS 및 legacy GCP 자동 배포는 변경하지 않았다.
+
 2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
 
 ## 현재 AWS 기준

@@ -1,5 +1,7 @@
 # GCP에서 AWS로 전환한 현재 실행 기준
 
+2026-12-05 사용자 요청에 따라 별도 [GCP 테스트 VM 배포](evidence/gcp-test-release-20261205/README.md)를 수행했다. 이 실행은 아래 보존된 AWS 기준과 과거 GCP 종료 기록을 대체하지 않는다. 현재 테스트 상태·범위는 해당 결과를 따른다.
+
 2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
 
 ## 전환 배경과 보존 원칙

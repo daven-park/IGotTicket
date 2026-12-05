@@ -1,8 +1,11 @@
 # GCP VM placement candidate
 
+2026-12-05: 사용자 요청으로 compact test를 실제 배포하고 운영 시간 밖 중지했다.
+[실제 결과·현재 상태](evidence/gcp-test-release-20261205/README.md)와 [실행 계약](GCP_TEST_DEPLOYMENT.md)을 따른다. Production은 후보 상태다.
+
 2026-12-05 update — develop now uses the [compact test contract](GCP_TEST_COMPACT_SPEC.md). Production retains three private service hosts.
 
-Candidate based on integrated eab16d26. AWS remains the recorded operating baseline. Intended project igotticket-516502, display name IGotTicket, supplied organization hopsagents-org. Account state is unverified.
+Candidate based on integrated eab16d26. AWS remains the recorded operating baseline. Intended project igotticket-516502, display name IGotTicket, supplied organization hopsagents-org. Account state was unverified during the initial offline proposal; the separately authorized test execution is recorded above.
 
 | Requirement | Offline acceptance |
 | --- | --- |
