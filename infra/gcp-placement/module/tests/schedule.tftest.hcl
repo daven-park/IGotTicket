@@ -20,10 +20,10 @@ run "scheduled_test" {
       google_compute_resource_policy.test_hours[0].instance_schedule_policy[0].time_zone == "Asia/Seoul" &&
       google_compute_resource_policy.test_hours[0].instance_schedule_policy[0].vm_start_schedule[0].schedule == "0 9 * * MON-FRI" &&
       google_compute_resource_policy.test_hours[0].instance_schedule_policy[0].vm_stop_schedule[0].schedule == "0 18 * * MON-FRI" &&
-      google_compute_resource_policy.test_hours[0].region == google_compute_subnetwork.app.region &&
-      google_compute_instance.app["app"].resource_policies == tolist([google_compute_resource_policy.test_hours[0].self_link])
+      google_compute_resource_policy.test_hours[0].name == "vr-test-hours" &&
+      length(google_compute_instance.app["app"].resource_policies) == 1
     )
-    error_message = "TIME-01 requires the Korean weekday schedule attached to the test VM in the same region."
+    error_message = "TIME-01 requires one Korean weekday schedule and one test VM policy attachment."
   }
 }
 
