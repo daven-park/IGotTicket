@@ -1,0 +1,93 @@
+"""LIVE acceptance: fail closed before cloud publishing or runtime writes."""
+import copy
+import importlib.util
+import os
+from pathlib import Path
+import runpy
+import unittest
+
+HERE = Path(__file__).parent
+render = runpy.run_path(str(HERE / 'render.py'))
+
+
+def module(name):
+    path = HERE / (name + '.py')
+    spec = importlib.util.spec_from_file_location(name, path)
+    value = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(value)
+    return value
+
+
+class LiveAcceptance(unittest.TestCase):
+    def test_LIVE_02_publisher_exact_source_and_hosted_runner(self):
+        publisher = module('publish')
+        env = {'GITHUB_REPOSITORY_ID': '1244380804',
+               'GITHUB_REF': 'refs/heads/daven-park/gcp-placement-preflight-codex',
+               'GITHUB_SHA': 'a' * 40, 'GCP_TEST_RELEASE_SHA': 'a' * 40,
+               'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted'}
+        publisher.validate_source(env)
+        for key, bad in [('GITHUB_REPOSITORY_ID', 'other'), ('GITHUB_REF', 'refs/heads/main'),
+                         ('GITHUB_SHA', 'b' * 40), ('GCP_TEST_RELEASE_SHA', ''),
+                         ('RUNNER_ENVIRONMENT', 'self-hosted'), ('GITHUB_ACTIONS', 'false')]:
+            with self.subTest(key=key):
+                with self.assertRaises(ValueError):
+                    publisher.validate_source({**env, key: bad})
+
+    def test_LIVE_03_https_only_persistent_test_edge(self):
+        value = render['bundle']('refs/heads/develop', 'core', True, automatic_https=True)
+        self.assertIn('disable_http_challenge', value['caddyfile'])
+        self.assertIn('auto_https disable_redirects', value['caddyfile'])
+        self.assertNotIn('tls /tls/public.crt', value['caddyfile'])
+        self.assertIn('caddy_data:/data', value['compose']['services']['edge']['volumes'])
+        self.assertIn('caddy_config:/config', value['compose']['services']['edge']['volumes'])
+        self.assertEqual(['443:443'], value['compose']['services']['edge']['ports'])
+        self.assertIn('/internal/practice', value['caddyfile'])
+        self.assertIn('https://game.test.vr.internal:8080', value['caddyfile'])
+
+    def test_LIVE_03_reject_production_automatic_https(self):
+        with self.assertRaises(ValueError):
+            render['bundle']('refs/heads/main', 'core', True, automatic_https=True)
+
+    def test_LIVE_03_default_stays_manual(self):
+        for ref in ('refs/heads/develop', 'refs/heads/main'):
+            value = render['bundle'](ref, 'core', True)
+            self.assertIn('tls /tls/public.crt /tls/public.key', value['caddyfile'])
+            self.assertNotIn('caddy_data', value['compose'].get('volumes', {}))
+
+    def test_LIVE_04_runtime_target_guard(self):
+        runtime = module('runtime')
+        good = ('vr-test-app', 'igotticket-516502',
+                'vr-test-app@igotticket-516502.iam.gserviceaccount.com')
+        runtime.validate_target(*good)
+        for index, bad in enumerate(('vr-production-core', 'virtual-room-504602',
+                                     'vr-production-core@igotticket-516502.iam.gserviceaccount.com')):
+            args = list(good)
+            args[index] = bad
+            with self.assertRaises(ValueError):
+                runtime.validate_target(*args)
+
+    def test_LIVE_04_secret_binding_and_existing_refusal(self):
+        runtime = module('runtime')
+        self.assertEqual('projects/igotticket-516502/secrets/vr-test-game-runtime',
+                         runtime.secret_resource('game'))
+        for role in ('production', '../core', 'unknown'):
+            with self.assertRaises(ValueError):
+                runtime.secret_resource(role)
+        runtime.require_empty([False] * 5)
+        for values in ([True] * 5, [False, True, False, False, False]):
+            with self.assertRaises(ValueError):
+                runtime.require_empty(values)
+
+    def test_LIVE_04_reject_path_or_env_injection(self):
+        runtime = module('runtime')
+        bundle = {'env': {'REDISCLI_AUTH': 'a' * 64}, 'files': {}}
+        runtime.validate_bundle('redis', bundle)
+        for bad in ({'env': {'REDISCLI_AUTH': 'a\nINJECTED=yes'}, 'files': {}},
+                    {'env': {'REDISCLI_AUTH': 'a' * 64}, 'files': {'../../key': 'abc'}},
+                    {'env': {'OTHER': 'a' * 64}, 'files': {}}):
+            with self.assertRaises(ValueError):
+                runtime.validate_bundle('redis', bad)
+
+
+if __name__ == '__main__':
+    unittest.main()
