@@ -1,10 +1,10 @@
 mock_provider "google" {}
 
 variables {
-  environment   = "test"
-  subnet        = "10.20.0.0/24"
-  compact_test  = true
-  ubuntu_image  = "projects/ubuntu-os-cloud/global/images/ubuntu-2404-noble-amd64-v20000101"
+  environment  = "test"
+  subnet       = "10.20.0.0/24"
+  compact_test = true
+  ubuntu_image = "projects/ubuntu-os-cloud/global/images/ubuntu-2404-noble-amd64-v20000101"
   test_schedule = {
     start_hour    = 9
     stop_hour     = 18
