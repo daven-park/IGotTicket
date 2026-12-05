@@ -64,7 +64,9 @@ def service_bundle(ref, role, split):
     return result
 
 
-def bundle(ref, role, split):
+def bundle(ref, role, split, *, automatic_https=False):
+    if automatic_https and ref != 'refs/heads/develop':
+        raise ValueError('automatic_https_requires_compact_test')
     if ref != 'refs/heads/develop':
         return service_bundle(ref, role, split)
     if role != 'core':
@@ -124,6 +126,13 @@ def bundle(ref, role, split):
     }
     result['compose']['name'] = 'vr-test-app'
     result['compose']['volumes'] = {'postgres_data': {}, 'redis_data': {}}
+    if automatic_https:
+        result['caddyfile'] = result['caddyfile'].replace(
+            '    admin off', '    admin off\n    auto_https disable_redirects'
+        ).replace('    tls /tls/public.crt /tls/public.key',
+                  '    tls {\n        issuer acme {\n            disable_http_challenge\n        }\n    }')
+        services['edge']['volumes'] += ['caddy_data:/data', 'caddy_config:/config']
+        result['compose']['volumes'].update(caddy_data={}, caddy_config={})
     return result
 
 
@@ -132,9 +141,10 @@ if __name__ == "__main__":
     parser.add_argument("ref", choices=ENVIRONMENTS)
     parser.add_argument("role", choices=HOSTS)
     parser.add_argument("--split", action="store_true", help="Select the fenced standalone writer routes")
+    parser.add_argument("--automatic-https", action="store_true", help="Compact test TLS-ALPN on public 443")
     args = parser.parse_args()
     try:
-        rendered = bundle(args.ref, args.role, args.split)
+        rendered = bundle(args.ref, args.role, args.split, automatic_https=args.automatic_https)
     except ValueError as error:
         parser.error(str(error))
     print(json.dumps(rendered, indent=2))

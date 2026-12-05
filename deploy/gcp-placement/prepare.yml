@@ -34,7 +34,7 @@
 
     - name: Render declarations on the controller
       ansible.builtin.command:
-        argv: "{{ [ansible_playbook_python, playbook_dir + '/render.py', release_ref, service_role] + (['--split'] if split_routes | default(false) | bool else []) }}"
+        argv: "{{ [ansible_playbook_python, playbook_dir + '/render.py', release_ref, service_role] + (['--split'] if split_routes | default(false) | bool else []) + (['--automatic-https'] if automatic_https | default(false) | bool else []) }}"
       delegate_to: localhost
       become: false
       changed_when: false
