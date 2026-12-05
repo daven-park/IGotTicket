@@ -178,8 +178,18 @@ def write_file(path, data, mode):
     path.chmod(mode)
 
 
+def pinned_versions(value):
+    versions = {role: value for role in ROLES} if isinstance(value, str) else value
+    if (not isinstance(versions, dict) or set(versions) != set(ROLES)
+            or any(not isinstance(v, str) or not re.fullmatch('[1-9][0-9]*', v)
+                   for v in versions.values())):
+        raise ValueError('explicit_role_secret_versions_required')
+    return versions
+
+
 def materialize(token, version):
-    values = {role: read_bundle(token, role, version)[1] for role in ROLES}
+    versions = pinned_versions(version)
+    values = {role: read_bundle(token, role, versions[role])[1] for role in ROLES}
     for role, bundle in values.items():
         directory = ROOT / (role if role in ('core', 'catalog', 'game') else 'data')
         filename = 'runtime.env' if role in ('core', 'catalog', 'game') else role + '.env'
@@ -197,11 +207,17 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=['bootstrap', 'materialize'])
     parser.add_argument('--approved', action='store_true', required=True)
-    parser.add_argument('--version', default='1')
+    pins = parser.add_mutually_exclusive_group()
+    pins.add_argument('--version')
+    pins.add_argument('--versions-file', type=Path, help='Release manifest containing secret_versions')
     args = parser.parse_args()
     try:
-        if os.geteuid() != 0 or not re.fullmatch('[1-9][0-9]*', args.version):
-            raise ValueError('root_and_pinned_version_required')
+        if os.geteuid() != 0:
+            raise ValueError('root_required')
+        versions = None
+        if args.action == 'materialize':
+            versions = pinned_versions(json.loads(args.versions_file.read_text())['secret_versions']
+                                       if args.versions_file else args.version)
         os.umask(0o077)
         validate_target(socket.gethostname().split('.')[0], metadata('project/project-id'),
                         metadata('instance/service-accounts/default/email'))
@@ -209,7 +225,7 @@ if __name__ == '__main__':
         token = json.loads(metadata('instance/service-accounts/default/token'))['access_token']
         versions = bootstrap(token) if args.action == 'bootstrap' else None
         if args.action == 'materialize':
-            materialize(token, args.version)
+            materialize(token, versions)
         print(json.dumps({'runtime_action': args.action, 'status': 'success', 'versions': versions}))
     except Exception as error:
         print(json.dumps({'runtime_action': args.action, 'status': 'failed', 'classification': type(error).__name__}))
