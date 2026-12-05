@@ -1,7 +1,6 @@
 """LIVE acceptance: fail closed before cloud publishing or runtime writes."""
-import copy
+import ast
 import importlib.util
-import os
 from pathlib import Path
 import runpy
 import unittest
@@ -87,6 +86,16 @@ class LiveAcceptance(unittest.TestCase):
                     {'env': {'OTHER': 'a' * 64}, 'files': {}}):
             with self.assertRaises(ValueError):
                 runtime.validate_bundle('redis', bad)
+
+    def test_LIVE_04_redis_configuration_readable_by_container(self):
+        # The official entrypoint drops to uid redis before reading this bind-mounted config.
+        source = (HERE / 'runtime.py').read_text()
+        tree = ast.parse(source)
+        writes = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                  and isinstance(node.func, ast.Name) and node.func.id == 'write_file'
+                  and node.args and 'redis.conf' in ast.unparse(node.args[0])]
+        self.assertEqual(len(writes), 1)
+        self.assertTrue(ast.literal_eval(writes[0].args[2]) & 0o004)
 
 
 if __name__ == '__main__':
