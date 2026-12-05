@@ -1,9 +1,9 @@
 """LIVE acceptance: fail closed before cloud publishing or runtime writes."""
-import ast
 import importlib.util
 from pathlib import Path
 import runpy
 import unittest
+from unittest.mock import patch
 
 HERE = Path(__file__).parent
 render = runpy.run_path(str(HERE / 'render.py'))
@@ -89,13 +89,19 @@ class LiveAcceptance(unittest.TestCase):
 
     def test_LIVE_04_redis_configuration_readable_by_container(self):
         # The official entrypoint drops to uid redis before reading this bind-mounted config.
-        source = (HERE / 'runtime.py').read_text()
-        tree = ast.parse(source)
-        writes = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
-                  and isinstance(node.func, ast.Name) and node.func.id == 'write_file'
-                  and node.args and 'redis.conf' in ast.unparse(node.args[0])]
-        self.assertEqual(len(writes), 1)
-        self.assertTrue(ast.literal_eval(writes[0].args[2]) & 0o004)
+        runtime = module('runtime')
+        def fixture(token, role, version):
+            self.assertEqual((token, version), ('synthetic', '7'))
+            return '7', {'env': {key: 'a' * 64 for key in runtime.ENV_KEYS[role]}, 'files': {}}
+        with patch.object(runtime, 'read_bundle', side_effect=fixture) as read:
+            with patch.object(runtime, 'write_file') as write:
+                runtime.materialize('synthetic', '7')
+        self.assertEqual(read.call_count, 5)
+        config = next(call.args for call in write.call_args_list if call.args[0].name == 'redis.conf')
+        self.assertEqual(config[0], runtime.ROOT / 'data/redis.conf')
+        self.assertIn(b'requirepass ' + b'a' * 64 + b'\n', config[1])
+        self.assertTrue(config[2] & 0o004)
+        self.assertEqual({call.args[2] for call in write.call_args_list if call.args[0].suffix == '.env'}, {0o600})
 
 
 if __name__ == '__main__':
