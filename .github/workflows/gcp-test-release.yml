@@ -17,12 +17,13 @@ jobs:
       id-token: write
     env:
       GCP_TEST_RELEASE_SHA: ${{ vars.GCP_TEST_RELEASE_SHA }}
-      RUNNER_ENVIRONMENT: ${{ runner.environment }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
       - name: Verify source guards and build without cloud credentials
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: |
           python3 -B -m unittest discover -s deploy/gcp-placement -p 'test_*.py'
           python3 -B deploy/gcp-placement/publish.py build
@@ -40,6 +41,8 @@ jobs:
           REGISTRY_TOKEN: ${{ steps.auth.outputs.access_token }}
         run: printf '%s' "$REGISTRY_TOKEN" | docker login asia-northeast3-docker.pkg.dev --username oauth2accesstoken --password-stdin
       - name: Publish immutable images and verify mirrored Caddy digest
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: python3 -B deploy/gcp-placement/publish.py publish
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
