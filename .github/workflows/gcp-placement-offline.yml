@@ -19,7 +19,7 @@ jobs:
       - name: Check placement and provider schema
         run: |
           python3 -B -m unittest discover -s deploy/gcp-placement -p 'test_*.py'
-          terraform fmt -check -recursive infra/gcp-placement
+          terraform fmt -check -diff -recursive infra/gcp-placement
           for target in test production module; do
             dir="infra/gcp-placement/$target"
             terraform -chdir="$dir" init -backend=false -input=false -lockfile=readonly
