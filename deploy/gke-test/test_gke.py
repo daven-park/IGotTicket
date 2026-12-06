@@ -47,6 +47,11 @@ class GKEContract(unittest.TestCase):
                 self.assertEqual(x['spec']['replicas'], 0)
         self.assertFalse(any(x['kind'] == 'Service' and x['spec'].get('type') == 'LoadBalancer' for x in self.items()))
 
+    def test_GKE_02_game_readiness_supplies_required_query(self):
+        app = self.named('Deployment', 'game')['spec']['template']['spec']['containers'][0]
+        self.assertEqual(app['readinessProbe']['httpGet']['path'],
+                         '/api/practice/ranking?mode=challenge&siteId=basic')
+
     def test_GKE_02_reject_wrong_release_and_mutable_images(self):
         cases = [('project', 'virtual-room-504602'), ('environment', 'production'),
                  ('cluster', 'other'), ('namespace', 'default')]
