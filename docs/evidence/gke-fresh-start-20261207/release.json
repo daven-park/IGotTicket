@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "project": "igotticket-516502",
+  "environment": "test",
+  "source_sha": "fed35a985087a10c15753f5559e9f5b8f9b30be7",
+  "runtime_source_sha": "1bc230a935b370b8030b1554a4cd95cb822943cd",
+  "secret_versions": {
+    "core": "3",
+    "game": "1",
+    "postgres": "1",
+    "redis": "1",
+    "data-tls": "1"
+  },
+  "images": {
+    "core": {
+      "uri": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/core@sha256:720693c1ed73c3b32e50d3887def269dbda100bff461a2309c30b9d1e5afd638",
+      "digest": "720693c1ed73c3b32e50d3887def269dbda100bff461a2309c30b9d1e5afd638"
+    },
+    "game": {
+      "uri": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/game@sha256:8669d2c018b5e0b09f0a918ab14309549c4261e0faa96ebc7749f68dc3ec3d84",
+      "digest": "8669d2c018b5e0b09f0a918ab14309549c4261e0faa96ebc7749f68dc3ec3d84"
+    },
+    "frontend": {
+      "uri": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/frontend@sha256:eff2e2fd585240f4220cd369cc67f93b223ce3c7524f6e538daa3b0ee672f777",
+      "digest": "eff2e2fd585240f4220cd369cc67f93b223ce3c7524f6e538daa3b0ee672f777"
+    },
+    "postgres": {
+      "uri": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/postgres@sha256:8d71f4235cbe986218f849a4f4a0cb10f307f606651cfeefd64a018e23d84685",
+      "digest": "8d71f4235cbe986218f849a4f4a0cb10f307f606651cfeefd64a018e23d84685"
+    },
+    "redis": {
+      "uri": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/redis@sha256:76992d4ae3d7d6364f46b3eaad10998b6d61b5675f103cdc6f5cc5de09b12b1a",
+      "digest": "76992d4ae3d7d6364f46b3eaad10998b6d61b5675f103cdc6f5cc5de09b12b1a"
+    },
+    "caddy": {
+      "uri": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0",
+      "digest": "003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0"
+    }
+  },
+  "cluster": "vr-test-gke",
+  "namespace": "vr-test-gke",
+  "public_host": "igott.duckdns.org",
+  "data_source": "fresh_gcp",
+  "schedule_enabled": true
+}

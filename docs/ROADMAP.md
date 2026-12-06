@@ -1,6 +1,8 @@
 # 단계별 진행 로드맵
 
-2026-12-07 [GKE core/game 전환](GKE_CORE_GAME_SPEC.md)의 클러스터·데이터 기반을 실제 배포·검증했다. 다음은 AWS native 인증 갱신 후 원본 데이터 이전, core/game 공개 검증과 DuckDNS 전환이다. [실제 범위와 미완료 항목](evidence/gke-test-cutover-20261207/README.md)을 따른다.
+2026-12-07 [GKE 새 데이터 서비스 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. AWS 데이터 이전은 사용자 지시로 취소했다. 다음 운영 확인은 평일 09/18시 예약 이벤트이며, 현재 주소와 운영 범위는 새 결과를 따른다.
+
+2026-12-07 00시대 [GKE 기반 배포와 당시 대기 항목](evidence/gke-test-cutover-20261207/README.md)을 보존한다. 당시 계획했던 AWS 데이터 이전은 이후 사용자 지시로 취소했으며 현재 상태는 위 최신 전환 결과를 따른다.
 
 2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)의 출력 동등성과 disposable runner의 회귀·Caddy/Compose parser 검증을 완료했다. 실제 서비스 설정 반영은 별도 배포 작업이다.
 

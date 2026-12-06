@@ -1,6 +1,8 @@
 # DevOps Specification — 콘서트 티켓팅 시스템
 
-2026-12-07 [GKE core/game 계약](GKE_CORE_GAME_SPEC.md)과 [전용 실행 절차](../deploy/gke-test/README.md)를 추가했다. [실제 기반 배포](evidence/gke-test-cutover-20261207/README.md)와 아직 수행하지 않은 AWS 데이터·DNS 전환을 구분한다. 새 GKE root는 기존 GCE/production state와 분리한다.
+2026-12-07 [새 GCP 데이터의 GKE·DuckDNS 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. AWS 데이터는 복사하지 않았고 core/game 앱 두 Pod와 별도 데이터 Pod, 443 고정 LB를 사용한다. 평일 예약과 기존 GCE 예약 해제, 실제 검증 범위는 해당 기록을 따른다.
+
+2026-12-07 [GKE core/game 계약](GKE_CORE_GAME_SPEC.md)과 [전용 실행 절차](../deploy/gke-test/README.md)를 추가했다. [00시대 기반 배포 기록](evidence/gke-test-cutover-20261207/README.md)은 이전 상태이며 현재 실제 주소·운영은 위 새 데이터 전환 결과를 따른다. 새 GKE root는 기존 GCE/production state와 분리한다.
 
 AWS/GCP의 Caddy 생성은 [공통 템플릿 계약](CADDY_TEMPLATE_SPEC.md)을 따른다. 주소·TLS·라우팅 입력을 명시하고 기존 생성 결과의 동등성을 검사한다.
 

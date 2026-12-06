@@ -1,5 +1,8 @@
 # GKE 테스트 배포 기반과 AWS 전환 대기
 
+이 문서는 00시대 기반 배포 시점의 기록이다. 이후 사용자가 데이터 이전을 취소했고
+[새 GCP 데이터로 GKE·DuckDNS 전환](../gke-fresh-start-20261207/README.md)을 수행했다. 현재 상태는 새 기록을 따른다.
+
 2026-12-06~07 KST 사용자의 실제 GKE 배포, 기존 AWS 데이터 이전과 `igott.duckdns.org` 전환 요청으로
 수행했다. [계약](../../GKE_CORE_GAME_SPEC.md), [실행 절차](../../../deploy/gke-test/README.md)를 따른다.
 AWS native CLI 로그인이 만료돼 원본 데이터 이전과 DNS 변경은 아직 수행하지 않았다.

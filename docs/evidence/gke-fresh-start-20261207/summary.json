@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "as_of_kst": "2026-12-07T01:51:53+09:00",
+  "status": "DEPLOYED",
+  "project": "igotticket-516502",
+  "cluster": "vr-test-gke",
+  "zone": "asia-northeast3-a",
+  "public_url": "https://igott.duckdns.org",
+  "public_ip": "8.230.29.95",
+  "data_source": "fresh_gcp",
+  "aws_data_migrated": false,
+  "aws_resources_modified": false,
+  "gce_database_migrated": false,
+  "application_desired_replicas": {
+    "core": 1,
+    "game": 1
+  },
+  "current_worker_count": 0,
+  "off_hours_stop_in_progress": false,
+  "scheduler_states": {
+    "vr-test-gke-stop": "ENABLED",
+    "vr-test-gke-start": "ENABLED"
+  },
+  "gke_core_secret_version": "3",
+  "old_gce_core_secret_version_preserved": "2",
+  "gke_ci_baseline_run": 47668582082,
+  "checks": {
+    "fresh_bootstrap": {
+      "fresh_gke_seed_accounts_removed": 2,
+      "public_default_credentials_remaining": 0,
+      "legacy_core_game_dml_denied": true,
+      "counts": {
+        "users": 0,
+        "admins": 0,
+        "core_legacy_results": 0,
+        "core_legacy_bests": 0
+      },
+      "aws_access_used": false
+    },
+    "temporary_domain_checks": {
+      "host": "8-230-29-95.sslip.io",
+      "status": "PASS",
+      "checks": [
+        "trusted_https_frontend_and_core",
+        "private_paths_blocked_and_cors",
+        "fresh_signup_login",
+        "game_tls_bridge_ownership_ranking_and_single_writer",
+        "booking_cancel_owner_denial_queue_and_sse",
+        "logout_revokes_core_and_game_identity",
+        "synthetic_accounts_and_fixture_removed"
+      ],
+      "aws_data_used": false
+    },
+    "duckdns_domain_checks": {
+      "host": "igott.duckdns.org",
+      "status": "PASS",
+      "checks": [
+        "trusted_https_frontend_and_core",
+        "private_paths_blocked_and_cors",
+        "fresh_signup_login",
+        "game_tls_bridge_ownership_ranking_and_single_writer",
+        "booking_cancel_owner_denial_queue_and_sse",
+        "logout_revokes_core_and_game_identity",
+        "synthetic_accounts_and_fixture_removed"
+      ],
+      "aws_data_used": false
+    },
+    "data_tls": {
+      "postgres_verified_tls": true,
+      "wrong_hostname_rejected": true,
+      "untrusted_ca_rejected": true,
+      "plaintext_rejected": true,
+      "cross_database_rejected": true,
+      "redis_tls_auth": true,
+      "redis_untrusted_ca_rejected": true,
+      "redis_plaintext_rejected": true,
+      "redis_unauthenticated_rejected": true,
+      "redis_aof_enabled": true
+    },
+    "node_application_recovery": {
+      "full_application_node_zero_one_recovery": true,
+      "both_app_pods_ready": true,
+      "edge_certificate_preserved": true,
+      "game_user_records_preserved": true,
+      "redis_logout_revocation_preserved": true,
+      "synthetic_account_removed": true
+    },
+    "actual_network_policy": {
+      "actual_network_policy_flows": [
+        {
+          "profile": "core",
+          "pass": true
+        },
+        {
+          "profile": "game",
+          "pass": true
+        },
+        {
+          "profile": "other",
+          "pass": true
+        }
+      ],
+      "temporary_pods_never_ready": true,
+      "service_endpoints_unchanged": true
+    },
+    "browser_auth": {
+      "actual_browser_frontend_rendered": true,
+      "actual_browser_login": true,
+      "actual_browser_logout": true,
+      "same_origin_backend_connection": true
+    },
+    "final_domain_browser": {
+      "host": "igott.duckdns.org",
+      "title": "IGoTT \u2014 icket",
+      "hasConcertContent": true,
+      "hasLoadError": false
+    },
+    "duckdns_update": {
+      "duckdns_api_ok": true,
+      "ipv4_matches_target": true,
+      "ipv6_empty": true,
+      "update_result": "UPDATED",
+      "http_status": 200
+    },
+    "duckdns_https": {
+      "duckdns_a_matches_gke": true,
+      "local_dns_only_gke": true,
+      "actual_tls_peer_is_gke": true,
+      "hostname_and_ca_verified": true,
+      "public_core_http_status": 200,
+      "certificate_expires": "Mar  6 15:44:27 2027 GMT"
+    },
+    "weekday_hours": {
+      "weekday_hours_enabled": true,
+      "timezone": "Asia/Seoul",
+      "start": "09:00",
+      "stop": "18:00",
+      "scheduler_states": {
+        "vr-test-gke-stop": "ENABLED",
+        "vr-test-gke-start": "ENABLED"
+      }
+    },
+    "previous_gce_schedule": {
+      "old_vm_schedule_detached": true,
+      "old_schedule_policy_removed": true,
+      "old_vm_and_disk_preserved": true,
+      "terraform_no_desired_drift": true,
+      "initial_in_use_error_resolved_by_ordered_detach": true
+    }
+  },
+  "current_worker_instances": 0,
+  "operating_state": "STOPPED_OUTSIDE_HOURS",
+  "next_start_kst": "2026-12-07T09:00:00+09:00",
+  "gke_final_no_desired_drift": true,
+  "checks_are_from_operating_window": true,
+  "previous_gce_stopped_without_schedule": true
+}

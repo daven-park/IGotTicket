@@ -1,6 +1,8 @@
 # 구현 진행 현황
 
-2026-12-07 [GKE core/game 테스트 기반](evidence/gke-test-cutover-20261207/README.md)을 실제 생성했다. 새 클러스터·데이터 TLS와 PVC, 비공개 game migration/readiness를 확인했다. 앱은 데이터 전환 전 대기하며 AWS native 인증 만료로 원본 이전과 DuckDNS 전환은 미실행이다. 사용자 요청은 [GKE 계약](GKE_CORE_GAME_SPEC.md)을 따른다.
+2026-12-07 사용자 변경에 따라 AWS 데이터 이전을 생략하고 [새 GCP 데이터로 GKE·DuckDNS 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. core/game·HTTPS·예매/SSE·game 단일 writer·브라우저·노드 복구를 확인하고 평일 09–18시 예약을 활성화했다. 기존 GCE 예약은 해제하고 AWS 원본은 보존했다.
+
+2026-12-07 00시대 [GKE core/game 기반 준비 기록](evidence/gke-test-cutover-20261207/README.md)을 보존한다. 당시에는 AWS 인증 만료로 데이터·주소 전환 대기 중이었다. 이후 데이터 이전 취소와 실제 주소 전환은 위 최신 결과를 따른다.
 
 2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)으로 AWS/GCP 생성기의 문자열 치환을 제거했다. 후보 CI에서 수정 전 red 재현, 기존 출력 동등성, unit/Compose/Caddy parser와 기존 인프라 회귀를 통과했다. 실제 VM 설정은 재배포하지 않았다.
 

@@ -1,6 +1,8 @@
 # 문서 지도
 
-2026-12-07 [GKE core/game 배포 계약](GKE_CORE_GAME_SPEC.md), [실행 절차](../deploy/gke-test/README.md), [실제 기반 배포·AWS 전환 대기](evidence/gke-test-cutover-20261207/README.md). AWS 데이터 이전과 DuckDNS 변경은 인증 갱신 후 진행한다.
+2026-12-07 현재 GCP 테스트: [새 데이터로 GKE·igott DuckDNS 전환 결과](evidence/gke-fresh-start-20261207/README.md). AWS 데이터는 이전하지 않았고, 평일 09–18시 운영한다. [계약](GKE_CORE_GAME_SPEC.md)·[배포 절차](../deploy/gke-test/README.md)를 따른다.
+
+2026-12-07 00시대 [GKE 기반 배포·인증 대기 기록](evidence/gke-test-cutover-20261207/README.md)은 이전 상태로 보존한다. 이후 취소된 AWS 데이터 이전과 완료한 주소 전환은 위 최신 결과를 따른다.
 
 2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)으로 AWS/GCP 설정 생성을 정리하고 기존 출력 동등성을 검사한다.
 
