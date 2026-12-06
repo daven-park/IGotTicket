@@ -147,7 +147,7 @@ def bundle(release, host, *, activate=False, public=False):
             app['readinessProbe'] = {'httpGet': {'scheme': 'HTTPS', 'path': '/actuator/health', 'port': 8080}, 'periodSeconds': 10}
         else:
             app['startupProbe'] = {'tcpSocket': {'port': 8080}, 'periodSeconds': 5, 'failureThreshold': 90}
-            app['readinessProbe'] = {'httpGet': {'scheme': 'HTTPS', 'path': '/api/practice/ranking', 'port': 8080}, 'periodSeconds': 10}
+            app['readinessProbe'] = {'httpGet': {'scheme': 'HTTPS', 'path': '/api/practice/ranking?mode=challenge&siteId=basic', 'port': 8080}, 'periodSeconds': 10}
         app['livenessProbe'] = {'tcpSocket': {'port': 8080}, 'periodSeconds': 15, 'failureThreshold': 4}
         pod = {'serviceAccountName': 'app', 'automountServiceAccountToken': False, 'terminationGracePeriodSeconds': 60,
             'containers': [app], 'volumes': [tls_volume, {'name': 'tmp', 'emptyDir': {}},

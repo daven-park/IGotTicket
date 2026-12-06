@@ -29,6 +29,24 @@ jobs:
           print(json.dumps({'gke_red_reproduced': ok, 'tests': 9, 'errors': 9}))
           raise SystemExit(0 if ok else 1)
           PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 20ebbc56756c81b5cdbfdaf23aacbf2345d100de
+          path: .gke-readiness-red
+          persist-credentials: false
+      - name: Reproduce observed game readiness regression
+        run: |
+          python3 -B - <<'PY'
+          import json, subprocess, sys
+          result = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover',
+                                   '-s', 'deploy/gke-test', '-p', 'test_gke.py'],
+                                  cwd='.gke-readiness-red', capture_output=True, text=True)
+          ok = (result.returncode == 1 and 'Ran 10 tests' in result.stderr
+                and 'FAILED (failures=1)' in result.stderr
+                and 'test_GKE_02_game_readiness_supplies_required_query' in result.stderr)
+          print(json.dumps({'gke_readiness_red_reproduced': ok, 'tests': 10, 'failures': 1}))
+          raise SystemExit(0 if ok else 1)
+          PY
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
         with:
           terraform_version: 1.9.8
