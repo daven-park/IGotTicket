@@ -1,5 +1,7 @@
 # 환경별 배포 브랜치
 
+2026-12-07 `daven-park/gcp-placement-preflight-codex`의 [GKE 테스트 후보](GKE_CORE_GAME_SPEC.md)는 read-only 검증 CI와 별도 native operator 배포를 사용한다. 사용자가 실제 GKE 생성·AWS 데이터 이전·DuckDNS 전환을 요청했으며 [실제 진행 범위](evidence/gke-test-cutover-20261207/README.md)를 따른다. main/develop push·merge와 기존 자동 배포 경로의 승격은 수행하지 않는다.
+
 2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
 
 ## 현재 AWS 기준

@@ -1,5 +1,7 @@
 # 문서 지도
 
+2026-12-07 [GKE core/game 배포 계약](GKE_CORE_GAME_SPEC.md), [실행 절차](../deploy/gke-test/README.md), [실제 기반 배포·AWS 전환 대기](evidence/gke-test-cutover-20261207/README.md). AWS 데이터 이전과 DuckDNS 변경은 인증 갱신 후 진행한다.
+
 2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)으로 AWS/GCP 설정 생성을 정리하고 기존 출력 동등성을 검사한다.
 
 2026-12-05 [GCP 테스트 배포 계약](GCP_TEST_DEPLOYMENT.md)과 [실제 배포 결과·현재 상태](evidence/gcp-test-release-20261205/README.md). 테스트 환경을 배포·검증한 뒤 운영 시간 밖 중지했다. Production은 후보 상태다.

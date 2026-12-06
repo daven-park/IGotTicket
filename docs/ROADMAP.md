@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-07 [GKE core/game 전환](GKE_CORE_GAME_SPEC.md)의 클러스터·데이터 기반을 실제 배포·검증했다. 다음은 AWS native 인증 갱신 후 원본 데이터 이전, core/game 공개 검증과 DuckDNS 전환이다. [실제 범위와 미완료 항목](evidence/gke-test-cutover-20261207/README.md)을 따른다.
+
 2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)의 출력 동등성과 disposable runner의 회귀·Caddy/Compose parser 검증을 완료했다. 실제 서비스 설정 반영은 별도 배포 작업이다.
 
 2026-12-05 [GCP 테스트 실제 배포 결과](evidence/gcp-test-release-20261205/README.md)에 수락 검증과 운영 시간 밖 중지를 기록했다. 다음 운영 확인은 연결된 예약 정책의 실제 이벤트다. Production 전환과 실데이터 이동은 수행하지 않았다.
