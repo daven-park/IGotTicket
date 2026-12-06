@@ -1,0 +1,48 @@
+name: GKE test candidate checks
+on:
+  push:
+    branches: [daven-park/gcp-placement-preflight-codex]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8800c7f19fe0c0f48ad6056e2b9256d8d0ea9e05
+          path: .gke-red
+          persist-credentials: false
+      - name: Reproduce pre-implementation GKE red
+        run: |
+          python3 -B - <<'PY'
+          import json, subprocess, sys
+          result = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover',
+                                   '-s', 'deploy/gke-test', '-p', 'test_gke.py'],
+                                  cwd='.gke-red', capture_output=True, text=True)
+          ok = (result.returncode == 1 and 'Ran 9 tests' in result.stderr
+                and 'FAILED (errors=9)' in result.stderr)
+          print(json.dumps({'gke_red_reproduced': ok, 'tests': 9, 'errors': 9}))
+          raise SystemExit(0 if ok else 1)
+          PY
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+      - name: Check renderer and isolated infrastructure
+        run: |
+          python3 -B -m unittest discover -s deploy/gke-test -p 'test_*.py'
+          python3 -B -m unittest discover -s scripts/edge/tests -p 'test_*.py'
+          terraform fmt -check -recursive infra/gcp-gke
+          terraform -chdir=infra/gcp-gke/test init -backend=false -input=false -lockfile=readonly
+          terraform -chdir=infra/gcp-gke/test validate
+          terraform -chdir=infra/gcp-gke/test test
+          git diff --exit-code -- infra/gcp-gke
+      - name: Validate generated Caddy config without a network
+        env:
+          PLACEMENT_DISPOSABLE_RUNNER: ${{ runner.environment }}
+        run: python3 -B deploy/gke-test/check_edge.py
