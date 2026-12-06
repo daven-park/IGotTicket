@@ -2,8 +2,8 @@
 
 2026-12-06 사용자가 core/game을 GKE 앱 Pod 두 개로 준비하고 실제 GCP 배포와 DuckDNS 연결을
 요청했다. 기존 `igott.duckdns.org`를 GKE로 전환하는 것을 선택했다. AWS 서버·DB 삭제는 범위 밖이다.
-새 쪽의 검증 후 DNS를 바꾸고 기존 대상은 복귀 경로로 보존한다. 데이터 원본 선택과 DuckDNS
-소유 계정 로그인은 사용자 응답 대기이며 그 외 독립 작업은 진행한다.
+새 쪽의 검증 후 DNS를 바꾸고 기존 대상은 복귀 경로로 보존한다. 사용자는 기존 AWS 서비스 데이터
+이전을 선택했고 DuckDNS 로그인 완료를 알렸다. AWS 원본은 cutover 때까지 유지한다.
 
 ## 아키텍처
 
@@ -30,7 +30,7 @@ Caddy→core 연결은 같은 인증서 이름의 loopback alias를 사용한다
 | GKE-04 | default deny 정책에서 DNS·필요한 서비스 포트·core의 공개 ACME HTTPS만 허용한다. 외부에는 443만 노출하고 internal/actuator/metrics를 차단한다. data TLS private key는 앱에 주지 않는다. | NetworkPolicy/Secret mount 검사, HTTPS·음성 TLS/네트워크 검사 |
 | GKE-05 | runtime은 Secret Manager의 고정 version에서 메모리로 읽어 K8s Secret에 주입한다. Secret/kubeconfig token/state/DB dump/명령 원문은 Git·CI artifact·채팅에 저장하지 않는다. source credential과 live token을 복사하지 않고 기존 인증을 사용한다. | 입력 guard·비밀 패턴 검사, 정제된 secret version/권한 근거 |
 | GKE-06 | Cloud Scheduler OAuth가 대상 node pool을 한국시간 평일 09시 1대·18시 0대로 조정한다. 권한은 대상 GKE resource의 container.clusters.update로 제한하며 런타임 Pod에는 주지 않는다. 노드 0에서도 PVC/IP/DNS는 보존된다. | scheduler Terraform/mock, 실제 수동 trigger와 0→1 복구 검사 |
-| GKE-07 | 데이터 원본은 사용자 선택 후 정한다. 새 앱은 replica 0으로 대기하고 소스 writer 중지·backup 보존·복원·역할/행/sequence 확인 후 하나씩 기동한다. 재실행이 기존 PVC/DB를 초기화하지 않는다. 기존 VM 종료 일정은 성공한 전환 후 해제해 이중 기동을 피한다. | source/target 정제 비교와 재기동 근거 |
+| GKE-07 | AWS 원본 writer와 자동 배포를 최종 전환 시 fence하고 원본/복귀 설정을 보존한다. 새 앱은 replica 0으로 대기한다. 공개 진입점 없이 game의 V5/V6만 초기화한 뒤 중지하는 migration 단계는 허용한다. core 전체 DB와 Redis를 암호화된 전송 경로로 옮기고, game 데이터는 전용 DB에 복원하되 core Flyway 이력을 복사하지 않는다. 역할·행·sequence·권한을 비교한 뒤 하나씩 기동한다. 재실행이 기존 PVC/DB를 초기화하지 않는다. 이전 VM 종료 일정과 AWS 자동 배포는 성공한 전환 후 중복 writer를 만들지 않도록 정리한다. | source/target 정제 비교와 재기동 근거 |
 | GKE-08 | 임시 고정 IP 도메인에서 기능 검증 후 igott.duckdns.org를 새 LB IP로 전환한다. 소유 계정 로그인/토큰이 없으면 DNS 변경을 수행하지 않는다. 이전 IP를 보존하고 DNS·인증서·브라우저·로그인·예매/취소·SSE·game 검증을 완료한다. | DuckDNS 응답·DNS/TLS/HTTP 상태 근거 |
 
 ## 검증과 실행 경계
@@ -39,6 +39,11 @@ SDD → 실패 테스트 → 구현 순서를 지킨다. 운영 선언/스크립
 아니다. 무거운 이미지/컨테이너 검증은 pinned GitHub-hosted disposable runner에서 수행한다.
 실제 배포에서는 사용자 승인된 새 GKE와 전환 대상에 한정해 plan/apply·권한·Secret·트래픽을 조작한다.
 production 후보와 기존 legacy pipeline을 재활성화하지 않고 main/develop merge·push도 하지 않는다.
+
+AWS 사용자 계정·암호 hash·권한과 업무 기록을 보존한다. 이미 변경된 실제 계정을 seed라는 이유로
+초기화하지 않는다. 공개 기본 seed hash가 그대로인 계정만 별도 판정하며 실제 값은 출력하지 않는다.
+대상은 새 JWT 키를 사용해 전환 후 재로그인이 필요할 수 있다. 원본이 새 쓰기를 수락한 뒤의 무조건적
+DNS rollback은 금지하고, 장애 시 먼저 writer를 fence하고 새 데이터의 역방향 정합성을 확인한다.
 
 기동/중지는 노드 생성·drain 시간만큼 늦을 수 있다. 노드 0에서도 cluster 관리·LB·IP·디스크 보관
 비용은 남는다. GKE free tier는 자격이 맞는 billing account에 적용되며 체험 잔액을 보장하지 않는다.
