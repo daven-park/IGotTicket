@@ -98,7 +98,8 @@ export interface ClickRankResponse {
 }
 ```
 
-- 저장: `queue:{concertId}:click` ZSET에 `ZADD NX`(member = userId, score = ms). 첫 클릭만 남는다.
+- 저장: `queue:{concertId}:click:{openEpochSec}` ZSET에 `ZADD NX`(member = userId, score = ms). 회차별 첫 클릭만 남고 TTL은 7일이다.
+- 회차는 `ticketOpenAt` 값이다. 관리자가 오픈 시각을 바꾸면 새 회차가 된다(UIR-34).
 - 기존 대기열 세션·시퀀스·입장 Lua는 바꾸지 않는다. 클릭 기록은 대기열 입장 여부와 독립이다.
 
 ## Redis 원자성 경계

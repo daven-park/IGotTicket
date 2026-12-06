@@ -375,6 +375,6 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | `queue:{concertId}:user:{userId}:session` | String | 동일 사용자의 콘서트별 현재 세션 UUID |
 | `queue:{concertId}:active` | Set | 입장 권한(READY)을 받은 세션 UUID |
 | `queue:token:{token}` | String (TTL) | 입장 허가 토큰 → 세션 UUID 매핑 |
-| `queue:{concertId}:click` | Sorted Set | 계획(UIR-30). 사용자별 첫 예매 클릭의 티켓팅 시간 (member = userId, score = ms) |
+| `queue:{concertId}:click:{openEpochSec}` | Sorted Set (TTL 7일) | 계획(UIR-30·34). 회차(`ticketOpenAt`)별 사용자 첫 예매 클릭의 티켓팅 시간 (member = userId, score = ms) |
 
 Phase7 JWT/controller timeout의 고정 서버 실패 코드는 [로그 계약](../scripts/load/PHASE7_RUNNER.md#fixed-failure-v1-구현-2026-10-12)을 따른다. 기존503·Retry-After·응답 body는 유지하며 진단 코드가 API payload에 추가되는 것은 아니다.
