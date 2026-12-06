@@ -49,6 +49,10 @@ DNS rollback은 금지하고, 장애 시 먼저 writer를 fence하고 새 데이
 비용은 남는다. GKE free tier는 자격이 맞는 billing account에 적용되며 체험 잔액을 보장하지 않는다.
 실제 예약 시각의 성공과 수동 API 시험을 구분한다. 테스트 단일 node의 HA·부하 용량을 보장하지 않는다.
 
+game readiness는 실제 ranking 계약의 필수 query(`mode=challenge&siteId=basic`)를 포함한다.
+필수 query가 없는 요청의 400을 앱 장애로 판단하지 않는다. Scheduler 수동 검증 때에는 해당 job만
+잠시 resume/run하고 finally에서 pause로 복구할 수 있다. 상시 예약 활성화는 최종 전환 후에 수행한다.
+
 [GKE LoadBalancer](https://docs.cloud.google.com/kubernetes-engine/docs/concepts/service-load-balancer-parameters),
 [node pool setSize](https://docs.cloud.google.com/kubernetes-engine/docs/reference/rest/v1/projects.locations.clusters.nodePools/setSize),
 [Scheduler 인증](https://docs.cloud.google.com/scheduler/docs/http-target-auth),
