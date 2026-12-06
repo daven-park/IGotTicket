@@ -72,6 +72,35 @@ query JWT만 전달하면 `401`이다. 계약과 경로 목록은 [API 명세](.
 
 > 상태: ✅ Phase 4 완료. Redis 내부 상태 변경은 Lua로 원자화했고, Dev VM에서 REST lifecycle 500 VU·L4 spike 500명·SSE 500 연결을 모두 검증했다. 실제 Tomcat SSE timeout ASYNC dispatch도 테스트 전용 100ms timeout으로 회귀 검증한다. 관리자 큐 API는 별도 후속 범위이며, 다중 인스턴스 SSE event fan-out은 Phase 6에서 HPA를 열기 전 구현·검증한다.
 
+## 예매 클릭 순위 (UIR 계획)
+
+IGoTTicket은 이 대기열 서비스를 게임 콘텐츠로 재사용한다. 예매 클릭의 티켓팅 시간(서버 수신 시각 − `ticketOpenAt`)을 기록하고 순위를 계산한다.
+계산식과 수락 기준은 [화면 구조 개편 계획](../UI_RESTRUCTURE_PLAN.md#4-예매-클릭-순위-d-2-d-3)을 따른다.
+
+```typescript
+export interface ClickRecordRequest {
+  concertId: number;
+}
+
+export interface ClickRecordResponse {
+  concertId: number;
+  ticketingMs: number;       // 오픈 후 첫 클릭까지 걸린 시간(ms). 화면은 초 단위 소수점 셋째 자리
+}
+
+export interface ClickRankResponse {
+  concertId: number;
+  ticketingMs: number;
+  rank: number;              // 1부터
+  total: number;             // realParticipants + virtualParticipants
+  realParticipants: number;
+  virtualParticipants: number;
+  topPercent: number;        // ceil(rank / total * 100)
+}
+```
+
+- 저장: `queue:{concertId}:click` ZSET에 `ZADD NX`(member = userId, score = ms). 첫 클릭만 남는다.
+- 기존 대기열 세션·시퀀스·입장 Lua는 바꾸지 않는다. 클릭 기록은 대기열 입장 여부와 독립이다.
+
 ## Redis 원자성 경계
 
 다음처럼 **여러 Redis 자료구조를 함께 바꾸거나, 판단과 변경이 한 덩어리여야 하는 경로**는 Lua script로 실행한다.
