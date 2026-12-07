@@ -57,6 +57,7 @@ class CICDContracts(unittest.TestCase):
         self.m = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.m)
         self.env = dict(GITHUB_REPOSITORY_ID='1244380804', GITHUB_REPOSITORY_OWNER_ID='80505099',
             GITHUB_REF='refs/heads/develop', GITHUB_SHA=OTHER, GITHUB_EVENT_NAME='push',
+            GITHUB_WORKFLOW_REF='daven-park/virtual_room_test/.github/workflows/gke-develop.yml@refs/heads/develop',
             GITHUB_ACTIONS='true', RUNNER_ENVIRONMENT='github-hosted', GITHUB_RUN_ID='12')
         self.run = dict(id=12, workflow_id=7, head_sha=OTHER, head_branch='develop', event='push',
                         conclusion='success', head_repository={'id': 1244380804})
@@ -68,8 +69,17 @@ class CICDContracts(unittest.TestCase):
         self.assertEqual(self.m.source_context(self.env)['source_sha'], OTHER)
         for key, value in [('GITHUB_REF', 'refs/heads/main'), ('GITHUB_EVENT_NAME', 'pull_request'),
                            ('GITHUB_REPOSITORY_ID', '1'), ('GITHUB_REPOSITORY_OWNER_ID', '2'),
+                           ('GITHUB_WORKFLOW_REF', 'other.yml'),
                            ('RUNNER_ENVIRONMENT', 'self-hosted'), ('GITHUB_SHA', 'bad')]:
             with self.assertRaises(ValueError): self.m.source_context({**self.env, key: value})
+
+    def test_CD_01_controller_is_default_branch_but_cannot_deploy_main_source(self):
+        env = {**self.env, 'GITHUB_REF': 'refs/heads/main', 'GITHUB_EVENT_NAME': 'workflow_run',
+               'GITHUB_WORKFLOW_REF': 'daven-park/virtual_room_test/.github/workflows/gke-deploy.yml@refs/heads/main'}
+        self.m.controller_context(env)
+        with self.assertRaises(ValueError): self.m.controller_context(self.env)
+        with self.assertRaises(ValueError): self.m.controller_context(env, verify_now=True)
+        self.m.controller_context({**env, 'GITHUB_EVENT_NAME': 'workflow_dispatch'}, verify_now=True)
 
     def test_CD_03_manifest_accepts_only_three_immutable_app_images(self):
         self.m.validate_manifest(release())
@@ -180,6 +190,18 @@ class CICDContracts(unittest.TestCase):
         b = Backend(); b.images = copy.deepcopy(NEW_IMAGES)
         self.assertEqual(self.m.deploy(release(), interrupted, self.during, 1, b), 'VERIFIED')
         self.assertEqual(b.writes[-1]['verified']['images'], NEW_IMAGES)
+
+    def test_CD_07_interrupted_off_hours_transaction_waits_without_false_rollback(self):
+        interrupted = state(); interrupted.update(phase='deploying', pending=release())
+        b = Backend(fail_new=True); b.images = copy.deepcopy(NEW_IMAGES)
+        self.assertEqual(self.m.deploy(release(), interrupted, self.off, 0, b), 'DEFERRED')
+        self.assertEqual(b.patches, []); self.assertEqual(b.writes, [])
+
+    def test_CD_06_same_failed_release_is_not_retried_automatically(self):
+        failed = state(); failed.update(phase='rolled_back', pending=release())
+        b = Backend()
+        self.assertEqual(self.m.deploy(release(), failed, self.during, 1, b), 'PREVIOUSLY_FAILED')
+        self.assertEqual(b.patches, [])
 
     def test_CD_03_fingerprint_detects_sql_change_but_not_checkout_newlines(self):
         with tempfile.TemporaryDirectory() as temp:
