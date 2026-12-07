@@ -15,6 +15,8 @@ GitHub 기본 브랜치가 main이므로 develop의 성공한 build를 처리하
 재확인 workflow 정의는 main에 둔다. 이 controller의 source는 검증된 develop commit만 허용한다.
 main 앱 소스를 GKE에 배포하는 경로는 없다. 운영 시간 밖 또는 종료 30분 전부터 새 rollout은 대기하고,
 다음 운영 시간의 controller가 최신 develop release를 반영한다. 대기를 실제 rollout 성공으로 기록하지 않는다.
+DNS API kubeconfig는 native gcloud의 exec plugin으로 생성하고 token/client key/구형 auth-provider가 없음을
+검사한다. 구형 gcp auth-provider를 만드는 action 옵션은 사용하지 않는다.
 
 ## 수락 기준
 
