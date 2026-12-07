@@ -203,6 +203,22 @@ class CICDContracts(unittest.TestCase):
         self.assertEqual(self.m.deploy(release(), failed, self.during, 1, b), 'PREVIOUSLY_FAILED')
         self.assertEqual(b.patches, [])
 
+    def test_CD_06_interrupted_release_recovers_without_a_new_artifact(self):
+        interrupted = state(); interrupted.update(phase='deploying', pending=release())
+        b = Backend(); b.images = copy.deepcopy(NEW_IMAGES)
+        recovered, changed = self.m.reconcile(interrupted, 1, b)
+        self.assertTrue(changed)
+        self.assertEqual(recovered['phase'], 'verified')
+        self.assertEqual(recovered['verified']['images'], NEW_IMAGES)
+
+    def test_CD_06_interruption_before_image_patch_preserves_verified_runtime(self):
+        interrupted = state(); interrupted.update(phase='deploying', pending=release())
+        b = Backend()
+        recovered, changed = self.m.reconcile(interrupted, 1, b)
+        self.assertTrue(changed)
+        self.assertEqual(recovered['phase'], 'rolled_back')
+        self.assertEqual(b.patches, [])
+
     def test_CD_03_fingerprint_detects_sql_change_but_not_checkout_newlines(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp); folder = root / 'backend/src/main/resources/db/migration'; folder.mkdir(parents=True)
