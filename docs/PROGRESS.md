@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-12-07 [GKE CI/CD 계약](GKE_CICD_SPEC.md)과 [운영 절차](GKE_CICD_RUNBOOK.md)를 구현했다. WIF publisher/deployer·DNS API·RBAC·상태 baseline 적용, 합성 31개 green. PR170은 main CI-only, PR171은 develop 통합이며 hosted 검사와 실제 controller 연결을 검증 중이다.
+
 2026-12-07 사용자 변경에 따라 AWS 데이터 이전을 생략하고 [새 GCP 데이터로 GKE·DuckDNS 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. core/game·HTTPS·예매/SSE·game 단일 writer·브라우저·노드 복구를 확인하고 평일 09–18시 예약을 활성화했다. 기존 GCE 예약은 해제하고 AWS 원본은 보존했다.
 
 2026-12-07 00시대 [GKE core/game 기반 준비 기록](evidence/gke-test-cutover-20261207/README.md)을 보존한다. 당시에는 AWS 인증 만료로 데이터·주소 전환 대기 중이었다. 이후 데이터 이전 취소와 실제 주소 전환은 위 최신 결과를 따른다.

@@ -1,5 +1,7 @@
 # 환경별 배포 브랜치
 
+2026-12-07 사용자 변경: [GKE CI/CD](GKE_CICD_RUNBOOK.md)에 따라 develop만 기존 GKE 테스트에 자동 배포하고 main은 앱 검증만 한다. 아래 AWS 배포 설명은 이전 시점 기록이며 AWS 자동 실행은 꺼 둔다.
+
 2026-12-07 후보 source로 [새 데이터 GKE·DuckDNS 서비스](evidence/gke-fresh-start-20261207/README.md)를 실제 배포했다. 후보 branch만 push하고 native operator로 적용했으며 develop/main merge·push와 AWS 배포는 수행하지 않았다.
 
 2026-12-07 `daven-park/gcp-placement-preflight-codex`의 [GKE 테스트 후보](GKE_CORE_GAME_SPEC.md)는 read-only 검증 CI와 별도 native operator 배포를 사용한다. 사용자가 실제 GKE 생성·AWS 데이터 이전·DuckDNS 전환을 요청했으며 [실제 진행 범위](evidence/gke-test-cutover-20261207/README.md)를 따른다. main/develop push·merge와 기존 자동 배포 경로의 승격은 수행하지 않는다.
