@@ -49,5 +49,37 @@ class IOContracts(unittest.TestCase):
         self.assertNotEqual(tags, m.tags(context, '3'))
         with self.assertRaises(ValueError): m.tags(context, 'bad;command')
 
+    def test_CD_02_worker_discovery_is_read_only(self):
+        objects = module('cicd').rbac_manifest()['items']
+        role = next(x for x in objects if x['kind'] == 'ClusterRole')
+        self.assertEqual(role['rules'], [{'apiGroups': [''], 'resources': ['nodes'], 'verbs': ['list']}])
+
+    def test_CD_05_adapter_rejects_scaled_or_unknown_containers_before_patch(self):
+        m = module('deploy')
+        value = {'spec': {'replicas': 1, 'strategy': {'type': 'Recreate'}, 'template': {'spec': {
+            'containers': [{'name': n, 'image': 'fixture'} for n in ('core', 'frontend', 'edge')]}}}}
+        m.check_deployment('core', value)
+        value['spec']['replicas'] = 2
+        with self.assertRaises(ValueError): m.check_deployment('core', value)
+        value['spec']['replicas'] = 1
+        value['spec']['template']['spec']['containers'].append({'name': 'unknown'})
+        with self.assertRaises(ValueError): m.check_deployment('core', value)
+
+    def test_CD_05_resource_version_prevents_lost_manual_updates(self):
+        m = module('deploy')
+        b = m.Backend()
+        b.record = {'apiVersion': 'v1', 'kind': 'ConfigMap', 'metadata': {
+            'name': 'gke-release-state', 'namespace': 'vr-test-gke', 'resourceVersion': '17'}}
+        calls = []
+        def capture(*args, data=None):
+            calls.append((args, data)); return {**data, 'metadata': {**data['metadata'], 'resourceVersion': '18'}}
+        b.call = capture
+        state = {'schema': 1, 'phase': 'verified', 'verified': {'source_sha': 'a' * 40,
+            'images': {n: module('cicd').REGISTRY + '/' + n + '@sha256:' + 'b' * 64
+                       for n in ('core', 'game', 'frontend')}, 'migration_fingerprint': 'c' * 64}, 'pending': None}
+        b.write_state(state)
+        self.assertEqual(calls[0][1]['metadata']['resourceVersion'], '17')
+        self.assertEqual(b.record['metadata']['resourceVersion'], '18')
+
 
 if __name__ == '__main__': unittest.main()
