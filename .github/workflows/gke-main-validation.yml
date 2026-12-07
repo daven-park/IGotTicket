@@ -1,0 +1,14 @@
+name: Main validation only
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  application-tests:
+    uses: ./.github/workflows/pr-ci.yml
+    with:
+      base_revision: ${{ github.event.before || github.sha }}
+  pipeline-contracts:
+    uses: ./.github/workflows/gke-pipeline-checks.yml
