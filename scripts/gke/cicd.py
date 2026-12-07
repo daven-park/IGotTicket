@@ -101,12 +101,14 @@ def read_artifact(raw):
 
 
 def migration_fingerprint(root):
-    directory = Path(root) / 'backend/src/main/resources/db/migration'
-    files = sorted(directory.glob('*.sql'))
+    root = Path(root)
+    files = sorted(p for role in ('backend', 'practice-game')
+                   for p in (root / role / 'src/main/resources/db/migration').glob('*.sql'))
     if not files: raise ValueError('migration_sources_required')
     digest = hashlib.sha256()
     for file in files:
-        digest.update(file.name.encode() + b'\0' + file.read_bytes().replace(b'\r\n', b'\n') + b'\0')
+        digest.update(file.relative_to(root).as_posix().encode() + b'\0'
+                      + file.read_bytes().replace(b'\r\n', b'\n') + b'\0')
     return digest.hexdigest()
 
 
