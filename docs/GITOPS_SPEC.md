@@ -1,5 +1,13 @@
 # GitOps Specification — 콘서트 티켓팅 시스템
 
+2026-12-07 [새 데이터 GKE 실제 전환](evidence/gke-fresh-start-20261207/README.md)은 후보 source의 고정 image와 Secret version을 native operator로 적용했다. DuckDNS와 평일 예약을 연결했으며 AWS 데이터 이전·main/develop 승격·legacy 자동 배포 활성화는 하지 않았다.
+
+2026-12-07 [GKE 테스트 배포](GKE_CORE_GAME_SPEC.md)는 native operator 인증으로 Terraform과 guarded Kubernetes apply를 수행한다. 후보 CI는 cloud 권한 없이 검증만 하며 Argo CD·legacy pipeline을 활성화하지 않는다. 앱과 Secret은 [고정 release/version 절차](../deploy/gke-test/README.md)를 따른다. main/develop은 이 작업에서 변경하지 않는다.
+
+2026-12-05 [GCP 테스트 실제 배포](evidence/gcp-test-release-20261205/README.md)는 후보 branch의 승인된 정확한 SHA에 한정한 일회성 이미지 게시와 수동 VM 배포다. 게시 후 WIF와 쓰기 권한을 회수했다. 기존 AWS 및 legacy GCP 자동 배포는 변경하지 않았다.
+
+2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+
 ## 현재 AWS 기준
 
 이전에는 GCP에서 구현과 운영 검증을 수행했고 2026-11-17 사용자 확인에 따라 현재 작업 기준을 AWS로 전환했다.

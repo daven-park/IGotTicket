@@ -1,0 +1,122 @@
+"""Black-box package and HTTP contracts. Run only on the private synthetic runner."""
+import http.client
+import json
+import os
+from contextlib import contextmanager
+import unittest
+import zipfile
+from pathlib import Path
+
+
+class StandaloneContract(unittest.TestCase):
+    def test_package(self):
+        jar = Path("practice-game/build/libs/practice-game.jar")
+        self.assertTrue(jar.is_file(), "GAME-01 standalone boot jar missing")
+        with zipfile.ZipFile(jar) as archive:
+            names = archive.namelist()
+        self.assertIn("BOOT-INF/classes/com/ticketing/game/GameApplication.class", names)
+        for forbidden in ("/domain/auth/", "/domain/booking/", "/domain/queue/", "/domain/user/",
+                          "/domain/concert/", "/domain/aggregator/", "/lib/lettuce-", "/lib/jjwt-"):
+            self.assertFalse(any(forbidden in name for name in names), forbidden)
+
+    def test_migrations(self):
+        jar = Path("practice-game/build/libs/practice-game.jar")
+        self.assertTrue(jar.is_file(), "GAME-02 standalone migrations missing")
+        with zipfile.ZipFile(jar) as archive:
+            migrations = {Path(n).name: archive.read(n) for n in archive.namelist()
+                          if n.startswith("BOOT-INF/classes/db/migration/") and n.endswith(".sql")}
+        expected = Path("backend/src/main/resources/db/migration")
+        self.assertEqual(migrations, {p.name: p.read_bytes() for p in expected.glob("V[56]__practice*.sql")})
+
+    def request(self, method, path, token=None, data=None):
+        conn = http.client.HTTPConnection("localhost", 18080, timeout=5)
+        headers = {"Content-Type": "application/json", "X-User-Id": "999"}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        conn.request(method, "/api/practice/" + path, json.dumps(data) if data else None, headers)
+        response = conn.getresponse()
+        payload = json.load(response)
+        conn.close()
+        return response.status, payload
+
+    def test_protected_routes(self):
+        for token in (None, "invalid", "revoked"):
+            for method, path in (("GET", "records/me"), ("POST", "results")):
+                status, body = self.request(method, path, token, self.score())
+                self.assertEqual(status, 401)
+                self.assertIs(body["success"], False)
+
+    def score(self):
+        return {"mode": "challenge", "siteId": "basic", "venueId": None,
+                "reachedRound": 2, "totalMs": 1234}
+
+    def test_public_ranking_and_records(self):
+        for caller in ("first", "deleted"):
+            status, result = self.request("POST", "results", caller, self.score())
+            self.assertEqual(status, 201)
+            self.assertTrue(result["data"]["bestUpdated"])
+        status, result = self.request("GET", "records/me", "first")
+        self.assertEqual(status, 200)
+        self.assertIn("challenge:basic:all", result["data"])
+        status, result = self.request("GET", "ranking?mode=challenge&siteId=basic")
+        self.assertEqual(status, 200)
+        self.assertEqual([item["nickname"] for item in result["data"]["items"]],
+                         ["Synthetic player", "탈퇴한 사용자"])
+        self.assertEqual([item["rank"] for item in result["data"]["items"]], [1, 2])
+
+    @contextmanager
+    def peer_reply(self, status, value):
+        control = Path(os.environ["FIXTURE_CONTROL"])
+        control.write_text("timeout" if status is None else json.dumps([status, value]))
+        try:
+            yield
+        finally:
+            control.unlink()
+
+    def test_untrusted_identity_responses(self):
+        for status, value in ((403, None), (302, None), (503, None), (200, "1"), (200, 2**65),
+                              (200, 0), (200, "x" * 33000), (None, None)):
+            with self.peer_reply(status, value):
+                code, body = self.request("GET", "records/me", "first")
+                self.assertEqual(code, 503)
+                self.assertFalse(body["success"])
+
+    def test_untrusted_names(self):
+        # Seed this test's own ranking group.
+        score = dict(self.score(), siteId="nol")
+        self.assertEqual(self.request("POST", "results", "first", score)[0], 201)
+        for valid in (" x ", "x" * 50, "😀" * 25):
+            with self.peer_reply(200, {"1": valid}):
+                code, body = self.request("GET", "ranking?mode=challenge&siteId=nol")
+                self.assertEqual(code, 200)
+                self.assertEqual(body["data"]["items"][0]["nickname"], valid)
+        for invalid in ("", "  ", "x" * 51, "😀" * 26):
+            with self.subTest(length=len(invalid)), self.peer_reply(200, {"1": invalid}):
+                self.assertEqual(self.request("GET", "ranking?mode=challenge&siteId=nol")[0], 503)
+        for status, value in ((401, None), (200, []), (200, {"unknown": "name"}),
+                              (200, {"99": "unknown"}), (200, {"1": 6}), (200, {"1": "x"*101})):
+            with self.peer_reply(status, value):
+                code, body = self.request("GET", "ranking?mode=challenge&siteId=nol")
+                self.assertEqual(code, 503)
+                self.assertFalse(body["success"])
+
+    def test_validation_envelopes(self):
+        status, body = self.request("GET", "ranking?mode=unknown&siteId=basic")
+        self.assertEqual(status, 400)
+        self.assertFalse(body["success"])
+        status, body = self.request("POST", "results", "first", dict(self.score(), totalMs=-1))
+        self.assertEqual(status, 400)
+        self.assertIn("totalMs", body["message"])
+
+    def test_cross_origin_preflight(self):
+        for origin, expected in (("http://localhost:5173", 200), ("https://unlisted.invalid", 403)):
+            conn = http.client.HTTPConnection("localhost", 18080, timeout=5)
+            conn.request("OPTIONS", "/api/practice/results", headers={
+                "Origin": origin, "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "Authorization,Content-Type"})
+            response = conn.getresponse()
+            self.assertEqual(response.status, expected)
+            if expected == 200:
+                self.assertEqual(response.getheader("Access-Control-Allow-Origin"), origin)
+                self.assertEqual(response.getheader("Access-Control-Allow-Credentials"), "true")
+            conn.close()

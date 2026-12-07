@@ -50,6 +50,8 @@ develop 반영과 배포 전까지 운영 스키마가 아니다.
 
 `concerts`는 변경하지 않는다. 외부 공연은 좌석·예매·대기열과 연결되지 않는다.
 
+[외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md#빌드와-실행-계약)의 전용 DB에는 별도 Flyway 위치에서 `external_concerts`만 생성한다. 레거시 V7 및 그 마이그레이션 이력은 유지한다.
+
 ## 계획 변경 (미적용)
 
 [콘텐츠 명세](CONTENT_SPEC.md) 구현 시 새 migration으로 추가한다. 적용 전까지 현재 스키마가 아니다.
@@ -62,3 +64,7 @@ develop 반영과 배포 전까지 운영 스키마가 아니다.
 | bookings | 인덱스 `(status, booked_at)` 랭킹 기간 집계용 | RANK-01 |
 
 > **티켓팅 연습 게임의 기록 테이블은 이 스키마에 추가하지 않는다.** 게임 기록·랭킹은 **별도 migration**의 게임 전용 스키마(`practice_result`/`practice_best`)로 두고 예매 스키마를 FK로 참조하지 않는다(값 참조). 단 게임은 연습 콘텐츠로 **예매의 공연·좌석 구조를 read-only로 읽는다**(쓰기·예매/대기열 로직은 분리). 상세: [게임 전용 DB 스키마](PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리).
+
+[Standalone practice candidate](services/standalone-practice.md)
+
+The two practice writer transitions, ownership checks and rollback comparison follow the [integrated rehearsal contract](services/integrated-rollout.md).

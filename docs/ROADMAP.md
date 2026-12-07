@@ -1,5 +1,29 @@
 # 단계별 진행 로드맵
 
+2026-12-07 현재 우선 작업은 [GKE develop 자동 배포와 main 검증](GKE_CICD_RUNBOOK.md)이다. production 자원·main 앱 승격·데이터 이전은 포함하지 않는다. PR/실제 실행 근거를 확인한 뒤 연결 완료로 기록한다.
+
+2026-12-07 [GKE 새 데이터 서비스 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. AWS 데이터 이전은 사용자 지시로 취소했다. 다음 운영 확인은 평일 09/18시 예약 이벤트이며, 현재 주소와 운영 범위는 새 결과를 따른다.
+
+2026-12-07 00시대 [GKE 기반 배포와 당시 대기 항목](evidence/gke-test-cutover-20261207/README.md)을 보존한다. 당시 계획했던 AWS 데이터 이전은 이후 사용자 지시로 취소했으며 현재 상태는 위 최신 전환 결과를 따른다.
+
+2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)의 출력 동등성과 disposable runner의 회귀·Caddy/Compose parser 검증을 완료했다. 실제 서비스 설정 반영은 별도 배포 작업이다.
+
+2026-12-05 [GCP 테스트 실제 배포 결과](evidence/gcp-test-release-20261205/README.md)에 수락 검증과 운영 시간 밖 중지를 기록했다. 다음 운영 확인은 연결된 예약 정책의 실제 이벤트다. Production 전환과 실데이터 이동은 수행하지 않았다.
+
+2026-12-05 [테스트 예약 가동](GCP_TEST_COMPACT_SPEC.md#예약-가동-계약--2026-12-05)을 한국시간 평일 09–18시로 선언했다. 실제 GCP 활성화와 부팅 검증은 배포 단계다.
+
+2026-12-05 [테스트 환경 비용 절감 구성](GCP_TEST_COMPACT_SPEC.md)을 단일 VM·로컬 데이터 컨테이너로 변경했다. 후보 CI에서 mock·접근 차단·데이터 보존 검증을 통과했으며 실제 GCP 적용 전이다.
+
+2026-12-02 The GCP placement candidate passed offline CI. Platform and data owners still need to review the [live placement prerequisites](GCP_VM_PLACEMENT.md#infrastructure-prerequisites).
+
+Review the [combined candidate and placement prerequisites](services/integrated-rollout.md) before planning any GCP traffic or writer switch.
+
+2026-12-02 [Standalone practice](services/standalone-practice.md) awaits private route isolation, data reconciliation and rollback review before routing can change.
+
+외부 콘서트 조회 분리의 다음 게이트는 [감사 수정 검증](GCP_CONCERT_CATALOG_SPEC.md#감사-수정-검증)에 대한 독립 재검토와 코디네이터 수락이다.
+
+GCP MSA의 첫 작업은 [외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md)다. 첫 작업의 검증 범위와 수락 증거를 검토한 뒤, 자체 공연 재고·좌석과 게임을 포함한 후속 분리 및 게이트웨이 전환 여부를 결정한다.
+
 2026-11-29 [같은 탭의 예매와 대기열 진입](FRONTEND_SPEC.md#같은-탭에서-예매와-대기열-진입)은 명세 → 실패 재현 → 구현 → [AWS 격리 회귀·커버리지 검증](FRONTEND_SPEC.md#aws-격리-검증-결과)까지 완료했다. 브랜치 통합과 배포는 미실행이다.
 
 2026-11-25 [AGG-14~19 frontend 보완 재검증](CONCERT_AGGREGATOR_SPEC.md#개별-테스트-증거-재실행-2026-11-25)에서 red 실패 8건, green 통과 271건, 각 실행의 E2E 6건을 개별 증거와 대조했다. [CI 증거 보관 PR #164](https://github.com/daven-park/virtual_room_test/pull/164)와 외부 공연 PR #163의 develop 병합은 보류한다. 두 출처의 활성화 조건은 [수집 명세](CONCERT_AGGREGATOR_SPEC.md#이용약관-검토-2026-11-25-사용자-검토)를 따른다.

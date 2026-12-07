@@ -1,0 +1,20 @@
+name: Offline rollout
+on:
+  push:
+    branches: [daven-park/gcp-integrated-rollout-codex]
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check runner and edge contract
+        run: |
+          test "$(uname -m)" = x86_64
+          python -m unittest discover -s scripts/rollout -p test_edge.py
+      - name: Build and exercise isolated images
+        run: python scripts/rollout/rehearse.py

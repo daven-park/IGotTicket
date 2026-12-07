@@ -1,4 +1,14 @@
-# GCP에서 AWS로 전환한 현재 실행 기준
+# 클라우드 실행 기준과 전환 기록
+
+2026-12-07 사용자 변경: [GKE 테스트 전환 결과](evidence/gke-fresh-start-20261207/README.md)와 [develop CI/CD](GKE_CICD_RUNBOOK.md)가 현재 테스트 실행 기준이다. main 앱은 검증만 하고 AWS 원본은 보존한다. 아래 AWS 전환 내용은 과거 기록이다.
+
+2026-12-07 사용자가 AWS 데이터 이전을 취소하고 새 GCP 데이터로 바로 사용하도록 변경했다. [GKE·DuckDNS 실제 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했으며 igott.duckdns.org는 GKE를 사용한다. AWS 원본은 보존했다. 이 테스트 범위는 과거 Phase 실험 재개나 production 후보 승격이 아니다.
+
+2026-12-06~07 최초에는 AWS 데이터 이전과 igott 전환을 요청해 [GKE 기반](evidence/gke-test-cutover-20261207/README.md)을 생성했으나 인증 만료로 대기했다. 이 문단은 당시 기록이며 이후 데이터 이전 취소와 GKE 주소 전환은 위 최신 결과를 따른다.
+
+2026-12-05 사용자 요청에 따라 별도 [GCP 테스트 VM 배포](evidence/gcp-test-release-20261205/README.md)를 수행했다. 이 실행은 아래 보존된 AWS 기준과 과거 GCP 종료 기록을 대체하지 않는다. 현재 테스트 상태·범위는 해당 결과를 따른다.
+
+2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
 
 ## 전환 배경과 보존 원칙
 

@@ -1,0 +1,29 @@
+{
+    admin off
+${AUTO_HTTPS}    log {
+        output discard
+    }
+}
+${SITE_ADDRESS} {
+${TLS}    @private path ${PRIVATE_PATHS}
+    handle @private {
+        respond 404
+    }
+${SPLIT_ROUTES}    @api path /api /api/*
+    handle @api {
+        reverse_proxy ${CORE_UPSTREAM} {
+            flush_interval -1
+        }
+    }
+    handle {
+        reverse_proxy ${FRONTEND_UPSTREAM}
+    }
+    header {
+        -Server
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+    log {
+        output discard
+    }
+}

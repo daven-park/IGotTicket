@@ -1,0 +1,46 @@
+"""Loopback-only synthetic TLS peer. Never emit request metadata."""
+import hmac
+import json
+import os
+from pathlib import Path
+import time
+import ssl
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_):
+        pass
+
+    def do_POST(self):
+        if not hmac.compare_digest(self.headers.get("X-Practice-Service", ""), os.environ["PRACTICE_BRIDGE_SECRET"]):
+            return self.reply(403, None)
+        control = Path(sys.argv[3])
+        if control.exists():
+            mode = control.read_text()
+            if mode == "timeout":
+                time.sleep(3)
+                return
+            status, value = json.loads(mode)
+            return self.reply(status, value)
+        if self.path == "/internal/practice/identity":
+            token = self.headers.get("Authorization", "").removeprefix("Bearer ")
+            caller = {"first": 1, "deleted": 2}.get(token)
+            return self.reply(200 if caller else 401, caller)
+        if self.path == "/internal/practice/names" and self.headers.get("X-Practice-Ids") == "1,2":
+            return self.reply(200, {"1": "Synthetic player"})
+        self.reply(400, None)
+
+    def reply(self, status, value):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(value).encode())
+
+
+server = ThreadingHTTPServer(("127.0.0.1", 18443), Handler)
+tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+tls.load_cert_chain(sys.argv[1], sys.argv[2])
+server.socket = tls.wrap_socket(server.socket, server_side=True)
+server.serve_forever()

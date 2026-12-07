@@ -1,5 +1,29 @@
 # 구현 진행 현황
 
+2026-12-07 [GKE CI/CD 계약](GKE_CICD_SPEC.md)과 [운영 절차](GKE_CICD_RUNBOOK.md)를 구현했다. WIF publisher/deployer·DNS API·RBAC·상태 baseline 적용, 합성 31개 green. PR170은 main CI-only, PR171은 develop 통합이며 hosted 검사와 실제 controller 연결을 검증 중이다.
+
+2026-12-07 사용자 변경에 따라 AWS 데이터 이전을 생략하고 [새 GCP 데이터로 GKE·DuckDNS 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. core/game·HTTPS·예매/SSE·game 단일 writer·브라우저·노드 복구를 확인하고 평일 09–18시 예약을 활성화했다. 기존 GCE 예약은 해제하고 AWS 원본은 보존했다.
+
+2026-12-07 00시대 [GKE core/game 기반 준비 기록](evidence/gke-test-cutover-20261207/README.md)을 보존한다. 당시에는 AWS 인증 만료로 데이터·주소 전환 대기 중이었다. 이후 데이터 이전 취소와 실제 주소 전환은 위 최신 결과를 따른다.
+
+2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)으로 AWS/GCP 생성기의 문자열 치환을 제거했다. 후보 CI에서 수정 전 red 재현, 기존 출력 동등성, unit/Compose/Caddy parser와 기존 인프라 회귀를 통과했다. 실제 VM 설정은 재배포하지 않았다.
+
+2026-12-05 [GCP 테스트 VM 실제 배포](evidence/gcp-test-release-20261205/README.md)를 완료했다. HTTPS·인증·예매/취소·대기열 SSE·독립 game 저장·접근 차단·재기동 복구와 기본 계정 마감을 확인했다. 운영 시간 밖에는 중지하며, 연결한 예약 정책의 미래 이벤트는 미확인이다. Production과 AWS는 변경하지 않았다.
+
+2026-12-05 [테스트 예약 가동](GCP_TEST_COMPACT_SPEC.md#예약-가동-계약--2026-12-05)을 한국시간 평일 09–18시로 선언했다. 실제 GCP 활성화와 부팅 검증은 배포 단계다.
+
+2026-12-05 [테스트 환경 비용 절감 구성](GCP_TEST_COMPACT_SPEC.md)을 단일 VM·로컬 데이터 컨테이너로 변경했다. 후보 CI에서 mock·접근 차단·데이터 보존 검증을 통과했으며 실제 GCP 적용 전이다.
+
+2026-12-02 Hosted offline validation passed for the [GCP test and production VM placement candidate](GCP_VM_PLACEMENT.md#offline-verification).
+
+The core, catalog and game images completed the first [offline integration and rollback rehearsal](services/integrated-rollout.md). The catalog browser-origin regression and its repair are tracked on the combined candidate.
+
+2026-12-02 The [standalone practice candidate](services/standalone-practice.md) builds a separate game image and retains the core routes. Synthetic CI verification and the route-cutover gate are tracked on the candidate branch.
+
+2026-12-02 외부 콘서트 조회 후보의 단일 DB 호스트와 대형 페이지 처리를 수정했다. [감사 수정 검증](GCP_CONCERT_CATALOG_SPEC.md#감사-수정-검증)에 합성 DB 기반 회귀와 빌드 결과를 기록했다. 후보는 독립 감사 대기 중이다.
+
+2026-12-02 [GCP MSA 1단계 외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md#1차-수락-증거)를 전용 검증 ref에서 구현했다. 독립 JAR과 이미지, 합성 PostgreSQL의 API·오류·격리 검증을 GitHub-hosted amd64에서 통과했다. 독립 커버리지 확인과 다음 단계 진입은 코디네이터 검토 대상이다.
+
 2026-11-29 [같은 탭의 예매와 대기열 진입](FRONTEND_SPEC.md#같은-탭에서-예매와-대기열-진입)을 구현했다. 정상 입장과 혼잡 분기에서 팝업 0개, 조회 시간 제한, 세션 복구와 READY 토큰을 확인했다. [AWS 격리 검증](FRONTEND_SPEC.md#aws-격리-검증-결과)에서 수정 전 실패 재현 후 최종 회귀와 커버리지 gate를 통과했다. 실제 서비스 지연 측정과 배포는 미실행이다.
 
 2026-11-29 [AWS 실제 서비스 연결](AWS_OBSERVABILITY_SPEC.md#aws-실제-서비스-연결)을 완료했다. 전용 관측 EC2에서 사설 TLS 수집, Grafana 대시보드 4개와 공개 점검 2개를 확인했다. develop 앱·관측성 자동 배포가 성공했고 실제 공연 목록 요청의 HTTP p95가 계산됐다.

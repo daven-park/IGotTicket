@@ -85,6 +85,8 @@ robots.txt가 없다는 것은 이용약관 허용을 뜻하지 않는다. robot
 | AGG-12 | 출처별 실행은 ShedLock(JDBC) `LockingTaskExecutor`로 락 `concert-aggregation-<SOURCE>`(lockAtMostFor=`lock-at-most-for`, lockAtLeastFor=PT5M)를 잡고 실행한다. 다른 곳이 락을 쥔 동안에는 수집을 호출하지 않고, 해제 뒤에는 호출한다 | `ShedLockIntegrationTest.*`, `scheduler/ConcertAggregationSchedulerTest.*` |
 | AGG-13 | `GET /api/external-concerts?source=&page=&size=`는 인증 없이 조회한다. `startDate` 오름차순, 같으면 id 오름차순. `source` 생략 시 전체. `size`는 1~50. 알 수 없는 출처·`INTERNAL`·범위 밖 page/size → 400. 숫자가 아니거나 int 범위를 넘는 page/size도 400(전역 `MethodArgumentTypeMismatchException` 처리, 다른 API의 같은 형식 오류도 500 대신 400) | `ExternalConcertApiIntegrationTest.*`(응답 전 필드·0이 아닌 페이지 포함), `service/ExternalConcertQueryServiceTest.*` |
 
+AGG-13을 독립 프로세스에서 검증하는 계약은 [GCP MSA 1단계 조회 후보](GCP_CONCERT_CATALOG_SPEC.md)를 따른다.
+
 ## 6. 스케줄과 설정
 
 `concert-aggregator` 접두. 비밀값은 없다. 운영 값은 환경변수로 덮어쓴다.
