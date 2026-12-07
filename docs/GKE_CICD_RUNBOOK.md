@@ -42,7 +42,9 @@ ConfigMap `gke-release-state`는 image/source/fingerprint만 보관하며 resour
 publisher: develop push·지정 workflow·`gke-test-images` 환경만 허용하고 GAR writer만 가진다.
 deployer: main controller·허용 event·`gke-test-deploy` 환경만 허용한다. GKE get/connect와 GAR reader,
 core/game Deployment get/patch, 지정 ConfigMap get/update, worker 확인을 위한 Node list만 허용한다.
-Secret 조회, exec, data image/PVC/replica 변경, cluster resize, service account key는 허용하지 않는다.
+Secret 조회·exec·PVC API·scale subresource·cluster resize 권한은 부여하지 않는다.
+Deployment patch는 RBAC만으로 필드를 제한하지 못한다. 검토된 controller가 image/annotation만 구성하고
+replica·Caddy·env·data 선언은 보존한다. 관리자가 workflow를 변경하는 신뢰 경계까지 막는 admission 정책은 아니다.
 GKE DNS API endpoint와 단기 인증을 쓰며 operator IP allowlist는 보존한다.
 
 | 설정 | 값 |
