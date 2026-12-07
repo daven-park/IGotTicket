@@ -28,6 +28,7 @@ class Backend:
         self.record = None
         self.expected = None
         self.source_head = None
+        self.observed = None
 
     def call(self, *args, data=None):
         result = subprocess.run(['kubectl', '--context', f'gke_{cicd.PROJECT}_{cicd.ZONE}_{cicd.CLUSTER}',
@@ -58,6 +59,7 @@ class Backend:
         images = {x['name']: x['image'] for value in values.values()
                   for x in value['spec']['template']['spec']['containers'] if x['name'] in cicd.ROLES}
         cicd.valid_images(images)
+        self.observed = images
         return images
 
     def patch_images(self, images, source_sha):
@@ -65,6 +67,9 @@ class Backend:
         if self.source_head == source_sha and get('git/ref/heads/develop')['object']['sha'] != source_sha:
             raise ValueError('stale_develop_head_before_patch')
         current = self.deployments()
+        actual = {x['name']: x['image'] for value in current.values()
+                  for x in value['spec']['template']['spec']['containers'] if x['name'] in cicd.ROLES}
+        if actual != self.observed: raise ValueError('manual_drift_before_patch')
         parts = {'schema': 1, 'repository_id': cicd.REPOSITORY_ID, 'branch': 'develop',
                  'source_sha': source_sha, 'run_id': '1', 'images': images, 'migration_fingerprint': '0' * 64}
         for name, patch in cicd.image_patches(parts).items():
@@ -110,6 +115,8 @@ def main(args):
     cicd.controller_context(os.environ, verify_now=args.verify_now)
     backend = Backend()
     state = backend.load_state()
+    if state['phase'] in {'deploying', 'failed'} and state['pending'] is not None:
+        backend.expected = state['pending']['images']
     nodes = backend.worker_count()
     if args.release and args.release.exists():
         release = json.loads(args.release.read_text(encoding='utf-8'))
