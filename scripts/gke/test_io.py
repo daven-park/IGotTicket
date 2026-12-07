@@ -94,5 +94,14 @@ class IOContracts(unittest.TestCase):
         with self.assertRaises(ValueError): b.patch_images(approved, 'a' * 40)
         self.assertEqual(calls, [])
 
+    def test_CD_06_failed_build_does_not_block_prior_transaction_recovery(self):
+        m = module('select_release'); sha = 'a' * 40
+        responses = [{'id': 7, 'path': '.github/workflows/gke-develop.yml'}, {'object': {'sha': sha}},
+                     {'id': 8, 'head_sha': sha, 'conclusion': 'failure', 'event': 'push',
+                      'head_branch': 'develop', 'workflow_id': 7, 'head_repository': {'id': 1244380804}}]
+        m.get = lambda *args, **kwargs: responses.pop(0)
+        self.assertFalse(m.select({'workflow_run': {'id': 8}}, Path('must-not-be-created.json')))
+        self.assertEqual(responses, [])
+
 
 if __name__ == '__main__': unittest.main()
