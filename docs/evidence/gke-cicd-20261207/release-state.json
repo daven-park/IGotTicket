@@ -1,0 +1,26 @@
+{
+  "pending": {
+    "branch": "develop",
+    "images": {
+      "core": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/core@sha256:0b2787b0ac7f02c7ad91e6e8a7c26ff21b7e47087fa8564beb5406f822dfb6e9",
+      "frontend": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/frontend@sha256:5d17229ebc20f706f125376715220e3f1d68ef2fa279820480c962e06e8d9394",
+      "game": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/game@sha256:83d2fdaa8590b0eb5f39d2dbf03290a8af1d42929b5f8e1ec195c1b951130396"
+    },
+    "migration_fingerprint": "0bbef026cf6ddf8e8815c1e6a96ec39da3936a34a9121d2ac3a550c0cfb6fdf0",
+    "repository_id": "1244380804",
+    "run_id": "47790396951",
+    "schema": 1,
+    "source_sha": "dae57c495d8f8ba88c8b579af7c5736ac2e653b9"
+  },
+  "phase": "pending",
+  "schema": 1,
+  "verified": {
+    "images": {
+      "core": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/core@sha256:720693c1ed73c3b32e50d3887def269dbda100bff461a2309c30b9d1e5afd638",
+      "frontend": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/frontend@sha256:eff2e2fd585240f4220cd369cc67f93b223ce3c7524f6e538daa3b0ee672f777",
+      "game": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/game@sha256:8669d2c018b5e0b09f0a918ab14309549c4261e0faa96ebc7749f68dc3ec3d84"
+    },
+    "migration_fingerprint": "0bbef026cf6ddf8e8815c1e6a96ec39da3936a34a9121d2ac3a550c0cfb6fdf0",
+    "source_sha": "fed35a985087a10c15753f5559e9f5b8f9b30be7"
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "date_kst": "2026-12-07",
+  "scope": {
+    "develop": "existing test GKE actual automatic build/publish/deploy",
+    "main": "application validation only; default branch controls develop artifacts"
+  },
+  "main": {
+    "pr": 170,
+    "merge_sha": "346d9677bb7c9b2e09e714ef9fe2bcfd10d41f56",
+    "validation_run": 47791827416,
+    "validation": "SUCCESS",
+    "app_source_unchanged": true,
+    "authentication_fix_pr": 177,
+    "current_merge_sha": "6e41a095e9ed3251fd7164bcb00f8decbef9cc4b"
+  },
+  "develop": {
+    "pr": 171,
+    "merge_sha": "dae57c495d8f8ba88c8b579af7c5736ac2e653b9",
+    "pr_ci_run": 47789423468,
+    "pr_ci": "SUCCESS",
+    "first_automatic_run": 47790396951,
+    "first_automatic_status": "SUCCESS",
+    "controller_run": 47791906629,
+    "controller_event": "workflow_run",
+    "controller_result": "DEFERRED",
+    "controller_job": "SUCCESS"
+  },
+  "static_and_synthetic": {
+    "contracts": 33,
+    "passed": true,
+    "terraform_mock_runs": 5,
+    "terraform_no_drift": true,
+    "live_rbac_checks": 8,
+    "rbac_expected_matched": 8,
+    "workflow_lint_passed": true
+  },
+  "identity": {
+    "service_account_keys_created": false,
+    "publisher_and_deployer_separate": true,
+    "dns_api_enabled": true,
+    "operator_ip_allowlist_preserved": true,
+    "secrets_or_exec_permission": false,
+    "ci_resize_permission": false,
+    "kubeconfig": "native gcloud DNS exec plugin; no embedded token/key",
+    "publisher_wif_and_gar_publish_verified": true,
+    "deployer_wif_dns_and_rbac_verified": true
+  },
+  "operation": {
+    "worker_hours": "Mon-Fri 09:00-18:00 Asia/Seoul",
+    "rollout_hours": "Mon-Fri 09:10-17:30 Asia/Seoul",
+    "scheduled_reconcile": "Mon-Fri 09:15 Asia/Seoul",
+    "start_stop_jobs": "ENABLED",
+    "worker_count": 0,
+    "runtime_rollout_verified": false,
+    "running_worker_vms": 0,
+    "app_image_changes": false,
+    "pending_source_sha": "dae57c495d8f8ba88c8b579af7c5736ac2e653b9",
+    "verified_runtime_source_sha": "fed35a985087a10c15753f5559e9f5b8f9b30be7",
+    "release_state": "pending"
+  },
+  "automation_flags": {
+    "CLOUD_PLATFORM": "gcp",
+    "GKE_DEVELOP_DEPLOY_ENABLED": "true",
+    "AWS_DEVELOP_DEPLOY_ENABLED": "false",
+    "AWS_OBSERVABILITY_DEPLOY_ENABLED": "false",
+    "LEGACY_GCP_EXECUTION_ENABLED": "false"
+  },
+  "legacy_workflows": {
+    "build-images.yml": "disabled_manually",
+    "deploy-production-vm.yml": "disabled_manually"
+  },
+  "review_fixes": {
+    "issues": [
+      172,
+      173,
+      174,
+      175,
+      176
+    ],
+    "all_closed_after_verified_merge": true
+  },
+  "preserved": {
+    "aws_data": true,
+    "gcp_data_pvc_secrets_caddy": true,
+    "replicas": {
+      "core": 1,
+      "game": 1
+    },
+    "no_production_resources": true,
+    "runtime_images_match_verified_baseline": true
+  },
+  "limitations": [
+    "Off-hours worker0 is preserved; no live runtime rollout claimed.",
+    "Future scheduled event timing and runtime rollout require observation.",
+    "Catalog compiled inventory/JUnit suite-case cross-check not present in artifact; scope-specific counters audited separately.",
+    "RBAC grants Deployment patch; image field restriction is in reviewed controller code, not admission policy."
+  ],
+  "initial_authentication_failure": {
+    "run": 47790698755,
+    "before_runtime_changes": true,
+    "cause": "removed legacy gcp auth-provider",
+    "resolution": "PR177 native DNS exec configuration, spec then missing-module red and33 green contracts"
+  },
+  "completion": "CI/CD connection verified; first new runtime rollout deferred by approved operating policy"
+}

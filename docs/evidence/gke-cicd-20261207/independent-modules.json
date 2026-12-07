@@ -1,0 +1,51 @@
+{
+  "game": {
+    "run_id": 47789415772,
+    "sha": "ad7ceba1db2b2e2a22964f4958376421e4ea2918",
+    "root_counts": {
+      "BRANCH": {
+        "covered": 82,
+        "missed": 40
+      },
+      "LINE": {
+        "covered": 169,
+        "missed": 26
+      }
+    },
+    "package_sums_match": true,
+    "tree_matches": true,
+    "junit_reported_observed_match": true,
+    "python_http_tests": 8
+  },
+  "catalog": {
+    "run_id": 47789415772,
+    "sha": "ad7ceba1db2b2e2a22964f4958376421e4ea2918",
+    "root_counts": {
+      "BRANCH": {
+        "covered": 20,
+        "missed": 40
+      },
+      "LINE": {
+        "covered": 80,
+        "missed": 58
+      }
+    },
+    "package_sums_match": true,
+    "expected_source_files": 12,
+    "reported_source_files": 12,
+    "source_inventory_equal": true,
+    "class_gate_counts": {
+      "LINE": {
+        "covered": 51,
+        "missed": 0
+      },
+      "BRANCH": {
+        "covered": 20,
+        "missed": 0
+      }
+    },
+    "catalog_tree_matches_current": true,
+    "compiled_inventory": "UNAVAILABLE_IN_ARTIFACT",
+    "junit_suite_case_crosscheck": "UNAVAILABLE_IN_ARTIFACT"
+  }
+}

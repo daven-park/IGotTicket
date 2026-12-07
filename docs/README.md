@@ -1,6 +1,6 @@
 # 문서 지도
 
-2026-12-07 [GKE develop 자동 배포와 main 검증](GKE_CICD_RUNBOOK.md)을 연결 중이다. develop만 기존 테스트에 배포하고 main 앱은 검증만 한다. AWS 자동 배포는 해제하고 원본 데이터는 보존한다.
+2026-12-07 [GKE develop 자동 배포와 main 검증 연결 결과](evidence/gke-cicd-20261207/README.md). 실제 게시·자동 controller를 확인했고 야간 새 runtime rollout은 대기 상태다. [운영 절차](GKE_CICD_RUNBOOK.md)를 따른다.
 
 2026-12-07 현재 GCP 테스트: [새 데이터로 GKE·igott DuckDNS 전환 결과](evidence/gke-fresh-start-20261207/README.md). AWS 데이터는 이전하지 않았고, 평일 09–18시 운영한다. [계약](GKE_CORE_GAME_SPEC.md)·[배포 절차](../deploy/gke-test/README.md)를 따른다.
 

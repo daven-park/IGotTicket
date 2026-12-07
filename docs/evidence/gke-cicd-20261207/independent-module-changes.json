@@ -1,0 +1,52 @@
+[
+  {
+    "module": "game",
+    "changes": {
+      "module_only": {
+        "lines": [
+          77,
+          77
+        ],
+        "branches": [
+          48,
+          50
+        ]
+      },
+      "all_compiled_changed": {
+        "lines": [
+          81,
+          81
+        ],
+        "branches": [
+          52,
+          54
+        ]
+      }
+    }
+  },
+  {
+    "module": "catalog",
+    "changes": {
+      "module_only": {
+        "lines": [
+          25,
+          25
+        ],
+        "branches": [
+          4,
+          4
+        ]
+      },
+      "all_compiled_changed": {
+        "lines": [
+          29,
+          29
+        ],
+        "branches": [
+          6,
+          6
+        ]
+      }
+    }
+  }
+]

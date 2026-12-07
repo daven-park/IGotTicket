@@ -1,0 +1,45 @@
+{
+  "run_id": 47788366212,
+  "checkout_sha": "72f991088785d32235b8e5c30a8edc4d271ffed6",
+  "backend_tree": "e511c63310726acb57e9396379e7d715f8c4d240",
+  "current_backend_tree_matches": true,
+  "canonical_source_digest_matches": true,
+  "source_files": 253,
+  "reported_source_files": 141,
+  "source_inventory_equal": true,
+  "compiled_class_count": 166,
+  "reported_class_count": 166,
+  "compiled_report_classes_equal": true,
+  "unreported_class_count": 0,
+  "uncompiled_report_class_count": 0,
+  "verifier_source_hash_matches": true,
+  "raw_counters": {
+    "BRANCH": {
+      "covered": 619,
+      "missed": 82
+    },
+    "LINE": {
+      "covered": 2044,
+      "missed": 122
+    }
+  },
+  "package_counter_sums_match": true,
+  "reported_counts_match_raw_xml": true,
+  "coverage_session_within_fresh_run": true,
+  "junit_suite_counts": {
+    "tests": 469,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_case_counts": {
+    "tests": 469,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "junit_counts_agree": true,
+  "gradle_exit": 0,
+  "required_tasks_executed": true,
+  "verification_errors": []
+}
