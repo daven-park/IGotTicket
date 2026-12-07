@@ -40,6 +40,8 @@ develop 통합 PR → 활성화 → 실제 build/publish/controller 확인 순�
 이미 worker 0이면 pending 경로를 성공한 runtime 배포로 보고하지 않는다. 실제 기동 검증이 필요하면 기존
 승인된 GKE에서 한시적으로 수행하고 운영 시간 밖 최종 worker 0과 평일 예약을 복구한다.
 새로운 DB migration, main의 앱/운영 승격과 production 자원 생성은 별도 범위다.
+수동 workflow_dispatch의 verify_now는 이미 가동한 테스트 worker에서 운영 창을 한 번 우회해 검증하는
+용도다. push/workflow_run/schedule에서는 이 우회를 허용하지 않고 CI 계정에는 node resize 권한을 주지 않는다.
 
 [WIF deployment pipelines](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines),
 [GKE API authentication](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/api-server-authentication),
