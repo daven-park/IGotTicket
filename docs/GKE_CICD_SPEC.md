@@ -21,7 +21,7 @@ main 앱 소스를 GKE에 배포하는 경로는 없다. 운영 시간 밖 또�
 | ID | 관찰 결과·오류 경계 | 테스트/실제 근거 |
 | --- | --- | --- |
 | CD-01 | first-party repository ID/owner ID, develop ref, 정확한 workflow와 event를 검사한다. fork·PR·다른 ref·잘못된 source SHA·stale head는 인증/쓰기 전에 거부한다. main push는 검증/build만 한다. | `scripts/gke/test_cicd.py` context/artifact cases, workflow lint/PR CI |
-| CD-02 | build publisher와 deployer를 분리하고 짧은 WIF 인증만 사용한다. publisher는 지정 GAR repository writer, deployer는 cluster get/connect·GAR reader와 namespace 내 지정 Deployment/ConfigMap 권한만 가진다. Secret/exec/DB/PVC/replica/cluster resize 권한은 없다. | Terraform mock와 실제 WIF/RBAC positive/negative 검사 |
+| CD-02 | build publisher와 deployer를 분리하고 짧은 WIF 인증만 사용한다. publisher는 지정 GAR repository writer, deployer는 cluster get/connect·GAR reader와 namespace 내 지정 Deployment/ConfigMap 권한을 가진다. worker 0과 앱 readiness 장애를 구분하기 위해 Node 목록 읽기만 추가한다. Secret/exec/DB/PVC/replica/cluster resize 권한은 없다. | Terraform mock와 실제 WIF/RBAC positive/negative 검사 |
 | CD-03 | full PR tests와 isolated core/game rehearsal 후 core/game/frontend를 immutable digest로 게시한다. frontend는 same origin, 미승인 UI/수집 off를 유지한다. manifest는 source SHA·run ID·DB migration fingerprint와 고정 이미지 참조만 담는다. | hosted test/build/publish와 manifest guard |
 | CD-04 | controller는 성공한 develop build의 run/repository/event/workflow path/head SHA와 artifact를 검증한다. artifact zip은 정확한 JSON 한 개·작은 크기만 허용하고 내용은 실행하지 않는다. deploy 직전 branch head를 재확인한다. | artifact/fork/stale/zip negative cases |
 | CD-05 | 현재 검증된 상태와 image가 일치할 때만 지정 app container image/annotation을 변경한다. replicas·env·Secret·data image·PVC·Service/TLS 설정은 그대로 유지한다. 단일 concurrency와 ConfigMap resourceVersion으로 상태 충돌을 거부한다. | image patch/state conflict/preservation cases, 실제 rollout |
