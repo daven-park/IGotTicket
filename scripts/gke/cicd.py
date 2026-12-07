@@ -181,8 +181,9 @@ def rollback(backend, verified, pending):
     raise DeploymentFailed('previous_release_restored')
 
 
-def deploy(release, state, now, nodes, backend, *, verify_now=False):
-    validate_manifest(release); validate_state(state)
+def reconcile(state, nodes, backend):
+    """Recover an owned transaction even when the newest source has no successful build."""
+    validate_state(state)
     verified, pending = state['verified'], state['pending']
     current = backend.current_images(); valid_images(current)
     # A job can end after recording a transaction but before updating its final status.
@@ -190,8 +191,7 @@ def deploy(release, state, now, nodes, backend, *, verify_now=False):
         if nodes < 1:
             if not owned_transition(current, verified['images'], pending['images']):
                 raise ValueError('unreviewed_runtime_drift')
-            return 'DEFERRED'
-        if pending is None: raise ValueError('missing_interrupted_transaction')
+            return state, False
         if current == pending['images']:
             try:
                 backend.wait_ready()
@@ -199,11 +199,26 @@ def deploy(release, state, now, nodes, backend, *, verify_now=False):
             except Exception:
                 rollback(backend, verified, pending)
             verified = verified_part(pending)
-            backend.write_state(release_state('verified', verified))
+            state = release_state('verified', verified)
+            backend.write_state(state)
         elif current != verified['images']:
             rollback(backend, verified, pending)
         else:
-            backend.write_state(release_state('rolled_back', verified, pending))
+            state = release_state('rolled_back', verified, pending)
+            backend.write_state(state)
+        return state, True
+    if current != verified['images']:
+        raise ValueError('unreviewed_runtime_drift')
+    return state, False
+
+
+def deploy(release, state, now, nodes, backend, *, verify_now=False):
+    validate_manifest(release)
+    state, recovered = reconcile(state, nodes, backend)
+    verified, pending = state['verified'], state['pending']
+    if state['phase'] in {'deploying', 'failed'} and nodes < 1:
+        return 'DEFERRED'
+    current = backend.current_images()
     if current != verified['images']:
         raise ValueError('unreviewed_runtime_drift')
     if (state['phase'] == 'rolled_back' and pending is not None
@@ -212,7 +227,7 @@ def deploy(release, state, now, nodes, backend, *, verify_now=False):
     if release['migration_fingerprint'] != verified['migration_fingerprint']:
         return 'DB_REVIEW_REQUIRED'
     if release['images'] == verified['images'] and release['source_sha'] == verified['source_sha']:
-        return 'UNCHANGED' if state['phase'] != 'deploying' else 'VERIFIED'
+        return 'VERIFIED' if recovered else 'UNCHANGED'
     if nodes < 1 or not (in_window(now) or verify_now):
         backend.write_state(release_state('pending', verified, release))
         return 'DEFERRED'
