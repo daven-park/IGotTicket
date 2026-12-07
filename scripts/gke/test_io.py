@@ -82,5 +82,17 @@ class IOContracts(unittest.TestCase):
         self.assertEqual(calls[0][1]['metadata']['resourceVersion'], '17')
         self.assertEqual(b.record['metadata']['resourceVersion'], '18')
 
+    def test_CD_05_manual_change_between_observation_and_patch_is_not_overwritten(self):
+        m = module('deploy'); c = module('cicd'); b = m.Backend()
+        approved = {n: c.REGISTRY + '/' + n + '@sha256:' + 'b' * 64 for n in c.ROLES}
+        b.observed = approved
+        def value(name, roles):
+            return {'metadata': {'resourceVersion': '22'}, 'spec': {'template': {'spec': {
+                'containers': [{'name': n, 'image': approved[n].replace('b' * 64, 'c' * 64)} for n in roles]}}}}
+        b.deployments = lambda: {'core': value('core', ('core', 'frontend')), 'game': value('game', ('game',))}
+        calls = []; b.call = lambda *args, **kwargs: calls.append(args)
+        with self.assertRaises(ValueError): b.patch_images(approved, 'a' * 40)
+        self.assertEqual(calls, [])
+
 
 if __name__ == '__main__': unittest.main()
