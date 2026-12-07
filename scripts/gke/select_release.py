@@ -39,6 +39,7 @@ def select(event, output):
     if event.get('workflow_run'):
         run = get('actions/runs/' + str(event['workflow_run']['id']))
         if run.get('head_sha') != head: return False
+        if run.get('conclusion') != 'success': return False
     else:
         runs = get('actions/workflows/' + str(workflow['id']) + '/runs?branch=develop&event=push&status=success&per_page=20')
         run = next((r for r in runs['workflow_runs'] if r.get('head_sha') == head), None)
