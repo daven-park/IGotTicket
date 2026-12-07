@@ -1,0 +1,59 @@
+name: GKE develop images
+on:
+  push:
+    branches: [develop]
+permissions:
+  contents: read
+concurrency:
+  group: gke-develop-build
+  cancel-in-progress: false
+jobs:
+  application-tests:
+    uses: ./.github/workflows/pr-ci.yml
+    with:
+      base_revision: ${{ github.event.before }}
+  repository-checks:
+    uses: ./.github/workflows/repository-checks.yml
+  pipeline-contracts:
+    uses: ./.github/workflows/gke-pipeline-checks.yml
+  publish:
+    if: ${{ vars.GKE_DEVELOP_DEPLOY_ENABLED == 'true' && github.repository_id == '1244380804' }}
+    needs: [application-tests, repository-checks, pipeline-contracts]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: gke-test-images
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Isolated core game data and rollback rehearsal
+        run: python3 -B scripts/rollout/rehearse.py
+      - name: Build three app images before cloud authentication
+        run: python3 -B scripts/gke/build_release.py build
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: projects/935271351386/locations/global/workloadIdentityPools/vr-gke-cicd/providers/publisher
+          service_account: vr-gke-ci-publisher@igotticket-516502.iam.gserviceaccount.com
+          token_format: access_token
+          create_credentials_file: false
+      - name: Authenticate Docker through stdin
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: printf '%s' "$ACCESS_TOKEN" | docker login -u oauth2accesstoken --password-stdin https://asia-northeast3-docker.pkg.dev > /dev/null 2>&1
+      - id: release
+        name: Publish immutable develop app digests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/gke/build_release.py publish --output "$RUNNER_TEMP/release.json"
+      - if: ${{ steps.release.outputs.published == 'true' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gke-develop-release
+          path: ${{ runner.temp }}/release.json
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30

@@ -1,0 +1,42 @@
+name: GKE pipeline contracts
+on:
+  push:
+    branches: [daven-park/gcp-placement-preflight-codex, chore/gke-ci-controller]
+  pull_request:
+    branches: [develop, main]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -B scripts/gke/checks.py
+      - name: Reproduce original pre-implementation red without raw output
+        run: |
+          python3 -B - <<'PY'
+          import json, pathlib, subprocess, sys, tempfile
+          with tempfile.TemporaryDirectory() as directory:
+              root = pathlib.Path(directory)
+              for name in ('test_cicd.py',):
+                  data = subprocess.check_output(['git', 'show', '5e4a961:scripts/gke/' + name])
+                  (root / name).write_bytes(data)
+              result = subprocess.run([sys.executable, '-B', '-m', 'unittest', 'discover', '-s', directory], capture_output=True)
+              ok = result.returncode == 1 and b'Ran 18 tests' in result.stderr and b'FAILED (errors=18)' in result.stderr
+          print(json.dumps({'pre_implementation_red': ok, 'tests': 18, 'errors': 18}))
+          raise SystemExit(0 if ok else 1)
+          PY
+      - name: Lint workflow syntax
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download "v$ACTIONLINT_VERSION" --repo rhysd/actionlint --pattern "actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" --dir "$RUNNER_TEMP"
+          tar -xzf "$RUNNER_TEMP/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -shellcheck= .github/workflows/gke-*.yml
+        # Public release download requires no account credentials.
