@@ -227,5 +227,15 @@ class CICDContracts(unittest.TestCase):
             path.write_bytes(b'SELECT 1;\r\n'); self.assertEqual(self.m.migration_fingerprint(root), first)
             path.write_bytes(b'SELECT 2;\n'); self.assertNotEqual(self.m.migration_fingerprint(root), first)
 
+    def test_CD_06_standalone_game_sql_is_part_of_migration_gate(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for name in ('backend', 'practice-game'):
+                folder = root / name / 'src/main/resources/db/migration'; folder.mkdir(parents=True)
+                (folder / 'V1__initial.sql').write_text('SELECT 1;', encoding='utf-8')
+            first = self.m.migration_fingerprint(root)
+            (root / 'practice-game/src/main/resources/db/migration/V1__initial.sql').write_text('SELECT 2;', encoding='utf-8')
+            self.assertNotEqual(self.m.migration_fingerprint(root), first)
+
 
 if __name__ == '__main__': unittest.main()
