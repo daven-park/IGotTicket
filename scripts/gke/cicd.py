@@ -131,7 +131,14 @@ def rbac_manifest():
                'roleRef': {'apiGroup': 'rbac.authorization.k8s.io', 'kind': 'Role', 'name': metadata['name']},
                'subjects': [{'kind': 'User', 'name': f'vr-gke-ci-deployer@{PROJECT}.iam.gserviceaccount.com',
                              'apiGroup': 'rbac.authorization.k8s.io'}]}
-    return {'apiVersion': 'v1', 'kind': 'List', 'items': [role, binding]}
+    nodes = {'apiVersion': role['apiVersion'], 'kind': 'ClusterRole',
+             'metadata': {'name': 'gke-develop-capacity'},
+             'rules': [{'apiGroups': [''], 'resources': ['nodes'], 'verbs': ['list']}]}
+    node_binding = {'apiVersion': role['apiVersion'], 'kind': 'ClusterRoleBinding',
+                    'metadata': nodes['metadata'], 'subjects': binding['subjects'],
+                    'roleRef': {'apiGroup': 'rbac.authorization.k8s.io', 'kind': 'ClusterRole',
+                                'name': 'gke-develop-capacity'}}
+    return {'apiVersion': 'v1', 'kind': 'List', 'items': [role, binding, nodes, node_binding]}
 
 
 def validate_state(value):

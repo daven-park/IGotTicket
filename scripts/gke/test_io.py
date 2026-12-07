@@ -38,7 +38,8 @@ class IOContracts(unittest.TestCase):
         self.assertEqual(set(deployment['resourceNames']), {'core', 'game'})
         binding = next(x for x in objects if x['kind'] == 'RoleBinding')
         self.assertEqual(binding['subjects'][0]['name'], 'vr-gke-ci-deployer@igotticket-516502.iam.gserviceaccount.com')
-        self.assertTrue(all(x['metadata']['namespace'] == 'vr-test-gke' for x in objects))
+        self.assertTrue(all(x['metadata']['namespace'] == 'vr-test-gke' for x in objects
+                            if x['kind'] in {'Role', 'RoleBinding'}))
 
     def test_CD_03_build_tags_do_not_reuse_mutable_or_other_role_names(self):
         m = module('build_release')
