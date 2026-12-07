@@ -44,12 +44,7 @@ jobs:
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
         with:
           install_components: gke-gcloud-auth-plugin
-      - uses: google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395
-        with:
-          project_id: igotticket-516502
-          cluster_name: vr-test-gke
-          location: asia-northeast3-a
-          use_dns_based_endpoint: true
-          use_auth_provider: true
+      - name: Configure and validate DNS exec authentication
+        run: python3 -B scripts/gke/credentials.py
       - name: Recover interrupted transaction and deploy or defer latest develop release
         run: python3 -B scripts/gke/deploy.py --release "$RUNNER_TEMP/release.json" $VERIFY_NOW

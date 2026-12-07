@@ -103,5 +103,18 @@ class IOContracts(unittest.TestCase):
         self.assertFalse(m.select({'workflow_run': {'id': 8}}, Path('must-not-be-created.json')))
         self.assertEqual(responses, [])
 
+    def test_CD_08_dns_kubeconfig_requires_exec_plugin_without_static_credentials(self):
+        m = module('credentials'); import copy
+        config = {'current-context': 'gke_igotticket-516502_asia-northeast3-a_vr-test-gke',
+                  'clusters': [{'cluster': {'server': 'https://fixture.asia-northeast3-a.gke.goog'}}],
+                  'users': [{'user': {'exec': {'command': 'gke-gcloud-auth-plugin',
+                      'apiVersion': 'client.authentication.k8s.io/v1beta1', 'provideClusterInfo': True}}}]}
+        m.validate_config(config)
+        for forbidden in ('token', 'client-key-data', 'client-certificate-data', 'auth-provider'):
+            changed = copy.deepcopy(config); changed['users'][0]['user'][forbidden] = 'synthetic'
+            with self.assertRaises(ValueError): m.validate_config(changed)
+        changed = copy.deepcopy(config); changed['clusters'][0]['cluster']['server'] = 'https://192.0.2.1'
+        with self.assertRaises(ValueError): m.validate_config(changed)
+
 
 if __name__ == '__main__': unittest.main()
