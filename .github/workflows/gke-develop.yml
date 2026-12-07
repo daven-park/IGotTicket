@@ -16,9 +16,11 @@ jobs:
     uses: ./.github/workflows/repository-checks.yml
   pipeline-contracts:
     uses: ./.github/workflows/gke-pipeline-checks.yml
+  standalone-tests:
+    uses: ./.github/workflows/gke-app-verification.yml
   publish:
     if: ${{ vars.GKE_DEVELOP_DEPLOY_ENABLED == 'true' && github.repository_id == '1244380804' }}
-    needs: [application-tests, repository-checks, pipeline-contracts]
+    needs: [application-tests, repository-checks, pipeline-contracts, standalone-tests]
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     environment: gke-test-images
