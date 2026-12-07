@@ -90,6 +90,13 @@ resource "google_container_cluster" "test" {
   networking_mode          = "VPC_NATIVE"
   datapath_provider        = "ADVANCED_DATAPATH"
   enable_shielded_nodes    = true
+  dynamic "control_plane_endpoints_config" {
+    for_each = var.github_cicd_enabled ? [true] : []
+    content {
+      dns_endpoint_config { allow_external_traffic = true }
+      ip_endpoints_config { enabled = true }
+    }
+  }
   release_channel { channel = "REGULAR" }
   ip_allocation_policy {
     cluster_secondary_range_name  = "pods"

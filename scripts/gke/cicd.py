@@ -27,12 +27,25 @@ class DeploymentFailed(RuntimeError):
 def source_context(env):
     required = {'GITHUB_REPOSITORY_ID': REPOSITORY_ID, 'GITHUB_REPOSITORY_OWNER_ID': OWNER_ID,
                 'GITHUB_REF': 'refs/heads/develop', 'GITHUB_EVENT_NAME': 'push',
+                'GITHUB_WORKFLOW_REF': REPOSITORY + '/' + BUILD_WORKFLOW + '@refs/heads/develop',
                 'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted'}
     if (any(env.get(k) != v for k, v in required.items())
             or not re.fullmatch(HEX40, env.get('GITHUB_SHA', ''))
             or not re.fullmatch(r'[1-9][0-9]*', env.get('GITHUB_RUN_ID', ''))):
         raise ValueError('untrusted_develop_source')
     return {'source_sha': env['GITHUB_SHA'], 'run_id': env['GITHUB_RUN_ID'], 'branch': 'develop'}
+
+
+def controller_context(env, *, verify_now=False):
+    required = {'GITHUB_REPOSITORY_ID': REPOSITORY_ID, 'GITHUB_REPOSITORY_OWNER_ID': OWNER_ID,
+                'GITHUB_REF': 'refs/heads/main', 'GITHUB_ACTIONS': 'true',
+                'RUNNER_ENVIRONMENT': 'github-hosted',
+                'GITHUB_WORKFLOW_REF': REPOSITORY + '/' + CONTROL_WORKFLOW + '@refs/heads/main'}
+    event = env.get('GITHUB_EVENT_NAME')
+    if (any(env.get(k) != v for k, v in required.items())
+            or event not in {'workflow_run', 'schedule', 'workflow_dispatch'}
+            or verify_now and event != 'workflow_dispatch'):
+        raise ValueError('untrusted_develop_controller')
 
 
 def valid_images(images):
@@ -105,6 +118,22 @@ def image_patches(release):
     }}} for name, roles in [('core', ('core', 'frontend')), ('game', ('game',))]}
 
 
+def rbac_manifest():
+    metadata = {'name': 'gke-develop-rollout', 'namespace': NAMESPACE}
+    role = {'apiVersion': 'rbac.authorization.k8s.io/v1', 'kind': 'Role', 'metadata': metadata,
+            'rules': [
+                {'apiGroups': ['apps'], 'resources': ['deployments'], 'resourceNames': ['core', 'game'],
+                 'verbs': ['get', 'patch']},
+                {'apiGroups': [''], 'resources': ['configmaps'], 'resourceNames': ['gke-release-state'],
+                 'verbs': ['get', 'update']},
+            ]}
+    binding = {'apiVersion': 'rbac.authorization.k8s.io/v1', 'kind': 'RoleBinding', 'metadata': metadata,
+               'roleRef': {'apiGroup': 'rbac.authorization.k8s.io', 'kind': 'Role', 'name': metadata['name']},
+               'subjects': [{'kind': 'User', 'name': f'vr-gke-ci-deployer@{PROJECT}.iam.gserviceaccount.com',
+                             'apiGroup': 'rbac.authorization.k8s.io'}]}
+    return {'apiVersion': 'v1', 'kind': 'List', 'items': [role, binding]}
+
+
 def validate_state(value):
     if (set(value) != {'schema', 'phase', 'verified', 'pending'} or value['schema'] != 1
             or value['phase'] not in {'verified', 'pending', 'deploying', 'rolled_back', 'failed'}):
@@ -157,7 +186,11 @@ def deploy(release, state, now, nodes, backend, *, verify_now=False):
     verified, pending = state['verified'], state['pending']
     current = backend.current_images(); valid_images(current)
     # A job can end after recording a transaction but before updating its final status.
-    if state['phase'] == 'deploying':
+    if state['phase'] in {'deploying', 'failed'} and pending is not None:
+        if nodes < 1:
+            if not owned_transition(current, verified['images'], pending['images']):
+                raise ValueError('unreviewed_runtime_drift')
+            return 'DEFERRED'
         if pending is None: raise ValueError('missing_interrupted_transaction')
         if current == pending['images']:
             try:
@@ -173,6 +206,9 @@ def deploy(release, state, now, nodes, backend, *, verify_now=False):
             backend.write_state(release_state('rolled_back', verified, pending))
     if current != verified['images']:
         raise ValueError('unreviewed_runtime_drift')
+    if (state['phase'] == 'rolled_back' and pending is not None
+            and pending['source_sha'] == release['source_sha'] and not verify_now):
+        return 'PREVIOUSLY_FAILED'
     if release['migration_fingerprint'] != verified['migration_fingerprint']:
         return 'DB_REVIEW_REQUIRED'
     if release['images'] == verified['images'] and release['source_sha'] == verified['source_sha']:
