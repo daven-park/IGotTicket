@@ -1,0 +1,191 @@
+"""Pure develop release guards and image-only transaction; never handles runtime secrets."""
+from datetime import timedelta, timezone
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import stat
+import zipfile
+
+REPOSITORY = 'daven-park/virtual_room_test'
+REPOSITORY_ID, OWNER_ID = '1244380804', '80505099'
+PROJECT, CLUSTER, NAMESPACE, ZONE = 'igotticket-516502', 'vr-test-gke', 'vr-test-gke', 'asia-northeast3-a'
+REGISTRY = f'asia-northeast3-docker.pkg.dev/{PROJECT}/vr-test'
+HOST, IP = 'igott.duckdns.org', '8.230.29.95'
+BUILD_WORKFLOW = '.github/workflows/gke-develop.yml'
+CONTROL_WORKFLOW = '.github/workflows/gke-deploy.yml'
+ROLES = {'core', 'game', 'frontend'}
+HEX40, HEX64 = r'[a-f0-9]{40}', r'[a-f0-9]{64}'
+KST = timezone(timedelta(hours=9))
+
+
+class DeploymentFailed(RuntimeError):
+    """Rollout failed; the final state explicitly records whether recovery was verified."""
+
+
+def source_context(env):
+    required = {'GITHUB_REPOSITORY_ID': REPOSITORY_ID, 'GITHUB_REPOSITORY_OWNER_ID': OWNER_ID,
+                'GITHUB_REF': 'refs/heads/develop', 'GITHUB_EVENT_NAME': 'push',
+                'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted'}
+    if (any(env.get(k) != v for k, v in required.items())
+            or not re.fullmatch(HEX40, env.get('GITHUB_SHA', ''))
+            or not re.fullmatch(r'[1-9][0-9]*', env.get('GITHUB_RUN_ID', ''))):
+        raise ValueError('untrusted_develop_source')
+    return {'source_sha': env['GITHUB_SHA'], 'run_id': env['GITHUB_RUN_ID'], 'branch': 'develop'}
+
+
+def valid_images(images):
+    if not isinstance(images, dict) or set(images) != ROLES:
+        raise ValueError('three_app_images_required')
+    for name, value in images.items():
+        if not isinstance(value, str) or not re.fullmatch(re.escape(REGISTRY + '/' + name + '@sha256:') + HEX64, value):
+            raise ValueError('approved_immutable_app_image_required')
+
+
+def validate_manifest(value):
+    keys = {'schema', 'repository_id', 'branch', 'source_sha', 'run_id', 'images', 'migration_fingerprint'}
+    if (not isinstance(value, dict) or set(value) != keys or value['schema'] != 1
+            or value['repository_id'] != REPOSITORY_ID or value['branch'] != 'develop'
+            or not isinstance(value['source_sha'], str) or not re.fullmatch(HEX40, value['source_sha'])
+            or not isinstance(value['run_id'], str) or not re.fullmatch(r'[1-9][0-9]*', value['run_id'])
+            or not isinstance(value['migration_fingerprint'], str) or not re.fullmatch(HEX64, value['migration_fingerprint'])):
+        raise ValueError('invalid_develop_manifest')
+    valid_images(value['images'])
+
+
+def validate_run(run, workflow, current_head, manifest):
+    validate_manifest(manifest)
+    if (run.get('event') != 'push' or run.get('head_branch') != 'develop'
+            or run.get('conclusion') != 'success'
+            or str(run.get('head_repository', {}).get('id')) != REPOSITORY_ID
+            or run.get('workflow_id') != workflow.get('id') or workflow.get('path') != BUILD_WORKFLOW
+            or run.get('head_sha') != current_head or manifest['source_sha'] != current_head
+            or manifest['run_id'] != str(run.get('id'))):
+        raise ValueError('untrusted_or_stale_release_run')
+
+
+def read_artifact(raw):
+    if len(raw) > 65536:
+        raise ValueError('artifact_size_limit')
+    def unique(pairs):
+        value = {}
+        for key, item in pairs:
+            if key in value: raise ValueError('duplicate_json_key')
+            value[key] = item
+        return value
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            files = archive.infolist()
+            if (len(files) != 1 or files[0].filename != 'release.json' or files[0].is_dir()
+                    or files[0].file_size > 8192 or stat.S_ISLNK(files[0].external_attr >> 16)):
+                raise ValueError('unapproved_artifact_contents')
+            value = json.loads(archive.read(files[0]), object_pairs_hook=unique)
+        validate_manifest(value)
+        return value
+    except (zipfile.BadZipFile, UnicodeError, KeyError, json.JSONDecodeError):
+        raise ValueError('invalid_release_artifact') from None
+
+
+def migration_fingerprint(root):
+    directory = Path(root) / 'backend/src/main/resources/db/migration'
+    files = sorted(directory.glob('*.sql'))
+    if not files: raise ValueError('migration_sources_required')
+    digest = hashlib.sha256()
+    for file in files:
+        digest.update(file.name.encode() + b'\0' + file.read_bytes().replace(b'\r\n', b'\n') + b'\0')
+    return digest.hexdigest()
+
+
+def image_patches(release):
+    validate_manifest(release)
+    return {name: {'spec': {'template': {
+        'metadata': {'annotations': {'virtual-room.io/source-sha': release['source_sha']}},
+        'spec': {'containers': [{'name': role, 'image': release['images'][role]} for role in roles]},
+    }}} for name, roles in [('core', ('core', 'frontend')), ('game', ('game',))]}
+
+
+def validate_state(value):
+    if (set(value) != {'schema', 'phase', 'verified', 'pending'} or value['schema'] != 1
+            or value['phase'] not in {'verified', 'pending', 'deploying', 'rolled_back', 'failed'}):
+        raise ValueError('invalid_release_state')
+    verified = value['verified']
+    if (set(verified) != {'source_sha', 'images', 'migration_fingerprint'}
+            or not re.fullmatch(HEX40, verified['source_sha'])
+            or not re.fullmatch(HEX64, verified['migration_fingerprint'])):
+        raise ValueError('invalid_verified_release')
+    valid_images(verified['images'])
+    if value['pending'] is not None: validate_manifest(value['pending'])
+
+
+def in_window(now):
+    if now.tzinfo is None: raise ValueError('aware_clock_required')
+    local = now.astimezone(KST)
+    minute = local.hour * 60 + local.minute
+    return local.weekday() < 5 and 9 * 60 + 10 <= minute <= 17 * 60 + 30
+
+
+def release_state(phase, verified, pending=None):
+    return {'schema': 1, 'phase': phase, 'verified': verified, 'pending': pending}
+
+
+def verified_part(release):
+    return {key: release[key] for key in ('source_sha', 'images', 'migration_fingerprint')}
+
+
+def owned_transition(current, before, after):
+    return set(current) == ROLES and all(current[k] in (before[k], after[k]) for k in ROLES)
+
+
+def rollback(backend, verified, pending):
+    if not owned_transition(backend.current_images(), verified['images'], pending['images']):
+        backend.write_state(release_state('failed', verified, pending))
+        raise DeploymentFailed('manual_drift_during_release')
+    try:
+        backend.patch_images(verified['images'], verified['source_sha'])
+        backend.wait_ready()
+        if not backend.smoke(): raise RuntimeError('rollback_smoke_failed')
+    except Exception:
+        backend.write_state(release_state('failed', verified, pending))
+        raise DeploymentFailed('rollback_not_verified') from None
+    backend.write_state(release_state('rolled_back', verified, pending))
+    raise DeploymentFailed('previous_release_restored')
+
+
+def deploy(release, state, now, nodes, backend, *, verify_now=False):
+    validate_manifest(release); validate_state(state)
+    verified, pending = state['verified'], state['pending']
+    current = backend.current_images(); valid_images(current)
+    # A job can end after recording a transaction but before updating its final status.
+    if state['phase'] == 'deploying':
+        if pending is None: raise ValueError('missing_interrupted_transaction')
+        if current == pending['images']:
+            try:
+                backend.wait_ready()
+                if not backend.smoke(): raise RuntimeError('recovery_smoke_failed')
+            except Exception:
+                rollback(backend, verified, pending)
+            verified = verified_part(pending)
+            backend.write_state(release_state('verified', verified))
+        elif current != verified['images']:
+            rollback(backend, verified, pending)
+        else:
+            backend.write_state(release_state('rolled_back', verified, pending))
+    if current != verified['images']:
+        raise ValueError('unreviewed_runtime_drift')
+    if release['migration_fingerprint'] != verified['migration_fingerprint']:
+        return 'DB_REVIEW_REQUIRED'
+    if release['images'] == verified['images'] and release['source_sha'] == verified['source_sha']:
+        return 'UNCHANGED' if state['phase'] != 'deploying' else 'VERIFIED'
+    if nodes < 1 or not (in_window(now) or verify_now):
+        backend.write_state(release_state('pending', verified, release))
+        return 'DEFERRED'
+    backend.write_state(release_state('deploying', verified, release))
+    try:
+        backend.patch_images(release['images'], release['source_sha'])
+        backend.wait_ready()
+        if not backend.smoke(): raise RuntimeError('release_smoke_failed')
+    except Exception:
+        rollback(backend, verified, release)
+    backend.write_state(release_state('verified', verified_part(release)))
+    return 'VERIFIED'
