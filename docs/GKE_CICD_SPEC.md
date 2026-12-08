@@ -47,6 +47,25 @@ Fingerprint는 core와 독립 game의 Flyway SQL을 모두 포함한다. 독립 
 수동 workflow_dispatch의 verify_now는 이미 가동한 테스트 worker에서 운영 창을 한 번 우회해 검증하는
 용도다. push/workflow_run/schedule에서는 이 우회를 허용하지 않고 CI 계정에는 node resize 권한을 주지 않는다.
 
+## 2026-12-08 예약 누락 복구 계약
+
+실제 관측: GCP start는 09시에 성공했지만 GitHub 09:15 schedule run은 생성되지 않았고, active workflow와
+기본 브랜치 main은 정상인데 release가 종일 pending이었다. GitHub 내부 누락 원인은 공개 실행 API로 확정할 수 없다.
+수정 대상은 단일 best-effort 이벤트가 누락되면 재시도가 전혀 없는 구성이다.
+
+| ID | 수락 기준 | 검사 |
+| --- | --- | --- |
+| CD-10 | 평일 KST 09:17,09:47,10:17,12:17,15:17,17:17에 재확인한다. 최초 시점을 놓쳐도 같은 날 후속 기회가 있고 모든 시점은 rollout window 안이다. 동일 release는 기존 UNCHANGED guard로 image patch 없이 종료한다. | scripts/gke/test_schedule.py, actionlint, hosted 계약 검사 |
+| CD-11 | 현재 성공 develop artifact를 실제 GKE에 반영하고 readiness·GKE peer IP/TLS·core/game 공개 API·관리 경로 차단을 확인한 뒤 verified state와 실제 imageID를 대조한다. 데이터/PVC/Secret/Caddy·replica는 보존한다. | 실제 controller run과 정제된 검증 결과 |
+
+예약 변경은 기본 브랜치의 CI-only PR로 반영하며 main 앱 source는 바꾸지 않는다. 변경된 cron 등록 이후
+미래 자연 schedule run을 관측하기 전에는 예약의 실제 성공을 주장하지 않는다. 외부 예약 자체의 무누락을 보장하지 않는다.
+GCP worker 평일 09–18시와 종료 30분 전 새 rollout 금지는 유지한다.
+
+CD-11의 private HTTP 검사는 실제 Caddy가 차단하는 `/internal/practice/identity`와 `/actuator/health`를
+사용한다. 존재하지 않는 `/internal/catalog`는 frontend SPA fallback200이며 내부 API가 노출된 증거가 아니다.
+실제 배포에서 이 잘못된 health URL 때문에 정상 app의 rollback까지 실패로 기록된 회귀를 합성 HTTP 테스트로 고친다.
+
 [WIF deployment pipelines](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines),
 [GKE API authentication](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/api-server-authentication),
 [get-gke-credentials](https://github.com/google-github-actions/get-gke-credentials)를 따른다.
