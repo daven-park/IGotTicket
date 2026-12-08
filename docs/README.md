@@ -1,5 +1,7 @@
 # 문서 지도
 
+2026-12-08 [GKE 예약 누락 보완과 실제 runtime 검증](evidence/gke-runtime-acceptance-20261208/README.md). develop 이미지를 실제 반영해 HTTPS·core/game·예매/SSE·브라우저와 데이터 보존을 확인했다. GitHub 자연 예약 관측은 수동 실행과 구분한다.
+
 2026-12-07 [GKE develop 자동 배포와 main 검증 연결 결과](evidence/gke-cicd-20261207/README.md). 실제 게시·자동 controller를 확인했고 야간 새 runtime rollout은 대기 상태다. [운영 절차](GKE_CICD_RUNBOOK.md)를 따른다.
 
 2026-12-07 현재 GCP 테스트: [새 데이터로 GKE·igott DuckDNS 전환 결과](evidence/gke-fresh-start-20261207/README.md). AWS 데이터는 이전하지 않았고, 평일 09–18시 운영한다. [계약](GKE_CORE_GAME_SPEC.md)·[배포 절차](../deploy/gke-test/README.md)를 따른다.

@@ -1,6 +1,7 @@
 # GKE develop 자동 배포 운영
 
-[실제 연결 검증과 야간 pending 결과](evidence/gke-cicd-20261207/README.md)를 확인한다.
+[2026-12-08 실제 runtime 검증](evidence/gke-runtime-acceptance-20261208/README.md)을 현재 결과로 확인한다.
+[전날 연결과 야간 pending](evidence/gke-cicd-20261207/README.md)은 당시 기록이다.
 
 2026-12-07 사용자 선택: develop은 기존 `vr-test-gke` 테스트 환경에 실제 배포하고 main 앱 소스는 검증만 한다.
 기준은 [배포 계약](GKE_CICD_SPEC.md)이다. 기존 AWS 앱·데이터는 보존하며 AWS와 legacy GCP 자동 배포는 끈다.
@@ -21,7 +22,9 @@ main에 놓인 `GKE develop deploy controller`는 develop의 성공 build, 평�
 ## 운영 시간과 결과
 
 worker 예약은 평일 09–18시 KST다. 새 rollout은 평일 09:10–17:30에만 시작한다.
-평일 09:15 KST controller가 현재 develop의 성공 artifact를 다시 확인한다. 예약 실행은 GitHub 지연 영향을 받는다.
+평일 KST 09:17·09:47·10:17·12:17·15:17·17:17에 controller가 현재 develop의 성공 artifact를 다시 확인한다.
+하루 한 번의 이벤트 누락이 종일 미반영으로 이어지지 않도록 재시도한다. GitHub 예약은 지연·누락될 수 있으며,
+자연 schedule 실행 성공은 수동 workflow 성공과 구분해 관측한다.
 worker가 없으면 CI는 기동하지 않고 기다린다. 수동 `verify_now`는 이미 가동한 테스트 worker에서만 시간 창을
 한 번 우회한다. CI 계정에는 worker resize 권한이 없다.
 

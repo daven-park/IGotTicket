@@ -1,0 +1,18 @@
+{
+  "vr-test-gke-start": {
+    "state": "ENABLED",
+    "schedule": "0 9 * * MON-FRI",
+    "timeZone": "Asia/Seoul",
+    "lastAttemptTime": "2026-12-08T00:00:01.774079Z",
+    "status_code": 0
+  },
+  "vr-test-gke-stop": {
+    "state": "ENABLED",
+    "schedule": "0 18 * * MON-FRI",
+    "timeZone": "Asia/Seoul",
+    "lastAttemptTime": "2026-12-07T09:00:01.125012Z",
+    "status_code": 0
+  },
+  "worker_nodes": 1,
+  "natural_schedule_runs": []
+}

@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-08 [실제 GKE 전개·HTTPS/API/브라우저 검증](evidence/gke-runtime-acceptance-20261208/README.md)을 마쳤다. 현재 워크트리 범위는 테스트 develop 자동화와 main 검증까지다. 외부 GitHub 자연 예약의 후속 실행 관측은 별도이며 production 승격·AWS 데이터 이전·확장은 포함하지 않는다.
+
 2026-12-07 [GKE develop 자동 배포와 main 검증 연결](evidence/gke-cicd-20261207/README.md)을 완료했다. 다음 관측은 평일 기동 후 대기 릴리스의 실제 runtime rollout과 HTTPS 확인이다. production 자원·main 앱 승격·데이터 이전은 이번 범위에 없다.
 
 2026-12-07 [GKE 새 데이터 서비스 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. AWS 데이터 이전은 사용자 지시로 취소했다. 다음 운영 확인은 평일 09/18시 예약 이벤트이며, 현재 주소와 운영 범위는 새 결과를 따른다.

@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "host": "igott.duckdns.org",
+  "source_sha": "dae57c495d8f8ba88c8b579af7c5736ac2e653b9",
+  "checks": [
+    "trusted_gke_https_core_game_and_private_fence",
+    "signup_login_two_owned_fixtures",
+    "game_tls_identity_ownership_and_dedicated_writer",
+    "queue_sse_booking_owner_denial_cancel_and_seat_restore",
+    "logout_revokes_core_and_game_identity",
+    "exact_owned_fixtures_removed"
+  ],
+  "fixture_accounts_created": 2,
+  "fixture_accounts_remaining": 0,
+  "aws_data_used": false
+}

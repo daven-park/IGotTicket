@@ -1,0 +1,14 @@
+{
+  "pending": null,
+  "phase": "verified",
+  "schema": 1,
+  "verified": {
+    "images": {
+      "core": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/core@sha256:0b2787b0ac7f02c7ad91e6e8a7c26ff21b7e47087fa8564beb5406f822dfb6e9",
+      "frontend": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/frontend@sha256:5d17229ebc20f706f125376715220e3f1d68ef2fa279820480c962e06e8d9394",
+      "game": "asia-northeast3-docker.pkg.dev/igotticket-516502/vr-test/game@sha256:83d2fdaa8590b0eb5f39d2dbf03290a8af1d42929b5f8e1ec195c1b951130396"
+    },
+    "migration_fingerprint": "0bbef026cf6ddf8e8815c1e6a96ec39da3936a34a9121d2ac3a550c0cfb6fdf0",
+    "source_sha": "dae57c495d8f8ba88c8b579af7c5736ac2e653b9"
+  }
+}

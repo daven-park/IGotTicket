@@ -1,0 +1,17 @@
+{
+  "phase": "verified",
+  "source_sha": "dae57c495d8f8ba88c8b579af7c5736ac2e653b9",
+  "desired_images_match_published": true,
+  "running_image_ids_match_published": true,
+  "protected_specs_unchanged": {
+    "deployment/core": true,
+    "deployment/game": true,
+    "statefulset/data": true,
+    "pvc_uids": true
+  },
+  "available_replicas_one": {
+    "core": true,
+    "game": true
+  },
+  "pending_cleared": true
+}

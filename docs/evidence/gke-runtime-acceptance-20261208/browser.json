@@ -1,0 +1,10 @@
+{
+  "status": "PASS",
+  "host": "igott.duckdns.org",
+  "home_concert_list_rendered": true,
+  "practice_content_and_ranking_loaded": true,
+  "anonymous_start_enabled": true,
+  "anonymous_round1_and_timer_rendered": true,
+  "returned_to_home": true,
+  "synthetic_browser_account_created": false
+}

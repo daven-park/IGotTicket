@@ -4,6 +4,11 @@
 자동 배포하며 main은 운영 환경 준비 전까지 검증만** 수행하도록 선택했다. 추가 production cluster,
 namespace, 데이터 이전과 replica/HPA 확대는 하지 않는다.
 
+현재 워크트리의 완료 범위는 이 테스트 배포 경로의 구현·PR 통합·단기 인증·예약 재시도 보완과 실제
+develop 이미지 반영, HTTPS/core/game/대기열/예매·복귀·데이터 보존 검증 및 정제 기록이다.
+main 운영 환경 신설·main 앱 승격, AWS 데이터 이전과 다중 replica/HPA 확장은 별도 작업이다.
+외부 GitHub 예약의 미래 무누락은 완료 보증에 포함하지 않으며 자연 schedule 실행과 수동 실행 근거를 구분한다.
+
 ## 대상과 동작
 
 develop 대상은 project `igotticket-516502`, Seoul cluster/namespace `vr-test-gke`,

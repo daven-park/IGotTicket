@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-12-08 [GKE 실제 runtime 전개·기능 검증](evidence/gke-runtime-acceptance-20261208/README.md)을 완료했다. 새 develop release는 verified/pending 없음이며, 단일 예약의 재시도 부재와 잘못된 private 검사 URL을 고쳤다. 기존 데이터·설정은 보존했다. GitHub 내부 이벤트 누락 사유는 조회 불가이며 변경 후 자연 schedule 성공을 아직 주장하지 않는다.
+
 2026-12-07 [GKE develop 자동 배포·main 검증 연결](evidence/gke-cicd-20261207/README.md)을 완료했다. 실제 develop 게시와 workflow_run controller가 성공했고, 승인된 운영 시간 밖이라 worker를 기동하지 않고 새 runtime rollout을 보류했다. main 앱 소스와 기존 데이터는 보존했다. 미래 예약 실행과 새 이미지 runtime 검증은 관측 전이다.
 
 2026-12-07 사용자 변경에 따라 AWS 데이터 이전을 생략하고 [새 GCP 데이터로 GKE·DuckDNS 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. core/game·HTTPS·예매/SSE·game 단일 writer·브라우저·노드 복구를 확인하고 평일 09–18시 예약을 활성화했다. 기존 GCE 예약은 해제하고 AWS 원본은 보존했다.
