@@ -4,44 +4,22 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
+
+render_caddy = runpy.run_path(str(Path(__file__).resolve().parents[2] / 'edge/caddy.py'))['render_caddy']
 
 
-def configuration(hostname, image):
+def configuration(hostname, image, *, split_services=False):
     label = r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
     if len(hostname) > 253 or not re.fullmatch(label + r'(?:\.' + label + r')*\.[a-z]{2,63}', hostname):
         raise ValueError('public_dns_hostname_required')
     if not re.fullmatch(r'(?:docker.io/library/)?caddy@sha256:[a-f0-9]{64}', image):
         raise ValueError('official_caddy_digest_required')
-    caddyfile = '''{
-    admin off
-    log {
-        output discard
-    }
-}
-HOSTNAME {
-    @private path /actuator /actuator/* /metrics /metrics/*
-    handle @private {
-        respond 404
-    }
-    @api path /api /api/*
-    handle @api {
-        reverse_proxy ticketing-backend:8080 {
-            flush_interval -1
-        }
-    }
-    handle {
-        reverse_proxy ticketing-frontend:80
-    }
-    header {
-        -Server
-        X-Content-Type-Options nosniff
-        Referrer-Policy strict-origin-when-cross-origin
-    }
-    log {
-        output discard
-    }
-}
-'''.replace('HOSTNAME', hostname)
+    caddyfile = render_caddy(hostname, split_services=split_services, upstreams={
+        'core': ('https://' if split_services else '') + 'ticketing-backend:8080',
+        'catalog': 'external-concert-catalog:8080', 'game': 'practice-game:8080',
+        'frontend': 'ticketing-frontend:80',
+    })
     directory = '/opt/virtual_room/edge'
     compose = {'name': 'virtual_room_edge', 'services': {'edge': {
         'image': image, 'container_name': 'ticketing-edge', 'restart': 'unless-stopped',
@@ -57,8 +35,9 @@ def main():
     parser.add_argument('--hostname', required=True)
     parser.add_argument('--image', required=True)
     parser.add_argument('--directory', type=Path, required=True)
+    parser.add_argument('--split-services', action='store_true')
     args = parser.parse_args()
-    rendered = configuration(args.hostname, args.image)
+    rendered = configuration(args.hostname, args.image, split_services=args.split_services)
     os.umask(0o077)
     args.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     for name, value in [('Caddyfile', rendered['caddyfile']), ('compose.json', json.dumps(rendered['compose'], indent=2))]:

@@ -6,7 +6,6 @@ import com.ticketing.backend.domain.practice.dto.PracticeRankingResponse;
 import com.ticketing.backend.domain.practice.dto.PracticeRecordResponse;
 import com.ticketing.backend.domain.practice.entity.PracticeBest;
 import com.ticketing.backend.domain.practice.repository.PracticeBestRepository;
-import com.ticketing.backend.domain.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +16,6 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -25,10 +23,10 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class PracticeQueryService {
     private final PracticeBestRepository bests;
-    private final UserRepository users;
+    private final RankingNames users;
     private final Clock clock;
 
-    public PracticeQueryService(PracticeBestRepository bests, UserRepository users, @Qualifier("practiceClock") Clock clock) {
+    public PracticeQueryService(PracticeBestRepository bests, RankingNames users, @Qualifier("practiceClock") Clock clock) {
         this.bests = bests;
         this.users = users;
         this.clock = clock;
@@ -47,10 +45,10 @@ public class PracticeQueryService {
     public PracticeRankingResponse getRanking(PracticeRankingQuery query) {
         Instant generatedAt = clock.instant();
         var ranked = bests.findRanking(query.mode(), query.siteId(), query.venueId(), periodStart(query.period(), generatedAt), query.limit());
-        Map<Long, String> names = new HashMap<>();
+        Map<Long, String> names = Map.of();
         if (!ranked.isEmpty()) {
             var userIds = ranked.stream().map(PracticeBest::getUserId).toList();
-            users.findAllById(userIds).forEach(user -> names.put(user.getId(), user.getName()));
+            names = users.publicNames(userIds);
         }
         var entries = new ArrayList<PracticeRankingEntry>();
         for (PracticeBest best : ranked) {

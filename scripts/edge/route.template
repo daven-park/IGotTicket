@@ -1,0 +1,4 @@
+    @${NAME} path ${PATHS}
+    handle @${NAME} {
+        reverse_proxy ${UPSTREAM}
+    }

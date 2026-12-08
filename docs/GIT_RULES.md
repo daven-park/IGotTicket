@@ -1,5 +1,7 @@
 # Git 규칙
 
+2026-12-07 사용자 선택이 아래 과거 AWS 매핑보다 우선한다. [GKE CI/CD](GKE_CICD_RUNBOOK.md): develop 실제 테스트 배포, main 앱 검증만, main CI/controller 설정만 별도 PR로 반영한다. 기능→develop 검증과 커밋·PR·보안 규칙은 계속 적용한다.
+
 ---
 
 ## 브랜치 전략

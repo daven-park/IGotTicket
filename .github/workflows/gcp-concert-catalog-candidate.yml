@@ -1,0 +1,71 @@
+name: GCP external concert catalog candidate
+on:
+  push:
+    branches: [daven-park/gcp-concert-catalog-codex-fix, daven-park/gcp-integrated-rollout-codex]
+
+permissions:
+  contents: read
+
+jobs:
+  application:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Confirm isolated amd64 runner
+        run: test "$(uname -m)" = x86_64
+      - name: Start and test the standalone catalog with PostgreSQL
+        working-directory: backend
+        run: ./gradlew -p external-concert-catalog check --no-daemon
+      - name: Preserve the candidate coverage summary data
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalog-jacoco
+          path: backend/external-concert-catalog/build/reports/jacoco/test/jacocoTestReport.xml
+          if-no-files-found: error
+          retention-days: 7
+      - name: Start and test legacy API through the existing Spring Boot integration suite
+        working-directory: backend
+        env:
+          CONCERT_AGGREGATOR_ENABLED: 'false'
+        run: ./gradlew test --tests '*ExternalConcertApiIntegrationTest' bootJar --no-daemon
+      - name: Build the standalone executable JAR
+        working-directory: backend
+        run: ./gradlew -p external-concert-catalog bootJar --no-daemon
+      - name: Inspect both JARs and verify unchanged legacy V7
+        working-directory: backend
+        run: |
+          git show 83d63a48aad7bf07a37230cc9cc55e379af0fa98:backend/src/main/resources/db/migration/V7__create_external_concerts_and_shedlock.sql > "$RUNNER_TEMP/catalog-baseline-v7.sql"
+          python3 external-concert-catalog/verify_catalog_archive.py build/libs/*.jar external-concert-catalog/build/libs/*.jar "$RUNNER_TEMP/catalog-baseline-v7.sql"
+      - name: Build standalone amd64 image locally on the runner
+        working-directory: backend
+        run: docker build --platform linux/amd64 --file external-concert-catalog/Dockerfile --tag external-concert-catalog:candidate .
+
+  repository:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify file links and changed whitespace
+        run: |
+          python3 scripts/ci/check-doc-links.py
+          git diff --check 83d63a48aad7bf07a37230cc9cc55e379af0fa98 HEAD
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+          cache: false
+      - name: Scan reachable history with redacted output
+        run: |
+          go install github.com/zricethezav/gitleaks/v8@v8.30.1
+          bash scripts/ci/check-secrets.sh history

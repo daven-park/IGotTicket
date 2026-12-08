@@ -7,6 +7,7 @@ import com.ticketing.backend.domain.aggregator.repository.ExternalConcertReposit
 import com.ticketing.backend.global.response.PageResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -31,6 +32,12 @@ public class ExternalConcertQueryService {
     public PageResponse<ExternalConcertResponse> getConcerts(String source, int page, int size) {
         Pageable pageable = pageRequest(page, size);
         Optional<ConcertSource> sourceFilter = parseSource(source);
+
+        if (pageable.getOffset() > Integer.MAX_VALUE) {
+            var rows = repository.findWindow(sourceFilter.map(Enum::name).orElse(null), pageable.getOffset(), size);
+            long total = sourceFilter.map(repository::countBySource).orElseGet(repository::count);
+            return PageResponse.from(new PageImpl<>(rows, pageable, total).map(ExternalConcertResponse::from));
+        }
 
         Page<ExternalConcert> concerts = sourceFilter.isPresent()
                 ? repository.findBySource(sourceFilter.get(), pageable)

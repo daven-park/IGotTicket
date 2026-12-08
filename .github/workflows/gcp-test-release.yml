@@ -1,0 +1,52 @@
+name: Authorized GCP test image release
+on:
+  push:
+    branches: [daven-park/gcp-placement-preflight-codex]
+permissions:
+  contents: read
+concurrency:
+  group: authorized-gcp-test-image-release
+  cancel-in-progress: false
+jobs:
+  images:
+    if: github.sha == vars.GCP_TEST_RELEASE_SHA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      GCP_TEST_RELEASE_SHA: ${{ vars.GCP_TEST_RELEASE_SHA }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify source guards and build without cloud credentials
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          python3 -B -m unittest discover -s deploy/gcp-placement -p 'test_*.py'
+          python3 -B deploy/gcp-placement/publish.py build
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq skopeo
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: projects/935271351386/locations/global/workloadIdentityPools/vr-test-github/providers/release
+          service_account: vr-test-publisher@igotticket-516502.iam.gserviceaccount.com
+          token_format: access_token
+          create_credentials_file: false
+      - name: Authenticate narrowly scoped registry publisher
+        env:
+          REGISTRY_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: printf '%s' "$REGISTRY_TOKEN" | docker login asia-northeast3-docker.pkg.dev --username oauth2accesstoken --password-stdin
+      - name: Publish immutable images and verify mirrored Caddy digest
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python3 -B deploy/gcp-placement/publish.py publish
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gcp-test-release-manifest
+          path: test-release-manifest.json
+          if-no-files-found: error
+          retention-days: 30

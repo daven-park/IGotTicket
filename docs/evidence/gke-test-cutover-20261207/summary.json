@@ -1,0 +1,74 @@
+{
+  "schema": 1,
+  "as_of_kst": "2026-12-07T00:41:19",
+  "scope": "GKE test foundation; AWS migration pending native authentication",
+  "project": "igotticket-516502",
+  "cluster": "vr-test-gke",
+  "zone": "asia-northeast3-a",
+  "version": "1.36.4-gke.2377003",
+  "worker_machine_type": "e2-standard-2",
+  "current_worker_count": 0,
+  "application_replicas": {
+    "core": 0,
+    "game": 0
+  },
+  "external_load_balancer_created": false,
+  "reserved_public_ip": "8.230.29.95",
+  "scheduler_states": {
+    "vr-test-gke-stop": "PAUSED",
+    "vr-test-gke-start": "PAUSED"
+  },
+  "weekday_schedule_kst": {
+    "start": "09:00",
+    "stop": "18:00"
+  },
+  "dormant_server_dry_run": "PASS",
+  "secret_sync_count": 5,
+  "data_pvc_gib": 20,
+  "data_tls_probes": {
+    "postgres_verified_tls": true,
+    "wrong_hostname_rejected": true,
+    "untrusted_ca_rejected": true,
+    "plaintext_rejected": true,
+    "cross_database_rejected": true,
+    "redis_tls_auth": true,
+    "redis_untrusted_ca_rejected": true,
+    "redis_plaintext_rejected": true,
+    "redis_unauthenticated_rejected": true,
+    "redis_aof_enabled": true
+  },
+  "game_private_ready_observed": true,
+  "game_flyway_versions": [
+    "5",
+    "6"
+  ],
+  "core_started": false,
+  "recovery": {
+    "scheduler_stop_start": true,
+    "postgres_pvc_persistence": true,
+    "redis_aof_persistence": true,
+    "synthetic_markers_removed": true
+  },
+  "aws_source_authenticated": false,
+  "aws_source_modified": false,
+  "aws_business_data_migrated": false,
+  "duckdns_login_observed": true,
+  "duckdns_changed": false,
+  "duckdns_still_aws": true,
+  "gke_ci_run": 47667277576,
+  "gce_regression_ci_run": 47667277375,
+  "remaining": [
+    "AWS native IAM login renewal",
+    "source schema/image compatibility",
+    "writer fencing and encrypted data transfer",
+    "data comparison and both apps functional verification",
+    "public HTTPS and DuckDNS cutover",
+    "enable final schedule and retire duplicate VM schedule"
+  ],
+  "worker_instances_remaining": 0,
+  "manual_scheduler_http_codes": {
+    "start": 200,
+    "stop": 200
+  },
+  "final_schedule_paused": true
+}

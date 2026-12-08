@@ -1,0 +1,77 @@
+name: GKE independent backend evidence
+on:
+  push:
+    branches: [daven-park/gcp-placement-preflight-codex]
+    paths: [backend/**, scripts/test/verify-backend-coverage-independent.py, .github/workflows/gke-independent-validation.yml]
+permissions:
+  contents: read
+jobs:
+  fresh-clean-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: ticketing
+          POSTGRES_USER: ticketing
+          POSTGRES_PASSWORD: ticketing
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U ticketing -d ticketing" --health-interval 10s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+    env:
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USERNAME: ticketing
+      DB_PASSWORD: ticketing
+      REDIS_HOST: localhost
+      REDIS_PORT: '6379'
+      REDIS_PASSWORD: ''
+      CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Independently run fresh clean check with source and denominator evidence
+        run: |
+          python3 -B - <<'PY'
+          import hashlib, json, os, pathlib, shutil, subprocess, sys
+          target = pathlib.Path('/var/tmp/backend-coverage/source')
+          target.mkdir(parents=True)
+          shutil.copytree('backend', target / 'backend')
+          digest = hashlib.sha256()
+          for path in sorted((target / 'backend').rglob('*')):
+              if path.is_file() and not any(p in ('build', '.gradle', 'bin') for p in path.relative_to(target / 'backend').parts):
+                  digest.update(path.relative_to(target).as_posix().encode() + b'\0' + path.read_bytes() + b'\0')
+          run = 'independent' + os.environ['GITHUB_RUN_ID']
+          result = subprocess.run([sys.executable, 'scripts/test/verify-backend-coverage-independent.py', run, digest.hexdigest()], capture_output=True)
+          evidence = pathlib.Path(os.environ['RUNNER_TEMP']) / 'independent'
+          evidence.mkdir()
+          report = pathlib.Path('/var/tmp/backend-coverage') / (run + '.json')
+          if not report.exists():
+              print(json.dumps({'independent_execution': 'FAILED_WITHOUT_SAFE_REPORT'})); sys.exit(1)
+          value = json.loads(report.read_text())
+          value.update({'checkout_sha': subprocess.check_output(['git', 'rev-parse', 'HEAD']).decode().strip(),
+                        'backend_tree': subprocess.check_output(['git', 'rev-parse', 'HEAD:backend']).decode().strip(),
+                        'compiled_classes': sorted(p.relative_to(target / 'backend/build/classes/java/main').as_posix()[:-6]
+                                                   for p in (target / 'backend/build/classes/java/main').rglob('*.class'))})
+          (evidence / 'summary.json').write_text(json.dumps(value))
+          xml = target / 'backend/build/reports/jacoco/test/jacocoTestReport.xml'
+          if xml.exists(): shutil.copyfile(xml, evidence / 'jacoco.xml')
+          print(json.dumps({'independent_execution': value['verdict'], 'gradle_exit': value['gradle_exit'],
+                            'test_cases': value['case_counts']['tests']}))
+          sys.exit(0 if result.returncode == 0 and value['verdict'] == 'PASS' else 1)
+          PY
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gke-independent-backend
+          path: ${{ runner.temp }}/independent/
+          if-no-files-found: error
+          retention-days: 7

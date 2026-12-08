@@ -1,0 +1,103 @@
+{
+  "source_sha": "7514ec5da7285988fe6922180ae4c48da39f5771",
+  "cases": [
+    {
+      "kind": "aws",
+      "split": false,
+      "canonical_sha256": "7a9689e40815ecc1185f1bb874c7af60b573566a8f9944021e5e8ab5481256fa",
+      "caddyfile": "{\n    admin off\n    log {\n        output discard\n    }\n}\noffline.example.invalid {\n    @private path /actuator /actuator/* /metrics /metrics/*\n    handle @private {\n        respond 404\n    }\n    @api path /api /api/*\n    handle @api {\n        reverse_proxy ticketing-backend:8080 {\n            flush_interval -1\n        }\n    }\n    handle {\n        reverse_proxy ticketing-frontend:80\n    }\n    header {\n        -Server\n        X-Content-Type-Options nosniff\n        Referrer-Policy strict-origin-when-cross-origin\n    }\n    log {\n        output discard\n    }\n}\n"
+    },
+    {
+      "kind": "aws",
+      "split": true,
+      "canonical_sha256": "80de4ffe8c0435656c849810fb1023608ef47cc55c79f1accb2a9e8b9f4abe1f",
+      "caddyfile": "{\n    admin off\n    log {\n        output discard\n    }\n}\noffline.example.invalid {\n    @private path /internal/practice /internal/practice/* /actuator /actuator/* /metrics /metrics/*\n    handle @private {\n        respond 404\n    }\n    @catalog path /api/external-concerts\n    handle @catalog {\n        reverse_proxy external-concert-catalog:8080\n    }\n    @game path /api/practice/results /api/practice/records/me /api/practice/ranking\n    handle @game {\n        reverse_proxy practice-game:8080\n    }\n    @api path /api /api/*\n    handle @api {\n        reverse_proxy https://ticketing-backend:8080 {\n            flush_interval -1\n        }\n    }\n    handle {\n        reverse_proxy ticketing-frontend:80\n    }\n    header {\n        -Server\n        X-Content-Type-Options nosniff\n        Referrer-Policy strict-origin-when-cross-origin\n    }\n    log {\n        output discard\n    }\n}\n"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/develop",
+      "role": "core",
+      "split": false,
+      "automatic_https": false,
+      "canonical_sha256": "744b9dea72cd5f4012be1559f7b6720731c5d2a563d7a349fd57dfe8a00e62b7",
+      "caddyfile": "{\n    admin off\n    log {\n        output discard\n    }\n}\n{$PUBLIC_HOST} {\n    tls /tls/public.crt /tls/public.key\n    @private path /internal/practice /internal/practice/* /actuator /actuator/* /metrics /metrics/*\n    handle @private {\n        respond 404\n    }\n    @api path /api /api/*\n    handle @api {\n        reverse_proxy https://core.test.vr.internal:8080 {\n            flush_interval -1\n        }\n    }\n    handle {\n        reverse_proxy frontend:80\n    }\n    header {\n        -Server\n        X-Content-Type-Options nosniff\n        Referrer-Policy strict-origin-when-cross-origin\n    }\n    log {\n        output discard\n    }\n}\n"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/develop",
+      "role": "core",
+      "split": false,
+      "automatic_https": true,
+      "canonical_sha256": "8332335cabc657f9e4c196c7ddb8f60c722e29e01e12082e90323be848d301e9",
+      "caddyfile": "{\n    admin off\n    auto_https disable_redirects\n    log {\n        output discard\n    }\n}\n{$PUBLIC_HOST} {\n    tls {\n        issuer acme {\n            disable_http_challenge\n        }\n    }\n    @private path /internal/practice /internal/practice/* /actuator /actuator/* /metrics /metrics/*\n    handle @private {\n        respond 404\n    }\n    @api path /api /api/*\n    handle @api {\n        reverse_proxy https://core.test.vr.internal:8080 {\n            flush_interval -1\n        }\n    }\n    handle {\n        reverse_proxy frontend:80\n    }\n    header {\n        -Server\n        X-Content-Type-Options nosniff\n        Referrer-Policy strict-origin-when-cross-origin\n    }\n    log {\n        output discard\n    }\n}\n"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/develop",
+      "role": "core",
+      "split": true,
+      "automatic_https": false,
+      "canonical_sha256": "ce6f4d746a218ac7fb1447b1fa08a0145f9b8b15125ef9d9fe1fb62231a99117",
+      "caddyfile": "{\n    admin off\n    log {\n        output discard\n    }\n}\n{$PUBLIC_HOST} {\n    tls /tls/public.crt /tls/public.key\n    @private path /internal/practice /internal/practice/* /actuator /actuator/* /metrics /metrics/*\n    handle @private {\n        respond 404\n    }\n    @catalog path /api/external-concerts\n    handle @catalog {\n        reverse_proxy https://catalog.test.vr.internal:8080\n    }\n    @game path /api/practice/results /api/practice/records/me /api/practice/ranking\n    handle @game {\n        reverse_proxy https://game.test.vr.internal:8080\n    }\n    @api path /api /api/*\n    handle @api {\n        reverse_proxy https://core.test.vr.internal:8080 {\n            flush_interval -1\n        }\n    }\n    handle {\n        reverse_proxy frontend:80\n    }\n    header {\n        -Server\n        X-Content-Type-Options nosniff\n        Referrer-Policy strict-origin-when-cross-origin\n    }\n    log {\n        output discard\n    }\n}\n"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/develop",
+      "role": "core",
+      "split": true,
+      "automatic_https": true,
+      "canonical_sha256": "855e61495878d5bf3e95f87c92180565f077690b05de84e661044e005146e069",
+      "caddyfile": "{\n    admin off\n    auto_https disable_redirects\n    log {\n        output discard\n    }\n}\n{$PUBLIC_HOST} {\n    tls {\n        issuer acme {\n            disable_http_challenge\n        }\n    }\n    @private path /internal/practice /internal/practice/* /actuator /actuator/* /metrics /metrics/*\n    handle @private {\n        respond 404\n    }\n    @catalog path /api/external-concerts\n    handle @catalog {\n        reverse_proxy https://catalog.test.vr.internal:8080\n    }\n    @game path /api/practice/results /api/practice/records/me /api/practice/ranking\n    handle @game {\n        reverse_proxy https://game.test.vr.internal:8080\n    }\n    @api path /api /api/*\n    handle @api {\n        reverse_proxy https://core.test.vr.internal:8080 {\n            flush_interval -1\n        }\n    }\n    handle {\n        reverse_proxy frontend:80\n    }\n    header {\n        -Server\n        X-Content-Type-Options nosniff\n        Referrer-Policy strict-origin-when-cross-origin\n    }\n    log {\n        output discard\n    }\n}\n"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/main",
+      "role": "core",
+      "split": false,
+      "automatic_https": false,
+      "canonical_sha256": "31600bd2e626742b3a21c2fcd29d6773de08823bf2afaa4755d61f5218bd56aa",
+      "caddyfile": "{\n    admin off\n    log {\n        output discard\n    }\n}\n{$PUBLIC_HOST} {\n    tls /tls/public.crt /tls/public.key\n    @private path /internal/practice /internal/practice/* /actuator /actuator/* /metrics /metrics/*\n    handle @private {\n        respond 404\n    }\n    @api path /api /api/*\n    handle @api {\n        reverse_proxy https://core.production.vr.internal:8080 {\n            flush_interval -1\n        }\n    }\n    handle {\n        reverse_proxy frontend:80\n    }\n    header {\n        -Server\n        X-Content-Type-Options nosniff\n        Referrer-Policy strict-origin-when-cross-origin\n    }\n    log {\n        output discard\n    }\n}\n"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/main",
+      "role": "core",
+      "split": true,
+      "automatic_https": false,
+      "canonical_sha256": "caf6ff7d177cd947b2213b6d7adbcb021302ee89ff69c9e6e93e2a41ce7b3ab4",
+      "caddyfile": "{\n    admin off\n    log {\n        output discard\n    }\n}\n{$PUBLIC_HOST} {\n    tls /tls/public.crt /tls/public.key\n    @private path /internal/practice /internal/practice/* /actuator /actuator/* /metrics /metrics/*\n    handle @private {\n        respond 404\n    }\n    @catalog path /api/external-concerts\n    handle @catalog {\n        reverse_proxy https://catalog.production.vr.internal:8080\n    }\n    @game path /api/practice/results /api/practice/records/me /api/practice/ranking\n    handle @game {\n        reverse_proxy https://game.production.vr.internal:8080\n    }\n    @api path /api /api/*\n    handle @api {\n        reverse_proxy https://core.production.vr.internal:8080 {\n            flush_interval -1\n        }\n    }\n    handle {\n        reverse_proxy frontend:80\n    }\n    header {\n        -Server\n        X-Content-Type-Options nosniff\n        Referrer-Policy strict-origin-when-cross-origin\n    }\n    log {\n        output discard\n    }\n}\n"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/main",
+      "role": "catalog",
+      "split": false,
+      "automatic_https": false,
+      "canonical_sha256": "b2edd7c68a4830a857ba5ca21e78b8c32133008450c39f452d475c416e47645e"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/main",
+      "role": "catalog",
+      "split": true,
+      "automatic_https": false,
+      "canonical_sha256": "b2edd7c68a4830a857ba5ca21e78b8c32133008450c39f452d475c416e47645e"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/main",
+      "role": "game",
+      "split": false,
+      "automatic_https": false,
+      "canonical_sha256": "69dab24ddc62f16219ca875a6f04721c6247f5820b4014ed97037497e1cd2968"
+    },
+    {
+      "kind": "gcp",
+      "ref": "refs/heads/main",
+      "role": "game",
+      "split": true,
+      "automatic_https": false,
+      "canonical_sha256": "69dab24ddc62f16219ca875a6f04721c6247f5820b4014ed97037497e1cd2968"
+    }
+  ]
+}

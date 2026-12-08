@@ -1,5 +1,27 @@
 # 문서 지도
 
+2026-12-07 [GKE develop 자동 배포와 main 검증](GKE_CICD_RUNBOOK.md)을 연결 중이다. develop만 기존 테스트에 배포하고 main 앱은 검증만 한다. AWS 자동 배포는 해제하고 원본 데이터는 보존한다.
+
+2026-12-07 현재 GCP 테스트: [새 데이터로 GKE·igott DuckDNS 전환 결과](evidence/gke-fresh-start-20261207/README.md). AWS 데이터는 이전하지 않았고, 평일 09–18시 운영한다. [계약](GKE_CORE_GAME_SPEC.md)·[배포 절차](../deploy/gke-test/README.md)를 따른다.
+
+2026-12-07 00시대 [GKE 기반 배포·인증 대기 기록](evidence/gke-test-cutover-20261207/README.md)은 이전 상태로 보존한다. 이후 취소된 AWS 데이터 이전과 완료한 주소 전환은 위 최신 결과를 따른다.
+
+2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)으로 AWS/GCP 설정 생성을 정리하고 기존 출력 동등성을 검사한다.
+
+2026-12-05 [GCP 테스트 배포 계약](GCP_TEST_DEPLOYMENT.md)과 [실제 배포 결과·현재 상태](evidence/gcp-test-release-20261205/README.md). 테스트 환경을 배포·검증한 뒤 운영 시간 밖 중지했다. Production은 후보 상태다.
+
+2026-12-05 [테스트 예약 가동](GCP_TEST_COMPACT_SPEC.md#예약-가동-계약--2026-12-05)을 한국시간 평일 09–18시로 선언했다. 실제 GCP 활성화와 부팅 검증은 배포 단계다.
+
+2026-12-05 [테스트 환경 비용 절감 구성](GCP_TEST_COMPACT_SPEC.md)을 작성했다. 단일 VM·로컬 데이터 컨테이너 후보이며 실제 GCP 적용 전이다.
+
+2026-12-02 offline proposal for review: [GCP test and production VM placement](GCP_VM_PLACEMENT.md).
+
+See the [offline integrated rollout acceptance](services/integrated-rollout.md) for the combined candidate.
+
+The [standalone practice contract](services/standalone-practice.md) covers the game image, private core interface and database reconciliation.
+
+- [GCP MSA 1단계 외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md)
+
 게임 백엔드의 현재 통합 검증 범위와 실행 근거는 [practice 전 구간 통합 검증](services/practice.md#백엔드-전-구간-통합-검증-2026-11-24)을 따른다.
 
 2026-11-18 [AWS 후속 보완](evidence/aws-demo-followups-20261118/README.md)을 순서대로 진행한다. STAB-01의 순서 독립 회귀를 원격과 독립 검토로 확인했고 PRICE-01~03은 red 후 구현해 PR 검증 중이다. 공개 포트/관리자와 PR150 검증은 후속 단계다.

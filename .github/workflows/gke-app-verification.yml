@@ -1,0 +1,70 @@
+name: GKE standalone application gates
+on:
+  push:
+    branches: [daven-park/gcp-placement-preflight-codex]
+    paths: [practice-game/**, backend/external-concert-catalog/**, .github/workflows/gke-app-verification.yml]
+  pull_request:
+    branches: [develop]
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  game-http:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check standalone game assertions and HTTP coverage on synthetic fixtures
+        run: |
+          python3 -B - <<'PY'
+          import json, subprocess, sys
+          for name, args in [('game_jar', ['bash', 'backend/gradlew', '-p', 'practice-game', 'bootJar', '--quiet']),
+                             ('game_http', ['bash', 'practice-game/tests/verify.sh']),
+                             ('game_evidence', ['python3', 'practice-game/tests/evidence.py', 'practice-game'])]:
+              result = subprocess.run(args, capture_output=True, timeout=1500)
+              print(json.dumps({'check': name, 'exit_code': result.returncode}))
+              if result.returncode: sys.exit(1)
+          PY
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gke-game-gates
+          path: |
+            practice-game/inventory.json
+            practice-game/evidence.json
+            practice-game/build/reports/jacoco/test/jacocoTestReport.xml
+          retention-days: 7
+          if-no-files-found: error
+  catalog:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run catalog unit integration and class coverage gates
+        run: |
+          python3 -B - <<'PY'
+          import json, subprocess, sys
+          result = subprocess.run(['bash', 'backend/gradlew', '-p', 'backend/external-concert-catalog', 'check', '--no-daemon'], capture_output=True, timeout=1200)
+          print(json.dumps({'catalog_check_exit': result.returncode}))
+          sys.exit(0 if result.returncode == 0 else 1)
+          PY
+      - if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: gke-catalog-gates
+          path: backend/external-concert-catalog/build/reports/jacoco/test/jacocoTestReport.xml
+          retention-days: 7
+          if-no-files-found: error

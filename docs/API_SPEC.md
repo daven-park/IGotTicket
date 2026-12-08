@@ -242,6 +242,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 ## 외부 공연 API (AGG — 브랜치 구현 중)
 
 [외부 공연 수집 명세](CONCERT_AGGREGATOR_SPEC.md)의 AGG-13이 기준이다. 외부 공연은 예매할 수 없으며 `/api/concerts`와 별개다.
+같은 HTTP 계약을 사용하는 별도 빌드는 [외부 콘서트 조회 후보](GCP_CONCERT_CATALOG_SPEC.md)를 따른다.
 
 | Method | Path | 인증 | 설명 |
 |--------|------|------|------|
@@ -378,3 +379,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | `queue:{concertId}:click:{openEpochSec}` | Sorted Set (TTL 7일) | 계획(UIR-30·34). 회차(`ticketOpenAt`)별 사용자 첫 예매 클릭의 티켓팅 시간 (member = userId, score = ms) |
 
 Phase7 JWT/controller timeout의 고정 서버 실패 코드는 [로그 계약](../scripts/load/PHASE7_RUNNER.md#fixed-failure-v1-구현-2026-10-12)을 따른다. 기존503·Retry-After·응답 body는 유지하며 진단 코드가 API payload에 추가되는 것은 아니다.
+
+[Standalone practice candidate](services/standalone-practice.md)
+
+Opt-in catalog and game routing, browser origins, and private name reply semantics follow the [integrated rehearsal contract](services/integrated-rollout.md).

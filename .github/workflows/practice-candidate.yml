@@ -1,0 +1,91 @@
+name: Standalone practice candidate
+on:
+  push:
+    branches: [feature/standalone-practice-game, daven-park/gcp-integrated-rollout-codex]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - run: test "$(uname -m)" = x86_64
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build independent jar when present
+        if: hashFiles('practice-game/build.gradle') != ''
+        run: bash backend/gradlew -p practice-game bootJar --quiet
+      - name: Assert standalone packaging
+        working-directory: .
+        run: |
+          export PYTHONPATH=practice-game/tests
+          python -m unittest test_candidate.StandaloneContract.test_package test_candidate.StandaloneContract.test_migrations
+      - name: Verify candidate on synthetic fixtures
+        run: bash practice-game/tests/verify.sh
+      - name: Record game counters
+        if: always()
+        run: python practice-game/tests/evidence.py practice-game
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-counters
+          path: |
+            practice-game/inventory.json
+            practice-game/evidence.json
+            practice-game/build/reports/jacoco/test/jacocoTestReport.xml
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - run: test "$(uname -m)" = x86_64
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Core practice and authentication tests
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          export DB_PASSWORD="$(openssl rand -hex 32)"
+          export REDIS_PASSWORD=""
+          export POSTGRES_PASSWORD="$DB_PASSWORD"
+          docker run -d --name core-pg -p 127.0.0.1:5432:5432 -e POSTGRES_USER=ticketing -e POSTGRES_PASSWORD postgres:16 >/dev/null
+          docker run -d --name core-redis -p 127.0.0.1:6379:6379 redis:7 >/dev/null
+          trap 'docker rm -f core-pg core-redis >/dev/null' EXIT
+          bash backend/gradlew -p backend clean check --quiet >"$RUNNER_TEMP/core-build" 2>&1 || { sed -nE 's/^.*\/([^/ ]+\.java):([0-9]+): error:.*/compile error \1 line \2/p' "$RUNNER_TEMP/core-build"; exit 1; }
+      - name: Verify repository baseline and changed branches
+        run: |
+          python scripts/ci/coverage-gate.py --module backend --report backend/build/reports/jacoco/test/jacocoTestReport.xml --branch-report backend/build/reports/jacoco/test/jacocoTestReport.xml --baseline scripts/test/coverage-baseline.json --base-revision 83d63a48aad7bf07a37230cc9cc55e379af0fa98 --output backend/baseline.json
+      - name: Record sanitized counters
+        if: always()
+        run: python practice-game/tests/evidence.py backend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: core-counters
+          path: |
+            backend/baseline.json
+            backend/inventory.json
+            backend/evidence.json
+            backend/build/reports/jacoco/test/jacocoTestReport.xml
+  safety:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "$(uname -m)" = x86_64
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python scripts/ci/check-doc-links.py
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.11'
+          cache: false
+      - run: go install github.com/zricethezav/gitleaks/v8@v8.30.1
+      - run: bash scripts/ci/check-secrets.sh history >/dev/null 2>&1

@@ -67,6 +67,7 @@ export interface ConcertFormData {
 ### 외부 공연 타입 (AGG)
 
 `GET /api/external-concerts` 응답. [외부 공연 수집 명세](../CONCERT_AGGREGATOR_SPEC.md)를 따른다.
+독립 빌드와 검증 범위는 [GCP MSA 1단계 조회 후보](../GCP_CONCERT_CATALOG_SPEC.md)를 따른다.
 
 ```typescript
 export type ExternalConcertSource = 'NOL_TICKET' | 'INTERPARK' | 'MELON_TICKET' | 'YES24';
