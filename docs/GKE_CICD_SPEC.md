@@ -62,6 +62,10 @@ Fingerprint는 core와 독립 game의 Flyway SQL을 모두 포함한다. 독립 
 미래 자연 schedule run을 관측하기 전에는 예약의 실제 성공을 주장하지 않는다. 외부 예약 자체의 무누락을 보장하지 않는다.
 GCP worker 평일 09–18시와 종료 30분 전 새 rollout 금지는 유지한다.
 
+CD-11의 private HTTP 검사는 실제 Caddy가 차단하는 `/internal/practice/identity`와 `/actuator/health`를
+사용한다. 존재하지 않는 `/internal/catalog`는 frontend SPA fallback200이며 내부 API가 노출된 증거가 아니다.
+실제 배포에서 이 잘못된 health URL 때문에 정상 app의 rollback까지 실패로 기록된 회귀를 합성 HTTP 테스트로 고친다.
+
 [WIF deployment pipelines](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines),
 [GKE API authentication](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/api-server-authentication),
 [get-gke-credentials](https://github.com/google-github-actions/get-gke-credentials)를 따른다.
