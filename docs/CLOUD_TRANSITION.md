@@ -1,5 +1,7 @@
 # 클라우드 실행 기준과 전환 기록
 
+2026-12-09 사용자 변경: 배포와 원격 테스트·빌드는 다시 GCP(GKE)를 쓴다. [AGENTS.md 실행 위치](../AGENTS.md#실행-위치-2026-12-09-사용자-변경)를 이에 맞췄고, 아래 AWS 기준은 과거 기록이다.
+
 2026-12-07 사용자 변경: [GKE 테스트 전환 결과](evidence/gke-fresh-start-20261207/README.md)와 [develop CI/CD](GKE_CICD_RUNBOOK.md)가 현재 테스트 실행 기준이다. main 앱은 검증만 하고 AWS 원본은 보존한다. 아래 AWS 전환 내용은 과거 기록이다.
 
 2026-12-07 사용자가 AWS 데이터 이전을 취소하고 새 GCP 데이터로 바로 사용하도록 변경했다. [GKE·DuckDNS 실제 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했으며 igott.duckdns.org는 GKE를 사용한다. AWS 원본은 보존했다. 이 테스트 범위는 과거 Phase 실험 재개나 production 후보 승격이 아니다.
