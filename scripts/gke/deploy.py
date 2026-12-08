@@ -95,7 +95,7 @@ class Backend:
     def smoke(self):
         for path, expected in [('/', 200), ('/api/concerts', 200),
                                ('/api/practice/ranking?mode=challenge&siteId=basic', 200),
-                               ('/actuator/health', 404), ('/internal/catalog', 404)]:
+                               ('/actuator/health', 404), ('/internal/practice/identity', 404)]:
             connection = http.client.HTTPSConnection(cicd.HOST, timeout=20, context=ssl.create_default_context())
             try:
                 connection.connect()
