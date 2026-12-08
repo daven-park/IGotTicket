@@ -116,5 +116,36 @@ class IOContracts(unittest.TestCase):
         changed = copy.deepcopy(config); changed['clusters'][0]['cluster']['server'] = 'https://192.0.2.1'
         with self.assertRaises(ValueError): m.validate_config(changed)
 
+    def smoke_fixture(self, *, peer='8.230.29.95', private_status=404):
+        m = module('deploy'); paths = []
+        class Connection:
+            def __init__(self, *args, **kwargs): self.sock = self; self.path = ''
+            def connect(self): pass
+            def getpeername(self): return (peer, 443)
+            def request(self, method, path): self.path = path; paths.append(path)
+            def getresponse(self):
+                from types import SimpleNamespace
+                code = private_status if self.path in {'/actuator/health', '/internal/practice/identity'} else 200
+                return SimpleNamespace(status=code, read=lambda size: b'')
+            def close(self): pass
+        from unittest.mock import patch
+        with patch.object(m.http.client, 'HTTPSConnection', Connection): result = m.Backend().smoke()
+        return result, paths
+
+    def test_CD_11_smoke_checks_real_bridge_fence_not_unknown_frontend_path(self):
+        passed, paths = self.smoke_fixture()
+        self.assertTrue(passed)
+        self.assertIn('/internal/practice/identity', paths)
+        self.assertNotIn('/internal/catalog', paths)
+
+    def test_CD_11_public_private_bridge_is_a_real_smoke_failure(self):
+        passed, paths = self.smoke_fixture(private_status=200)
+        self.assertFalse(passed)
+
+    def test_CD_11_wrong_cloud_peer_is_rejected_before_any_http_request(self):
+        passed, paths = self.smoke_fixture(peer='192.0.2.1')
+        self.assertFalse(passed)
+        self.assertEqual(paths, [])
+
 
 if __name__ == '__main__': unittest.main()
