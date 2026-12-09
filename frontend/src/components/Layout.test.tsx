@@ -1,39 +1,190 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Layout from './Layout';
 import { useAuthStore } from '../store/authStore';
-const state = vi.hoisted(() => ({ logout: vi.fn(), toggle: vi.fn(), isDark: false, flags: { inquiry: false, adminDashboard: false, externalConcerts: false } }));
+import type { User } from '../types/user';
+
+const state = vi.hoisted(() => ({
+  logout: vi.fn(),
+  toggle: vi.fn(),
+  isDark: false,
+  flags: { inquiry: false, adminDashboard: false, externalConcerts: false },
+}));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ logout: state.logout }) }));
 vi.mock('../hooks/useTheme', () => ({ useTheme: () => ({ isDark: state.isDark, toggle: state.toggle }) }));
 vi.mock('../config/features', () => ({ features: state.flags }));
+
+const MAIN = ['콘서트', '티켓팅 연습'];
+const member: User = { id: 1, name: 'Tester', email: 'tester@example.com', createdAt: '', role: 'USER' };
+const admin: User = { ...member, name: 'Admin', role: 'ADMIN' };
+
+function setFlags(on: boolean) {
+  state.flags.inquiry = on; state.flags.adminDashboard = on; state.flags.externalConcerts = on;
+}
+function signIn(user: User | null) {
+  useAuthStore.setState({ user, isAdmin: user?.role === 'ADMIN' });
+}
+function show() {
+  return render(<MemoryRouter><Layout><p>Page content</p></Layout></MemoryRouter>);
+}
+function names(container: HTMLElement) {
+  return within(container).getAllByRole('link').map((link) => link.textContent);
+}
+function openMobile() {
+  fireEvent.click(screen.getByRole('button', { name: '전체 메뉴' }));
+  return screen.getByRole('navigation', { name: '모바일 메뉴' });
+}
+function userButton(name: string) {
+  return screen.getByRole('button', { name: `${name}님` });
+}
+function openUserMenu(name: string) {
+  fireEvent.click(userButton(name));
+  return document.getElementById(userButton(name).getAttribute('aria-controls')!)!;
+}
+
+beforeEach(() => { state.logout.mockClear(); state.toggle.mockClear(); state.isDark = false; setFlags(false); signIn(null); });
 afterEach(cleanup);
-function show() { return render(<MemoryRouter><Layout><p>Page content</p></Layout></MemoryRouter>); }
-function menu(container: HTMLElement) { fireEvent.click(container.querySelector('.md\\:hidden button:last-child')!); }
-describe('UX-04 navigation', () => {
-  it('shows guest navigation, theme actions and mobile links', () => {
-    useAuthStore.setState({ user: null, isAdmin: false }); state.isDark = false;
-    const view = show(); expect(screen.getByText('Page content')).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: '다크 모드로 전환' })[0]); expect(state.toggle).toHaveBeenCalled();
-    menu(view.container); fireEvent.click(screen.getAllByRole('link', { name: '로그인' })[1]);
-    menu(view.container); fireEvent.click(screen.getAllByRole('link', { name: '회원가입' })[1]);
-    expect(screen.getByRole('link', { name: '로그인' })).toBeTruthy();
+
+describe('UIR-01 main navigation', () => {
+  it.each([
+    ['guest, flags off', null, false],
+    ['guest, flags on', null, true],
+    ['member, flags on', member, true],
+    ['admin, flags on', admin, true],
+  ])('desktop and mobile main menus have only two items (%s)', (_label, user, flags) => {
+    signIn(user); setFlags(flags);
+    show();
+    expect(names(screen.getByRole('navigation', { name: '주 메뉴' }))).toEqual(MAIN);
+    const mobile = openMobile();
+    expect(names(mobile).slice(0, 2)).toEqual(MAIN);
+    expect(within(screen.getByRole('navigation', { name: '주 메뉴' })).queryByRole('link', { name: '다른 예매처' })).toBeNull();
   });
-  it('shows authenticated and administrator flag links and both logout actions', () => {
-    useAuthStore.setState({ user: { id: 1, name: 'Admin', email: 'admin@example.com', createdAt: '', role: 'ADMIN' }, isAdmin: true });
-    state.isDark = true; state.flags.inquiry = true; state.flags.adminDashboard = true;
-    const view = show(); expect(screen.getByRole('link', { name: '관리자' })).toBeTruthy(); expect(screen.getByRole('link', { name: '문의' })).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: '라이트 모드로 전환' })[1]);
-    fireEvent.click(screen.getByRole('button', { name: '로그아웃' }));
-    menu(view.container); fireEvent.click(screen.getAllByRole('link', { name: '예매내역' })[1]);
-    menu(view.container); fireEvent.click(screen.getAllByRole('button', { name: '로그아웃' })[1]); expect(state.logout).toHaveBeenCalledTimes(2);
-    state.flags.inquiry = false; state.flags.adminDashboard = false;
+
+  it('links main items to their routes', () => {
+    show();
+    const nav = screen.getByRole('navigation', { name: '주 메뉴' });
+    expect(within(nav).getByRole('link', { name: '콘서트' }).getAttribute('href')).toBe('/');
+    expect(within(nav).getByRole('link', { name: '티켓팅 연습' }).getAttribute('href')).toBe('/practice');
   });
-  it('AGG-19 shows the external concert link only when its flag is on', () => {
-    useAuthStore.setState({ user: null, isAdmin: false });
-    show(); expect(screen.queryByRole('link', { name: '다른 예매처' })).toBeNull(); cleanup();
-    state.flags.externalConcerts = true;
-    show(); expect(screen.getAllByRole('link', { name: '다른 예매처' })[0].getAttribute('href')).toBe('/external-concerts');
-    state.flags.externalConcerts = false;
+
+  it('marks the hamburger expanded state and closes the mobile menu after navigation', () => {
+    show();
+    const toggleButton = screen.getByRole('button', { name: '전체 메뉴' });
+    expect(toggleButton.getAttribute('aria-expanded')).toBe('false');
+    const mobile = openMobile();
+    expect(toggleButton.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(within(mobile).getByRole('link', { name: '티켓팅 연습' }));
+    expect(screen.queryByRole('navigation', { name: '모바일 메뉴' })).toBeNull();
+  });
+});
+
+describe('UIR-02 user menu', () => {
+  it('shows login and signup instead of a user menu for guests', () => {
+    show();
+    expect(screen.queryByRole('button', { name: /님$/ })).toBeNull();
+    expect(screen.getAllByRole('link', { name: '로그인' })[0].getAttribute('href')).toBe('/login');
+    expect(screen.getAllByRole('link', { name: '회원가입' })[0].getAttribute('href')).toBe('/signup');
+    const mobile = openMobile();
+    expect(within(mobile).getByRole('link', { name: '로그인' })).toBeTruthy();
+    expect(within(mobile).getByRole('link', { name: '회원가입' })).toBeTruthy();
+  });
+
+  it('opens from the name button and lists items in order for a member with all flags on', () => {
+    signIn(member); setFlags(true);
+    show();
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
+    const panel = openUserMenu('Tester');
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('true');
+    expect(names(panel)).toEqual(['예매내역', '마이페이지', '다른 예매처', '문의']);
+    expect(within(panel).getByRole('link', { name: '예매내역' }).getAttribute('href')).toBe('/bookings');
+    expect(within(panel).getByRole('link', { name: '마이페이지' }).getAttribute('href')).toBe('/mypage');
+    expect(within(panel).getByRole('link', { name: '다른 예매처' }).getAttribute('href')).toBe('/external-concerts');
+    expect(within(panel).getByRole('link', { name: '문의' }).getAttribute('href')).toBe('/inquiry');
+    expect(within(panel).getByRole('button', { name: '로그아웃' })).toBeTruthy();
+  });
+
+  it('adds the admin item only for administrators with the admin flag', () => {
+    signIn(admin); setFlags(true);
+    show();
+    const panel = openUserMenu('Admin');
+    expect(names(panel)).toEqual(['예매내역', '마이페이지', '다른 예매처', '문의', '관리자']);
+    expect(within(panel).getByRole('link', { name: '관리자' }).getAttribute('href')).toBe('/admin');
+  });
+
+  it('hides flagged items when flags are off, even for administrators', () => {
+    signIn(admin);
+    show();
+    expect(names(openUserMenu('Admin'))).toEqual(['예매내역', '마이페이지']);
+  });
+
+  it('closes with Escape, outside click and item selection', () => {
+    signIn(member);
+    show();
+    openUserMenu('Tester');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('link', { name: '마이페이지' })).toBeNull();
+
+    openUserMenu('Tester');
+    fireEvent.mouseDown(screen.getByText('Page content'));
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
+
+    const panel = openUserMenu('Tester');
+    fireEvent.mouseDown(within(panel).getByRole('link', { name: '마이페이지' }));
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(within(panel).getByRole('link', { name: '마이페이지' }));
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('ignores other keys and toggles closed from the name button', () => {
+    signIn(member);
+    show();
+    openUserMenu('Tester');
+    fireEvent.keyDown(document, { key: 'Enter' });
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(userButton('Tester'));
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('logs out from the user menu and closes it', () => {
+    signIn(member);
+    show();
+    fireEvent.click(within(openUserMenu('Tester')).getByRole('button', { name: '로그아웃' }));
+    expect(state.logout).toHaveBeenCalledTimes(1);
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('lists main items then user items in the same order on mobile', () => {
+    signIn(admin); setFlags(true);
+    show();
+    const mobile = openMobile();
+    expect(names(mobile)).toEqual([...MAIN, '예매내역', '마이페이지', '다른 예매처', '문의', '관리자']);
+    fireEvent.click(within(mobile).getByRole('button', { name: '로그아웃' }));
+    expect(state.logout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('navigation', { name: '모바일 메뉴' })).toBeNull();
+  });
+});
+
+describe('UX-04 header actions', () => {
+  it('toggles the theme from desktop and mobile buttons', () => {
+    show();
+    screen.getAllByRole('button', { name: '다크 모드로 전환' }).forEach((button) => fireEvent.click(button));
+    expect(state.toggle).toHaveBeenCalledTimes(2);
+    cleanup(); state.isDark = true;
+    show();
+    expect(screen.getAllByRole('button', { name: '라이트 모드로 전환' })).toHaveLength(2);
+    expect(screen.getByText('Page content')).toBeTruthy();
+  });
+});
+
+describe('AGG-19 external concert entry', () => {
+  it('appears only in the signed-in user menu when its flag is on', () => {
+    setFlags(true);
+    show();
+    expect(screen.queryByRole('link', { name: '다른 예매처' })).toBeNull();
+    cleanup(); signIn(member); state.flags.externalConcerts = false;
+    show();
+    expect(names(openUserMenu('Tester'))).not.toContain('다른 예매처');
   });
 });
