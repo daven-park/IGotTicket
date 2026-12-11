@@ -33,6 +33,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const userMenuId = useId();
+  // A session can end outside this menu (token refresh failure). Close it in the same render so
+  // the outside-click listener is removed before the menu's ref goes away.
+  if (!user && userMenuOpen) setUserMenuOpen(false);
 
   useEffect(() => {
     if (!userMenuOpen) return;
@@ -114,6 +117,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
                   >
                     <span className="text-[#0a0a0a] dark:text-white font-semibold">{user.name}</span>님
+                    <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                      className={`ml-1 inline-block align-middle transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}>
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
                   </button>
                   {userMenuOpen && (
                     <div
