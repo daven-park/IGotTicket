@@ -301,6 +301,8 @@ PostgreSQL 16의 `UNIQUE NULLS NOT DISTINCT`로 챌린지 null 키도 하나만 
 
 상단 네비에 **"콘서트" 외에 "티켓팅 연습" 항목만 추가**한다(별도 네비바가 아니라 기존 네비에 항목 추가). `/practice`로 이동한다.
 
+계획: [화면 구조 개편](UI_RESTRUCTURE_PLAN.md)에서 주 메뉴는 이 두 항목만 남긴다(UIR-01). Virtual Room 클릭 순위 결과의 "연습하고 순위 줄이기"는 `/practice?from=queue`로 들어오며 시작 화면에 안내 한 줄만 추가한다. 게임 판정·기록 로직은 바꾸지 않는다(UIR-43).
+
 ## 상태
 
 | 영역 | 스펙 | 테스트 | 구현 |

@@ -56,6 +56,8 @@
 | OPEN-03 | 오픈 전에는 예매할 수 없다 | 오픈 전에 `GET /availability`, 대기열 진입, `POST /api/bookings`를 호출하면 409 `TICKET_NOT_OPEN`. 대기열 Redis 상태는 만들지 않는다 | `QueueAvailabilityServiceTest.not_open_returns_conflict`, `BookingServiceTest.rejects_before_open` |
 | OPEN-04 | 카운트다운을 보여준다 | 카운트다운은 서버 시각과의 차이를 보정해서 계산한다. 0이 되기 전에는 예매 버튼이 비활성이고, 0이 되면 페이지를 새로 고치지 않아도 활성화된다 | e2e `concert-open.spec.ts` (`page.clock`) |
 
+OPEN은 [화면 구조 개편](UI_RESTRUCTURE_PLAN.md)의 P3이기도 하다. `ticketOpenAt`은 Virtual Room 클릭 순위(UIR-30~33)의 기준 시각으로도 쓴다.
+
 ## WISH — 찜
 
 | ID | 요구사항 | 수락 기준 | 테스트(예정) |
@@ -64,6 +66,8 @@
 | WISH-02 | 중복 저장을 막는다 | `(user_id, concert_id)` UNIQUE. 동시에 PUT 2회를 보내도 1행만 생긴다 | `WishlistServiceIntegrationTest.concurrent_put_single_row` |
 | WISH-03 | 내 찜 목록을 본다 | `GET /api/wishlists/me`는 최근 찜한 순서로 공연 요약을 반환한다. 삭제된 공연은 제외한다 | `WishlistRepositoryTest.lists_latest_first` |
 | WISH-04 | 카드와 상세 화면에서 찜을 토글한다 | 비로그인이면 로그인 화면으로 보낸다. 요청이 실패하면 낙관적 갱신을 되돌린다 | e2e `wishlist.spec.ts` |
+
+WISH가 구현되면 추천 점수(UIR-50)에 찜한 공연의 아티스트를 반영한다.
 
 ## RANK — 예매 랭킹
 

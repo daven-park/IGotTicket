@@ -1,10 +1,16 @@
 # 구현 진행 현황
 
+2026-12-11 UIR P1 메뉴 개편(UIR-01, UIR-02)을 구현했다. PR CI에서 red 15건 실패, green 323건 통과, 변경 줄 커버리지 100%를 확인했다. 사용자 변경으로 [AGENTS.md](../AGENTS.md#실행-위치-2026-12-09-사용자-변경)의 Mac 테스트·빌드 제한을 해제했다.
+
+2026-12-09 [UIR 클릭 순위](UI_RESTRUCTURE_PLAN.md#순위-계산-오픈-직후에-몰리는-가상-참여자)를 오픈 직후 몰림 분포(N = 10,000, W = 120초, τ = 10초, ms 정밀도)로 확정하고, 실행 위치를 GCP로 되돌린 [AGENTS.md](../AGENTS.md#실행-위치-2026-12-09-사용자-변경)에 맞췄다. 문서 변경만 있다.
+
 2026-12-07 [GKE CI/CD 계약](GKE_CICD_SPEC.md)과 [운영 절차](GKE_CICD_RUNBOOK.md)를 구현했다. WIF publisher/deployer·DNS API·RBAC·상태 baseline 적용, 합성 31개 green. PR170은 main CI-only, PR171은 develop 통합이며 hosted 검사와 실제 controller 연결을 검증 중이다.
 
 2026-12-07 사용자 변경에 따라 AWS 데이터 이전을 생략하고 [새 GCP 데이터로 GKE·DuckDNS 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. core/game·HTTPS·예매/SSE·game 단일 writer·브라우저·노드 복구를 확인하고 평일 09–18시 예약을 활성화했다. 기존 GCE 예약은 해제하고 AWS 원본은 보존했다.
 
 2026-12-07 00시대 [GKE core/game 기반 준비 기록](evidence/gke-test-cutover-20261207/README.md)을 보존한다. 당시에는 AWS 인증 만료로 데이터·주소 전환 대기 중이었다. 이후 데이터 이전 취소와 실제 주소 전환은 위 최신 결과를 따른다.
+
+2026-12-06 [화면 구조 개편 계획(UIR)](UI_RESTRUCTURE_PLAN.md)과 관련 명세(Frontend, API, DB, 대기열, 공연, 콘텐츠, 연습 게임)를 갱신했다. 문서 변경만 있고 코드·테스트는 아직 없다.
 
 2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)으로 AWS/GCP 생성기의 문자열 치환을 제거했다. 후보 CI에서 수정 전 red 재현, 기존 출력 동등성, unit/Compose/Caddy parser와 기존 인프라 회귀를 통과했다. 실제 VM 설정은 재배포하지 않았다.
 

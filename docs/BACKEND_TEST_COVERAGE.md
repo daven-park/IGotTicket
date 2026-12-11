@@ -109,7 +109,6 @@ Lua, SQL, Flyway 본문의 직접 분기 커버리지는 아니다. Redis와 Pos
 검증자는 구현자의 PASS 결론이나 기존 집계 도구에 의존하지 않고 원본 XML의 counter를 직접 계산한다.
 기존 보고서 읽기와 새 실행 재현은 구분해 기록한다. 추가 원격 실행은 기존 사용자 승인 범위에서 수행하고,
 다른 자원 생성이나 실제 서비스 부하가 필요하면 그 범위를 먼저 확인한다.
-Mac에서 테스트와 빌드는 수행하지 않는다.
 
 별도 실행기 [독립 clean check 검증 도구](../scripts/test/verify-backend-coverage-independent.py)를 보존한다.
 원격의 검토된 source에 대해 소스 해시를 대조하고, cache를 사용하지 않은 clean check와 JUnit, JaCoCo의 교차 대조를 수행한다.

@@ -1,10 +1,16 @@
 # 단계별 진행 로드맵
 
+2026-12-11 UIR P1 메뉴 개편을 마쳤다. 다음은 [P2](UI_RESTRUCTURE_PLAN.md)다. Mac 로컬 테스트·빌드를 허용하고 머지 판정은 PR CI로 한다.
+
+2026-12-09 UIR 클릭 순위 모델을 확정했다(D-5). 구현 검증과 배포는 GCP 원격 환경을 기준으로 한다.
+
 2026-12-07 현재 우선 작업은 [GKE develop 자동 배포와 main 검증](GKE_CICD_RUNBOOK.md)이다. production 자원·main 앱 승격·데이터 이전은 포함하지 않는다. PR/실제 실행 근거를 확인한 뒤 연결 완료로 기록한다.
 
 2026-12-07 [GKE 새 데이터 서비스 전환](evidence/gke-fresh-start-20261207/README.md)을 완료했다. AWS 데이터 이전은 사용자 지시로 취소했다. 다음 운영 확인은 평일 09/18시 예약 이벤트이며, 현재 주소와 운영 범위는 새 결과를 따른다.
 
 2026-12-07 00시대 [GKE 기반 배포와 당시 대기 항목](evidence/gke-test-cutover-20261207/README.md)을 보존한다. 당시 계획했던 AWS 데이터 이전은 이후 사용자 지시로 취소했으며 현재 상태는 위 최신 전환 결과를 따른다.
+
+2026-12-06 [화면 구조 개편 계획(UIR)](UI_RESTRUCTURE_PLAN.md)을 확정했다. IGoTTicket은 Virtual Room 대기열을 클릭 순위 게임으로 재사용하고, 연습 게임·공연 모아보기·추천과 묶는다. 순서는 P1 내비게이션, P2 대기열 화면, P3 OPEN-01~04, P4 클릭 기록·순위, P5 결과 화면, P6 추천·홈이다. 구현은 미착수다.
 
 2026-12-05 [공통 Caddy 템플릿](CADDY_TEMPLATE_SPEC.md)의 출력 동등성과 disposable runner의 회귀·Caddy/Compose parser 검증을 완료했다. 실제 서비스 설정 반영은 별도 배포 작업이다.
 

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { useAuth } from '../hooks/useAuth';
@@ -30,18 +30,43 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { isDark, toggle } = useTheme();
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const userMenuRef = useRef<HTMLDivElement>(null);
+  const userMenuId = useId();
+  // A session can end outside this menu (token refresh failure). Close it in the same render so
+  // the outside-click listener is removed before the menu's ref goes away.
+  if (!user && userMenuOpen) setUserMenuOpen(false);
 
-  const navLinks = [
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setUserMenuOpen(false); };
+    // mousedown closes before a pointer press lands; click covers keyboard activation outside the menu.
+    const onOutside = (e: Event) => {
+      const menu = userMenuRef.current;
+      if (menu && !menu.contains(e.target as Node)) setUserMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('click', onOutside);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('click', onOutside);
+    };
+  }, [userMenuOpen]);
+
+  const mainLinks = [
     { to: '/', label: '콘서트' },
     { to: '/practice', label: '티켓팅 연습' },
-    ...(features.externalConcerts ? [{ to: '/external-concerts', label: '다른 예매처' }] : []),
-    ...(user ? [
-      { to: '/bookings', label: '예매내역' },
-      ...(features.inquiry ? [{ to: '/inquiry', label: '문의' }] : []),
-      { to: '/mypage', label: '마이페이지' },
-    ] : []),
-    ...(isAdmin && features.adminDashboard ? [{ to: '/admin', label: '관리자' }] : []),
   ];
+  // UIR-02 order: bookings, mypage, external, inquiry, admin
+  const userLinks = user ? [
+    { to: '/bookings', label: '예매내역' },
+    { to: '/mypage', label: '마이페이지' },
+    ...(features.externalConcerts ? [{ to: '/external-concerts', label: '다른 예매처' }] : []),
+    ...(features.inquiry ? [{ to: '/inquiry', label: '문의' }] : []),
+    ...(isAdmin && features.adminDashboard ? [{ to: '/admin', label: '관리자' }] : []),
+  ] : [];
 
   const isActive = (to: string) =>
     to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
@@ -68,8 +93,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </Link>
 
             {/* Desktop Nav */}
-            <nav className="hidden md:flex items-center gap-7 mx-8">
-              {navLinks.map((link) => (
+            <nav aria-label="주 메뉴" className="hidden md:flex items-center gap-7 mx-8">
+              {mainLinks.map((link) => (
                 <Link
                   key={link.to}
                   to={link.to}
@@ -87,16 +112,45 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             {/* Auth + Theme */}
             <div className="hidden md:flex items-center gap-4">
               {user ? (
-                <div className="flex items-center gap-4">
-                  <span className="text-[13px] text-[#666666] dark:text-[#8e8e93]">
-                    <span className="text-[#0a0a0a] dark:text-white font-semibold">{user.name}</span>님
-                  </span>
+                <div ref={userMenuRef} className="relative">
                   <button
-                    onClick={logout}
+                    onClick={() => setUserMenuOpen(!userMenuOpen)}
+                    aria-label={`${user.name}님`}
+                    aria-expanded={userMenuOpen}
+                    aria-controls={userMenuId}
                     className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
                   >
-                    로그아웃
+                    <span className="text-[#0a0a0a] dark:text-white font-semibold">{user.name}</span>님
+                    <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                      strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                      className={`ml-1 inline-block align-middle transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}>
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
                   </button>
+                  {userMenuOpen && (
+                    <div
+                      id={userMenuId}
+                      className="absolute right-0 mt-2 w-40 border border-[#e0e0e0] dark:border-[#2a2a2e] bg-white dark:bg-[#0a0a0b] py-1 shadow-lg"
+                    >
+                      {userLinks.map((link) => (
+                        <Link
+                          key={link.to}
+                          to={link.to}
+                          onClick={() => setUserMenuOpen(false)}
+                          className="block px-4 py-2 text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                        >
+                          {link.label}
+                        </Link>
+                      ))}
+                      <div className="my-1 border-t border-[#e0e0e0] dark:border-[#2a2a2e]" />
+                      <button
+                        onClick={() => { setUserMenuOpen(false); logout(); }}
+                        className="w-full text-left px-4 py-2 text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                      >
+                        로그아웃
+                      </button>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>
@@ -134,6 +188,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               </button>
               <button
                 onClick={() => setMenuOpen(!menuOpen)}
+                aria-label="전체 메뉴"
+                aria-expanded={menuOpen}
                 className="p-2 text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
               >
                 <div className="w-5 h-4 flex flex-col justify-between">
@@ -148,8 +204,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div className="md:hidden border-t border-[#e0e0e0] dark:border-[#2a2a2e] bg-white dark:bg-[#0a0a0b] px-4 py-4 space-y-0.5">
-            {navLinks.map((link) => (
+          <nav aria-label="모바일 메뉴" className="md:hidden border-t border-[#e0e0e0] dark:border-[#2a2a2e] bg-white dark:bg-[#0a0a0b] px-4 py-4 space-y-0.5">
+            {[...mainLinks, ...userLinks].map((link) => (
               <Link
                 key={link.to}
                 to={link.to}
@@ -190,7 +246,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </>
               )}
             </div>
-          </div>
+          </nav>
         )}
       </header>
 
