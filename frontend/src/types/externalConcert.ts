@@ -18,4 +18,6 @@ export interface ExternalConcertQuery {
   source?: ExternalConcertSource;
   page: number;
   size: number;
+  startFrom?: string; // yyyy-MM-dd
+  startTo?: string; // yyyy-MM-dd
 }
