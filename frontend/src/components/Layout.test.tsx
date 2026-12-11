@@ -124,6 +124,28 @@ describe('UIR-02 user menu', () => {
     expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('closes when a link outside the menu is activated from the keyboard', () => {
+    signIn(member);
+    show();
+    openUserMenu('Tester');
+    // Keyboard activation fires click without a preceding mousedown.
+    fireEvent.click(within(screen.getByRole('navigation', { name: '주 메뉴' })).getByRole('link', { name: '티켓팅 연습' }));
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('ignores outside presses after the layout is removed with the menu open', () => {
+    const add = vi.spyOn(document, 'addEventListener');
+    signIn(member);
+    const view = show();
+    openUserMenu('Tester');
+    const presses = add.mock.calls.filter(([type]) => type === 'mousedown');
+    const press = presses[presses.length - 1][1] as EventListener;
+    add.mockRestore();
+    view.unmount();
+    // A press can land between the ref being detached and the effect cleanup.
+    expect(() => press(new MouseEvent('mousedown'))).not.toThrow();
+  });
+
   it('opens from the name button and lists items in order for a member with all flags on', () => {
     signIn(member); setFlags(true);
     show();
