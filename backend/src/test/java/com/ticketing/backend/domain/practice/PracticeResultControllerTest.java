@@ -19,7 +19,9 @@ import com.ticketing.backend.global.util.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
@@ -39,6 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("PRAC-BE-01 결과 제출 HTTP 계약")
 class PracticeResultControllerTest {
     private static final String VALID = "{\"mode\":\"practice\",\"siteId\":\"basic\",\"venueId\":\"kspo-dome\",\"reachedRound\":1,\"totalMs\":1000}";
+    private static final String QUICK_CLICK = "{\"mode\":\"quick-click\",\"siteId\":\"%s\",\"venueId\":%s,\"reachedRound\":%s,\"totalMs\":%s}";
     @Autowired MockMvc mvc;
     @MockitoBean PracticeService service;
     @MockitoBean PracticeQueryService queries;
@@ -73,6 +76,36 @@ class PracticeResultControllerTest {
         mvc.perform(post("/api/practice/results").with(user(principal())).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
         verify(service).submit(42L, new PracticeResultRequest("challenge", "yes24", null, 10000, 86400000L));
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {0, 120000})
+    @DisplayName("UIR-CLICK-04 accepts both quick-click time boundaries")
+    void acceptsQuickClickTimeBoundaries(long totalMs) throws Exception {
+        when(service.submit(eq(42L), any())).thenReturn(new PracticeResultResponse(14L, true));
+        mvc.perform(post("/api/practice/results").with(user(principal())).contentType(MediaType.APPLICATION_JSON)
+                        .content(QUICK_CLICK.formatted("basic", "null", 0, totalMs)))
+                .andExpect(status().isCreated());
+        verify(service).submit(42L, new PracticeResultRequest("quick-click", "basic", null, 0, totalMs));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "nol, null, 0, 1000",
+            "basic, \"kspo-dome\", 0, 1000",
+            "basic, null, 1, 1000",
+            "basic, null, -1, 1000",
+            "basic, null, null, 1000",
+            "basic, null, 0, -1",
+            "basic, null, 0, 120001",
+            "basic, null, 0, null"
+    })
+    @DisplayName("UIR-CLICK-04 rejects an invalid quick-click record with 400")
+    void rejectsInvalidQuickClick(String siteId, String venueId, String round, String totalMs) throws Exception {
+        mvc.perform(post("/api/practice/results").with(user(principal())).contentType(MediaType.APPLICATION_JSON)
+                        .content(QUICK_CLICK.formatted(siteId, venueId, round, totalMs)))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false));
+        verifyNoInteractions(service);
     }
 
     @ParameterizedTest
