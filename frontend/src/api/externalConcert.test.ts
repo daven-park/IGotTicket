@@ -42,3 +42,30 @@ describe('AGG-14 외부 공연 조회 API', () => {
     await expect(getExternalConcerts({ page: 0, size: 20 })).rejects.toBe(error);
   });
 });
+
+describe('UIR-HOME-06 date range query', () => {
+  const startFrom = '2026-12-31';
+  const startTo = '2027-01-05';
+
+  it('sends both date bounds when given', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { data: { content: [] } } });
+    await getExternalConcerts({ page: 0, size: 10, startFrom, startTo });
+
+    const [url, config] = vi.mocked(apiClient.get).mock.calls[0];
+    const query = new URL(axios.getUri({ ...config, url }), 'https://example.test').searchParams;
+    expect(query.get('startFrom')).toBe(startFrom);
+    expect(query.get('startTo')).toBe(startTo);
+  });
+
+  it('sends each date bound independently and omits absent bounds', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: { data: { content: [] } } });
+    await getExternalConcerts({ page: 0, size: 10, startFrom });
+    await getExternalConcerts({ page: 0, size: 10, startTo });
+    await getExternalConcerts({ page: 0, size: 10 });
+
+    const queries = vi.mocked(apiClient.get).mock.calls.map(([url, config]) =>
+      new URL(axios.getUri({ ...config, url }), 'https://example.test').searchParams);
+    expect(queries.map((query) => [query.get('startFrom'), query.get('startTo')]))
+      .toEqual([[startFrom, null], [null, startTo], [null, null]]);
+  });
+});
