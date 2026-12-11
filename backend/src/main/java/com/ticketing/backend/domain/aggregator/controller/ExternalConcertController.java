@@ -22,8 +22,10 @@ public class ExternalConcertController {
     public ResponseEntity<ApiResponse<PageResponse<ExternalConcertResponse>>> getConcerts(
             @RequestParam(required = false) String source,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String startFrom,
+            @RequestParam(required = false) String startTo
     ) {
-        return ResponseEntity.ok(ApiResponse.success(queryService.getConcerts(source, page, size)));
+        return ResponseEntity.ok(ApiResponse.success(queryService.getConcerts(source, page, size, startFrom, startTo)));
     }
 }

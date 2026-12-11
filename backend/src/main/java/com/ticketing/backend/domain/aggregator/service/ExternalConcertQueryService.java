@@ -14,6 +14,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
@@ -30,12 +32,24 @@ public class ExternalConcertQueryService {
     private final ExternalConcertRepository repository;
 
     public PageResponse<ExternalConcertResponse> getConcerts(String source, int page, int size) {
+        return getConcerts(source, page, size, null, null);
+    }
+
+    public PageResponse<ExternalConcertResponse> getConcerts(
+            String source, int page, int size, String startFrom, String startTo
+    ) {
         Pageable pageable = pageRequest(page, size);
         Optional<ConcertSource> sourceFilter = parseSource(source);
+        LocalDate from = parseStartDate(startFrom, "startFrom");
+        LocalDate to = parseStartDate(startTo, "startTo");
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new IllegalArgumentException("startFrom은 startTo 이하여야 합니다.");
+        }
 
-        if (pageable.getOffset() > Integer.MAX_VALUE) {
-            var rows = repository.findWindow(sourceFilter.map(Enum::name).orElse(null), pageable.getOffset(), size);
-            long total = sourceFilter.map(repository::countBySource).orElseGet(repository::count);
+        if (from != null || to != null || pageable.getOffset() > Integer.MAX_VALUE) {
+            String sourceName = sourceFilter.map(Enum::name).orElse(null);
+            var rows = repository.findWindow(sourceName, from, to, pageable.getOffset(), size);
+            long total = repository.countWindow(sourceName, from, to);
             return PageResponse.from(new PageImpl<>(rows, pageable, total).map(ExternalConcertResponse::from));
         }
 
@@ -43,6 +57,21 @@ public class ExternalConcertQueryService {
                 ? repository.findBySource(sourceFilter.get(), pageable)
                 : repository.findAll(pageable);
         return PageResponse.from(concerts.map(ExternalConcertResponse::from));
+    }
+
+    private static LocalDate parseStartDate(String value, String parameter) {
+        if (value == null) {
+            return null;
+        }
+        String errorMessage = "요청 파라미터 형식이 올바르지 않습니다: " + parameter;
+        if (!value.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")) {
+            throw new IllegalArgumentException(errorMessage);
+        }
+        try {
+            return LocalDate.parse(value);
+        } catch (DateTimeParseException e) {
+            throw new IllegalArgumentException(errorMessage, e);
+        }
     }
 
     private static Pageable pageRequest(int page, int size) {
