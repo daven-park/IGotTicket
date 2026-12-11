@@ -14,6 +14,9 @@ const state = vi.hoisted(() => ({
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ logout: state.logout }) }));
 vi.mock('../hooks/useTheme', () => ({ useTheme: () => ({ isDark: state.isDark, toggle: state.toggle }) }));
 vi.mock('../config/features', () => ({ features: state.flags }));
+vi.mock('./ServerClock', () => ({
+  default: () => <span role="timer" aria-label="서버 시간">03:04:05.006</span>,
+}));
 
 const MAIN = ['콘서트', '티켓팅 연습'];
 const member: User = { id: 1, name: 'Tester', email: 'tester@example.com', createdAt: '', role: 'USER' };
@@ -252,5 +255,20 @@ describe('AGG-19 external concert entry', () => {
     cleanup(); signIn(member); state.flags.externalConcerts = false;
     show();
     expect(names(openUserMenu('Tester'))).not.toContain('다른 예매처');
+  });
+});
+
+describe('UIR-CLOCK-03', () => {
+  it('renders the server clock in the header', () => {
+    show();
+    const header = within(screen.getByRole('banner'));
+    const clock = header.getByRole('timer', { name: '서버 시간' });
+    const nav = header.getByRole('navigation', { name: '주 메뉴' });
+    const auth = header.getByRole('link', { name: '로그인' });
+    const mobileToggle = header.getByRole('button', { name: '전체 메뉴' });
+
+    expect(nav.compareDocumentPosition(clock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(clock.compareDocumentPosition(auth) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(clock.parentElement?.parentElement?.contains(mobileToggle)).toBe(true);
   });
 });
