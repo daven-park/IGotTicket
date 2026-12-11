@@ -117,21 +117,10 @@ export interface RankingResponse {
 }
 ```
 
-### 추천 타입 (UIR 계획)
+### 실전 공연 구분 (UIR 계획)
 
-`GET /api/concerts/recommendations` 응답. 규칙은 [화면 구조 개편 계획 5장](../UI_RESTRUCTURE_PLAN.md#5-추천-콘서트-d-4)을 따른다.
-
-```typescript
-export interface RecommendedConcert {
-  concert: Concert;
-  score: number;             // 같은 아티스트 +3, 같은 공연장 +1 (WISH 구현 후 찜 아티스트 +2)
-  reasons: Array<'SAME_ARTIST' | 'SAME_VENUE' | 'WISHED_ARTIST'>;
-}
-
-export interface RecommendedConcertsResponse {
-  items: RecommendedConcert[]; // 점수 0인 후보는 제외. 비면 홈은 OPEN-02 오픈 임박 목록을 쓴다
-}
-```
+실전 모의 티켓팅은 `createConcert`로 가상 공연과 좌석을 매번 새로 만든다. `concerts`에 실전 공연 구분 컬럼을 두고 공연 목록, 관리자 통계, 좌석 게임의 공연 읽기에서 뺀다(UIR-REAL-01, 02).
+추천 콘서트(`GET /api/concerts/recommendations`)는 2026-12-11 개정으로 보류했다([대체된 요구사항](../UI_RESTRUCTURE_PLAN.md#11-대체된-요구사항-2026-12-11)).
 
 ---
 

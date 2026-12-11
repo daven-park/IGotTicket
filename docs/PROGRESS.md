@@ -1,8 +1,10 @@
 # 구현 진행 현황
 
+2026-12-11 [UIR 계획](UI_RESTRUCTURE_PLAN.md)을 티켓팅 연습장 방향으로 개정했다(D-6~D-14). 홈은 티켓팅 연습, Virtual Room은 실전 모의 티켓팅(개인·공용 모드, 봇 경쟁) 엔진이 되고, 서버 시계·빠른 클릭·포인트·배수 도전·펫을 계획에 넣었다. 문서 변경만 있다.
+
 2026-12-11 UIR P1 메뉴 개편(UIR-01, UIR-02)을 구현했다. PR CI에서 red 15건 실패, green 323건 통과, 변경 줄 커버리지 100%를 확인했다. 사용자 변경으로 [AGENTS.md](../AGENTS.md#실행-위치-2026-12-09-사용자-변경)의 Mac 테스트·빌드 제한을 해제했다.
 
-2026-12-09 [UIR 클릭 순위](UI_RESTRUCTURE_PLAN.md#순위-계산-오픈-직후에-몰리는-가상-참여자)를 오픈 직후 몰림 분포(N = 10,000, W = 120초, τ = 10초, ms 정밀도)로 확정하고, 실행 위치를 GCP로 되돌린 [AGENTS.md](../AGENTS.md#실행-위치-2026-12-09-사용자-변경)에 맞췄다. 문서 변경만 있다.
+2026-12-09 [UIR 클릭 순위](UI_RESTRUCTURE_PLAN.md#가상-참여자-분포)를 오픈 직후 몰림 분포(N = 10,000, W = 120초, τ = 10초, ms 정밀도)로 확정하고, 실행 위치를 GCP로 되돌린 [AGENTS.md](../AGENTS.md#실행-위치-2026-12-09-사용자-변경)에 맞췄다. 문서 변경만 있다.
 
 2026-12-07 [GKE CI/CD 계약](GKE_CICD_SPEC.md)과 [운영 절차](GKE_CICD_RUNBOOK.md)를 구현했다. WIF publisher/deployer·DNS API·RBAC·상태 baseline 적용, 합성 31개 green. PR170은 main CI-only, PR171은 develop 통합이며 hosted 검사와 실제 controller 연결을 검증 중이다.
 

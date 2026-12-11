@@ -72,34 +72,15 @@ query JWT만 전달하면 `401`이다. 계약과 경로 목록은 [API 명세](.
 
 > 상태: ✅ Phase 4 완료. Redis 내부 상태 변경은 Lua로 원자화했고, Dev VM에서 REST lifecycle 500 VU·L4 spike 500명·SSE 500 연결을 모두 검증했다. 실제 Tomcat SSE timeout ASYNC dispatch도 테스트 전용 100ms timeout으로 회귀 검증한다. 관리자 큐 API는 별도 후속 범위이며, 다중 인스턴스 SSE event fan-out은 Phase 6에서 HPA를 열기 전 구현·검증한다.
 
-## 예매 클릭 순위 (UIR 계획)
+## 실전 모의 티켓팅 (UIR 계획)
 
-IGoTTicket은 이 대기열 서비스를 게임 콘텐츠로 재사용한다. 예매 클릭의 티켓팅 시간(서버 수신 시각 − `ticketOpenAt`)을 기록하고 순위를 계산한다.
-계산식과 수락 기준은 [화면 구조 개편 계획](../UI_RESTRUCTURE_PLAN.md#4-예매-클릭-순위-d-2-d-3)을 따른다.
+IGoTTicket은 이 대기열을 실전 모의 티켓팅의 서버 엔진으로 재사용한다(2026-12-11 개정). 수락 기준은 [화면 구조 개편 계획 P5·P6](../UI_RESTRUCTURE_PLAN.md#p5-실전-개인-모드-core-프론트)을 따른다.
 
-```typescript
-export interface ClickRecordRequest {
-  concertId: number;
-}
-
-export interface ClickRecordResponse {
-  concertId: number;
-  ticketingMs: number;       // 오픈 후 첫 클릭까지 걸린 시간(ms). 화면은 초 단위 소수점 셋째 자리
-}
-
-export interface ClickRankResponse {
-  concertId: number;
-  ticketingMs: number;
-  rank: number;              // 1부터
-  total: number;             // realParticipants + virtualParticipants
-  realParticipants: number;
-  virtualParticipants: number;
-  topPercent: number;        // ceil(rank / total * 100)
-}
-```
-
-- 저장 키는 [API 명세의 Redis 표](../API_SPEC.md#redis-구조-phase-4-참고), 회차 규칙은 계획 문서 4장을 따른다.
-- 기존 대기열 세션·시퀀스·입장 Lua는 바꾸지 않는다. 클릭 기록은 대기열 입장 여부와 독립이다.
+- 실전 공연은 매번 새로 만든 가상 공연이다. 대기열 키가 `concertId` 단위라 공연마다 자동으로 분리된다.
+- 실전 공연의 `enter`는 서버 수신 시각 − 오픈 시각을 클릭 기록으로 남긴다. 오픈 전 진입은 `409 TICKET_NOT_OPEN`이다.
+- 실전 공연은 공연별 입장 속도를 쓴다(기본 200명/초). 기존 공연의 입장 속도와 Lua 동작은 바꾸지 않는다(UIR-REAL-05).
+- 봇 시뮬레이터는 HTTP를 거치지 않고 이 서비스와 좌석 선점·예매 서비스를 직접 호출한다.
+- 2026-12-06 계획의 별도 클릭 기록 API(`ClickRecordResponse`, `ClickRankResponse`)는 대체했다.
 
 ## Redis 원자성 경계
 
