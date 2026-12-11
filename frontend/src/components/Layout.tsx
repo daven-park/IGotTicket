@@ -108,6 +108,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 <div ref={userMenuRef} className="relative">
                   <button
                     onClick={() => setUserMenuOpen(!userMenuOpen)}
+                    aria-label={`${user.name}님`}
                     aria-expanded={userMenuOpen}
                     aria-controls={userMenuId}
                     className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
