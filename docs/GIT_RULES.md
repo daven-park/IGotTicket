@@ -298,7 +298,22 @@ git push
 | Codex | Claude |
 
 - 작성 에이전트는 커밋의 `Co-Authored-By` 줄과 PR 본문 끝 서명으로 구분한다. 작성 세션은 PR 본문에 작성 에이전트를 적는다.
-- 검수자는 PR 작성·테스트 작성에 참여하지 않은 새 세션이다. 작성 세션의 대화 맥락을 넘기지 않고 PR 번호, 이 절의 등급 기준, [테스트 정책](TEST_POLICY.md)만 넘긴다. Orca를 쓰면 다른 에이전트의 worker로 띄운다.
+- 검수자는 PR 작성·테스트 작성에 참여하지 않은 새 세션이다. 작성 세션의 대화 맥락을 넘기지 않고 PR 번호, 이 절의 등급 기준, [테스트 정책](TEST_POLICY.md)만 넘긴다.
+- 검수 세션을 띄우는 방법:
+  - 작성 세션이 Orca 터미널 안에 있으면 상대 에이전트를 Orca worker로 띄운다.
+  - 아니면 상대 에이전트의 CLI를 읽기 전용으로 실행한다. 검수 요청은 파일로 만들어 넘기고 마지막 답을 파일로 받는다.
+
+    ```bash
+    # Claude가 작성한 PR → Codex 검수
+    codex exec -s read-only -C <저장소> -o <결과.md> - < <검수요청.md>
+
+    # Codex가 작성한 PR → Claude 검수 (읽기·조회 도구만 허용)
+    claude -p "$(cat <검수요청.md>)" \
+      --allowedTools "Read,Grep,Glob,Bash(git show:*),Bash(git log:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr checks:*)" \
+      > <결과.md>
+    ```
+
+  - 읽기 전용 실행은 네트워크가 막힐 수 있다. 실행 전에 `gh pr view`, `gh pr diff`, `gh pr checks` 결과와 PR 커밋 목록을 파일로 저장하고 `git fetch`로 PR 브랜치를 받아 둔 뒤, 검수 요청에 그 경로를 적는다.
 - 검수자는 코드를 고치지 않고 등급별 항목과 판정만 돌려준다. 수정은 작성 세션이 하고, 수정 뒤에는 같은 검수자 계열이 다시 검수한다.
 - 상대 에이전트를 띄울 수 없으면 자동 머지하지 않는다. 같은 회사 에이전트로 대신 검수하지 않고 🟡으로 사용자에게 넘긴다.
 
