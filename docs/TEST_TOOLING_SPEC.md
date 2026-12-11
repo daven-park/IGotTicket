@@ -28,6 +28,6 @@ R-1 이후의 production 구조 변경은 해당 도메인의 스펙과 red 실�
 
 UX 검증의 원격 진단은 [CI-EVIDENCE 허용 목록](../scripts/ci/SAFE_UNITTEST.md#frontend--ux-per-test-evidence-ci-evidence)의 테스트별 식별자·상태·고정 실패 분류를 보존한다. assertion payload, 별도 테스트 입력값과 원시 출력을 저장하지 않는다. Playwright 원본 JSON은 메모리에서만 처리한다. 예약된 연습 게임 red와 분리해 `booking-room-queue.spec.ts`만 PR CI에서 실행한다.
 
-Mac은 편집, Git, AST와 문서 링크 검사만 수행한다. 실제 단위 테스트와 빌드는 GitHub Ubuntu runner에서 실행한다.
+단위 테스트와 빌드는 Mac 로컬에서도 실행할 수 있다(2026-12-11). 최종 판정은 GitHub Ubuntu runner의 PR CI 결과다.
 기존 AWS 앱 EC2에서 테스트하지 않으며, 이 도구 변경은 서버 배포나 추가 유료 자원 생성을 포함하지 않는다.
 첫 red 실행, 최초 frontend baseline, 최종 gate 판정은 각각 다른 source SHA와 함께 기록한다.

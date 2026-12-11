@@ -1,5 +1,7 @@
 # 클라우드 실행 기준과 전환 기록
 
+2026-12-11 사용자 변경: Mac 로컬에서도 테스트·빌드를 실행할 수 있다. 머지 판정은 PR CI가 한다. [AGENTS.md 실행 위치](../AGENTS.md#실행-위치-2026-12-09-사용자-변경)를 고쳤다.
+
 2026-12-09 사용자 변경: 배포와 원격 테스트·빌드는 다시 GCP(GKE)를 쓴다. [AGENTS.md 실행 위치](../AGENTS.md#실행-위치-2026-12-09-사용자-변경)를 이에 맞췄고, 아래 AWS 기준은 과거 기록이다.
 
 2026-12-07 사용자 변경: [GKE 테스트 전환 결과](evidence/gke-fresh-start-20261207/README.md)와 [develop CI/CD](GKE_CICD_RUNBOOK.md)가 현재 테스트 실행 기준이다. main 앱은 검증만 하고 AWS 원본은 보존한다. 아래 AWS 전환 내용은 과거 기록이다.
@@ -59,7 +61,7 @@ AWS 후보의 과거 실패와 원격 검증 기록도 함께 보존했다.
 | 작업 | 현재 진입점 | 상태 |
 | --- | --- | --- |
 | 코드 검증 | [PR CI](../.github/workflows/pr-ci.yml), [저장소 검사](../.github/workflows/repository-checks.yml) | cloud credential 없이 동작하는 검증 경로 |
-| 백엔드 테스트 | [커버리지와 독립 검증](BACKEND_TEST_COVERAGE.md) | AWS 원격 실행, Mac은 편집과 정적 검사 |
+| 백엔드 테스트 | [커버리지와 독립 검증](BACKEND_TEST_COVERAGE.md) | AWS 원격 실행 기록. 2026-12-11부터 Mac 로컬 실행도 허용 |
 | AWS 인프라 후보 | [AWS 실행 진입점](../infra/aws/README.md) | Terraform, Helm, Ansible 후보와 원격 mock 검증. cloud apply는 미실행 |
 | EKS 목표 | [비용과 구축 계획](AWS_EKS_MIGRATION_PLAN.md) | 사전 조건과 실제 plan, 서비스 허용, 배포 검증이 남은 계획 |
 | 앱 비밀값 후보 | [AWS runtime secret 계약](../scripts/aws/RUNTIME_SECRET.md) | 실제 SSM 값과 Kubernetes Secret 동기화는 별도 실행 경계 |
