@@ -63,6 +63,8 @@ develop 반영과 배포 전까지 운영 스키마가 아니다.
 | wishlists | 새 테이블: id, user FK, concert FK `ON DELETE CASCADE`, created_at. UNIQUE `(user_id, concert_id)` | WISH-02 |
 | bookings | 인덱스 `(status, booked_at)` 랭킹 기간 집계용 | RANK-01 |
 
+빠른 클릭 기록(UIR-CLICK-04)은 `practice_result`·`practice_best`의 `mode` CHECK에 `'quick-click'`을 더하는 migration으로 저장한다(round 0, `total_ms` = 클릭 ms).
+
 [화면 구조 개편](UI_RESTRUCTURE_PLAN.md)의 실전 모의 티켓팅(2026-12-11 개정)은 `concerts`에 실전 공연 구분 컬럼을 추가하고 기존 `concerts`·`seats`·`bookings`를 그대로 쓴다. 포인트 원장과 펫 테이블의 위치·스키마는 해당 단계(P7, P9)에서 확정한다. 계획이며 migration은 아직 없다.
 
 > **티켓팅 연습 게임의 기록 테이블은 이 스키마에 추가하지 않는다.** 게임 기록·랭킹은 **별도 migration**의 게임 전용 스키마(`practice_result`/`practice_best`)로 두고 예매 스키마를 FK로 참조하지 않는다(값 참조). 단 게임은 연습 콘텐츠로 **예매의 공연·좌석 구조를 read-only로 읽는다**(쓰기·예매/대기열 로직은 분리). 상세: [게임 전용 DB 스키마](PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리).
