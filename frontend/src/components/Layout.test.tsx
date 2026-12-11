@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Layout from './Layout';
 import { useAuthStore } from '../store/authStore';
@@ -88,6 +88,40 @@ describe('UIR-02 user menu', () => {
     const mobile = openMobile();
     expect(within(mobile).getByRole('link', { name: '로그인' })).toBeTruthy();
     expect(within(mobile).getByRole('link', { name: '회원가입' })).toBeTruthy();
+  });
+
+  it.each([
+    ['guest', '로그인', null, '/login'],
+    ['guest', '회원가입', null, '/signup'],
+    ['member', '예매내역', member, '/bookings'],
+  ])('navigates and closes the mobile menu from each auth link (%s, %s)', (_who, label, user, href) => {
+    signIn(user);
+    show();
+    const link = within(openMobile()).getByRole('link', { name: label as string });
+    expect(link.getAttribute('href')).toBe(href);
+    fireEvent.click(link);
+    expect(screen.queryByRole('navigation', { name: '모바일 메뉴' })).toBeNull();
+  });
+
+  it('shows a decorative expand arrow next to the name', () => {
+    signIn(member);
+    show();
+    const button = userButton('Tester');
+    expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it('closes the user menu without errors when the session ends while it is open', () => {
+    const onError = vi.fn();
+    window.addEventListener('error', onError);
+    signIn(member);
+    show();
+    openUserMenu('Tester');
+    act(() => signIn(null));
+    fireEvent.mouseDown(screen.getByText('Page content'));
+    act(() => signIn(member));
+    window.removeEventListener('error', onError);
+    expect(onError).not.toHaveBeenCalled();
+    expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
   });
 
   it('opens from the name button and lists items in order for a member with all flags on', () => {
