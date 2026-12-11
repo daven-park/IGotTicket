@@ -192,8 +192,8 @@ Phase 1~7에서 좌석 동시성, Redis 대기열, 부하·장애 테스트로 �
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
-| UIR-01 | 데스크톱·모바일 주 메뉴는 로그인 여부와 flag에 관계없이 "콘서트", "티켓팅 연습" 두 개다 | `components/Layout.test.tsx` ‘UIR-01’ |
-| UIR-02 | 로그인 사용자는 이름 버튼으로 사용자 메뉴를 연다. 예매내역, 마이페이지, 로그아웃이 있고 다른 예매처·문의·관리자는 flag와 권한에 따라 보인다. 항목은 6장 순서를 따른다. Esc, 바깥 클릭, 항목 선택으로 닫히고 버튼에 `aria-expanded`가 있다. 비로그인이면 이름 버튼 대신 로그인·회원가입이 있다 | `Layout.test.tsx` ‘UIR-02’ |
+| UIR-01 | 데스크톱·모바일 주 메뉴는 로그인 여부와 flag에 관계없이 "콘서트", "티켓팅 연습" 두 개다. 햄버거 버튼에 `aria-expanded`가 있고 모바일 메뉴는 항목 선택으로 닫힌다 | `components/Layout.test.tsx` ‘UIR-01 main navigation’: `desktop and mobile main menus have only two items (%s)`, `links main items to their routes`, `marks the hamburger expanded state and closes the mobile menu after navigation` |
+| UIR-02 | 로그인 사용자는 이름 버튼("{이름}님", 펼침 화살표)으로 사용자 메뉴를 연다. 화살표는 접근 이름에 들어가지 않는다. 예매내역, 마이페이지, 로그아웃이 있고 다른 예매처·문의·관리자는 flag와 권한에 따라 보인다. 항목은 6장 순서를 따른다. Esc, 바깥 클릭, 항목 선택으로 닫히고 버튼에 `aria-expanded`가 있다. 메뉴가 열린 채 로그인이 해제되면(토큰 갱신 실패 등) 오류 없이 닫히고, 다시 로그인해도 닫힌 상태다. 비로그인이면 이름 버튼 대신 로그인·회원가입이 있고, 모바일의 로그인·회원가입·예매내역은 누르면 해당 경로로 가며 모바일 메뉴가 닫힌다 | `Layout.test.tsx` ‘UIR-02 user menu’: `shows login and signup instead of a user menu for guests`, `navigates and closes the mobile menu from each auth link (%s, %s)`, `opens from the name button and lists items in order for a member with all flags on`, `shows a decorative expand arrow next to the name`, `adds the admin item only for administrators with the admin flag`, `hides flagged items when flags are off, even for administrators`, `closes with Escape, outside click and item selection`, `ignores other keys and toggles closed from the name button`, `closes the user menu without errors when the session ends while it is open`, `logs out from the user menu and closes it`, `lists main items then user items in the same order on mobile` |
 | UIR-03 | `/bookings`, `/mypage`, `/inquiry`, `/admin` 직접 진입은 기존처럼 동작한다 | `Pages.test.tsx` 기존 테스트 유지 |
 
 ### P2 대기열 화면 (프론트)
