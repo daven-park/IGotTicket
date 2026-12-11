@@ -318,21 +318,21 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
-| UIR-HOME-01 | `/`는 티켓팅 연습 홈이다. 스테이지 선택에 빠른 클릭, 좌석 게임 연습, 챌린지, 실전 모의 티켓팅이 있다. 실전은 비로그인이면 "로그인 필요"를 표시하고 누르면 로그인으로 보낸다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-01’ |
-| UIR-HOME-05 | 연습 홈 랭킹판은 모드별 상위 기록을 `GET /api/practice/ranking`에서 읽는다. 실전 공용 랭킹판은 P6 전까지 숨긴다. 랭킹 읽기에 실패해도 스테이지 선택은 동작한다 | `PracticeHome.test.tsx` ‘UIR-HOME-05’ |
-| UIR-HOME-06 | `/concerts` 상단 캐러셀은 시작일이 오늘부터 5일 안인 외부 공연을 시작일 오름차순으로 보인다. 5초마다 넘어가고 정지·이전·다음·위치 점 조작이 있다. 해당 공연이 없으면 캐러셀을 숨긴다 | `pages/Concerts.test.tsx` ‘UIR-HOME-06’ |
-| UIR-HOME-02 | 주 메뉴 "콘서트"는 `/concerts`로 간다. 비로그인이면 로그인으로 보내고 로그인 후 `/concerts`로 돌아온다 | `Layout.test.tsx`, `App` 라우트 테스트 ‘UIR-HOME-02’ |
-| UIR-HOME-03 | `/concerts`는 `VITE_ENABLE_EXTERNAL_CONCERTS=true`이면 외부 공연 목록을, 아니면 "준비 중" 안내를 보인다. 실전 공연은 나오지 않는다 | `pages/Concerts.test.tsx` ‘UIR-HOME-03 flag on/off’ |
-| UIR-HOME-04 | 기존 `/external-concerts`는 `/concerts`로 이동한다 | 라우트 테스트 ‘UIR-HOME-04’ |
+| UIR-HOME-01 | `/`는 티켓팅 연습 홈(게임 톤)이다. 스테이지 선택에 빠른 클릭(`/practice/quick-click`), 좌석 게임 연습·챌린지(`/practice`), 실전 모의 티켓팅(`/real`)이 있다. 아직 없는 화면(빠른 클릭 P4, 실전 P5)은 "준비 중"으로 비활성 표시한다. 실전은 비로그인이면 "로그인 필요"를 표시하고 누르면 로그인으로 보낸다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-01’: `lists the stages with their routes and marks unbuilt ones as coming soon`, `sends guests to login from the real-mode stage` |
+| UIR-HOME-02 | 주 메뉴 "콘서트"는 `/concerts`로 간다. 비로그인이면 로그인으로 보내고 로그인 후 `/concerts`로 돌아온다 | `components/Layout.test.tsx` ‘UIR-HOME-02’: `links the concerts menu to /concerts`; `AppRoutes.test.tsx` ‘UIR-HOME-02’: `redirects guests from /concerts to login with the return path`, `renders the practice home at /` |
+| UIR-HOME-03 | `/concerts`는 `VITE_ENABLE_EXTERNAL_CONCERTS=true`이면 외부 공연 목록(기존 `ExternalConcerts` 구조: 출처 탭, 카드, 페이지 이동)을, 아니면 "준비 중" 안내를 보이고 외부 공연 API를 호출하지 않는다. 실전 공연은 나오지 않는다 | `pages/Concerts.test.tsx` ‘UIR-HOME-03’: `shows external concerts when the flag is on`, `shows the coming-soon notice without calling the API when the flag is off` |
+| UIR-HOME-04 | 기존 `/external-concerts`는 `/concerts`로 이동한다 | `AppRoutes.test.tsx` ‘UIR-HOME-04’: `redirects /external-concerts to /concerts` |
+| UIR-HOME-05 | 연습 홈 랭킹판은 챌린지와 좌석 게임 연습(공연장별) 상위 5개 기록을 `GET /api/practice/ranking`에서 읽는다. 실전 공용 랭킹판은 P6 전까지 숨긴다. 랭킹 읽기에 실패해도 스테이지 선택은 동작한다 | `PracticeHome.test.tsx` ‘UIR-HOME-05’: `shows the top five records per mode from the ranking API`, `keeps stage selection working when the ranking request fails`, `does not show a real round board before P6` |
+| UIR-HOME-06 | `/concerts` 상단 캐러셀은 시작일이 오늘(KST)부터 5일 뒤까지인 외부 공연을 시작일 오름차순으로 최대 10개 보인다. 5초마다 넘어가고 정지·이전·다음·위치 점 조작이 있다. 해당 공연이 없으면 캐러셀을 숨긴다. `GET /api/external-concerts`는 선택 파라미터 `startFrom`·`startTo`(ISO 날짜, 양끝 포함)로 시작일을 거른다. 형식 오류나 `startFrom > startTo`는 `400` | `Concerts.test.tsx` ‘UIR-HOME-06’: `requests concerts starting within five days for the carousel`, `advances every five seconds and supports pause, previous, next and dots`, `hides the carousel when no concert starts within five days`; `ExternalConcertQueryServiceTest` ‘UIR-HOME-06’: `filters by an inclusive start date range`; `ExternalConcertApiIntegrationTest` ‘UIR-HOME-06’: `rejects a malformed or reversed start date range with 400` |
 
 ### P3 서버 시계 (백엔드, 프론트)
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
-| UIR-CLOCK-01 | `GET /api/time`은 인증 없이 `200`과 `{ serverEpochMs }`를 돌려준다. 값은 서버 `Clock`에서 온다 | `TimeControllerTest` |
-| UIR-CLOCK-02 | offset 계산은 순수 함수다. 측정값 여러 개 중 왕복 시간이 가장 짧은 것으로 `serverMs − (t0 + t1) / 2`를 낸다 | `utils/serverTime.test.ts` |
-| UIR-CLOCK-03 | 내비바에 서버 시계가 `HH:mm:ss.SSS`로 보인다. 동기화 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` |
-| UIR-CLOCK-04 | 시계 갱신은 시계 컴포넌트만 다시 그린다 | `ServerClock.test.tsx` 렌더 횟수 검사 |
+| UIR-CLOCK-01 | `GET /api/time`은 인증 없이 `200`과 `{ serverEpochMs }`를 돌려준다. 값은 서버 `Clock`에서 온다 | `TimeControllerTest` ‘UIR-CLOCK-01’: `returns the server clock epoch millis without authentication` |
+| UIR-CLOCK-02 | offset 계산은 순수 함수다. 측정값 여러 개 중 왕복 시간이 가장 짧은 것으로 `serverMs − (t0 + t1) / 2`를 낸다. 측정값이 없으면 실패를 돌려준다 | `utils/serverTime.test.ts` ‘UIR-CLOCK-02’: `uses the sample with the shortest round trip`, `returns null when there are no samples` |
+| UIR-CLOCK-03 | 내비바에 서버 시계가 `HH:mm:ss.SSS`로 보인다. 동기화는 5회 측정한다. 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` ‘UIR-CLOCK-03’: `shows server time as HH:mm:ss.SSS after syncing`, `shows a failure notice when syncing fails`; `Layout.test.tsx` ‘UIR-CLOCK-03’: `renders the server clock in the header` |
+| UIR-CLOCK-04 | 시계는 100ms마다 자기 텍스트만 갱신한다. Layout은 다시 그리지 않는다 | `ServerClock.test.tsx` ‘UIR-CLOCK-04’: `updates every 100ms without re-rendering its parent` |
 
 ### P4 빠른 클릭 게임 (game, 프론트)
 
