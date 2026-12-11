@@ -40,14 +40,18 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!userMenuOpen) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setUserMenuOpen(false); };
-    const onDown = (e: MouseEvent) => {
-      if (!userMenuRef.current!.contains(e.target as Node)) setUserMenuOpen(false);
+    // mousedown closes before a pointer press lands; click covers keyboard activation outside the menu.
+    const onOutside = (e: Event) => {
+      const menu = userMenuRef.current;
+      if (menu && !menu.contains(e.target as Node)) setUserMenuOpen(false);
     };
     document.addEventListener('keydown', onKey);
-    document.addEventListener('mousedown', onDown);
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('click', onOutside);
     return () => {
       document.removeEventListener('keydown', onKey);
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('click', onOutside);
     };
   }, [userMenuOpen]);
 
