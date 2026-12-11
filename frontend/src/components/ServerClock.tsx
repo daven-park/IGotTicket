@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getServerTime } from '../api/time';
-import { computeOffset, type ServerTimeSample } from '../utils/serverTime';
+import { useServerOffset } from '../hooks/useServerOffset';
 
 function formatTime(epochMs: number): string {
   const time = new Date(epochMs);
@@ -12,43 +11,21 @@ function formatTime(epochMs: number): string {
 }
 
 export default function ServerClock() {
+  const { offset, failed } = useServerOffset();
   const [text, setText] = useState('');
 
   useEffect(() => {
-    let active = true;
-    let interval: number | undefined;
+    if (offset === null) return;
 
-    async function sync() {
-      const samples: ServerTimeSample[] = [];
-      for (let i = 0; i < 5; i++) {
-        const t0 = Date.now();
-        const serverMs = await getServerTime().catch(() => null);
-        const t1 = Date.now();
-        if (!active) return;
-        if (serverMs !== null) samples.push({ t0, serverMs, t1 });
-      }
-
-      const offset = computeOffset(samples);
-      if (offset === null) {
-        setText('서버 시간 확인 실패');
-        return;
-      }
-
-      const update = () => setText(formatTime(Date.now() + offset));
-      update();
-      interval = window.setInterval(update, 100);
-    }
-
-    void sync();
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, []);
+    const update = () => setText(formatTime(Date.now() + offset));
+    update();
+    const interval = window.setInterval(update, 100);
+    return () => window.clearInterval(interval);
+  }, [offset]);
 
   return (
     <span role="timer" aria-label="서버 시간" className="whitespace-nowrap font-mono text-xs text-[#666666] dark:text-[#8e8e93]">
-      {text}
+      {failed ? '서버 시간 확인 실패' : text}
     </span>
   );
 }
