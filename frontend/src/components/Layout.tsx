@@ -56,7 +56,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, [userMenuOpen]);
 
   const mainLinks = [
-    { to: '/', label: '콘서트' },
+    { to: '/concerts', label: '콘서트' },
     { to: '/practice', label: '티켓팅 연습' },
   ];
   // UIR-02 order: bookings, mypage, external, inquiry, admin
@@ -68,8 +68,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     ...(isAdmin && features.adminDashboard ? [{ to: '/admin', label: '관리자' }] : []),
   ] : [];
 
-  const isActive = (to: string) =>
-    to === '/' ? location.pathname === '/' : location.pathname.startsWith(to);
+  const isActive = (to: string) => location.pathname.startsWith(to);
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0a0a0b] text-[#0a0a0a] dark:text-[#f5f5f7] transition-colors duration-200">
