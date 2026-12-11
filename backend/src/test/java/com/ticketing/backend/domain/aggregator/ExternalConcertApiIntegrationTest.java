@@ -9,6 +9,8 @@ import com.ticketing.backend.domain.aggregator.service.SyncResult;
 import com.ticketing.backend.support.IntegrationTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -20,6 +22,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -128,6 +131,61 @@ class ExternalConcertApiIntegrationTest extends IntegrationTestSupport {
         mvc.perform(get("/api/external-concerts").param("size", "abc"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "not-a-date,", ",2026-02-30", "2026-12-2,", ",''",
+            "2026-12-26,2026-12-25"
+    })
+    @DisplayName("UIR-HOME-06 rejects a malformed or reversed start date range with 400")
+    void list_invalidStartDateRange_returns400(String startFrom, String startTo) throws Exception {
+        var request = get("/api/external-concerts");
+        if (startFrom != null) {
+            request.param("startFrom", startFrom);
+        }
+        if (startTo != null) {
+            request.param("startTo", startTo);
+        }
+
+        mvc.perform(request)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.data").value(nullValue()))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+    }
+
+    @Test
+    @DisplayName("UIR-HOME-06 applies date bounds before ordering and paging")
+    void list_startDateBounds_filterBeforePaging() throws Exception {
+        save(ConcertSource.YES24, "before", LocalDate.of(2026, 12, 24));
+        save(ConcertSource.YES24, "first-on-lower-bound", LocalDate.of(2026, 12, 25));
+        ExternalConcert second = save(ConcertSource.YES24, "second-on-lower-bound", LocalDate.of(2026, 12, 25));
+        save(ConcertSource.MELON_TICKET, "other-source", LocalDate.of(2026, 12, 25));
+        ExternalConcert upper = save(ConcertSource.YES24, "upper-bound", LocalDate.of(2026, 12, 26));
+        save(ConcertSource.YES24, "after", LocalDate.of(2026, 12, 27));
+
+        mvc.perform(get("/api/external-concerts").param("source", "yes24")
+                        .param("startFrom", "2026-12-25").param("startTo", "2026-12-26")
+                        .param("page", "1").param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(3))
+                .andExpect(jsonPath("$.data.content[0].id").value(second.getId()));
+
+        mvc.perform(get("/api/external-concerts").param("startFrom", "2026-12-26"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content[0].id").value(upper.getId()));
+
+        mvc.perform(get("/api/external-concerts").param("startTo", "2026-12-25"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(4));
+
+        mvc.perform(get("/api/external-concerts").param("startFrom", "2026-12-26")
+                        .param("startTo", "2026-12-26").param("page", "2147483647"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.totalElements").value(1))
+                .andExpect(jsonPath("$.data.content").isEmpty());
     }
 
     @Test

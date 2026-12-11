@@ -84,6 +84,30 @@ class ExternalConcertQueryServiceTest {
         verify(repository).findBySource(eq(ConcertSource.MELON_TICKET), any(Pageable.class));
     }
 
+    @Test
+    @DisplayName("UIR-HOME-06 filters by an inclusive start date range")
+    void getConcerts_withStartDateRange_includesBothBounds() {
+        // given
+        LocalDate startFrom = LocalDate.of(2026, 12, 25);
+        LocalDate startTo = LocalDate.of(2026, 12, 26);
+        LocalDateTime seenAt = LocalDateTime.of(2026, 11, 24, 12, 0);
+        ExternalConcert first = ExternalConcert.create(scraped(), seenAt);
+        ExternalConcert last = ExternalConcert.create(new ScrapedConcert(ConcertSource.YES24, "61225",
+                "제목", "공연장", startTo, startTo, null, "https://ticket.yes24.com/Perf/61225"), seenAt);
+        given(repository.findWindow("YES24", startFrom, startTo, 0, 20))
+                .willReturn(List.of(first, last));
+        given(repository.countWindow("YES24", startFrom, startTo)).willReturn(2L);
+
+        // when
+        PageResponse<ExternalConcertResponse> result =
+                service.getConcerts("yes24", 0, 20, "2026-12-25", "2026-12-26");
+
+        // then
+        assertThat(result.content()).extracting(ExternalConcertResponse::startDate)
+                .containsExactly(startFrom, startTo);
+        assertThat(result.totalElements()).isEqualTo(2);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"INTERNAL", "UNKNOWN_SITE"})
     @DisplayName("AGG-13 INTERNAL이나 알 수 없는 출처는 400(IllegalArgumentException)")
