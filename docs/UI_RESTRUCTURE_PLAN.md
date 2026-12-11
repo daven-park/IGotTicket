@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1·P2 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -314,7 +314,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | UIR-02 | 로그인 사용자는 이름 버튼("{이름}님", 펼침 화살표)으로 사용자 메뉴를 연다. 화살표는 접근 이름에 들어가지 않는다. 예매내역, 마이페이지, 로그아웃이 있고 다른 예매처·문의·관리자는 flag와 권한에 따라 보인다. 항목 순서는 예매내역 · 마이페이지 · 다른 예매처 · 문의 · 관리자 · 구분선 · 로그아웃이다. Esc, 바깥 클릭, 메뉴 밖 링크의 키보드 활성화, 항목 선택으로 닫히고 버튼에 `aria-expanded`가 있다. 메뉴가 열린 채 로그인이 해제되면(토큰 갱신 실패 등) 오류 없이 닫히고, 다시 로그인해도 닫힌 상태다. 메뉴가 열린 채 화면이 Layout 밖으로 바뀌어도 오류가 없다. 비로그인이면 이름 버튼 대신 로그인·회원가입이 있고, 모바일의 로그인·회원가입·예매내역은 누르면 해당 경로로 가며 모바일 메뉴가 닫힌다 | `Layout.test.tsx` ‘UIR-02 user menu’: `shows login and signup instead of a user menu for guests`, `navigates and closes the mobile menu from each auth link (%s, %s)`, `opens from the name button and lists items in order for a member with all flags on`, `shows a decorative expand arrow next to the name`, `adds the admin item only for administrators with the admin flag`, `hides flagged items when flags are off, even for administrators`, `closes with Escape, outside click and item selection`, `ignores other keys and toggles closed from the name button`, `closes the user menu without errors when the session ends while it is open`, `closes when a link outside the menu is activated from the keyboard`, `ignores outside presses after the layout is removed with the menu open`, `logs out from the user menu and closes it`, `lists main items then user items in the same order on mobile` |
 | UIR-03 | `/bookings`, `/mypage`, `/inquiry`, `/admin` 직접 진입은 기존처럼 동작한다 | `Pages.test.tsx` 기존 테스트 유지 |
 
-### P2 홈과 접근 (프론트)
+### P2 홈과 접근 (프론트, 구현 완료)
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
