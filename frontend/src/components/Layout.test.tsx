@@ -64,7 +64,7 @@ describe('UIR-01 main navigation', () => {
   it('links main items to their routes', () => {
     show();
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
-    expect(within(nav).getByRole('link', { name: '콘서트' }).getAttribute('href')).toBe('/');
+    expect(within(nav).getByRole('link', { name: '콘서트' }).getAttribute('href')).toBe('/concerts');
     expect(within(nav).getByRole('link', { name: '티켓팅 연습' }).getAttribute('href')).toBe('/practice');
   });
 
@@ -76,6 +76,16 @@ describe('UIR-01 main navigation', () => {
     expect(toggleButton.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(within(mobile).getByRole('link', { name: '티켓팅 연습' }));
     expect(screen.queryByRole('navigation', { name: '모바일 메뉴' })).toBeNull();
+  });
+});
+
+describe('UIR-HOME-02', () => {
+  it('links the concerts menu to /concerts', () => {
+    render(<MemoryRouter initialEntries={['/concerts']}><Layout><p>Page content</p></Layout></MemoryRouter>);
+    const nav = screen.getByRole('navigation', { name: '주 메뉴' });
+    const concerts = within(nav).getByRole('link', { name: '콘서트' });
+    expect(concerts.getAttribute('href')).toBe('/concerts');
+    expect(concerts.classList.contains('border-[#e8003d]')).toBe(true);
   });
 });
 
