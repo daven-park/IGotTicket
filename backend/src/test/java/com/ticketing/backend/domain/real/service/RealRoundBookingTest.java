@@ -21,6 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("UIR-ROUND-03")
 class RealRoundBookingTest extends RoundBookingSupport {
 
+    @Autowired RealRoundLifecycle lifecycle;
+
     @Test
     @DisplayName("UIR-ROUND-03 records results per participant without closing the public round")
     void booksPerParticipant() throws Exception {
@@ -60,8 +62,33 @@ class RealRoundBookingTest extends RoundBookingSupport {
 
         book(first, firstSeat).andExpect(status().isConflict());
         result(first).andExpect(jsonPath("$.data.outcome").value("SOLD_OUT"));
-        result(second).andExpect(jsonPath("$.data.outcome").value("NOT_FINISHED"));
+        result(second).andExpect(jsonPath("$.data.outcome").value("SOLD_OUT"));
         book(second, firstSeat).andExpect(status().isGone());
+    }
+
+    @Test
+    @DisplayName("UIR-ROUND-04 reports sold out to participants without a seat once the round closes sold out")
+    void reportsSoldOutWithoutBookingAttempt() throws Exception {
+        db.update("UPDATE seats SET status = 'SOLD' WHERE concert_id = ? AND id <> ?", concert, firstSeat);
+        db.update("UPDATE concerts SET available_seats = 1 WHERE id = ?", concert);
+
+        result(second).andExpect(jsonPath("$.data.outcome").value("NOT_FINISHED"));
+        book(first, firstSeat).andExpect(status().isCreated());
+
+        result(first).andExpect(jsonPath("$.data.outcome").value("SUCCESS"));
+        result(second).andExpect(jsonPath("$.data.outcome").value("SOLD_OUT"));
+    }
+
+    @Test
+    @DisplayName("UIR-ROUND-04 reports not finished when the round expires with seats left")
+    void reportsNotFinishedOnExpiryWithSeatsLeft() throws Exception {
+        Instant now = Instant.now();
+        setRoomTimes(round, now.minusSeconds(1801), now.minusSeconds(1));
+        lifecycle.refresh(now, now);
+
+        assertThat(db.queryForObject("SELECT status FROM real_rooms WHERE id = ?", String.class, round))
+                .isEqualTo("CLOSED");
+        result(second).andExpect(jsonPath("$.data.outcome").value("NOT_FINISHED"));
     }
 }
 
