@@ -7,18 +7,23 @@ import com.ticketing.backend.domain.concert.dto.ConcertUpdateRequest;
 import com.ticketing.backend.domain.concert.dto.SeatPlanRequest;
 import com.ticketing.backend.domain.concert.dto.SeatResponse;
 import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.ConcertKind;
 import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.repository.SeatRepository;
+import com.ticketing.backend.domain.real.repository.RealRoomRepository;
 import com.ticketing.backend.global.exception.ConcertUpdateNotAllowedException;
 import com.ticketing.backend.global.response.PageResponse;
+import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -36,6 +41,7 @@ public class ConcertService {
     private final BookingRepository bookingRepository;
     private final ConcertRepository concertRepository;
     private final SeatRepository seatRepository;
+    private final RealRoomRepository realRoomRepository;
 
     public PageResponse<ConcertResponse> getConcerts(String search, int page, int size) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "concertDate"));
@@ -43,13 +49,11 @@ public class ConcertService {
         Page<Concert> concertPage;
         if (StringUtils.hasText(search)) {
             String trimmedSearch = search.trim();
-            concertPage = concertRepository.findByTitleContainingIgnoreCaseOrArtistContainingIgnoreCase(
-                    trimmedSearch,
-                    trimmedSearch,
-                    pageable
+            concertPage = concertRepository.findByKindAndTitleContainingIgnoreCaseOrKindAndArtistContainingIgnoreCase(
+                    ConcertKind.NORMAL, trimmedSearch, ConcertKind.NORMAL, trimmedSearch, pageable
             );
         } else {
-            concertPage = concertRepository.findAll(pageable);
+            concertPage = concertRepository.findByKind(ConcertKind.NORMAL, pageable);
         }
 
         Page<ConcertResponse> responsePage = concertPage.map(ConcertResponse::from);
@@ -57,12 +61,12 @@ public class ConcertService {
     }
 
     public ConcertResponse getConcert(Long concertId) {
-        Concert concert = findConcert(concertId);
+        Concert concert = findVisibleConcert(concertId);
         return ConcertResponse.from(concert);
     }
 
     public List<SeatResponse> getSeats(Long concertId) {
-        findConcert(concertId);
+        findVisibleConcert(concertId);
         return seatRepository.findByConcertIdOrderBySectionAscSeatRowAscSeatNumberAsc(concertId)
                 .stream()
                 .map(SeatResponse::from)
@@ -71,6 +75,11 @@ public class ConcertService {
 
     @Transactional
     public ConcertResponse createConcert(ConcertCreateRequest request) {
+        return createConcert(request, ConcertKind.NORMAL);
+    }
+
+    @Transactional
+    public ConcertResponse createConcert(ConcertCreateRequest request, ConcertKind kind) {
         validateAdminManagedStatus(request.status());
         int totalSeats = validateSeatPlanConsistency(request.seatPlans());
 
@@ -84,6 +93,7 @@ public class ConcertService {
                 .price(request.price())
                 .imageUrl(request.imageUrl())
                 .status(request.status())
+                .kind(kind)
                 .build();
 
         List<Seat> seats = createSeats(concert, request.seatPlans());
@@ -117,9 +127,25 @@ public class ConcertService {
         concertRepository.delete(concert);
     }
 
+    private Concert findVisibleConcert(Long concertId) {
+        Concert concert = findConcert(concertId);
+        if (concert.getKind() == ConcertKind.REAL) {
+            Authentication caller = SecurityContextHolder.getContext().getAuthentication();
+            if (caller == null || !caller.isAuthenticated()
+                    || !(caller.getPrincipal() instanceof AuthenticatedUser user)
+                    || !realRoomRepository.existsByConcertIdAndUserId(concertId, user.getId())) {
+                throw concertNotFound(concertId);
+            }
+        }
+        return concert;
+    }
+
     private Concert findConcert(Long concertId) {
-        return concertRepository.findById(concertId)
-                .orElseThrow(() -> new EntityNotFoundException("콘서트를 찾을 수 없습니다. id=" + concertId));
+        return concertRepository.findById(concertId).orElseThrow(() -> concertNotFound(concertId));
+    }
+
+    private EntityNotFoundException concertNotFound(Long concertId) {
+        return new EntityNotFoundException("콘서트를 찾을 수 없습니다. id=" + concertId);
     }
 
     private int validateSeatPlanConsistency(List<SeatPlanRequest> seatPlans) {

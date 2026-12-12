@@ -1,6 +1,8 @@
 package com.ticketing.backend.domain.queue.service;
 
 import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.ConcertKind;
+import com.ticketing.backend.domain.real.service.RealRoomStateService;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.queue.config.QueueProperties;
 import com.ticketing.backend.domain.queue.dto.*;
@@ -16,12 +18,16 @@ import com.ticketing.backend.global.observability.Phase7RequestDiagnostics;
 import static com.ticketing.backend.global.observability.Phase7RequestDiagnostics.Event.*;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Base64;
@@ -50,7 +56,12 @@ public class QueueService {
             redis.call('ZADD', KEYS[3], sequence, ARGV[5])
             redis.call('SET', KEYS[4], ARGV[5])
             redis.call('ZADD', KEYS[5], ARGV[6], ARGV[5])
-            return 'C:' .. redis.call('ZRANK', KEYS[3], ARGV[5]) .. ':' .. redis.call('ZCARD', KEYS[3])
+            local rank = redis.call('ZRANK', KEYS[3], ARGV[5])
+            local total = redis.call('ZCARD', KEYS[3])
+            if ARGV[8] == 'REAL' then
+                redis.call('HSET', KEYS[2], 'kind', 'REAL', 'entryPosition', rank + 1, 'entryTotal', total)
+            end
+            return 'C:' .. rank .. ':' .. total
             """, String.class);
 
     private static final DefaultRedisScript<String> DELETE_SESSION_SCRIPT = new DefaultRedisScript<>("""
@@ -129,6 +140,7 @@ public class QueueService {
             redis.call('ZADD', KEYS[1], sequence, ARGV[6])
             redis.call('SET', KEYS[6], ARGV[6])
             redis.call('ZADD', KEYS[3], ARGV[7], ARGV[6])
+            if ARGV[9] == 'REAL' then redis.call('HSET', KEYS[8], 'kind', 'REAL') end
             return 'C:' .. redis.call('ZRANK', KEYS[1], ARGV[6]) .. ':' .. redis.call('ZCARD', KEYS[1])
             """, String.class);
 
@@ -139,6 +151,9 @@ public class QueueService {
     private final ConcertRepository concertRepository;
     private final QueueProperties queueProperties;
     private final TicketingMetrics metrics;
+    private final QueueLimits limits;
+    private final RealRoomStateService realRooms;
+    private final Clock clock;
     private final SecureRandom secureRandom = new SecureRandom();
 
 
@@ -146,25 +161,73 @@ public class QueueService {
             StringRedisTemplate redisTemplate, ConcertRepository concertRepository, QueueProperties queueProperties,
             TicketingMetrics metrics
     ) {
+        this(redisTemplate, concertRepository, queueProperties, metrics,
+                QueueLimits.defaults(queueProperties), null, Clock.systemUTC());
+    }
+
+    @Autowired
+    public QueueService(
+            StringRedisTemplate redisTemplate, ConcertRepository concertRepository, QueueProperties queueProperties,
+            TicketingMetrics metrics, QueueLimits limits, RealRoomStateService realRooms,
+            @Qualifier("realClock") Clock clock
+    ) {
         this.redisTemplate = redisTemplate;
         this.concertRepository = concertRepository;
         this.queueProperties = queueProperties;
         this.metrics = metrics;
+        this.limits = limits;
+        this.realRooms = realRooms;
+        this.clock = clock;
     }
 
     public QueueEnterResponse enter(Authentication authentication, QueueEnterRequest request) {
+        Instant receivedAt = clock.instant();
         Long userId = authenticatedUserId(authentication);
         Concert concert = concertRepository.findById(request.concertId())
                 .orElseThrow(() -> new EntityNotFoundException("콘서트를 찾을 수 없습니다."));
         Long concertId = concert.getId();
-        // CREATE_WAITING_SESSION_SCRIPT가 user-concert index를 먼저 확인한다.
-        // 신규 입장에서는 Java GET 왕복을 생략하고, 기존 session을 가리킬 때만 후속 조회한다.
-        QueueEnterResponse response = createWaitingSession(userId, concertId, request.clientId());
+        ConcertKind kind = concert.getKind();
+        QueueEnterResponse response = kind == ConcertKind.REAL
+                ? realRooms.withOpenQueue(concertId, userId, receivedAt, room -> {
+                    QueueEnterResponse entered = createWaitingSession(userId, concertId, request.clientId(), kind);
+                    if (entered.position() != null) {
+                        realRooms.recordQueueEntry(room, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
+                                entered.position(), entered.totalWaiting());
+                    } else {
+                        // A retry can find READY after Redis succeeded but the entry write failed.
+                        var counts = redisTemplate.opsForHash().multiGet(QueueRedisKeys.session(entered.uuid()),
+                                List.of("entryPosition", "entryTotal"));
+                        if (counts.get(0) != null && counts.get(1) != null) {
+                            realRooms.recordQueueEntry(room, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
+                                    Long.parseLong(counts.get(0).toString()), Long.parseLong(counts.get(1).toString()));
+                        }
+                    }
+                    return entered;
+                })
+                : createWaitingSession(userId, concertId, request.clientId(), kind);
+        metrics.queueEnter(response.reused() ? "reused" : "created");
+        return response;
+    }
+
+    /** Internal entry for a scheduled REAL bot, using a BOT user ID or a synthetic member ID. */
+    public QueueEnterResponse enterBot(long memberId, long concertId) {
+        QueueEnterResponse response = createWaitingSession(memberId, concertId, "real-bot", ConcertKind.REAL);
         metrics.queueEnter(response.reused() ? "reused" : "created");
         return response;
     }
 
     public QueueEnterResponse replace(Authentication authentication, QueueReplaceRequest request) {
+        Instant receivedAt = clock.instant();
+        ConcertKind kind = concertRepository.findById(request.concertId())
+                .map(Concert::getKind).orElse(ConcertKind.NORMAL);
+        if (kind == ConcertKind.REAL) {
+            return realRooms.withOpenQueue(request.concertId(), authenticatedUserId(authentication), receivedAt,
+                    room -> replaceSession(authentication, request, kind));
+        }
+        return replaceSession(authentication, request, kind);
+    }
+
+    private QueueEnterResponse replaceSession(Authentication authentication, QueueReplaceRequest request, ConcertKind kind) {
         QueueSession existingSession = loadOwnedSession(authentication, request.uuid());
         if (!existingSession.concertId().equals(request.concertId())) {
             throw new ForbiddenException("다른 콘서트의 대기열 세션은 교체할 수 없습니다.");
@@ -192,12 +255,13 @@ public class QueueService {
                 createdAt.toString(),
                 replacementUuid.toString(),
                 String.valueOf(createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()),
-                "queue:token:"
+                "queue:token:",
+                kind.name()
         );
         if ("C".equals(result)) {
             throw new QueueAdmissionNotReadyException("예매 처리 중인 대기열 세션은 교체할 수 없습니다.");
         }
-        QueueEnterResponse response = toCreatedWaitingResponse(result, replacementUuid, request.clientId());
+        QueueEnterResponse response = toCreatedWaitingResponse(result, replacementUuid, request.clientId(), kind);
         metrics.queueReplace();
         return response;
     }
@@ -224,7 +288,7 @@ public class QueueService {
         return response;
     }
 
-    private QueueEnterResponse createWaitingSession(Long userId, Long concertId, String clientId) {
+    private QueueEnterResponse createWaitingSession(Long userId, Long concertId, String clientId, ConcertKind kind) {
         for (int attempt = 0; attempt < MAX_ENTRY_ATTEMPTS; attempt++) {
             UUID uuid = UUID.randomUUID();
             Instant createdAt = Instant.now();
@@ -235,13 +299,14 @@ public class QueueService {
                             QueueRedisKeys.waitingExpiration(concertId)),
                     userId.toString(), concertId.toString(), createdAt.toString(), clientId, uuid.toString(),
                     String.valueOf(createdAt.plusSeconds(queueProperties.waitingTtlSeconds()).toEpochMilli()),
-                    "queue:session:"
+                    "queue:session:",
+                    kind.name()
             );
             if (result == null || !result.startsWith("E:")) {
                 if (result == null || !result.startsWith("C:")) {
                     Phase7RequestDiagnostics.record(result == null ? MISSING_RESULT : UNEXPECTED_RESULT, attempt + 1);
                 }
-                QueueEnterResponse response = toCreatedWaitingResponse(result, uuid, clientId);
+                QueueEnterResponse response = toCreatedWaitingResponse(result, uuid, clientId, kind);
                 Phase7RequestDiagnostics.record(CREATED, attempt + 1);
                 return response;
             }
@@ -254,7 +319,7 @@ public class QueueService {
                 throw new IllegalStateException("대기열 세션을 원자적으로 생성할 수 없습니다.");
             }
             try {
-                QueueEnterResponse existing = findExistingSession(userId, concertId, clientId, existingUuid, attempt + 1);
+                QueueEnterResponse existing = findExistingSession(userId, concertId, clientId, existingUuid, attempt + 1, kind);
                 if (existing != null) {
                     Phase7RequestDiagnostics.record(REUSED, attempt + 1);
                     return existing;
@@ -271,14 +336,14 @@ public class QueueService {
         throw new QueueEntryContendedException();
     }
 
-    private QueueEnterResponse toCreatedWaitingResponse(String result, UUID uuid, String clientId) {
+    private QueueEnterResponse toCreatedWaitingResponse(String result, UUID uuid, String clientId, ConcertKind kind) {
         if (result == null || !result.startsWith("C:")) {
             throw new IllegalStateException("대기열 세션을 원자적으로 생성할 수 없습니다.");
         }
         String[] values = result.split(":");
         long position = Long.parseLong(values[1]) + 1;
         long totalWaiting = Long.parseLong(values[2]);
-        return new QueueEnterResponse(uuid, position, totalWaiting, estimatedWaitSeconds(position),
+        return new QueueEnterResponse(uuid, position, totalWaiting, limits.estimatedWaitSeconds(kind, position),
                 QueueSessionStatus.WAITING, false, true, clientId);
     }
 
@@ -338,7 +403,7 @@ public class QueueService {
                 session.uuid(),
                 position,
                 totalWaiting,
-                estimatedWaitSeconds(position),
+                limits.estimatedWaitSeconds(session.kind(), position),
                 QueueSessionStatus.WAITING
         );
     }
@@ -418,7 +483,8 @@ public class QueueService {
                 sessionUserId,
                 concertId,
                 status,
-                Objects.toString(fields.get(OWNER_CLIENT_ID_FIELD), null)
+                Objects.toString(fields.get(OWNER_CLIENT_ID_FIELD), null),
+                "REAL".equals(fields.get("kind")) ? ConcertKind.REAL : ConcertKind.NORMAL
         );
     }
 
@@ -435,7 +501,7 @@ public class QueueService {
         return authenticatedUser.getId();
     }
 
-    private QueueEnterResponse findExistingSession(Long userId, Long concertId, String clientId, UUID uuid, int attempt) {
+    private QueueEnterResponse findExistingSession(Long userId, Long concertId, String clientId, UUID uuid, int attempt, ConcertKind kind) {
         String sessionKey = QueueRedisKeys.session(uuid);
         Object storedUserId = redisTemplate.opsForHash().get(sessionKey, "userId");
         Object storedConcertId = redisTemplate.opsForHash().get(sessionKey, "concertId");
@@ -468,7 +534,7 @@ public class QueueService {
             redisTemplate.opsForHash().put(sessionKey, OWNER_CLIENT_ID_FIELD, ownerClientId);
         }
 
-        QueueSession session = new QueueSession(uuid, userId, concertId, status, ownerClientId);
+        QueueSession session = new QueueSession(uuid, userId, concertId, status, ownerClientId, kind);
         if (status == QueueSessionStatus.WAITING
                 && redisTemplate.opsForZSet().rank(QueueRedisKeys.waiting(concertId), uuid.toString()) == null) {
             Phase7RequestDiagnostics.record(WAITING_MEMBER_MISSING, attempt);
@@ -494,11 +560,6 @@ public class QueueService {
         }
     }
 
-    private long estimatedWaitSeconds(long position) {
-        return (position + queueProperties.admitRatePerSecond() - 1)
-                / queueProperties.admitRatePerSecond();
-    }
-
     private String requiredField(Map<Object, Object> fields, String fieldName) {
         Object value = fields.get(fieldName);
 
@@ -517,10 +578,10 @@ public class QueueService {
     }
 
     private record QueueSession(
-            UUID uuid, Long userId, Long concertId, QueueSessionStatus status, String ownerClientId
+            UUID uuid, Long userId, Long concertId, QueueSessionStatus status, String ownerClientId, ConcertKind kind
     ) {
         private QueueSession withOwnerClientId(String clientId) {
-            return new QueueSession(uuid, userId, concertId, status, clientId);
+            return new QueueSession(uuid, userId, concertId, status, clientId, kind);
         }
     }
 }

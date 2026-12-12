@@ -1,0 +1,63 @@
+export type RealFlow = 'nol' | 'melon' | 'yes24';
+export type RealZone = 'VIP' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+export type RealGrade = 'VIP' | 'R' | 'S';
+
+export type RealRound = { round: 1 | 2 | 3; startsAt: string };
+
+export type RealTemplate = {
+  templateId: string;
+  artist: string;
+  title: string;
+  venue: string;
+  flow: RealFlow;
+  imageUrl: null;
+  rounds: RealRound[];
+};
+
+export type RealTemplates = {
+  templates: RealTemplate[];
+  seatOptions: { seatCount: number; available: boolean }[];
+  botOptions: (1000 | 3000)[];
+  waitOptions: (1 | 3 | 5)[];
+  defaultWaitMinutes: 5;
+};
+
+export type RealRoomCreateRequest = {
+  templateId: string;
+  seatCount: number;
+  botCount: 1000 | 3000;
+  waitMinutes?: 1 | 3 | 5;
+};
+
+export type RealRoom = {
+  roomId: number;
+  concertId: number;
+  status: 'WAITING' | 'OPEN' | 'CLOSED';
+  openAt: string;
+  expiresAt: string;
+  briefing: RealTemplate & {
+    targetRound: 1 | 2 | 3;
+    targetZone: RealZone;
+    fallbackZone: RealZone;
+    seats: number;
+    competitors: number;
+  };
+};
+
+export type RealResult = {
+  outcome: 'SUCCESS' | 'SOLD_OUT' | 'NOT_FINISHED';
+  clickMs: number | null;
+  queuePosition: number | null;
+  queueTotal: number | null;
+  realCount: 1;
+  botCount: number;
+  seat: { grade: RealGrade; section: RealZone; row: string; number: number } | null;
+  totalMs: number | null;
+};
+
+export type RealErrorCode =
+  | 'TICKET_NOT_OPEN'
+  | 'REAL_ROOM_ACTIVE'
+  | 'REAL_SEATS_LOCKED'
+  | 'REAL_ROOM_CLOSED'
+  | 'REAL_BOOKING_FINAL';

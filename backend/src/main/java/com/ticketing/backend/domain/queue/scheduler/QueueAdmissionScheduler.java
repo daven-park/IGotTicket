@@ -1,6 +1,8 @@
 package com.ticketing.backend.domain.queue.scheduler;
 
 import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.ConcertKind;
+import com.ticketing.backend.domain.queue.service.QueueLimits;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.queue.config.QueueProperties;
 import com.ticketing.backend.domain.queue.dto.QueueStatusResponse;
@@ -9,7 +11,7 @@ import com.ticketing.backend.domain.queue.model.QueueSessionStatus;
 import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
 import com.ticketing.backend.global.observability.TicketingMetrics;
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -17,13 +19,13 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
 @Component
-@RequiredArgsConstructor
 public class QueueAdmissionScheduler {
     /**
      * 콘서트 하나의 admission tick을 최대 admit-rate 명으로 제한해 한 번의 Redis 실행으로 처리한다.
@@ -90,9 +92,29 @@ public class QueueAdmissionScheduler {
     private final StringRedisTemplate redisTemplate;
     private final QueueSseEmitterRegistry queueSseEmitterRegistry;
     private final TicketingMetrics metrics;
+    private final QueueLimits limits;
 
     @Value("${queue.scheduler.enabled:true}")
     private boolean schedulerEnabled;
+
+    public QueueAdmissionScheduler(QueueProperties queueProperties, ConcertRepository concertRepository,
+                                   StringRedisTemplate redisTemplate, QueueSseEmitterRegistry queueSseEmitterRegistry,
+                                   TicketingMetrics metrics) {
+        this(queueProperties, concertRepository, redisTemplate, queueSseEmitterRegistry, metrics,
+                QueueLimits.defaults(queueProperties));
+    }
+
+    @Autowired
+    public QueueAdmissionScheduler(QueueProperties queueProperties, ConcertRepository concertRepository,
+                                   StringRedisTemplate redisTemplate, QueueSseEmitterRegistry queueSseEmitterRegistry,
+                                   TicketingMetrics metrics, QueueLimits limits) {
+        this.queueProperties = queueProperties;
+        this.concertRepository = concertRepository;
+        this.redisTemplate = redisTemplate;
+        this.queueSseEmitterRegistry = queueSseEmitterRegistry;
+        this.metrics = metrics;
+        this.limits = limits;
+    }
 
     @PostConstruct
     void publishSchedulerSetting() {
@@ -110,7 +132,12 @@ public class QueueAdmissionScheduler {
     }
 
     public void processQueues() {
-        List<Concert> concerts = concertRepository.findAll();
+        List<Concert> concerts = concertRepository.findQueueEligibleConcerts(null);
+        Set<Long> eligibleConcertIds = new HashSet<>();
+        for (Concert concert : concerts) {
+            eligibleConcertIds.add(concert.getId());
+        }
+        metrics.removeInactiveRealQueueGauges(eligibleConcertIds);
 
         for (Concert concert : concerts) {
             Long concertId = concert.getId();
@@ -118,8 +145,8 @@ public class QueueAdmissionScheduler {
 
             expireWaitingSessions(concertId, now);
             expireReadySessions(concertId, now);
-            admitWaitingSessions(concertId, now);
-            refreshQueueSnapshot(concertId);
+            admitWaitingSessions(concertId, concert.getKind(), now);
+            refreshQueueSnapshot(concertId, concert.getKind());
         }
     }
 
@@ -264,7 +291,7 @@ public class QueueAdmissionScheduler {
         }
     }
 
-    private void admitWaitingSessions(Long concertId, Instant now) {
+    private void admitWaitingSessions(Long concertId, ConcertKind kind, Instant now) {
         List<?> admittedValues = redisTemplate.execute(
                 ADMIT_WAITING_BATCH_SCRIPT,
                 List.of(
@@ -274,8 +301,8 @@ public class QueueAdmissionScheduler {
                         QueueRedisKeys.readyExpiration(concertId),
                         QueueRedisKeys.admissionRateWindow(concertId)
                 ),
-                String.valueOf(queueProperties.maxConcurrent()),
-                String.valueOf(queueProperties.admitRatePerSecond()),
+                String.valueOf(limits.maxConcurrent(kind)),
+                String.valueOf(limits.admitRate(kind)),
                 now.toString(),
                 String.valueOf(now.plusSeconds(queueProperties.readyTtlSeconds()).toEpochMilli()),
                 "queue:session:"
@@ -305,15 +332,12 @@ public class QueueAdmissionScheduler {
         }
     }
 
-    private void refreshQueueSnapshot(Long concertId) {
+    private void refreshQueueSnapshot(Long concertId, ConcertKind kind) {
         long active = valueOrZero(redisTemplate.opsForSet().size(QueueRedisKeys.active(concertId)));
         Long waitingCount = redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concertId));
         long waiting = valueOrZero(waitingCount);
-        long estimatedWait = waiting == 0
-                ? 0
-                : (waiting + queueProperties.admitRatePerSecond() - 1)
-                / queueProperties.admitRatePerSecond();
-        metrics.updateQueueSnapshot(concertId, active, waiting, estimatedWait);
+        long estimatedWait = limits.estimatedWaitSeconds(kind, waiting);
+        metrics.updateQueueSnapshot(concertId, kind, active, waiting, estimatedWait);
     }
 
     private long valueOrZero(Long value) {

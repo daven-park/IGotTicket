@@ -38,6 +38,7 @@ function showHome() {
         <Route path="/login" element={<Destination />} />
         <Route path="/practice" element={<Destination />} />
         <Route path="/practice/quick-click" element={<Destination />} />
+        <Route path="/real" element={<Destination />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -69,12 +70,20 @@ describe('UIR-HOME-01', () => {
     showHome();
 
     const quickClick = stages().getByRole('link', { name: '01 빠른 클릭' });
-    const realMode = stages().getByRole<HTMLButtonElement>('button', { name: /04.*실전 모의 티켓팅.*준비 중/ });
     expect(quickClick.getAttribute('href')).toBe('/practice/quick-click');
-    expect(realMode.disabled).toBe(true);
     expect(stages().getByRole('link', { name: /02.*좌석 게임 연습/ }).getAttribute('href')).toBe('/practice');
     expect(stages().getByRole('link', { name: /03.*챌린지/ }).getAttribute('href')).toBe('/practice');
     expect(await scores().findAllByText('등록된 기록이 없습니다.')).toHaveLength(2);
+  });
+
+  it('opens the real-mode lobby from stage 04 for signed-in users', async () => {
+    useAuthStore.setState({
+      user: { id: 1, email: 'player@example.test', name: 'Player', role: 'USER', createdAt: '' },
+    });
+    await act(async () => { showHome(); });
+
+    fireEvent.click(stages().getByRole('link', { name: /04.*실전 모의 티켓팅/ }));
+    expect(JSON.parse(screen.getByRole('status', { name: 'destination' }).textContent!).pathname).toBe('/real');
   });
 
   it('sends guests to login from the real-mode stage', async () => {

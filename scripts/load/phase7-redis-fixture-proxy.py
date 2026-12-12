@@ -24,11 +24,15 @@ MAX_ITEMS = 1024
 MAX_DEPTH = 8
 MAX_NODES = 4096
 PINNED_SCRIPTS = {
-    'CREATE_WAITING_SESSION_SCRIPT': '463d0d729b0ac114b7afda9d003fb668f1f0dceb8e215b4760fade11b34d39de',
+    'CREATE_WAITING_SESSION_SCRIPT': 'ebe6524d6e778d8d7902312e325a547581948ec08b8921981196e829f9f56c6a',
     'DELETE_SESSION_SCRIPT': 'a1152393b937ff93d72efe994c70bcbc9eb8ac032519cbaf1df15f0bc2f4c7c5',
     'READ_STATUS_SNAPSHOT_SCRIPT': 'cdeb1d3285779da87ba617224f6c735c33977477ffdac09c8fcffedaf6494643',
 }
 CREATE, DELETE, SNAPSHOT = PINNED_SCRIPTS
+# The diagnostic image at abeb77963f3d still sends the pre-P5 script.
+# These digests only recognize incoming commands. Control calls replay the current pin.
+LEGACY_CREATE_SHA1 = b'ccce831d2e6b15c5057deb671b7cd429411932ab'
+LEGACY_CREATE_SHA256 = '463d0d729b0ac114b7afda9d003fb668f1f0dceb8e215b4760fade11b34d39de'
 UUID = re.compile(rb'[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}')
 DENIED = {b'SUBSCRIBE', b'PSUBSCRIBE', b'SSUBSCRIBE', b'MONITOR', b'SYNC', b'PSYNC',
           b'MULTI', b'EXEC', b'WATCH', b'UNWATCH', b'DISCARD', b'FLUSHALL', b'FLUSHDB',
@@ -202,6 +206,7 @@ class RedisFixtureProxy:
         self.upstream, self.listen = endpoint(upstream), endpoint(listen, True)
         self.scripts = checked_scripts(scripts)
         self.script_sha1 = {hashlib.sha1(v).hexdigest().encode(): k for k, v in self.scripts.items()}
+        self.script_sha1[LEGACY_CREATE_SHA1] = CREATE
         require(type(io_timeout) in (int, float) and 0.05 <= io_timeout <= 10)
         require(type(max_connections) is int and 1 <= max_connections <= 32)
         for ids in (allowed_user_ids, allowed_concert_ids):
@@ -326,6 +331,8 @@ class RedisFixtureProxy:
             name = self.script_sha1.get(parts[1].lower())
         else:
             name = next((k for k, v in self.scripts.items() if v == parts[1]), None)
+            if name is None and hashlib.sha256(parts[1]).hexdigest() == LEGACY_CREATE_SHA256:
+                name = CREATE
         if name is None:
             return None
         require(re.fullmatch(rb'[0-9]{1,3}', parts[2]) is not None, 'fixture_protocol')
@@ -333,7 +340,7 @@ class RedisFixtureProxy:
         return name, parts[3:3 + n], parts[3 + n:]
 
     def _target_create(self, keys, args, p):
-        if len(keys) != 5 or len(args) != 7:
+        if len(keys) != 5 or len(args) not in (7, 8):
             return False
         if args[0] != p['user'] or args[1] != p['concert']:
             return False
@@ -341,6 +348,7 @@ class RedisFixtureProxy:
         expected = [q + b'sequence', b'queue:session:' + args[4], q + b'waiting',
                     q + b'user:' + p['user'] + b':session', q + b'waiting:expires']
         require(keys == expected and UUID.fullmatch(args[4]) and args[6] == b'queue:session:', 'fixture_target_mismatch')
+        require(len(args) == 7 or args[7] in (b'NORMAL', b'REAL'), 'fixture_target_mismatch')
         return True
 
     def _delete(self, p):

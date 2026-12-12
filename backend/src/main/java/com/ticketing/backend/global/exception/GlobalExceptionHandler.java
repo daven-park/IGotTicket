@@ -1,5 +1,6 @@
 package com.ticketing.backend.global.exception;
 
+import com.ticketing.backend.domain.real.exception.RealModeException;
 import com.ticketing.backend.global.response.ApiResponse;
 import com.ticketing.backend.global.observability.Phase7RequestDiagnostics;
 import jakarta.persistence.EntityNotFoundException;
@@ -99,6 +100,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiResponse<Void>> handleArgumentTypeMismatch(MethodArgumentTypeMismatchException e) {
         return ResponseEntity.badRequest().body(ApiResponse.failure("요청 파라미터 형식이 올바르지 않습니다: " + e.getName()));
+    }
+
+    @ExceptionHandler(RealModeException.class)
+    public ResponseEntity<ApiResponse<Void>> handleRealMode(RealModeException e) {
+        return ResponseEntity.status(e.getStatus()).body(ApiResponse.failure(e.getMessage(), e.getCode()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

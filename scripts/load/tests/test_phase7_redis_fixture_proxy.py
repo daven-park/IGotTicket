@@ -14,7 +14,7 @@ SPEC = importlib.util.spec_from_file_location('phase7_redis_fixture_proxy', ROOT
 p = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(p)
 SOURCE = ROOT / 'backend/src/main/java/com/ticketing/backend/domain/queue/service/QueueService.java'
-SOURCE_SHA = '563d3bef75ae10ba5fd41a5e586760dec907f6422056ff55668757b08165cd86'
+SOURCE_SHA = 'd89aa3bbb29c65fafa5d0a6e234401e5b2824c202dfe5c38dd65aadf7eab7dbf'
 U0 = b'11111111-1111-4111-8111-111111111111'
 U1 = b'22222222-2222-4222-8222-222222222222'
 U2 = b'33333333-3333-4333-8333-333333333333'
@@ -40,9 +40,12 @@ class FakeRedis:
     Only tests the proxy protocol/action ordering. The parent VM integration must
     exercise the pinned Lua against actual Redis and check backend attempt events.
     """
-    def __init__(self, scripts, *, snapshot_noscript=False, hang=False):
+    def __init__(self, scripts, *, snapshot_noscript=False, hang=False, legacy_create=None):
         self.scripts = scripts
         self.hashes = {hashlib.sha1(value).hexdigest().encode(): key for key, value in scripts.items()}
+        self.legacy_create = legacy_create
+        if legacy_create is not None:
+            self.hashes[hashlib.sha1(legacy_create).hexdigest().encode()] = p.CREATE
         self.stopped = threading.Event()
         self.lock = threading.Lock()
         self.listener = socket.socket()
@@ -55,6 +58,7 @@ class FakeRedis:
         self.snapshot_noscript = snapshot_noscript
         self.hang = hang
         self.create_calls = self.delete_calls = 0
+        self.create_kinds = []
         self.acceptor = threading.Thread(target=self.accept)
 
     def __enter__(self):
@@ -95,9 +99,12 @@ class FakeRedis:
         if op not in (b'EVAL', b'EVALSHA'):
             return b'-ERR PRIVATE_ERROR_CANARY\r\n'
         name = self.hashes.get(parts[1]) if op == b'EVALSHA' else next((key for key, val in self.scripts.items() if val == parts[1]), None)
+        if op == b'EVAL' and parts[1] == self.legacy_create:
+            name = p.CREATE
         n = int(parts[2]); args = parts[3 + n:]
         if name == p.CREATE:
             self.create_calls += 1
+            self.create_kinds.append(args[7:])
             if self.uuid is None:
                 self.uuid = args[4]
                 return bulk(b'C:0:1')
@@ -183,14 +190,20 @@ class RedisFixtureProxyTests(unittest.TestCase):
     def snapshot(self, uid, sha=True):
         return self.eval(p.SNAPSHOT, [b'queue:session:' + uid, b'queue:{1}:waiting'], [uid], sha=sha)
 
-    def run_retry(self, outcome, *, noscript=False):
-        with FakeRedis(self.scripts, snapshot_noscript=noscript) as upstream:
+    def run_retry(self, outcome, *, noscript=False, kind=None, legacy_create=None, sha=True):
+        with FakeRedis(self.scripts, snapshot_noscript=noscript, legacy_create=legacy_create) as upstream:
             with self.proxy(upstream.address) as proxy:
                 proxy.arm_retry(1, 1, outcome=outcome)
                 client = Client(proxy.address)
                 try:
                     for candidate in (U1, U2, U3):
-                        reply = client.request(self.create(candidate)); self.assertEqual(reply[0], b'$')
+                        command = self.create(candidate)
+                        if kind is not None:
+                            command.append(kind)
+                        if legacy_create is not None:
+                            command[:2] = ([b'EVALSHA', hashlib.sha1(legacy_create).hexdigest().encode()]
+                                           if sha else [b'EVAL', legacy_create])
+                        reply = client.request(command); self.assertEqual(reply[0], b'$')
                         existing = reply[1][2:]
                         for field in (b'userId', b'concertId', b'status', b'ownerClientId'):
                             client.request([b'HGET', b'queue:session:' + existing, field])
@@ -210,6 +223,7 @@ class RedisFixtureProxyTests(unittest.TestCase):
                     self.assertEqual(value['scenario']['waiting_precondition'], dict(
                         attempt=2 if outcome == 'attempt3_success' else 3, zrank_seen=True, session_status='WAITING'))
                     self.assertEqual(upstream.uuid, U3 if outcome == 'attempt3_success' else None)
+                    self.assertEqual(upstream.create_kinds, [[] if kind is None else [kind]] * 5)
                     self.assertNotIn('PRIVATE_', json.dumps(value)); self.assertNotIn(U0.decode(), json.dumps(value))
                     proxy.disarm()
                     self.assertEqual(proxy.summary()['scenario'], value['scenario'])
@@ -219,6 +233,18 @@ class RedisFixtureProxyTests(unittest.TestCase):
 
     def test_third_attempt_success_keeps_actual_third_session(self):
         self.run_retry('attempt3_success')
+
+    def test_create_retries_forward_and_replay_the_p5_concert_kind(self):
+        for kind in (b'NORMAL', b'REAL'):
+            with self.subTest(kind=kind):
+                self.run_retry('attempt3_success', kind=kind)
+
+    def test_create_retries_recognize_the_pinned_diagnostic_image_script(self):
+        legacy_create = self.scripts[p.CREATE].split(b"local rank = redis.call('ZRANK'", 1)[0] + (
+            b"return 'C:' .. redis.call('ZRANK', KEYS[3], ARGV[5]) .. ':' .. redis.call('ZCARD', KEYS[3])\n")
+        for sha in (True, False):
+            with self.subTest(sha=sha):
+                self.run_retry('attempt3_success', legacy_create=legacy_create, sha=sha)
 
     def test_three_lost_snapshots_exhaust_with_no_session_left(self):
         self.run_retry('attempt3_exhausted')

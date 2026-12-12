@@ -4,15 +4,24 @@ import com.ticketing.backend.domain.booking.dto.BookingCreateRequest;
 import com.ticketing.backend.domain.booking.dto.BookingResponse;
 import com.ticketing.backend.domain.booking.entity.Booking;
 import com.ticketing.backend.domain.booking.repository.BookingRepository;
+import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.ConcertKind;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
+import com.ticketing.backend.domain.queue.model.QueueAdmission;
+import com.ticketing.backend.domain.queue.service.QueueAvailabilityService;
+import com.ticketing.backend.domain.real.exception.RealModeException;
+import com.ticketing.backend.domain.real.service.RealRoomStateService;
 import com.ticketing.backend.domain.user.entity.User;
+import com.ticketing.backend.domain.user.entity.UserRole;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
+import com.ticketing.backend.global.exception.ForbiddenException;
 import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.security.AuthenticatedUser;
 import com.ticketing.backend.global.observability.TicketingMetrics;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +29,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.util.List;
+import java.util.function.Supplier;
 
 @Service
 @RequiredArgsConstructor
@@ -32,19 +42,76 @@ public class BookingService {
     private final ConcertRepository concertRepository;
     private final TicketingMetrics metrics;
 
+    private final QueueAvailabilityService queueAvailabilityService;
+    private final RealRoomStateService realRooms;
+
     public BookingResponse createBooking(Authentication authentication, BookingCreateRequest request) {
+        return createUserBooking(authentication, request, null, false);
+    }
+
+    public BookingResponse createBooking(Authentication authentication, BookingCreateRequest request,
+                                         QueueAdmission admission) {
+        return createUserBooking(authentication, request, admission, true);
+    }
+
+    private BookingResponse createUserBooking(Authentication authentication, BookingCreateRequest request,
+                                              QueueAdmission admission, boolean checkNormalQueue) {
+        Long userId = authenticatedUser(authentication).getId();
+        Concert concert = concertRepository.findById(request.concertId()).orElse(null);
+        if (concert != null && concert.getKind() == ConcertKind.REAL) {
+            return createRealBooking(userId, request, admission, concert);
+        }
+        if (checkNormalQueue && admission == null) {
+            if (concert == null) {
+                throw new EntityNotFoundException("콘서트를 찾을 수 없습니다.");
+            }
+            if (queueAvailabilityService.isQueueRequired(concert)) {
+                throw queueTokenRequired();
+            }
+        }
+        return reserveAndBook(userId, request.seatId(), () -> bookingPersistenceService.createBooking(userId, request));
+    }
+
+    public BookingResponse createBotBooking(Long userId, BookingCreateRequest request) {
+        if (findUser(userId).getRole() != UserRole.BOT) {
+            throw new ForbiddenException("봇 계정만 내부 예매를 할 수 있습니다.");
+        }
+        return reserveAndBook(userId, request.seatId(), () -> bookingPersistenceService.createBooking(userId, request));
+    }
+
+    private BookingResponse createRealBooking(Long userId, BookingCreateRequest request,
+                                              QueueAdmission admission, Concert concert) {
+        Long concertId = concert.getId();
+        realRooms.requireActiveRoom(concertId, userId);
+        if (admission == null || !userId.equals(admission.userId()) || !concertId.equals(admission.concertId())) {
+            throw queueTokenRequired();
+        }
+
+        if (concert.getAvailableSeats() == 0) {
+            realRooms.closeIfSoldOut(concertId, userId);
+            throw new BookingConflictException("모든 좌석이 매진되었습니다.");
+        }
+
+        try {
+            return reserveAndBook(userId, request.seatId(),
+                    () -> bookingPersistenceService.createRealBooking(userId, request));
+        } catch (BookingConflictException e) {
+            // A concurrent booking may have sold the last seat after the initial inventory read.
+            realRooms.closeIfSoldOut(concertId, userId);
+            throw e;
+        }
+    }
+
+    private BookingResponse reserveAndBook(Long userId, Long seatId, Supplier<BookingResponse> persistBooking) {
         metrics.bookingAttempt();
-        AuthenticatedUser authenticatedUser = authenticatedUser(authentication);
-        SeatReservationService.Reservation reservation = seatReservationService.tryReserve(
-                request.seatId(), authenticatedUser.getId()
-        );
+        SeatReservationService.Reservation reservation = seatReservationService.tryReserve(seatId, userId);
         if (reservation == null) {
             metrics.bookingConflict("reservation_unavailable");
             throw new BookingConflictException("이미 예약 진행 중이거나 판매된 좌석입니다.");
         }
 
         try {
-            BookingResponse response = bookingPersistenceService.createBooking(authenticatedUser.getId(), request);
+            BookingResponse response = persistBooking.get();
             // The separate transactional bean has returned only after DB commit succeeds.
             seatReservationService.confirm(reservation);
             metrics.bookingSuccess();
@@ -79,6 +146,10 @@ public class BookingService {
             throw new UnauthorizedException("본인의 예매만 취소할 수 있습니다.");
         }
 
+        if (booking.getConcert().getKind() == ConcertKind.REAL) {
+            throw new RealModeException(HttpStatus.CONFLICT, "REAL_BOOKING_FINAL", "실전 예매는 취소할 수 없습니다.");
+        }
+
         booking.cancel();
         booking.getSeat().release();
         int updatedConcerts = concertRepository.increaseAvailableSeats(booking.getConcert().getId());
@@ -88,6 +159,10 @@ public class BookingService {
         }
         releaseConfirmedAfterCommit(booking.getSeat().getId());
         metrics.bookingCancel();
+    }
+
+    private ForbiddenException queueTokenRequired() {
+        return new ForbiddenException("대기열 입장 토큰이 필요합니다.");
     }
 
     private AuthenticatedUser authenticatedUser(Authentication authentication) {

@@ -10,6 +10,8 @@ import com.ticketing.backend.domain.concert.entity.Seat;
 import com.ticketing.backend.domain.concert.entity.SeatStatus;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.service.SeatService;
+import com.ticketing.backend.domain.real.entity.RealRoom;
+import com.ticketing.backend.domain.real.service.RealRoomStateService;
 import com.ticketing.backend.domain.user.entity.User;
 import com.ticketing.backend.domain.user.repository.UserRepository;
 import com.ticketing.backend.global.exception.BookingConflictException;
@@ -20,6 +22,8 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneId;
+
 @Service
 @RequiredArgsConstructor
 public class BookingPersistenceService {
@@ -29,6 +33,7 @@ public class BookingPersistenceService {
     private final SeatService seatService;
     private final ConcertRepository concertRepository;
     private final EntityManager entityManager;
+    private final RealRoomStateService realRooms;
 
     /**
      * Invoked only after Redis has granted the caller the seat reservation.
@@ -36,6 +41,16 @@ public class BookingPersistenceService {
      */
     @Transactional
     public BookingResponse createBooking(Long userId, BookingCreateRequest request) {
+        return persistBooking(userId, request, null);
+    }
+
+    @Transactional
+    public BookingResponse createRealBooking(Long userId, BookingCreateRequest request) {
+        RealRoom room = realRooms.lockActiveRoom(request.concertId(), userId);
+        return persistBooking(userId, request, room);
+    }
+
+    private BookingResponse persistBooking(Long userId, BookingCreateRequest request, RealRoom room) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new EntityNotFoundException("사용자를 찾을 수 없습니다. id=" + userId));
         Seat seat = seatService.lockAvailableSeat(request.concertId(), request.seatId());
@@ -59,10 +74,14 @@ public class BookingPersistenceService {
                 .build();
 
         try {
-            return BookingResponse.from(bookingRepository.save(booking));
+            booking = bookingRepository.save(booking);
         } catch (DataIntegrityViolationException e) {
             throw new BookingConflictException("이미 예약된 좌석입니다.");
         }
+        if (room != null) {
+            realRooms.finishBooking(room, seat, booking.getBookedAt().atZone(ZoneId.systemDefault()).toInstant());
+        }
+        return BookingResponse.from(booking);
     }
 
     private void validateBookable(Concert concert, Seat seat) {

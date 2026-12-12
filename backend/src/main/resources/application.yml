@@ -65,6 +65,14 @@ concert-aggregator:
       cron: "0 30 */6 * * *"
       max-pages: 3
 
+real:
+  admit-rate-per-second: ${REAL_ADMIT_RATE_PER_SECOND:200}
+  max-concurrent: ${REAL_MAX_CONCURRENT:200}
+  max-open-seats: ${REAL_MAX_OPEN_SEATS:1000}
+  scheduler-interval: 1s
+  bot:
+    enabled: ${REAL_BOT_ENABLED:true}
+
 booking:
   reservation:
     # The key expires when DB confirmation cannot finish; confirmed keys remain until cancellation.

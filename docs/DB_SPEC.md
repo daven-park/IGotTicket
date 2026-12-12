@@ -65,10 +65,46 @@ develop 반영과 배포 전까지 운영 스키마가 아니다.
 
 빠른 클릭 기록(UIR-CLICK-04)은 `practice_result`·`practice_best`의 `mode` CHECK에 `'quick-click'`을 더하는 migration으로 저장한다(round 0, `total_ms` = 클릭 ms).
 
-[화면 구조 개편](UI_RESTRUCTURE_PLAN.md)의 실전 모의 티켓팅(2026-12-11 개정)은 `concerts`에 실전 공연 구분 컬럼을 추가하고 기존 `concerts`·`seats`·`bookings`를 그대로 쓴다. 포인트 원장과 펫 테이블의 위치·스키마는 해당 단계(P7, P9)에서 확정한다. 계획이며 migration은 아직 없다.
+포인트 원장과 펫 테이블의 위치와 스키마는 해당 단계(P7, P9)에서 확정한다.
 
 > **티켓팅 연습 게임의 기록 테이블은 이 스키마에 추가하지 않는다.** 게임 기록·랭킹은 **별도 migration**의 게임 전용 스키마(`practice_result`/`practice_best`)로 두고 예매 스키마를 FK로 참조하지 않는다(값 참조). 단 게임은 연습 콘텐츠로 **예매의 공연·좌석 구조를 read-only로 읽는다**(쓰기·예매/대기열 로직은 분리). 상세: [게임 전용 DB 스키마](PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리).
 
 [Standalone practice candidate](services/standalone-practice.md)
 
 The two practice writer transitions, ownership checks and rollback comparison follow the [integrated rehearsal contract](services/integrated-rollout.md).
+
+## 실전 개인 모드 V9 (계획)
+
+현재 브랜치의 마지막 migration은 [V8 빠른 클릭](../backend/src/main/resources/db/migration/V8__practice_quick_click_mode.sql)이다. P5는 V9에 추가한다. 동작은 [실전 개인 모드 서비스](services/real.md)를 따른다.
+
+| 대상 | 추가 및 변경 제약 |
+| --- | --- |
+| `concerts.kind` | `VARCHAR NOT NULL DEFAULT 'NORMAL' CHECK (kind IN ('NORMAL', 'REAL'))`. 기존 공연과 일반 관리자 등록은 `NORMAL`이다. 실전 방 내부 생성만 `REAL`로 저장한다. |
+| `users.role` | V9에서 `CHECK (role IN ('USER', 'ADMIN', 'BOT'))`로 확장한다. 앱의 `UserRole`에도 `BOT`을 추가한다. migration이 로그인할 수 없는 비밀번호 저장값을 가진 BOT 1000행을 고정 풀로 삽입한다. `AuthService.login`은 BOT에 잘못된 자격 증명과 같은 응답을 반환한다. |
+| `real_rooms` | 방과 목표 공연은 1:1이다. `UNIQUE (concert_id)`와 `UNIQUE (user_id) WHERE status <> 'CLOSED'` 부분 유일 인덱스를 둔다. 중복 활성 방은 동시 생성에서도 한 건만 성공한다. |
+| `real_room_entries` | PK `(room_id, user_id)`. 소유자의 첫 성공 `enter` 때 생성하고 첫 성공 예매의 좌석과 확정 시각을 기록한다. 큐 전용 봇의 합성 식별자는 저장하지 않는다. |
+
+`real_rooms` 컬럼은 모두 NOT NULL이다.
+
+| 컬럼 | 자료형과 의미 |
+| --- | --- |
+| `id` | BIGINT IDENTITY, PK |
+| `user_id` | BIGINT, `users.id` FK |
+| `concert_id` | BIGINT, `concerts.id` FK |
+| `template_id` | VARCHAR, 정적 설정의 템플릿 ID |
+| `seat_count`, `bot_count`, `wait_minutes` | INTEGER, 생성 시 선택값 |
+| `seed` | BIGINT, 미션과 봇 클릭 재현용 |
+| `target_round` | INTEGER, 1~3 |
+| `target_zone`, `fallback_zone` | VARCHAR, VIP 또는 A~F. 서로 다른 값 |
+| `open_at`, `expires_at`, `created_at` | TIMESTAMP(6) WITH TIME ZONE, 서버 기준 절대 시각 |
+| `status` | VARCHAR, `CHECK (status IN ('WAITING', 'OPEN', 'CLOSED'))` |
+
+| `real_room_entries` 컬럼 | 자료형과 의미 |
+| --- | --- |
+| `room_id`, `user_id` | BIGINT NOT NULL, 각각 `real_rooms.id`, `users.id` FK. 사용자는 방 소유자 |
+| `click_ms` | BIGINT NOT NULL, 첫 성공 `enter`의 서버 수신 시각 − 오픈 시각 |
+| `queue_position`, `queue_total` | INTEGER NOT NULL, 최초 진입 대기열 순번과 전체 경쟁 인원 |
+| `booked_seat_id` | BIGINT NULL, `seats.id` FK. 확정 좌석은 방의 공연에 속한다. |
+| `booked_at` | TIMESTAMP(6) WITH TIME ZONE NULL, 첫 성공 예매의 확정 시각. 좌석 ID와 함께 한 번 기록한다. |
+
+종료 작업은 방 상태만 닫으며 방, 공연, 좌석, 예매, 결과를 보존한다. 공연 목록과 검색의 종류 필터 및 실전 공연 상세와 좌석의 소유권 조건은 [공연 계약](services/concert.md#실전-공연-구분-uir-계획)을 따른다.

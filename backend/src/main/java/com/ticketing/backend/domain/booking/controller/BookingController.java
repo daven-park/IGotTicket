@@ -5,7 +5,6 @@ import com.ticketing.backend.domain.booking.dto.BookingResponse;
 import com.ticketing.backend.domain.booking.service.BookingService;
 import com.ticketing.backend.domain.queue.model.QueueAdmission;
 import com.ticketing.backend.domain.queue.service.QueueAdmissionService;
-import com.ticketing.backend.domain.queue.service.QueueAvailabilityService;
 import com.ticketing.backend.global.exception.ForbiddenException;
 import com.ticketing.backend.global.filter.QueueAdmissionFilter;
 import com.ticketing.backend.global.response.ApiResponse;
@@ -25,7 +24,6 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final QueueAdmissionService queueAdmissionService;
-    private final QueueAvailabilityService queueAvailabilityService;
 
     @PostMapping
     public ResponseEntity<ApiResponse<BookingResponse>> createBooking(
@@ -34,16 +32,13 @@ public class BookingController {
             QueueAdmission admission,
             @RequestBody @Valid BookingCreateRequest request
     ) {
-        if (admission == null && queueAvailabilityService.isQueueRequired(request.concertId())) {
-            throw new ForbiddenException("대기열 입장 토큰이 필요합니다.");
-        }
         if (admission != null && !admission.concertId().equals(request.concertId())) {
             queueAdmissionService.releaseAdmissionClaim(admission);
             throw new ForbiddenException("다른 콘서트의 입장 토큰은 사용할 수 없습니다.");
         }
         BookingResponse response;
         try {
-            response = bookingService.createBooking(authentication, request);
+            response = bookingService.createBooking(authentication, request, admission);
         } catch (RuntimeException exception) {
             if (admission != null) {
                 // DB 예매가 실패하면 짧은 claim만 반환하고 token/READY 권한은 보존한다.

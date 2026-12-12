@@ -34,6 +34,8 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 }
 ```
 
+P5부터 오류 `ApiResponse`에 선택 문자열 필드 `code`를 추가한다. 기존 `success`, `data`, `message`는 유지하며 기존 클라이언트는 `code`를 무시할 수 있다. 코드가 지정된 오류는 [실전 개인 모드 API](#실전-개인-모드-api-p5)를 따른다.
+
 ### 공통 에러 코드
 | HTTP Status | 의미 |
 |-------------|------|
@@ -42,6 +44,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | 403 | 권한 없음 |
 | 404 | 리소스 없음 |
 | 409 | 충돌 (중복 예매 등) |
+| 410 | 실전 방 종료 (P5) |
 | 429 | 요청 초과 → 대기열 진입 필요 (Phase 4) |
 | 500 | 서버 오류 |
 
@@ -52,7 +55,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | Method | URL | Request Body | Response | 비고 |
 |--------|-----|-------------|----------|------|
 | POST | `/api/auth/signup` | `SignupRequest` | `User` | |
-| POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` | JWT 발급. 동시 로그인 처리 한도 초과 시 `429` + `Retry-After` 반환 |
+| POST | `/api/auth/login` | `LoginRequest` | `LoginResponse` | JWT 발급. 동시 로그인 처리 한도 초과 시 `429` + `Retry-After` 반환. P5의 BOT 로그인은 잘못된 자격 증명과 같은 `401` 응답을 반환 |
 | POST | `/api/auth/logout` | `{ "refreshToken": string }` | - | 인증된 현재 access token과 refresh token을 Redis에 만료 시각까지 폐기 |
 | POST | `/api/auth/refresh` | `{ "refreshToken": string }` | `{ "accessToken": string }` | |
 
@@ -103,8 +106,8 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | Method | URL | Query Params | Response | 인증 |
 |--------|-----|-------------|----------|------|
 | GET | `/api/concerts` | `search`, `page`, `size` | `PageResponse<Concert>` | X |
-| GET | `/api/concerts/:id` | - | `Concert` | X |
-| GET | `/api/concerts/:id/seats` | - | `Seat[]` | X |
+| GET | `/api/concerts/:id` | - | `Concert` | 일반 공개, P5 REAL은 방 소유자만 |
+| GET | `/api/concerts/:id/seats` | - | `Seat[]` | 일반 공개, P5 REAL은 방 소유자만 |
 
 ```json
 // GET /api/concerts?search=아이유&page=0&size=10
@@ -123,6 +126,8 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
   ...
 ]
 ```
+
+P5에서는 목록과 검색에 `NORMAL` 공연만 포함한다. `REAL` 공연 상세와 좌석은 방 소유자만 조회할 수 있고 그 외에는 `404`다. [실전 개인 모드 API](#실전-개인-모드-api-p5)를 따른다.
 
 ### 관리 API (ADMIN)
 
@@ -150,6 +155,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 ```
 
 #### `seatPlans` 규칙
+- 관리자 HTTP 등록은 `NORMAL` 공연을 만들고 `@FutureOrPresent` 검증을 적용한다. P5 방 생성은 내부에서 `REAL`로 공연 생성 로직을 호출하고 이 HTTP 검증을 거치지 않는다.
 - 프론트는 섹션 단위 입력만 수행한다. (`section`, `grade`, `price`, `seatCount`, `seatsPerRow`)
 - 백엔드는 `seatPlans`를 기반으로 좌석을 자동 생성한다.
 - `totalSeats`, `availableSeats`는 요청으로 받지 않고 백엔드에서 계산한다.
@@ -185,6 +191,8 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 ```
 
 > Phase 4부터 트래픽 초과 시 `429` 반환 → 대기열 진입 필요
+
+P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 및 취소 계약](#실전-공연의-공통-api-사용)을 따른다.
 
 ---
 
@@ -280,17 +288,109 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 ## 티켓팅 연습 API (UIR 계획)
 
-> 계획이며 미구현이다. 수락 기준은 [화면 구조 개편 계획](UI_RESTRUCTURE_PLAN.md#8-요구사항과-수락-기준)을 따른다.
+> 수락 기준은 [화면 구조 개편 계획](UI_RESTRUCTURE_PLAN.md#8-요구사항과-수락-기준)을 따른다.
 > 2026-12-06 계획의 `POST /api/queue/click`, `GET /api/queue/click-rank`, `GET /api/concerts/recommendations`는 2026-12-11 개정으로 대체·보류했다([대체된 요구사항](UI_RESTRUCTURE_PLAN.md#11-대체된-요구사항-2026-12-11)).
 
-| Method | URL | Query/Body | Response | 인증 | ID |
-|--------|-----|-----------|----------|------|----|
-| GET | `/api/time` | - | `{ serverEpochMs: number }` | X | UIR-CLOCK-01 |
-| POST | `/api/real/rooms` | 템플릿·난이도 선택 | 방 정보(브리핑, 오픈 시각, 공연 ID) | O | UIR-REAL-01 |
+| Method | URL | Response | 인증 | ID |
+| --- | --- | --- | --- | --- |
+| GET | `/api/time` | `{ serverEpochMs: number }` | X | UIR-CLOCK-01 |
 
-- `POST /api/real/rooms`: 이미 열린 방이 있으면 `409`, 상한 밖 선택은 `400`.
-- 실전 공연의 대기열 진입은 기존 `POST /api/queue/enter`를 쓴다. 오픈 전에는 `409 TICKET_NOT_OPEN`이다 (UIR-REAL-03).
-- 공용 회차, 포인트, 배수 도전 API는 각 단계(P6~P8) PR에서 이 표에 추가한다.
+## 실전 개인 모드 API (P5)
+
+> 구현 전 계약이다. 템플릿 값과 화면은 [실전 개인 모드 서비스](services/real.md)를 따른다.
+
+`/api/real/**`는 Bearer 로그인이 필요하다. 인증 실패는 `401`이다. 방과 결과는 소유자만 읽는다. 다른 사용자의 방과 없는 방은 같은 `404`를 반환한다.
+
+| Method | URL | JSON 요청 | 상태와 `data` |
+| --- | --- | --- | --- |
+| GET | `/api/real/templates` | 없음 | `200 RealTemplates` |
+| POST | `/api/real/rooms` | `RealRoomCreateRequest` | `201 RealRoom` |
+| GET | `/api/real/rooms/active` | 없음 | 자신의 `WAITING` 또는 `OPEN` 방은 `200 RealRoom`, 없으면 본문 없이 `204` |
+| GET | `/api/real/rooms/{roomId}` | 없음 | `200 RealRoom` |
+| GET | `/api/real/rooms/{roomId}/result` | 없음 | `200 RealResult` |
+
+본문이 있는 성공 응답은 `{ "success": true, "data": ..., "message": null }` 형식이다. 아래 타입은 JSON 필드 이름과 자료형이다. `number` 필드는 정수다. 선택 필드는 `waitMinutes` 하나다. nullable 필드는 값이 없을 때 JSON `null`을 보낸다.
+
+```typescript
+type RealFlow = 'nol' | 'melon' | 'yes24';
+type RealZone = 'VIP' | 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
+type RealGrade = 'VIP' | 'R' | 'S';
+
+type RealRound = { round: 1 | 2 | 3; startsAt: string };
+type RealTemplate = {
+  templateId: string;
+  artist: string;
+  title: string;
+  venue: string;
+  flow: RealFlow;
+  imageUrl: null;
+  rounds: RealRound[];
+};
+
+type RealTemplates = {
+  templates: RealTemplate[];
+  seatOptions: { seatCount: number; available: boolean }[];
+  botOptions: (1000 | 3000)[];
+  waitOptions: (1 | 3 | 5)[];
+  defaultWaitMinutes: 5;
+};
+
+type RealRoomCreateRequest = {
+  templateId: string;
+  seatCount: number;
+  botCount: 1000 | 3000;
+  waitMinutes?: 1 | 3 | 5;
+};
+
+type RealRoom = {
+  roomId: number;
+  concertId: number;
+  status: 'WAITING' | 'OPEN' | 'CLOSED';
+  openAt: string;
+  expiresAt: string;
+  briefing: RealTemplate & {
+    targetRound: 1 | 2 | 3;
+    targetZone: RealZone;
+    fallbackZone: RealZone;
+    seats: number;
+    competitors: number;
+  };
+};
+
+type RealResult = {
+  outcome: 'SUCCESS' | 'SOLD_OUT' | 'NOT_FINISHED';
+  clickMs: number | null;
+  queuePosition: number | null;
+  queueTotal: number | null;
+  realCount: 1;
+  botCount: number;
+  seat: { grade: RealGrade; section: RealZone; row: string; number: number } | null;
+  totalMs: number | null;
+};
+```
+
+- `startsAt`는 회차의 KST 오프셋을 포함한 ISO 8601 문자열이다. `openAt`, `expiresAt`은 UTC ISO 8601 문자열이다. `targetRound`는 `rounds[].round` 값이다. 모든 템플릿의 관람 시간은 150분, 관람 등급은 8세 이상으로 고정한다. 화면은 제목으로 CSS 포스터를 생성하며 `imageUrl`은 항상 `null`이다.
+- `seatOptions`는 잠긴 값까지 오름차순으로 반환한다. `available`은 서버 설정의 상한을 반영한다. `botOptions`와 `waitOptions`도 오름차순이다. `waitMinutes` 생략 시 5분을 쓴다.
+- 결과는 소유자의 첫 성공 예매가 있으면 `SUCCESS`, 확보한 좌석이 없고 전체 잔여석이 0이면 `SOLD_OUT`, 그 외에는 `NOT_FINISHED`다. 클릭 전에는 `clickMs`, `queuePosition`, `queueTotal`이 모두 `null`이다. 클릭 뒤 `queuePosition`은 최초 진입 직후의 1부터 시작하는 실제 대기열 순번이다. `queueTotal`은 결과에 표시하는 전체 경쟁 인원(`realCount + botCount`)이다. SSE의 `totalWaiting`은 현재 대기 인원이다. `seat`와 `totalMs`에는 첫 성공 예매의 좌석과 `booked_at − open_at`의 ms를 사용한다. 성공 전에는 두 값이 `null`이다.
+
+| 조건 | HTTP | `code` |
+| --- | --- | --- |
+| 없는 템플릿, 목록 밖 숫자, 잘못된 타입 또는 필수 입력 누락 | 400 | 공통 유효성 오류 |
+| 목록에 있으나 상한 초과인 좌석 수 | 400 | `REAL_SEATS_LOCKED` |
+| 기존 `WAITING` 또는 `OPEN` 방 | 409 | `REAL_ROOM_ACTIVE` |
+| 실전 공연의 오픈 시각 전 `POST /api/queue/enter` 또는 `POST /api/queue/replace` | 409 | `TICKET_NOT_OPEN` |
+| 종료되거나 만료된 실전 방의 대기열 진입, 교체 또는 예매 | 410 | `REAL_ROOM_CLOSED` |
+| 실전 예매 취소 | 409 | `REAL_BOOKING_FINAL` |
+
+위 표에서 이름을 정한 오류는 문자열 `code`를 최상위에 추가한다. 예를 들어 잠긴 좌석은 `{ "success": false, "data": null, "message": "선택한 좌석 수는 아직 열리지 않았습니다", "code": "REAL_SEATS_LOCKED" }`를 반환한다. 클라이언트는 분기에 `code`를 사용한다.
+
+### 실전 공연의 공통 API 사용
+
+- 방 소유자는 `POST /api/queue/enter`와 `POST /api/queue/replace`의 `concertId`에 방의 공연 ID를 보낸다. 다른 사용자에게는 `404`다. 오픈 전 또는 종료 후에는 대기열이나 결과를 변경하지 않는다. 첫 성공 `enter`만 클릭 기록을 남긴다. 요청, 응답, SSE와 토큰 형식은 [대기열 API](#대기열-api-phase-4)를 따르며 예상 대기 시간은 해당 공연의 입장 속도로 계산한다.
+- `GET /api/concerts/{concertId}`와 `GET /api/concerts/{concertId}/seats`는 인증된 방 소유자에게만 기존 `Concert`와 `Seat[]` 형식으로 응답한다. 비로그인과 다른 사용자는 `404`를 받는다. 좌석 필드는 `id`와 `concertId`(정수), `section`과 `row`(문자열), `number`(정수), `grade`(등급), `price`(원 단위 정수), `status`(`AVAILABLE | RESERVED | SOLD | HOLD`)다. 목표 회차 외에는 좌석 조회를 호출하지 않는다.
+- READY인 소유 탭에서 기존 토큰 API의 `token`을 받아 `X-Queue-Token`으로 보낸다. `POST /api/bookings`의 `{ concertId, seatId }` 요청과 `201 Booking` 응답 형식은 유지한다. REAL은 대기열 여유와 관계없이 대기열 토큰과 방 소유권을 검사하고 종료되거나 만료된 방에는 `410 REAL_ROOM_CLOSED`를 반환한다.
+- `DELETE /api/bookings/{id}`로 실전 예매를 취소하면 `409 REAL_BOOKING_FINAL`을 반환한다. 좌석, 예매 상태와 결과는 그대로 유지한다.
+- 봇은 HTTP 대신 내부 서비스로 대기열에 들어가고 예매한다. 봇용 예매 메서드는 기존 좌석 선점과 확정 경로를 한 번 실행한다.
 
 ---
 

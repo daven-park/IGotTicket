@@ -52,6 +52,10 @@ public class Concert {
     @Column(nullable = false, length = 20)
     private ConcertStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ConcertKind kind;
+
     @OneToMany(mappedBy = "concert", cascade = CascadeType.ALL, orphanRemoval = true)
     private final List<Seat> seats = new ArrayList<>();
 
@@ -65,7 +69,8 @@ public class Concert {
 
     @Builder
     public Concert(String title, String artist, String venue, LocalDateTime concertDate,
-                   int totalSeats, int availableSeats, int price, String imageUrl, ConcertStatus status) {
+                   int totalSeats, int availableSeats, int price, String imageUrl, ConcertStatus status,
+                   ConcertKind kind) {
         this.title = title;
         this.artist = artist;
         this.venue = venue;
@@ -75,6 +80,7 @@ public class Concert {
         this.price = price;
         this.imageUrl = imageUrl;
         this.status = status != null ? status : ConcertStatus.AVAILABLE;
+        this.kind = kind != null ? kind : ConcertKind.NORMAL;
     }
 
     public void update(ConcertUpdateRequest request, int totalSeats, int availableSeats) {
