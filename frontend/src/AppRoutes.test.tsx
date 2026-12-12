@@ -75,3 +75,17 @@ describe('UIR-CLICK-03', () => {
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '시작' }).disabled).toBe(false);
   });
 });
+
+describe('UIR-REAL-06 routes', () => {
+  it('protects both the real-mode lobby and detail routes', () => {
+    for (const path of ['/real', '/real/42']) {
+      const location = renderRoutes(path);
+
+      expect(location).toHaveBeenLastCalledWith(expect.objectContaining({
+        pathname: '/login',
+        state: { from: expect.objectContaining({ pathname: path }) },
+      }), 'REPLACE');
+      cleanup();
+    }
+  });
+});
