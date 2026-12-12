@@ -38,14 +38,15 @@ public interface RealRoomRepository extends JpaRepository<RealRoom, Long>, RealC
     // Settle bets in the next statement so it sees placements committed while this update waited for room locks.
     @Query(value = """
             WITH closed AS (
-                UPDATE real_rooms SET status = 'CLOSED'
+                UPDATE real_rooms SET status = 'CLOSED', closed_at = :now
                 WHERE concert_id = :concertId AND user_id = :userId AND status <> 'CLOSED'
                   AND EXISTS (SELECT 1 FROM concerts WHERE id = :concertId AND kind = 'REAL' AND available_seats = 0)
                 RETURNING id
             )
             SELECT id FROM closed
             """, nativeQuery = true)
-    List<Long> closeIfSoldOut(@Param("concertId") Long concertId, @Param("userId") Long userId);
+    List<Long> closeIfSoldOut(@Param("concertId") Long concertId, @Param("userId") Long userId,
+                              @Param("now") Instant now);
 
     Optional<RealRoom> findByUserIdAndStatusNotAndExpiresAtAfter(Long userId, RealRoomStatus status, Instant now);
 
@@ -53,7 +54,7 @@ public interface RealRoomRepository extends JpaRepository<RealRoom, Long>, RealC
 
     @Query(value = """
             WITH closed AS (
-                UPDATE real_rooms SET status = 'CLOSED'
+                UPDATE real_rooms SET status = 'CLOSED', closed_at = expires_at
                 WHERE user_id = :userId AND status <> 'CLOSED' AND expires_at <= :now
                 RETURNING id
             )
@@ -63,7 +64,7 @@ public interface RealRoomRepository extends JpaRepository<RealRoom, Long>, RealC
 
     @Query(value = """
             WITH closed AS (
-                UPDATE real_rooms SET status = 'CLOSED'
+                UPDATE real_rooms SET status = 'CLOSED', closed_at = expires_at
                 WHERE mode = 'PERSONAL' AND status <> 'CLOSED' AND expires_at <= :now
                 RETURNING id
             )

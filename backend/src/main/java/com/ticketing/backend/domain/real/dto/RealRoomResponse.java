@@ -7,7 +7,7 @@ import com.ticketing.backend.domain.real.entity.RealRoomStatus;
 
 public record RealRoomResponse(
         long roomId,
-        long concertId,
+        Long concertId,
         RealRoomStatus status,
         String openAt,
         String expiresAt,
