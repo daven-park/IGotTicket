@@ -1,0 +1,69 @@
+package com.ticketing.backend.domain.real.service;
+
+import com.ticketing.backend.domain.real.bot.PublicRoundOpened;
+import com.ticketing.backend.domain.real.config.RealPublicProperties;
+import com.ticketing.backend.domain.real.entity.RealRoom;
+import com.ticketing.backend.domain.real.entity.RealRoomStatus;
+import com.ticketing.backend.domain.real.repository.RealRoomEntryRepository;
+import com.ticketing.backend.domain.real.repository.RealRoomRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+@Service
+@RequiredArgsConstructor
+public class RealRoundLifecycle {
+
+    public static final int TARGET_PARTICIPANTS = 10_000;
+    private static final int SEATS = 500;
+    private static final List<String> TEMPLATES = List.of("last-train", "new-year-orchestra", "wave-band");
+
+    private final RealRoomRepository rooms;
+    private final RealRoomEntryRepository entries;
+    private final RealRoomService roomService;
+    private final RealTemplateCatalog templates;
+    private final RealPublicProperties settings;
+    private final ApplicationEventPublisher events;
+
+    @Transactional
+    public void refresh(Instant now, Instant slot) {
+        rooms.closeExpiredOrSoldOutPublicRounds(now);
+        for (long id : rooms.publicRoundsReadyToOpen(now)) {
+            rooms.lockPublicRound(id).ifPresent(this::openIfWaiting);
+        }
+        if (rooms.existsBySlotStart(slot) || rooms.countUnclosedPublicRounds() >= 2
+                || rooms.countPublicRoundsAtSlot(slot) >= 2) {
+            return;
+        }
+
+        int index = (int) (rooms.countPublicRounds() % TEMPLATES.size());
+        var template = templates.get(TEMPLATES.get(index));
+        long seed = ThreadLocalRandom.current().nextLong();
+        RealMission mission = RealMission.fromSeed(seed);
+        var concert = roomService.createConcert(template, mission, SEATS);
+        rooms.save(RealRoom.builder()
+                .concertId(concert.id()).templateId(template.templateId())
+                .seatCount(SEATS).waitMinutes(settings.leadMinutes()).seed(seed)
+                .targetRound(mission.round()).targetZone(mission.targetZone()).fallbackZone(mission.fallbackZone())
+                .createdAt(now).slotStart(slot).build());
+    }
+
+    // The caller checks the time window and holds the row lock used by join.
+    void openIfWaiting(RealRoom room) {
+        if (room.getStatus() != RealRoomStatus.WAITING) {
+            return;
+        }
+        int joined = entries.countParticipants(room.getId());
+        int bots = Math.max(0, TARGET_PARTICIPANTS - joined);
+        room.openPublicRound(joined, bots);
+        if (bots > 0) {
+            events.publishEvent(new PublicRoundOpened(room.getId(), room.getConcertId(), room.getSeatCount(),
+                    bots, room.getSeed(), room.getOpenAt()));
+        }
+    }
+}

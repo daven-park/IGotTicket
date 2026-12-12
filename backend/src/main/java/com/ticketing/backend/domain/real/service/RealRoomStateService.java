@@ -1,7 +1,9 @@
 package com.ticketing.backend.domain.real.service;
 
 import com.ticketing.backend.domain.concert.entity.Seat;
+import com.ticketing.backend.domain.real.config.RealPublicProperties;
 import com.ticketing.backend.domain.real.entity.RealRoom;
+import com.ticketing.backend.domain.real.entity.RealRoomEntry;
 import com.ticketing.backend.domain.real.entity.RealRoomEntryId;
 import com.ticketing.backend.domain.real.entity.RealRoomStatus;
 import com.ticketing.backend.domain.real.exception.RealModeException;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.function.Function;
 
 @Service
@@ -22,56 +25,138 @@ public class RealRoomStateService {
 
     private final RealRoomRepository rooms;
     private final RealRoomEntryRepository entries;
+    private final RealPublicProperties settings;
+    private final RealRoundLifecycle lifecycle;
     private final Clock clock;
 
-    public RealRoomStateService(RealRoomRepository rooms, RealRoomEntryRepository entries,
-                                @Qualifier("realClock") Clock clock) {
+    public RealRoomStateService(RealRoomRepository rooms, RealRoomEntryRepository entries, RealPublicProperties settings,
+                                RealRoundLifecycle lifecycle, @Qualifier("realClock") Clock clock) {
         this.rooms = rooms;
         this.entries = entries;
+        this.settings = settings;
+        this.lifecycle = lifecycle;
         this.clock = clock;
     }
 
+    @Transactional(readOnly = true)
     public void requireActiveRoom(Long concertId, Long userId) {
-        RealRoom room = rooms.findByConcertIdAndUserId(concertId, userId).orElseThrow(this::roomNotFound);
-        requireActive(room, clock.instant());
+        RealRoom room = rooms.findByConcertIdAndUserId(concertId, userId)
+                .or(() -> {
+                    if (!settings.enabled()) {
+                        return Optional.empty();
+                    }
+                    return rooms.findByConcertId(concertId).filter(RealRoom::isPublic)
+                            .filter(candidate -> isParticipant(candidate, userId));
+                })
+                .orElseThrow(this::roomNotFound);
+        Instant now = clock.instant();
+        requireActive(room, now);
+        if (room.isPublic()) {
+            requireNotSecured(room, userId);
+            requireOpened(room, now);
+        }
     }
 
     @Transactional
     public <T> T withOpenQueue(Long concertId, Long userId, Instant receivedAt, Function<RealRoom, T> action) {
-        RealRoom room = lockActiveRoom(concertId, userId);
-        if (receivedAt.isBefore(room.getOpenAt())) {
-            throw new RealModeException(HttpStatus.CONFLICT, "TICKET_NOT_OPEN", "아직 티켓 예매가 시작되지 않았습니다.");
+        RealRoom room = lockAccessibleRoom(concertId, userId);
+        requireActive(room, clock.instant());
+        requireOpened(room, receivedAt);
+        if (room.isPublic()) {
+            requireActive(room, receivedAt);
+            lifecycle.openIfWaiting(room);
         }
         return action.apply(room);
     }
 
     public RealRoom lockActiveRoom(Long concertId, Long userId) {
-        RealRoom room = rooms.findOwnedRoomForUpdate(concertId, userId).orElseThrow(this::roomNotFound);
-        requireActive(room, clock.instant());
+        RealRoom room = lockAccessibleRoom(concertId, userId);
+        Instant now = clock.instant();
+        requireActive(room, now);
+        if (room.isPublic()) {
+            requireNotSecured(room, userId);
+            requireOpened(room, now);
+            lifecycle.openIfWaiting(room);
+        }
         return room;
     }
 
-    public void recordQueueEntry(RealRoom room, long clickMs, long queuePosition, long queueTotal) {
-        entries.insertFirstEntry(room.getId(), room.getUserId(), clickMs,
-                Math.toIntExact(queuePosition), Math.toIntExact(queueTotal));
+    public void recordQueueEntry(RealRoom room, Long userId, long clickMs, long queuePosition, long queueTotal) {
+        if (room.isPublic()) {
+            entries.recordFirstPublicEntry(room.getId(), userId, clickMs, Math.toIntExact(queuePosition),
+                    room.getRealCount() + room.getBotCount());
+        } else {
+            entries.insertFirstEntry(room.getId(), room.getUserId(), clickMs,
+                    Math.toIntExact(queuePosition), Math.toIntExact(queueTotal));
+        }
     }
 
-    public void finishBooking(RealRoom room, Seat seat, Instant bookedAt) {
-        var entry = entries.findById(new RealRoomEntryId(room.getId(), room.getUserId()))
+    public void finishBooking(RealRoom room, Long userId, Seat seat, Instant bookedAt) {
+        var entry = entries.findById(new RealRoomEntryId(room.getId(), userId))
                 .orElseThrow(() -> new IllegalStateException("실전 대기열 진입 기록이 없습니다."));
         entry.recordBooking(seat, bookedAt);
-        room.close();
+        if (!room.isPublic()) {
+            room.close();
+        } else if (seat.getConcert().getAvailableSeats() == 0) {
+            room.closePublicRound(bookedAt);
+        }
     }
 
     @Transactional
     public boolean closeIfSoldOut(Long concertId, Long userId) {
-        return rooms.closeIfSoldOut(concertId, userId) == 1;
+        Optional<RealRoom> publicRoom = settings.enabled()
+                ? rooms.lockJoinedPublicRound(concertId, userId) : Optional.empty();
+        if (publicRoom.isEmpty()) {
+            return rooms.closeIfSoldOut(concertId, userId) == 1;
+        }
+        RealRoom room = publicRoom.get();
+        if (!rooms.isSoldOut(concertId)) {
+            return false;
+        }
+        Instant now = clock.instant();
+        entries.recordSoldOut(room.getId(), userId, now);
+        if (room.getStatus() != RealRoomStatus.CLOSED) {
+            room.closePublicRound(now);
+        }
+        return true;
+    }
+
+    private RealRoom lockAccessibleRoom(Long concertId, Long userId) {
+        return rooms.findOwnedRoomForUpdate(concertId, userId)
+                .or(() -> {
+                    if (!settings.enabled()) {
+                        return Optional.empty();
+                    }
+                    return rooms.lockJoinedPublicRound(concertId, userId);
+                })
+                .orElseThrow(this::roomNotFound);
+    }
+
+    private boolean isParticipant(RealRoom room, Long userId) {
+        return entries.existsById(new RealRoomEntryId(room.getId(), userId));
+    }
+
+    private void requireNotSecured(RealRoom room, Long userId) {
+        if (entries.findById(new RealRoomEntryId(room.getId(), userId))
+                .map(RealRoomEntry::getBookedAt).isPresent()) {
+            throw new RealModeException(HttpStatus.CONFLICT, "REAL_ALREADY_SECURED", "이미 좌석을 확보했습니다.");
+        }
+    }
+
+    private void requireOpened(RealRoom room, Instant now) {
+        if (now.isBefore(room.getOpenAt())) {
+            throw new RealModeException(HttpStatus.CONFLICT, "TICKET_NOT_OPEN", "아직 티켓 예매가 시작되지 않았습니다.");
+        }
     }
 
     private void requireActive(RealRoom room, Instant now) {
         if (room.statusAt(now) == RealRoomStatus.CLOSED) {
-            throw new RealModeException(HttpStatus.GONE, "REAL_ROOM_CLOSED", "종료된 실전 방입니다.");
+            throw closedRoom();
         }
+    }
+
+    static RealModeException closedRoom() {
+        return new RealModeException(HttpStatus.GONE, "REAL_ROOM_CLOSED", "종료된 실전 방입니다.");
     }
 
     private EntityNotFoundException roomNotFound() {

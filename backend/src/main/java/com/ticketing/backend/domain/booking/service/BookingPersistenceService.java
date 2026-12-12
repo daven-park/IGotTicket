@@ -79,7 +79,7 @@ public class BookingPersistenceService {
             throw new BookingConflictException("이미 예약된 좌석입니다.");
         }
         if (room != null) {
-            realRooms.finishBooking(room, seat, booking.getBookedAt().atZone(ZoneId.systemDefault()).toInstant());
+            realRooms.finishBooking(room, userId, seat, booking.getBookedAt().atZone(ZoneId.systemDefault()).toInstant());
         }
         return BookingResponse.from(booking);
     }

@@ -20,7 +20,7 @@ class RealBotRoomStore {
         return db.query("""
                 SELECT id, concert_id, seat_count, bot_count, seed, open_at
                 FROM real_rooms
-                WHERE status IN ('WAITING', 'OPEN') AND open_at > ? AND open_at <= ? AND expires_at > ?
+                WHERE mode = 'PERSONAL' AND status IN ('WAITING', 'OPEN') AND open_at > ? AND open_at <= ? AND expires_at > ?
                 ORDER BY open_at, id
                 """, (row, index) -> new Room(row.getLong("id"), row.getLong("concert_id"),
                         row.getInt("seat_count"), row.getInt("bot_count"), row.getLong("seed"),

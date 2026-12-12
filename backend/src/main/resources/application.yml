@@ -72,6 +72,10 @@ real:
   scheduler-interval: 1s
   bot:
     enabled: ${REAL_BOT_ENABLED:true}
+  public:
+    enabled: ${REAL_PUBLIC_ENABLED:false}
+    interval-minutes: ${REAL_PUBLIC_INTERVAL_MINUTES:30}
+    lead-minutes: ${REAL_PUBLIC_LEAD_MINUTES:30}
 
 booking:
   reservation:

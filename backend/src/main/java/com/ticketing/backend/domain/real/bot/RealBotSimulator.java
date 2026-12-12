@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -24,6 +25,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 @Slf4j
 @Component
@@ -39,6 +41,8 @@ class RealBotSimulator {
     private final StringRedisTemplate redis;
     private final MeterRegistry metrics;
 
+    private final ConcurrentLinkedQueue<RealBotRoomStore.Room> openedPublicRounds = new ConcurrentLinkedQueue<>();
+
     // Only the dedicated scheduler thread advances simulation state.
     private final Map<Long, RoomRun> runs = new LinkedHashMap<>();
     private final Map<Long, Instant> discovered = new HashMap<>();
@@ -53,7 +57,17 @@ class RealBotSimulator {
         this.metrics = metrics;
     }
 
+    @TransactionalEventListener
+    public void startPublicRound(PublicRoundOpened opened) {
+        openedPublicRounds.add(new RealBotRoomStore.Room(opened.id(), opened.concertId(), opened.seatCount(),
+                opened.botCount(), opened.seed(), opened.openAt()));
+    }
+
     Instant tick(Instant now) {
+        RealBotRoomStore.Room opened;
+        while ((opened = openedPublicRounds.poll()) != null) {
+            runs.put(opened.id(), new RoomRun(opened));
+        }
         if (!now.isBefore(nextDiscovery)) {
             nextDiscovery = now.plusSeconds(1);
             try {
