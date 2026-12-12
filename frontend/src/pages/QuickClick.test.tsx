@@ -194,7 +194,7 @@ describe('UIR-CLICK-04', () => {
 
   it('uploads the record for logged-in users only', async () => {
     await renderGame();
-    play(100);
+    play(4000);
     expect(upload).not.toHaveBeenCalled();
 
     act(signIn);
@@ -212,6 +212,25 @@ describe('UIR-CLICK-04', () => {
       reachedRound: 0,
       totalMs: 3512,
     });
+  });
+
+  it('uploads only when the round beats the local best', async () => {
+    signIn();
+    await renderGame();
+
+    play(214);
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(upload).toHaveBeenLastCalledWith(expect.objectContaining({ totalMs: 214 }));
+
+    play(3512, '다시 하기');
+    expect(upload).toHaveBeenCalledTimes(1);
+
+    play(214, '다시 하기');
+    expect(upload).toHaveBeenCalledTimes(1);
+
+    play(100, '다시 하기');
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(upload).toHaveBeenLastCalledWith(expect.objectContaining({ totalMs: 100 }));
   });
 
   it('keeps the result visible when the upload fails', async () => {
