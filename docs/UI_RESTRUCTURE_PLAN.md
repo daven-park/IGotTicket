@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P5 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P6 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -377,7 +377,7 @@ P5 경계 테스트(작업자 추가, 수락 기준 보강):
 - CI 보강(PR #200): `pages/RealRoom.test.tsx` ‘UIR-REAL-01’ `returns to the lobby for invalid room IDs without requesting room data`, ‘UIR-REAL-11’ `shows the result when booking opens for an already closed room`; Phase 7 Lua 재고정 `scripts/load/tests/test_phase7_redis_fixture_proxy.py`: `test_create_retries_forward_and_replay_the_p5_concert_kind`, `test_create_retries_recognize_the_pinned_diagnostic_image_script`
 - T5e 프론트(`pages/RealRoom.test.tsx`, `AppRoutes.test.tsx`): `preserves the return path when a guest opens a real-mode queue, booking or result route`, `requires the queue admission before showing the booking form`, `refreshes the same zone after a seat conflict and lets the user pick again`, `shows the sold-out result after a conflict exhausts all seats`, `restores a saved real-mode session without entering again`, `retries seat loading and returns through the previous booking steps`, `keeps the seat step open when all seats are temporarily held`, `returns from the captcha to the previous choice for either preset`, `shows a return link when the room request fails`, `retries the result lookup and preserves zero-valued records`, `disables booking after the admission expires`, `rejects admission from a different concert`, `opens the result when the server closes the room during confirmation`, `keeps confirmation available after a transient booking error`
 
-### P6 실전 공용 모드 (core)
+### P6 실전 공용 모드 (core, 구현 완료)
 
 [공용 JSON 계약](API_SPEC.md#실전-공용-모드-api-p6)의 필드와 상태로 프런트 API를 모킹한다. 백엔드 이름은 `@DisplayName`에, 프런트 이름은 명시한 `describe` 아래에 그대로 쓴다.
 
