@@ -87,10 +87,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { to: '/concerts', label: '콘서트' },
     { to: '/practice', label: '티켓팅 연습' },
   ];
-  // UIR-02 order: bookings, mypage, external, inquiry, admin
+  // UIR-02 order: bookings, mypage, pet, external, inquiry, admin
   const userLinks = user ? [
     { to: '/bookings', label: '예매내역' },
     { to: '/mypage', label: '마이페이지' },
+    { to: '/pet', label: '내 펫' },
     ...(features.externalConcerts ? [{ to: '/external-concerts', label: '다른 예매처' }] : []),
     ...(features.inquiry ? [{ to: '/inquiry', label: '문의' }] : []),
     ...(isAdmin && features.adminDashboard ? [{ to: '/admin', label: '관리자' }] : []),

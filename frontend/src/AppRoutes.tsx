@@ -19,6 +19,8 @@ import BookingRoom from './pages/BookingRoom';
 import QueueWait from './pages/QueueWait';
 import BookingList from './pages/BookingList';
 import MyPage from './pages/MyPage';
+import Pet from './pages/Pet';
+import { PetSession } from './features/pet/PetSession';
 import Inquiry from './pages/Inquiry';
 import Admin from './pages/Admin';
 import ConcertForm from './pages/ConcertForm';
@@ -26,6 +28,10 @@ import FeatureComingSoon from './components/FeatureComingSoon';
 import { features } from './config/features';
 
 export function AppRoutes() {
+  return <PetSession><AppRouteTree /></PetSession>;
+}
+
+function AppRouteTree() {
   return (
     <Routes>
       {/* QueueWait uses the full page without the shared Layout. */}
@@ -82,6 +88,7 @@ export function AppRoutes() {
                   </ProtectedRoute>
                 }
               />
+              <Route path="/pet" element={<ProtectedRoute><Pet /></ProtectedRoute>} />
               <Route
                 path="/inquiry"
                 element={features.inquiry ? (
