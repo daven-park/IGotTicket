@@ -100,3 +100,5 @@ T9a는 core 백엔드, V13, PostgreSQL 통합 테스트를 맡는다. T9b는 프
 - 사용자 확인 항목은 모두 "제안 기본값"으로 확정한다.
 - `/pet` 진입점은 대안인 로그인 사용자 메뉴의 "내 펫" 링크다. 사용자 메뉴 항목 순서는 예매내역 · 마이페이지 · 내 펫 · 다른 예매처(flag) · 문의(flag) · 관리자(flag) · 로그아웃이다(UIR-02 순서 변경). 연습 홈 펫 카드는 두지 않는다.
 - 경계 테스트(작업자 추가, T9b): `preserves the pet return path and query for signed-out visitors`, `opens the pet page from the signed-in user menu`, `discards collection responses and queued checks from a signed-out session`, `clears the initial load error when collection returns the pet state`, `shows load and mutation errors and lets the user retry`
+- 경계 테스트(작업자 추가, T9a): `UIR-PET rejects BOT users and invalid requests without changing state`, `UIR-PET keeps last seen on clock rollback and rolls back a failed collection`
+- migration 번호: P9는 V13이다. P8(V12)이 먼저 develop에 머지되어야 한다.
