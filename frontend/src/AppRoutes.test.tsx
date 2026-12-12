@@ -1,0 +1,67 @@
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppRoutes } from './AppRoutes';
+import { features } from './config/features';
+import { useAuthStore } from './store/authStore';
+
+vi.mock('./api/practice', () => ({ getRanking: vi.fn(async () => ({ items: [] })) }));
+vi.mock('./config/features', () => ({
+  features: { inquiry: false, adminDashboard: false, externalConcerts: false },
+}));
+vi.mock('./pages/Concerts', () => ({ default: () => <h1>Concerts page</h1> }));
+
+beforeEach(() => {
+  Object.assign(features, { inquiry: false, adminDashboard: false, externalConcerts: false });
+  useAuthStore.getState().clearAuth();
+});
+afterEach(() => {
+  cleanup();
+  useAuthStore.getState().clearAuth();
+});
+
+function renderRoutes(path: string) {
+  const observeLocation = vi.fn();
+
+  function LocationProbe() {
+    observeLocation(useLocation(), useNavigationType());
+    return null;
+  }
+
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <LocationProbe />
+      <AppRoutes />
+    </MemoryRouter>,
+  );
+
+  return observeLocation;
+}
+
+describe('UIR-HOME-02', () => {
+  it('redirects guests from /concerts to login with the return path', () => {
+    const location = renderRoutes('/concerts');
+
+    expect(location).toHaveBeenLastCalledWith(expect.objectContaining({
+      pathname: '/login',
+      state: { from: expect.objectContaining({ pathname: '/concerts' }) },
+    }), 'REPLACE');
+  });
+
+  it('renders the practice home at /', async () => {
+    await act(async () => { renderRoutes('/'); });
+
+    expect(screen.getByRole('heading', { name: '티켓팅 연습', level: 1 })).toBeTruthy();
+  });
+});
+
+describe('UIR-HOME-04', () => {
+  it('redirects /external-concerts to /concerts', () => {
+    Object.assign(features, { inquiry: true, adminDashboard: true, externalConcerts: true });
+    useAuthStore.setState({ user: { id: 1, name: 'Tester', email: 'tester@example.com', createdAt: '', role: 'USER' } });
+    const location = renderRoutes('/external-concerts');
+
+    expect(location).toHaveBeenLastCalledWith(expect.objectContaining({ pathname: '/concerts' }), 'REPLACE');
+    expect(screen.getByRole('heading', { name: 'Concerts page' })).toBeTruthy();
+  });
+});

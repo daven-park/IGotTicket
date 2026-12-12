@@ -246,7 +246,7 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 
 | Method | Path | 인증 | 설명 |
 |--------|------|------|------|
-| GET | `/api/external-concerts?source={SOURCE}&page=0&size=20` | 불필요 | 수집한 외부 공연 목록. `source` 생략 시 전체 |
+| GET | `/api/external-concerts?source={SOURCE}&page=0&size=20&startFrom=&startTo=` | 불필요 | 수집한 외부 공연 목록. `source` 생략 시 전체. 선택 `startFrom`·`startTo`(ISO 날짜, 양끝 포함)는 시작일 범위로 거르고, 형식 오류나 `startFrom > startTo`는 400 ([UIR-HOME-06](UI_RESTRUCTURE_PLAN.md#p2-홈과-접근-프론트)) |
 
 - `source`: `NOL_TICKET`, `INTERPARK`, `MELON_TICKET`, `YES24`. `INTERNAL`이나 알 수 없는 값은 400.
 - `page` ≥ 0, `size` 1~50 (기본 20). 범위 밖이거나 숫자가 아니면 400. 숫자 형식 오류의 400은 전역 처리라 다른 API에도 적용된다. 정렬은 `startDate` 오름차순, 같으면 `id` 오름차순.
@@ -278,20 +278,19 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 - 오픈 전에 `GET /api/concerts/:id/availability`, 대기열 진입, `POST /api/bookings`를 호출하면
   `409`와 `code: "TICKET_NOT_OPEN"`을 반환한다 (OPEN-03).
 
-## Virtual Room 클릭 순위·추천 API (UIR 계획)
+## 티켓팅 연습 API (UIR 계획)
 
-> 계획이며 미구현이다. 수락 기준과 계산식은 [화면 구조 개편 계획](UI_RESTRUCTURE_PLAN.md#4-예매-클릭-순위-d-2-d-3)을 따른다.
-> 예매 오픈 시각 `ticketOpenAt`과 `TICKET_NOT_OPEN`은 위 콘텐츠 확장 API(OPEN-01~03)를 그대로 쓴다.
+> 계획이며 미구현이다. 수락 기준은 [화면 구조 개편 계획](UI_RESTRUCTURE_PLAN.md#8-요구사항과-수락-기준)을 따른다.
+> 2026-12-06 계획의 `POST /api/queue/click`, `GET /api/queue/click-rank`, `GET /api/concerts/recommendations`는 2026-12-11 개정으로 대체·보류했다([대체된 요구사항](UI_RESTRUCTURE_PLAN.md#11-대체된-요구사항-2026-12-11)).
 
 | Method | URL | Query/Body | Response | 인증 | ID |
 |--------|-----|-----------|----------|------|----|
-| POST | `/api/queue/click` | `{ "concertId": number }` | `ClickRecordResponse` | O | UIR-30·31 |
-| GET | `/api/queue/click-rank` | `concertId` | `ClickRankResponse` | O | UIR-33 |
-| GET | `/api/concerts/recommendations` | `size` (1~20, 기본 4) | `RecommendedConcertsResponse` | O | UIR-50 |
+| GET | `/api/time` | - | `{ serverEpochMs: number }` | X | UIR-CLOCK-01 |
+| POST | `/api/real/rooms` | 템플릿·난이도 선택 | 방 정보(브리핑, 오픈 시각, 공연 ID) | O | UIR-REAL-01 |
 
-- `POST /api/queue/click`: 신규 기록 `201`, 이미 기록이 있으면 첫 값을 `200`으로 반환한다. 오픈 전 `409 TICKET_NOT_OPEN`, `ticketOpenAt = null`이거나 공연이 없으면 `404`.
-- `GET /api/queue/click-rank`: 기록이 없으면 `404`.
-- 타입은 [대기열](services/queue.md#예매-클릭-순위-uir-계획), [공연](services/concert.md#추천-타입-uir-계획)을 따른다.
+- `POST /api/real/rooms`: 이미 열린 방이 있으면 `409`, 상한 밖 선택은 `400`.
+- 실전 공연의 대기열 진입은 기존 `POST /api/queue/enter`를 쓴다. 오픈 전에는 `409 TICKET_NOT_OPEN`이다 (UIR-REAL-03).
+- 공용 회차, 포인트, 배수 도전 API는 각 단계(P6~P8) PR에서 이 표에 추가한다.
 
 ---
 
@@ -376,7 +375,6 @@ X-Queue-Token: {queueToken}    // 대기열 통과 후 예매 요청 시 (Phase 
 | `queue:{concertId}:user:{userId}:session` | String | 동일 사용자의 콘서트별 현재 세션 UUID |
 | `queue:{concertId}:active` | Set | 입장 권한(READY)을 받은 세션 UUID |
 | `queue:token:{token}` | String (TTL) | 입장 허가 토큰 → 세션 UUID 매핑 |
-| `queue:{concertId}:click:{openEpochSec}` | Sorted Set (TTL 7일) | 계획(UIR-30·34). 회차(`ticketOpenAt`)별 사용자 첫 예매 클릭의 티켓팅 시간 (member = userId, score = ms) |
 
 Phase7 JWT/controller timeout의 고정 서버 실패 코드는 [로그 계약](../scripts/load/PHASE7_RUNNER.md#fixed-failure-v1-구현-2026-10-12)을 따른다. 기존503·Retry-After·응답 body는 유지하며 진단 코드가 API payload에 추가되는 것은 아니다.
 

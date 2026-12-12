@@ -114,7 +114,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
 - [T-0 최초 원격 측정](evidence/test-tooling-20261117/README.md): red와 green, frontend 최초 baseline, 미완료 범위
 - [테스트 도구 계약](TEST_TOOLING_SPEC.md): T-0 측정 분모, baseline 비하락과 변경 줄 gate
 - [테스트 정책](TEST_POLICY.md): 모든 코드 변경의 SDD·TDD·커버리지 95% 기준과 기존 기능 리팩토링 계획
-- [화면 구조 개편 계획](UI_RESTRUCTURE_PLAN.md): 내비게이션 2탭, 예매 클릭 순위(티켓팅 시간·가상 참여자), 예매 오픈 시각, 추천 콘서트 홈 기획
+- [화면 구조 개편 계획](UI_RESTRUCTURE_PLAN.md): 티켓팅 연습장 방향 개정(2026-12-11). 내비게이션 2탭, 연습 홈, 서버 시계, 빠른 클릭, 실전 모의 티켓팅(개인·공용), 포인트·배수 도전·펫 기획
 - [티켓팅 연습 게임 명세](PRACTICE_GAME_SPEC.md): 예매와 분리된 독립 게임 서비스(프론트 라우트 + 게임 전용 백엔드, 서버 기록·랭킹, 인증 공유)의 단일 기준
 - [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md): PRAC 구현을 ID 단위 red→green으로 진행하는 순서와 검증 기준
 - [콘텐츠 확장 명세](CONTENT_SPEC.md): 장르·오픈 예정·찜·랭킹의 SDD 기준(요구사항·수락 기준·테스트). 연습 게임은 위 분리 명세로 이동

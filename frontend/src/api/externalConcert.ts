@@ -7,9 +7,17 @@ export const getExternalConcerts = async ({
   source,
   page,
   size,
+  startFrom,
+  startTo,
 }: ExternalConcertQuery): Promise<PageResponse<ExternalConcert>> => {
   const res = await apiClient.get<ApiResponse<PageResponse<ExternalConcert>>>('/api/external-concerts', {
-    params: { source, page, size },
+    params: {
+      source,
+      page,
+      size,
+      ...(startFrom === undefined ? {} : { startFrom }),
+      ...(startTo === undefined ? {} : { startTo }),
+    },
   });
   return res.data.data;
 };
