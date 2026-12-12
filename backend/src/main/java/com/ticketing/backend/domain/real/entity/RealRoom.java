@@ -91,4 +91,8 @@ public class RealRoom {
         }
         return status;
     }
+
+    public void close() {
+        status = RealRoomStatus.CLOSED;
+    }
 }

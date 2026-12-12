@@ -31,4 +31,11 @@ public class RealRoomEntry {
     private Seat bookedSeat;
 
     private Instant bookedAt;
+
+    public void recordBooking(Seat seat, Instant at) {
+        if (bookedSeat == null) {
+            bookedSeat = seat;
+            bookedAt = at;
+        }
+    }
 }
