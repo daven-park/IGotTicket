@@ -42,10 +42,11 @@ export default function QuickClick() {
     const timedOut = elapsed >= WINDOW_MS;
     const ms = timedOut ? WINDOW_MS + 1 : elapsed;
     const result = { phase: 'result', ms, uploadFailed: false } as const;
+    const beatsLocalBest = history.best === null || ms < history.best.ms;
     setHistory(saveQuickClickRecord(history, { ms, at: now }));
     setRound(result);
 
-    if (!timedOut && useAuthStore.getState().user) {
+    if (!timedOut && beatsLocalBest && useAuthStore.getState().user) {
       void postResult({ mode: 'quick-click', siteId: 'basic', venueId: null, reachedRound: 0, totalMs: ms })
         .catch(() => {
           setRound((current) => current === result ? { ...result, uploadFailed: true } : current);
