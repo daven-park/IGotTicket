@@ -47,3 +47,14 @@ P7 구현 전 계약이다. core가 챌린지 기록과 실전 결과를 저장�
 | 순위 분모 | 순위 보너스의 상위 %는 방의 경쟁 인원으로 계산한다. 개인은 `botCount + 1`, 공용은 10,000이다. 실시간 대기 인원(`totalWaiting`)은 쓰지 않는다 |
 | 공용 종료 지급 | 공용 회차를 닫는 모든 경로(마지막 좌석, 매진, 만료 일괄 갱신)는 하나의 종료 메서드를 거치고, 그 메서드가 같은 트랜잭션에서 참가자 지급을 한다(T7a) |
 | 9장 표기 | P7 서비스는 core다(원장 위치 결정) |
+
+## 정정 (2026-12-13, PR #208 CI)
+
+배포 환경에서 `/api/practice/**`는 game 서비스가 처리하고 챌린지 결과는 game DB(`game_writer`)에 저장된다. core의 practice 도메인 코드는 game이 함께 빌드해 쓴다. 그래서 "챌린지 결과가 core에 있다"는 원장 위치 근거는 챌린지에 대해서는 틀렸다. 원장은 그대로 core에 두고 챌린지 지급만 아래처럼 바꾼다.
+
+| 항목 | 결정 |
+| --- | --- |
+| 공유 코드 경계 | practice 도메인은 `PracticePointsHook` 인터페이스에만 의존한다. core는 원장에 바로 지급하는 구현, game은 core 내부 API를 부르는 구현을 둔다 |
+| game → core 지급 | game은 결과 저장 트랜잭션 안에서 `POST /internal/points/challenge` {userId, resultId, reachedRound}를 부른다. 인증은 기존 practice 브리지(game → core)와 같은 비밀값·TLS다. core는 `challenge:<resultId>` 출처 키로 멱등하게 지급하고 `{pointsGranted}`를 돌려준다 |
+| 실패 처리 | core 호출이 실패하면 game은 결과 저장을 되돌리고 503을 돌려준다. 결과와 지급이 어긋나지 않는다. 사용자가 다시 등록하면 새 결과로 처리되고 하루 상한이 남용을 막는다 |
+| UIR-PT-04 | "챌린지 지급은 game → core 내부 호출로, 실패 시 결과도 저장하지 않으며 재시도해도 한 번만 지급된다. 실전 지급은 core 결과와 같은 트랜잭션이다"로 바꾼다 |
