@@ -410,6 +410,8 @@ T7a는 백엔드 원장, 지급, API를 구현하고 T7b는 메뉴와 결과 화
 | T7a | UIR-PT-04 | 지급은 출처 결과 저장 또는 회차 종료와 같은 트랜잭션에서 실행되며, 원장 쓰기 실패 시 원본도 롤백한다. 같은 원본의 재시도와 동시 처리에서도 중복 지급과 한도 초과가 없다. | `points/ChallengePointsIntegrationTest.java` — `UIR-PT-04 rolls back a challenge result with its grant and pays once on retry`, `UIR-PT-04 enforces the challenge cap across concurrent submissions`<br>`points/RealPointsIntegrationTest.java` — `UIR-PT-04 rolls back a real success with its grant and pays once on retry`, `UIR-PT-04 rolls back public closure with its join grants and pays once on retry`, `UIR-PT-04 enforces the personal cap across concurrent grants` |
 | T7b | UIR-PT-05 | 로그인 사용자 메뉴 버튼의 이름 옆에 `1,240P` 형식의 잔액을 표시한다. 비로그인 상태에서는 포인트 API를 호출하지 않는다. | `components/Layout.test.tsx` — `describe('UIR-PT-05 user menu balance')`, `shows the formatted points balance beside the signed-in user name`, `does not request the points balance for a signed-out visitor` |
 
+P7 경계 테스트(작업자 추가): T7b 프론트(`pages/Practice.test.tsx`, `components/Layout.test.tsx`): `keeps a saved award visible when the daily points lookup fails`, `hides the previous award when a new best is awaiting registration`, `updates the visible balance after a challenge submission on the same page`
+
 ### P8 배수 도전 (core, game)
 
 | ID | 수락 기준 | 테스트 |
