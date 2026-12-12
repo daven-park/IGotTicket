@@ -339,7 +339,38 @@ describe('UIR-REAL-08 result recovery', () => {
   });
 });
 
+describe('UIR-REAL-01 room lookup', () => {
+  it('returns to the lobby for invalid room IDs without requesting room data', async () => {
+    for (const page of ['', '/queue', '/booking', '/result']) {
+      render(
+        <MemoryRouter initialEntries={[{ pathname: `/real/invalid${page}`, state: { admission } }]}>
+          <AppRoutes />
+        </MemoryRouter>,
+      );
+
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        page === '/result' ? '예매 결과를 불러오지 못했습니다.' : '공연 정보를 불러오지 못했습니다.',
+      );
+      expect(screen.getByRole('link', { name: /실전 모의 티켓팅|공연 상세로|로비로/ }).getAttribute('href')).toBe('/real');
+      cleanup();
+    }
+    expect(getRealRoom).not.toHaveBeenCalled();
+    expect(getRealResult).not.toHaveBeenCalled();
+    expect(enterQueue).not.toHaveBeenCalled();
+  });
+});
+
 describe('UIR-REAL-11 booking expiry and retry', () => {
+  it('shows the result when booking opens for an already closed room', async () => {
+    vi.mocked(getRealRoom).mockResolvedValue({ ...room, status: 'CLOSED' });
+    show('booking', { admission });
+
+    expect(await screen.findByRole('heading', { name: '예매 미완료' })).toBeTruthy();
+    expect(getRealResult).toHaveBeenCalledWith(42);
+    expect(getSeats).not.toHaveBeenCalled();
+    expect(createBooking).not.toHaveBeenCalled();
+  });
+
   it('disables booking after the admission expires', async () => {
     show('booking', { admission: { ...admission, expiresAt: new Date(Date.now() - 1000).toISOString() } });
     expect(await screen.findByText('예매 가능 시간이 지났습니다.')).toBeTruthy();
