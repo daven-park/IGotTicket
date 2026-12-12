@@ -50,11 +50,12 @@ public class RealRoomService {
     private final ConcertService concertService;
     private final Clock clock;
     private final PointsService points;
+    private final RealBetService bets;
     private final boolean publicEnabled;
 
     public RealRoomService(RealTemplateCatalog templates, RealRoomRepository rooms, RealRoomEntryRepository entries,
                            ConcertRepository concerts, ConcertService concertService, @Qualifier("realClock") Clock clock,
-                           RealPublicProperties publicRounds, PointsService points) {
+                           RealPublicProperties publicRounds, PointsService points, RealBetService bets) {
         this.templates = templates;
         this.rooms = rooms;
         this.entries = entries;
@@ -62,6 +63,7 @@ public class RealRoomService {
         this.concertService = concertService;
         this.clock = clock;
         this.points = points;
+        this.bets = bets;
         this.publicEnabled = publicRounds.enabled();
     }
 
@@ -78,7 +80,7 @@ public class RealRoomService {
         templates.validateOptions(seats, bots, wait);
 
         Instant now = clock.instant();
-        rooms.closeExpiredForUser(userId, now);
+        bets.settleClosedRooms(rooms.closeExpiredForUser(userId, now), now);
         if (rooms.existsByUserIdAndStatusNot(userId, RealRoomStatus.CLOSED)) {
             throw activeRoomConflict();
         }

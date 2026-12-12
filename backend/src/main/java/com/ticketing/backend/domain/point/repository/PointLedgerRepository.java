@@ -61,10 +61,28 @@ public interface PointLedgerRepository extends JpaRepository<PointLedger, Long> 
                    COALESCE(SUM(amount) FILTER (WHERE source_type = 'CHALLENGE'
                        AND created_at >= :start AND created_at < :end), 0) AS "challengeGranted",
                    COUNT(*) FILTER (WHERE source_type = 'REAL_PERSONAL'
-                       AND created_at >= :start AND created_at < :end) AS "personalPaidRounds"
+                       AND created_at >= :start AND created_at < :end) AS "personalPaidRounds",
+                   (SELECT COUNT(*) FROM real_bets
+                    WHERE user_id = :userId AND created_at >= :start AND created_at < :end) AS "betsPlaced"
             FROM point_ledger WHERE user_id = :userId
             """, nativeQuery = true)
     Summary summarize(long userId, Instant start, Instant end);
+
+    @Query(value = """
+            WITH ranked AS (
+                SELECT participant.id AS "userId", participant.name AS nickname, COUNT(*) AS wins,
+                       SUM(entry.amount) AS "wonPoints",
+                       ROW_NUMBER() OVER (
+                           ORDER BY SUM(entry.amount) DESC, MAX(entry.created_at), participant.id
+                       ) AS rank
+                FROM point_ledger entry JOIN users participant ON participant.id = entry.user_id
+                WHERE entry.source_type = 'BET_WIN' AND participant.role <> 'BOT'
+                  AND entry.created_at >= :start AND entry.created_at < :end
+                GROUP BY participant.id
+            )
+            SELECT * FROM ranked WHERE rank <= :limit OR "userId" = :userId ORDER BY rank
+            """, nativeQuery = true)
+    List<MonthlyWin> monthlyBetWins(long userId, Instant start, Instant end, long limit);
 
     long countByUserId(long userId);
 
@@ -78,5 +96,14 @@ public interface PointLedgerRepository extends JpaRepository<PointLedger, Long> 
         long getBalance();
         long getChallengeGranted();
         long getPersonalPaidRounds();
+        long getBetsPlaced();
+    }
+
+    interface MonthlyWin {
+        long getUserId();
+        String getNickname();
+        long getWins();
+        long getWonPoints();
+        long getRank();
     }
 }

@@ -14,17 +14,19 @@ public class RealRoomScheduler {
 
     private final RealRoomRepository rooms;
     private final Clock clock;
+    private final RealBetService bets;
 
-    public RealRoomScheduler(RealRoomRepository rooms, @Qualifier("realClock") Clock clock) {
+    public RealRoomScheduler(RealRoomRepository rooms, @Qualifier("realClock") Clock clock, RealBetService bets) {
         this.rooms = rooms;
         this.clock = clock;
+        this.bets = bets;
     }
 
     @Scheduled(fixedDelayString = "${real.scheduler-interval}", initialDelayString = "${real.scheduler-interval}")
     @Transactional
     public void refreshStatuses() {
         Instant now = clock.instant();
-        rooms.closeExpired(now);
+        bets.settleClosedRooms(rooms.closeExpired(now), now);
         rooms.openReady(now);
     }
 }

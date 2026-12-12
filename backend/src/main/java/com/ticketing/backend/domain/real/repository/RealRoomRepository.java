@@ -25,31 +25,51 @@ public interface RealRoomRepository extends JpaRepository<RealRoom, Long>, RealC
     @Query("SELECT room FROM RealRoom room WHERE room.concertId = :concertId AND room.userId = :userId")
     Optional<RealRoom> findOwnedRoomForUpdate(@Param("concertId") Long concertId, @Param("userId") Long userId);
 
-    @Modifying
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT room FROM RealRoom room WHERE room.id = :id")
+    Optional<RealRoom> lockRoom(@Param("id") Long id);
+
     @Query(value = """
-            UPDATE real_rooms SET status = 'CLOSED'
-            WHERE concert_id = :concertId AND user_id = :userId AND status <> 'CLOSED'
-              AND EXISTS (SELECT 1 FROM concerts WHERE id = :concertId AND kind = 'REAL' AND available_seats = 0)
+            SELECT EXISTS (SELECT 1 FROM concerts WHERE id = :concertId AND kind = 'REAL')
+               AND EXISTS (SELECT 1 FROM users WHERE id = :userId AND role <> 'BOT')
             """, nativeQuery = true)
-    int closeIfSoldOut(@Param("concertId") Long concertId, @Param("userId") Long userId);
+    boolean hasRealConcertAndHumanPlayer(Long concertId, long userId);
+
+    // Settle bets in the next statement so it sees placements committed while this update waited for room locks.
+    @Query(value = """
+            WITH closed AS (
+                UPDATE real_rooms SET status = 'CLOSED'
+                WHERE concert_id = :concertId AND user_id = :userId AND status <> 'CLOSED'
+                  AND EXISTS (SELECT 1 FROM concerts WHERE id = :concertId AND kind = 'REAL' AND available_seats = 0)
+                RETURNING id
+            )
+            SELECT id FROM closed
+            """, nativeQuery = true)
+    List<Long> closeIfSoldOut(@Param("concertId") Long concertId, @Param("userId") Long userId);
 
     Optional<RealRoom> findByUserIdAndStatusNotAndExpiresAtAfter(Long userId, RealRoomStatus status, Instant now);
 
     boolean existsByUserIdAndStatusNot(Long userId, RealRoomStatus status);
 
-    @Modifying
     @Query(value = """
-            UPDATE real_rooms SET status = 'CLOSED'
-            WHERE user_id = :userId AND status <> 'CLOSED' AND expires_at <= :now
+            WITH closed AS (
+                UPDATE real_rooms SET status = 'CLOSED'
+                WHERE user_id = :userId AND status <> 'CLOSED' AND expires_at <= :now
+                RETURNING id
+            )
+            SELECT id FROM closed
             """, nativeQuery = true)
-    int closeExpiredForUser(@Param("userId") Long userId, @Param("now") Instant now);
+    List<Long> closeExpiredForUser(@Param("userId") Long userId, @Param("now") Instant now);
 
-    @Modifying
     @Query(value = """
-            UPDATE real_rooms SET status = 'CLOSED'
-            WHERE mode = 'PERSONAL' AND status <> 'CLOSED' AND expires_at <= :now
+            WITH closed AS (
+                UPDATE real_rooms SET status = 'CLOSED'
+                WHERE mode = 'PERSONAL' AND status <> 'CLOSED' AND expires_at <= :now
+                RETURNING id
+            )
+            SELECT id FROM closed
             """, nativeQuery = true)
-    int closeExpired(@Param("now") Instant now);
+    List<Long> closeExpired(@Param("now") Instant now);
 
     @Modifying
     @Query(value = """
@@ -81,17 +101,6 @@ public interface RealRoomRepository extends JpaRepository<RealRoom, Long>, RealC
             ORDER BY room.id
             """)
     List<Long> publicRoundsReadyToOpen(@Param("now") Instant now);
-
-    @Modifying
-    @Query(value = """
-            UPDATE real_rooms room SET status = 'CLOSED',
-                closed_at = CASE WHEN expires_at <= :now THEN expires_at ELSE :now END
-            WHERE mode = 'PUBLIC' AND status <> 'CLOSED'
-              AND (expires_at <= :now OR EXISTS (
-                  SELECT 1 FROM concerts WHERE id = room.concert_id AND available_seats = 0
-              ))
-            """, nativeQuery = true)
-    int closeExpiredOrSoldOutPublicRounds(@Param("now") Instant now);
 
     @Query(value = """
             SELECT count(*) FROM real_rooms

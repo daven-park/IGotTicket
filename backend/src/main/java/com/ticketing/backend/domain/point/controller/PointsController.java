@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.point.controller;
 
+import com.ticketing.backend.domain.point.dto.MonthlyBetRanking;
 import com.ticketing.backend.domain.point.dto.PointGrant;
 import com.ticketing.backend.domain.point.dto.PointsSummary;
 import com.ticketing.backend.domain.point.service.PointsService;
@@ -13,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.math.BigInteger;
+
 @RestController
 @RequestMapping("/api/points")
 @RequiredArgsConstructor
@@ -23,6 +26,15 @@ public class PointsController {
     @GetMapping("/me")
     public ApiResponse<PointsSummary> me(@AuthenticationPrincipal AuthenticatedUser user) {
         return ApiResponse.success(points.summary(user.getId()));
+    }
+
+    @GetMapping("/bets/monthly")
+    public ApiResponse<MonthlyBetRanking> monthlyBetRanking(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) String limit) {
+        long size = limit == null ? 5 : new BigInteger(limit).min(BigInteger.valueOf(Long.MAX_VALUE))
+                .max(BigInteger.ZERO).longValue();
+        return ApiResponse.success(points.monthlyBetRanking(user.getId(), size));
     }
 
     @GetMapping("/history")
