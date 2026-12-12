@@ -19,6 +19,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -131,7 +132,12 @@ public class QueueAdmissionScheduler {
     }
 
     public void processQueues() {
-        List<Concert> concerts = concertRepository.findAll();
+        List<Concert> concerts = concertRepository.findQueueEligibleConcerts(null);
+        Set<Long> eligibleConcertIds = new HashSet<>();
+        for (Concert concert : concerts) {
+            eligibleConcertIds.add(concert.getId());
+        }
+        metrics.removeInactiveRealQueueGauges(eligibleConcertIds);
 
         for (Concert concert : concerts) {
             Long concertId = concert.getId();
@@ -331,7 +337,7 @@ public class QueueAdmissionScheduler {
         Long waitingCount = redisTemplate.opsForZSet().zCard(QueueRedisKeys.waiting(concertId));
         long waiting = valueOrZero(waitingCount);
         long estimatedWait = limits.estimatedWaitSeconds(kind, waiting);
-        metrics.updateQueueSnapshot(concertId, active, waiting, estimatedWait);
+        metrics.updateQueueSnapshot(concertId, kind, active, waiting, estimatedWait);
     }
 
     private long valueOrZero(Long value) {

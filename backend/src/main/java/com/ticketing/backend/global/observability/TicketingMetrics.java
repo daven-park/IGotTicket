@@ -1,5 +1,7 @@
 package com.ticketing.backend.global.observability;
 
+import com.ticketing.backend.domain.concert.entity.ConcertKind;
+import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -9,7 +11,9 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -38,6 +42,7 @@ public class TicketingMetrics {
     private static final String QUEUE_ADMISSION = "queue.admission";
 
     private final MeterRegistry registry;
+    private final ConcertRepository concertRepository;
     private final Map<Long, QueueSnapshot> queueSnapshots = new ConcurrentHashMap<>();
     private final Timer queueWait;
     private final AtomicLong queueSchedulerEnabled = new AtomicLong();
@@ -46,8 +51,9 @@ public class TicketingMetrics {
     private final AtomicLong bookingSeatConsistencyEnabled = new AtomicLong();
     private final AtomicLong bookingSeatConsistencyLastSuccess = new AtomicLong();
 
-    public TicketingMetrics(MeterRegistry registry) {
+    public TicketingMetrics(MeterRegistry registry, ConcertRepository concertRepository) {
         this.registry = registry;
+        this.concertRepository = concertRepository;
         queueWait = Timer.builder("queue.admission.wait")
                 .description("Elapsed time from queue entry to successful admission")
                 .publishPercentileHistogram()
@@ -156,29 +162,49 @@ public class TicketingMetrics {
      */
     public void updateQueueSnapshot(Long concertId, long activeSessions, long waitingUsers,
                                     long estimatedWaitSeconds) {
-        QueueSnapshot snapshot = queueSnapshots.computeIfAbsent(concertId, this::registerQueueGauges);
-        snapshot.activeSessions.set(activeSessions);
-        snapshot.waitingUsers.set(waitingUsers);
-        snapshot.estimatedWaitSeconds.set(estimatedWaitSeconds);
+        // An availability request can publish before the scheduler's first sample.
+        QueueSnapshot snapshot = queueSnapshots.computeIfAbsent(concertId, id ->
+                concertRepository.findQueueEligibleConcerts(id).stream().findFirst()
+                        .map(concert -> registerQueueGauges(id, concert.getKind()))
+                        .orElse(null));
+        if (snapshot != null) {
+            snapshot.update(activeSessions, waitingUsers, estimatedWaitSeconds);
+        }
     }
 
-    private QueueSnapshot registerQueueGauges(Long concertId) {
-        QueueSnapshot snapshot = new QueueSnapshot();
-        String concertTag = String.valueOf(concertId);
+    public void updateQueueSnapshot(Long concertId, ConcertKind kind, long activeSessions, long waitingUsers,
+                                    long estimatedWaitSeconds) {
+        QueueSnapshot snapshot = queueSnapshots.computeIfAbsent(concertId, id -> registerQueueGauges(id, kind));
+        snapshot.update(activeSessions, waitingUsers, estimatedWaitSeconds);
+    }
 
-        Gauge.builder("queue.active.sessions", snapshot.activeSessions, AtomicLong::get)
-                .description("Current READY queue sessions")
-                .tag("concert_id", concertTag)
-                .register(registry);
-        Gauge.builder("queue.waiting.users", snapshot.waitingUsers, AtomicLong::get)
-                .description("Current WAITING queue sessions")
-                .tag("concert_id", concertTag)
-                .register(registry);
-        Gauge.builder("queue.estimated.wait.seconds", snapshot.estimatedWaitSeconds, AtomicLong::get)
-                .description("Estimated queue wait time")
-                .tag("concert_id", concertTag)
-                .register(registry);
-        return snapshot;
+    public void removeInactiveRealQueueGauges(Set<Long> eligibleConcertIds) {
+        queueSnapshots.forEach((concertId, snapshot) -> {
+            if (snapshot.kind() == ConcertKind.REAL && !eligibleConcertIds.contains(concertId)) {
+                queueSnapshots.computeIfPresent(concertId, (id, current) -> {
+                    if (current != snapshot) {
+                        return current;
+                    }
+                    current.gauges().forEach(gauge -> registry.remove(gauge.meter()));
+                    return null;
+                });
+            }
+        });
+    }
+
+    private QueueSnapshot registerQueueGauges(Long concertId, ConcertKind kind) {
+        String tag = String.valueOf(concertId);
+        return new QueueSnapshot(kind,
+                registerQueueGauge("queue.active.sessions", "Current READY queue sessions", tag),
+                registerQueueGauge("queue.waiting.users", "Current WAITING queue sessions", tag),
+                registerQueueGauge("queue.estimated.wait.seconds", "Estimated queue wait time", tag));
+    }
+
+    private QueueGauge registerQueueGauge(String name, String description, String concertTag) {
+        AtomicLong value = new AtomicLong();
+        Gauge meter = Gauge.builder(name, value, AtomicLong::get)
+                .description(description).tag("concert_id", concertTag).register(registry);
+        return new QueueGauge(value, meter);
     }
 
     private void increment(String name, String... tags) {
@@ -188,9 +214,18 @@ public class TicketingMetrics {
                 .increment();
     }
 
-    private static final class QueueSnapshot {
-        private final AtomicLong activeSessions = new AtomicLong();
-        private final AtomicLong waitingUsers = new AtomicLong();
-        private final AtomicLong estimatedWaitSeconds = new AtomicLong();
+    private record QueueGauge(AtomicLong value, Gauge meter) {}
+
+    private record QueueSnapshot(ConcertKind kind, QueueGauge activeSessions, QueueGauge waitingUsers,
+                                 QueueGauge estimatedWaitSeconds) {
+        void update(long active, long waiting, long estimatedWait) {
+            activeSessions.value().set(active);
+            waitingUsers.value().set(waiting);
+            estimatedWaitSeconds.value().set(estimatedWait);
+        }
+
+        List<QueueGauge> gauges() {
+            return List.of(activeSessions, waitingUsers, estimatedWaitSeconds);
+        }
     }
 }
