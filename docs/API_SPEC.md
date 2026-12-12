@@ -295,6 +295,8 @@ P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 
 | --- | --- | --- | --- | --- |
 | GET | `/api/time` | `{ serverEpochMs: number }` | X | UIR-CLOCK-01 |
 
+P7의 `POST /api/practice/results` 응답 확장은 [포인트 API](#포인트-api-p7)를 따른다.
+
 ## 실전 개인 모드 API (P5)
 
 > 구현 전 계약이다. 템플릿 값과 화면은 [실전 개인 모드 서비스](services/real.md)를 따른다.
@@ -455,6 +457,108 @@ type RealRoundRanking = {
 | 종료되거나 만료된 회차에 참여 등록, 참가자의 대기열 진입, 교체 또는 예매 | 410 | `REAL_ROOM_CLOSED` |
 
 오류 응답은 기존 `ApiResponse` 형식으로 `success: false`, `data: null`, 문자열 `message`와 표에 지정된 경우에만 `code`를 포함한다. 오픈 전과 종료 후 거절된 대기열 요청은 대기열과 참가 기록을 변경하지 않는다.
+
+---
+
+## 포인트 API (P7)
+
+구현 전 계약이다. 지급 규칙은 [포인트 서비스](services/points.md)를 따른다. 아래 JSON은 HTTP 응답 본문 그대로이며 T7b mock에 사용한다. 모든 포인트와 집계 수는 정수다.
+
+| Method | URL | 상태와 `data` |
+| --- | --- | --- |
+| GET | `/api/points/me` | `200`, 잔액과 KST 오늘 집계 |
+| GET | `/api/points/history?page=0&size=20` | `200`, 포인트 지급 이력 `PageResponse` |
+| POST | `/api/practice/results` | 기존 `201` 응답의 `data`에 필수 정수 `pointsGranted` 추가 |
+| GET | `/api/real/rooms/{roomId}/result` | 기존 `200 RealResult` 또는 `RealPublicResult`의 `data`에 필수 정수 `pointsGranted` 추가 |
+
+`/api/points/**`는 Bearer 로그인이 필요하며 요청자 본인의 원장만 반환한다. 인증이 없거나 유효하지 않으면 `401`이다. 기존 제출과 실전 결과 API의 요청 및 접근 조건은 유지한다.
+
+`GET /api/points/me`의 `balance`는 전체 잔액이다. `today.challengeGranted`는 오늘 챌린지 지급 합계, `today.personalPaidRounds`는 오늘 1P 이상 지급받은 실전 개인 판 수다. 원장에 해당하는 행이 없으면 각 합계와 횟수는 0이다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "balance": 1240,
+    "today": {
+      "challengeGranted": 300,
+      "challengeCap": 300,
+      "personalPaidRounds": 2,
+      "personalCap": 5
+    }
+  },
+  "message": null
+}
+```
+
+이력은 `created_at DESC, id DESC` 순이다. `page`는 0부터 시작하며 기본값은 0이다. `size`는 1~50이며 기본값은 20이다. 정수가 아니거나 범위 밖이면 `400`이다. 빈 페이지의 `content`는 `[]`다. `createdAt`은 UTC ISO 8601 문자열이며 `sourceType`은 `CHALLENGE`, `REAL_PERSONAL`, `REAL_PUBLIC_SUCCESS`, `REAL_PUBLIC_JOIN` 중 하나다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "content": [
+      { "amount": 10, "sourceType": "CHALLENGE", "createdAt": "2026-12-12T03:00:00Z" }
+    ],
+    "totalElements": 1,
+    "totalPages": 1,
+    "page": 0,
+    "size": 20
+  },
+  "message": null
+}
+```
+
+챌린지 제출 성공 응답 예시는 부분 지급 10P다. 제출 결과의 지급이 없거나 챌린지 외 모드면 `pointsGranted`는 0이다. 프론트는 제출 성공 후 `GET /api/points/me`에서 오늘 누적액을 읽는다.
+
+```json
+{
+  "success": true,
+  "data": { "id": 42, "bestUpdated": false, "pointsGranted": 10 },
+  "message": null
+}
+```
+
+실전 결과의 `pointsGranted`는 해당 방과 참가자의 지급 합계다. 두 모드 모두 원장에 지급이 없으면 0이다. 기존처럼 개인 응답에는 `mode`를 생략한다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "outcome": "SUCCESS",
+    "clickMs": 120,
+    "queuePosition": 1,
+    "queueTotal": 1001,
+    "realCount": 1,
+    "botCount": 1000,
+    "seat": { "grade": "VIP", "section": "VIP", "row": "1", "number": 4 },
+    "totalMs": 12500,
+    "pointsGranted": 174
+  },
+  "message": null
+}
+```
+
+아래 공용 결과 예시는 성공 200P와 종료 참여 10P를 포함한다. 공용 종료 후에는 확보 좌석이 없어도 등록 참가자에게 지급한 10P가 포함된다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "mode": "PUBLIC",
+    "outcome": "SUCCESS",
+    "clickMs": 120,
+    "queuePosition": 500,
+    "queueTotal": 10000,
+    "realCount": 24,
+    "botCount": 9976,
+    "seat": { "grade": "VIP", "section": "VIP", "row": "1", "number": 4 },
+    "totalMs": 12500,
+    "pointsGranted": 210
+  },
+  "message": null
+}
+```
 
 ---
 
