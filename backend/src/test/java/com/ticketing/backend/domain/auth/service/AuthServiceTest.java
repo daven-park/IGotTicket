@@ -11,6 +11,8 @@ import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.util.JwtUtil;
 import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
@@ -39,6 +41,41 @@ class AuthServiceTest {
         password = UUID.randomUUID().toString();
         jwt = new JwtUtil(UUID.randomUUID().toString(), 60_000, 120_000);
         service = new AuthService(users, encoder, jwt, revocations);
+    }
+
+    @Nested
+    @DisplayName("UIR-REAL-01")
+    class BotLogin {
+
+        @Test
+        @DisplayName("UIR-REAL-01 BOT 계정의 로그인을 거부한다")
+        void login_rejectsBotBeforePasswordVerification() {
+            User bot = bot();
+            when(users.findByEmail(bot.getEmail())).thenReturn(Optional.of(bot));
+
+            assertThatThrownBy(() -> service.login(new LoginRequest(bot.getEmail(), password)))
+                    .isInstanceOf(UnauthorizedException.class);
+            verifyNoInteractions(encoder);
+        }
+
+        @Test
+        @DisplayName("UIR-REAL-01 BOT 로그인과 잘못된 자격 증명은 같은 응답을 반환한다")
+        void login_botMatchesIncorrectCredentials() {
+            User bot = bot();
+            User regular = user(7L);
+            when(users.findByEmail(bot.getEmail())).thenReturn(Optional.of(bot));
+            when(users.findByEmail(regular.getEmail())).thenReturn(Optional.of(regular));
+            when(encoder.matches(password, regular.getPassword())).thenReturn(false);
+
+            Throwable wrongPassword = catchThrowable(() -> service.login(new LoginRequest(regular.getEmail(), password)));
+            assertThatThrownBy(() -> service.login(new LoginRequest(bot.getEmail(), password)))
+                    .isExactlyInstanceOf(wrongPassword.getClass()).hasMessage(wrongPassword.getMessage());
+        }
+
+        private User bot() {
+            return User.builder().email("bot@example.test").name("Bot").password("!")
+                    .role(UserRole.BOT).build();
+        }
     }
 
     @Test
