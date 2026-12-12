@@ -299,3 +299,43 @@ describe('UX-07 대기열 입장과 재시도 / UX-08 세션 복구와 READY 소
     expect(confirm).toHaveBeenCalledTimes(3); expect(replaceQueue).toHaveBeenCalledTimes(2); expect(enterQueue).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('UIR-10 queue theme', () => {
+  it('defaults to light and toggles dark mode', () => {
+    const { container } = show();
+    const toggle = screen.getByRole('button', { name: '다크 모드' });
+    expect(container.firstElementChild?.getAttribute('data-theme')).toBe('light');
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(toggle);
+    expect(container.firstElementChild?.getAttribute('data-theme')).toBe('dark');
+    expect(toggle.getAttribute('aria-pressed')).toBe('true');
+
+    fireEvent.click(toggle);
+    expect(container.firstElementChild?.getAttribute('data-theme')).toBe('light');
+  });
+});
+
+describe('UIR-11 live queue status', () => {
+  it('updates position, progress, people behind and estimated wait on WAITING events', async () => {
+    vi.mocked(enterQueue).mockResolvedValue({
+      uuid: 'queue', status: 'WAITING', owner: true, ownerClientId: 'owner', reused: false,
+      position: 9, totalWaiting: 12, estimatedWaitSeconds: 40,
+    });
+    show();
+    expect(await screen.findByText('9')).toBeTruthy();
+    expect(screen.getByText('00:40')).toBeTruthy();
+    const progress = screen.getByRole('progressbar');
+    expect(progress.getAttribute('aria-valuenow')).toBe('25');
+
+    const callback = vi.mocked(useQueueSSE).mock.lastCall![1];
+    await act(async () => callback({ uuid: 'queue', status: 'WAITING', position: 4, totalWaiting: 10, estimatedWaitSeconds: 7 }));
+    expect(screen.getByText('4')).toBeTruthy();
+    expect(progress.getAttribute('aria-valuenow')).toBe('60');
+    expect(screen.getByText('앞 3명')).toBeTruthy();
+    expect(screen.getByText('뒤 6명')).toBeTruthy();
+    expect(screen.getByText('00:07')).toBeTruthy();
+    expect(screen.getByText('새로고침하거나 창을 닫으면 대기순서가 뒤로 밀립니다.')).toBeTruthy();
+    expect(screen.getByText('순서가 되면 예매창이 자동으로 열립니다.')).toBeTruthy();
+  });
+});

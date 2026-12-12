@@ -89,3 +89,18 @@ describe('UIR-REAL-06 routes', () => {
     }
   });
 });
+
+describe('UIR-REAL-07 and UIR-REAL-08 routes', () => {
+  it('preserves the return path when a guest opens a real-mode queue, booking or result route', () => {
+    for (const screen of ['queue', 'booking', 'result']) {
+      const path = `/real/42/${screen}`;
+      const location = renderRoutes(path);
+
+      expect(location).toHaveBeenLastCalledWith(expect.objectContaining({
+        pathname: '/login',
+        state: { from: expect.objectContaining({ pathname: path }) },
+      }), 'REPLACE');
+      cleanup();
+    }
+  });
+});
