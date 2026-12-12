@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P3 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P4 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -334,7 +334,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | UIR-CLOCK-03 | 내비바에 서버 시계가 `HH:mm:ss.SSS`로 보인다. 동기화는 5회 측정한다. 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` ‘UIR-CLOCK-03’: `shows server time as HH:mm:ss.SSS after syncing`, `shows a failure notice when syncing fails`; `Layout.test.tsx` ‘UIR-CLOCK-03’: `renders the server clock in the header` |
 | UIR-CLOCK-04 | 시계는 100ms마다 자기 텍스트만 갱신한다. Layout은 다시 그리지 않는다 | `ServerClock.test.tsx` ‘UIR-CLOCK-04’: `updates every 100ms without re-rendering its parent` |
 
-### P4 빠른 클릭 게임 (game, 프론트)
+### P4 빠른 클릭 게임 (game, 프론트, 구현 완료)
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
