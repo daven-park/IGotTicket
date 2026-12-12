@@ -392,6 +392,8 @@ P5 경계 테스트(작업자 추가, 수락 기준 보강):
 | T6a | UIR-ROUND-04 | (P6 결정) 좌석을 확보한 참가자의 추가 예매는 409 `REAL_ALREADY_SECURED`다. 한 참가자의 성공으로 회차는 닫히지 않는다. `GET /api/real/rounds/last/ranking`은 최근 CLOSED 회차 랭킹 또는 204다 | `RealRoundServiceTest` ‘UIR-ROUND-04’: `rejects an extra booking after securing a seat with 409 REAL_ALREADY_SECURED`, `keeps the round open after one participant secures a seat`; `RealRoundControllerTest` ‘UIR-ROUND-04’: `returns the last closed round ranking or 204` |
 | T6b | UIR-HOME-05 | (P6 결정) 연습 홈의 실전 공용 랭킹판은 직전 회차 랭킹 API가 랭킹을 돌려줄 때만 보인다. 404·204·실패면 숨긴다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-05’: `shows the last public round board only when the API returns a ranking` |
 
+P6 경계 테스트(작업자 추가): T6b 프론트(`RealLobby.test.tsx`, `RealResult.test.tsx`, `PracticeHome.test.tsx`): `keeps the public card usable after a join request fails`, `shows an open round to a nonparticipant without offering to join`, `waits for server clock synchronization before allowing a join`, `highlights my row once when I am already in the top five`, `keeps personal results free of public ranking requests`, `keeps the booking result visible when the round ranking request fails`, `shows an empty real round board when a round has no ranked players`
+
 ### P7 포인트 (game, core)
 
 | ID | 수락 기준 | 테스트 |
