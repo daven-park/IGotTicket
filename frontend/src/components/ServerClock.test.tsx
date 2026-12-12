@@ -1,6 +1,7 @@
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient } from '../api/axios';
+import { __resetServerOffsetForTests } from '../hooks/useServerOffset';
 import ServerClock from './ServerClock';
 
 vi.mock('../api/axios', () => ({ apiClient: { get: vi.fn() } }));
@@ -17,6 +18,7 @@ function clock() {
 }
 
 beforeEach(() => {
+  __resetServerOffsetForTests();
   vi.useFakeTimers();
   vi.setSystemTime(start);
   get.mockReset();
@@ -81,6 +83,7 @@ describe('UIR-CLOCK-04', () => {
     view.unmount();
     expect(vi.getTimerCount()).toBe(0);
 
+    __resetServerOffsetForTests();
     get.mockClear();
     const pending = render(<ServerClock />);
     pending.unmount();

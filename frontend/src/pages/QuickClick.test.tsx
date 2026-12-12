@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { postResult } from '../api/practice';
 import { getServerTime } from '../api/time';
+import { __resetServerOffsetForTests } from '../hooks/useServerOffset';
 import { useAuthStore } from '../store/authStore';
 import QuickClick from './QuickClick';
 
@@ -42,6 +43,7 @@ function stored() {
 }
 
 beforeEach(() => {
+  __resetServerOffsetForTests();
   vi.useFakeTimers();
   vi.setSystemTime(start);
   localStorage.clear();
