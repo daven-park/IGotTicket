@@ -55,6 +55,7 @@ class StandaloneContract(unittest.TestCase):
             status, result = self.request("POST", "results", caller, self.score())
             self.assertEqual(status, 201)
             self.assertTrue(result["data"]["bestUpdated"])
+            self.assertEqual(result["data"]["pointsGranted"], 10)
         status, result = self.request("GET", "records/me", "first")
         self.assertEqual(status, 200)
         self.assertIn("challenge:basic:all", result["data"])
@@ -64,10 +65,29 @@ class StandaloneContract(unittest.TestCase):
                          ["Synthetic player", "탈퇴한 사용자"])
         self.assertEqual([item["rank"] for item in result["data"]["items"]], [1, 2])
 
+    def test_challenge_grant_failure_preserves_no_game_records(self):
+        score = dict(self.score(), siteId="melon")
+        # Any retained results from these failures also count against the ten-submission limit.
+        for status, value in ((503, None), (302, None), (401, None), (200, None),
+                              (200, {}), (200, []), (200, {"pointsGranted": -1}),
+                              (200, {"pointsGranted": "10"}), (200, {"pointsGranted": 2**65}),
+                              (200, {"pointsGranted": 1.5})):
+            with self.peer_reply(status, value, operation="/internal/points/challenge"):
+                code, body = self.request("POST", "results", "first", score)
+                self.assertEqual(code, 503)
+                self.assertFalse(body["success"])
+        code, records = self.request("GET", "records/me", "first")
+        self.assertEqual(code, 200)
+        self.assertNotIn("challenge:melon:all", records["data"])
+        code, body = self.request("POST", "results", "first", score)
+        self.assertEqual(code, 201)
+        self.assertTrue(body["data"]["bestUpdated"])
+        self.assertEqual(body["data"]["pointsGranted"], 10)
+
     @contextmanager
-    def peer_reply(self, status, value):
+    def peer_reply(self, status, value, operation=None):
         control = Path(os.environ["FIXTURE_CONTROL"])
-        control.write_text("timeout" if status is None else json.dumps([status, value]))
+        control.write_text("timeout" if status is None else json.dumps([status, value, operation]))
         try:
             yield
         finally:
