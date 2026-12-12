@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P4 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P5 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -345,7 +345,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | UIR-CLICK-03 | 시작하면 서버 시계 기준 3초 카운트다운 뒤 오픈된다. 오픈되면 버튼이 활성화되고, 클릭하면 서버 시계 기준 ms 기록, 순위(10,000명 중), 상위 %, 실제·가상 인원을 보인다. 오픈 전 클릭은 "아직 열리지 않았습니다"로 그 판이 실패로 끝난다. 다시 하기가 있다 | `pages/QuickClick.test.tsx` ‘UIR-CLICK-03’: `enables the button at open and shows the click record and rank card`, `fails the round when clicked before open`, `starts a new round from the retry button`; `AppRoutes.test.tsx` ‘UIR-CLICK-03’: `renders the quick click game at /practice/quick-click`; `PracticeHome.test.tsx` ‘UIR-CLICK-03’: `links the quick click stage to the game` |
 | UIR-CLICK-04 | 기록은 localStorage에 최근 20개와 최고 기록을 저장한다. 로그인 사용자는 그 판이 이 기기의 최고 기록을 갱신했을 때만(2026-12-12 사용자 결정, 연습 기록 공통 제출 제한 60초 10회와 충돌 방지) `POST /api/practice/results`에 `mode='quick-click'`, `siteId='basic'`, `venueId=null`, `reachedRound=0`, `totalMs=클릭 ms`(0~120,000)로 올리고 최고 기록은 가장 빠른 값이다. 업로드 실패는 화면 흐름을 막지 않는다. 공개 랭킹은 없다: `GET /api/practice/ranking?mode=quick-click`은 400 | `QuickClick.test.tsx` ‘UIR-CLICK-04’: `stores each record and the best in localStorage`, `uploads the record for logged-in users only`, `uploads only when the round beats the local best`, `keeps the result visible when the upload fails`; 경계 `QuickClick.test.tsx`: `waits for the sync attempt to finish before starting`, `uses device time and shows a notice when all sync samples fail`, `ranks an untouched round last after 120 seconds without uploading it`, `uses the click timestamp when the countdown timer has not run`, `uses the timeout result when a click arrives after the deadline before the timer runs`, `keeps the result and session best visible when storage is unavailable`, `starts fresh when the stored record data is malformed`, `ignores an upload failure from the previous round after retry`; `PracticeResultServiceTest` ‘UIR-CLICK-04’: `accepts a quick-click record and keeps the fastest as best`; `PracticeResultControllerTest` ‘UIR-CLICK-04’: `accepts both quick-click time boundaries`; `PracticeResultControllerTest` ‘UIR-CLICK-04’: `rejects an invalid quick-click record with 400`; `PracticeRankingQueryTest` ‘UIR-CLICK-04’: `rejects a quick-click ranking query` |
 
-### P5 실전 개인 모드 (core, 프론트)
+### P5 실전 개인 모드 (core, 프론트, 구현 완료)
 
 [실전 개인 모드 계약](services/real.md)을 기준으로 한다. 백엔드 테스트 파일의 기준 경로는 `backend/src/test/java/com/ticketing/backend/domain/`이다. 표의 백엔드 문자열은 `@DisplayName`이다. 프런트 테스트 파일의 기준 경로는 `frontend/src/`이다. 프런트는 ID를 `describe` 이름에 넣고 표의 문자열을 `it` 이름으로 쓴다.
 
