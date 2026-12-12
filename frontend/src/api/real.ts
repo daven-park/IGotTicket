@@ -1,5 +1,8 @@
 import { apiClient } from './axios';
-import type { RealErrorCode, RealResult, RealRoom, RealRoomCreateRequest, RealTemplates } from '../types/real';
+import type {
+  RealErrorCode, RealPublicDetail, RealPublicResult, RealPublicRound, RealResult, RealRoom,
+  RealRoomCreateRequest, RealRoundRanking, RealTemplates,
+} from '../types/real';
 
 type RealResponse<T> = { success: true; data: T; message: null };
 type RealErrorResponse = { success: false; data: null; message: string; code?: RealErrorCode };
@@ -19,14 +22,42 @@ export async function getActiveRealRoom(): Promise<RealRoom | null> {
   return response.status === 204 ? null : response.data.data;
 }
 
-export async function getRealRoom(roomId: number): Promise<RealRoom> {
-  const response = await apiClient.get<RealResponse<RealRoom>>(`/api/real/rooms/${roomId}`);
+export async function getRealRoom(roomId: number): Promise<RealRoom | RealPublicDetail> {
+  const response = await apiClient.get<RealResponse<RealRoom | RealPublicDetail>>(`/api/real/rooms/${roomId}`);
   return response.data.data;
 }
 
-export async function getRealResult(roomId: number): Promise<RealResult> {
-  const response = await apiClient.get<RealResponse<RealResult>>(`/api/real/rooms/${roomId}/result`);
+export async function getRealResult(roomId: number): Promise<RealResult | RealPublicResult> {
+  const response = await apiClient.get<RealResponse<RealResult | RealPublicResult>>(`/api/real/rooms/${roomId}/result`);
   return response.data.data;
+}
+
+async function getOptionalRoundData<T>(path: string): Promise<T | null> {
+  try {
+    const response = await apiClient.get<RealResponse<T>>(path);
+    return response.status === 204 ? null : response.data.data;
+  } catch (error) {
+    if ((error as { response?: { status?: number } } | null)?.response?.status === 404) return null;
+    throw error;
+  }
+}
+
+export function getNextRealRound(): Promise<RealPublicRound | null> {
+  return getOptionalRoundData('/api/real/rounds/next');
+}
+
+export async function joinRealRound(roundId: number): Promise<RealPublicRound> {
+  const response = await apiClient.post<RealResponse<RealPublicRound>>(`/api/real/rounds/${roundId}/join`);
+  return response.data.data;
+}
+
+export async function getRealRoundRanking(roundId: number): Promise<RealRoundRanking> {
+  const response = await apiClient.get<RealResponse<RealRoundRanking>>(`/api/real/rounds/${roundId}/ranking?limit=5`);
+  return response.data.data;
+}
+
+export function getLastRealRoundRanking(): Promise<RealRoundRanking | null> {
+  return getOptionalRoundData('/api/real/rounds/last/ranking?limit=5');
 }
 
 export function getRealErrorCode(error: unknown): RealErrorCode | undefined {

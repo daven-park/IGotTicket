@@ -19,8 +19,19 @@ public class RealRoom {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, updatable = false)
+    @Column(updatable = false)
     private Long userId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20, updatable = false)
+    private RealRoomMode mode;
+
+    @Column(updatable = false)
+    private Instant slotStart;
+
+    private Integer realCount;
+
+    private Instant closedAt;
 
     @Column(nullable = false, updatable = false, unique = true)
     private Long concertId;
@@ -31,7 +42,7 @@ public class RealRoom {
     @Column(nullable = false, updatable = false)
     private int seatCount;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false)
     private int botCount;
 
     @Column(nullable = false, updatable = false)
@@ -65,8 +76,10 @@ public class RealRoom {
     @Builder
     public RealRoom(Long userId, Long concertId, String templateId, int seatCount, int botCount,
                     int waitMinutes, long seed, int targetRound, String targetZone, String fallbackZone,
-                    Instant createdAt) {
+                    Instant createdAt, Instant slotStart) {
         this.userId = userId;
+        this.slotStart = slotStart;
+        this.mode = slotStart == null ? RealRoomMode.PERSONAL : RealRoomMode.PUBLIC;
         this.concertId = concertId;
         this.templateId = templateId;
         this.seatCount = seatCount;
@@ -77,7 +90,7 @@ public class RealRoom {
         this.targetZone = targetZone;
         this.fallbackZone = fallbackZone;
         this.createdAt = createdAt.truncatedTo(ChronoUnit.MICROS);
-        this.openAt = this.createdAt.plus(waitMinutes, ChronoUnit.MINUTES);
+        this.openAt = (slotStart == null ? this.createdAt : slotStart).plus(waitMinutes, ChronoUnit.MINUTES);
         this.expiresAt = openAt.plus(30, ChronoUnit.MINUTES);
         this.status = RealRoomStatus.WAITING;
     }
@@ -86,10 +99,25 @@ public class RealRoom {
         if (status == RealRoomStatus.CLOSED || !now.isBefore(expiresAt)) {
             return RealRoomStatus.CLOSED;
         }
-        if (!now.isBefore(openAt)) {
+        if (!isPublic() && !now.isBefore(openAt)) {
             return RealRoomStatus.OPEN;
         }
         return status;
+    }
+
+    public boolean isPublic() {
+        return mode == RealRoomMode.PUBLIC;
+    }
+
+    public void openPublicRound(int joined, int botCount) {
+        realCount = joined;
+        this.botCount = botCount;
+        status = RealRoomStatus.OPEN;
+    }
+
+    public void closePublicRound(Instant now) {
+        close();
+        closedAt = now;
     }
 
     public void close() {

@@ -3,7 +3,8 @@ import { Link, useLocation, useParams } from 'react-router-dom';
 import { getRealResult } from '../api/real';
 import { seatLabel } from '../features/real/booking/SeatMaps';
 import { realNumber } from '../features/real/briefing';
-import type { RealResult as RealResultData } from '../types/real';
+import PublicResultRanking from '../features/real/round/PublicResultRanking';
+import type { RealPublicResult, RealResult as RealResultData } from '../types/real';
 
 const outcomeTitles = { SUCCESS: '예매 성공', SOLD_OUT: '좌석 매진', NOT_FINISHED: '예매 미완료' };
 const outcomeStyles = {
@@ -19,7 +20,7 @@ export default function RealResult() {
 }
 
 function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: number }) {
-  const [result, setResult] = useState<RealResultData>();
+  const [result, setResult] = useState<RealResultData | RealPublicResult>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const validRoom = Number.isSafeInteger(roomId) && roomId > 0;
@@ -57,6 +58,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
                 <div><dt className="text-slate-600">예매 번호</dt><dd className="mt-1 font-semibold">{bookingId}</dd></div>
               )}
             </dl>
+            {result.mode === 'PUBLIC' && <PublicResultRanking roundId={roomId} />}
           </>
         ) : (
           <div className="space-y-3 p-5 sm:p-8">

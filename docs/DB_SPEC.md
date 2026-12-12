@@ -75,7 +75,7 @@ The two practice writer transitions, ownership checks and rollback comparison fo
 
 ## 실전 개인 모드 V9 (계획)
 
-현재 브랜치의 마지막 migration은 [V8 빠른 클릭](../backend/src/main/resources/db/migration/V8__practice_quick_click_mode.sql)이다. P5는 V9에 추가한다. 동작은 [실전 개인 모드 서비스](services/real.md)를 따른다.
+P5의 DDL은 [V9 migration](../backend/src/main/resources/db/migration/V9__real_mode.sql)을 기준으로 읽는다. 동작은 [실전 개인 모드 서비스](services/real.md)를 따른다.
 
 | 대상 | 추가 및 변경 제약 |
 | --- | --- |
@@ -108,3 +108,23 @@ The two practice writer transitions, ownership checks and rollback comparison fo
 | `booked_at` | TIMESTAMP(6) WITH TIME ZONE NULL, 첫 성공 예매의 확정 시각. 좌석 ID와 함께 한 번 기록한다. |
 
 종료 작업은 방 상태만 닫으며 방, 공연, 좌석, 예매, 결과를 보존한다. 공연 목록과 검색의 종류 필터 및 실전 공연 상세와 좌석의 소유권 조건은 [공연 계약](services/concert.md#실전-공연-구분-uir-계획)을 따른다.
+
+## 실전 공용 모드 V10 (계획)
+
+V10 Flyway migration으로 V9 위에 추가한다. [공용 모드 계약](services/real.md#공용-모드-p6)에 따라 같은 공연, 좌석, 예매 테이블을 사용한다.
+
+| 대상 | 변경 및 제약 |
+| --- | --- |
+| `real_rooms.mode` | `VARCHAR(20) NOT NULL DEFAULT 'PERSONAL'`, CHECK (`PERSONAL`, `PUBLIC`). 기존 방을 `PERSONAL`로 채운다. |
+| `real_rooms.user_id` | 기존 FK를 유지하고 NULL을 허용한다. 모드별 CHECK로 `PERSONAL`은 소유자 필수, `PUBLIC`은 NULL을 강제한다. |
+| `uk_real_rooms_active_user` | `mode = 'PERSONAL' AND status <> 'CLOSED'` 행에만 `user_id` 유일성을 적용한다. |
+| `real_rooms.slot_start` | `TIMESTAMP(6) WITH TIME ZONE`. 공용 생성 슬롯의 시작 시각을 저장하고 공용 행에 필수, 개인 행에는 NULL이다. 공용 행에 슬롯 유일성을 적용하며 닫힌 회차도 포함한다. |
+| `real_rooms.seat_count`, `wait_minutes`, `bot_count` | 개인 옵션 CHECK는 개인 모드에 적용한다. 공용은 500석, 설정에서 정한 양의 `wait_minutes`, `0 ≤ bot_count ≤ 10000`을 허용한다. 오픈 전 공용의 `bot_count`는 0이다. |
+| `real_rooms.real_count` | `INTEGER NULL`. 공용 오픈 시 확정 등록 인원 0 이상을 저장한다. 오픈 전 공용과 개인 방은 NULL이다. 공용 오픈 전이에서 `real_count`와 `bot_count`를 함께 확정한다. |
+| `real_room_entries` | PK `(room_id, user_id)`와 FK를 유지한다. 공용은 참여 등록 시 한 행을 생성한다. 봇의 참여 행은 저장하지 않는다. |
+| `real_room_entries.click_ms`, `queue_position`, `queue_total` | 오픈 전 등록을 위해 NULL을 허용한다. CHECK로 세 값이 모두 NULL이거나 모두 기록되도록 한다. 개인은 기존처럼 최초 진입에 세 값을 채운 행을 생성한다. 공용은 최초 성공 진입에 기존 참여 행의 세 값을 한 번에 채우고 재진입, 탭 교체 시 보존한다. |
+| `real_room_entries.booked_seat_id`, `booked_at` | 기존 동시 NULL CHECK를 유지한다. 첫 확정의 좌석과 시각만 기록하며 확정에는 클릭 기록이 필요하다. |
+
+참여 등록과 회차 오픈은 같은 회차에 대해 직렬화한다. 오픈 트랜잭션은 참여 행 수를 확정하고 상태를 전이한다. 한 회차의 여러 사용자 예매는 각자의 참여 행을 갱신한다. 랭킹은 회차의 확정 좌석이 있는 실제 참가자 행을 읽어 `booked_at − open_at`의 ms와 `click_ms`로 순위를 계산한다.
+
+회차당 공연 하나를 보장하는 `UNIQUE (concert_id)`와 종료 후 이력 보존을 유지한다. 동시 활성 공용 회차의 상한은 만료 처리와 슬롯 생성을 포함하는 V7 ShedLock 임계 구간에서 보장한다. V10은 별도 락 테이블을 추가하지 않는다.

@@ -45,6 +45,7 @@ export type RealRoom = {
 };
 
 export type RealResult = {
+  mode?: 'PERSONAL';
   outcome: 'SUCCESS' | 'SOLD_OUT' | 'NOT_FINISHED';
   clickMs: number | null;
   queuePosition: number | null;
@@ -55,9 +56,41 @@ export type RealResult = {
   totalMs: number | null;
 };
 
+export type RealPublicBriefing = RealRoom['briefing'] & { seats: 500 };
+
+export type RealPublicRound = {
+  roundId: number;
+  status: 'WAITING' | 'OPEN';
+  openAt: string;
+  briefing: RealPublicBriefing;
+  joinedCount: number;
+  joined: boolean;
+};
+
+export type RealPublicDetail = Omit<RealRoom, 'briefing'> & {
+  mode: 'PUBLIC';
+  briefing: RealPublicBriefing;
+};
+
+export type RealPublicResult = Omit<RealResult, 'mode' | 'realCount'> & {
+  mode: 'PUBLIC';
+  realCount: number;
+};
+
+export type RealRoundRank = { rank: number; clickMs: number; totalMs: number };
+
+export type RealRoundRanking = {
+  securedCount: number;
+  realCount: number;
+  items: (RealRoundRank & { nickname: string })[];
+  me: RealRoundRank | null;
+};
+
 export type RealErrorCode =
   | 'TICKET_NOT_OPEN'
   | 'REAL_ROOM_ACTIVE'
   | 'REAL_SEATS_LOCKED'
   | 'REAL_ROOM_CLOSED'
-  | 'REAL_BOOKING_FINAL';
+  | 'REAL_BOOKING_FINAL'
+  | 'REAL_ROUND_JOIN_CLOSED'
+  | 'REAL_ALREADY_SECURED';

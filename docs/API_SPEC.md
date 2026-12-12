@@ -394,6 +394,70 @@ type RealResult = {
 
 ---
 
+## 실전 공용 모드 API (P6)
+
+> 구현 계약 초안이다. [회차 생성과 활성화 조건](services/real.md#공용-모드-p6)을 따른다.
+
+공용 기능이 꺼져 있으면 아래 공용 경로와 공용 회차에 대한 기존 실전 경로는 `404`를 반환한다. 기능이 켜져 있으면 `/api/real/**`는 Bearer 로그인이 필요하며 인증 실패는 `401`이다. 없는 회차와 개인 방 ID를 공용 경로에 보내면 `404`다.
+
+| Method | URL | JSON 요청 | 상태와 `data` |
+| --- | --- | --- | --- |
+| GET | `/api/real/rounds/next` | 없음 | `200 RealPublicRound`, 안내할 회차가 없으면 본문 없이 `204` |
+| POST | `/api/real/rounds/{roundId}/join` | 없음 | `200 RealPublicRound`, `joined: true`. 오픈 전 중복 등록도 같은 형식 |
+| GET | `/api/real/rounds/{roundId}/ranking?limit=5` | 없음 | `200 RealRoundRanking` |
+| GET | `/api/real/rooms/{roundId}` | 없음 | `200 RealPublicDetail`, 공용 참가자만 조회 |
+| GET | `/api/real/rooms/{roundId}/result` | 없음 | `200 RealPublicResult`, 공용 참가자만 자신의 결과 조회 |
+
+본문이 있는 성공 응답은 `{ "success": true, "data": ..., "message": null }`이다. 다음 타입은 프런트 mock에 쓰는 JSON 필드 계약이며 `number`는 정수다. 공용 `roundId`는 `real_rooms.id`이며 기존 상세, 대기열, 예매, 결과 화면에 전달하는 `roomId`와 같다.
+
+```typescript
+type RealPublicBriefing = RealRoom['briefing'] & { seats: 500 };
+
+type RealPublicRound = {
+  roundId: number;
+  status: 'WAITING' | 'OPEN';
+  openAt: string;
+  briefing: RealPublicBriefing;
+  joinedCount: number;
+  joined: boolean;
+};
+
+type RealPublicDetail = Omit<RealRoom, 'briefing'> & {
+  mode: 'PUBLIC';
+  briefing: RealPublicBriefing;
+};
+
+type RealPublicResult = Omit<RealResult, 'realCount'> & {
+  mode: 'PUBLIC';
+  realCount: number;
+};
+
+type RealRoundRank = { rank: number; clickMs: number; totalMs: number };
+
+type RealRoundRanking = {
+  securedCount: number;
+  realCount: number;
+  items: (RealRoundRank & { nickname: string })[];
+  me: RealRoundRank | null;
+};
+```
+
+- `next`는 서버 시각 기준으로 종료 및 만료를 제외한다. `WAITING` 중 `openAt`이 가장 이른 회차를 반환하고, 없으면 `OPEN` 중 `openAt`이 가장 이른 회차를 반환한다. `openAt`과 상세의 `expiresAt`은 UTC ISO 8601 문자열이다. `joinedCount`는 참여 등록 행을 센 값이며 `joined`는 요청자의 참여 행 존재 여부다. `briefing.competitors`는 오픈 전 목표치 10000, 오픈 후 확정 `realCount + botCount`다.
+- 공용 결과의 `realCount`는 오픈 전 현재 등록 인원, 오픈 후 확정 등록 인원이다. `botCount`는 오픈 전 0, 오픈 후 확정 봇 수다. 클릭 전 `clickMs`, `queuePosition`, `queueTotal`은 `null`이다. 첫 성공 클릭의 `queueTotal`은 확정 실제 인원과 봇 수의 합이다. P5의 결과 상태와 좌석, 시간 형식을 재사용한다.
+- 랭킹은 결과 조회 시점까지 확정된 최초 좌석을 기준으로 집계한다. `securedCount`는 좌석을 확보한 실제 참가자 수, `realCount`는 결과와 같은 등록 인원이다. 둘 다 `limit`과 무관하다. `items`에는 봇과 미확보 참가자를 제외하고 `totalMs`, `clickMs` 오름차순으로 매긴 1부터의 순위를 반환한다. 두 시간이 같으면 사용자 ID 오름차순으로 순서를 고정한다. `nickname`은 사용자 표시 이름이다. `me`는 상위 목록 밖이어도 순위가 있으면 반환하며 순위가 없으면 `null`이다. 빈 랭킹의 `items`는 `[]`다. `limit`은 양의 정수이고 기본값은 5이며 잘못된 값은 `400`이다.
+- 기존 공연 상세, 좌석, 대기열 및 예매 API는 공용 회차 상세의 `concertId`를 사용한다. 공용 공연의 접근 권한은 참가 여부로 판단하며 REAL 공연은 일반 목록과 검색에서 제외한다. 참가는 대기열 세션을 생성하지 않는다. 대기열 진입과 교체는 오픈 이후에 가능하고 예매에는 기존 대기열 토큰이 필요하다.
+
+| 조건 | HTTP | `code` |
+| --- | --- | --- |
+| 공용 기능 비활성, 회차 없음 또는 참가자 전용 API에 미참가 사용자가 요청 | 404 | 생략 |
+| 열린 회차에 참여 등록 요청 | 409 | `REAL_ROUND_JOIN_CLOSED` |
+| 참가자의 오픈 전 대기열 진입 또는 교체 | 409 | `TICKET_NOT_OPEN` |
+| 종료되거나 만료된 회차에 참여 등록, 참가자의 대기열 진입, 교체 또는 예매 | 410 | `REAL_ROOM_CLOSED` |
+
+오류 응답은 기존 `ApiResponse` 형식으로 `success: false`, `data: null`, 문자열 `message`와 표에 지정된 경우에만 `code`를 포함한다. 오픈 전과 종료 후 거절된 대기열 요청은 대기열과 참가 기록을 변경하지 않는다.
+
+---
+
 ## 문의 API (계획 — backend 미구현)
 
 프런트 타입·API 호출 코드는 있으나 backend Controller/Service는 없다. 현재 호출 가능한 API로 간주하지 않는다.

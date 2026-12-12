@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P5 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P6 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -137,6 +137,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 ## 6. 실전 모의 티켓팅 (D-9, D-10, D-11)
 
 개인 모드 P5의 세부 계약은 [실전 개인 모드 서비스](services/real.md)를 따른다.
+공용 모드 P6의 생성, 참여, 결과 계약은 [실전 공용 모드 서비스](services/real.md#공용-모드-p6)를 따른다.
 
 ### 모드
 
@@ -376,14 +377,24 @@ P5 경계 테스트(작업자 추가, 수락 기준 보강):
 - CI 보강(PR #200): `pages/RealRoom.test.tsx` ‘UIR-REAL-01’ `returns to the lobby for invalid room IDs without requesting room data`, ‘UIR-REAL-11’ `shows the result when booking opens for an already closed room`; Phase 7 Lua 재고정 `scripts/load/tests/test_phase7_redis_fixture_proxy.py`: `test_create_retries_forward_and_replay_the_p5_concert_kind`, `test_create_retries_recognize_the_pinned_diagnostic_image_script`
 - T5e 프론트(`pages/RealRoom.test.tsx`, `AppRoutes.test.tsx`): `preserves the return path when a guest opens a real-mode queue, booking or result route`, `requires the queue admission before showing the booking form`, `refreshes the same zone after a seat conflict and lets the user pick again`, `shows the sold-out result after a conflict exhausts all seats`, `restores a saved real-mode session without entering again`, `retries seat loading and returns through the previous booking steps`, `keeps the seat step open when all seats are temporarily held`, `returns from the captcha to the previous choice for either preset`, `shows a return link when the room request fails`, `retries the result lookup and preserves zero-valued records`, `disables booking after the admission expires`, `rejects admission from a different concert`, `opens the result when the server closes the room during confirmation`, `keeps confirmation available after a transient booking error`
 
-### P6 실전 공용 모드 (core)
+### P6 실전 공용 모드 (core, 구현 완료)
 
-| ID | 수락 기준 | 테스트 |
-| --- | --- | --- |
-| UIR-ROUND-01 | 스케줄러는 주기마다 공용 실전 공연을 하나 만든다. 동시에 열린 회차는 최대 2개다. 여러 인스턴스에서도 한 번만 만든다 | `RealRoundSchedulerTest` |
-| UIR-ROUND-02 | 오픈 시각에 실제 참여자 수 `R`을 세고 봇 `N − R`명을 투입한다 | `RealRoundSchedulerTest` ‘UIR-ROUND-02’ |
-| UIR-ROUND-03 | 로비는 다음 회차의 브리핑과 오픈까지 남은 시간을 서버 시계로 보여준다 | `pages/RealLobby.test.tsx` |
-| UIR-ROUND-04 | 회차 랭킹은 좌석을 확보한 실제 참여자만 총 소요 시간, 클릭 기록 순으로 매긴다. 봇은 빠진다. 결과 배너에 상위 5명, 내 순위, 좌석 확보·실제 참여 인원을 보인다 | `RealRoundRankingTest`, `pages/RealResult.test.tsx` ‘UIR-ROUND-04’ |
+[공용 JSON 계약](API_SPEC.md#실전-공용-모드-api-p6)의 필드와 상태로 프런트 API를 모킹한다. 백엔드 이름은 `@DisplayName`에, 프런트 이름은 명시한 `describe` 아래에 그대로 쓴다.
+
+| 작업 | ID | 수락 기준 | 테스트 |
+| --- | --- | --- | --- |
+| T6a | UIR-ROUND-01 | 기본 플래그가 꺼져 있으면 공용 스케줄러는 실행되지 않고 공용 API는 404다. 활성화하면 슬롯당 1회, 기본 30분 주기로 생성하고 기본 30분 후 오픈한다. 여러 인스턴스와 재실행에서도 슬롯당 1회이며 미종료 회차는 최대 2개다. 500석, 목표 10,000명, P5 템플릿 3종을 순환한다. V10은 기존 개인 행과 사용자당 활성 개인 방 1개의 제약을 보존한다. | `real/service/RealRoundSchedulerTest.java` — `UIR-ROUND-01 disables public scheduling by default`, `UIR-ROUND-01 creates one 500-seat round per slot and rotates the three templates`, `UIR-ROUND-01 opens rounds at the configured lead and keeps at most two non-closed rounds`, `UIR-ROUND-01 creates a slot only once across instances and retries`<br>`real/repository/RealPublicMigrationTest.java` (Testcontainers) — `UIR-ROUND-01 migrates V9 rooms to PERSONAL and enforces public ownership and personal uniqueness`<br>`real/controller/RealRoundControllerTest.java` — `UIR-ROUND-01 returns 404 from public round endpoints when disabled` |
+| T6a | UIR-ROUND-02 | 오픈 시 실제 참여 인원 `R`을 확정한다. P5 봇 실행을 한 번 시작하고 `max(0, 10000 − R)`명을 사용한다. `R = 0`에서는 10,000명, `R ≥ 10000`에서는 0명이다. | `real/service/RealRoundSchedulerTest.java` — `UIR-ROUND-02 freezes the joined count at open and starts exactly 10000 minus R bots once`, `UIR-ROUND-02 starts 10000 bots when nobody joined`, `UIR-ROUND-02 starts no bots when the real count reaches or exceeds 10000` |
+| T6a | UIR-ROUND-03 | 다음 회차 조회는 미종료 회차의 브리핑, 시각, 참여 현황을 반환한다. 로그인 사용자의 오픈 전 참여는 중복 안전하며 개인 방 생성에 영향을 주지 않는다. 미참가자는 공용 대기열에 진입할 수 없고 참가자에게는 오픈 전 409, 종료 후 410을 적용한다. 공용 결과는 참가자별로 보존한다. | `real/controller/RealRoundControllerTest.java` — `UIR-ROUND-03 returns the next non-closed round with briefing and participation fields`, `UIR-ROUND-03 returns 204 when no round is available`, `UIR-ROUND-03 requires login and rejects joining at open or after closure`, `UIR-ROUND-03 joins once before open without blocking personal room creation`<br>`queue/service/RealPublicQueueEntryTest.java` — `UIR-ROUND-03 requires membership for public queue entry and replacement`, `UIR-ROUND-03 rejects a joined user before open or after closure without recording an entry`, `UIR-ROUND-03 fills the joined user's first queue record and preserves it on retry`<br>`real/service/RealRoundBookingTest.java` — `UIR-ROUND-03 records results per participant without closing the public round` |
+| T6b | UIR-ROUND-03 | 로비는 브리핑, 서버 시계 기반 카운트다운, 참여 인원을 표시한다. 오픈 전 등록 후 상세로 이동하고 이미 참가한 사용자는 바로 상세로 이동한다. 404 또는 204이면 공용 카드를 숨긴다. | `pages/RealLobby.test.tsx` — `describe('UIR-ROUND-03 public lobby')`, `shows the next public round briefing, joined count and server countdown`, `joins the waiting public round and opens its detail`, `opens the public round detail without joining again`, `hides the public card when public rounds are disabled or unavailable` |
+| T6a | UIR-ROUND-04 | 랭킹은 좌석 확보 실제 참가자만 총 소요 시간, 클릭 기록 순으로 매긴다. 봇은 제외한다. `limit`은 상위 목록에만 적용하며 집계와 내 순위는 전체 기준이다. | `real/service/RealRoundRankingTest.java` — `UIR-ROUND-04 ranks only real users with seats by total time then click time`, `UIR-ROUND-04 limits the items without limiting the counts or my rank`, `UIR-ROUND-04 returns null for my rank when I have no secured seat`<br>`real/controller/RealRoundControllerTest.java` — `UIR-ROUND-04 returns the ranking JSON and defaults limit to five` |
+| T6b | UIR-ROUND-04 | 공용 결과 배너에 상위 5명, 내 순위, 좌석 확보 인원과 실제 참여 인원을 표시한다. `me`가 null이면 순위 없음 상태를 표시한다. | `pages/RealResult.test.tsx` — `describe('UIR-ROUND-04 public result ranking')`, `shows the top five, my rank outside the top five, and both participant counts`, `shows an unranked state when my rank is null` |
+| T6a | UIR-ROUND-04 | (P6 결정) 좌석을 확보한 참가자의 추가 예매는 409 `REAL_ALREADY_SECURED`다. 한 참가자의 성공으로 회차는 닫히지 않는다. `GET /api/real/rounds/last/ranking`은 최근 CLOSED 회차 랭킹 또는 204다 | `RealRoundServiceTest` ‘UIR-ROUND-04’: `rejects an extra booking after securing a seat with 409 REAL_ALREADY_SECURED`, `keeps the round open after one participant secures a seat`; `RealRoundControllerTest` ‘UIR-ROUND-04’: `returns the last closed round ranking or 204` |
+| T6b | UIR-HOME-05 | (P6 결정) 연습 홈의 실전 공용 랭킹판은 직전 회차 랭킹 API가 랭킹을 돌려줄 때만 보인다. 404·204·실패면 숨긴다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-05’: `shows the last public round board only when the API returns a ranking` |
+
+P6 공용 매진 판정(사용자 결정): `RealRoundBookingTest` ‘UIR-ROUND-04’: `reports sold out to participants without a seat once the round closes sold out`, `reports not finished when the round expires with seats left`
+
+P6 경계 테스트(작업자 추가): T6a 백엔드(`domain/real/**/RealRound*Test`, `RealPublicMigrationTest`, `RealPublicQueueEntryTest`): `closes the round when the last seat is secured`, `records a sold-out attempt only for the participant who made it`, `starts and stops the enabled public scheduler`, `rejects non-positive public round timing settings`; T6b 프론트(`RealLobby.test.tsx`, `RealResult.test.tsx`, `PracticeHome.test.tsx`): `keeps the public card usable after a join request fails`, `shows an open round to a nonparticipant without offering to join`, `waits for server clock synchronization before allowing a join`, `highlights my row once when I am already in the top five`, `keeps personal results free of public ranking requests`, `keeps the booking result visible when the round ranking request fails`, `shows an empty real round board when a round has no ranked players`
 
 ### P7 포인트 (game, core)
 

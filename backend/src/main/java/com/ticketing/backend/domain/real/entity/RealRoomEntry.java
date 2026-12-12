@@ -17,20 +17,19 @@ public class RealRoomEntry {
     @EmbeddedId
     private RealRoomEntryId id;
 
-    @Column(nullable = false)
-    private long clickMs;
+    private Long clickMs;
 
-    @Column(nullable = false)
-    private int queuePosition;
+    private Integer queuePosition;
 
-    @Column(nullable = false)
-    private int queueTotal;
+    private Integer queueTotal;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booked_seat_id")
     private Seat bookedSeat;
 
     private Instant bookedAt;
+
+    private Instant soldOutAt;
 
     public void recordBooking(Seat seat, Instant at) {
         if (bookedSeat == null) {

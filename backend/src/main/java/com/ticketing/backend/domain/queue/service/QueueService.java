@@ -191,14 +191,14 @@ public class QueueService {
                 ? realRooms.withOpenQueue(concertId, userId, receivedAt, room -> {
                     QueueEnterResponse entered = createWaitingSession(userId, concertId, request.clientId(), kind);
                     if (entered.position() != null) {
-                        realRooms.recordQueueEntry(room, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
+                        realRooms.recordQueueEntry(room, userId, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
                                 entered.position(), entered.totalWaiting());
                     } else {
                         // A retry can find READY after Redis succeeded but the entry write failed.
                         var counts = redisTemplate.opsForHash().multiGet(QueueRedisKeys.session(entered.uuid()),
                                 List.of("entryPosition", "entryTotal"));
                         if (counts.get(0) != null && counts.get(1) != null) {
-                            realRooms.recordQueueEntry(room, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
+                            realRooms.recordQueueEntry(room, userId, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
                                     Long.parseLong(counts.get(0).toString()), Long.parseLong(counts.get(1).toString()));
                         }
                     }

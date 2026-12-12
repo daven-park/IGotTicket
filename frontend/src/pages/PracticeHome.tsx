@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getRanking, type RankingEntry } from '../api/practice';
+import { getLastRealRoundRanking } from '../api/real';
+import RoundRankingTable from '../features/real/round/RoundRankingTable';
+import type { RealRoundRanking } from '../types/real';
 import { formatTime } from '../features/practice/PracticePanels';
 import { useAuthStore } from '../store/authStore';
 
@@ -78,6 +81,27 @@ function RankingBoard({ board }: { board: (typeof boards)[number] }) {
   );
 }
 
+function LastRoundBoard() {
+  const [ranking, setRanking] = useState<RealRoundRanking | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getLastRealRoundRanking().then((value) => {
+      if (active) setRanking(value);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+
+  if (!ranking) return null;
+
+  return (
+    <section aria-labelledby="practice-home-ranking-real" className={`${panel} min-w-0 border-[#ffd23f] p-3 sm:p-4`}>
+      <h3 id="practice-home-ranking-real" className="mb-3 font-bold text-[#ffd23f]">REAL ROUND</h3>
+      {ranking.items.length === 0 ? <p>등록된 기록이 없습니다.</p> : <RoundRankingTable items={ranking.items} />}
+    </section>
+  );
+}
+
 export default function PracticeHome() {
   const user = useAuthStore((state) => state.user);
 
@@ -127,6 +151,7 @@ export default function PracticeHome() {
           <h2 id="practice-home-scores" className={headingStyle}>HIGH SCORES</h2>
           <div className="grid gap-4 md:grid-cols-2">
             {boards.map((board) => <RankingBoard key={board.id} board={board} />)}
+            {user && <LastRoundBoard key={user.id} />}
           </div>
         </section>
       </div>

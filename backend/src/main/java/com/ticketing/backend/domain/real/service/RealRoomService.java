@@ -1,12 +1,14 @@
 package com.ticketing.backend.domain.real.service;
 
 import com.ticketing.backend.domain.concert.dto.ConcertCreateRequest;
+import com.ticketing.backend.domain.concert.dto.ConcertResponse;
 import com.ticketing.backend.domain.concert.dto.SeatPlanRequest;
 import com.ticketing.backend.domain.concert.entity.ConcertKind;
 import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.entity.SeatGrade;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.service.ConcertService;
+import com.ticketing.backend.domain.real.config.RealPublicProperties;
 import com.ticketing.backend.domain.real.dto.*;
 import com.ticketing.backend.domain.real.dto.RealResultResponse.Outcome;
 import com.ticketing.backend.domain.real.dto.RealResultResponse.ResultSeat;
@@ -18,6 +20,7 @@ import com.ticketing.backend.domain.real.repository.RealRoomEntryRepository;
 import com.ticketing.backend.domain.real.repository.RealRoomRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -45,15 +48,24 @@ public class RealRoomService {
     private final ConcertRepository concerts;
     private final ConcertService concertService;
     private final Clock clock;
+    private final boolean publicEnabled;
 
     public RealRoomService(RealTemplateCatalog templates, RealRoomRepository rooms, RealRoomEntryRepository entries,
-                           ConcertRepository concerts, ConcertService concertService, @Qualifier("realClock") Clock clock) {
+                           ConcertRepository concerts, ConcertService concertService, Clock clock) {
+        this(templates, rooms, entries, concerts, concertService, clock, new RealPublicProperties(false, 30, 30));
+    }
+
+    @Autowired
+    public RealRoomService(RealTemplateCatalog templates, RealRoomRepository rooms, RealRoomEntryRepository entries,
+                           ConcertRepository concerts, ConcertService concertService, @Qualifier("realClock") Clock clock,
+                           RealPublicProperties publicRounds) {
         this.templates = templates;
         this.rooms = rooms;
         this.entries = entries;
         this.concerts = concerts;
         this.concertService = concertService;
         this.clock = clock;
+        this.publicEnabled = publicRounds.enabled();
     }
 
     public RealTemplatesResponse listTemplates() {
@@ -76,10 +88,7 @@ public class RealRoomService {
 
         long seed = ThreadLocalRandom.current().nextLong();
         RealMission mission = RealMission.fromSeed(seed);
-        var startsAt = OffsetDateTime.parse(template.rounds().get(mission.round() - 1).startsAt());
-        var concertRequest = new ConcertCreateRequest(template.title(), template.artist(), template.venue(),
-                startsAt.toLocalDateTime(), 121000, template.imageUrl(), ConcertStatus.AVAILABLE, seatPlan(seats));
-        var concert = concertService.createConcert(concertRequest, ConcertKind.REAL);
+        var concert = createConcert(template, mission, seats);
 
         var room = RealRoom.builder()
                 .userId(userId).concertId(concert.id()).templateId(template.templateId())
@@ -112,30 +121,56 @@ public class RealRoomService {
         RealRoom room = findRoom(userId, roomId);
         var entry = entries.findById(new RealRoomEntryId(roomId, userId)).orElse(null);
 
+        int realCount = realCount(room);
+        var mode = room.isPublic() ? room.getMode() : null;
         if (entry != null && entry.getBookedSeat() != null) {
             var booked = entry.getBookedSeat();
             var seat = new ResultSeat(booked.getGrade(), booked.getSection(), booked.getSeatRow(), booked.getSeatNumber());
             return new RealResultResponse(Outcome.SUCCESS, entry.getClickMs(), entry.getQueuePosition(),
-                    entry.getQueueTotal(), REAL_COUNT, room.getBotCount(), seat,
-                    Duration.between(room.getOpenAt(), entry.getBookedAt()).toMillis());
+                    entry.getQueueTotal(), realCount, room.getBotCount(), seat,
+                    Duration.between(room.getOpenAt(), entry.getBookedAt()).toMillis(), mode);
         }
 
-        boolean soldOut = concerts.getReferenceById(room.getConcertId()).getAvailableSeats() == 0;
+        boolean soldOut = (!room.isPublic() || room.getStatus() == RealRoomStatus.CLOSED)
+                && concerts.getReferenceById(room.getConcertId()).getAvailableSeats() == 0;
         return new RealResultResponse(soldOut ? Outcome.SOLD_OUT : Outcome.NOT_FINISHED,
                 entry == null ? null : entry.getClickMs(), entry == null ? null : entry.getQueuePosition(),
-                entry == null ? null : entry.getQueueTotal(), REAL_COUNT, room.getBotCount(), null, null);
+                entry == null ? null : entry.getQueueTotal(), realCount, room.getBotCount(), null, null, mode);
     }
 
     private RealRoom findRoom(Long userId, Long roomId) {
         return rooms.findByIdAndUserId(roomId, userId)
+                .or(() -> publicEnabled ? rooms.findById(roomId).filter(RealRoom::isPublic)
+                        .filter(room -> entries.existsById(new RealRoomEntryId(roomId, userId))) : Optional.empty())
                 .orElseThrow(() -> new EntityNotFoundException("실전 방을 찾을 수 없습니다."));
     }
 
     private RealRoomResponse toResponse(RealRoom room, RealTemplate template, Instant now) {
-        var briefing = new RealRoomResponse.Briefing(template, room.getTargetRound(), room.getTargetZone(),
-                room.getFallbackZone(), room.getSeatCount(), room.getBotCount() + REAL_COUNT);
         return new RealRoomResponse(room.getId(), room.getConcertId(), room.statusAt(now),
-                room.getOpenAt().toString(), room.getExpiresAt().toString(), briefing);
+                room.getOpenAt().toString(), room.getExpiresAt().toString(), briefing(room, template),
+                room.isPublic() ? room.getMode() : null);
+    }
+
+    RealRoomResponse.Briefing briefing(RealRoom room, RealTemplate template) {
+        int competitors = room.isPublic() && room.getRealCount() == null
+                ? RealRoundLifecycle.TARGET_PARTICIPANTS : realCount(room) + room.getBotCount();
+        return new RealRoomResponse.Briefing(template, room.getTargetRound(), room.getTargetZone(),
+                room.getFallbackZone(), room.getSeatCount(), competitors);
+    }
+
+    int realCount(RealRoom room) {
+        if (!room.isPublic()) {
+            return REAL_COUNT;
+        }
+        Integer frozenCount = room.getRealCount();
+        return frozenCount == null ? entries.countParticipants(room.getId()) : frozenCount;
+    }
+
+    ConcertResponse createConcert(RealTemplate template, RealMission mission, int seats) {
+        var startsAt = OffsetDateTime.parse(template.rounds().get(mission.round() - 1).startsAt());
+        var request = new ConcertCreateRequest(template.title(), template.artist(), template.venue(),
+                startsAt.toLocalDateTime(), 121000, template.imageUrl(), ConcertStatus.AVAILABLE, seatPlan(seats));
+        return concertService.createConcert(request, ConcertKind.REAL);
     }
 
     private List<SeatPlanRequest> seatPlan(int seats) {
