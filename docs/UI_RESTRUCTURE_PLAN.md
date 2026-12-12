@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P6 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P7 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -396,7 +396,7 @@ P6 공용 매진 판정(사용자 결정): `RealRoundBookingTest` ‘UIR-ROUND-0
 
 P6 경계 테스트(작업자 추가): T6a 백엔드(`domain/real/**/RealRound*Test`, `RealPublicMigrationTest`, `RealPublicQueueEntryTest`): `closes the round when the last seat is secured`, `records a sold-out attempt only for the participant who made it`, `starts and stops the enabled public scheduler`, `rejects non-positive public round timing settings`; T6b 프론트(`RealLobby.test.tsx`, `RealResult.test.tsx`, `PracticeHome.test.tsx`): `keeps the public card usable after a join request fails`, `shows an open round to a nonparticipant without offering to join`, `waits for server clock synchronization before allowing a join`, `highlights my row once when I am already in the top five`, `keeps personal results free of public ranking requests`, `keeps the booking result visible when the round ranking request fails`, `shows an empty real round board when a round has no ranked players`
 
-### P7 포인트 (core, 프론트)
+### P7 포인트 (core, 프론트, 구현 완료)
 
 T7a는 백엔드 원장, 지급, API를 구현하고 T7b는 메뉴와 결과 화면을 구현한다. 백엔드는 `@DisplayName`에, 프론트는 명시한 `describe` 아래에 테스트 이름을 그대로 쓴다. 프론트는 [포인트 API JSON](API_SPEC.md#포인트-api-p7)으로 API를 모킹한다.
 
