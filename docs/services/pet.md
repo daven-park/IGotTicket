@@ -1,4 +1,4 @@
-상태: 제안 (사용자 확인 대기)
+상태: 확정 (2026-12-13 사용자 결정: 제안 기본값 전체 채택, 진입점은 로그인 사용자 메뉴의 "내 펫")
 
 # 펫 키우기 (P9)
 
@@ -94,3 +94,8 @@ T9a는 core 백엔드, V13, PostgreSQL 통합 테스트를 맡는다. T9b는 프
 | T9a | UIR-PET-04 | V13은 올바른 부호의 두 새 출처만 허용하고 기존 원장 행을 보존한다. 종과 리본은 보상이나 성장률에 영향을 주지 않으며 P6와 P8 비활성에서도 구매와 수령이 동작한다 | `PetIntegrationTest.java` — `UIR-PET-04 preserves ledger history and enforces pet source signs`, `UIR-PET-04 keeps species and decorations cosmetic with public and bet features off` |
 | T9b | UIR-PET-05 | 연습 홈 카드로 `/pet`에 진입하고 로그인 후 돌아온다. 첫 방문에 CSS 외형 세 종과 무료 입양을 표시하고, 입양 후 레벨과 XP를 표시한다 | `frontend/src/pages/Pet.test.tsx` — `describe('UIR-PET-05 pet access and adoption')`, `returns to the pet page after login and adopts a selected CSS pet` |
 | T9b | UIR-PET-06 | 로그인, 복원, 전경 복귀 시 자동 수령하고 전경 접속 확인을 유지한다. 서버가 확정한 수령 결과와 잔액, 레벨, XP, 장착 상태를 화면에 반영하고 잔액이 부족한 구매를 막는다 | `frontend/src/components/Layout.test.tsx` — `describe('UIR-PET-06 pet collection')`, `collects on login and resume and checks presence while in the foreground`<br>`frontend/src/pages/Pet.test.tsx` — `describe('UIR-PET-06 pet shop and rewards')`, `shows the collected rewards and applies the server purchase state` |
+
+## 확정 (2026-12-13)
+
+- 사용자 확인 항목은 모두 "제안 기본값"으로 확정한다.
+- `/pet` 진입점은 대안인 로그인 사용자 메뉴의 "내 펫" 링크다. 사용자 메뉴 항목 순서는 예매내역 · 마이페이지 · 내 펫 · 다른 예매처(flag) · 문의(flag) · 관리자(flag) · 로그아웃이다(UIR-02 순서 변경). 연습 홈 펫 카드는 두지 않는다.
