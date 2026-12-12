@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { createRealRoom, getActiveRealRoom, getRealErrorCode, getRealTemplates } from '../api/real';
+import PublicRoundCard from '../features/real/round/PublicRoundCard';
 import type { RealRoom, RealRoomCreateRequest, RealTemplates } from '../types/real';
 
 const action = 'block w-full rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-bold text-white enabled:hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55';
@@ -30,25 +31,28 @@ export default function RealLobby() {
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-slate-50 px-4 py-8 text-slate-900 sm:py-12 dark:bg-slate-950 dark:text-slate-100">
-      <div className="mx-auto max-w-2xl">
+      <div className="mx-auto max-w-2xl has-[#real-public]:max-w-5xl">
         <h1 className="mb-6 text-2xl font-bold sm:text-3xl">실전 모의 티켓팅</h1>
-        <section aria-labelledby="real-personal" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-7 dark:border-slate-700 dark:bg-slate-900">
-          <h2 id="real-personal" className="mb-5 text-lg font-bold">개인 모드</h2>
-          {loading ? <p role="status">방 설정을 불러오는 중입니다.</p> : (
-            activeRoom ? (
-              <Link className={action} to={`/real/${activeRoom.roomId}`}>진행 중인 방으로 이동</Link>
-            ) : error ? (
-              <>
-                <p role="alert">{error}</p>
-                <button type="button" className="mt-3 text-sm font-semibold underline" onClick={() => {
-                  setError('');
-                  setLoading(true);
-                  setRetry((count) => count + 1);
-                }}>다시 불러오기</button>
-              </>
-            ) : options && <RoomForm options={options} onActiveRoom={setActiveRoom} />
-          )}
-        </section>
+        <div className="grid items-start gap-4 md:has-[#real-public]:grid-cols-2">
+          <section aria-labelledby="real-personal" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-7 dark:border-slate-700 dark:bg-slate-900">
+            <h2 id="real-personal" className="mb-5 text-lg font-bold">개인 모드</h2>
+            {loading ? <p role="status">방 설정을 불러오는 중입니다.</p> : (
+              activeRoom ? (
+                <Link className={action} to={`/real/${activeRoom.roomId}`}>진행 중인 방으로 이동</Link>
+              ) : error ? (
+                <>
+                  <p role="alert">{error}</p>
+                  <button type="button" className="mt-3 text-sm font-semibold underline" onClick={() => {
+                    setError('');
+                    setLoading(true);
+                    setRetry((count) => count + 1);
+                  }}>다시 불러오기</button>
+                </>
+              ) : options && <RoomForm options={options} onActiveRoom={setActiveRoom} />
+            )}
+          </section>
+          <PublicRoundCard actionClassName={action} />
+        </div>
       </div>
     </div>
   );
