@@ -17,6 +17,7 @@ export interface PracticeResultRequest<Mode extends GameMode | 'quick-click' = G
 export interface PracticeResultResponse {
   id: number;
   bestUpdated: boolean;
+  pointsGranted?: number;
 }
 
 export type RankingPeriod = 'ALL' | 'DAILY' | 'WEEKLY';
@@ -34,7 +35,7 @@ export interface RankingResponse extends PracticeScope {
 export type MyRecords = Record<string, BestRecord>;
 
 export async function postResult(request: PracticeResultRequest<GameMode | 'quick-click'>): Promise<PracticeResultResponse> {
-  const response = await apiClient.post<ApiResponse<PracticeResultResponse>>('/api/practice/results', request);
+  const response = await apiClient.post<ApiResponse<PracticeResultResponse & { pointsGranted: number }>>('/api/practice/results', request);
   return response.data.data;
 }
 

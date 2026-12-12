@@ -9,7 +9,7 @@ import { usePracticeContent } from '../features/practice/usePracticeContent';
 import { DateSelection, SectionSelection } from '../features/practice/FlowSelections';
 import { usePracticeBackend } from '../features/practice/usePracticeBackend';
 import { PracticeBackendPanels, PracticeRegistration, UploadFeedback } from '../features/practice/PracticeBackendPanels';
-import { bestForUpload, clearContinuation, readContinuation, resultRequest, saveContinuation, type PracticeContinuation } from '../features/practice/practiceContinuation';
+import { bestForUpload, clearContinuation, readContinuation, resultRequest, saveContinuation, uploadKey, type PracticeContinuation } from '../features/practice/practiceContinuation';
 import type { PracticeScope } from '../api/practice';
 import './Practice.css';
 
@@ -76,8 +76,11 @@ export default function Practice() {
     mode: game.mode, siteId: game.siteId, venueId: game.mode === 'challenge' ? null : game.venueId,
   };
   const backend = usePracticeBackend(scope);
+  const { pointsGranted, today } = backend.uploadState;
   const uploadRecord = game.phase === 'GAME_OVER' ? bestForUpload(scope, game.best) : undefined;
   const uploadRequest = resultRequest(scope, uploadRecord);
+  const showChallengePoints = game.mode === 'challenge' && backend.userId !== null && pointsGranted !== undefined
+    && uploadRequest !== null && backend.registeredKey === uploadKey(uploadRequest);
 
   function beginGame(): void {
     start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue });
@@ -160,6 +163,14 @@ export default function Practice() {
               <GameOverDialog history={game.history} best={game.best} newRecord={game.newRecord}
                 onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode })} onChooseVenue={chooseVenue}>
                 <PracticeRegistration request={uploadRequest} authenticated={backend.userId !== null} state={backend.uploadState} onRegister={registerResult} />
+                {showChallengePoints && (
+                  <div className="practice-registration">
+                    <p>획득 포인트 {pointsGranted}P</p>
+                    {today ? <p>오늘 챌린지 {today.challengeGranted}P / {today.challengeCap}P</p> : (
+                      <p role="status">{today === null ? '오늘 챌린지 포인트를 불러오지 못했습니다.' : '오늘 챌린지 포인트를 불러오는 중'}</p>
+                    )}
+                  </div>
+                )}
                 <PracticeBackendPanels ranking={backend.ranking} records={backend.records} authenticated={backend.userId !== null} />
               </GameOverDialog>
             )}

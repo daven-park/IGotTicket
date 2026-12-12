@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { getRealResult } from '../api/real';
+import { getRealResult, type RealResultWithPoints } from '../api/real';
 import { seatLabel } from '../features/real/booking/SeatMaps';
 import { realNumber } from '../features/real/briefing';
 import PublicResultRanking from '../features/real/round/PublicResultRanking';
-import type { RealPublicResult, RealResult as RealResultData } from '../types/real';
 
 const outcomeTitles = { SUCCESS: '예매 성공', SOLD_OUT: '좌석 매진', NOT_FINISHED: '예매 미완료' };
 const outcomeStyles = {
@@ -20,7 +19,7 @@ export default function RealResult() {
 }
 
 function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: number }) {
-  const [result, setResult] = useState<RealResultData | RealPublicResult>();
+  const [result, setResult] = useState<RealResultWithPoints>();
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const validRoom = Number.isSafeInteger(roomId) && roomId > 0;
@@ -54,6 +53,9 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
               </div>
               <div><dt className="text-slate-600">확보 좌석</dt><dd className="mt-1 font-semibold">{result.seat ? `${result.seat.grade}석 ${seatLabel(result.seat)}` : '—'}</dd></div>
               <div><dt className="text-slate-600">총 소요 시간</dt><dd className="mt-1 font-semibold">{result.totalMs === null ? '—' : `${(result.totalMs / 1000).toFixed(3)}초`}</dd></div>
+              {result.pointsGranted !== undefined && result.pointsGranted > 0 && (
+                <div><dt className="text-slate-600">획득 포인트</dt><dd className="mt-1 font-semibold">+{realNumber.format(result.pointsGranted)} P</dd></div>
+              )}
               {result.outcome === 'SUCCESS' && bookingId !== undefined && (
                 <div><dt className="text-slate-600">예매 번호</dt><dd className="mt-1 font-semibold">{bookingId}</dd></div>
               )}

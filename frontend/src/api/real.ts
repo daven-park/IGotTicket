@@ -6,6 +6,8 @@ import type {
 
 type RealResponse<T> = { success: true; data: T; message: null };
 type RealErrorResponse = { success: false; data: null; message: string; code?: RealErrorCode };
+export type RealResultWithPoints = (RealResult | RealPublicResult) & { pointsGranted?: number };
+type RealResultResponse = RealResultWithPoints & { pointsGranted: number };
 
 export async function getRealTemplates(): Promise<RealTemplates> {
   const response = await apiClient.get<RealResponse<RealTemplates>>('/api/real/templates');
@@ -27,8 +29,8 @@ export async function getRealRoom(roomId: number): Promise<RealRoom | RealPublic
   return response.data.data;
 }
 
-export async function getRealResult(roomId: number): Promise<RealResult | RealPublicResult> {
-  const response = await apiClient.get<RealResponse<RealResult | RealPublicResult>>(`/api/real/rooms/${roomId}/result`);
+export async function getRealResult(roomId: number): Promise<RealResultWithPoints> {
+  const response = await apiClient.get<RealResponse<RealResultResponse>>(`/api/real/rooms/${roomId}/result`);
   return response.data.data;
 }
 
