@@ -1,24 +1,29 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { StrictMode } from 'react';
+import { AppRoutes } from '../AppRoutes';
 import Layout from './Layout';
 import { useAuthStore } from '../store/authStore';
 import type { User } from '../types/user';
 
 const state = vi.hoisted(() => ({
   get: vi.fn(),
+  post: vi.fn(),
   logout: vi.fn(),
   toggle: vi.fn(),
   isDark: false,
   flags: { inquiry: false, adminDashboard: false, externalConcerts: false },
 }));
-vi.mock('../api/axios', () => ({ apiClient: { get: state.get } }));
+vi.mock('../api/axios', () => ({ apiClient: { get: state.get, post: state.post } }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ logout: state.logout }) }));
 vi.mock('../hooks/useTheme', () => ({ useTheme: () => ({ isDark: state.isDark, toggle: state.toggle }) }));
 vi.mock('../config/features', () => ({ features: state.flags }));
 vi.mock('./ServerClock', () => ({
   default: () => <span role="timer" aria-label="서버 시간">03:04:05.006</span>,
 }));
+
+vi.mock('../pages/QueueWait', () => ({ default: () => <h1>Queue page</h1> }));
 
 const MAIN = ['콘서트', '티켓팅 연습'];
 const member: User = { id: 1, name: 'Tester', email: 'tester@example.com', createdAt: '', role: 'USER' };
@@ -214,7 +219,7 @@ describe('UIR-02 user menu', () => {
     expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
     const panel = openUserMenu('Tester');
     expect(userButton('Tester').getAttribute('aria-expanded')).toBe('true');
-    expect(names(panel)).toEqual(['예매내역', '마이페이지', '다른 예매처', '문의']);
+    expect(names(panel)).toEqual(['예매내역', '마이페이지', '내 펫', '다른 예매처', '문의']);
     expect(within(panel).getByRole('link', { name: '예매내역' }).getAttribute('href')).toBe('/bookings');
     expect(within(panel).getByRole('link', { name: '마이페이지' }).getAttribute('href')).toBe('/mypage');
     expect(within(panel).getByRole('link', { name: '다른 예매처' }).getAttribute('href')).toBe('/external-concerts');
@@ -226,14 +231,14 @@ describe('UIR-02 user menu', () => {
     signIn(admin); setFlags(true);
     show();
     const panel = openUserMenu('Admin');
-    expect(names(panel)).toEqual(['예매내역', '마이페이지', '다른 예매처', '문의', '관리자']);
+    expect(names(panel)).toEqual(['예매내역', '마이페이지', '내 펫', '다른 예매처', '문의', '관리자']);
     expect(within(panel).getByRole('link', { name: '관리자' }).getAttribute('href')).toBe('/admin');
   });
 
   it('hides flagged items when flags are off, even for administrators', () => {
     signIn(admin);
     show();
-    expect(names(openUserMenu('Admin'))).toEqual(['예매내역', '마이페이지']);
+    expect(names(openUserMenu('Admin'))).toEqual(['예매내역', '마이페이지', '내 펫']);
   });
 
   it('closes with Escape, outside click and item selection', () => {
@@ -277,7 +282,7 @@ describe('UIR-02 user menu', () => {
     signIn(admin); setFlags(true);
     show();
     const mobile = openMobile();
-    expect(names(mobile)).toEqual([...MAIN, '예매내역', '마이페이지', '다른 예매처', '문의', '관리자']);
+    expect(names(mobile)).toEqual([...MAIN, '예매내역', '마이페이지', '내 펫', '다른 예매처', '문의', '관리자']);
     fireEvent.click(within(mobile).getByRole('button', { name: '로그아웃' }));
     expect(state.logout).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('navigation', { name: '모바일 메뉴' })).toBeNull();
@@ -319,5 +324,70 @@ describe('UIR-CLOCK-03', () => {
     expect(nav.compareDocumentPosition(clock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(clock.compareDocumentPosition(auth) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(clock.parentElement?.parentElement?.contains(mobileToggle)).toBe(true);
+  });
+});
+
+describe('UIR-PET-06 pet collection', () => {
+  it('collects on login and resume and checks presence while in the foreground', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    const tick = async (ms: number) => { await act(async () => { await vi.advanceTimersByTimeAsync(ms); }); };
+    async function changeVisibility(value: DocumentVisibilityState) {
+      visibility.mockReturnValue(value);
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+    }
+
+    state.post.mockReset().mockResolvedValue({
+      data: { success: true, data: {
+        state: { pet: null, balance: 0, species: ['CAT', 'RABBIT', 'SLIME'], shop: [],
+          idle: { pointsEarnedToday: 0, dailyPointCap: 12 } },
+        reward: { hours: 0, pointsGranted: 0, xpGained: 0 },
+      } },
+    });
+    const shell = () => render(
+      <StrictMode>
+        <MemoryRouter initialEntries={['/queue/42']}><AppRoutes /></MemoryRouter>
+      </StrictMode>,
+    );
+
+    try {
+      const view = shell();
+      await tick(300_000);
+      expect(state.post).not.toHaveBeenCalled();
+
+      await act(async () => signIn(member));
+      expect(state.post).toHaveBeenCalledExactlyOnceWith('/api/pet/collect', {});
+      await tick(299_999);
+      expect(state.post).toHaveBeenCalledTimes(1);
+      await tick(1);
+      expect(state.post).toHaveBeenCalledTimes(2);
+
+      await changeVisibility('hidden');
+      await tick(600_000);
+      expect(state.post).toHaveBeenCalledTimes(2);
+
+      state.post.mockRejectedValueOnce(new Error('Temporarily unavailable'));
+      await changeVisibility('visible');
+      expect(state.post).toHaveBeenCalledTimes(3);
+      await tick(300_000);
+      expect(state.post).toHaveBeenCalledTimes(4);
+
+      view.unmount();
+      await tick(300_000);
+      expect(state.post).toHaveBeenCalledTimes(4);
+      shell();
+      await tick(0);
+      expect(state.post).toHaveBeenCalledTimes(5);
+
+      await act(async () => signIn(null));
+      await changeVisibility('hidden');
+      await changeVisibility('visible');
+      await tick(300_000);
+      expect(state.post).toHaveBeenCalledTimes(5);
+    } finally {
+      cleanup();
+      visibility.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
