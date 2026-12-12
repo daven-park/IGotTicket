@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.practice;
 
+import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import com.ticketing.backend.domain.practice.entity.PracticeBest;
 import com.ticketing.backend.domain.practice.entity.PracticeResult;
@@ -31,6 +32,7 @@ import static org.mockito.Mockito.*;
 class PracticeResultServiceTest {
     @Mock PracticeResultRepository results;
     @Mock PracticeBestRepository bests;
+    @Mock PointsService points;
     @InjectMocks PracticeService service;
 
     @Test
@@ -72,7 +74,9 @@ class PracticeResultServiceTest {
     @Test
     @DisplayName("챌린지는 null 공연장 키로 조회·저장한다")
     void challengeHasNullVenue() {
-        when(results.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        var saved = mock(PracticeResult.class);
+        when(saved.getId()).thenReturn(7L);
+        when(results.save(any())).thenReturn(saved);
         service.submit(42L, new PracticeResultRequest("challenge", "nol", null, 1, 1000L));
         verify(bests).findByUserIdAndModeAndSiteIdAndVenueId(42L, "challenge", "nol", null);
         verify(bests).save(argThat(best -> best.getVenueId() == null && best.getMode().equals("challenge")));

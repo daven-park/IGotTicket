@@ -4,7 +4,9 @@ import com.ticketing.backend.domain.concert.dto.ConcertResponse;
 import com.ticketing.backend.domain.concert.entity.ConcertKind;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.service.ConcertService;
+import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.real.RealModeTestSupport;
+import com.ticketing.backend.domain.real.config.RealPublicProperties;
 import com.ticketing.backend.domain.real.dto.RealRoomCreateRequest;
 import com.ticketing.backend.domain.real.repository.RealRoomEntryRepository;
 import com.ticketing.backend.domain.real.repository.RealRoomRepository;
@@ -65,7 +67,8 @@ class RealRoomServiceTest extends RealModeTestSupport {
         var rooms = mock(RealRoomRepository.class);
         var concertService = mock(ConcertService.class);
         var service = new RealRoomService(new RealTemplateCatalog(1000), rooms, mock(RealRoomEntryRepository.class),
-                mock(ConcertRepository.class), concertService, clock);
+                mock(ConcertRepository.class), concertService, clock,
+                new RealPublicProperties(false, 30, 30), mock(PointsService.class));
         when(concertService.createConcert(any(), eq(ConcertKind.REAL))).thenReturn(
                 new ConcertResponse(1L, "Title", "Artist", "Venue", LocalDateTime.of(2027, 1, 15, 19, 0),
                         300, 300, 121000, null, "AVAILABLE"));

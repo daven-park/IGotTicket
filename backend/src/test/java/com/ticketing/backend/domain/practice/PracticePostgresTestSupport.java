@@ -1,5 +1,7 @@
 package com.ticketing.backend.domain.practice;
 
+import com.ticketing.backend.domain.point.config.PointsTimeConfig;
+import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.practice.config.PracticeQueryTimeConfig;
 import com.ticketing.backend.domain.practice.service.PracticeQueryService;
 import com.ticketing.backend.domain.practice.service.PracticeService;
@@ -13,7 +15,8 @@ import java.util.UUID;
 
 @DataJpaTest(properties = {"spring.jpa.hibernate.ddl-auto=validate", "spring.jpa.show-sql=false"})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
-@Import({PracticeService.class, PracticeQueryService.class, PracticeQueryTimeConfig.class})
+@Import({PracticeService.class, PracticeQueryService.class, PracticeQueryTimeConfig.class,
+        PointsService.class, PointsTimeConfig.class})
 abstract class PracticePostgresTestSupport {
     // 같은 게임 slice들이 PostgreSQL과 Spring context를 공유해 컨테이너 수를 제한한다.
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:16")
