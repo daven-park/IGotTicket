@@ -8,6 +8,9 @@ import Practice from './pages/Practice';
 import QuickClick from './pages/QuickClick';
 import RealLobby from './pages/RealLobby';
 import RealDetail from './pages/RealDetail';
+import RealQueue from './pages/RealQueue';
+import RealBooking from './pages/RealBooking';
+import RealResult from './pages/RealResult';
 import Concerts from './pages/Concerts';
 import ConcertDetail from './pages/ConcertDetail';
 import Login from './pages/Login';
@@ -27,6 +30,10 @@ export function AppRoutes() {
     <Routes>
       {/* QueueWait uses the full page without the shared Layout. */}
       <Route path="/queue/:concertId" element={<QueueWait />} />
+
+      <Route path="/real/:roomId/queue" element={<ProtectedRoute><RealQueue /></ProtectedRoute>} />
+      <Route path="/real/:roomId/booking" element={<ProtectedRoute><RealBooking /></ProtectedRoute>} />
+      <Route path="/real/:roomId/result" element={<ProtectedRoute><RealResult /></ProtectedRoute>} />
 
       {/* All other routes wrapped in Layout */}
       <Route
