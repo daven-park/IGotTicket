@@ -1,6 +1,5 @@
 package com.ticketing.backend.domain.practice.service;
 
-import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import com.ticketing.backend.domain.practice.dto.PracticeResultResponse;
 import com.ticketing.backend.domain.practice.entity.PracticeBest;
@@ -19,7 +18,7 @@ public class PracticeService {
     private static final int MAX_SUBMISSIONS_PER_WINDOW = 10;
     private final PracticeResultRepository results;
     private final PracticeBestRepository bests;
-    private final PointsService points;
+    private final PracticePointsHook points;
 
     @Transactional
     public PracticeResultResponse submit(Long userId, PracticeResultRequest request) {

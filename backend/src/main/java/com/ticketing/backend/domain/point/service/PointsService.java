@@ -3,6 +3,7 @@ package com.ticketing.backend.domain.point.service;
 import com.ticketing.backend.domain.point.dto.PointGrant;
 import com.ticketing.backend.domain.point.dto.PointsSummary;
 import com.ticketing.backend.domain.point.repository.PointLedgerRepository;
+import com.ticketing.backend.domain.practice.service.PracticePointsHook;
 import com.ticketing.backend.global.response.PageResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.PageImpl;
@@ -24,7 +25,7 @@ import static com.ticketing.backend.domain.point.entity.PointSourceType.REAL_PUB
 
 @Service
 @Transactional(readOnly = true)
-public class PointsService {
+public class PointsService implements PracticePointsHook {
 
     private static final int CHALLENGE_CAP = 300;
     private static final int PERSONAL_CAP = 5;
@@ -39,8 +40,9 @@ public class PointsService {
         this.clock = clock;
     }
 
-    // Called in the transaction that saves the challenge result.
-    @Transactional(propagation = Propagation.MANDATORY)
+    // Join the result transaction in core or start a ledger transaction for the game bridge.
+    @Override
+    @Transactional
     public int grantChallenge(long userId, long resultId, int reachedRound) {
         ledger.lockUser(userId);
         String key = "challenge:" + resultId;
