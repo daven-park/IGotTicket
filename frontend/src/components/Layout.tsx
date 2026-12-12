@@ -4,6 +4,7 @@ import { useAuthStore } from '../store/authStore';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
 import { features } from '../config/features';
+import ServerClock from './ServerClock';
 
 function SunIcon() {
   return (
@@ -107,6 +108,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                 </Link>
               ))}
             </nav>
+
+            <div className="ml-auto mr-2 md:mx-0">
+              <ServerClock />
+            </div>
 
             {/* Auth + Theme */}
             <div className="hidden md:flex items-center gap-4">
