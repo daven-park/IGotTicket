@@ -1,19 +1,31 @@
 package com.ticketing.backend.global.observability;
 
+import com.ticketing.backend.domain.booking.repository.BookingRepository;
+import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.repository.ConcertRepository;
+import com.ticketing.backend.domain.queue.config.QueueProperties;
+import com.ticketing.backend.domain.queue.scheduler.QueueAdmissionScheduler;
+import com.ticketing.backend.domain.queue.service.QueueAvailabilityService;
+import com.ticketing.backend.domain.queue.sse.QueueSseEmitterRegistry;
+import com.ticketing.backend.domain.real.RealModeTestSupport;
 import io.micrometer.prometheusmetrics.PrometheusConfig;
 import io.micrometer.prometheusmetrics.PrometheusMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.StringRedisTemplate;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
-
-import com.ticketing.backend.domain.booking.repository.BookingRepository;
 
 class TicketingMetricsTest {
     private PrometheusMeterRegistry registry;
@@ -22,7 +34,9 @@ class TicketingMetricsTest {
     @BeforeEach
     void setUp() {
         registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
-        metrics = new TicketingMetrics(registry);
+        var concerts = mock(ConcertRepository.class);
+        when(concerts.findQueueEligibleConcerts(1L)).thenReturn(List.of(Concert.builder().build()));
+        metrics = new TicketingMetrics(registry, concerts);
     }
 
     @Test
@@ -63,6 +77,52 @@ class TicketingMetricsTest {
                 .tag("concert_id", "1").gauge().value()).isEqualTo(12);
         assertThat(registry.get("queue.estimated.wait.seconds")
                 .tag("concert_id", "1").gauge().value()).isEqualTo(3);
+    }
+
+    @Nested
+    @DisplayName("UIR-REAL-05")
+    class RealRoomGauges extends RealModeTestSupport {
+        @Autowired
+        private ConcertRepository concerts;
+        @Autowired
+        private StringRedisTemplate redis;
+        @Autowired
+        private QueueProperties properties;
+
+        @Test
+        @DisplayName("UIR-REAL-05 registers queue gauges only for normal concerts and active real rooms")
+        void queueGauges_followRealRoomLifecycle() throws Exception {
+            long normal = concerts.save(Concert.builder().title("Normal concert").artist("Artist").venue("Venue")
+                    .concertDate(LocalDateTime.of(2026, 1, 1, 19, 0)).build()).getId();
+            long active = createRoom(createUser("active@example.test")).get("concertId").asLong();
+            long closed = createRoom(createUser("closed@example.test")).get("concertId").asLong();
+            db.update("UPDATE real_rooms SET status = 'CLOSED' WHERE concert_id = ?", closed);
+            var metrics = new TicketingMetrics(registry, concerts);
+            var scheduler = new QueueAdmissionScheduler(
+                    properties, concerts, redis, mock(QueueSseEmitterRegistry.class), metrics);
+            var availability = new QueueAvailabilityService(redis, properties, concerts, metrics);
+
+            scheduler.processQueues();
+
+            assertQueueGaugesPresent(normal);
+            assertQueueGaugesPresent(active);
+            assertThat(registry.scrape()).doesNotContain("concert_id=\"" + closed + "\"");
+
+            db.update("UPDATE real_rooms SET status = 'CLOSED' WHERE concert_id = ?", active);
+            scheduler.processQueues();
+            assertThat(registry.scrape()).doesNotContain("concert_id=\"" + active + "\"");
+
+            availability.isQueueRequired(active);
+
+            assertQueueGaugesPresent(normal);
+            assertThat(registry.scrape()).doesNotContain("concert_id=\"" + active + "\"");
+        }
+
+        private void assertQueueGaugesPresent(long concertId) {
+            String tag = "{concert_id=\"" + concertId + "\"}";
+            assertThat(registry.scrape()).contains("queue_active_sessions" + tag,
+                    "queue_waiting_users" + tag, "queue_estimated_wait_seconds" + tag);
+        }
     }
 
     @Test
