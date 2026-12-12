@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Practice from './Practice';
@@ -7,10 +7,13 @@ import { usePracticeContent } from '../features/practice/usePracticeContent';
 import { usePracticeBackend } from '../features/practice/usePracticeBackend';
 import { clearContinuation, readContinuation, saveContinuation } from '../features/practice/practiceContinuation';
 import type { PracticePhase } from '../features/practice/usePracticeGame';
+import { apiClient } from '../api/axios';
+import { useAuthStore } from '../store/authStore';
 
 vi.mock('../features/practice/usePracticeGame', async (original) => ({ ...await original<typeof import('../features/practice/usePracticeGame')>(), usePracticeGame: vi.fn() }));
 vi.mock('../features/practice/usePracticeContent', () => ({ usePracticeContent: vi.fn() }));
 vi.mock('../features/practice/usePracticeBackend', () => ({ usePracticeBackend: vi.fn() }));
+vi.mock('../api/axios', () => ({ apiClient: { get: vi.fn(), post: vi.fn() } }));
 vi.mock('../features/practice/practiceContinuation', async (original) => {
   const actual = await original<typeof import('../features/practice/practiceContinuation')>();
   return { ...actual, clearContinuation: vi.fn(), readContinuation: vi.fn(), saveContinuation: vi.fn() };
@@ -21,7 +24,8 @@ const scope = { mode: 'practice' as const, siteId: 'basic' as const, venueId: 'k
 const times = { dateMs: 100, captchaMs: 200, puzzleMs: 300, sectionMs: 100, seatMs: 100, totalMs: 800 };
 function Destination() { const location = useLocation(); return <pre data-testid="destination">{JSON.stringify({ path: location.pathname, state: location.state })}</pre>; }
 function Location() { const location = useLocation(); return <span data-testid="search">{location.search}</span>; }
-function show(path = '/practice?seed=42') { return render(<MemoryRouter initialEntries={[path]}><Location /><Routes><Route path="/practice" element={<Practice />} /><Route path="/login" element={<Destination />} /></Routes></MemoryRouter>); }
+function practiceRoute(path: string) { return <MemoryRouter initialEntries={[path]}><Location /><Routes><Route path="/practice" element={<Practice />} /><Route path="/login" element={<Destination />} /></Routes></MemoryRouter>; }
+function show(path = '/practice?seed=42') { return render(practiceRoute(path)); }
 function setPhase(phase: PracticePhase) { controller.game.phase = phase; }
 beforeEach(() => {
   vi.resetAllMocks();
@@ -43,6 +47,86 @@ beforeEach(() => {
   vi.mocked(usePracticeContent).mockReturnValue({ venueId: 'kspo-dome', challenge: false, loading: false, content: { seats: null, posters: [] }, byVenue: {}, message: '' });
 });
 afterEach(cleanup);
+
+describe('UIR-PT-02 challenge result points', () => {
+  const user = { id: 1, name: 'Tester', email: 'tester@example.com', role: 'USER' as const, createdAt: '' };
+
+  async function showChallengeGameOver(pointsGranted: number, challengeGranted: number, waitForPoints?: Promise<void>) {
+    const actual = await vi.importActual<typeof import('../features/practice/usePracticeBackend')>('../features/practice/usePracticeBackend');
+    vi.mocked(usePracticeBackend).mockImplementation(actual.usePracticeBackend);
+    useAuthStore.setState({ accessToken: 'test-session', user });
+    setPhase('GAME_OVER');
+    controller.game.mode = 'challenge';
+    controller.game.history = [times];
+    controller.game.best = { round: 1, totalMs: 800 };
+    vi.mocked(apiClient.get).mockImplementation(async (url) => {
+      if (url === '/api/points/me') {
+        await waitForPoints;
+        return { status: 200, data: { success: true, data: {
+          balance: 1240, today: { challengeGranted, challengeCap: 300, personalPaidRounds: 2, personalCap: 5 },
+        }, message: null } };
+      }
+      return { status: 200, data: { success: true, data: url === '/api/practice/ranking' ? { items: [] } : {}, message: null } };
+    });
+    vi.mocked(apiClient.post).mockResolvedValue({
+      status: 201, data: { success: true, data: { id: 42, bestUpdated: false, pointsGranted }, message: null },
+    });
+    const view = show();
+    return { dialog: within(screen.getByRole('dialog')), rerender: () => view.rerender(practiceRoute('/practice?seed=42')) };
+  }
+
+  afterEach(() => useAuthStore.getState().clearAuth());
+
+  it('shows the saved challenge grant and refreshed daily total at game over', async () => {
+    let releasePoints!: () => void;
+    const pendingPoints = new Promise<void>((resolve) => { releasePoints = resolve; });
+    const { dialog } = await showChallengeGameOver(10, 290, pendingPoints);
+    expect(apiClient.post).not.toHaveBeenCalled();
+    expect(apiClient.get).not.toHaveBeenCalledWith('/api/points/me');
+    fireEvent.click(dialog.getByRole('button', { name: '랭킹 등록' }));
+
+    expect(await dialog.findByText('획득 포인트 10P')).toBeTruthy();
+    expect(dialog.getByText('오늘 챌린지 포인트를 불러오는 중')).toBeTruthy();
+    releasePoints();
+    expect(await dialog.findByText('오늘 챌린지 290P / 300P')).toBeTruthy();
+    expect(apiClient.post).toHaveBeenCalledWith('/api/practice/results', { mode: 'challenge', siteId: 'basic', venueId: null, reachedRound: 1, totalMs: 800 });
+    expect(apiClient.get).toHaveBeenCalledWith('/api/points/me');
+    const pointsRequest = vi.mocked(apiClient.get).mock.calls.findIndex(([url]) => url === '/api/points/me');
+    expect(vi.mocked(apiClient.post).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(apiClient.get).mock.invocationCallOrder[pointsRequest]);
+  });
+
+  it('shows zero earned points when the challenge cap is exhausted', async () => {
+    const { dialog } = await showChallengeGameOver(0, 300);
+    fireEvent.click(dialog.getByRole('button', { name: '랭킹 등록' }));
+
+    expect(await dialog.findByText('획득 포인트 0P')).toBeTruthy();
+    expect(await dialog.findByText('오늘 챌린지 300P / 300P')).toBeTruthy();
+  });
+
+  it('keeps a saved award visible when the daily points lookup fails', async () => {
+    const { dialog } = await showChallengeGameOver(10, 290);
+    const get = vi.mocked(apiClient.get);
+    const respond = get.getMockImplementation()!;
+    get.mockImplementation((url, config) => url === '/api/points/me' ? Promise.reject(new Error('Points unavailable')) : respond(url, config));
+    fireEvent.click(dialog.getByRole('button', { name: '랭킹 등록' }));
+
+    expect(await dialog.findByText('획득 포인트 10P')).toBeTruthy();
+    expect(await dialog.findByText('오늘 챌린지 포인트를 불러오지 못했습니다.')).toBeTruthy();
+    expect((dialog.getByRole('button', { name: '등록 완료' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(apiClient.post).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the previous award when a new best is awaiting registration', async () => {
+    const { dialog, rerender } = await showChallengeGameOver(10, 290);
+    fireEvent.click(dialog.getByRole('button', { name: '랭킹 등록' }));
+    await dialog.findByText('획득 포인트 10P');
+
+    controller.game.best = { round: 2, totalMs: 1600 };
+    rerender();
+    expect(dialog.getByRole('button', { name: '랭킹 등록' })).toBeTruthy();
+    expect(dialog.queryByText('획득 포인트 10P')).toBeNull();
+  });
+});
 
 describe('PRAC-01~18 페이지 연결과 로그인 복귀', () => {
   it.each([['?seed=42', 42], ['', undefined], ['?seed=', undefined], ['?seed=bad', undefined]])('seed_%s_유효숫자만사용', (query, seed) => {

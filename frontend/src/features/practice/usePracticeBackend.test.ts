@@ -10,7 +10,7 @@ const request: PracticeResultRequest = { ...scope, reachedRound: 2, totalMs: 123
 const ranking: RankingResponse = { ...scope, period: 'ALL', generatedAt: '', items: [] };
 function login(id = 1) { useAuthStore.setState({ accessToken: 'test-session', user: { id, name: '테스터', email: 'test@example.com', role: 'USER', createdAt: '' } }); }
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: () => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = () => no(new Error()); }); return { promise, resolve, reject }; }
-beforeEach(() => { vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true }); });
+beforeEach(() => { vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true, pointsGranted: 0 }); });
 afterEach(cleanup);
 
 describe('PRAC-01·08·15·16 서버 기록 훅', () => {
@@ -42,7 +42,7 @@ describe('PRAC-01·08·15·16 서버 기록 훅', () => {
     expect(result.current.uploadState.status).toBe('uploading');
     await act(() => result.current.upload(request));
     expect(postResult).toHaveBeenCalledTimes(1);
-    await act(async () => { pending.resolve({ id: 1, bestUpdated: true }); await upload; });
+    await act(async () => { pending.resolve({ id: 1, bestUpdated: true, pointsGranted: 0 }); await upload; });
     // Then
     expect(result.current.uploadState.status).toBe('success');
     expect(result.current.registeredKey).toContain('1234');
@@ -106,7 +106,7 @@ describe('PRAC-01·08·15·16 서버 기록 훅', () => {
     let upload!: Promise<void>;
     act(() => { upload = result.current.upload(request); });
     unmount();
-    await act(async () => { if (finish === 'resolve') pending.resolve({ id: 1, bestUpdated: true }); else pending.reject(); await upload; });
+    await act(async () => { if (finish === 'resolve') pending.resolve({ id: 1, bestUpdated: true, pointsGranted: 0 }); else pending.reject(); await upload; });
     // Then
     expect(postResult).toHaveBeenCalledTimes(1);
     expect(getRanking).toHaveBeenCalledTimes(1);

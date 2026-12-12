@@ -6,11 +6,13 @@ import { useAuthStore } from '../store/authStore';
 import type { User } from '../types/user';
 
 const state = vi.hoisted(() => ({
+  get: vi.fn(),
   logout: vi.fn(),
   toggle: vi.fn(),
   isDark: false,
   flags: { inquiry: false, adminDashboard: false, externalConcerts: false },
 }));
+vi.mock('../api/axios', () => ({ apiClient: { get: state.get } }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ logout: state.logout }) }));
 vi.mock('../hooks/useTheme', () => ({ useTheme: () => ({ isDark: state.isDark, toggle: state.toggle }) }));
 vi.mock('../config/features', () => ({ features: state.flags }));
@@ -46,8 +48,55 @@ function openUserMenu(name: string) {
   return document.getElementById(userButton(name).getAttribute('aria-controls')!)!;
 }
 
-beforeEach(() => { state.logout.mockClear(); state.toggle.mockClear(); state.isDark = false; setFlags(false); signIn(null); });
+beforeEach(() => {
+  state.get.mockReset().mockRejectedValue(new Error('Points unavailable'));
+  state.logout.mockClear(); state.toggle.mockClear(); state.isDark = false; setFlags(false); signIn(null);
+});
 afterEach(cleanup);
+
+describe('UIR-PT-05 user menu balance', () => {
+  it('shows the formatted points balance beside the signed-in user name', async () => {
+    state.get.mockResolvedValue({
+      status: 200, data: { success: true, data: {
+        balance: 1240, today: { challengeGranted: 300, challengeCap: 300, personalPaidRounds: 2, personalCap: 5 },
+      }, message: null },
+    });
+    signIn(member);
+    show();
+
+    await within(userButton('Tester')).findByText('1,240P');
+    expect(userButton('Tester').textContent).toMatch(/Tester님.*1,240P/);
+    expect(state.get).toHaveBeenCalledWith('/api/points/me');
+  });
+
+  it('does not request the points balance for a signed-out visitor', async () => {
+    await act(async () => { show(); });
+
+    expect(screen.getByRole('link', { name: '로그인' })).toBeTruthy();
+    expect(state.get).not.toHaveBeenCalled();
+  });
+
+  it('updates the visible balance after a challenge submission on the same page', async () => {
+    state.get.mockResolvedValue({
+      status: 200, data: { success: true, data: {
+        balance: 1240, today: { challengeGranted: 290, challengeCap: 300, personalPaidRounds: 2, personalCap: 5 },
+      }, message: null },
+    });
+    signIn(member);
+    show();
+    await within(userButton('Tester')).findByText('1,240P');
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('points-balance-updated', { detail: { userId: 2, balance: 100 } }));
+    });
+    expect(within(userButton('Tester')).getByText('1,240P')).toBeTruthy();
+
+    act(() => {
+      window.dispatchEvent(new CustomEvent('points-balance-updated', { detail: { userId: 1, balance: 1250 } }));
+    });
+    expect(within(userButton('Tester')).getByText('1,250P')).toBeTruthy();
+  });
+});
 
 describe('UIR-01 main navigation', () => {
   it.each([
