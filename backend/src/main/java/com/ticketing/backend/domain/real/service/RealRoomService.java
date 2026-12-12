@@ -131,9 +131,8 @@ public class RealRoomService {
                     Duration.between(room.getOpenAt(), entry.getBookedAt()).toMillis(), mode);
         }
 
-        boolean soldOut = room.isPublic()
-                ? entry != null && entry.getSoldOutAt() != null
-                : concerts.getReferenceById(room.getConcertId()).getAvailableSeats() == 0;
+        boolean soldOut = (!room.isPublic() || room.getStatus() == RealRoomStatus.CLOSED)
+                && concerts.getReferenceById(room.getConcertId()).getAvailableSeats() == 0;
         return new RealResultResponse(soldOut ? Outcome.SOLD_OUT : Outcome.NOT_FINISHED,
                 entry == null ? null : entry.getClickMs(), entry == null ? null : entry.getQueuePosition(),
                 entry == null ? null : entry.getQueueTotal(), realCount, room.getBotCount(), null, null, mode);
