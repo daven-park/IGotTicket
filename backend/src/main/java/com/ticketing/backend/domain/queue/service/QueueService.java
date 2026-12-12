@@ -209,6 +209,13 @@ public class QueueService {
         return response;
     }
 
+    /** Internal entry for a scheduled REAL bot, using a BOT user ID or a synthetic member ID. */
+    public QueueEnterResponse enterBot(long memberId, long concertId) {
+        QueueEnterResponse response = createWaitingSession(memberId, concertId, "real-bot", ConcertKind.REAL);
+        metrics.queueEnter(response.reused() ? "reused" : "created");
+        return response;
+    }
+
     public QueueEnterResponse replace(Authentication authentication, QueueReplaceRequest request) {
         Instant receivedAt = clock.instant();
         ConcertKind kind = concertRepository.findById(request.concertId())

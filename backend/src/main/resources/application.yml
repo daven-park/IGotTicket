@@ -70,6 +70,8 @@ real:
   max-concurrent: ${REAL_MAX_CONCURRENT:200}
   max-open-seats: ${REAL_MAX_OPEN_SEATS:1000}
   scheduler-interval: 1s
+  bot:
+    enabled: ${REAL_BOT_ENABLED:true}
 
 booking:
   reservation:
