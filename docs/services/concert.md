@@ -119,7 +119,15 @@ export interface RankingResponse {
 
 ### 실전 공연 구분 (UIR 계획)
 
-실전 모의 티켓팅은 `createConcert`로 가상 공연과 좌석을 매번 새로 만든다. `concerts`에 실전 공연 구분 컬럼을 두고 공연 목록, 관리자 통계, 좌석 게임의 공연 읽기에서 뺀다(UIR-REAL-01, 02).
+[실전 개인 모드](real.md)는 방마다 공연 생성 로직을 `kind = REAL`로 호출해 목표 회차 공연 하나와 좌석을 만든다. 내부 호출은 고정된 회차 일시에 관리자 HTTP의 `@FutureOrPresent`를 적용하지 않는다. [V9](../DB_SPEC.md#실전-개인-모드-v9-계획)의 기본 종류와 관리자 HTTP 등록의 종류는 `NORMAL`이다(UIR-REAL-01, 02).
+
+| 읽기 경계 | 필수 조건 |
+| --- | --- |
+| `GET /api/concerts` | 조회와 총 건수 모두 `kind = 'NORMAL'`을 적용한 뒤 정렬, 페이징한다. 검색 조건은 `kind = 'NORMAL' AND (제목 일치 OR 아티스트 일치)`다. 실전 공연은 검색어 일치, 방 상태, 조회자의 권한과 무관하게 제외한다. |
+| `GET /api/concerts/{id}`, `GET /api/concerts/{id}/seats` | REAL은 인증된 방 소유자에게만 기존 응답을 반환한다. 비로그인과 다른 사용자는 `404`를 받는다. 봇은 내부 서비스를 호출한다. [API 계약](../API_SPEC.md#실전-공연의-공통-api-사용)을 따른다. |
+| 좌석 게임 공연 읽기 | 연습 콘텐츠는 공연 목록에서 후보를 가져오므로 REAL이 자동으로 제외된다. |
+| 운영 큐 스냅샷 | 운영 지표 수집에 REAL 공연을 포함할 수 있다. core에는 관리자 통계 API가 없다. |
+
 추천 콘서트(`GET /api/concerts/recommendations`)는 2026-12-11 개정으로 보류했다([대체된 요구사항](../UI_RESTRUCTURE_PLAN.md#11-대체된-요구사항-2026-12-11)).
 
 ---

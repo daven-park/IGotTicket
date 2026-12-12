@@ -136,6 +136,8 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 
 ## 6. 실전 모의 티켓팅 (D-9, D-10, D-11)
 
+개인 모드 P5의 세부 계약은 [실전 개인 모드 서비스](services/real.md)를 따른다.
+
 ### 모드
 
 | | 개인 모드 | 공용 모드 |
@@ -345,20 +347,24 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 
 ### P5 실전 개인 모드 (core, 프론트)
 
-| ID | 수락 기준 | 테스트 |
-| --- | --- | --- |
-| UIR-10 | `QueueWait`는 라이트 기본이고 다크 토글을 지원한다 | `QueueWait.test.tsx` ‘UIR-10’ |
-| UIR-11 | WAITING 동안 실시간 순번과 예상 대기 시간을 보여준다. 기존 UX-07·UX-08 테스트는 전부 통과를 유지한다 | `QueueWait.test.tsx` 기존 + ‘UIR-11’ |
-| UIR-REAL-01 | `POST /api/real/rooms`는 로그인 사용자의 템플릿·난이도 선택으로 실전 공연과 좌석을 만들고 방 정보(브리핑, 오픈 시각)를 돌려준다. 이미 열린 방이 있으면 `409`, 비로그인 `401`, 상한 밖 선택 `400` | `RealRoomServiceTest`(Testcontainers), `RealRoomControllerTest` |
-| UIR-REAL-02 | 실전 공연은 공연 목록, 관리자 통계, 좌석 게임 공연 읽기에 나오지 않는다 | `ConcertServiceTest` ‘UIR-REAL-02’ |
-| UIR-REAL-03 | 오픈 전 `enter`는 `409 TICKET_NOT_OPEN`이고 기록하지 않는다. 오픈 후 `enter`는 서버 수신 시각 − 오픈 시각을 클릭 기록으로 남긴다 | `RealRoomServiceTest` ‘UIR-REAL-03’ |
-| UIR-REAL-04 | 봇 시뮬레이터는 같은 시드에서 같은 클릭 시각을 만든다. 봇과 사용자의 예매가 같은 좌석을 동시에 노려도 확정은 1건이다. 예매 성공 봇 수는 좌석 수를 넘지 않는다 | `RealBotSimulatorTest` 동시성 |
-| UIR-REAL-05 | 실전 공연은 공연별 입장 속도를 쓴다. 기존 공연의 입장 속도와 대기열 동작은 바뀌지 않는다 | 기존 queue 테스트 유지 + `QueueAdmissionSchedulerTest` ‘UIR-REAL-05’ |
-| UIR-REAL-06 | 공연 상세 페이지는 공연명, 공연장, 플랫폼 흐름, 회차, 오픈 시각, 좌석 수, 경쟁 인원, 미션을 보여준다. 예매 상자는 서버 시계와 남은 시간을 보여주고 오픈 시각에 예매하기 버튼을 활성화한다 | `pages/RealRoom.test.tsx` ‘UIR-REAL-06’ |
-| UIR-REAL-07 | READY 뒤 예매창은 단계 표시줄(관람일·회차 → 좌석 → 가격 → 예매 확인)과 예매 정보 패널을 보인다. 단계 순서는 플랫폼 흐름을 따르고 미션은 보이지 않는다. 좌석 상태는 실제 좌석 API에서 온다. 매진이면 실패 결과를 보인다 | `RealRoom.test.tsx` ‘UIR-REAL-07’ |
-| UIR-REAL-08 | 결과는 클릭 기록, 대기 순번(실제·봇 인원), 좌석 확보 여부, 총 소요 시간을 보여준다 | `RealRoom.test.tsx` ‘UIR-REAL-08’, `RealRoomServiceTest` |
-| UIR-REAL-09 | 방은 TTL이 지나면 닫힌다. 지난 공연·예매는 지우지 않는다 | `RealRoomServiceTest` ‘UIR-REAL-09’ |
-| UIR-REAL-10 | 1,000석을 넘는 좌석 템플릿은 설정으로 열기 전까지 로비에 "추후 예정"으로 비활성 표시되고, API는 `400`을 돌려준다 | `RealRoomControllerTest` ‘UIR-REAL-10’, `pages/RealLobby.test.tsx` |
+[실전 개인 모드 계약](services/real.md)을 기준으로 한다. 백엔드 테스트 파일의 기준 경로는 `backend/src/test/java/com/ticketing/backend/domain/`이다. 표의 백엔드 문자열은 `@DisplayName`이다. 프런트 테스트 파일의 기준 경로는 `frontend/src/`이다. 프런트는 ID를 `describe` 이름에 넣고 표의 문자열을 `it` 이름으로 쓴다.
+
+| 작업 | ID | 수락 기준 | 테스트 파일과 이름 |
+| --- | --- | --- | --- |
+| T5a | UIR-REAL-01 | 템플릿은 세 공연의 회차와 옵션을 반환한다. 방 생성은 목표 회차 공연 하나와 요청한 좌석을 만들고 브리핑과 오픈 시각을 `201`로 반환한다. 같은 시드의 미션은 같다. 활성 방 중복은 `409 REAL_ROOM_ACTIVE`다. 비로그인은 `401`, 잘못된 입력은 `400`이다. 방과 결과를 소유자만 읽으며 타인과 없는 방은 `404`다. 결과 API는 좌석 확보, 매진, 미완료 상태와 기록을 반환한다. 고정 회차가 과거여도 내부 생성은 성공하며 관리자 등록의 날짜 검증은 유지한다. V9는 BOT 1000계정을 추가한다. BOT 로그인은 잘못된 자격 증명과 같은 401 응답이다. 활성 방 조회는 본인의 WAITING 또는 OPEN 방을 200으로 반환하고 없으면 본문 없이 204를 반환한다. 코드가 지정된 오류는 기존 오류 필드에 선택 필드 `code`를 추가한다. | `real/controller/RealRoomControllerTest.java` — `UIR-REAL-01 세 템플릿의 회차와 난이도 옵션을 반환한다`, `UIR-REAL-01 방 생성은 201과 브리핑 및 오픈 시각을 반환한다`, `UIR-REAL-01 활성 방이 있으면 409 REAL_ROOM_ACTIVE를 반환한다`, `UIR-REAL-01 비로그인으로 실전 API를 호출하면 401을 반환한다`, `UIR-REAL-01 잘못된 템플릿과 옵션은 400을 반환한다`, `UIR-REAL-01 방과 결과는 소유자만 읽고 타인과 없는 방에는 404를 반환한다`, `UIR-REAL-01 결과 API는 좌석 확보 매진 미완료의 필드와 null을 반환한다`, `UIR-REAL-01 활성 방 조회는 본인의 WAITING 또는 OPEN 방을 200으로 반환한다`, `UIR-REAL-01 활성 방이 없으면 다른 사용자의 방과 닫힌 방을 제외하고 본문 없이 204를 반환한다`, `UIR-REAL-01 실전 오류 코드를 추가해도 기존 오류 응답 필드를 유지한다`<br>`real/service/RealRoomServiceTest.java` (Testcontainers) — `UIR-REAL-01 목표 회차 공연 하나와 요청한 구역별 좌석을 만든다`, `UIR-REAL-01 고정 회차가 과거여도 내부 방 생성은 REAL 공연을 저장한다`, `UIR-REAL-01 같은 시드는 같은 목표 회차와 서로 다른 두 구역을 만든다`, `UIR-REAL-01 동시 방 생성은 활성 방 한 건만 저장한다`, `UIR-REAL-01 V9는 기존 공연을 NORMAL로 두고 BOT 계정 1000개를 추가한다`<br>`auth/service/AuthServiceTest.java` — `UIR-REAL-01 BOT 계정의 로그인을 거부한다`, `UIR-REAL-01 BOT 로그인과 잘못된 자격 증명은 같은 응답을 반환한다`<br>`concert/controller/ConcertControllerTest.java` — `UIR-REAL-01 관리자 HTTP 등록은 과거 공연 날짜를 거절한다` |
+| T5a | UIR-REAL-02 | 공연 목록과 검색은 REAL을 페이지와 총 건수에서 제외한다. REAL 공연 상세와 좌석 GET은 방 소유자에게만 응답하며 타인과 비로그인에는 404를 반환한다. 연습 게임은 목록을 통해 REAL을 제외한다. 운영 큐 스냅샷에는 REAL을 포함할 수 있다. core에는 관리자 통계 API가 없다. | `concert/service/ConcertServiceTest.java` — `UIR-REAL-02 목록과 검색의 페이지 및 총 건수에서 실전 공연을 제외한다`, `UIR-REAL-02 좌석 게임의 공연 포스터와 좌석 읽기에서 실전 공연을 제외한다`<br>`concert/controller/ConcertControllerTest.java` — `UIR-REAL-02 방 소유자는 실전 공연 상세와 좌석을 조회한다`, `UIR-REAL-02 실전 공연 상세와 좌석은 타인과 비로그인에 404를 반환한다` |
+| T5a | UIR-REAL-09 | 만료 시각에 방을 닫고 공연, 좌석, 예매, 결과를 보존한다. 소유자는 닫힌 방을 조회하고 새 방을 만들 수 있다. | `real/service/RealRoomServiceTest.java` (Testcontainers) — `UIR-REAL-09 만료된 방을 닫고 공연 좌석 예매와 결과를 보존한다`, `UIR-REAL-09 닫힌 방을 조회하고 새 방을 만들 수 있다` |
+| T5a | UIR-REAL-10 | 기본 상한에서 큰 좌석 옵션을 비활성으로 반환한다. 생성 요청은 `400 REAL_SEATS_LOCKED`다. 1,000석 초과 옵션은 부하 테스트 전까지 잠근다. 부하 테스트 후 상한을 올리면 목록 안의 해당 옵션이 열린다. | `real/controller/RealRoomControllerTest.java` — `UIR-REAL-10 기본 상한을 넘는 좌석 옵션을 비활성으로 반환한다`, `UIR-REAL-10 잠긴 좌석 옵션은 400 REAL_SEATS_LOCKED를 반환한다`, `UIR-REAL-10 좌석 상한 설정을 올리면 해당 옵션이 열린다` |
+| T5b | UIR-REAL-03 | `enter`와 `replace`는 방 소유자에게만 허용한다. 오픈 전에는 `409 TICKET_NOT_OPEN`, 닫혔거나 만료된 방은 `410 REAL_ROOM_CLOSED`이며 대기열과 결과를 변경하지 않는다. 첫 성공 `enter`의 서버 수신 시각에서 오픈 시각을 뺀 값을 ms로 기록한다. 중복 진입과 교체는 첫 기록을 보존한다. | `queue/service/RealQueueEntryTest.java` (Testcontainers) — `UIR-REAL-03 오픈 전에는 409 TICKET_NOT_OPEN이고 세션과 결과를 쓰지 않는다`, `UIR-REAL-03 오픈 시각부터 최초 서버 수신 시각 차이를 클릭 ms로 저장한다`, `UIR-REAL-03 중복 진입은 최초 클릭 ms와 순번을 보존한다`, `UIR-REAL-03 실전 진입과 교체는 방 소유자만 할 수 있다`, `UIR-REAL-03 오픈 전 교체는 409 TICKET_NOT_OPEN이고 대기열과 결과를 변경하지 않는다`, `UIR-REAL-03 닫히거나 만료된 방의 진입과 교체는 410 REAL_ROOM_CLOSED를 반환한다`, `UIR-REAL-03 세션 교체는 최초 클릭 ms와 순번을 보존한다` |
+| T5b | UIR-REAL-05 | 실전 공연은 `real.admit-rate-per-second`(기본 200명/초)와 `real.max-concurrent`(기본 200명)를 적용하며 예상 대기 시간은 해당 공연의 입장 속도로 계산한다. 기존 공연은 전역 설정과 기존 대기열 동작을 유지한다. | `queue/scheduler/QueueAdmissionSchedulerTest.java` — `UIR-REAL-05 실전 공연의 초당 입장에 실전 설정을 적용한다`, `UIR-REAL-05 실전 공연은 전역 정원과 별도로 실전 동시 입장 정원을 적용한다`, `UIR-REAL-05 일반 공연은 전역 입장 속도와 정원 제한을 유지한다`<br>`queue/service/RealQueueEntryTest.java` — `UIR-REAL-05 실전 대기열의 예상 시간에 실전 입장 속도를 적용한다`<br>기존 queue 테스트 유지 |
+| T5c | UIR-REAL-04 | Java 계산식은 4장과 프런트 참조값에 일치한다. 같은 시드의 봇 클릭 시각은 같다. 봇은 내부 메서드로 기존 선점과 확정을 한 번 실행한다. 봇과 사용자의 같은 좌석 경쟁은 한 건만 확정한다. 봇 예매는 좌석 수 이하이고 큐 전용 봇은 매진 시 떠난다. | `real/service/RealBotSimulatorTest.java` — `UIR-REAL-04 Java 분포의 빠른 가상 인원 수가 프런트 참조값과 일치한다`, `UIR-REAL-04 같은 시드와 봇 수는 같은 클릭 시각을 만든다`, `UIR-REAL-04 봇과 사용자가 같은 좌석을 노려도 한 건만 확정된다`, `UIR-REAL-04 봇 예매는 좌석 수를 넘지 않고 큐 전용 봇은 매진 시 나간다`<br>`booking/service/BookingServiceTest.java` — `UIR-REAL-04 봇 내부 예매는 기존 좌석 선점과 확정을 한 번만 실행한다` |
+| T5c | UIR-REAL-11 | 실전 예매는 대기열 정원과 관계없이 방 소유권과 대기열 토큰을 검사한다. 닫혔거나 만료된 방은 유효한 토큰이 있어도 `410 REAL_ROOM_CLOSED`다. 취소는 `409 REAL_BOOKING_FINAL`이며 예매와 좌석을 유지한다. 결과는 소유자의 첫 성공 예매만 기록한다. | `booking/controller/RealBookingControllerTest.java` — `UIR-REAL-11 대기열에 여유가 있어도 실전 예매에는 토큰이 필요하다`, `UIR-REAL-11 방 소유자만 실전 예매를 할 수 있다`, `UIR-REAL-11 닫히거나 만료된 방은 유효한 토큰으로 예매해도 410 REAL_ROOM_CLOSED를 반환한다`, `UIR-REAL-11 실전 예매 취소는 409 REAL_BOOKING_FINAL이고 예매와 좌석을 유지한다`<br>`booking/service/BookingServiceTest.java` — `UIR-REAL-11 결과는 소유자의 첫 성공 예매 좌석과 시각을 보존한다` |
+| T5d | UIR-REAL-06 | 공연 상세에 공연 정보, 전체 회차와 미션, 좌석 수, 경쟁 인원과 오픈 시각이 나온다. 서버 시계와 남은 시간을 표시하고 오픈 시각에 버튼을 활성화한다. 관람 시간 150분과 관람 등급 8세 이상을 표시하고 제목으로 CSS 포스터를 그린다. | `pages/RealRoom.test.tsx` — `shows the concert briefing, all rounds and the mission`, `shows server time and enables booking at openAt`, `shows the fixed running time, age rating and a CSS poster generated from the title` |
+| T5d | UIR-REAL-10 | 비활성 좌석 옵션은 로비에서 “추후 예정”으로 표시하며 생성에 쓸 수 없다. | `pages/RealLobby.test.tsx` — `disables unavailable seat options and labels them as coming soon` |
+| T5e | UIR-10 | `QueueWait`는 라이트 기본이며 다크 토글을 지원한다. 실전 모드에서는 공연 상세 위 팝업으로 열린다. | `pages/QueueWait.test.tsx` — `defaults to light and toggles dark mode` |
+| T5e | UIR-11 | WAITING 중 SSE 순번, 진행률, 뒤 인원과 예상 대기 시간을 갱신하고 주의 문구를 표시한다. UX-07, UX-08 회귀를 유지한다. | `pages/QueueWait.test.tsx` — `updates position, progress, people behind and estimated wait on WAITING events`<br>기존 UX-07, UX-08 전체 |
+| T5e | UIR-REAL-07 | READY 뒤 새 실전 예매창 컴포넌트에 단계 표시줄과 정보 패널이 나온다. 기본 순서는 회차 → 보안문자 → 구역 미니맵 → 좌석 → 가격 → 예매 확인이다. 플랫폼별 차이는 보안문자 위치(구역 미니맵 앞 또는 좌석 앞)뿐이다. 모든 흐름에서 구역 미니맵은 좌석 단계에 속하고 `melon`에는 별도 `SECTION_SELECT`가 없다. 금액은 표시용이며 결제 단계는 없다. 미션은 숨긴다. 다른 회차는 안내 뒤 돌아갈 수 있다. 목표 회차는 실제 좌석 API를 쓰고, 전체 매진이면 실패 결과를 표시한다. | `pages/RealRoom.test.tsx` — `opens the booking window on READY and follows the preset without the mission`, `moves only the captcha between the two positions in the seat step`, `shows the zone minimap within the seat step for melon`, `shows the price without a payment step before confirmation`, `shows the no-seats message for a different round and lets the user go back`, `loads live seats for the target round and confirms with the queue token`, `shows the sold-out result when no seats remain` |
+| T5e | UIR-REAL-08 | 결과 API의 클릭 기록, 대기열 순번, 실제 인원과 봇 수, 첫 성공 예매의 좌석 확보 여부와 총 소요 시간을 표시한다. 기록이나 좌석이 아직 없으면 해당 값은 빈 상태로 표시한다. | `pages/RealRoom.test.tsx` — `shows click time, queue position, participant counts, seat and total time`, `shows an unfinished result without a seat or total time`<br>결과 API 응답 검증은 T5a UIR-REAL-01 |
 
 ### P6 실전 공용 모드 (core)
 
