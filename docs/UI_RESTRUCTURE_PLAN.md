@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1·P2 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P3 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -325,7 +325,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | UIR-HOME-05 | 연습 홈 랭킹판은 챌린지와 좌석 게임 연습(공연장별) 상위 5개 기록을 `GET /api/practice/ranking`에서 읽는다. 실전 공용 랭킹판은 P6 전까지 숨긴다. 랭킹 읽기에 실패해도 스테이지 선택은 동작한다 | `PracticeHome.test.tsx` ‘UIR-HOME-05’: `shows the top five records per mode from the ranking API`, `keeps stage selection working when the ranking request fails`, `does not show a real round board before P6` |
 | UIR-HOME-06 | `/concerts` 상단 캐러셀은 시작일이 오늘(KST)부터 5일 뒤까지인 외부 공연을 시작일 오름차순으로 최대 10개 보인다. 5초마다 넘어가고 정지·이전·다음·위치 점 조작이 있다. 해당 공연이 없으면 캐러셀을 숨긴다. `GET /api/external-concerts`는 선택 파라미터 `startFrom`·`startTo`(ISO 날짜, 양끝 포함)로 시작일을 거른다. 형식 오류나 `startFrom > startTo`는 `400` | `Concerts.test.tsx` ‘UIR-HOME-06’: `requests concerts starting within five days for the carousel`, `advances every five seconds and supports pause, previous, next and dots`, `hides the carousel when no concert starts within five days`, `hides the carousel when its request fails`, `shows a single concert with a fallback poster and no unsupported external link`, `discards a carousel response that arrives after unmounting`; `api/externalConcert.test.ts` ‘UIR-HOME-06’: `sends both date bounds when given`, `sends each date bound independently and omits absent bounds`; `ExternalConcertQueryServiceTest` ‘UIR-HOME-06’: `filters by an inclusive start date range`; `ExternalConcertApiIntegrationTest` ‘UIR-HOME-06’: `rejects a malformed or reversed start date range with 400`, `applies date bounds before ordering and paging`; catalog 후보 `CatalogEndpointTest` ‘UIR-HOME-06’: `filters by start date bounds and rejects bad ranges in the catalog candidate`; 브라우저 경로는 AGG-19 e2e |
 
-### P3 서버 시계 (백엔드, 프론트)
+### P3 서버 시계 (백엔드, 프론트, 구현 완료)
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
