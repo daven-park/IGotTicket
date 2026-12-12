@@ -1,6 +1,6 @@
 import { apiClient } from './axios';
 import type {
-  RealErrorCode, RealPublicDetail, RealPublicResult, RealPublicRound, RealResult, RealRoom,
+  RealBet, RealBetRequest, RealErrorCode, RealPublicDetail, RealPublicResult, RealPublicRound, RealResult, RealRoom,
   RealRoomCreateRequest, RealRoundRanking, RealTemplates,
 } from '../types/real';
 
@@ -34,12 +34,27 @@ export async function getRealResult(roomId: number): Promise<RealResultWithPoint
   return response.data.data;
 }
 
+export async function getMyRealBet(roomId: number): Promise<RealBet | null | undefined> {
+  try {
+    const response = await apiClient.get<RealResponse<RealBet>>(`/api/real/rooms/${roomId}/bet`);
+    return response.status === 204 ? null : response.data.data;
+  } catch (error) {
+    if (getRealErrorStatus(error) === 404) return undefined;
+    throw error;
+  }
+}
+
+export async function placeRealBet(roomId: number, request: RealBetRequest): Promise<RealBet> {
+  const response = await apiClient.post<RealResponse<RealBet>>(`/api/real/rooms/${roomId}/bet`, request);
+  return response.data.data;
+}
+
 async function getOptionalRoundData<T>(path: string): Promise<T | null> {
   try {
     const response = await apiClient.get<RealResponse<T>>(path);
     return response.status === 204 ? null : response.data.data;
   } catch (error) {
-    if ((error as { response?: { status?: number } } | null)?.response?.status === 404) return null;
+    if (getRealErrorStatus(error) === 404) return null;
     throw error;
   }
 }
@@ -64,4 +79,8 @@ export function getLastRealRoundRanking(): Promise<RealRoundRanking | null> {
 
 export function getRealErrorCode(error: unknown): RealErrorCode | undefined {
   return (error as { response?: { data?: RealErrorResponse } } | null)?.response?.data?.code;
+}
+
+export function getRealErrorStatus(error: unknown): number | undefined {
+  return (error as { response?: { status?: number } } | null)?.response?.status;
 }

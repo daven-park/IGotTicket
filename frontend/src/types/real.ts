@@ -93,4 +93,22 @@ export type RealErrorCode =
   | 'REAL_ROOM_CLOSED'
   | 'REAL_BOOKING_FINAL'
   | 'REAL_ROUND_JOIN_CLOSED'
-  | 'REAL_ALREADY_SECURED';
+  | 'REAL_ALREADY_SECURED'
+  | 'REAL_BET_INVALID'
+  | 'REAL_BET_DIFFICULTY_LOCKED'
+  | 'REAL_BET_CLOSED'
+  | 'REAL_BET_DUPLICATE'
+  | 'REAL_BET_DAILY_LIMIT';
+
+export type RealBetTarget = 'SEAT' | 'TOP30' | 'TOP10';
+
+export type RealBetRequest = { target: RealBetTarget; stake: number };
+
+export type RealBet = RealBetRequest & {
+  id: number;
+  roomId: number;
+  multiplier: number;
+  status: 'PLACED' | 'WON' | 'LOST';
+  createdAt: string;
+  settledAt: string | null;
+};

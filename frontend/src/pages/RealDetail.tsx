@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { enterQueue } from '../api/queue';
 import { getRealErrorCode, getRealRoom } from '../api/real';
+import BetBox from '../features/real/bet/BetBox';
 import { formatDuration, formatOpenTime, formatServerClock, posterHue, realNumber, roundDate, roundLine } from '../features/real/briefing';
 import RoundCalendar from '../features/real/RoundCalendar';
 import { useServerOffset } from '../hooks/useServerOffset';
-import type { RealRoom, RealRound } from '../types/real';
+import type { RealPublicDetail, RealRoom, RealRound } from '../types/real';
 import { getQueueClientId, saveQueueTabSession } from '../utils/queueTab';
 
 const tabs = ['공연정보', '좌석배치도', '예매안내'] as const;
@@ -19,7 +20,7 @@ export default function RealDetail() {
 }
 
 function RoomPage({ roomId }: { roomId: number }) {
-  const [room, setRoom] = useState<RealRoom | 'error' | null>(null);
+  const [room, setRoom] = useState<RealRoom | RealPublicDetail | 'error' | null>(null);
   useEffect(() => {
     if (!Number.isSafeInteger(roomId) || roomId <= 0) return;
     let current = true;
@@ -42,7 +43,7 @@ function RoomPage({ roomId }: { roomId: number }) {
   return <RoomBriefing room={room} />;
 }
 
-function RoomBriefing({ room }: { room: RealRoom }) {
+function RoomBriefing({ room }: { room: RealRoom | RealPublicDetail }) {
   const { briefing } = room;
   const navigate = useNavigate();
   const { offset, failed } = useServerOffset();
@@ -74,6 +75,7 @@ function RoomBriefing({ room }: { room: RealRoom }) {
 
   const closed = room.status === 'CLOSED' || entryState === 'closed' || (now !== null && now >= expiresAt);
   const ready = now !== null && now >= openAt && !closed;
+  const preOpen = room.status === 'WAITING' && !closed ? (now === null ? null : now < openAt) : false;
   const openHour = formatOpenTime(openAt);
   const target = briefing.rounds.find((round) => round.round === briefing.targetRound);
 
@@ -103,7 +105,7 @@ function RoomBriefing({ room }: { room: RealRoom }) {
     <div className="min-h-[calc(100dvh-4rem)] bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <div className="bg-slate-950 text-slate-100 dark:bg-slate-800">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-xs sm:text-sm">
-          <strong>개인 모드</strong>
+          <strong>{'mode' in room && room.mode === 'PUBLIC' ? '공용 모드' : '개인 모드'}</strong>
           <span>방 #{room.roomId}</span>
           <span>남은 방 시간 <span role="timer" aria-label="남은 방 시간" className="font-mono">{closed ? '00:00' : now === null ? '—' : formatDuration(Math.ceil((expiresAt - now) / 1000) * 1000)}</span></span>
           <span className="basis-full text-slate-300 sm:ml-auto sm:basis-auto">공연 정보는 예매창에서 다시 보이지 않습니다</span>
@@ -150,6 +152,7 @@ function RoomBriefing({ room }: { room: RealRoom }) {
                 <dd>{briefing.fallbackZone} 구역</dd>
               </dl>
             </section>
+            <BetBox room={room} preOpen={preOpen} />
           </div>
         </div>
       </div>
