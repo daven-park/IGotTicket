@@ -5,6 +5,7 @@ import AdminRoute from './components/AdminRoute';
 
 import PracticeHome from './pages/PracticeHome';
 import Practice from './pages/Practice';
+import QuickClick from './pages/QuickClick';
 import Concerts from './pages/Concerts';
 import ConcertDetail from './pages/ConcertDetail';
 import Login from './pages/Login';
@@ -33,6 +34,7 @@ export function AppRoutes() {
             <Routes>
               <Route path="/" element={<PracticeHome />} />
               <Route path="/practice" element={<Practice />} />
+              <Route path="/practice/quick-click" element={<QuickClick />} />
               <Route
                 path="/concerts"
                 element={

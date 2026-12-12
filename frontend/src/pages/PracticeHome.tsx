@@ -5,7 +5,7 @@ import { formatTime } from '../features/practice/PracticePanels';
 import { useAuthStore } from '../store/authStore';
 
 const stages = [
-  { number: '01', name: '빠른 클릭', to: '/practice/quick-click', comingSoon: true, accent: 'text-[#ff2e2e] border-[#ff2e2e]' },
+  { number: '01', name: '빠른 클릭', to: '/practice/quick-click', comingSoon: false, accent: 'text-[#ff2e2e] border-[#ff2e2e]' },
   { number: '02', name: '좌석 게임 연습', to: '/practice', comingSoon: false, accent: 'text-[#35e1ff] border-[#35e1ff]' },
   { number: '03', name: '챌린지', to: '/practice', comingSoon: false, accent: 'text-[#ffd23f] border-[#ffd23f]' },
   { number: '04', name: '실전 모의 티켓팅', to: '/real', comingSoon: true, accent: 'text-[#5dff5d] border-[#5dff5d]' },

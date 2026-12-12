@@ -160,7 +160,7 @@ rng 소비 순서: 라운드마다 `generateCaptcha` → `pickOpenSeats` → (PO
 ```typescript
 // 라운드 종료 결과 업로드 (PRAC-08, PRAC-BE-01)
 export interface PracticeResultRequest {
-  mode: GameMode;            // 'practice' | 'challenge'
+  mode: GameMode;            // 'practice' | 'challenge' | 'quick-click'(UIR-CLICK-04: siteId 'basic', venueId null, reachedRound 0, totalMs 0~120000)
   siteId: SiteId;            // 'basic' | 'nol' | 'interpark' | 'melon' | 'yes24'
   venueId: VenueId | null;   // 연습=공연장, 챌린지=null(공연장이 바뀜)
   reachedRound: number;      // 클리어한 마지막 라운드
@@ -198,7 +198,7 @@ export interface RankingResponse {
 | --- | --- | --- |
 | `POST /api/practice/results` | 결과 업로드. 더 좋은 기록이면 `practice_best` 업서트 | 필요 |
 | `GET /api/practice/records/me` | 내 최고 기록(모드·흐름·공연장별) | 필요 |
-| `GET /api/practice/ranking?mode=&siteId=&venueId=&period=&limit=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함 | 공개 |
+| `GET /api/practice/ranking?mode=&siteId=&venueId=&period=&limit=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함. `mode=quick-click`은 공개 랭킹이 없어 400 | 공개 |
 
 테이블(`practice_result`, `practice_best`)의 컬럼·제약·인덱스·마이그레이션 경계와 제출 범위·사용자별 제한은 [게임 전용 DB 스키마](../PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)를 따른다. 예매 `DB_SPEC`에는 게임 테이블을 복제하지 않는다.
 잘못된 제출 형식·범위는 400, 비로그인은 401, 제출 제한 초과는 429다.

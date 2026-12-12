@@ -8,7 +8,8 @@ export interface PracticeScope {
   venueId: VenueId | null;
 }
 
-export interface PracticeResultRequest extends PracticeScope {
+export interface PracticeResultRequest<Mode extends GameMode | 'quick-click' = GameMode> extends Omit<PracticeScope, 'mode'> {
+  mode: Mode;
   reachedRound: number;
   totalMs: number;
 }
@@ -32,7 +33,7 @@ export interface RankingResponse extends PracticeScope {
 }
 export type MyRecords = Record<string, BestRecord>;
 
-export async function postResult(request: PracticeResultRequest): Promise<PracticeResultResponse> {
+export async function postResult(request: PracticeResultRequest<GameMode | 'quick-click'>): Promise<PracticeResultResponse> {
   const response = await apiClient.post<ApiResponse<PracticeResultResponse>>('/api/practice/results', request);
   return response.data.data;
 }

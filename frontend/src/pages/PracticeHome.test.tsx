@@ -37,6 +37,7 @@ function showHome() {
         <Route path="/" element={<PracticeHome />} />
         <Route path="/login" element={<Destination />} />
         <Route path="/practice" element={<Destination />} />
+        <Route path="/practice/quick-click" element={<Destination />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -67,9 +68,9 @@ describe('UIR-HOME-01', () => {
     });
     showHome();
 
-    const quickClick = stages().getByRole<HTMLButtonElement>('button', { name: /01.*빠른 클릭.*준비 중/ });
+    const quickClick = stages().getByRole('link', { name: '01 빠른 클릭' });
     const realMode = stages().getByRole<HTMLButtonElement>('button', { name: /04.*실전 모의 티켓팅.*준비 중/ });
-    expect(quickClick.disabled).toBe(true);
+    expect(quickClick.getAttribute('href')).toBe('/practice/quick-click');
     expect(realMode.disabled).toBe(true);
     expect(stages().getByRole('link', { name: /02.*좌석 게임 연습/ }).getAttribute('href')).toBe('/practice');
     expect(stages().getByRole('link', { name: /03.*챌린지/ }).getAttribute('href')).toBe('/practice');
@@ -89,6 +90,15 @@ describe('UIR-HOME-01', () => {
     });
 
     await act(async () => finishRanking(response('challenge')));
+  });
+});
+
+describe('UIR-CLICK-03', () => {
+  it('links the quick click stage to the game', async () => {
+    await act(async () => { showHome(); });
+
+    fireEvent.click(stages().getByRole('link', { name: '01 빠른 클릭' }));
+    expect(JSON.parse(screen.getByRole('status', { name: 'destination' }).textContent!).pathname).toBe('/practice/quick-click');
   });
 });
 

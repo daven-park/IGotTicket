@@ -7,7 +7,9 @@ import com.ticketing.backend.domain.practice.repository.PracticeBestRepository;
 import com.ticketing.backend.domain.practice.repository.PracticeResultRepository;
 import com.ticketing.backend.domain.practice.service.PracticeService;
 import com.ticketing.backend.domain.practice.service.PracticeSubmissionLimitException;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,7 +18,9 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -82,6 +86,36 @@ class PracticeResultServiceTest {
         verify(bests).lockUser(42L);
         verify(results, never()).save(any());
         verify(bests, never()).save(any());
+    }
+
+    @Nested
+    class QuickClickPersistence extends PracticePostgresTestSupport {
+        @Autowired PracticeService submissions;
+        @Autowired PracticeResultRepository storedResults;
+        @Autowired PracticeBestRepository storedBests;
+        @Autowired EntityManager entityManager;
+
+        @Test
+        @DisplayName("UIR-CLICK-04 accepts a quick-click record and keeps the fastest as best")
+        void acceptsQuickClickAndKeepsFastest() {
+            long userId = 42L;
+            var first = submissions.submit(userId, new PracticeResultRequest("quick-click", "basic", null, 0, 3512L));
+            var faster = submissions.submit(userId, new PracticeResultRequest("quick-click", "basic", null, 0, 2100L));
+            var slower = submissions.submit(userId, new PracticeResultRequest("quick-click", "basic", null, 0, 4000L));
+            assertThat(first.bestUpdated()).isTrue();
+            assertThat(faster.bestUpdated()).isTrue();
+            assertThat(slower.bestUpdated()).isFalse();
+
+            entityManager.flush();
+            entityManager.clear();
+            assertThat(storedResults.findAllById(List.of(first.id(), faster.id(), slower.id())))
+                    .extracting(PracticeResult::getTotalMs).containsExactlyInAnyOrder(3512L, 2100L, 4000L);
+            assertThat(storedBests.findByUserIdAndModeAndSiteIdAndVenueId(userId, "quick-click", "basic", null))
+                    .hasValueSatisfying(best -> {
+                        assertThat(best.getReachedRound()).isZero();
+                        assertThat(best.getTotalMs()).isEqualTo(2100L);
+                    });
+        }
     }
 
     private PracticeResultRequest request(int round, long time) {

@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-12-12 UIR P4 빠른 클릭(UIR-CLICK-01~04)을 구현했다. 4장 닫힌 식 순위(10,000명 기준), 서버 시계 기준 3초 카운트다운과 오픈 전 클릭 실패, localStorage 기록, 로그인 사용자의 `quick-click` 모드 업로드(V8, 공개 랭킹 없음)다. 연습 홈 1번 스테이지가 열렸다. 구현은 Codex 작업자, 조율은 Claude.
+
 2026-12-12 UIR P3 서버 시계(UIR-CLOCK-01~04)를 구현했다. `GET /api/time`(인증 불필요)과 내비바 서버 시계(5회 측정, 왕복 최단 offset, 100ms 자체 갱신, 실패 안내)다. 구현은 Codex 작업자, 조율은 Claude.
 
 2026-12-12 UIR P2 홈과 접근(UIR-HOME-01~06)을 구현했다. `/`는 게임 톤 연습 홈(스테이지 선택, 모드별 랭킹판), `/concerts`는 로그인 전용 콘서트 모아보기와 5일 캐러셀, `/external-concerts`는 `/concerts`로 이동한다. 외부 공연 API에 `startFrom`·`startTo` 시작일 필터를 추가했다. 구현은 Codex 작업자가 하고 Claude가 스펙·커밋·검수를 조율했다.

@@ -10,6 +10,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class PracticeRankingQueryTest {
 
     @Test
+    @DisplayName("UIR-CLICK-04 rejects a quick-click ranking query")
+    void rejectsQuickClickMode() {
+        assertThatThrownBy(() -> new PracticeRankingQuery("quick-click", "basic", null, "ALL", 10))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("게임 모드");
+    }
+
+    @Test
     @DisplayName("mode가 null이면 거부한다")
     void rejectsNullMode() {
         assertThatThrownBy(() -> new PracticeRankingQuery(null, "basic", "kspo-dome", "ALL", 10))

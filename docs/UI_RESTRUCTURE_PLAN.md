@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P3 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P4 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -318,7 +318,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
-| UIR-HOME-01 | `/`는 티켓팅 연습 홈(게임 톤)이다. 스테이지 선택에 빠른 클릭(`/practice/quick-click`), 좌석 게임 연습·챌린지(`/practice`), 실전 모의 티켓팅(`/real`)이 있다. 아직 없는 화면(빠른 클릭 P4, 실전 P5)은 "준비 중"으로 비활성 표시한다. 실전은 비로그인이면 "로그인 필요"를 표시하고 누르면 로그인으로 보낸다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-01’: `lists the stages with their routes and marks unbuilt ones as coming soon`, `sends guests to login from the real-mode stage` |
+| UIR-HOME-01 | `/`는 티켓팅 연습 홈(게임 톤)이다. 스테이지 선택에 빠른 클릭(`/practice/quick-click`), 좌석 게임 연습·챌린지(`/practice`), 실전 모의 티켓팅(`/real`)이 있다. 아직 없는 화면(실전 P5)은 "준비 중"으로 비활성 표시한다. 빠른 클릭은 P4부터 열린다. 실전은 비로그인이면 "로그인 필요"를 표시하고 누르면 로그인으로 보낸다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-01’: `lists the stages with their routes and marks unbuilt ones as coming soon`, `sends guests to login from the real-mode stage` |
 | UIR-HOME-02 | 주 메뉴 "콘서트"는 `/concerts`로 간다. 비로그인이면 로그인으로 보내고 로그인 후 `/concerts`로 돌아온다 | `components/Layout.test.tsx` ‘UIR-HOME-02’: `links the concerts menu to /concerts`; `AppRoutes.test.tsx` ‘UIR-HOME-02’: `redirects guests from /concerts to login with the return path`, `renders the practice home at /` |
 | UIR-HOME-03 | `/concerts`는 `VITE_ENABLE_EXTERNAL_CONCERTS=true`이면 외부 공연 목록(기존 `ExternalConcerts` 구조: 출처 탭, 카드, 페이지 이동)을, 아니면 "준비 중" 안내를 보이고 외부 공연 API를 호출하지 않는다. 실전 공연은 나오지 않는다 | `pages/Concerts.test.tsx` ‘UIR-HOME-03’: `shows external concerts when the flag is on`, `shows the coming-soon notice without calling the API when the flag is off` |
 | UIR-HOME-04 | 기존 `/external-concerts`는 `/concerts`로 이동한다 | `AppRoutes.test.tsx` ‘UIR-HOME-04’: `redirects /external-concerts to /concerts` |
@@ -334,14 +334,14 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | UIR-CLOCK-03 | 내비바에 서버 시계가 `HH:mm:ss.SSS`로 보인다. 동기화는 5회 측정한다. 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` ‘UIR-CLOCK-03’: `shows server time as HH:mm:ss.SSS after syncing`, `shows a failure notice when syncing fails`; `Layout.test.tsx` ‘UIR-CLOCK-03’: `renders the server clock in the header` |
 | UIR-CLOCK-04 | 시계는 100ms마다 자기 텍스트만 갱신한다. Layout은 다시 그리지 않는다 | `ServerClock.test.tsx` ‘UIR-CLOCK-04’: `updates every 100ms without re-rendering its parent` |
 
-### P4 빠른 클릭 게임 (game, 프론트)
+### P4 빠른 클릭 게임 (game, 프론트, 구현 완료)
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
-| UIR-CLICK-01 | 가상 참여자 계산은 순수 함수다. `t`가 커질수록 빠른 가상 참여자 수가 줄지 않는다. 기본값, R = 1일 때 0초 → 0명, 0.214초 → 211명, 3.512초 → 2,961명, 10초 → 6,320명, 30초 → 9,501명, 120.001초 → 9,999명이다. R ≥ N이면 0명이다 | `features/practice/clickRank.test.ts` |
-| UIR-CLICK-02 | 초 표시는 순수 함수다. 3512ms → `3.512초`, 0ms → `0.000초` | `clickRank.test.ts` |
-| UIR-CLICK-03 | 카운트다운 뒤 오픈되면 버튼이 활성화되고, 클릭하면 서버 시계 기준 ms 기록과 순위 카드를 보인다. 오픈 전 클릭은 실패로 끝난다 | `pages/QuickClick.test.tsx` ‘UIR-CLICK-03’ |
-| UIR-CLICK-04 | 기록은 localStorage에 저장한다. 로그인 사용자는 서버에 업로드한다. 공개 랭킹은 없다 | `QuickClick.test.tsx`, game 백엔드 테스트 ‘UIR-CLICK-04’ |
+| UIR-CLICK-01 | 가상 참여자 계산은 순수 함수다(4장 식). `t`가 커질수록 빠른 가상 참여자 수가 줄지 않는다. 기본값, R = 1일 때 0초 → 0명, 0.214초 → 211명, 3.512초 → 2,961명, 10초 → 6,320명, 30초 → 9,501명, 120.001초 → 9,999명이다. R ≥ N이면 0명이다. 순위 = 빠른 실제 + 빠른 가상 + 1, 전체 = R + V, 상위 % = ceil(순위 / 전체 × 100) | `features/practice/clickRank.test.ts` ‘UIR-CLICK-01’: `counts faster virtual participants for the reference times`, `never decreases as the click time grows`, `returns zero virtual participants when real participants fill N`, `computes rank, total and top percent`, `uses the supplied distribution options` |
+| UIR-CLICK-02 | 초 표시는 순수 함수다. 3512ms → `3.512초`, 0ms → `0.000초` | `clickRank.test.ts` ‘UIR-CLICK-02’: `formats milliseconds as seconds with three decimals` |
+| UIR-CLICK-03 | 시작하면 서버 시계 기준 3초 카운트다운 뒤 오픈된다. 오픈되면 버튼이 활성화되고, 클릭하면 서버 시계 기준 ms 기록, 순위(10,000명 중), 상위 %, 실제·가상 인원을 보인다. 오픈 전 클릭은 "아직 열리지 않았습니다"로 그 판이 실패로 끝난다. 다시 하기가 있다 | `pages/QuickClick.test.tsx` ‘UIR-CLICK-03’: `enables the button at open and shows the click record and rank card`, `fails the round when clicked before open`, `starts a new round from the retry button`; `AppRoutes.test.tsx` ‘UIR-CLICK-03’: `renders the quick click game at /practice/quick-click`; `PracticeHome.test.tsx` ‘UIR-CLICK-03’: `links the quick click stage to the game` |
+| UIR-CLICK-04 | 기록은 localStorage에 최근 20개와 최고 기록을 저장한다. 로그인 사용자는 그 판이 이 기기의 최고 기록을 갱신했을 때만(2026-12-12 사용자 결정, 연습 기록 공통 제출 제한 60초 10회와 충돌 방지) `POST /api/practice/results`에 `mode='quick-click'`, `siteId='basic'`, `venueId=null`, `reachedRound=0`, `totalMs=클릭 ms`(0~120,000)로 올리고 최고 기록은 가장 빠른 값이다. 업로드 실패는 화면 흐름을 막지 않는다. 공개 랭킹은 없다: `GET /api/practice/ranking?mode=quick-click`은 400 | `QuickClick.test.tsx` ‘UIR-CLICK-04’: `stores each record and the best in localStorage`, `uploads the record for logged-in users only`, `uploads only when the round beats the local best`, `keeps the result visible when the upload fails`; 경계 `QuickClick.test.tsx`: `waits for the sync attempt to finish before starting`, `uses device time and shows a notice when all sync samples fail`, `ranks an untouched round last after 120 seconds without uploading it`, `uses the click timestamp when the countdown timer has not run`, `uses the timeout result when a click arrives after the deadline before the timer runs`, `keeps the result and session best visible when storage is unavailable`, `starts fresh when the stored record data is malformed`, `ignores an upload failure from the previous round after retry`; `PracticeResultServiceTest` ‘UIR-CLICK-04’: `accepts a quick-click record and keeps the fastest as best`; `PracticeResultControllerTest` ‘UIR-CLICK-04’: `accepts both quick-click time boundaries`; `PracticeResultControllerTest` ‘UIR-CLICK-04’: `rejects an invalid quick-click record with 400`; `PracticeRankingQueryTest` ‘UIR-CLICK-04’: `rejects a quick-click ranking query` |
 
 ### P5 실전 개인 모드 (core, 프론트)
 

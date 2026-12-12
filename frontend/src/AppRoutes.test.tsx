@@ -6,6 +6,7 @@ import { features } from './config/features';
 import { useAuthStore } from './store/authStore';
 
 vi.mock('./api/practice', () => ({ getRanking: vi.fn(async () => ({ items: [] })) }));
+vi.mock('./api/time', () => ({ getServerTime: vi.fn(async () => Date.now()) }));
 vi.mock('./config/features', () => ({
   features: { inquiry: false, adminDashboard: false, externalConcerts: false },
 }));
@@ -63,5 +64,14 @@ describe('UIR-HOME-04', () => {
 
     expect(location).toHaveBeenLastCalledWith(expect.objectContaining({ pathname: '/concerts' }), 'REPLACE');
     expect(screen.getByRole('heading', { name: 'Concerts page' })).toBeTruthy();
+  });
+});
+
+describe('UIR-CLICK-03', () => {
+  it('renders the quick click game at /practice/quick-click', async () => {
+    await act(async () => { renderRoutes('/practice/quick-click'); });
+
+    expect(screen.getByRole('heading', { name: '빠른 클릭', level: 1 })).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '시작' }).disabled).toBe(false);
   });
 });
