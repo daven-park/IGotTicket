@@ -431,6 +431,8 @@ P7 경계 테스트(작업자 추가): T7b 프론트(`pages/Practice.test.tsx`, 
 
 P8 결정 테스트: T8a `PointsControllerTest` ‘UIR-BET-01’: `reports bets placed today and the bet cap`; `RealBetSettlementTest` ‘UIR-BET-02’: `settles open bets on every room and round close path`
 
+P8 경계 테스트(작업자 추가): T8b 프론트(`RealDetail.test.tsx`, `RealResult.test.tsx`): `disables placement when my points summary already reports the daily cap`, `rejects fractional stakes and amounts outside the balance and absolute caps`, `shows lookup failures without enabling placement`, `responds to server conflicts and feature disablement after the bet box loads`, `preserves the successful placement if the refreshed balance lookup fails`, `shows a submission error and allows another attempt`, `highlights my monthly rank without adding a duplicate top-five row`, `keeps the booking result and round board visible when P8 lookups fail`
+
 ### P9 펫 키우기 (game)
 
 착수 전에 별도 명세에서 요구사항(UIR-PET-*)을 확정한다. 7장의 방향(먹이·아이템, 경험치·레벨, 최대 8시간 방치 보상, 외형만 바꾸는 꾸미기)을 따른다.
