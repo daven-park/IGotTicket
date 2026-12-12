@@ -1,6 +1,7 @@
 package com.ticketing.backend.domain.concert.repository;
 
 import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.ConcertKind;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,8 +11,12 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 public interface ConcertRepository extends JpaRepository<Concert, Long> {
-    Page<Concert> findByTitleContainingIgnoreCaseOrArtistContainingIgnoreCase(
+    Page<Concert> findByKind(ConcertKind kind, Pageable pageable);
+
+    Page<Concert> findByKindAndTitleContainingIgnoreCaseOrKindAndArtistContainingIgnoreCase(
+            ConcertKind titleKind,
             String titleKeyword,
+            ConcertKind artistKind,
             String artistKeyword,
             Pageable pageable
     );
