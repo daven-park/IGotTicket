@@ -5,6 +5,8 @@ import { getRanking, type RankingResponse } from '../api/practice';
 import { useAuthStore } from '../store/authStore';
 import PracticeHome from './PracticeHome';
 
+const { get } = vi.hoisted(() => ({ get: vi.fn() }));
+vi.mock('../api/axios', () => ({ apiClient: { get } }));
 vi.mock('../api/practice', () => ({ getRanking: vi.fn() }));
 
 const ranking = vi.mocked(getRanking);
@@ -54,6 +56,7 @@ function scores() {
 
 beforeEach(() => {
   useAuthStore.getState().clearAuth();
+  get.mockReset().mockRejectedValue({ response: { status: 404 } });
   ranking.mockReset().mockImplementation(async (mode) => response(mode));
 });
 
@@ -154,5 +157,47 @@ describe('UIR-HOME-05', () => {
     expect(await scores().findAllByRole('table')).toHaveLength(2);
     expect(scores().queryByRole('heading', { name: /실전|회차/ })).toBeNull();
     expect(ranking).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the last public round board only when the API returns a ranking', async () => {
+    useAuthStore.setState({
+      user: { id: 1, email: 'player@example.test', name: 'Player', role: 'USER', createdAt: '' },
+    });
+    const entries = Array.from({ length: 6 }, (_, index) => ({
+      rank: index + 1, nickname: `real-player-${index + 1}`, clickMs: 250, totalMs: 1200,
+    }));
+    const data = { securedCount: 25, realCount: 50, items: entries, me: null };
+    get.mockResolvedValueOnce({ status: 200, data: { success: true, data, message: null } })
+      .mockResolvedValueOnce({ status: 204, data: '' })
+      .mockRejectedValueOnce({ response: { status: 404 } })
+      .mockRejectedValueOnce(new Error('Ranking unavailable'));
+
+    await act(async () => { showHome(); });
+    const board = within(scores().getByRole('region', { name: 'REAL ROUND' }));
+    expect(get).toHaveBeenCalledExactlyOnceWith('/api/real/rounds/last/ranking?limit=5');
+    expect(board.getAllByRole('row')).toHaveLength(6);
+    expect(board.getByText('real-player-5')).toBeTruthy();
+    expect(board.queryByText('real-player-6')).toBeNull();
+    cleanup();
+
+    for (let request = 2; request <= 4; request++) {
+      await act(async () => { showHome(); });
+      expect(get).toHaveBeenNthCalledWith(request, '/api/real/rounds/last/ranking?limit=5');
+      expect(scores().queryByRole('region', { name: 'REAL ROUND' })).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('shows an empty real round board when a round has no ranked players', async () => {
+    useAuthStore.setState({
+      user: { id: 1, email: 'player@example.test', name: 'Player', role: 'USER', createdAt: '' },
+    });
+    get.mockResolvedValueOnce({
+      status: 200, data: { success: true, data: { securedCount: 0, realCount: 3, items: [], me: null }, message: null },
+    });
+    showHome();
+
+    const board = within(await scores().findByRole('region', { name: 'REAL ROUND' }));
+    expect(board.getByText('등록된 기록이 없습니다.')).toBeTruthy();
   });
 });

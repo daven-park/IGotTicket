@@ -1,13 +1,16 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RealLobby from './RealLobby';
 import { room, templates } from '../features/real/fixtures';
 
-const { getRealTemplates, getActiveRealRoom, createRealRoom } = vi.hoisted(() => ({
+const { getRealTemplates, getActiveRealRoom, createRealRoom, get, post, useServerOffset } = vi.hoisted(() => ({
   getRealTemplates: vi.fn(),
   getActiveRealRoom: vi.fn(),
   createRealRoom: vi.fn(),
+  get: vi.fn(),
+  post: vi.fn(),
+  useServerOffset: vi.fn(),
 }));
 vi.mock('../api/real', async (importOriginal) => ({
   ...await importOriginal<typeof import('../api/real')>(),
@@ -16,11 +19,28 @@ vi.mock('../api/real', async (importOriginal) => ({
   createRealRoom,
 }));
 
+vi.mock('../api/axios', () => ({ apiClient: { get, post } }));
+vi.mock('../hooks/useServerOffset', () => ({ useServerOffset }));
+
+const nextRound = {
+  roundId: 41,
+  status: 'WAITING',
+  openAt: '2027-01-01T11:00:00Z',
+  briefing: { ...room.briefing, seats: 500, competitors: 10_000 },
+  joinedCount: 214,
+  joined: false,
+} as const;
+
+function showRound(changes: Partial<{ status: 'WAITING' | 'OPEN'; joined: boolean }> = {}) {
+  get.mockResolvedValueOnce({ status: 200, data: { success: true, data: { ...nextRound, ...changes }, message: null } });
+}
+
 function showLobby() {
   render(
     <MemoryRouter initialEntries={['/real']}>
       <Routes>
         <Route path="/real" element={<RealLobby />} />
+        <Route path="/real/41" element={<h1>공용 공연 상세 목적지</h1>} />
         <Route path="/real/42" element={<h1>공연 상세 목적지</h1>} />
       </Routes>
     </MemoryRouter>,
@@ -28,11 +48,19 @@ function showLobby() {
 }
 
 beforeEach(() => {
+  get.mockReset().mockResolvedValue({ status: 204, data: '' });
+  post.mockReset();
+  useServerOffset.mockReset().mockReturnValue({
+    offset: Date.parse('2027-01-01T10:58:55Z') - Date.now(), failed: false,
+  });
   getRealTemplates.mockReset().mockResolvedValue(templates);
   getActiveRealRoom.mockReset().mockResolvedValue(null);
   createRealRoom.mockReset().mockResolvedValue(room);
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe('UIR-REAL-10', () => {
   it('disables unavailable seat options and labels them as coming soon', async () => {
@@ -130,5 +158,93 @@ describe('UIR-REAL-10', () => {
     fireEvent.click(create);
     expect((await screen.findByRole('alert')).textContent).toBe('방을 만들지 못했습니다. 다시 시도해 주세요.');
     expect(create.disabled).toBe(false);
+  });
+});
+
+describe('UIR-ROUND-03 public lobby', () => {
+  it('shows the next public round briefing, joined count and server countdown', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-01T10:00:00Z'));
+    useServerOffset.mockReturnValue({ offset: 3_535_000, failed: false });
+    showRound();
+    await act(async () => { showLobby(); });
+
+    const card = within(screen.getByRole('region', { name: /다음 회차.*20:00 오픈/ }));
+    expect(get).toHaveBeenCalledExactlyOnceWith('/api/real/rounds/next');
+    expect(card.getByRole('heading', { name: room.briefing.title })).toBeTruthy();
+    expect(card.getByText(/KSPO DOME.*NOL.*500석.*참여 10,000명/)).toBeTruthy();
+    expect(card.getByText(/실제 참여자 214명.*나머지는 봇/)).toBeTruthy();
+    const timer = card.getByRole('timer', { name: '오픈까지' });
+    expect(timer.textContent).toBe('01:05');
+    act(() => vi.advanceTimersByTime(1000));
+    expect(timer.textContent).toBe('01:04');
+    act(() => vi.advanceTimersByTime(64_000));
+    expect(card.queryByRole('button', { name: '참여하고 대기하기' })).toBeNull();
+    expect(timer.textContent).toBe('00:00');
+  });
+
+  it('joins the waiting public round and opens its detail', async () => {
+    showRound();
+    post.mockResolvedValueOnce({ status: 200, data: { success: true, data: { ...nextRound, joined: true }, message: null } });
+    showLobby();
+
+    fireEvent.click(await screen.findByRole('button', { name: '참여하고 대기하기' }));
+    expect(await screen.findByRole('heading', { name: '공용 공연 상세 목적지' })).toBeTruthy();
+    expect(post).toHaveBeenCalledExactlyOnceWith('/api/real/rounds/41/join');
+  });
+
+  it('opens the public round detail without joining again', async () => {
+    for (const status of ['WAITING', 'OPEN'] as const) {
+      showRound({ status, joined: true });
+      showLobby();
+
+      fireEvent.click(await screen.findByRole('link', { name: '공연 정보로 이동' }));
+      expect(screen.getByRole('heading', { name: '공용 공연 상세 목적지' })).toBeTruthy();
+      expect(post).not.toHaveBeenCalled();
+      cleanup();
+    }
+  });
+
+  it('hides the public card when public rounds are disabled or unavailable', async () => {
+    get.mockRejectedValueOnce({ response: { status: 404 } });
+    for (let request = 1; request <= 2; request++) {
+      await act(async () => { showLobby(); });
+
+      expect(get).toHaveBeenNthCalledWith(request, '/api/real/rounds/next');
+      expect(screen.queryByRole('region', { name: /다음 회차|진행 중 회차/ })).toBeNull();
+      expect(screen.getByRole('button', { name: '방 만들고 공연 정보 보기' })).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it('keeps the public card usable after a join request fails', async () => {
+    showRound();
+    post.mockRejectedValueOnce(new Error('Unavailable'));
+    showLobby();
+
+    const join = await screen.findByRole<HTMLButtonElement>('button', { name: '참여하고 대기하기' });
+    fireEvent.click(join);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(join.disabled).toBe(false);
+  });
+
+  it('shows an open round to a nonparticipant without offering to join', async () => {
+    showRound({ status: 'OPEN' });
+    showLobby();
+
+    const card = within(await screen.findByRole('region', { name: /진행 중 회차/ }));
+    expect(card.queryByRole('button', { name: '참여하고 대기하기' })).toBeNull();
+    expect(card.queryByRole('link', { name: '공연 정보로 이동' })).toBeNull();
+  });
+
+  it('waits for server clock synchronization before allowing a join', async () => {
+    useServerOffset.mockReturnValue({ offset: null, failed: true });
+    showRound();
+    showLobby();
+
+    const card = within(await screen.findByRole('region', { name: /다음 회차/ }));
+    expect(card.getByRole('status').textContent).toBe('서버 시간 확인 실패');
+    expect(card.getByRole('timer', { name: '오픈까지' }).textContent).toBe('—');
+    expect(card.getByRole<HTMLButtonElement>('button', { name: '참여하고 대기하기' }).disabled).toBe(true);
   });
 });
