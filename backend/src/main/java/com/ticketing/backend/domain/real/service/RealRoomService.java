@@ -8,6 +8,7 @@ import com.ticketing.backend.domain.concert.entity.ConcertStatus;
 import com.ticketing.backend.domain.concert.entity.SeatGrade;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.concert.service.ConcertService;
+import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.real.config.RealPublicProperties;
 import com.ticketing.backend.domain.real.dto.*;
 import com.ticketing.backend.domain.real.dto.RealResultResponse.Outcome;
@@ -20,11 +21,11 @@ import com.ticketing.backend.domain.real.repository.RealRoomEntryRepository;
 import com.ticketing.backend.domain.real.repository.RealRoomRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.hibernate.exception.ConstraintViolationException;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
@@ -48,23 +49,19 @@ public class RealRoomService {
     private final ConcertRepository concerts;
     private final ConcertService concertService;
     private final Clock clock;
+    private final PointsService points;
     private final boolean publicEnabled;
 
     public RealRoomService(RealTemplateCatalog templates, RealRoomRepository rooms, RealRoomEntryRepository entries,
-                           ConcertRepository concerts, ConcertService concertService, Clock clock) {
-        this(templates, rooms, entries, concerts, concertService, clock, new RealPublicProperties(false, 30, 30));
-    }
-
-    @Autowired
-    public RealRoomService(RealTemplateCatalog templates, RealRoomRepository rooms, RealRoomEntryRepository entries,
                            ConcertRepository concerts, ConcertService concertService, @Qualifier("realClock") Clock clock,
-                           RealPublicProperties publicRounds) {
+                           RealPublicProperties publicRounds, PointsService points) {
         this.templates = templates;
         this.rooms = rooms;
         this.entries = entries;
         this.concerts = concerts;
         this.concertService = concertService;
         this.clock = clock;
+        this.points = points;
         this.publicEnabled = publicRounds.enabled();
     }
 
@@ -117,25 +114,27 @@ public class RealRoomService {
                 .map(room -> toResponse(room, templates.get(room.getTemplateId()), now));
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public RealResultResponse getResult(Long userId, Long roomId) {
         RealRoom room = findRoom(userId, roomId);
         var entry = entries.findById(new RealRoomEntryId(roomId, userId)).orElse(null);
 
         int realCount = realCount(room);
         var mode = room.isPublic() ? room.getMode() : null;
+        int pointsGranted = points.realResultPoints(userId, roomId, room.isPublic());
         if (entry != null && entry.getBookedSeat() != null) {
             var booked = entry.getBookedSeat();
             var seat = new ResultSeat(booked.getGrade(), booked.getSection(), booked.getSeatRow(), booked.getSeatNumber());
             return new RealResultResponse(Outcome.SUCCESS, entry.getClickMs(), entry.getQueuePosition(),
                     entry.getQueueTotal(), realCount, room.getBotCount(), seat,
-                    Duration.between(room.getOpenAt(), entry.getBookedAt()).toMillis(), mode);
+                    Duration.between(room.getOpenAt(), entry.getBookedAt()).toMillis(), mode, pointsGranted);
         }
 
         boolean soldOut = (!room.isPublic() || room.getStatus() == RealRoomStatus.CLOSED)
                 && concerts.getReferenceById(room.getConcertId()).getAvailableSeats() == 0;
         return new RealResultResponse(soldOut ? Outcome.SOLD_OUT : Outcome.NOT_FINISHED,
                 entry == null ? null : entry.getClickMs(), entry == null ? null : entry.getQueuePosition(),
-                entry == null ? null : entry.getQueueTotal(), realCount, room.getBotCount(), null, null, mode);
+                entry == null ? null : entry.getQueueTotal(), realCount, room.getBotCount(), null, null, mode, pointsGranted);
     }
 
     private RealRoom findRoom(Long userId, Long roomId) {
