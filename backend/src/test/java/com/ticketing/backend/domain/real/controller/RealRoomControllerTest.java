@@ -5,6 +5,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.TestPropertySource;
 
 import java.time.Duration;
@@ -24,6 +26,59 @@ class RealRoomControllerTest extends RealModeTestSupport {
     @BeforeEach
     void createOwner() {
         owner = createUser("owner@example.test");
+    }
+
+    @Nested
+    @DisplayName("UIR-REAL-09")
+    @TestPropertySource(properties = "real.retention.cron=-")
+    class RetainedResult {
+
+        @Autowired ApplicationContext context;
+
+        @Test
+        @DisplayName("returns a result after the room concert was cleaned up")
+        void returnsResultAfterRetention() throws Exception {
+            var booked = createRoom(owner);
+            recordBooking(booked, owner);
+            closeForRetention(booked.get("roomId").asLong());
+
+            var soldOut = createRoom(owner);
+            db.update("UPDATE concerts SET available_seats = 0 WHERE id = ?", soldOut.get("concertId").asLong());
+            closeForRetention(soldOut.get("roomId").asLong());
+
+            var unfinished = createRoom(owner);
+            closeForRetention(unfinished.get("roomId").asLong());
+            db.update("UPDATE shedlock SET lock_until = TIMESTAMP '2000-01-01' WHERE name = 'real-retention'");
+
+            context.getBean("realRetentionJob", Runnable.class).run();
+
+            for (var room : List.of(booked, soldOut, unfinished)) {
+                assertThat(db.queryForObject("SELECT count(*) FROM concerts WHERE id = ?",
+                        Integer.class, room.get("concertId").asLong())).isZero();
+            }
+            mvc.perform(as(get(ROOMS + "/" + booked.get("roomId").asLong() + "/result"), owner))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.outcome").value("SUCCESS"))
+                    .andExpect(jsonPath("$.data.clickMs").value(214))
+                    .andExpect(jsonPath("$.data.queuePosition").value(17))
+                    .andExpect(jsonPath("$.data.queueTotal").value(1001))
+                    .andExpect(jsonPath("$.data.seat.grade").value("VIP"))
+                    .andExpect(jsonPath("$.data.seat.section").value("VIP"))
+                    .andExpect(jsonPath("$.data.seat.row").value("1"))
+                    .andExpect(jsonPath("$.data.seat.number").value(1))
+                    .andExpect(jsonPath("$.data.totalMs").value(1250));
+            mvc.perform(as(get(ROOMS + "/" + soldOut.get("roomId").asLong() + "/result"), owner))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.outcome").value("SOLD_OUT"));
+            mvc.perform(as(get(ROOMS + "/" + unfinished.get("roomId").asLong() + "/result"), owner))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.outcome").value("NOT_FINISHED"));
+        }
+
+        private void closeForRetention(long roomId) {
+            db.update("UPDATE real_rooms SET status = 'CLOSED', closed_at = now() - interval '8 days' WHERE id = ?",
+                    roomId);
+        }
     }
 
     @Nested
