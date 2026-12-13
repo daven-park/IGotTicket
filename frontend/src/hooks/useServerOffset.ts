@@ -23,6 +23,7 @@ async function syncTime(isCurrent: () => boolean) {
 
   const offset = computeOffset(samples);
   inFlight = null;
+  if (offset === null && sync.offset !== null) return;
   sync = { offset, failed: offset === null };
   listeners.forEach((listener) => listener());
 }

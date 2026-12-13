@@ -84,11 +84,14 @@ export default function QuickClick() {
     const result = { phase: 'result', ms, uploadFailed: false } as const;
     const account = signedInAccount(useAuthStore.getState());
     const canUpload = !timedOut && account !== null;
-    writeHistory(account, addQuickClickRecord(readHistory(account), { ms, at: now }, canUpload));
+    const record = { ms, at: now };
+    const history = addQuickClickRecord(readHistory(account), record, canUpload);
+    writeHistory(account, history);
     setRound(result);
 
     if (canUpload) {
       void uploadPending(account, () => {
+        if (history.pending !== record) return;
         setRound((current) => current === result ? { ...result, uploadFailed: true } : current);
       });
     }
