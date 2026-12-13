@@ -1,11 +1,14 @@
 package com.ticketing.backend.domain.real.service;
 
+import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.real.bot.PublicRoundOpened;
 import com.ticketing.backend.domain.real.config.RealPublicProperties;
 import com.ticketing.backend.domain.real.entity.RealRoom;
 import com.ticketing.backend.domain.real.entity.RealRoomStatus;
 import com.ticketing.backend.domain.real.repository.RealRoomEntryRepository;
 import com.ticketing.backend.domain.real.repository.RealRoomRepository;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -24,6 +27,8 @@ public class RealRoundLifecycle {
     private static final List<String> TEMPLATES = List.of("last-train", "new-year-orchestra", "wave-band");
 
     private final RealRoomRepository rooms;
+    private final EntityManager entityManager;
+    private final PointsService points;
     private final RealRoomEntryRepository entries;
     private final RealRoomService roomService;
     private final RealTemplateCatalog templates;
@@ -32,7 +37,9 @@ public class RealRoundLifecycle {
 
     @Transactional
     public void refresh(Instant now, Instant slot) {
-        rooms.closeExpiredOrSoldOutPublicRounds(now);
+        for (RealRoom room : publicRoundsToClose(now)) {
+            closePublicRound(room, room.getExpiresAt().isBefore(now) ? room.getExpiresAt() : now);
+        }
         for (long id : rooms.publicRoundsReadyToOpen(now)) {
             rooms.lockPublicRound(id).ifPresent(this::openIfWaiting);
         }
@@ -51,6 +58,28 @@ public class RealRoundLifecycle {
                 .seatCount(SEATS).waitMinutes(settings.leadMinutes()).seed(seed)
                 .targetRound(mission.round()).targetZone(mission.targetZone()).fallbackZone(mission.fallbackZone())
                 .createdAt(now).slotStart(slot).build());
+    }
+
+    private List<RealRoom> publicRoundsToClose(Instant now) {
+        return entityManager.createQuery("""
+                SELECT room FROM RealRoom room
+                WHERE room.mode = PUBLIC AND room.status <> CLOSED
+                  AND (room.expiresAt <= :now OR EXISTS (
+                      SELECT 1 FROM Concert concert WHERE concert.id = room.concertId AND concert.availableSeats = 0
+                  ))
+                ORDER BY room.id
+                """, RealRoom.class)
+                .setParameter("now", now)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList();
+    }
+
+    // The caller holds the round row lock used by join and booking.
+    void closePublicRound(RealRoom room, Instant closedAt) {
+        if (room.getStatus() != RealRoomStatus.CLOSED) {
+            room.closePublicRound(closedAt);
+            points.grantPublicJoin(room.getId());
+        }
     }
 
     // The caller checks the time window and holds the row lock used by join.

@@ -13,7 +13,8 @@ public record RealResultResponse(
         int botCount,
         ResultSeat seat,
         Long totalMs,
-        @JsonInclude(JsonInclude.Include.NON_NULL) RealRoomMode mode
+        @JsonInclude(JsonInclude.Include.NON_NULL) RealRoomMode mode,
+        int pointsGranted
 ) {
     public enum Outcome {
         SUCCESS, SOLD_OUT, NOT_FINISHED

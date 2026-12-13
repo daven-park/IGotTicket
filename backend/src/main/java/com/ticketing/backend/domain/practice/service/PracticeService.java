@@ -18,6 +18,7 @@ public class PracticeService {
     private static final int MAX_SUBMISSIONS_PER_WINDOW = 10;
     private final PracticeResultRepository results;
     private final PracticeBestRepository bests;
+    private final PracticePointsHook points;
 
     @Transactional
     public PracticeResultResponse submit(Long userId, PracticeResultRequest request) {
@@ -30,7 +31,9 @@ public class PracticeService {
                 .siteId(request.siteId()).venueId(request.venueId()).reachedRound(request.reachedRound())
                 .totalMs(request.totalMs()).build());
         boolean bestUpdated = updateBest(userId, request);
-        return new PracticeResultResponse(result.getId(), bestUpdated);
+        int pointsGranted = "challenge".equals(request.mode())
+                ? points.grantChallenge(userId, result.getId(), request.reachedRound(), request.submissionId()) : 0;
+        return new PracticeResultResponse(result.getId(), bestUpdated, pointsGranted);
     }
 
     private boolean updateBest(Long userId, PracticeResultRequest request) {

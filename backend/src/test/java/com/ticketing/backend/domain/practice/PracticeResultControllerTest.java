@@ -60,7 +60,7 @@ class PracticeResultControllerTest {
     @Test
     @DisplayName("인증 principal의 id로 저장하고 201 공통 응답을 반환한다")
     void authenticatedSubmitUsesPrincipal() throws Exception {
-        when(service.submit(eq(42L), any())).thenReturn(new PracticeResultResponse(12L, true));
+        when(service.submit(eq(42L), any())).thenReturn(new PracticeResultResponse(12L, true, 0));
         mvc.perform(post("/api/practice/results").with(user(principal())).contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.id").value(12)).andExpect(jsonPath("$.data.bestUpdated").value(true));
@@ -72,7 +72,7 @@ class PracticeResultControllerTest {
     @DisplayName("챌린지 null 공연장과 최대 허용값을 수락한다")
     void challengeAndUpperBoundary() throws Exception {
         String body = "{\"mode\":\"challenge\",\"siteId\":\"yes24\",\"venueId\":null,\"reachedRound\":10000,\"totalMs\":86400000}";
-        when(service.submit(eq(42L), any())).thenReturn(new PracticeResultResponse(13L, false));
+        when(service.submit(eq(42L), any())).thenReturn(new PracticeResultResponse(13L, false, 0));
         mvc.perform(post("/api/practice/results").with(user(principal())).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated());
         verify(service).submit(42L, new PracticeResultRequest("challenge", "yes24", null, 10000, 86400000L));
@@ -82,7 +82,7 @@ class PracticeResultControllerTest {
     @ValueSource(longs = {0, 120000})
     @DisplayName("UIR-CLICK-04 accepts both quick-click time boundaries")
     void acceptsQuickClickTimeBoundaries(long totalMs) throws Exception {
-        when(service.submit(eq(42L), any())).thenReturn(new PracticeResultResponse(14L, true));
+        when(service.submit(eq(42L), any())).thenReturn(new PracticeResultResponse(14L, true, 0));
         mvc.perform(post("/api/practice/results").with(user(principal())).contentType(MediaType.APPLICATION_JSON)
                         .content(QUICK_CLICK.formatted("basic", "null", 0, totalMs)))
                 .andExpect(status().isCreated());

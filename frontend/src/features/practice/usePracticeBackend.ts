@@ -1,12 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getMyRecords, getRanking, postResult, type MyRecords, type PracticeResultRequest, type PracticeScope, type RankingResponse } from '../../api/practice';
+import { getMyPoints, POINTS_BALANCE_UPDATED, type PointsBalanceUpdate } from '../../api/points';
 import { useAuthStore } from '../../store/authStore';
+import type { PointsToday } from '../../types/points';
 import { scopeKey, uploadKey } from './practiceContinuation';
 
 export interface UploadState {
   status: 'idle' | 'uploading' | 'success' | 'error';
   request: PracticeResultRequest | null;
   ownerId: number | null;
+  pointsGranted?: number;
+  today?: PointsToday | null;
 }
 
 export function usePracticeBackend(scope: PracticeScope) {
@@ -21,6 +25,7 @@ export function usePracticeBackend(scope: PracticeScope) {
   const [uploadState, setUploadState] = useState<UploadState>({ status: 'idle', request: null, ownerId: null });
   const mounted = useRef(false);
   const uploading = useRef(false);
+  const challengeSubmission = useRef<{ ownerId: number; key: string; id: string } | null>(null);
   const key = scopeKey(scope);
 
   useEffect(() => {
@@ -60,10 +65,30 @@ export function usePracticeBackend(scope: PracticeScope) {
     uploading.current = true;
     setUploadState({ status: 'uploading', request, ownerId: userId });
     try {
-      await postResult(request);
+      let submission = request;
+      if (request.mode === 'challenge') {
+        const registrationKey = uploadKey(request);
+        const previous = challengeSubmission.current;
+        const id = previous?.ownerId === userId && previous.key === registrationKey ? previous.id : crypto.randomUUID();
+        challengeSubmission.current = { ownerId: userId, key: registrationKey, id };
+        submission = { ...request, submissionId: id };
+      } else {
+        challengeSubmission.current = null;
+      }
+      const { pointsGranted } = await postResult(submission);
+      challengeSubmission.current = null;
+      if (!mounted.current || useAuthStore.getState().user?.id !== userId) return;
+      setUploadState({ status: 'success', request, ownerId: userId, pointsGranted });
+      setRevision((current) => current + 1);
+      if (request.mode !== 'challenge') return;
+
+      const points = await getMyPoints().catch(() => null);
       if (mounted.current && useAuthStore.getState().user?.id === userId) {
-        setUploadState({ status: 'success', request, ownerId: userId });
-        setRevision((current) => current + 1);
+        setUploadState({ status: 'success', request, ownerId: userId, pointsGranted, today: points?.today ?? null });
+        if (points) {
+          const event: PointsBalanceUpdate = new CustomEvent(POINTS_BALANCE_UPDATED, { detail: { userId, balance: points.balance } });
+          window.dispatchEvent(event);
+        }
       }
     } catch {
       if (mounted.current && useAuthStore.getState().user?.id === userId) setUploadState({ status: 'error', request, ownerId: userId });

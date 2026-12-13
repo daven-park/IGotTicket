@@ -1,17 +1,44 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMyRecords, getRanking, postResult, type PracticeScope, type PracticeResultRequest, type RankingResponse } from '../../api/practice';
+import { getMyPoints } from '../../api/points';
 import { useAuthStore } from '../../store/authStore';
 import { usePracticeBackend } from './usePracticeBackend';
 
 vi.mock('../../api/practice', () => ({ getMyRecords: vi.fn(), getRanking: vi.fn(), postResult: vi.fn() }));
+vi.mock('../../api/points', () => ({ getMyPoints: vi.fn() }));
 const scope: PracticeScope = { mode: 'practice', siteId: 'basic', venueId: 'kspo-dome' };
 const request: PracticeResultRequest = { ...scope, reachedRound: 2, totalMs: 1234 };
 const ranking: RankingResponse = { ...scope, period: 'ALL', generatedAt: '', items: [] };
 function login(id = 1) { useAuthStore.setState({ accessToken: 'test-session', user: { id, name: '테스터', email: 'test@example.com', role: 'USER', createdAt: '' } }); }
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: () => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = () => no(new Error()); }); return { promise, resolve, reject }; }
-beforeEach(() => { vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true }); });
+beforeEach(() => { vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true, pointsGranted: 0 }); });
 afterEach(cleanup);
+
+describe('UIR-PT-04 challenge registration', () => {
+  it('reuses the submission id when retrying the same registration', async () => {
+    login();
+    const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+    vi.mocked(postResult).mockRejectedValueOnce(new Error());
+    vi.mocked(getMyPoints).mockRejectedValue(new Error());
+    const { result } = renderHook(() => usePracticeBackend(challenge));
+
+    await act(() => result.current.upload(challenge));
+    expect(result.current.uploadState.status).toBe('error');
+    const first = vi.mocked(postResult).mock.calls[0][0];
+    expect(first).toEqual({ ...challenge, submissionId: expect.stringMatching(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    ) });
+
+    await act(() => result.current.upload({ ...challenge }));
+    expect(postResult).toHaveBeenNthCalledWith(2, first);
+    expect(result.current.uploadState.status).toBe('success');
+
+    await act(() => result.current.upload(challenge));
+    expect(postResult).toHaveBeenNthCalledWith(3, { ...first, submissionId: expect.any(String) });
+    expect(postResult).not.toHaveBeenNthCalledWith(3, first);
+  });
+});
 
 describe('PRAC-01·08·15·16 서버 기록 훅', () => {
   it('익명_조회와등록_공개랭킹만허용', async () => {
@@ -42,7 +69,7 @@ describe('PRAC-01·08·15·16 서버 기록 훅', () => {
     expect(result.current.uploadState.status).toBe('uploading');
     await act(() => result.current.upload(request));
     expect(postResult).toHaveBeenCalledTimes(1);
-    await act(async () => { pending.resolve({ id: 1, bestUpdated: true }); await upload; });
+    await act(async () => { pending.resolve({ id: 1, bestUpdated: true, pointsGranted: 0 }); await upload; });
     // Then
     expect(result.current.uploadState.status).toBe('success');
     expect(result.current.registeredKey).toContain('1234');
@@ -106,7 +133,7 @@ describe('PRAC-01·08·15·16 서버 기록 훅', () => {
     let upload!: Promise<void>;
     act(() => { upload = result.current.upload(request); });
     unmount();
-    await act(async () => { if (finish === 'resolve') pending.resolve({ id: 1, bestUpdated: true }); else pending.reject(); await upload; });
+    await act(async () => { if (finish === 'resolve') pending.resolve({ id: 1, bestUpdated: true, pointsGranted: 0 }); else pending.reject(); await upload; });
     // Then
     expect(postResult).toHaveBeenCalledTimes(1);
     expect(getRanking).toHaveBeenCalledTimes(1);

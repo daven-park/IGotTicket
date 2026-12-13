@@ -1,0 +1,150 @@
+package com.ticketing.backend.domain.point.service;
+
+import com.ticketing.backend.domain.point.dto.PointGrant;
+import com.ticketing.backend.domain.point.dto.PointsSummary;
+import com.ticketing.backend.domain.point.repository.PointLedgerRepository;
+import com.ticketing.backend.domain.practice.service.PracticePointsHook;
+import com.ticketing.backend.global.response.PageResponse;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Locale;
+
+import static com.ticketing.backend.domain.point.entity.PointSourceType.CHALLENGE;
+import static com.ticketing.backend.domain.point.entity.PointSourceType.REAL_PERSONAL;
+import static com.ticketing.backend.domain.point.entity.PointSourceType.REAL_PUBLIC_SUCCESS;
+
+@Service
+@Transactional(readOnly = true)
+public class PointsService implements PracticePointsHook {
+
+    private static final int CHALLENGE_CAP = 300;
+    private static final int PERSONAL_CAP = 5;
+    private static final int MAX_HISTORY_SIZE = 50;
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+
+    private final PointLedgerRepository ledger;
+    private final Clock clock;
+
+    public PointsService(PointLedgerRepository ledger, @Qualifier("pointsClock") Clock clock) {
+        this.ledger = ledger;
+        this.clock = clock;
+    }
+
+    // Join the result transaction in core or start a ledger transaction for the game bridge.
+    @Override
+    @Transactional
+    public int grantChallenge(long userId, long resultId, int reachedRound, String submissionId) {
+        ledger.lockUser(userId);
+        String key = submissionId == null ? "challenge:" + resultId
+                : "challenge:" + userId + ":" + submissionId.toLowerCase(Locale.ROOT);
+        var existing = ledger.findByUserIdAndSourceKey(userId, key);
+        if (existing.isPresent()) {
+            return existing.get().getAmount();
+        }
+        var day = today();
+        int remaining = CHALLENGE_CAP - ledger.challengeGranted(userId, day.start(), day.end());
+        int amount = Math.min(reachedRound * 10, remaining);
+        if (amount <= 0) {
+            return 0;
+        }
+        return ledger.insertGrant(userId, amount, CHALLENGE.name(), key, day.at()) * amount;
+    }
+
+    // The caller holds the room lock and invokes this on the first successful booking.
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void grantPersonalSuccess(long userId, long roomId, int queuePosition, int botCount, int seatCount) {
+        ledger.lockUser(userId);
+        var day = today();
+        if (ledger.personalPaidRounds(userId, day.start(), day.end()) >= PERSONAL_CAP) {
+            return;
+        }
+        int competitors = botCount + 1;
+        // Store the multiplier in hundredths so both floors use exact integer arithmetic.
+        int multiplier = Math.min(200, 100 + 5 * competitors / seatCount);
+        int amount = (50 + rankBonus(queuePosition, competitors)) * multiplier / 100;
+        ledger.insertGrant(userId, amount, REAL_PERSONAL.name(), personalKey(roomId, userId), day.at());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void grantPublicSuccess(long userId, long roundId, int queuePosition, int competitors) {
+        int amount = 100 + 2 * rankBonus(queuePosition, competitors);
+        ledger.insertGrant(userId, amount, REAL_PUBLIC_SUCCESS.name(), roundKeyPrefix(roundId) + userId + ":success",
+                now());
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void grantPublicJoin(long roundId) {
+        ledger.insertRoundJoinGrants(roundId, roundKeyPrefix(roundId), now());
+    }
+
+    public int realResultPoints(long userId, long roomId, boolean publicRound) {
+        String prefix = roundKeyPrefix(roomId) + userId;
+        var keys = publicRound ? List.of(prefix + ":success", prefix + ":join") : List.of(personalKey(roomId, userId));
+        return Math.toIntExact(ledger.sumBySourceKeys(userId, keys));
+    }
+
+    public PointsSummary summary(long userId) {
+        var day = today();
+        var totals = ledger.summarize(userId, day.start(), day.end());
+        return new PointsSummary(totals.getBalance(), new PointsSummary.Today(
+                totals.getChallengeGranted(), CHALLENGE_CAP, totals.getPersonalPaidRounds(), PERSONAL_CAP));
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public PageResponse<PointGrant> history(long userId, int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_HISTORY_SIZE) {
+            throw new IllegalArgumentException("포인트 이력 페이지는 0 이상, 크기는 1~50이어야 합니다.");
+        }
+        var request = PageRequest.of(page, size);
+        long count = ledger.countByUserId(userId);
+        var grants = ledger.history(userId, size, request.getOffset()).stream()
+                .map(grant -> new PointGrant(grant.getAmount(), grant.getSourceType(), grant.getCreatedAt().toString()))
+                .toList();
+        return PageResponse.from(new PageImpl<>(grants, request, count));
+    }
+
+    private static int rankBonus(int position, int competitors) {
+        long percentile = Math.ceilDiv(100L * position, competitors);
+        if (percentile <= 1) {
+            return 100;
+        }
+        if (percentile <= 10) {
+            return 50;
+        }
+        if (percentile <= 30) {
+            return 20;
+        }
+        return 0;
+    }
+
+    private Instant now() {
+        return clock.instant().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private Day today() {
+        Instant at = now();
+        var date = at.atZone(SEOUL).toLocalDate();
+        return new Day(at, date.atStartOfDay(SEOUL).toInstant(), date.plusDays(1).atStartOfDay(SEOUL).toInstant());
+    }
+
+    private static String personalKey(long roomId, long userId) {
+        return "real:" + roomId + ":" + userId;
+    }
+
+    private static String roundKeyPrefix(long roundId) {
+        return "round:" + roundId + ":";
+    }
+
+    private record Day(Instant at, Instant start, Instant end) {}
+}

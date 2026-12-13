@@ -11,11 +11,18 @@ public record PracticeResultRequest(
         @NotNull @Pattern(regexp = "^(basic|nol|interpark|melon|yes24)$") String siteId,
         @Pattern(regexp = "^(kspo-dome|gocheok-skydome|olympic-hall)$") String venueId,
         @NotNull @PositiveOrZero @Max(PracticeResultRequest.MAX_REACHED_ROUND) Integer reachedRound,
-        @NotNull @PositiveOrZero @Max(PracticeResultRequest.MAX_TOTAL_MS) Long totalMs
+        @NotNull @PositiveOrZero @Max(PracticeResultRequest.MAX_TOTAL_MS) Long totalMs,
+        @Pattern(regexp = PracticeResultRequest.SUBMISSION_ID_PATTERN) String submissionId
 ) {
     public static final int MAX_REACHED_ROUND = 10_000;
     public static final long MAX_TOTAL_MS = 86_400_000L;
+    public static final String SUBMISSION_ID_PATTERN =
+            "(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
     private static final long MAX_QUICK_CLICK_MS = 120_000L;
+
+    public PracticeResultRequest(String mode, String siteId, String venueId, Integer reachedRound, Long totalMs) {
+        this(mode, siteId, venueId, reachedRound, totalMs, null);
+    }
 
     @AssertTrue(message = "연습 모드는 공연장이 필요하고 챌린지 모드는 공연장을 지정할 수 없습니다.")
     public boolean isVenueConsistent() {

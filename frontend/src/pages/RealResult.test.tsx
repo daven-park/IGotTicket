@@ -19,10 +19,11 @@ const ranking = { securedCount: 87, realCount: 214, items, me: { rank: 12, click
 
 function setupRanking(
   response: Omit<typeof ranking, 'me'> & { me: typeof ranking.me | null } = ranking,
+  resultResponse: unknown = result,
 ) {
   get.mockImplementation(async (url: string) => {
     const responses: Record<string, unknown> = {
-      '/api/real/rooms/42/result': result,
+      '/api/real/rooms/42/result': resultResponse,
       '/api/real/rooms/42': detail,
       '/api/real/rounds/42/ranking?limit=5': response,
     };
@@ -44,6 +45,28 @@ function showResult() {
 
 beforeEach(() => { get.mockReset(); });
 afterEach(cleanup);
+
+describe('UIR-PT-03 real result points', () => {
+  it('shows pointsGranted for personal and public results', async () => {
+    const { mode: _publicMode, ...personalResult } = result;
+    setupRanking(ranking, { ...personalResult, realCount: 1, pointsGranted: 174 });
+    showResult();
+    expect(await screen.findByText('+174 P')).toBeTruthy();
+    cleanup();
+
+    setupRanking(ranking, { ...result, outcome: 'SOLD_OUT', seat: null, pointsGranted: 10 });
+    showResult();
+    expect(await screen.findByText('+10 P')).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '20:00 회차 랭킹' })).toBeTruthy();
+  });
+
+  it('hides the points award when pointsGranted is zero', async () => {
+    setupRanking(ranking, { ...result, pointsGranted: 0 });
+    showResult();
+    expect(await screen.findByRole('region', { name: '20:00 회차 랭킹' })).toBeTruthy();
+    expect(screen.queryByText(/^\+[\d,]+ P$/)).toBeNull();
+  });
+});
 
 describe('UIR-ROUND-04 public result ranking', () => {
   it('shows the top five, my rank outside the top five, and both participant counts', async () => {

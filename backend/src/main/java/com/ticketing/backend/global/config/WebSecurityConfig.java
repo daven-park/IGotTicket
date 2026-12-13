@@ -27,6 +27,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 import java.util.Arrays;
 
+import static com.ticketing.backend.domain.point.controller.InternalPointsController.CHALLENGE_PATH;
+
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
@@ -45,7 +47,12 @@ public class WebSecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain filterChain(HttpSecurity http,
+                                           @Value("${practice.bridge.enabled:false}") boolean bridgeEnabled,
+                                           @Value("${practice.bridge.secret:}") String bridgeSecret) throws Exception {
+        if (bridgeEnabled) {
+            http.addFilterBefore(new PracticePointsBridgeFilter(bridgeSecret), UsernamePasswordAuthenticationFilter.class);
+        }
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .httpBasic(AbstractHttpConfigurer::disable)
@@ -67,7 +74,7 @@ public class WebSecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/concerts/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/external-concerts").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/time").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/internal/practice/names").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/internal/practice/names", CHALLENGE_PATH).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/practice/results").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/practice/ranking").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/practice/records/me").authenticated()

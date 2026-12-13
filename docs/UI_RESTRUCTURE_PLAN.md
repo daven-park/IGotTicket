@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P6 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P7 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -280,7 +280,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 
 - 잔액을 직접 덮어쓰지 않고 거래 내역(원장)을 쌓는다. 잔액은 원장 합계다.
 - 포인트는 **구매·양도·환전할 수 없다**. 유료 상품과 연결하지 않는다.
-- 원장 위치는 game을 기본안으로 한다. 실전 결과는 core가 game에 내부 호출로 알린다(9장).
+- 원장은 챌린지 기록과 실전 결과를 저장하는 core에 둔다. 지급식과 트랜잭션 경계는 [포인트 서비스 계약](services/points.md)을 따른다.
 
 ### 펫 키우기 (방치형)
 
@@ -396,15 +396,25 @@ P6 공용 매진 판정(사용자 결정): `RealRoundBookingTest` ‘UIR-ROUND-0
 
 P6 경계 테스트(작업자 추가): T6a 백엔드(`domain/real/**/RealRound*Test`, `RealPublicMigrationTest`, `RealPublicQueueEntryTest`): `closes the round when the last seat is secured`, `records a sold-out attempt only for the participant who made it`, `starts and stops the enabled public scheduler`, `rejects non-positive public round timing settings`; T6b 프론트(`RealLobby.test.tsx`, `RealResult.test.tsx`, `PracticeHome.test.tsx`): `keeps the public card usable after a join request fails`, `shows an open round to a nonparticipant without offering to join`, `waits for server clock synchronization before allowing a join`, `highlights my row once when I am already in the top five`, `keeps personal results free of public ranking requests`, `keeps the booking result visible when the round ranking request fails`, `shows an empty real round board when a round has no ranked players`
 
-### P7 포인트 (game, core)
+### P7 포인트 (core, 프론트, 구현 완료)
 
-| ID | 수락 기준 | 테스트 |
-| --- | --- | --- |
-| UIR-PT-01 | 포인트 원장은 거래를 쌓고 잔액은 합계다. 같은 출처 키로 두 번 지급하지 않는다 | 원장 서비스 테스트 ‘UIR-PT-01’ |
-| UIR-PT-02 | 챌린지 기록 저장 시 `10 × 도달 라운드`를 지급하고 하루 300을 넘지 않는다 | ‘UIR-PT-02’ |
-| UIR-PT-03 | 실전 모드 결과 판정 시 7장 표대로 지급한다. 개인 모드는 하루 5판까지 지급한다 | ‘UIR-PT-03’ |
-| UIR-PT-04 | core → game 결과 전달은 서비스 인증을 거치고, 실패하면 재시도해도 한 번만 지급된다 | 내부 호출 테스트 ‘UIR-PT-04’ |
-| UIR-PT-05 | 로그인 사용자 메뉴에 잔액을 보인다 | `Layout.test.tsx` ‘UIR-PT-05’ |
+T7a는 백엔드 원장, 지급, API를 구현하고 T7b는 메뉴와 결과 화면을 구현한다. 백엔드는 `@DisplayName`에, 프론트는 명시한 `describe` 아래에 테스트 이름을 그대로 쓴다. 프론트는 [포인트 API JSON](API_SPEC.md#포인트-api-p7)으로 API를 모킹한다.
+
+| 작업 | ID | 수락 기준 | 테스트 |
+| --- | --- | --- | --- |
+| T7a | UIR-PT-01 | V11의 원장은 유효한 사용자와 출처의 양수 지급만 저장한다. 출처 키는 유일하고 잔액은 사용자별 지급 합계다. 인증된 사용자는 자신의 잔액, KST 오늘 집계와 페이징된 이력을 읽는다. | `points/repository/PointLedgerMigrationTest.java` (Testcontainers) — `UIR-PT-01 enforces positive amounts, valid sources, user references and unique source keys`<br>`points/controller/PointsControllerTest.java` — `UIR-PT-01 returns my ledger balance and KST daily counters`, `UIR-PT-01 returns my newest grants in the requested history page`, `UIR-PT-01 rejects unauthenticated points reads and invalid history pagination` |
+| T7a | UIR-PT-02 | 챌린지 결과 저장 시 `10 × reachedRound`를 지급한다. KST 하루 최대 300P이며 남은 한도까지 부분 지급한다. 소진 뒤에는 0을 반환하며 다른 모드도 지급하지 않는다. | `points/ChallengePointsIntegrationTest.java` — `UIR-PT-02 grants ten points per reached round for each saved challenge result`, `UIR-PT-02 partially grants up to 300 and resets the cap at KST midnight`, `UIR-PT-02 returns zero for non-challenge submissions` |
+| T7b | UIR-PT-02 | 챌린지 종료 화면에 제출로 확정한 획득량과 조회한 오늘 누적액을 표시한다. 한도 소진으로 0P를 받은 결과도 표시한다. | `pages/Practice.test.tsx` — `describe('UIR-PT-02 challenge result points')`, `shows the saved challenge grant and refreshed daily total at game over`, `shows zero earned points when the challenge cap is exhausted` |
+| T7a | UIR-PT-03 | 개인 성공은 [포인트 서비스 계약](services/points.md#지급과-집계)의 순위 보너스와 내림 규칙을 적용하고 KST 하루 5판까지만 지급한다. 공용 성공과 종료 참여는 별도 지급하며 등록만 한 사용자도 종료 시 10P를 받는다. 봇은 모든 지급에서 제외한다. 결과 조회는 원장 금액을 반환한다. | `points/RealPointsIntegrationTest.java` — `UIR-PT-03 applies personal rank thresholds and floors the difficulty multiplier and grant`, `UIR-PT-03 pays only the first five personal successes per KST day`, `UIR-PT-03 pays public success and adds participation points at round closure`, `UIR-PT-03 pays joined users without seats or queue entries when the round closes`, `UIR-PT-03 excludes BOT accounts and returns zero when no grant exists` |
+| T7b | UIR-PT-03 | 실전 개인 및 공용 결과 화면은 양수 `pointsGranted`를 `+N P`로 표시한다. 0이면 획득 표시를 숨긴다. | `pages/RealResult.test.tsx` — `describe('UIR-PT-03 real result points')`, `shows pointsGranted for personal and public results`, `hides the points award when pointsGranted is zero` |
+| T7a | UIR-PT-04 | 지급은 출처 결과 저장 또는 회차 종료와 같은 트랜잭션에서 실행되며, 원장 쓰기 실패 시 원본도 롤백한다. 같은 원본의 재시도와 동시 처리에서도 중복 지급과 한도 초과가 없다. | `points/ChallengePointsIntegrationTest.java` — `UIR-PT-04 rolls back a challenge result with its grant and pays once on retry`, `UIR-PT-04 enforces the challenge cap across concurrent submissions`<br>`points/RealPointsIntegrationTest.java` — `UIR-PT-04 rolls back a real success with its grant and pays once on retry`, `UIR-PT-04 rolls back public closure with its join grants and pays once on retry`, `UIR-PT-04 enforces the personal cap across concurrent grants` |
+| T7b | UIR-PT-05 | 로그인 사용자 메뉴 버튼의 이름 옆에 `1,240P` 형식의 잔액을 표시한다. 비로그인 상태에서는 포인트 API를 호출하지 않는다. | `components/Layout.test.tsx` — `describe('UIR-PT-05 user menu balance')`, `shows the formatted points balance beside the signed-in user name`, `does not request the points balance for a signed-out visitor` |
+
+P7 정정(챌린지 지급 경로, points.md "정정"): core `InternalPointsControllerTest` ‘UIR-PT-04’: `grants a challenge result once through the internal bridge`, `rejects internal grants without the bridge secret`; game `PracticePointsBridgeTest` ‘UIR-PT-04’: `rolls back the saved result when the core grant call fails`, `returns the core grant on success`; 경계: `InternalPointsControllerTest` `rejects an invalid challenge round from the bridge`, `PracticePointsBridgeFilterTest` `rejects an invalid bridge credential configuration`, `practice-game/tests/test_candidate.py` `test_challenge_grant_failure_preserves_no_game_records`
+
+P7 제출 ID(사용자 결정): `InternalPointsControllerTest` ‘UIR-PT-04’: `returns the first grant for a repeated submission id`; `PracticePointsBridgeTest` ‘UIR-PT-04’: `forwards the submission id to core`; `usePracticeBackend.test.ts` ‘UIR-PT-04’: `reuses the submission id when retrying the same registration`
+
+P7 경계 테스트(작업자 추가): T7b 프론트(`pages/Practice.test.tsx`, `components/Layout.test.tsx`): `keeps a saved award visible when the daily points lookup fails`, `hides the previous award when a new best is awaiting registration`, `updates the visible balance after a challenge submission on the same page`
 
 ### P8 배수 도전 (core, game)
 
@@ -429,7 +439,7 @@ P6 경계 테스트(작업자 추가): T6a 백엔드(`domain/real/**/RealRound*T
 | 4 | P4 빠른 클릭 | game 프론트 | 3 |
 | 5 | P5 실전 개인 모드 | core, 프론트 | 3 |
 | 6 | P6 실전 공용 모드 | core | 5 |
-| 7 | P7 포인트 | game, core | 5 (챌린지 지급은 먼저 가능) |
+| 7 | P7 포인트 | core | 5 (챌린지 지급은 먼저 가능) |
 | 8 | P8 배수 도전 | core, game | 7 |
 | 9 | P9 펫 키우기 | game | 7, 별도 명세 |
 | 추후 | 1,000석 초과 좌석 템플릿 열기(UIR-REAL-10 설정 변경) | core | 5, 부하 테스트 결과 |
@@ -440,7 +450,7 @@ PR마다 독립적으로 develop에 병합한다. API·DB가 바뀌는 PR은 같
 ## 10. 남은 확인 사항
 
 - 실전 공연 보관 기간 (제안: 30일)
-- 포인트 원장 위치: game(기본안) 또는 core. game이면 core → game 내부 호출 경로를 새로 만든다. 기존 내부 브릿지(`/internal/practice/*`)는 game → core 방향이다
+- 포인트 원장 위치 결정 완료. 챌린지 기록과 실전 결과가 저장되는 core에 둔다. [포인트 서비스 계약](services/points.md)
 - 봇 계정 풀 크기 (제안: 연 좌석 템플릿 최대값. 지금 1,000개, 10,000석을 열면 10,000개). 대기열에만 들어가는 봇의 식별자 방식
 - 10,000석 템플릿의 경쟁 인원. 클릭 모델 `N` = 10,000이면 좌석 수와 같아 매진 경쟁이 없다. 큰 템플릿은 `N`을 좌석 수의 몇 배로 둘지 정한다(제안: 3배)
 - 기존 자체 예매 흐름(`/concerts/:id`, `/booking-room`, `/bookings`)과 사용자 메뉴 "예매내역"의 정리. 실전 모드 기록 화면으로 바꿀 수 있다

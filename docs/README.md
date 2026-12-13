@@ -112,6 +112,7 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
   [찜](services/wishlist.md).
   계획 API의 구현 여부는 별도 확인한다.
 - [실전 개인 모드 계약](services/real.md#결정-2026-12-12): 2026-12-12 결정과 남은 확인. [API](API_SPEC.md#실전-개인-모드-api-p5), [V9](DB_SPEC.md#실전-개인-모드-v9-계획), [P5 수락 기준](UI_RESTRUCTURE_PLAN.md#p5-실전-개인-모드-core-프론트).
+- [P7 포인트 서비스 계약](services/points.md), [API와 프론트 mock](API_SPEC.md#포인트-api-p7), [V11 원장](DB_SPEC.md#포인트-원장-v11-계획), [수락 기준과 테스트 이름](UI_RESTRUCTURE_PLAN.md#p7-포인트-core-프론트)
 - [R-1 auth/user 계획](R1_AUTH_USER_PLAN.md): 소스 조사, 계약 불일치와 후속 수락 기준, 구현 미착수
 - [T-0 최초 원격 측정](evidence/test-tooling-20261117/README.md): red와 green, frontend 최초 baseline, 미완료 범위
 - [테스트 도구 계약](TEST_TOOLING_SPEC.md): T-0 측정 분모, baseline 비하락과 변경 줄 gate

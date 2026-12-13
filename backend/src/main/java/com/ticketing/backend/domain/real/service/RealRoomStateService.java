@@ -1,6 +1,7 @@
 package com.ticketing.backend.domain.real.service;
 
 import com.ticketing.backend.domain.concert.entity.Seat;
+import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.real.config.RealPublicProperties;
 import com.ticketing.backend.domain.real.entity.RealRoom;
 import com.ticketing.backend.domain.real.entity.RealRoomEntry;
@@ -27,14 +28,16 @@ public class RealRoomStateService {
     private final RealRoomEntryRepository entries;
     private final RealPublicProperties settings;
     private final RealRoundLifecycle lifecycle;
+    private final PointsService points;
     private final Clock clock;
 
     public RealRoomStateService(RealRoomRepository rooms, RealRoomEntryRepository entries, RealPublicProperties settings,
-                                RealRoundLifecycle lifecycle, @Qualifier("realClock") Clock clock) {
+                                RealRoundLifecycle lifecycle, PointsService points, @Qualifier("realClock") Clock clock) {
         this.rooms = rooms;
         this.entries = entries;
         this.settings = settings;
         this.lifecycle = lifecycle;
+        this.points = points;
         this.clock = clock;
     }
 
@@ -94,11 +97,20 @@ public class RealRoomStateService {
     public void finishBooking(RealRoom room, Long userId, Seat seat, Instant bookedAt) {
         var entry = entries.findById(new RealRoomEntryId(room.getId(), userId))
                 .orElseThrow(() -> new IllegalStateException("실전 대기열 진입 기록이 없습니다."));
+        if (entry.getBookedAt() != null) {
+            return;
+        }
         entry.recordBooking(seat, bookedAt);
         if (!room.isPublic()) {
+            points.grantPersonalSuccess(room.getUserId(), room.getId(), entry.getQueuePosition(),
+                    room.getBotCount(), room.getSeatCount());
             room.close();
-        } else if (seat.getConcert().getAvailableSeats() == 0) {
-            room.closePublicRound(bookedAt);
+        } else {
+            points.grantPublicSuccess(userId, room.getId(), entry.getQueuePosition(),
+                    RealRoundLifecycle.TARGET_PARTICIPANTS);
+            if (seat.getConcert().getAvailableSeats() == 0) {
+                lifecycle.closePublicRound(room, bookedAt);
+            }
         }
     }
 
@@ -115,9 +127,7 @@ public class RealRoomStateService {
         }
         Instant now = clock.instant();
         entries.recordSoldOut(room.getId(), userId, now);
-        if (room.getStatus() != RealRoomStatus.CLOSED) {
-            room.closePublicRound(now);
-        }
+        lifecycle.closePublicRound(room, now);
         return true;
     }
 

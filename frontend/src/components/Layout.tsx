@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { getMyPoints, POINTS_BALANCE_UPDATED, type PointsBalanceUpdate } from '../api/points';
 import { useAuthStore } from '../store/authStore';
 import { useAuth } from '../hooks/useAuth';
 import { useTheme } from '../hooks/useTheme';
@@ -23,6 +24,32 @@ function MoonIcon() {
       <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
     </svg>
   );
+}
+
+function UserPointsBalance({ userId, pathname }: { userId: number; pathname: string }) {
+  const [balance, setBalance] = useState<number>();
+
+  useEffect(() => {
+    let useFetchedBalance = true;
+    const onBalanceUpdate = (event: Event) => {
+      const { userId: ownerId, balance } = (event as PointsBalanceUpdate).detail;
+      if (ownerId !== userId) return;
+      useFetchedBalance = false;
+      setBalance(balance);
+    };
+    window.addEventListener(POINTS_BALANCE_UPDATED, onBalanceUpdate);
+    void getMyPoints().then((points) => {
+      if (useFetchedBalance) setBalance(points.balance);
+    }).catch(() => {
+      if (useFetchedBalance) setBalance(undefined);
+    });
+    return () => {
+      useFetchedBalance = false;
+      window.removeEventListener(POINTS_BALANCE_UPDATED, onBalanceUpdate);
+    };
+  }, [pathname, userId]);
+
+  return balance === undefined ? null : <span className="ml-1.5 tabular-nums">{balance.toLocaleString('ko-KR')}P</span>;
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -125,6 +152,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
                   >
                     <span className="text-[#0a0a0a] dark:text-white font-semibold">{user.name}</span>님
+                    <UserPointsBalance key={user.id} userId={user.id} pathname={location.pathname} />
                     <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                       strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
                       className={`ml-1 inline-block align-middle transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}>

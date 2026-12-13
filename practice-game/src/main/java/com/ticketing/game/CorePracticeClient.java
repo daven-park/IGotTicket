@@ -1,7 +1,9 @@
 package com.ticketing.game;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ticketing.backend.domain.practice.service.PracticePointsHook;
 import com.ticketing.backend.domain.practice.service.RankingNames;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -16,7 +18,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Component
-class CorePracticeClient implements RankingNames {
+class CorePracticeClient implements RankingNames, PracticePointsHook {
+    private static final String IDENTITY_PATH = "/internal/practice/identity";
     private static final int MAX_RESPONSE = 32768;
     private final URI origin;
     private final String secret;
@@ -36,7 +39,7 @@ class CorePracticeClient implements RankingNames {
         if (authorization == null || authorization.length() > 8192 || !authorization.matches("Bearer [A-Za-z0-9._-]+")) {
             throw new CallerRejected();
         }
-        var value = post("identity", "Authorization", authorization);
+        var value = post(IDENTITY_PATH, Map.of("Authorization", authorization), null);
         if (!value.isIntegralNumber() || !value.canConvertToLong() || value.longValue() <= 0) throw new BridgeUnavailable();
         return value.longValue();
     }
@@ -44,7 +47,7 @@ class CorePracticeClient implements RankingNames {
     @Override
     public Map<Long, String> publicNames(List<Long> ids) {
         String batch = ids.stream().map(String::valueOf).collect(Collectors.joining(","));
-        var reply = post("names", "X-Practice-Ids", batch);
+        var reply = post("/internal/practice/names", Map.of("X-Practice-Ids", batch), null);
         if (!reply.isObject()) throw new BridgeUnavailable();
         Map<Long, String> names = new HashMap<>();
         for (var field : reply.properties()) {
@@ -61,19 +64,38 @@ class CorePracticeClient implements RankingNames {
         return names;
     }
 
-    private JsonNode post(String operation, String header, String value) {
+    @Override
+    public int grantChallenge(long userId, long resultId, int reachedRound, String submissionId) {
+        var reply = post("/internal/points/challenge", Map.of(), new ChallengeGrant(userId, resultId, reachedRound, submissionId));
+        var granted = reply.path("pointsGranted");
+        if (!granted.isIntegralNumber() || !granted.canConvertToInt() || granted.intValue() < 0) {
+            throw new BridgeUnavailable();
+        }
+        return granted.intValue();
+    }
+
+    private JsonNode post(String path, Map<String, String> headers, Object body) {
         HttpsURLConnection connection = null;
         try {
-            connection = (HttpsURLConnection) origin.resolve("/internal/practice/" + operation).toURL().openConnection(Proxy.NO_PROXY);
+            connection = (HttpsURLConnection) origin.resolve(path).toURL().openConnection(Proxy.NO_PROXY);
             connection.setConnectTimeout(1500);
             connection.setReadTimeout(2000);
             connection.setInstanceFollowRedirects(false);
             connection.setUseCaches(false);
             connection.setRequestMethod("POST");
             connection.setRequestProperty("X-Practice-Service", secret);
-            connection.setRequestProperty(header, value);
+            headers.forEach(connection::setRequestProperty);
+            if (body != null) {
+                byte[] bytes = json.writeValueAsBytes(body);
+                connection.setRequestProperty("Content-Type", "application/json");
+                connection.setDoOutput(true);
+                connection.setFixedLengthStreamingMode(bytes.length);
+                try (var stream = connection.getOutputStream()) {
+                    stream.write(bytes);
+                }
+            }
             int status = connection.getResponseCode();
-            if (status == 401 && operation.equals("identity")) throw new CallerRejected();
+            if (status == 401 && path.equals(IDENTITY_PATH)) throw new CallerRejected();
             if (status != 200) throw new BridgeUnavailable();
             try (var stream = connection.getInputStream()) {
                 byte[] bytes = stream.readNBytes(MAX_RESPONSE + 1);
@@ -86,6 +108,9 @@ class CorePracticeClient implements RankingNames {
             if (connection != null) connection.disconnect();
         }
     }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private record ChallengeGrant(long userId, long resultId, int reachedRound, String submissionId) {}
 
     static final class CallerRejected extends RuntimeException {}
     static final class BridgeUnavailable extends RuntimeException {}
