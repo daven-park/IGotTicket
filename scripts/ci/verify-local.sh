@@ -34,7 +34,9 @@ base_revision=$(git rev-parse --verify --end-of-options "$base^{commit}") || exi
 initial_status=$(git status --porcelain --untracked-files=all --ignore-submodules=none) || exit 1
 
 cache="$git_dir/verify-local-cache"
-platform=${VERIFY_LOCAL_PLATFORM:-$(uname -s)-$(uname -m)}
+system=$(uname -s) || exit 1
+machine=$(uname -m) || exit 1
+platform="$system-$machine"
 mkdir -p "$cache" || exit 1
 reports=$(mktemp -d "$cache/run.XXXXXX") || exit 1
 unit_reports=
@@ -82,9 +84,9 @@ while IFS= read -r -d '' path; do
     practice-game/*|backend/src/*/java/*/domain/practice/*|backend/src/main/java/com/ticketing/game/*|\
     backend/src/main/java/com/ticketing/backend/global/response/ApiResponse.java|\
     backend/src/main/java/com/ticketing/backend/global/exception/UnauthorizedException.java|\
-    backend/src/main/resources/db/migration/V[56]__practice_*.sql)
+    backend/src/main/resources/db/migration/*|.dockerignore)
       practice=true ;;
-    backend/external-concert-catalog/*|.github/workflows/gke-app-verification.yml)
+    backend/external-concert-catalog/*|.github/workflows/gke-app-verification.yml|backend/gradlew|backend/gradle/*)
       practice=true; catalog=true ;;
   esac
   case "$path" in

@@ -4,7 +4,7 @@ on:
     branches: [develop]
     paths-ignore:
       - docs/**
-      - '**/*.md'
+      - '*.md'
       - .github/ISSUE_TEMPLATE/**
 permissions:
   contents: read

@@ -9,7 +9,7 @@ on:
       - scripts/gke/**
       - scripts/rollout/**
       - infra/**
-      - .github/workflows/**
+      - .github/**
   workflow_call:
 permissions:
   contents: read
