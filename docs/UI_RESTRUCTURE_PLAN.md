@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P8 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P9 구현 완료.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -435,7 +435,7 @@ P8 검수 반영: `DisabledRealBetsSecurityTest` ‘UIR-BET-01’: `keeps bets d
 
 P8 경계 테스트(작업자 추가): T8b 프론트(`RealDetail.test.tsx`, `RealResult.test.tsx`): `disables placement when my points summary already reports the daily cap`, `rejects fractional stakes and amounts outside the balance and absolute caps`, `shows lookup failures without enabling placement`, `responds to server conflicts and feature disablement after the bet box loads`, `preserves the successful placement if the refreshed balance lookup fails`, `shows a submission error and allows another attempt`, `highlights my monthly rank without adding a duplicate top-five row`, `keeps the booking result and round board visible when P8 lookups fail`
 
-### P9 펫 키우기 (game)
+### P9 펫 키우기 (game, 구현 완료)
 
 착수 전에 별도 명세에서 요구사항(UIR-PET-*)을 확정한다. 7장의 방향(먹이·아이템, 경험치·레벨, 최대 8시간 방치 보상, 외형만 바꾸는 꾸미기)을 따른다.
 > [P9 펫 키우기 명세 제안](services/pet.md)
