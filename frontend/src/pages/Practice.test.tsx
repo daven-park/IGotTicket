@@ -89,7 +89,10 @@ describe('UIR-PT-02 challenge result points', () => {
     expect(dialog.getByText('오늘 챌린지 포인트를 불러오는 중')).toBeTruthy();
     releasePoints();
     expect(await dialog.findByText('오늘 챌린지 290P / 300P')).toBeTruthy();
-    expect(apiClient.post).toHaveBeenCalledWith('/api/practice/results', { mode: 'challenge', siteId: 'basic', venueId: null, reachedRound: 1, totalMs: 800 });
+    expect(apiClient.post).toHaveBeenCalledWith('/api/practice/results', {
+      mode: 'challenge', siteId: 'basic', venueId: null, reachedRound: 1, totalMs: 800,
+      submissionId: expect.any(String),
+    });
     expect(apiClient.get).toHaveBeenCalledWith('/api/points/me');
     const pointsRequest = vi.mocked(apiClient.get).mock.calls.findIndex(([url]) => url === '/api/points/me');
     expect(vi.mocked(apiClient.post).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(apiClient.get).mock.invocationCallOrder[pointsRequest]);

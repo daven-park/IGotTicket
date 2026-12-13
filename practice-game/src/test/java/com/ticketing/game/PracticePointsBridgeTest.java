@@ -72,7 +72,7 @@ class PracticePointsBridgeTest {
     @Test
     @DisplayName("rolls back the saved result when the core grant call fails")
     void rollsBackWhenGrantFails() throws Exception {
-        when(core.grantChallenge(42L, 71L, 4)).thenThrow(new CorePracticeClient.BridgeUnavailable());
+        when(core.grantChallenge(42L, 71L, 4, null)).thenThrow(new CorePracticeClient.BridgeUnavailable());
 
         submit().andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.success").value(false));
 
@@ -80,7 +80,7 @@ class PracticePointsBridgeTest {
         order.verify(connection).setAutoCommit(false);
         order.verify(results).save(any());
         order.verify(bests).save(any());
-        order.verify(core).grantChallenge(42L, 71L, 4);
+        order.verify(core).grantChallenge(42L, 71L, 4, null);
         order.verify(connection).rollback();
         verify(connection, never()).commit();
     }
@@ -88,7 +88,7 @@ class PracticePointsBridgeTest {
     @Test
     @DisplayName("returns the core grant on success")
     void returnsCoreGrant() throws Exception {
-        when(core.grantChallenge(42L, 71L, 4)).thenAnswer(call -> {
+        when(core.grantChallenge(42L, 71L, 4, null)).thenAnswer(call -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isTrue();
             return 10;
         });
@@ -98,8 +98,36 @@ class PracticePointsBridgeTest {
                 .andExpect(jsonPath("$.data.pointsGranted").value(10));
 
         var order = inOrder(core, connection);
-        order.verify(core).grantChallenge(42L, 71L, 4);
+        order.verify(core).grantChallenge(42L, 71L, 4, null);
         order.verify(connection).commit();
+    }
+
+    @Test
+    @DisplayName("forwards the submission id to core")
+    void forwardsSubmissionId() throws Exception {
+        String submissionId = "a45c2a3f-e338-4708-afa7-75e695b294fc";
+
+        submitWithId(submissionId).andExpect(status().isCreated());
+
+        verify(core).grantChallenge(42L, 71L, 4, submissionId);
+    }
+
+    @Test
+    @DisplayName("rejects malformed submission ids before saving the result")
+    void rejectsMalformedSubmissionIds() throws Exception {
+        for (String submissionId : new String[] {"invalid", "", "1-1-1-1-1"}) {
+            submitWithId(submissionId).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success").value(false));
+        }
+        verify(results, never()).save(any());
+    }
+
+    private ResultActions submitWithId(String submissionId) throws Exception {
+        return mvc.perform(post("/api/practice/results").header("Authorization", "Bearer fixture")
+                .contentType("application/json")
+                .content("""
+                        {"mode":"challenge","siteId":"basic","reachedRound":4,"totalMs":1000,"submissionId":"%s"}
+                        """.formatted(submissionId)));
     }
 
     private ResultActions submit() throws Exception {

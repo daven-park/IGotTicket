@@ -9,6 +9,9 @@ import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
+SUBMISSION_ID = "a45c2a3f-e338-4708-afa7-75e695b294fc"
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
@@ -19,7 +22,9 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/internal/points/challenge":
             grant = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if not (self.headers.get("Content-Type") == "application/json"
-                    and grant.keys() == {"userId", "resultId", "reachedRound"}
+                    and (grant.keys() == {"userId", "resultId", "reachedRound"}
+                         or (grant.keys() == {"userId", "resultId", "reachedRound", "submissionId"}
+                             and grant["submissionId"] == SUBMISSION_ID))
                     and grant["userId"] in (1, 2) and isinstance(grant["resultId"], int)
                     and grant["resultId"] > 0 and grant["reachedRound"] == 2
                     and self.headers.get("Authorization") is None):
@@ -40,7 +45,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/internal/practice/names" and self.headers.get("X-Practice-Ids") == "1,2":
             return self.reply(200, {"1": "Synthetic player"})
         if self.path == "/internal/points/challenge":
-            return self.reply(200, {"pointsGranted": 10})
+            return self.reply(200, {"pointsGranted": 20 if grant.get("submissionId") == SUBMISSION_ID else 10})
         self.reply(400, None)
 
     def reply(self, status, value):

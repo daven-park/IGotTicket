@@ -42,6 +42,33 @@ class InternalPointsControllerTest extends PointsTestSupport {
     }
 
     @Test
+    @DisplayName("returns the first grant for a repeated submission id")
+    void returnsFirstGrantForRepeatedSubmissionId() throws Exception {
+        long user = createUser("bridge-retry@example.test");
+        UUID submissionId = UUID.randomUUID();
+        insertGrant(user, 290, "CHALLENGE", "challenge:70", MIDNIGHT.minusSeconds(1));
+
+        mvc.perform(grant(user).header("X-Practice-Service", SECRET)
+                        .content("""
+                                {"userId":%d,"resultId":71,"reachedRound":4,"submissionId":"%s"}
+                                """.formatted(user, submissionId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(10));
+
+        time(MIDNIGHT);
+        mvc.perform(grant(user).header("X-Practice-Service", SECRET)
+                        .content("""
+                                {"userId":%d,"resultId":72,"reachedRound":5,"submissionId":"%s"}
+                                """.formatted(user, submissionId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(10));
+
+        assertThat(amounts(user)).containsExactly(290, 10);
+        assertThat(db.queryForList("SELECT source_key FROM point_ledger WHERE user_id = ? ORDER BY id", String.class, user))
+                .containsExactly("challenge:70", "challenge:" + user + ":" + submissionId);
+    }
+
+    @Test
     @DisplayName("rejects internal grants without the bridge secret")
     void rejectsWithoutBridgeAuthentication() throws Exception {
         long user = createUser("bridge-denied@example.test");

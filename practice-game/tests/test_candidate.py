@@ -84,6 +84,12 @@ class StandaloneContract(unittest.TestCase):
         self.assertTrue(body["data"]["bestUpdated"])
         self.assertEqual(body["data"]["pointsGranted"], 10)
 
+    def test_challenge_submission_id_reaches_core_over_http(self):
+        score = dict(self.score(), siteId="yes24", submissionId="a45c2a3f-e338-4708-afa7-75e695b294fc")
+        status, result = self.request("POST", "results", "first", score)
+        self.assertEqual(status, 201)
+        self.assertEqual(result["data"]["pointsGranted"], 20)
+
     @contextmanager
     def peer_reply(self, status, value, operation=None):
         control = Path(os.environ["FIXTURE_CONTROL"])
