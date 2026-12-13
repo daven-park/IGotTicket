@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getRanking, type RankingResponse } from '../api/practice';
 import { useAuthStore } from '../store/authStore';
 import PracticeHome from './PracticeHome';
+import appHtml from '../../index.html?raw';
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('../api/axios', () => ({ apiClient: { get } }));
@@ -199,5 +200,16 @@ describe('UIR-HOME-05', () => {
 
     const board = within(await scores().findByRole('region', { name: 'REAL ROUND' }));
     expect(board.getByText('등록된 기록이 없습니다.')).toBeTruthy();
+  });
+});
+
+describe('UIR-HOME-07 practice home font', () => {
+  it('loads Press Start 2P from the app HTML without adding a page stylesheet', async () => {
+    const html = new DOMParser().parseFromString(appHtml, 'text/html');
+    const font = 'link[rel="stylesheet"][href*="family=Press+Start+2P"]';
+    await act(async () => { showHome(); });
+
+    expect.soft(html.head.querySelectorAll(font)).toHaveLength(1);
+    expect(document.querySelector(font)).toBeNull();
   });
 });
