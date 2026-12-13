@@ -49,9 +49,27 @@ class RealRoundSchedulerTest extends RealModeTestSupport {
     @DisplayName("UIR-ROUND-01")
     class Disabled {
         @Test
-        @DisplayName("UIR-ROUND-01 disables public scheduling by default")
-        void defaultDisabled() {
-            assertThat(context.containsBean("realRoundScheduler")).isFalse();
+        @DisplayName("UIR-ROUND-01 expires existing rounds without opening or creating rounds when public mode is disabled")
+        void expiresExistingRounds() {
+            var lifecycle = context.getBean(RealRoundLifecycle.class);
+            lifecycle.refresh(SLOT, SLOT);
+            lifecycle.refresh(SLOT.plusSeconds(1800), SLOT.plusSeconds(1800));
+            long user = createUser("disabled-round@example.test");
+            db.update("INSERT INTO real_room_entries (room_id, user_id) VALUES (?, ?)", firstRound(), user);
+            assertThat(statuses()).containsExactly("OPEN", "WAITING");
+            long openedEvents = events.stream(PublicRoundOpened.class).count();
+
+            tick(SLOT.plusSeconds(3600));
+            assertThat(statuses()).containsExactly("CLOSED", "WAITING");
+            assertThat(db.queryForObject("SELECT amount FROM point_ledger WHERE user_id = ?", Integer.class, user))
+                    .isEqualTo(10);
+            tick(SLOT.plusSeconds(5400));
+            assertThat(statuses()).containsExactly("CLOSED", "CLOSED");
+            assertThat(events.stream(PublicRoundOpened.class).count()).isEqualTo(openedEvents);
+        }
+
+        private List<String> statuses() {
+            return db.queryForList("SELECT status FROM real_rooms ORDER BY slot_start", String.class);
         }
     }
 

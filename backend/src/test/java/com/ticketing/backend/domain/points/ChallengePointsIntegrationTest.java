@@ -28,7 +28,8 @@ class ChallengePointsIntegrationTest extends PointsTestSupport {
         assertThat(second.path("pointsGranted").asInt(-1)).isEqualTo(30);
         assertThat(second.path("bestUpdated").asBoolean()).isFalse();
         assertThat(db.queryForList("SELECT source_key FROM point_ledger ORDER BY id", String.class))
-                .containsExactly("challenge:" + first.path("id").asLong(), "challenge:" + second.path("id").asLong());
+                .containsExactly("challenge:core:" + user + ":" + first.path("id").asLong(),
+                        "challenge:core:" + user + ":" + second.path("id").asLong());
     }
 
     @Test

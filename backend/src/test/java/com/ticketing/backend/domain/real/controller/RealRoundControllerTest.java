@@ -2,6 +2,8 @@ package com.ticketing.backend.domain.real.controller;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.ticketing.backend.domain.real.PublicRoundTestSupport;
+import com.ticketing.backend.domain.real.service.RealRoundService;
+import com.ticketing.backend.global.security.AuthenticatedUser;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -11,8 +13,13 @@ import org.springframework.test.context.TestPropertySource;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
 
 import static org.hamcrest.Matchers.nullValue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -24,6 +31,28 @@ class RealRoundControllerTest extends PublicRoundTestSupport {
     @BeforeEach
     void createMember() {
         user = createUser("round-member@example.test");
+    }
+
+    @Test
+    @DisplayName("delegates public round requests to the service without a separate feature check")
+    void delegatesFeatureEnforcement() {
+        var rounds = mock(RealRoundService.class);
+        var principal = mock(AuthenticatedUser.class);
+        when(principal.getId()).thenReturn(1L);
+        when(rounds.next(1L)).thenReturn(Optional.empty());
+        when(rounds.lastRanking(1L, 5)).thenReturn(Optional.empty());
+        var controller = new RealRoundController(rounds);
+
+        controller.next(principal);
+        controller.join(principal, 2L);
+        controller.ranking(principal, 2L, "4");
+        controller.lastRanking(principal, null);
+
+        verify(rounds).next(1L);
+        verify(rounds).join(2L, 1L);
+        verify(rounds).ranking(2L, 1L, 4);
+        verify(rounds).lastRanking(1L, 5);
+        verifyNoMoreInteractions(rounds);
     }
 
     @Nested

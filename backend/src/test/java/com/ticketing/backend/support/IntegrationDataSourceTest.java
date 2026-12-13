@@ -29,7 +29,7 @@ class IntegrationDataSourceTest extends IntegrationTestSupport {
     }
 
     @Test
-    @DisplayName("disables the retention cron in test contexts")
+    @DisplayName("UIR-REAL-09 disables the retention cron in test contexts")
     void disablesRetentionCron() {
         assertThat(environment.getProperty("real.retention.cron")).isEqualTo("-");
         assertThat(scheduledTasks.getScheduledTasks()).noneMatch(task ->

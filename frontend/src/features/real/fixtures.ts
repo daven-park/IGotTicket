@@ -14,14 +14,14 @@ export const template: RealTemplate = {
   ],
 };
 
-export const room: RealRoom = {
+export const room = {
   roomId: 42,
   concertId: 84,
   status: 'WAITING',
   openAt: '2027-01-01T11:00:00Z',
   expiresAt: '2027-01-01T11:30:00Z',
   briefing: { ...template, targetRound: 2, targetZone: 'VIP', fallbackZone: 'B', seats: 300, competitors: 1001 },
-};
+} satisfies RealRoom;
 
 export const templates: RealTemplates = {
   templates: [

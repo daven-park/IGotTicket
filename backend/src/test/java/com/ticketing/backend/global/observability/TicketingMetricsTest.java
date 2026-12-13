@@ -2,6 +2,7 @@ package com.ticketing.backend.global.observability;
 
 import com.ticketing.backend.domain.booking.repository.BookingRepository;
 import com.ticketing.backend.domain.concert.entity.Concert;
+import com.ticketing.backend.domain.concert.entity.ConcertKind;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
 import com.ticketing.backend.domain.queue.config.QueueProperties;
 import com.ticketing.backend.domain.queue.scheduler.QueueAdmissionScheduler;
@@ -20,11 +21,14 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class TicketingMetricsTest {
@@ -77,6 +81,48 @@ class TicketingMetricsTest {
                 .tag("concert_id", "1").gauge().value()).isEqualTo(12);
         assertThat(registry.get("queue.estimated.wait.seconds")
                 .tag("concert_id", "1").gauge().value()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("UIR-REAL-05 caches ineligible queue snapshot targets")
+    void cachesIneligibleTargets() {
+        var concerts = mock(ConcertRepository.class);
+        var metrics = new TicketingMetrics(registry, concerts);
+
+        metrics.updateQueueSnapshot(2L, 3, 12, 3);
+        metrics.updateQueueSnapshot(2L, 4, 14, 4);
+
+        verify(concerts).findQueueEligibleConcerts(2L);
+        assertThat(registry.find("queue.active.sessions").tag("concert_id", "2").gauge()).isNull();
+    }
+
+    @Test
+    @DisplayName("UIR-REAL-05 does not block another snapshot on a colliding concert id")
+    void doesNotHoldSnapshotMapDuringLookup() throws Exception {
+        var concerts = mock(ConcertRepository.class);
+        var metrics = new TicketingMetrics(registry, concerts);
+        var lookupStarted = new CountDownLatch(1);
+        var releaseLookup = new CountDownLatch(1);
+        when(concerts.findQueueEligibleConcerts(1L)).thenAnswer(invocation -> {
+            lookupStarted.countDown();
+            assertThat(releaseLookup.await(15, TimeUnit.SECONDS)).isTrue();
+            return List.of();
+        });
+
+        long collidingId = 1L << 32;
+        var lookup = CompletableFuture.runAsync(() -> metrics.updateQueueSnapshot(1L, 0, 0, 0));
+        try {
+            assertThat(lookupStarted.await(5, TimeUnit.SECONDS)).isTrue();
+            CompletableFuture.runAsync(() ->
+                    metrics.updateQueueSnapshot(collidingId, ConcertKind.NORMAL, 1, 0, 0))
+                    .get(3, TimeUnit.SECONDS);
+        } finally {
+            releaseLookup.countDown();
+            lookup.get(5, TimeUnit.SECONDS);
+        }
+
+        assertThat(registry.get("queue.active.sessions").tag("concert_id", Long.toString(collidingId))
+                .gauge().value()).isEqualTo(1);
     }
 
     @Nested

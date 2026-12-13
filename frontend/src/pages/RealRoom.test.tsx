@@ -408,3 +408,15 @@ describe('UIR-REAL-11 booking expiry and retry', () => {
     expect(createBooking).toHaveBeenCalledTimes(2);
   });
 });
+
+describe('UIR-REAL-09 archived room queue', () => {
+  it('links to the result without connecting to the queue for an archived room', async () => {
+    vi.mocked(getRealRoom).mockResolvedValue({ ...room, concertId: null, status: 'CLOSED' });
+    show('queue', { entry });
+
+    const result = await screen.findByRole('link', { name: '결과 보기' });
+    expect(result.getAttribute('href')).toBe('/real/42/result');
+    expect(getQueueStatus).not.toHaveBeenCalled();
+    expect(useQueueSSE).not.toHaveBeenCalled();
+  });
+});
