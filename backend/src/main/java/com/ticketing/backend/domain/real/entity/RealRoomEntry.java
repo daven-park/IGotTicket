@@ -1,6 +1,7 @@
 package com.ticketing.backend.domain.real.entity;
 
 import com.ticketing.backend.domain.concert.entity.Seat;
+import com.ticketing.backend.domain.concert.entity.SeatGrade;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -27,12 +28,24 @@ public class RealRoomEntry {
     @JoinColumn(name = "booked_seat_id")
     private Seat bookedSeat;
 
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    private SeatGrade bookedSeatGrade;
+
+    @Column(length = 10)
+    private String bookedSeatSection;
+
+    @Column(length = 10)
+    private String bookedSeatRow;
+
+    private Integer bookedSeatNumber;
+
     private Instant bookedAt;
 
     private Instant soldOutAt;
 
     public void recordBooking(Seat seat, Instant at) {
-        if (bookedSeat == null) {
+        if (bookedAt == null) {
             bookedSeat = seat;
             bookedAt = at;
         }

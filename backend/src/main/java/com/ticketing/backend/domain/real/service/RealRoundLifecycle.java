@@ -78,7 +78,7 @@ public class RealRoundLifecycle {
     // The caller holds the round row lock used by join and booking.
     void closePublicRound(RealRoom room, Instant closedAt) {
         if (room.getStatus() != RealRoomStatus.CLOSED) {
-            room.closePublicRound(closedAt);
+            room.close(closedAt);
             points.grantPublicJoin(room.getId());
             bets.settleClosedRooms(List.of(room.getId()), closedAt);
         }

@@ -109,7 +109,7 @@ public class RealRoomStateService {
             points.grantPersonalSuccess(room.getUserId(), room.getId(), entry.getQueuePosition(),
                     room.getBotCount(), room.getSeatCount());
             bets.settleBooking(room, userId, entry.getQueuePosition(), bookedAt);
-            room.close();
+            room.close(bookedAt);
             bets.settleClosedRooms(List.of(room.getId()), bookedAt);
         } else {
             points.grantPublicSuccess(userId, room.getId(), entry.getQueuePosition(),
@@ -126,8 +126,9 @@ public class RealRoomStateService {
         Optional<RealRoom> publicRoom = settings.enabled()
                 ? rooms.lockJoinedPublicRound(concertId, userId) : Optional.empty();
         if (publicRoom.isEmpty()) {
-            var closedRooms = rooms.closeIfSoldOut(concertId, userId);
-            bets.settleClosedRooms(closedRooms, clock.instant());
+            Instant now = clock.instant();
+            var closedRooms = rooms.closeIfSoldOut(concertId, userId, now);
+            bets.settleClosedRooms(closedRooms, now);
             return !closedRooms.isEmpty();
         }
         RealRoom room = publicRoom.get();

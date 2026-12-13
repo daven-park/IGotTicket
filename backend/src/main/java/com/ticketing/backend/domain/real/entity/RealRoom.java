@@ -33,8 +33,11 @@ public class RealRoom {
 
     private Instant closedAt;
 
-    @Column(nullable = false, updatable = false, unique = true)
+    @Column(updatable = false, unique = true)
     private Long concertId;
+
+    @Column(insertable = false, updatable = false)
+    private boolean archivedSoldOut;
 
     @Column(nullable = false, updatable = false, length = 50)
     private String templateId;
@@ -115,12 +118,8 @@ public class RealRoom {
         status = RealRoomStatus.OPEN;
     }
 
-    public void closePublicRound(Instant now) {
-        close();
-        closedAt = now;
-    }
-
-    public void close() {
+    public void close(Instant now) {
         status = RealRoomStatus.CLOSED;
+        closedAt = now;
     }
 }

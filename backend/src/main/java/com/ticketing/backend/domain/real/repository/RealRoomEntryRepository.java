@@ -58,7 +58,7 @@ public interface RealRoomEntryRepository extends JpaRepository<RealRoomEntry, Re
             FROM real_room_entries entry
             JOIN real_rooms room ON room.id = entry.room_id
             JOIN users participant ON participant.id = entry.user_id
-            WHERE entry.room_id = :roomId AND entry.booked_seat_id IS NOT NULL AND participant.role <> 'BOT'
+            WHERE entry.room_id = :roomId AND entry.booked_at IS NOT NULL AND participant.role <> 'BOT'
             ORDER BY "totalMs", "clickMs", entry.user_id
             """, nativeQuery = true)
     List<SecuredParticipant> findSecuredParticipants(@Param("roomId") Long roomId);

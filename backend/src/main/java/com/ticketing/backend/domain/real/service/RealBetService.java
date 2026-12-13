@@ -48,7 +48,10 @@ public class RealBetService {
     @Transactional
     public RealBetResponse place(long roomId, long userId, RealBet.Target target, int stake) {
         var room = rooms.lockRoom(roomId).orElseThrow(this::roomNotFound);
-        requireAccess(room, userId);
+        requireMembership(room, userId);
+        if (!rooms.hasRealConcertAndHumanPlayer(room.getConcertId(), userId)) {
+            throw roomNotFound();
+        }
         ledger.lockUser(userId);
         Instant now = clock.instant().truncatedTo(ChronoUnit.MICROS);
         if (room.getStatus() != RealRoomStatus.WAITING || !now.isBefore(room.getOpenAt())
@@ -81,7 +84,10 @@ public class RealBetService {
 
     @Transactional(readOnly = true)
     public Optional<RealBetResponse> myBet(long roomId, long userId) {
-        requireAccess(rooms.findById(roomId).orElseThrow(this::roomNotFound), userId);
+        requireMembership(rooms.findById(roomId).orElseThrow(this::roomNotFound), userId);
+        if (!rooms.isHumanPlayer(userId)) {
+            throw roomNotFound();
+        }
         return bets.findByUserIdAndRoomId(userId, roomId).map(RealBetResponse::from);
     }
 
@@ -112,11 +118,11 @@ public class RealBetService {
         }
     }
 
-    private void requireAccess(RealRoom room, long userId) {
+    private void requireMembership(RealRoom room, long userId) {
         boolean participant = room.isPublic()
                 ? entries.existsById(new RealRoomEntryId(room.getId(), userId))
                 : Long.valueOf(userId).equals(room.getUserId());
-        if (!participant || !rooms.hasRealConcertAndHumanPlayer(room.getConcertId(), userId)) {
+        if (!participant) {
             throw roomNotFound();
         }
     }

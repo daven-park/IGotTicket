@@ -51,6 +51,9 @@ public abstract class IntegrationTestSupport {
         registry.add("spring.datasource.url", postgres::getJdbcUrl);
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
+        // Cached Spring contexts each hold a pool against the same PostgreSQL container.
+        registry.add("spring.datasource.hikari.maximum-pool-size", () -> 4);
+        registry.add("spring.datasource.hikari.minimum-idle", () -> 1);
 
         registry.add("spring.data.redis.host", redis::getHost);
         registry.add("spring.data.redis.port",
