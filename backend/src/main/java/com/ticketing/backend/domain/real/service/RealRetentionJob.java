@@ -10,11 +10,13 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Map;
 
@@ -38,6 +40,7 @@ public class RealRetentionJob implements Runnable {
         }
         this.locks = locks;
         this.transactions = new TransactionTemplate(transactionManager);
+        this.transactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.db = db;
         this.queues = queues;
         this.clock = clock;
@@ -57,19 +60,25 @@ public class RealRetentionJob implements Runnable {
     public void run() {
         Instant now = clock.instant();
         var lock = new LockConfiguration(now, "real-retention", Duration.ofHours(2), Duration.ofHours(1));
-        locks.executeWithLock((Runnable) () -> transactions.executeWithoutResult(status -> cleanBatch(now)), lock);
+        var cutoff = now.minus(retention).atOffset(ZoneOffset.UTC);
+        locks.executeWithLock((Runnable) () -> {
+            Boolean processedBatch;
+            do {
+                processedBatch = transactions.execute(status -> cleanBatch(cutoff));
+            } while (Boolean.TRUE.equals(processedBatch));
+        }, lock);
     }
 
-    private void cleanBatch(Instant now) {
+    private boolean cleanBatch(OffsetDateTime cutoff) {
         var concertIds = db.queryForList("""
                 SELECT room.concert_id
                 FROM real_rooms room JOIN concerts concert ON concert.id = room.concert_id
                 WHERE room.status = 'CLOSED' AND room.closed_at < :cutoff AND concert.kind = 'REAL'
                 ORDER BY room.closed_at, room.id
                 LIMIT :batch FOR UPDATE OF room
-                """, Map.of("cutoff", now.minus(retention).atOffset(ZoneOffset.UTC), "batch", batch), Long.class);
+                """, Map.of("cutoff", cutoff, "batch", batch), Long.class);
         if (concertIds.isEmpty()) {
-            return;
+            return false;
         }
         var params = Map.of("concertIds", concertIds);
         db.update("""
@@ -90,5 +99,6 @@ public class RealRetentionJob implements Runnable {
 
         // Keep the database work retryable if Redis fails before the transaction commits.
         concertIds.forEach(queues::deleteConcertKeys);
+        return true;
     }
 }

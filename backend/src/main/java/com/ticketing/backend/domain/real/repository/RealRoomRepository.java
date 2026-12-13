@@ -35,6 +35,9 @@ public interface RealRoomRepository extends JpaRepository<RealRoom, Long>, RealC
             """, nativeQuery = true)
     boolean hasRealConcertAndHumanPlayer(Long concertId, long userId);
 
+    @Query(value = "SELECT EXISTS (SELECT 1 FROM users WHERE id = :userId AND role <> 'BOT')", nativeQuery = true)
+    boolean isHumanPlayer(long userId);
+
     // Settle bets in the next statement so it sees placements committed while this update waited for room locks.
     @Query(value = """
             WITH closed AS (
