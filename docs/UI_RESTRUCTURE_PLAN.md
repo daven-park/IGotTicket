@@ -398,6 +398,8 @@ P6 경계 테스트(작업자 추가): T6a 백엔드(`domain/real/**/RealRound*T
 
 P6 테스트 결정성(이슈 #216): `RealRoundSchedulerTest` ‘UIR-ROUND-01’: `uses the fixed slot clock in the test context`; 테스트 DB 연결 한도(PR #217 CI): `IntegrationDataSourceTest` `T10d caps the Hikari pool for shared PostgreSQL integration tests`
 
+PR #217 검수 반영: `RealRetentionJobTest` ‘UIR-REAL-09’: `drains every due room in batches within one run`; `RealBetControllerTest` ‘UIR-REAL-09’: `returns my bet after the room concert was cleaned up`; `IntegrationDataSourceTest`: `disables the retention cron in test contexts`
+
 실전 데이터 보관(2026-12-13 사용자 결정 7일): `RealRetentionJobTest` ‘UIR-REAL-09’: `deletes concert, seats and bookings of rooms closed more than seven days ago`, `keeps rooms, results and round rankings`, `skips rooms closed within seven days and active rooms`, `removes the queue redis keys of the deleted concert`, `processes at most one batch per run`; `RealRoomControllerTest` ‘UIR-REAL-09’: `returns a result after the room concert was cleaned up`; 경계: `UIR-REAL-09 leaves inventory and queue keys intact when no room is due for retention`, `UIR-REAL-09 removes a waiting session without an admission token`, `UIR-REAL-09 finishes queue cleanup when a user index expires after scan`, `UIR-REAL-09 rejects retention settings with zero days or zero batch size`
 
 ### P7 포인트 (core, 프론트, 구현 완료)
