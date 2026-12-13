@@ -123,14 +123,17 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 
 - 실제 참여자는 나 한 명이다(R = 1). 순위는 위 계산식으로만 낸다.
 - 기록은 서버 시계(5장)로 맞춘 오픈 시각부터 클릭까지의 ms다. 프론트에서 재므로 조작할 수 있다. 그래서 공개 랭킹은 두지 않고 내 기록만 저장한다.
+- 클릭은 오픈 후 정확히 120,000ms까지 유효하다. 120,000ms를 초과하거나 기한 안에 누르지 않으면 120,001ms로 꼴찌를 표시한다.
 - 오픈 전에 누르면 "아직 열리지 않았습니다"를 보이고 그 판은 실패로 끝난다. 실제 티켓팅의 조기 클릭과 같다.
 
 ## 5. 서버 시계 (D-12)
 
-- `GET /api/time`은 서버 현재 시각을 epoch ms로 돌려준다. 인증이 필요 없다.
+- `GET /api/time`은 공용 `serverClock`의 현재 시각을 epoch ms로 돌려준다. 인증이 필요 없다.
 - 클라이언트는 요청을 몇 번(기본 5회) 보내 `offset = serverMs − (요청 시각 + 응답 시각) / 2`를 계산하고, 왕복 시간이 가장 짧은 측정값을 쓴다.
 - HTTP `Date` 헤더는 초 단위라 쓰지 않는다.
 - 동기화에 실패하면 시계를 숨기고 "서버 시간 확인 실패"를 표시한다. 기기 시각을 서버 시각처럼 보이지 않는다.
+- 내비바 시계는 기기 시간대와 관계없이 KST(Asia/Seoul)로 표시한다.
+- 탭이 다시 보일 때와 포그라운드에서 10분마다 공용 offset을 다시 측정한다. 숨겨진 탭에서는 주기 측정을 멈춘다. 새 측정이 진행되는 동안에는 기존 offset을 쓰며, 빠른 클릭의 각 판에는 시작 시점의 offset을 적용한다.
 - 내비바 시계는 별도 컴포넌트로 두고 100ms 간격으로 텍스트만 갱신한다. Layout 전체를 다시 그리지 않는다.
 - 빠른 클릭 게임과 실전 모드 카운트다운은 같은 offset을 쓴다.
 
@@ -334,11 +337,12 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
-| UIR-CLOCK-01 | `GET /api/time`은 인증 없이 `200`과 `{ serverEpochMs }`를 돌려준다. 값은 서버 `Clock`에서 온다 | `TimeControllerTest` ‘UIR-CLOCK-01’: `returns the server clock epoch millis without authentication` |
+| UIR-CLOCK-01 | `GET /api/time`은 인증 없이 `200`과 `{ serverEpochMs }`를 돌려준다. 값은 전역 설정의 공용 `serverClock`에서 온다. core의 연습, 공연 수집 설정도 같은 Clock 인스턴스를 사용한다. 독립 game은 서버 Clock이 없을 때 기존 시스템 시계를 사용한다 | `TimeControllerTest` ‘UIR-CLOCK-01’: `returns the server clock epoch millis without authentication`, `shares the core clock with practice and the aggregator`, `uses the system clock when practice runs standalone` |
 | UIR-CLOCK-02 | offset 계산은 순수 함수다. 측정값 여러 개 중 왕복 시간이 가장 짧은 것으로 `serverMs − (t0 + t1) / 2`를 낸다. 측정값이 없으면 실패를 돌려준다 | `utils/serverTime.test.ts` ‘UIR-CLOCK-02’: `uses the sample with the shortest round trip`, `returns null when there are no samples` |
-| UIR-CLOCK-03 | 내비바에 서버 시계가 `HH:mm:ss.SSS`로 보인다. 동기화는 5회 측정한다. 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` ‘UIR-CLOCK-03’: `shows server time as HH:mm:ss.SSS after syncing`, `shows a failure notice when syncing fails`; `Layout.test.tsx` ‘UIR-CLOCK-03’: `renders the server clock in the header` (배너 역할과 표시 순서를 검사하며 DOM 깊이에 의존하지 않는다) |
+| UIR-CLOCK-03 | 내비바에 서버 시계가 기기 시간대와 관계없이 KST(Asia/Seoul) `HH:mm:ss.SSS`로 보인다. 동기화는 5회 측정한다. 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` ‘UIR-CLOCK-03’: `shows server time as HH:mm:ss.SSS after syncing`, `shows KST regardless of the device time zone`, `shows a failure notice when syncing fails`; `Layout.test.tsx` ‘UIR-CLOCK-03’: `renders the server clock in the header` |
 | UIR-CLOCK-04 | 시계는 100ms마다 자기 텍스트만 갱신한다. Layout은 다시 그리지 않는다 | `ServerClock.test.tsx` ‘UIR-CLOCK-04’: `updates every 100ms without re-rendering its parent` |
 | UIR-CLOCK-05 | 데스크톱 헤더에서 주 메뉴를 가운데 배치하고 우측에 시계와 인증, 테마 조작을 묶는다. 모바일에서는 시계와 테마, 전체 메뉴 버튼을 우측에 묶는다. 1280px 및 375px Chromium에서 배치를 확인한다 | `Layout.test.tsx` ‘UIR-CLOCK-05’: `groups the server clock with the header actions`; [Chromium 1280px 및 375px 배치 확인](evidence/uir-green-layout/README.md) |
+| UIR-CLOCK-06 | 탭이 다시 보일 때와 포그라운드에서 10분마다 한 번씩 재측정하고 공용 offset을 갱신한다. 구독자가 사라지면 관련 리스너와 타이머를 해제한다 | `hooks/useServerOffset.test.ts` ‘UIR-CLOCK-06’ — `resyncs once for all consumers when the tab becomes visible`, `resyncs every ten foreground minutes and stops after the last consumer unmounts` |
 
 ### P4 빠른 클릭 게임 (game, 프론트, 구현 완료)
 
@@ -347,7 +351,9 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | UIR-CLICK-01 | 가상 참여자 계산은 순수 함수다(4장 식). `t`가 커질수록 빠른 가상 참여자 수가 줄지 않는다. 기본값, R = 1일 때 0초 → 0명, 0.214초 → 211명, 3.512초 → 2,961명, 10초 → 6,320명, 30초 → 9,501명, 120.001초 → 9,999명이다. R ≥ N이면 0명이다. 순위 = 빠른 실제 + 빠른 가상 + 1, 전체 = R + V, 상위 % = ceil(순위 / 전체 × 100) | `features/practice/clickRank.test.ts` ‘UIR-CLICK-01’: `counts faster virtual participants for the reference times`, `never decreases as the click time grows`, `returns zero virtual participants when real participants fill N`, `computes rank, total and top percent`, `uses the supplied distribution options` |
 | UIR-CLICK-02 | 초 표시는 순수 함수다. 3512ms → `3.512초`, 0ms → `0.000초` | `clickRank.test.ts` ‘UIR-CLICK-02’: `formats milliseconds as seconds with three decimals` |
 | UIR-CLICK-03 | 시작하면 서버 시계 기준 3초 카운트다운 뒤 오픈된다. 오픈되면 버튼이 활성화되고, 클릭하면 서버 시계 기준 ms 기록, 순위(10,000명 중), 상위 %, 실제·가상 인원을 보인다. 오픈 전 클릭은 "아직 열리지 않았습니다"로 그 판이 실패로 끝난다. 다시 하기가 있다 | `pages/QuickClick.test.tsx` ‘UIR-CLICK-03’: `enables the button at open and shows the click record and rank card`, `fails the round when clicked before open`, `starts a new round from the retry button`; `AppRoutes.test.tsx` ‘UIR-CLICK-03’: `renders the quick click game at /practice/quick-click`; `PracticeHome.test.tsx` ‘UIR-CLICK-03’: `links the quick click stage to the game` |
-| UIR-CLICK-04 | 기록은 localStorage에 최근 20개와 최고 기록을 저장한다. 로그인 사용자는 그 판이 이 기기의 최고 기록을 갱신했을 때만(2026-12-12 사용자 결정, 연습 기록 공통 제출 제한 60초 10회와 충돌 방지) `POST /api/practice/results`에 `mode='quick-click'`, `siteId='basic'`, `venueId=null`, `reachedRound=0`, `totalMs=클릭 ms`(0~120,000)로 올리고 최고 기록은 가장 빠른 값이다. 업로드 실패는 화면 흐름을 막지 않는다. 공개 랭킹은 없다: `GET /api/practice/ranking?mode=quick-click`은 400 | `QuickClick.test.tsx` ‘UIR-CLICK-04’: `stores each record and the best in localStorage`, `uploads the record for logged-in users only`, `uploads only when the round beats the local best`, `keeps the result visible when the upload fails`; 경계 `QuickClick.test.tsx`: `waits for the sync attempt to finish before starting`, `uses device time and shows a notice when all sync samples fail`, `ranks an untouched round last after 120 seconds without uploading it`, `uses the click timestamp when the countdown timer has not run`, `uses the timeout result when a click arrives after the deadline before the timer runs`, `keeps the result and session best visible when storage is unavailable`, `starts fresh when the stored record data is malformed`, `ignores an upload failure from the previous round after retry`; `PracticeResultServiceTest` ‘UIR-CLICK-04’: `accepts a quick-click record and keeps the fastest as best`; `PracticeResultControllerTest` ‘UIR-CLICK-04’: `accepts both quick-click time boundaries`; `PracticeResultControllerTest` ‘UIR-CLICK-04’: `rejects an invalid quick-click record with 400`; `PracticeRankingQueryTest` ‘UIR-CLICK-04’: `rejects a quick-click ranking query` |
+| UIR-CLICK-04 | 기록은 localStorage에 로그인 계정별로 최근 20개와 최고 기록을 저장한다. 비로그인 기록과 기존 공용 키는 게스트 기록으로 유지한다. 로그인 사용자는 자신의 최고 기록을 갱신한 유효한 판 또는 대기 중인 최고 기록의 재시도만 `POST /api/practice/results`에 `mode='quick-click'`, `siteId='basic'`, `venueId=null`, `reachedRound=0`, `totalMs=클릭 ms`(0~120,000)로 올리고 최고 기록은 가장 빠른 값이다. 업로드 실패는 화면 흐름을 막지 않는다. 대기 중인 최고 기록은 다음 같은 계정의 로그인 상태 진입 또는 다음 유효한 클릭 결과에서 한 번 전송한다. 더 빠른 기록이 생기면 대기 기록을 교체하고, 성공한 기록은 다시 보내지 않는다. 공개 랭킹은 없다: `GET /api/practice/ranking?mode=quick-click`은 400 | `QuickClick.test.tsx` ‘UIR-CLICK-04’: `stores each record and the best in localStorage`, `uploads the record for logged-in users only`, `uploads only when the round beats the local best`, `keeps the result visible when the upload fails`; 경계 `QuickClick.test.tsx`: `waits for the sync attempt to finish before starting`, `uses device time and shows a notice when all sync samples fail`, `uses the click timestamp when the countdown timer has not run`, `uses the timeout result when a click arrives after the deadline before the timer runs`, `keeps the result and session best visible when storage is unavailable`, `starts fresh when the stored record data is malformed`, `ignores an upload failure from the previous round after retry`; `PracticeResultServiceTest` ‘UIR-CLICK-04’: `accepts a quick-click record and keeps the fastest as best`; `PracticeResultControllerTest` ‘UIR-CLICK-04’: `accepts both quick-click time boundaries`; `PracticeResultControllerTest` ‘UIR-CLICK-04’: `rejects an invalid quick-click record with 400`; `PracticeRankingQueryTest` ‘UIR-CLICK-04’: `rejects a quick-click ranking query` |
+| UIR-CLICK-05 | 각 판은 시작 시점의 서버 offset으로 측정한다. 정확히 120,000ms 클릭은 유효하며 1ms 뒤에는 미클릭 판을 시간 초과로 끝낸다 | `pages/QuickClick.test.tsx` ‘UIR-CLICK-05’ — `accepts and uploads a click at exactly 120000 ms`, `keeps the starting offset for an active round after resync`; 변경된 타임아웃 수락 테스트 ‘UIR-CLICK-03’ — `ranks an untouched round last after the inclusive deadline without uploading it` |
+| UIR-CLICK-06 | 게스트, 로그인 계정별 최고 기록은 서로 업로드를 막지 않는다. 다음 유효한 클릭 결과 또는 같은 계정의 재진입에서 실패한 최고 기록을 재전송하고 성공 시 대기를 해제한다. 더 빠른 판은 대기 중인 기록을 교체한다 | `pages/QuickClick.test.tsx` ‘UIR-CLICK-06’ — `isolates quick-click bests across guests and signed-in accounts`, `retries the failed best on the next valid click and stops after success`, `retries a persisted pending best only for its owner on reentry`, `replaces a failed pending best with a faster click` |
 
 ### P5 실전 개인 모드 (core, 프론트, 구현 완료)
 
@@ -430,6 +436,8 @@ P7 챌린지 지급 경로([포인트 서비스](services/points.md#트랜잭션
 P7 제출 ID(사용자 결정): `InternalPointsControllerTest` ‘UIR-PT-04’: `returns the first grant for a repeated submission id`; `PracticePointsBridgeTest` ‘UIR-PT-04’: `forwards the submission id to core`; `usePracticeBackend.test.ts` ‘UIR-PT-04’: `reuses the submission id when retrying the same registration`
 
 UIR-PT-04 구버전 요청에 새로 지급할 때 `challenge:<sourceService>:<userId>:<resultId>`를 쓴다. 기존 `challenge:<resultId>` 행은 같은 사용자에 한해 원래 금액을 반환한다. `InternalPointsControllerTest` — `scopes new legacy grants to the source service and user`, `reuses an existing legacy grant only for its original user`.
+
+P7 제출 ID 보존(UIR-PT-04, #210). 프론트는 계정과 등록 기록별 UUID를 localStorage에 보존하고 재진입해도 재사용한다. 성공한 등록의 UUID를 지운다. `usePracticeBackend.test.ts` ‘UIR-PT-04’ — `reuses a pending submission id across remounts and clears it on success`, `isolates pending submission ids by account and registration`, `reuses a submission id in memory when storage is unavailable`.
 
 P7 경계 테스트(작업자 추가): game `PracticePointsBridgeTest` — `rejects malformed submission ids before saving the result`; `practice-game/tests/test_candidate.py` — `test_challenge_submission_id_reaches_core_over_http`; T7b 프론트(`pages/Practice.test.tsx`, `components/Layout.test.tsx`): `keeps a saved award visible when the daily points lookup fails`, `hides the previous award when a new best is awaiting registration`, `updates the visible balance after a challenge submission on the same page`
 

@@ -1,5 +1,8 @@
 # 구현 진행 현황
 
+2026-12-13 UIR 후속 #190, #191, #192, #196, #197, #198, #210의 [수락 기준](UI_RESTRUCTURE_PLAN.md#8-요구사항과-수락-기준)을 작업 브랜치에 반영했다. 공용 서버 시계, 계정별 빠른 클릭 기록과 재전송, 새로고침 후 챌린지 제출 ID 재사용을 포함한다.
+
+
 2026-12-14 GKE 배포 컨트롤러에 검토된 DB migration 승인(CD-12)과 운영자 백업·승인·복원 도구(CD-13)를 추가했다(사용자 결정, main #234). deployer RBAC에 `gke-db-approval` `get`만 추가해 클러스터에 적용했다. UI 개편 빌드(V10–V14)는 [DB 변경 배포](GKE_CICD_RUNBOOK.md#db-변경-배포) 절차로 운영 창에서 전개한다.
 
 2026-12-14 저장소 이름을 `daven-park/IGotTicket`으로 바꾸고 공개로 전환했다(사용자 결정, Actions 월 한도 소진 대응). 코드·배포 선언·현재 문서의 저장소 경로를 새 이름으로 바꿨고 과거 증거(`docs/evidence/`)는 그대로 둔다. GKE 배포의 GCP Workload Identity 조건(`infra/gcp-gke/test/cicd.tf`의 `github_workflow_root`)은 GCP에 다시 적용해야 develop 배포 인증이 통과한다(IAM 변경, 사용자 승인 필요). GKE 배포 컨트롤러는 `main`의 `scripts/gke/cicd.py`로 저장소 이름을 확인하므로, GIT_RULES의 main CI/controller 별도 PR로 같은 이름 변경을 `main`에도 반영해야 한다(사용자 승인 필요). 기존 Argo CD 설치는 repository Secret의 `url`을 새 주소로 바꾼다([Argo CD 절차](../deploy/argocd/README.md)).
