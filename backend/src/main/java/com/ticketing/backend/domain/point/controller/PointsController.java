@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.point.controller;
 
+import com.ticketing.backend.domain.point.dto.MonthlyBetRanking;
 import com.ticketing.backend.domain.point.dto.PointGrant;
 import com.ticketing.backend.domain.point.dto.PointsSummary;
 import com.ticketing.backend.domain.point.service.PointsService;
@@ -23,6 +24,17 @@ public class PointsController {
     @GetMapping("/me")
     public ApiResponse<PointsSummary> me(@AuthenticationPrincipal AuthenticatedUser user) {
         return ApiResponse.success(points.summary(user.getId()));
+    }
+
+    @GetMapping("/bets/monthly")
+    public ApiResponse<MonthlyBetRanking> monthlyBetRanking(
+            @AuthenticationPrincipal AuthenticatedUser user,
+            @RequestParam(required = false) String limit) {
+        int size = limit == null ? 5 : Integer.parseInt(limit);
+        if (size < 1 || size > 50) {
+            throw new IllegalArgumentException("월간 배수 도전 랭킹의 크기는 1~50이어야 합니다.");
+        }
+        return ApiResponse.success(points.monthlyBetRanking(user.getId(), size));
     }
 
     @GetMapping("/history")

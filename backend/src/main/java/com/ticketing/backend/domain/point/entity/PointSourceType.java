@@ -4,5 +4,7 @@ public enum PointSourceType {
     CHALLENGE,
     REAL_PERSONAL,
     REAL_PUBLIC_SUCCESS,
-    REAL_PUBLIC_JOIN
+    REAL_PUBLIC_JOIN,
+    BET_STAKE,
+    BET_WIN
 }

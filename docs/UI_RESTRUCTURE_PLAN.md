@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P7 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P8 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -416,14 +416,24 @@ P7 제출 ID(사용자 결정): `InternalPointsControllerTest` ‘UIR-PT-04’: 
 
 P7 경계 테스트(작업자 추가): T7b 프론트(`pages/Practice.test.tsx`, `components/Layout.test.tsx`): `keeps a saved award visible when the daily points lookup fails`, `hides the previous award when a new best is awaiting registration`, `updates the visible balance after a challenge submission on the same page`
 
-### P8 배수 도전 (core, game)
+### P8 배수 도전 (core, game, 구현 완료)
 
-| ID | 수락 기준 | 테스트 |
-| --- | --- | --- |
-| UIR-BET-01 | 오픈 전까지만 걸 수 있다. 금액은 10 이상 `min(500, 잔액 20%)` 이하, 하루 5회. 범위 밖은 `400` | ‘UIR-BET-01’ |
-| UIR-BET-02 | 결과 판정과 함께 목표 달성이면 배수만큼 지급, 실패면 건 포인트를 차감한다. 정산은 한 번만 된다 | ‘UIR-BET-02’ |
-| UIR-BET-03 | 개인 모드는 기본 난이도 미만이면 걸 수 없다 | ‘UIR-BET-03’ |
-| UIR-BET-04 | 이달의 배수 도전 랭킹은 그달 성공 정산 포인트 합계로 매기고 실패 차감은 빼지 않는다. 같으면 먼저 도달한 사람이 앞이다. 매월 1일 00:00(KST)에 새로 집계한다 | ‘UIR-BET-04’, `RealResult.test.tsx` |
+| 작업 | ID | 수락 기준 | 테스트 |
+| --- | --- | --- | --- |
+| T8a | UIR-BET-01 | `real.bet.enabled` 기본값은 `false`이고 도전 API는 모두 404다. 어떤 배포 환경에서도 [10장의 법적 검토](#10-남은-확인-사항) 완료 후 사용자 승인으로만 플래그를 켠다. 활성 상태에서 REAL 방의 소유자 또는 공용 참가자만 오픈 전에 정수 `10 ≤ stake ≤ min(500, floor(balance × 0.2))`를 걸 수 있다. 범위 밖은 400, 오픈 시각부터 또는 동일 방 중복은 409, KST 당일 5회 소진은 429다. 차감과 등록은 원자적이며 동시 요청도 잔액과 한도를 지킨다. 내 도전은 200, 없으면 204다. | `real/controller/RealBetControllerTest.java` — `UIR-BET-01 returns 404 from all bet endpoints by default`, `UIR-BET-01 creates and reads my bet in personal and joined public rooms`, `UIR-BET-01 returns 204 without a bet and 404 without room access`, `UIR-BET-01 rejects invalid targets and stakes with 400`, `UIR-BET-01 returns 409 at open and for a duplicate bet`, `UIR-BET-01 returns 429 on the sixth bet and resets the limit at KST midnight`<br>`real/RealBetIntegrationTest.java` — `UIR-BET-01 serializes concurrent placements before checking the balance and daily limit`, `UIR-BET-01 rolls back placement and debit together` |
+| T8b | UIR-BET-01 | 상세 오른쪽 미션 카드 아래에서 오픈 전 안내와 포인트 구매, 양도, 환전 불가 안내를 표시한다. 금액 입력과 한도 안의 50P, 100P, 200P 칩, 목표를 제공하고 `201` 후 내 도전과 갱신된 잔액을 표시한다. `204`는 내 도전 없음, `404`는 숨김, 중복, 오픈, 잔액 부족, 일일 한도 소진은 비활성 사유로 표시한다. | `pages/RealDetail.test.tsx` — `describe('UIR-BET-01 pre-open bet placement')`, `shows the bet box below the mission with eligible stake chips and points terms`, `submits the selected target and integer stake and refreshes the balance`, `hides the bet box when the bet endpoint returns 404`, `disables placement with a reason when open, already placed, or below the minimum balance`, `shows the daily limit reason after a 429 response` |
+| T8a | UIR-BET-02 | V12는 기존 지급을 보존하고 등록 시 `BET_STAKE` 차감만 음수로 허용한다. 결과 판정과 함께 P7 분모로 `SEAT` ×1.5, `TOP30` ×2, `TOP10` ×3 목표를 판정한다. 성공 시 `BET_WIN`으로 지급액을 내림하고 실패는 추가 차감 없이 `LOST`로 정산한다. 판정과 원장 쓰기는 함께 롤백되며 모든 종료 경로와 재시도에서 한 번만 정산한다. | `points/repository/RealBetMigrationTest.java` (Testcontainers) — `UIR-BET-02 preserves V11 grants and enforces signed sources and unique bets in V12`<br>`real/RealBetIntegrationTest.java` — `UIR-BET-02 applies all fixed multipliers and floors the winning payout`, `UIR-BET-02 uses P7 competitor denominators at both rank thresholds`, `UIR-BET-02 settles sold-out and expired bets without a second debit`, `UIR-BET-02 settles only once across result retries and room closure`, `UIR-BET-02 rolls back the result and settlement when the win write fails` |
+| T8b | UIR-BET-02 | 상세에서 고정된 세 목표와 배수, 성공 지급액과 실패 금액을 표시한다. 결과에서 내 도전의 `PLACED`, `WON`, `LOST` 상태를 읽어 각각 정산 대기, 지급, 차감으로 표시한다. `204` 및 `404`에서는 정산 표시를 숨긴다. | `pages/RealDetail.test.tsx` — `describe('UIR-BET-02 fixed bet targets')`, `previews the fixed target multipliers, floored payout and stake loss`<br>`pages/RealResult.test.tsx` — `describe('UIR-BET-02 bet settlement')`, `shows pending, won and lost settlements from my bet`, `hides settlement when my bet is absent or betting is disabled` |
+| T8a | UIR-BET-03 | 개인 방에서 `seatCount ≤ 500`과 `botCount ≥ 1000`을 모두 만족할 때만 등록한다. 조건 미충족은 400이다. | `real/controller/RealBetControllerTest.java` — `UIR-BET-03 returns 400 for a personal room below the required difficulty`<br>`real/RealBetIntegrationTest.java` — `UIR-BET-03 enforces both inclusive personal difficulty boundaries` |
+| T8b | UIR-BET-03 | 개인 방의 좌석 수와 경쟁 인원으로 난이도를 확인하고 조건 미충족 시 이유를 표시하며 등록을 비활성화한다. 공용 회차에는 개인 난이도 제한을 적용하지 않는다. | `pages/RealDetail.test.tsx` — `describe('UIR-BET-03 personal bet difficulty')`, `disables betting below the personal difficulty threshold`, `allows eligible personal rooms and skips the personal difficulty check for public rounds` |
+| T8a | UIR-BET-04 | 현재 KST 월의 `BET_WIN` 합계 내림차순, 같은 합계는 먼저 달성한 순서로 순위를 매긴다. 실패 차감은 집계하지 않는다. 매월 1일 00:00 KST에 새로 집계한다. 기본 상위 5명과 별도로 내 순위 또는 `null`을 반환한다. | `points/MonthlyBetRankingIntegrationTest.java` — `UIR-BET-04 ranks wins by gross payout and breaks ties by earliest reach`, `UIR-BET-04 starts a new ranking at the first KST midnight of the month`, `UIR-BET-04 returns the monthly JSON with a default limit of five and my rank outside the list`, `UIR-BET-04 returns an empty list and null rank without wins and rejects invalid limits` |
+| T8b | UIR-BET-04 | 공용 결과 배너의 두 번째 랭킹판 “이달의 배수 도전”에 월간 상위 5명과 내 순위 또는 순위 없음 상태를 표시한다. 랭킹 API가 `404`이면 월간 랭킹판을 숨긴다. | `pages/RealResult.test.tsx` — `describe('UIR-BET-04 monthly bet ranking')`, `shows the monthly board beside the round board with wins, won points and my rank`, `shows an unranked state when the monthly response has no rank for me`, `hides the monthly board when betting is disabled` |
+
+P8 결정 테스트: T8a `PointsControllerTest` ‘UIR-BET-01’: `reports bets placed today and the bet cap`; `RealBetSettlementTest` ‘UIR-BET-02’: `settles open bets on every room and round close path`
+
+P8 검수 반영: `DisabledRealBetsSecurityTest` ‘UIR-BET-01’: `keeps bets disabled for any value other than true`; `DisabledRealRoundsSecurityTest` ‘UIR-ROUND-01’: `keeps public rounds disabled for any value other than true`; `PointsControllerTest` ‘UIR-BET-04’: `rejects a monthly board limit outside 1 to 50`; `RealDetail.test.tsx` ‘UIR-ROUND-03’: `labels a public round detail as public mode`
+
+P8 경계 테스트(작업자 추가): T8b 프론트(`RealDetail.test.tsx`, `RealResult.test.tsx`): `disables placement when my points summary already reports the daily cap`, `rejects fractional stakes and amounts outside the balance and absolute caps`, `shows lookup failures without enabling placement`, `responds to server conflicts and feature disablement after the bet box loads`, `preserves the successful placement if the refreshed balance lookup fails`, `shows a submission error and allows another attempt`, `highlights my monthly rank without adding a duplicate top-five row`, `keeps the booking result and round board visible when P8 lookups fail`
 
 ### P9 펫 키우기 (game)
 

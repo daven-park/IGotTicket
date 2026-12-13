@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { getRealResult, type RealResultWithPoints } from '../api/real';
+import BetSettlement from '../features/real/bet/BetSettlement';
+import PublicBetRankings from '../features/real/bet/PublicBetRankings';
 import { seatLabel } from '../features/real/booking/SeatMaps';
 import { realNumber } from '../features/real/briefing';
 import PublicResultRanking from '../features/real/round/PublicResultRanking';
@@ -34,7 +36,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
 
   return (
     <main className="min-h-dvh bg-slate-100 px-4 py-8 text-slate-900 sm:py-12">
-      <div className="mx-auto max-w-xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+      <div className="mx-auto max-w-xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm md:has-[#monthly-bet-ranking]:max-w-4xl">
         {result ? (
           <>
             <header className={`border-b px-5 py-6 sm:px-8 ${outcomeStyles[result.outcome]}`}>
@@ -60,7 +62,12 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
                 <div><dt className="text-slate-600">예매 번호</dt><dd className="mt-1 font-semibold">{bookingId}</dd></div>
               )}
             </dl>
-            {result.mode === 'PUBLIC' && <PublicResultRanking roundId={roomId} />}
+            <BetSettlement roomId={roomId} />
+            {result.mode === 'PUBLIC' && (
+              <PublicBetRankings>
+                <PublicResultRanking roundId={roomId} />
+              </PublicBetRankings>
+            )}
           </>
         ) : (
           <div className="space-y-3 p-5 sm:p-8">

@@ -2,9 +2,17 @@ package com.ticketing.backend.domain.points.controller;
 
 import com.ticketing.backend.domain.points.PointsTestSupport;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
+import java.time.Clock;
+import java.util.List;
+
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -79,6 +87,56 @@ class PointsControllerTest extends PointsTestSupport {
         invalidPage(owner, "size", "0");
         invalidPage(owner, "size", "51");
         invalidPage(owner, "size", "abc");
+    }
+
+    @Nested
+    @DisplayName("UIR-BET-01")
+    @TestPropertySource(properties = "real.bet.enabled=true")
+    class BetCounters {
+        @MockitoBean(name = "realClock")
+        Clock realClock;
+
+        @Test
+        @DisplayName("reports bets placed today and the bet cap")
+        void reportsBetCounters() throws Exception {
+            when(realClock.instant()).thenReturn(MIDNIGHT.minusSeconds(1));
+            long user = createUser("bet-counter@example.test");
+            insertGrant(user, 100, "CHALLENGE", "fund-counter", MIDNIGHT.minusSeconds(10));
+            var room = createRoom(user);
+            mvc.perform(as(get("/api/points/me"), user)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.today.betsPlaced").value(0))
+                    .andExpect(jsonPath("$.data.today.betCap").value(5));
+
+            var place = post(ROOMS + "/" + room.get("roomId").asLong() + "/bet");
+            mvc.perform(as(place, user).contentType("application/json")
+                            .content("{\"target\":\"SEAT\",\"stake\":10}"))
+                    .andExpect(status().isCreated());
+            mvc.perform(as(get("/api/points/me"), user)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.today.betsPlaced").value(1))
+                    .andExpect(jsonPath("$.data.balance").value(90));
+            time(MIDNIGHT);
+            mvc.perform(as(get("/api/points/me"), user)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.today.betsPlaced").value(0))
+                    .andExpect(jsonPath("$.data.today.betCap").value(5));
+        }
+    }
+
+    @Nested
+    @DisplayName("UIR-BET-04")
+    @TestPropertySource(properties = "real.bet.enabled=true")
+    class MonthlyBoard {
+        @Test
+        @DisplayName("rejects a monthly board limit outside 1 to 50")
+        void rejectsInvalidMonthlyBoardLimit() throws Exception {
+            long user = createUser("monthly-board@example.test");
+            String path = "/api/points/bets/monthly";
+            for (String limit : List.of("1", "50")) {
+                mvc.perform(as(get(path).param("limit", limit), user)).andExpect(status().isOk());
+            }
+            for (String limit : List.of("51", "0", "-1", "9223372036854775808", "1.5", "")) {
+                mvc.perform(as(get(path).param("limit", limit), user)).andExpect(status().isBadRequest());
+            }
+        }
     }
 
     private void invalidPage(long user, String name, String value) throws Exception {

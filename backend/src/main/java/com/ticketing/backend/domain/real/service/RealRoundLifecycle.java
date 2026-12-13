@@ -29,6 +29,7 @@ public class RealRoundLifecycle {
     private final RealRoomRepository rooms;
     private final EntityManager entityManager;
     private final PointsService points;
+    private final RealBetService bets;
     private final RealRoomEntryRepository entries;
     private final RealRoomService roomService;
     private final RealTemplateCatalog templates;
@@ -79,6 +80,7 @@ public class RealRoundLifecycle {
         if (room.getStatus() != RealRoomStatus.CLOSED) {
             room.closePublicRound(closedAt);
             points.grantPublicJoin(room.getId());
+            bets.settleClosedRooms(List.of(room.getId()), closedAt);
         }
     }
 

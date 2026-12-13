@@ -1,9 +1,11 @@
 package com.ticketing.backend.domain.point.service;
 
+import com.ticketing.backend.domain.point.dto.MonthlyBetRanking;
 import com.ticketing.backend.domain.point.dto.PointGrant;
 import com.ticketing.backend.domain.point.dto.PointsSummary;
 import com.ticketing.backend.domain.point.repository.PointLedgerRepository;
 import com.ticketing.backend.domain.practice.service.PracticePointsHook;
+import com.ticketing.backend.domain.real.entity.RealBet;
 import com.ticketing.backend.global.response.PageResponse;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.data.domain.PageImpl;
@@ -15,8 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
@@ -98,7 +102,29 @@ public class PointsService implements PracticePointsHook {
         var day = today();
         var totals = ledger.summarize(userId, day.start(), day.end());
         return new PointsSummary(totals.getBalance(), new PointsSummary.Today(
-                totals.getChallengeGranted(), CHALLENGE_CAP, totals.getPersonalPaidRounds(), PERSONAL_CAP));
+                totals.getChallengeGranted(), CHALLENGE_CAP, totals.getPersonalPaidRounds(), PERSONAL_CAP,
+                totals.getBetsPlaced(), RealBet.DAILY_CAP));
+    }
+
+    public MonthlyBetRanking monthlyBetRanking(long userId, long limit) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("월간 배수 도전 랭킹의 크기는 양의 정수여야 합니다.");
+        }
+        var month = YearMonth.from(clock.instant().atZone(SEOUL));
+        var start = month.atDay(1).atStartOfDay(SEOUL).toInstant();
+        var end = month.plusMonths(1).atDay(1).atStartOfDay(SEOUL).toInstant();
+        var items = new ArrayList<MonthlyBetRanking.Item>();
+        MonthlyBetRanking.Item me = null;
+        for (var win : ledger.monthlyBetWins(userId, start, end, limit)) {
+            var item = new MonthlyBetRanking.Item(win.getRank(), win.getNickname(), win.getWins(), win.getWonPoints());
+            if (win.getRank() <= limit) {
+                items.add(item);
+            }
+            if (win.getUserId() == userId) {
+                me = item;
+            }
+        }
+        return new MonthlyBetRanking(month.toString(), items, me);
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)

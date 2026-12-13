@@ -2,11 +2,17 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { enterQueue } from '../api/queue';
+import { POINTS_BALANCE_UPDATED } from '../api/points';
 import RealDetail from './RealDetail';
 import { room } from '../features/real/fixtures';
+import { useAuthStore } from '../store/authStore';
+import type { RealPublicDetail } from '../types/real';
 import { readQueueTabSession } from '../utils/queueTab';
 
-const { getRealRoom, useServerOffset } = vi.hoisted(() => ({ getRealRoom: vi.fn(), useServerOffset: vi.fn() }));
+const { getRealRoom, useServerOffset, get, post } = vi.hoisted(() => ({
+  getRealRoom: vi.fn(), useServerOffset: vi.fn(), get: vi.fn(), post: vi.fn(),
+}));
+vi.mock('../api/axios', () => ({ apiClient: { get, post } }));
 vi.mock('../api/real', async (importOriginal) => ({
   ...await importOriginal<typeof import('../api/real')>(),
   getRealRoom,
@@ -37,11 +43,14 @@ beforeEach(() => {
   vi.setSystemTime(Date.parse(room.openAt) - 60_000);
   useServerOffset.mockReset().mockReturnValue({ offset: 59_900, failed: false });
   getRealRoom.mockReset().mockResolvedValue(room);
+  get.mockReset().mockRejectedValue({ response: { status: 404 } });
+  post.mockReset();
   vi.mocked(enterQueue).mockReset().mockResolvedValue(entry);
   sessionStorage.setItem('ticketvault-queue-client-id', entry.ownerClientId);
 });
 afterEach(() => {
   cleanup();
+  useAuthStore.getState().clearAuth();
   vi.useRealTimers();
   sessionStorage.clear();
   localStorage.clear();
@@ -164,5 +173,284 @@ describe('UIR-REAL-06', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '예매하기' })));
     expect(screen.getByRole('alert').textContent).toBe('대기열에 입장하지 못했습니다. 다시 시도해 주세요.');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '예매하기' }).disabled).toBe(false);
+  });
+});
+
+describe('UIR-ROUND-03 public round detail', () => {
+  it('labels a public round detail as public mode', async () => {
+    const publicRoom: RealPublicDetail = {
+      ...room,
+      mode: 'PUBLIC',
+      briefing: { ...room.briefing, seats: 500, competitors: 10_000 },
+    };
+    getRealRoom.mockResolvedValue(publicRoom);
+
+    await showDetail();
+
+    expect(screen.getByText('공용 모드')).toBeTruthy();
+  });
+});
+
+const betPath = '/api/real/rooms/42/bet';
+const pointsPath = '/api/points/me';
+const placedBet = {
+  id: 18, roomId: 42, target: 'TOP30', stake: 100, multiplier: 2, status: 'PLACED',
+  createdAt: '2026-12-12T03:00:00Z', settledAt: null,
+};
+
+function setupBet(balance = 750, bet: typeof placedBet | null = null, betsPlaced = 0) {
+  get.mockImplementation(async (url: string) => {
+    if (url === betPath) return bet
+      ? { status: 200, data: { success: true, data: bet, message: null } }
+      : { status: 204, data: '' };
+    if (url === pointsPath) {
+      return {
+        status: 200,
+        data: {
+          success: true,
+          data: {
+            balance,
+            today: { challengeGranted: 0, challengeCap: 300, personalPaidRounds: 0, personalCap: 5, betsPlaced, betCap: 5 },
+          },
+          message: null,
+        },
+      };
+    }
+    throw new Error(`Unexpected URL ${url}`);
+  });
+}
+
+function betBox() {
+  return screen.getByRole('region', { name: '배수 도전' });
+}
+
+function placeButton() {
+  return within(betBox()).getByRole<HTMLButtonElement>('button', { name: '도전 등록' });
+}
+
+describe('UIR-BET-01 pre-open bet placement', () => {
+  it('shows the bet box below the mission with eligible stake chips and points terms', async () => {
+    setupBet();
+    await showDetail();
+
+    expect(betBox().previousElementSibling).toBe(screen.getByRole('region', { name: '이번 미션' }));
+    const box = within(betBox());
+    expect(box.getByText('오픈 전까지만')).toBeTruthy();
+    expect(box.getByText('포인트는 구매, 양도, 환전할 수 없습니다.')).toBeTruthy();
+    expect(box.getByRole('spinbutton', { name: '도전 금액 (P)' })).toBeTruthy();
+    expect(box.getByRole('button', { name: '50P' })).toBeTruthy();
+    expect(box.getByRole('button', { name: '100P' })).toBeTruthy();
+    expect(box.queryByRole('button', { name: '200P' })).toBeNull();
+  });
+
+  it('submits the selected target and integer stake and refreshes the balance', async () => {
+    useAuthStore.setState({ user: { id: 7, email: 'fixture@example.test', name: 'Tester', role: 'USER', createdAt: room.openAt } });
+    setupBet();
+    post.mockImplementationOnce(async () => {
+      setupBet(650, placedBet, 1);
+      return { status: 201, data: { success: true, data: placedBet, message: null } };
+    });
+    await showDetail();
+    const box = within(betBox());
+    fireEvent.click(box.getByRole('button', { name: '100P' }));
+    fireEvent.click(box.getByRole('radio', { name: '상위 30% 이내 좌석 확보 ×2' }));
+    const balanceUpdated = vi.fn();
+    window.addEventListener(POINTS_BALANCE_UPDATED, balanceUpdated, { once: true });
+    try {
+      await act(async () => fireEvent.click(placeButton()));
+    } finally {
+      window.removeEventListener(POINTS_BALANCE_UPDATED, balanceUpdated);
+    }
+
+    expect(post).toHaveBeenCalledExactlyOnceWith(betPath, { target: 'TOP30', stake: 100 });
+    expect(box.getByText('내 도전')).toBeTruthy();
+    expect(box.getByText('상위 30% 이내 좌석 확보 ×2, 100 P')).toBeTruthy();
+    expect(box.getByText('잔액 650 P')).toBeTruthy();
+    expect(balanceUpdated).toHaveBeenCalledWith(expect.objectContaining({ detail: { userId: 7, balance: 650 } }));
+    expect(get.mock.calls.filter(([url]) => url === pointsPath)).toHaveLength(2);
+  });
+
+  it('hides the bet box when the bet endpoint returns 404', async () => {
+    await showDetail();
+
+    expect(get).toHaveBeenCalledWith(betPath);
+    expect(screen.queryByRole('region', { name: '배수 도전' })).toBeNull();
+    expect(screen.getByRole('region', { name: '이번 미션' })).toBeTruthy();
+  });
+
+  it('disables placement with a reason when open, already placed, or below the minimum balance', async () => {
+    setupBet();
+    await showDetail();
+    act(() => vi.advanceTimersByTime(100));
+    expect(placeButton().disabled).toBe(true);
+    expect(within(betBox()).getByText('예매가 이미 열렸거나 방이 종료되었습니다.')).toBeTruthy();
+    cleanup();
+
+    vi.setSystemTime(Date.parse(room.openAt) - 60_000);
+    setupBet(750, placedBet);
+    await showDetail();
+    expect(placeButton().disabled).toBe(true);
+    expect(within(betBox()).getByText('이미 이 방에 도전했습니다.')).toBeTruthy();
+    cleanup();
+
+    setupBet(49);
+    await showDetail();
+    expect(placeButton().disabled).toBe(true);
+    expect(within(betBox()).getByText('도전에 필요한 포인트가 부족합니다.')).toBeTruthy();
+  });
+
+  it('shows the daily limit reason after a 429 response', async () => {
+    setupBet();
+    const message = '오늘 배수 도전 한도를 모두 사용했습니다.';
+    post.mockRejectedValueOnce({
+      response: { status: 429, data: { success: false, data: null, message, code: 'REAL_BET_DAILY_LIMIT' } },
+    });
+    await showDetail();
+    await act(async () => fireEvent.click(placeButton()));
+
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(placeButton().disabled).toBe(true);
+    expect(within(betBox()).getByText(message)).toBeTruthy();
+  });
+
+  it('disables placement when my points summary already reports the daily cap', async () => {
+    setupBet(750, null, 5);
+    await showDetail();
+
+    expect(placeButton().disabled).toBe(true);
+    expect(within(betBox()).getByText('오늘 배수 도전 한도를 모두 사용했습니다.')).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('rejects fractional stakes and amounts outside the balance and absolute caps', async () => {
+    setupBet(10_000);
+    await showDetail();
+    const input = within(betBox()).getByRole('spinbutton', { name: '도전 금액 (P)' });
+
+    for (const value of ['9', '10.5', '501']) {
+      fireEvent.change(input, { target: { value } });
+      expect(placeButton().disabled).toBe(true);
+    }
+    fireEvent.change(input, { target: { value: '500' } });
+    expect(placeButton().disabled).toBe(false);
+    cleanup();
+
+    setupBet(249);
+    await showDetail();
+    const limitedInput = within(betBox()).getByRole('spinbutton', { name: '도전 금액 (P)' });
+    fireEvent.change(limitedInput, { target: { value: '50' } });
+    expect(placeButton().disabled).toBe(true);
+    fireEvent.change(limitedInput, { target: { value: '49' } });
+    expect(placeButton().disabled).toBe(false);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('shows lookup failures without enabling placement', async () => {
+    get.mockRejectedValueOnce(new Error('Unavailable'));
+    await showDetail();
+    expect(within(betBox()).getByText('도전 정보를 불러오지 못했습니다.')).toBeTruthy();
+    cleanup();
+
+    get.mockResolvedValueOnce({ status: 204, data: '' }).mockRejectedValueOnce(new Error('Unavailable'));
+    await showDetail();
+    expect(within(betBox()).getByText('포인트 잔액을 불러오지 못했습니다.')).toBeTruthy();
+    expect(placeButton().disabled).toBe(true);
+    cleanup();
+
+    setupBet();
+    useServerOffset.mockReturnValue({ offset: null, failed: true });
+    await showDetail();
+    expect(within(betBox()).getByText('서버 시간을 확인할 수 없습니다.')).toBeTruthy();
+    expect(placeButton().disabled).toBe(true);
+  });
+
+  it('responds to server conflicts and feature disablement after the bet box loads', async () => {
+    for (const [status, code, message] of [
+      [409, 'REAL_BET_CLOSED', '예매가 이미 열렸거나 방이 종료되었습니다.'],
+      [409, 'REAL_BET_DUPLICATE', '이미 이 방에 도전했습니다.'],
+      [400, 'REAL_BET_DIFFICULTY_LOCKED', '개인 방은 좌석 500석 이하, 봇 1,000명 이상이어야 합니다.'],
+      [404, undefined, undefined],
+    ] as const) {
+      setupBet();
+      post.mockRejectedValueOnce({ response: { status, data: { success: false, data: null, message, code } } });
+      await showDetail();
+      await act(async () => fireEvent.click(placeButton()));
+
+      if (message) {
+        expect(within(betBox()).getByText(message)).toBeTruthy();
+        expect(placeButton().disabled).toBe(true);
+      } else {
+        expect(screen.queryByRole('region', { name: '배수 도전' })).toBeNull();
+      }
+      cleanup();
+    }
+  });
+
+  it('preserves the successful placement if the refreshed balance lookup fails', async () => {
+    setupBet();
+    post.mockImplementationOnce(async () => {
+      get.mockRejectedValueOnce(new Error('Unavailable'));
+      return { status: 201, data: { success: true, data: placedBet, message: null } };
+    });
+    await showDetail();
+    await act(async () => fireEvent.click(placeButton()));
+
+    expect(within(betBox()).getByText('내 도전')).toBeTruthy();
+    expect(within(betBox()).getByText('갱신된 잔액을 불러오지 못했습니다.')).toBeTruthy();
+    expect(placeButton().disabled).toBe(true);
+  });
+
+  it('shows a submission error and allows another attempt', async () => {
+    setupBet();
+    post.mockRejectedValueOnce(new Error('Unavailable'));
+    await showDetail();
+    await act(async () => fireEvent.click(placeButton()));
+
+    expect(within(betBox()).getByRole('alert').textContent).toMatch(/도전을 등록하지 못했습니다/);
+    expect(placeButton().disabled).toBe(false);
+  });
+});
+
+describe('UIR-BET-02 fixed bet targets', () => {
+  it('previews the fixed target multipliers, floored payout and stake loss', async () => {
+    setupBet();
+    await showDetail();
+    const box = within(betBox());
+    fireEvent.change(box.getByRole('spinbutton', { name: '도전 금액 (P)' }), { target: { value: '11' } });
+
+    for (const [target, payout] of [
+      ['좌석 확보 ×1.5', 16],
+      ['상위 30% 이내 좌석 확보 ×2', 22],
+      ['상위 10% 이내 좌석 확보 ×3', 33],
+    ] as const) {
+      fireEvent.click(box.getByRole('radio', { name: target }));
+      expect(box.getByText(`성공 시 +${payout} P · 실패 시 −11 P`)).toBeTruthy();
+    }
+  });
+});
+
+describe('UIR-BET-03 personal bet difficulty', () => {
+  it('disables betting below the personal difficulty threshold', async () => {
+    setupBet();
+    for (const [seats, competitors] of [[501, 1001], [500, 1000]]) {
+      getRealRoom.mockResolvedValue({ ...room, briefing: { ...room.briefing, seats, competitors } });
+      await showDetail();
+      expect(placeButton().disabled).toBe(true);
+      expect(within(betBox()).getByText('개인 방은 좌석 500석 이하, 봇 1,000명 이상이어야 합니다.')).toBeTruthy();
+      cleanup();
+    }
+  });
+
+  it('allows eligible personal rooms and skips the personal difficulty check for public rounds', async () => {
+    setupBet(1_000);
+    getRealRoom.mockResolvedValue({ ...room, briefing: { ...room.briefing, seats: 500, competitors: 1001 } });
+    await showDetail();
+    expect(placeButton().disabled).toBe(false);
+    expect(within(betBox()).getByRole('button', { name: '200P' })).toBeTruthy();
+    cleanup();
+
+    getRealRoom.mockResolvedValue({ ...room, mode: 'PUBLIC', briefing: { ...room.briefing, seats: 500, competitors: 1 } });
+    await showDetail();
+    expect(placeButton().disabled).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 
@@ -29,15 +30,18 @@ public class RealRoomStateService {
     private final RealPublicProperties settings;
     private final RealRoundLifecycle lifecycle;
     private final PointsService points;
+    private final RealBetService bets;
     private final Clock clock;
 
     public RealRoomStateService(RealRoomRepository rooms, RealRoomEntryRepository entries, RealPublicProperties settings,
-                                RealRoundLifecycle lifecycle, PointsService points, @Qualifier("realClock") Clock clock) {
+                                RealRoundLifecycle lifecycle, PointsService points, RealBetService bets,
+                                @Qualifier("realClock") Clock clock) {
         this.rooms = rooms;
         this.entries = entries;
         this.settings = settings;
         this.lifecycle = lifecycle;
         this.points = points;
+        this.bets = bets;
         this.clock = clock;
     }
 
@@ -104,10 +108,13 @@ public class RealRoomStateService {
         if (!room.isPublic()) {
             points.grantPersonalSuccess(room.getUserId(), room.getId(), entry.getQueuePosition(),
                     room.getBotCount(), room.getSeatCount());
+            bets.settleBooking(room, userId, entry.getQueuePosition(), bookedAt);
             room.close();
+            bets.settleClosedRooms(List.of(room.getId()), bookedAt);
         } else {
             points.grantPublicSuccess(userId, room.getId(), entry.getQueuePosition(),
                     RealRoundLifecycle.TARGET_PARTICIPANTS);
+            bets.settleBooking(room, userId, entry.getQueuePosition(), bookedAt);
             if (seat.getConcert().getAvailableSeats() == 0) {
                 lifecycle.closePublicRound(room, bookedAt);
             }
@@ -119,7 +126,9 @@ public class RealRoomStateService {
         Optional<RealRoom> publicRoom = settings.enabled()
                 ? rooms.lockJoinedPublicRound(concertId, userId) : Optional.empty();
         if (publicRoom.isEmpty()) {
-            return rooms.closeIfSoldOut(concertId, userId) == 1;
+            var closedRooms = rooms.closeIfSoldOut(concertId, userId);
+            bets.settleClosedRooms(closedRooms, clock.instant());
+            return !closedRooms.isEmpty();
         }
         RealRoom room = publicRoom.get();
         if (!rooms.isSoldOut(concertId)) {

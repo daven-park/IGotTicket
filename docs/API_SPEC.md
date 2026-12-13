@@ -562,6 +562,81 @@ type RealRoundRanking = {
 
 ---
 
+## 배수 도전 API (P8)
+
+구현 전 계약이다. 등록 조건, 정산, 활성화 절차는 [배수 도전 서비스](services/points.md#배수-도전-p8)를 따른다. `real.bet.enabled`는 기본 `false`이며 꺼져 있으면 아래 세 경로는 `404`다. 배포 환경에서 활성화하려면 [계획 10장의 법적 검토](UI_RESTRUCTURE_PLAN.md#10-남은-확인-사항)를 완료한 뒤 사용자의 명시적 승인을 받아야 한다.
+
+| Method | URL | JSON 요청 | 상태와 `data` |
+| --- | --- | --- | --- |
+| POST | `/api/real/rooms/{roomId}/bet` | `{"target":"TOP30","stake":100}` | `201 RealBet` |
+| GET | `/api/real/rooms/{roomId}/bet` | 없음 | `200 RealBet`, 내 도전이 없으면 본문 없이 `204` |
+| GET | `/api/points/bets/monthly?limit=5` | 없음 | `200 MonthlyBetRanking` |
+
+활성 상태에서는 Bearer 로그인이 필요하다. 방 경로는 REAL 개인 방 소유자 또는 등록된 공용 회차 참가자만 접근한다. `roomId`는 `real_rooms.id`이며 공용에서는 `roundId`와 같다. 내 도전은 오픈 및 종료 후에도 조회한다. BOT 계정은 등록 또는 집계 대상에서 제외한다.
+
+| 조건 | HTTP | `code` |
+| --- | --- | --- |
+| 비활성 플래그, 없는 방 또는 접근 권한이 없는 방 | 404 | 생략 |
+| 활성 상태에서 로그인 없음 또는 인증 실패 | 401 | 공통 인증 오류 |
+| 잘못된 목표, 정수가 아닌 금액 또는 `10..min(500, floor(balance × 0.2))` 범위 밖 | 400 | `REAL_BET_INVALID` |
+| 개인 방 난이도 조건 미충족 | 400 | `REAL_BET_DIFFICULTY_LOCKED` |
+| 오픈 시각과 같거나 지났거나 방이 닫힘 | 409 | `REAL_BET_CLOSED` |
+| 한 방에 내 도전이 이미 있음 | 409 | `REAL_BET_DUPLICATE` |
+| KST 당일 등록 5회 소진 | 429 | `REAL_BET_DAILY_LIMIT` |
+| 월간 랭킹의 `limit`이 양의 정수가 아님 | 400 | 생략 |
+
+본문이 있는 성공 응답은 `{"success":true,"data":...,"message":null}`이다. 오류는 `success: false`, `data: null`, 문자열 `message`와 표에 지정된 경우 문자열 `code`를 사용한다. T8b는 상태 코드와 아래 JSON 필드를 그대로 모킹한다.
+
+등록 직후의 POST 및 내 도전 GET 응답 예시다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": 42,
+    "roomId": 17,
+    "target": "TOP30",
+    "stake": 100,
+    "multiplier": 2,
+    "status": "PLACED",
+    "createdAt": "2026-12-12T03:00:00Z",
+    "settledAt": null
+  },
+  "message": null
+}
+```
+
+`target`은 `SEAT`, `TOP30`, `TOP10` 중 하나이며 `multiplier`는 각각 JSON 숫자 `1.5`, `2`, `3`이다. `id`, `roomId`, `stake`는 정수다. `status`는 `PLACED`, `WON`, `LOST` 중 하나다. 시각은 UTC ISO 8601 문자열이고 `settledAt`은 `PLACED`일 때만 `null`이다. 정산 화면은 이 응답을 사용한다. 기존 결과의 `pointsGranted`는 P7 지급만 반환한다. 도전 차감과 지급은 기존 이력 API에서 각각 음수 `BET_STAKE`, 양수 `BET_WIN`으로 노출한다.
+
+상세 mock은 기존 방 조회의 `status`, `openAt`, `mode`(개인이면 생략), `briefing.seats`, `briefing.competitors`와 [기존 포인트 요약 JSON](#포인트-api-p7)의 `data.balance`를 사용한다. 개인은 `briefing.competitors - 1`로 봇 수를 계산한다. 내 도전 GET의 `204`는 활성화되어 있으나 내 도전이 없는 상태이고, 접근 가능한 방의 `404`에서는 P8 UI를 숨긴다. 등록이 성공하면 `201`로 받은 도전을 표시하고 잔액을 다시 조회한다. 일일 한도 소진 안내는 다음 오류 응답을 사용한다.
+
+```json
+{
+  "success": false,
+  "data": null,
+  "message": "오늘 배수 도전 한도를 모두 사용했습니다.",
+  "code": "REAL_BET_DAILY_LIMIT"
+}
+```
+
+월간 랭킹의 `limit=1` 응답 예시다. `month`는 현재 KST 월의 `YYYY-MM` 문자열이다. `items`와 `me`는 같은 필드를 사용한다. `rank`는 전체 순위(1부터), `wins`와 `wonPoints`는 월간 승리 횟수와 `BET_WIN` 지급액 합계이며 모두 정수다. `nickname`은 사용자 표시 이름이다. `limit`의 기본값은 5이며 `items`에만 적용한다. 순위가 없으면 `me: null`, 집계 대상이 없으면 `items: []`를 반환한다. 월간 합계는 매월 1일 00:00 KST에 새로 집계한다.
+
+```json
+{
+  "success": true,
+  "data": {
+    "month": "2026-12",
+    "items": [
+      { "rank": 1, "nickname": "연습자", "wins": 4, "wonPoints": 1200 }
+    ],
+    "me": { "rank": 6, "nickname": "나", "wins": 2, "wonPoints": 400 }
+  },
+  "message": null
+}
+```
+
+---
+
 ## 문의 API (계획 — backend 미구현)
 
 프런트 타입·API 호출 코드는 있으나 backend Controller/Service는 없다. 현재 호출 가능한 API로 간주하지 않는다.

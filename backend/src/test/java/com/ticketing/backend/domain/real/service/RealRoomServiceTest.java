@@ -68,7 +68,7 @@ class RealRoomServiceTest extends RealModeTestSupport {
         var concertService = mock(ConcertService.class);
         var service = new RealRoomService(new RealTemplateCatalog(1000), rooms, mock(RealRoomEntryRepository.class),
                 mock(ConcertRepository.class), concertService, clock,
-                new RealPublicProperties(false, 30, 30), mock(PointsService.class));
+                new RealPublicProperties(false, 30, 30), mock(PointsService.class), mock(RealBetService.class));
         when(concertService.createConcert(any(), eq(ConcertKind.REAL))).thenReturn(
                 new ConcertResponse(1L, "Title", "Artist", "Venue", LocalDateTime.of(2027, 1, 15, 19, 0),
                         300, 300, 121000, null, "AVAILABLE"));
