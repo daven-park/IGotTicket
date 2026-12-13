@@ -219,6 +219,29 @@ test(`dynamic ${value}`, () => {});
             with self.subTest(command=command):
                 self.assert_denied(self.run_hook(command, cwd=self.repo.parent), VERIFY)
 
+    def test_hook_gates_push_behind_sudo_nohup_and_env_options(self):
+        for command in (
+            "sudo git push",
+            "nohup git push",
+            "env -u FIXTURE git push",
+            "env -i git push",
+            "env FIXTURE=value git push",
+            "sudo nohup env -u FIXTURE -i FIXTURE=value git push",
+            "git --work-tree . push",
+            "git --git-dir .git push",
+            "git --git-dir .git --work-tree . push",
+        ):
+            with self.subTest(command=command):
+                self.assert_denied(self.run_hook(command), VERIFY)
+
+    def test_hook_gates_push_into_a_new_subdirectory_of_a_repository(self):
+        for command in (
+            'mkdir -p "future/subdir" && cd "future/subdir" && git push',
+            'git -C "future/subdir" push',
+        ):
+            with self.subTest(command=command):
+                self.assert_denied(self.run_hook(command), VERIFY)
+
     def verify(self, env=None, cwd=None):
         return subprocess.run(["bash", str(ROOT / VERIFY)], cwd=cwd or self.repo, env=env,
                               capture_output=True, text=True, check=False)
@@ -228,7 +251,7 @@ test(`dynamic ${value}`, () => {});
         bin_dir.mkdir()
         log = bin_dir / "commands"
         python = bin_dir / "python3"
-        python.write_text("""#!/bin/bash
+        python.write_text(r"""#!/bin/bash
 printf '%s\n' "$*" >> "$COMMAND_LOG"
 if [[ $1 == -c ]]; then
     printf 'fixture\n'
@@ -236,10 +259,14 @@ elif [[ $1 == -m && $2 == venv ]]; then
     mkdir -p "$3/bin"
     ln -s "$0" "$3/bin/python"
     ln -s "$0" "$3/bin/diff-cover"
+elif [[ $1 == practice-game/tests/evidence.py && $2 == practice-game ]]; then
+    printf '{}\n' > "$2/evidence.json"
+    printf '{}\n' > "$2/inventory.json"
 fi
 """, encoding="utf-8")
         python.chmod(0o755)
-        for tool in ("gitleaks", "docker", "java"):
+        for tool in ("gitleaks", "docker", "java", "openssl", "curl", "keytool", "python",
+                     "helm", "terraform"):
             (bin_dir / tool).symlink_to(python)
         env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
                    COMMAND_LOG=str(log))
@@ -279,6 +306,70 @@ fi
         self.assertFalse(report.resolve().is_relative_to(self.repo.resolve()))
         self.assertFalse(report.exists())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_verify_local_runs_ci_helper_tests_when_their_inputs_change(self):
+        env, log = self.stub_verify_commands()
+        self.write("backend/gradlew", "#!/bin/bash\nexit 0\n")
+        (self.repo / "backend/gradlew").chmod(0o755)
+        base = self.snapshot(self.base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
+        for path in (
+            "scripts/aws/nested/example.sh",
+            "observability/aws/nested/example.yml",
+            "infra/aws/nested/example.tf",
+            ".github/workflows/aws-images.yml",
+            "backend/src/main/resources/application.yml",
+        ):
+            with self.subTest(path=path):
+                log.write_text("", encoding="utf-8")
+                self.write(path, "# fixture\n")
+                self.snapshot(base)
+                result = self.verify(env)
+                (self.repo / path).unlink()
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(
+                    "run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern ",
+                    log.read_text(encoding="utf-8"),
+                )
+
+    def test_verify_local_reuses_the_local_docker_tag(self):
+        env, log = self.stub_verify_commands()
+        self.write("backend/gradlew", "#!/bin/bash\nexit 0\n")
+        (self.repo / "backend/gradlew").chmod(0o755)
+        base = self.base
+        builds = []
+        for contents in ("first change\n", "second change\n"):
+            self.write("backend/example.txt", contents)
+            base = self.snapshot(base)
+            log.write_text("", encoding="utf-8")
+            result = self.verify(env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("PASS Backend Docker image build", result.stdout)
+            builds.append([
+                command for command in log.read_text(encoding="utf-8").splitlines()
+                if command.startswith("build ") and command.endswith(" ./backend")
+            ])
+        self.assertEqual(len(builds[0]), 1)
+        self.assertEqual(builds[0], builds[1])
+
+    def test_verify_local_writes_the_stamp_after_practice_evidence_runs(self):
+        env, _ = self.stub_verify_commands()
+        shutil.copyfile(ROOT / ".gitignore", self.repo / ".gitignore")
+        self.write("backend/gradlew", "exit 0\n")
+        self.write("practice-game/tests/verify.sh", "exit 0\n")
+        base = self.snapshot(self.base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
+        self.write("practice-game/example.txt", "practice change\n")
+        head = self.snapshot(base)
+
+        result = self.verify(env)
+
+        self.assertIn("PASS Practice-game evidence", result.stdout)
+        for name in ("evidence.json", "inventory.json"):
+            self.assertTrue((self.repo / "practice-game" / name).is_file())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("PASS summary", result.stdout)
+        self.assertEqual((self.repo / ".git/verify-local.ok").read_text(encoding="utf-8").strip(), head)
 
     def test_verify_local_writes_stamp_only_on_full_pass(self):
         head = self.snapshot(self.base)
