@@ -6,6 +6,7 @@ import { POINTS_BALANCE_UPDATED } from '../api/points';
 import RealDetail from './RealDetail';
 import { room } from '../features/real/fixtures';
 import { useAuthStore } from '../store/authStore';
+import type { RealPublicDetail } from '../types/real';
 import { readQueueTabSession } from '../utils/queueTab';
 
 const { getRealRoom, useServerOffset, get, post } = vi.hoisted(() => ({
@@ -172,6 +173,21 @@ describe('UIR-REAL-06', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: '예매하기' })));
     expect(screen.getByRole('alert').textContent).toBe('대기열에 입장하지 못했습니다. 다시 시도해 주세요.');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '예매하기' }).disabled).toBe(false);
+  });
+});
+
+describe('UIR-ROUND-03 public round detail', () => {
+  it('labels a public round detail as public mode', async () => {
+    const publicRoom: RealPublicDetail = {
+      ...room,
+      mode: 'PUBLIC',
+      briefing: { ...room.briefing, seats: 500, competitors: 10_000 },
+    };
+    getRealRoom.mockResolvedValue(publicRoom);
+
+    await showDetail();
+
+    expect(screen.getByText('공용 모드')).toBeTruthy();
   });
 });
 

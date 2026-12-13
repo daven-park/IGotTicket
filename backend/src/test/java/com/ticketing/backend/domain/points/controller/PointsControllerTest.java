@@ -8,6 +8,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.time.Clock;
+import java.util.List;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -117,6 +118,24 @@ class PointsControllerTest extends PointsTestSupport {
             mvc.perform(as(get("/api/points/me"), user)).andExpect(status().isOk())
                     .andExpect(jsonPath("$.data.today.betsPlaced").value(0))
                     .andExpect(jsonPath("$.data.today.betCap").value(5));
+        }
+    }
+
+    @Nested
+    @DisplayName("UIR-BET-04")
+    @TestPropertySource(properties = "real.bet.enabled=true")
+    class MonthlyBoard {
+        @Test
+        @DisplayName("rejects a monthly board limit outside 1 to 50")
+        void rejectsInvalidMonthlyBoardLimit() throws Exception {
+            long user = createUser("monthly-board@example.test");
+            String path = "/api/points/bets/monthly";
+            for (String limit : List.of("1", "50")) {
+                mvc.perform(as(get(path).param("limit", limit), user)).andExpect(status().isOk());
+            }
+            for (String limit : List.of("51", "0", "-1", "9223372036854775808", "1.5", "")) {
+                mvc.perform(as(get(path).param("limit", limit), user)).andExpect(status().isBadRequest());
+            }
         }
     }
 
