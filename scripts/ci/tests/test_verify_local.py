@@ -111,6 +111,40 @@ it.each([[fixture(1)]])(
         result = self.run_script(ROOT / SPEC, "--staged")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_spec_names_accept_a_requirement_id_prefix_linked_as_a_label(self):
+        name = "uses the system clock when practice runs standalone"
+        self.write("backend/src/test/TimeControllerTest.java",
+                   f'@DisplayName("UIR-CLOCK-01 {name}")\n')
+        self.write("docs/UI_RESTRUCTURE_PLAN.md",
+                   f"`TimeControllerTest` ‘UIR-CLOCK-01’: `{name}`\n")
+        self.snapshot(self.base)
+        result = self.run_script(ROOT / SPEC, "--base", self.base)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_spec_names_reject_a_prefixed_name_when_the_id_is_not_in_that_doc(self):
+        name = "uses the system clock when practice runs standalone"
+        title = f"UIR-CLOCK-01 {name}"
+        self.write("backend/src/test/TimeControllerTest.java", f'@DisplayName("{title}")\n')
+        self.write("docs/UI_RESTRUCTURE_PLAN.md", f"‘UIR-CLOCK-010’: `{name}`\n")
+        self.write("docs/requirements.md", "‘UIR-CLOCK-01’\n")
+        self.snapshot(self.base)
+        result = self.run_script(ROOT / SPEC, "--base", self.base)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [f"Missing from docs/**/*.md: {title}"])
+
+    def test_spec_names_require_all_prefixed_ids_in_the_same_doc(self):
+        missing = "UIR-PT-04 UIR-CLOCK-01 keeps the screen available"
+        self.write("frontend/new.test.ts", f"""it('UIR-PT-04 AGG-19 shows both results', () => {{}});
+it('{missing}', () => {{}});
+""")
+        self.write("docs/nested/spec.md",
+                   "‘UIR-PT-04’, ‘AGG-19’: `shows both results`, `keeps the screen available`\n")
+        self.write("docs/requirements.md", "‘UIR-CLOCK-01’: `Keeps the screen available`\n")
+        self.snapshot(self.base)
+        result = self.run_script(ROOT / SPEC, "--base", self.base)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), [f"Missing from docs/**/*.md: {missing}"])
+
     def test_spec_names_reports_static_template_and_modified_titles(self):
         self.write("frontend/new.test.ts", """it(`static title`, () => {});
 it.only("focused it", () => {});
