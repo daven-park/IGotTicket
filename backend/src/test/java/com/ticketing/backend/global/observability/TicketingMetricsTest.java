@@ -17,10 +17,12 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -28,6 +30,7 @@ import java.util.concurrent.TimeUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -94,6 +97,29 @@ class TicketingMetricsTest {
 
         verify(concerts).findQueueEligibleConcerts(2L);
         assertThat(registry.find("queue.active.sessions").tag("concert_id", "2").gauge()).isNull();
+    }
+
+    @Test
+    @DisplayName("UIR-REAL-05 evicts the oldest ineligible queue target when the cache exceeds capacity")
+    void updateQueueSnapshot_cacheExceedsCapacity_rechecksEvictedTarget() {
+        var concerts = mock(ConcertRepository.class);
+        var metrics = new TicketingMetrics(registry, concerts);
+        when(concerts.findQueueEligibleConcerts(1L))
+                .thenReturn(List.of())
+                .thenReturn(List.of(Concert.builder().build()));
+
+        for (long concertId = 1; concertId <= 1025; concertId++) {
+            metrics.updateQueueSnapshot(concertId, 0, 0, 0);
+        }
+
+        var cachedTargets = (Map<?, ?>) ReflectionTestUtils.getField(metrics, "ineligibleQueueTargets");
+        assertThat(cachedTargets).hasSize(1024);
+        assertThat(cachedTargets.containsKey(1L)).isFalse();
+
+        metrics.updateQueueSnapshot(1L, 3, 12, 3);
+
+        verify(concerts, times(2)).findQueueEligibleConcerts(1L);
+        assertThat(registry.get("queue.active.sessions").tag("concert_id", "1").gauge().value()).isEqualTo(3);
     }
 
     @Test
