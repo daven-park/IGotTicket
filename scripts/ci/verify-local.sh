@@ -354,7 +354,14 @@ fi
 
 if "$phase7"; then
   if "$rollout_ready" && "$helm_ready"; then
-    check 'Phase 7 runner tests' safe_unit_tests scripts/load/tests 'test_*.py' phase7-runner
+    if [ "$platform" = "Linux-x86_64" ]; then
+      check 'Phase 7 runner tests' safe_unit_tests scripts/load/tests 'test_*.py' phase7-runner
+    else
+      # Trace preservation and retention tests need Linux x86-64 (they fail on develop too); the queue Lua pins run everywhere.
+      check 'Phase 7 queue pin tests' safe_unit_tests scripts/load/tests 'test_phase7_redis_*.py' phase7-redis
+      check 'Phase 7 bounded capacity tests' safe_unit_tests scripts/load/tests test_phase7_bounded_capacity_local.py phase7-capacity
+      skip 'Other Phase 7 runner tests' "platform $platform; repository-checks runs them on Linux x86-64"
+    fi
   fi
 else
   skip 'Phase 7 runner tests' 'no QueueService.java, scripts/load or repository-checks workflow changes'
