@@ -299,7 +299,7 @@ elif [[ $1 == practice-game/tests/evidence.py && $2 == practice-game ]]; then
 fi
 """, encoding="utf-8")
         python.chmod(0o755)
-        for tool in ("gitleaks", "docker", "java", "openssl", "curl", "keytool", "python",
+        for tool in ("gitleaks", "docker", "java", "openssl", "curl", "keytool",
                      "helm", "terraform"):
             (bin_dir / tool).symlink_to(python)
         env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
