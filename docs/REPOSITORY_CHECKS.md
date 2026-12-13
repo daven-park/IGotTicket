@@ -40,11 +40,13 @@ bash scripts/ci/check-infra.sh
 - `frontend/**` 변경 시 Vitest 커버리지, `tsc -b`, `npm run build`, baseline gate, diff coverage 95%, Docker 이미지 빌드를 실행한다.
 - `backend/**` 변경 시 CI와 같은 `./gradlew check`(JaCoCo 줄 80%, 분기 60% 포함), baseline gate, diff coverage 95%, Docker 이미지 빌드를 실행한다. PR CI workflow 변경 시 두 앱 검사와 UX 브라우저 검사도 실행한다.
 - 백엔드의 practice 도메인, practice-game의 공유 소스와 SQL, `practice-game/**` 변경 시 practice-game의 `test bootJar`와 `bash practice-game/tests/verify.sh`, 후속 증거 검사를 실행한다. 외부 콘서트 카탈로그 모듈이나 해당 `sourceSets`에 포함된 공유 소스 변경 시 카탈로그의 `check`를 실행한다. GKE 앱 검증 workflow 경로 필터에 해당하는 변경 시 두 앱 검사를 실행한다.
-- `scripts/ci/**`나 저장소 검사 workflow 변경 시 CI helper unittest discovery를 실행한다. `QueueService.java`, `scripts/load/**`나 저장소 검사 workflow 변경 시 Phase 7 runner 단위 테스트를 실행한다.
+- `scripts/ci/**`, 저장소 검사 workflow, `scripts/aws/**`, `observability/aws/**`, `infra/aws/**`, `.github/workflows/aws-images.yml`, `backend/src/main/resources/application.yml` 변경 시 CI helper unittest discovery를 실행한다. `QueueService.java`, `scripts/load/**`나 저장소 검사 workflow 변경 시 Phase 7 runner 단위 테스트를 실행한다.
 - `infra/**`, `deploy/**`, 저장소 검사 workflow, `scripts/ci/check-infra.sh` 변경 시 `bash scripts/ci/check-infra.sh`를 실행한다. `deploy/**`, `scripts/load/**`, Phase 7 증거, rollout 검사 스크립트, 정책, 의존성 또는 저장소 검사 workflow 변경 시 `check-phase7-rollout.py`를 실행한다. 이 경로들에서는 관련 tracing, numeric-values, rollout guard 테스트도 실행한다.
 - `scripts/gke/**`나 GKE workflow 변경 시 `python3 -B scripts/gke/checks.py`를 실행한다. `frontend/e2e/**`, `frontend/src/AppRoutes.tsx` 변경이나 `--e2e` 지정 시 UX 브라우저 테스트를 실행한다.
 
 [PR CI](../.github/workflows/pr-ci.yml)의 coverage gate와 [저장소 CI](../.github/workflows/repository-checks.yml)의 Phase 7 실행기를 사용한다. Python 가상 환경과 커버리지 결과는 해당 워크트리의 Git 디렉터리에 둔다. safe unittest 결과는 체크아웃 밖의 비공개 임시 디렉터리에 기록하고 실행 후 삭제한다. 검사마다 결과를 출력하고, 모든 검사에 성공하고 작업 트리가 깨끗한 경우에만 Git 디렉터리의 `verify-local.ok`에 검증한 HEAD SHA를 기록한다.
+practice 증거 검사에서 생성하는 `practice-game/evidence.json`, `practice-game/inventory.json`, `backend/evidence.json`, `backend/inventory.json`은 Git에서 무시한다.
+프런트엔드와 백엔드 Docker 빌드는 이미지별로 고정 로컬 태그 `ci-local`을 재사용한다.
 
 로컬 경로 선택은 PR마다 전체 잡을 실행하는 hosted CI보다 좁다. 해당 경로가 없으면 사유와 함께 `SKIP`으로 표시한다. 해당 경로에 필요한 도구가 없으면 설치 방법을 출력하고 `FAIL`로 처리한다. AWS 전용 잡, GCP 인증이 필요한 잡, 원격 검증과 artifact 업로드는 CI에서 처리한다.
 
@@ -53,7 +55,7 @@ bash scripts/ci/check-infra.sh
 **GH-03.** 프로젝트의 Claude Code Bash `PreToolUse` hook은 `git -C`, 선행 `cd` 또는 도구의 현재 디렉터리에서 대상 워크트리를 찾는다. `git commit` 전에 staged diff 공백, staged 테스트 이름, `origin/develop` 기준 migration 버전을 검사한다. `git push`에는 현재 HEAD와 일치하는 워크트리 stamp가 필요하다. 검사 실패는 수정 방법과 함께 차단한다. 대상 워크트리에 해당 스크립트가 아직 없으면 안내 메시지와 함께 허용한다. Git 외 명령은 그대로 허용한다.
 같은 Bash 호출에서 커밋 후 푸시하려면 새 HEAD를 먼저 검증할 수 있도록 호출을 나눈다.
 
-존재하지 않는 대상 경로와 Git 저장소 밖의 경로에서는 hook이 조용히 허용하며 Git이 실행 시점에 해당 경로를 처리한다. hook은 괄호 그룹, 중괄호 그룹, `then`, `do`, `else`, `time`, `exec`, `bash -c`, `sh -c` 안의 직접 Git 명령도 확인한다.
+대상 경로가 아직 없으면 가장 가까운 기존 상위 디렉터리에서 Git 저장소를 찾는다. Git 저장소 밖의 경로에서는 hook이 조용히 허용한다. hook은 괄호 그룹, 중괄호 그룹, `then`, `do`, `else`, `time`, `exec`, `sudo`, `nohup`, `env`(`-u NAME`, `-i`, `NAME=value`), `bash -c`, `sh -c` 안의 직접 Git 명령도 확인한다. Git 전역 옵션 `--work-tree`, `--git-dir`와 뒤따르는 값을 넘긴 뒤 명령을 확인한다.
 
 ### 한계
 
@@ -68,6 +70,9 @@ bash scripts/ci/check-infra.sh
 | GH-01 | `test_verify_local_writes_stamp_only_on_full_pass` |
 | GH-01 | `test_verify_local_backend_runs_the_ci_gradle_check` |
 | GH-01 | `test_verify_local_runs_ci_helper_tests_when_scripts_ci_changes` |
+| GH-01 | `test_verify_local_writes_the_stamp_after_practice_evidence_runs` |
+| GH-01 | `test_verify_local_reuses_the_local_docker_tag` |
+| GH-01 | `test_verify_local_runs_ci_helper_tests_when_their_inputs_change` |
 | GH-02 | `test_spec_names_reports_added_test_names_missing_from_docs` |
 | GH-02 | `test_spec_names_passes_when_every_added_name_is_documented` |
 | GH-02 | `test_migration_numbers_reject_duplicate_versions` |
@@ -79,6 +84,8 @@ bash scripts/ci/check-infra.sh
 | GH-03 | `test_hook_allows_push_with_a_matching_stamp` |
 | GH-03 | `test_hook_ignores_non_git_commands` |
 | GH-03 | `test_hook_allows_git_in_a_directory_that_does_not_exist_yet` |
+| GH-03 | `test_hook_gates_push_behind_sudo_nohup_and_env_options` |
+| GH-03 | `test_hook_gates_push_into_a_new_subdirectory_of_a_repository` |
 
 - macOS 등 Linux x86-64가 아닌 환경에서는 `scripts/ci/tests` 중 `test_verify_local.py`만 실행하고 나머지는 SKIP한다. AWS fixture 경로와 Phase 7 helper 테스트 12개가 develop에서도 해당 플랫폼에서 실패하기 때문이며, 전체 실행은 CI `repository-checks`가 판정한다.
 
