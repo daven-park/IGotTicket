@@ -17,6 +17,10 @@ backend/bin/
 backend/*.log
 backend/application-local.yml
 backend/HELP.md
+backend/external-concert-catalog/build/
+backend/external-concert-catalog/.gradle/
+practice-game/build/
+practice-game/.gradle/
 
 # ===== IDE =====
 .idea/
@@ -30,6 +34,10 @@ Thumbs.db
 
 # ===== Claude / OMC local config =====
 .claude/
+!/.claude/
+/.claude/*
+!/.claude/settings.json
+/.claude/settings.local.json
 .omc/
 frontend/.claude/
 frontend/.omc/
