@@ -396,13 +396,30 @@ fi
         self.write("practice-game/example.txt", "practice change\n")
         head = self.snapshot(base)
 
-        result = self.verify(env)
+        result = self.verify(dict(env, VERIFY_LOCAL_PLATFORM="Linux-x86_64"))
 
         self.assertIn("PASS Practice-game evidence", result.stdout)
         for name in ("evidence.json", "inventory.json"):
             self.assertTrue((self.repo / "practice-game" / name).is_file())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("PASS summary", result.stdout)
+        self.assertEqual((self.repo / ".git/verify-local.ok").read_text(encoding="utf-8").strip(), head)
+
+    def test_verify_local_skips_practice_host_network_fixtures_off_linux(self):
+        env, log = self.stub_verify_commands()
+        shutil.copyfile(ROOT / ".gitignore", self.repo / ".gitignore")
+        self.write("backend/gradlew", "exit 0\n")
+        self.write("practice-game/tests/verify.sh", "exit 1\n")
+        base = self.snapshot(self.base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
+        self.write("practice-game/example.txt", "practice change\n")
+        head = self.snapshot(base)
+
+        result = self.verify(dict(env, VERIFY_LOCAL_PLATFORM="Darwin-arm64"))
+
+        self.assertIn("PASS Practice-game tests and bootJar", result.stdout)
+        self.assertIn("SKIP Practice-game HTTP and image fixtures", result.stdout)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual((self.repo / ".git/verify-local.ok").read_text(encoding="utf-8").strip(), head)
 
     def test_verify_local_writes_stamp_only_on_full_pass(self):
