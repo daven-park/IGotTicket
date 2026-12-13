@@ -14,7 +14,7 @@ SHELL_TOKEN = re.compile(
     r"""(?P<comment>\#[^\n]*)|(?P<open>\((?!\())|"""
     r"""(?P<word>(?:'[^']*'|"(?:\\.|[^"\\])*"|\\[^\n]|[^\s'";|&\\<])+)"""
 )
-WRAPPERS = {"{", "then", "do", "else", "time", "exec", "command", "env"}
+WRAPPERS = {"{", "then", "do", "else", "time", "exec", "command", "env", "sudo", "nohup"}
 SPEC = "scripts/ci/check-spec-test-names.py"
 MIGRATIONS = "scripts/ci/check-migration-numbers.py"
 VERIFY = "scripts/ci/verify-local.sh"
@@ -75,7 +75,13 @@ def git_actions(command, cwd):
         if separator == "(":
             outer_directories.append(cwd)
         while words and (re.match(r"^[A-Za-z_]\w*=", words[0]) or words[0] in WRAPPERS):
+            wrapper = words[0]
             words = words[1:]
+            if wrapper == "env":
+                while words and words[0] in {"-u", "-i"}:
+                    words = words[2:] if words[0] == "-u" else words[1:]
+                if words[:1] == ["--"]:
+                    words = words[1:]
         if words[:1] == ["cd"] and len(words) == 2 and separator in {"&&", ";", "\n"}:
             cwd = cwd / os.path.expandvars(os.path.expanduser(words[1]))
         elif words:
@@ -94,7 +100,7 @@ def git_command(words, target):
         if arg == "-C":
             directory = next(args, "")
             target = target / os.path.expandvars(os.path.expanduser(directory))
-        elif arg in {"-c", "--config-env"}:
+        elif arg in {"-c", "--config-env", "--work-tree", "--git-dir"}:
             next(args, None)
         elif not arg.startswith("-"):
             if arg in {"commit", "push"}:
@@ -155,8 +161,8 @@ def main():
     commit_targets = set()
     for directory, action in git_actions(command, cwd):
         try:
-            if not directory.is_dir():
-                continue
+            while directory != directory.parent and not directory.is_dir():
+                directory = directory.parent
             top = git_output(directory, "rev-parse", "--show-toplevel")
             if not top:
                 continue

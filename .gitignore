@@ -21,6 +21,10 @@ backend/external-concert-catalog/build/
 backend/external-concert-catalog/.gradle/
 practice-game/build/
 practice-game/.gradle/
+/practice-game/evidence.json
+/practice-game/inventory.json
+/backend/evidence.json
+/backend/inventory.json
 
 # ===== IDE =====
 .idea/

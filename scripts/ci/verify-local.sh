@@ -90,7 +90,8 @@ while IFS= read -r -d '' path; do
     */QueueService.java|scripts/load/*|.github/workflows/repository-checks.yml) phase7=true ;;
   esac
   case "$path" in
-    scripts/ci/*|.github/workflows/repository-checks.yml) ci_helpers=true ;;
+    scripts/ci/*|.github/workflows/repository-checks.yml|scripts/aws/*|observability/aws/*|infra/aws/*|\
+    .github/workflows/aws-images.yml|backend/src/main/resources/application.yml) ci_helpers=true ;;
   esac
   case "$path" in
     infra/*|deploy/*|scripts/ci/check-infra.sh|.github/workflows/repository-checks.yml) infra=true ;;
@@ -267,7 +268,7 @@ if "$frontend"; then
   if "$docker_ready"; then
     check 'Frontend Docker image build' docker build \
       --build-arg VITE_API_BASE_URL=http://localhost:8080 \
-      -t "virtual-room-frontend:ci-$head" ./frontend
+      -t virtual-room-frontend:ci-local ./frontend
   fi
 else
   skip 'Frontend tests, coverage, TypeScript, build and image' 'no frontend or PR CI workflow changes'
@@ -287,7 +288,7 @@ if "$backend"; then
       --src-roots backend/src/main/java --include 'backend/src/main/java/**'
   fi
   if "$docker_ready"; then
-    check 'Backend Docker image build' docker build -t "virtual-room-backend:ci-$head" ./backend
+    check 'Backend Docker image build' docker build -t virtual-room-backend:ci-local ./backend
   fi
 else
   skip 'Backend tests, coverage and image' 'no backend or PR CI workflow changes'
@@ -335,7 +336,7 @@ if "$ci_helpers"; then
     fi
   fi
 else
-  skip 'CI helper tests' 'no scripts/ci or repository-checks workflow changes'
+  skip 'CI helper tests' 'no CI helper or helper input changes'
 fi
 
 helm_ready=false
