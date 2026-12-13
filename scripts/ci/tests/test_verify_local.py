@@ -302,16 +302,27 @@ fi
         for tool in ("gitleaks", "docker", "java", "openssl", "curl", "keytool",
                      "helm", "terraform"):
             (bin_dir / tool).symlink_to(python)
+        uname = bin_dir / "uname"
+        uname.write_text(r"""#!/bin/bash
+case "$1" in
+    -s) printf '%s\n' "$FAKE_UNAME_S" ;;
+    -m) printf '%s\n' "$FAKE_UNAME_M" ;;
+    *) exit 2 ;;
+esac
+""", encoding="utf-8")
+        uname.chmod(0o755)
         env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
-                   COMMAND_LOG=str(log))
+                   COMMAND_LOG=str(log), FAKE_UNAME_S="Linux", FAKE_UNAME_M="x86_64")
+        env.pop("VERIFY_LOCAL_PLATFORM", None)
         return env, log
 
     def test_verify_local_backend_runs_the_ci_gradle_check(self):
         env, log = self.stub_verify_commands()
         self.write("scripts/ci/requirements-coverage.txt", "")
-        base = self.snapshot(self.base)
         self.write("backend/gradlew", '#!/bin/bash\nprintf "gradle %s\\n" "$*" >> "$COMMAND_LOG"\n')
         (self.repo / "backend/gradlew").chmod(0o755)
+        base = self.snapshot(self.base)
+        self.write("backend/example.txt", "backend change\n")
         self.snapshot(base)
         self.git("update-ref", "refs/remotes/origin/develop", base)
         result = self.verify(env)
@@ -326,14 +337,10 @@ fi
         self.write("scripts/ci/requirements-rollout.txt", "")
         self.snapshot(self.base)
         result = self.verify(env)
-        # Linux x86-64 (CI) runs the whole suite; other platforms run only this file.
-        full = os.uname().sysname == "Linux" and os.uname().machine == "x86_64"
-        label, pattern = (("CI helper tests", "test_*.py") if full
-                          else ("Verify-local helper tests", "test_verify_local.py"))
-        self.assertIn(f"PASS {label}", result.stdout)
+        self.assertIn("PASS CI helper tests", result.stdout)
         commands = log.read_text(encoding="utf-8").splitlines()
         helper_calls = [command for command in commands if
-                        f"run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern {pattern}" in command]
+                        "run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern test_*.py" in command]
         self.assertEqual(len(helper_calls), 1, commands)
         report = Path(helper_calls[0].rsplit(" --output ", 1)[1])
         self.assertTrue(report.is_absolute())
@@ -349,14 +356,14 @@ fi
         self.write("scripts/load/example.txt", "queue change\n")
         self.snapshot(base)
         prefix = "run-safe-unit-tests.py --start-directory scripts/load/tests --pattern "
-        for platform, patterns in (
-                ("Linux-x86_64", ["test_*.py"]),
-                ("Darwin-arm64", ["test_phase7_redis_*.py", "test_phase7_bounded_capacity_local.py"])):
+        for system, machine, patterns in (
+                ("Linux", "x86_64", ["test_*.py"]),
+                ("Darwin", "arm64", ["test_phase7_redis_*.py", "test_phase7_bounded_capacity_local.py"])):
             log.write_text("", encoding="utf-8")
-            result = self.verify(dict(env, VERIFY_LOCAL_PLATFORM=platform))
+            result = self.verify(dict(env, FAKE_UNAME_S=system, FAKE_UNAME_M=machine))
             commands = log.read_text(encoding="utf-8").splitlines()
             ran = [c.split(prefix, 1)[1].split(" ", 1)[0] for c in commands if prefix in c]
-            self.assertEqual(ran, patterns, (platform, commands))
+            self.assertEqual(ran, patterns, (system, machine, commands))
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SKIP Other Phase 7 runner tests", result.stdout)
 
@@ -389,7 +396,8 @@ fi
         env, log = self.stub_verify_commands()
         self.write("backend/gradlew", "#!/bin/bash\nexit 0\n")
         (self.repo / "backend/gradlew").chmod(0o755)
-        base = self.base
+        base = self.snapshot(self.base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
         builds = []
         for contents in ("first change\n", "second change\n"):
             self.write("backend/example.txt", contents)
@@ -415,7 +423,7 @@ fi
         self.write("practice-game/example.txt", "practice change\n")
         head = self.snapshot(base)
 
-        result = self.verify(dict(env, VERIFY_LOCAL_PLATFORM="Linux-x86_64"))
+        result = self.verify(env)
 
         self.assertIn("PASS Practice-game evidence", result.stdout)
         for name in ("evidence.json", "inventory.json"):
@@ -434,11 +442,65 @@ fi
         self.write("practice-game/example.txt", "practice change\n")
         head = self.snapshot(base)
 
-        result = self.verify(dict(env, VERIFY_LOCAL_PLATFORM="Darwin-arm64"))
+        result = self.verify(dict(env, FAKE_UNAME_S="Darwin", FAKE_UNAME_M="arm64"))
 
         self.assertIn("PASS Practice-game tests and bootJar", result.stdout)
         self.assertIn("SKIP Practice-game HTTP and image fixtures", result.stdout)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((self.repo / ".git/verify-local.ok").read_text(encoding="utf-8").strip(), head)
+
+    def test_verify_local_selects_practice_for_shared_build_inputs(self):
+        env, _ = self.stub_verify_commands()
+        shutil.copyfile(ROOT / ".gitignore", self.repo / ".gitignore")
+        wrapper = "#!/bin/bash\nexit 0\n"
+        self.write("backend/gradlew", wrapper)
+        (self.repo / "backend/gradlew").chmod(0o755)
+        self.write("practice-game/tests/verify.sh", "exit 0\n")
+        base = self.snapshot(self.base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
+
+        for path, contents in (
+            (f"{MIGRATIONS}/V5__practiceExtra.sql", "SELECT 1;\n"),
+            (".dockerignore", "ignored-fixture\n"),
+            ("backend/gradlew", wrapper + "# wrapper changed\n"),
+            ("backend/gradle/wrapper/gradle-wrapper.properties", "# wrapper changed\n"),
+        ):
+            with self.subTest(path=path):
+                self.write(path, contents)
+                self.snapshot(base)
+                result = self.verify(env)
+                if path == "backend/gradlew":
+                    self.write(path, wrapper)
+                else:
+                    (self.repo / path).unlink()
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn("PASS Practice-game HTTP and image fixtures", result.stdout)
+                if path.startswith("backend/gradle"):
+                    self.assertIn("PASS External concert catalog", result.stdout)
+
+    def test_verify_local_ignores_a_platform_override_env(self):
+        env, log = self.stub_verify_commands()
+        shutil.copyfile(ROOT / ".gitignore", self.repo / ".gitignore")
+        self.write("backend/gradlew", "exit 0\n")
+        self.write("scripts/ci/requirements-rollout.txt", "")
+        base = self.snapshot(self.base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
+        self.write("practice-game/tests/verify.sh", "exit 0\n")
+        self.write("scripts/ci/helper.py", "# helper change\n")
+        self.write("scripts/load/example.txt", "queue change\n")
+        head = self.snapshot(base)
+
+        result = self.verify(dict(env, VERIFY_LOCAL_PLATFORM="Darwin-arm64"))
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        with self.subTest(check="practice"):
+            self.assertIn("PASS Practice-game HTTP and image fixtures", result.stdout)
+            self.assertIn("PASS Practice-game evidence", result.stdout)
+        commands = log.read_text(encoding="utf-8").splitlines()
+        for directory in ("scripts/ci/tests", "scripts/load/tests"):
+            with self.subTest(directory=directory):
+                prefix = f"run-safe-unit-tests.py --start-directory {directory} --pattern test_*.py "
+                self.assertTrue(any(prefix in command for command in commands), commands)
         self.assertEqual((self.repo / ".git/verify-local.ok").read_text(encoding="utf-8").strip(), head)
 
     def test_verify_local_writes_stamp_only_on_full_pass(self):

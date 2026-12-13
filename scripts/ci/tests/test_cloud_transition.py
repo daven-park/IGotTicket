@@ -36,32 +36,34 @@ class WorkflowRoutingTests(unittest.TestCase):
             'scripts/ci/requirements-coverage.txt', 'scripts/test/**',
         ])
 
-        _, events = read_workflow('gke-app-verification')
-        self.assert_pr_paths(events, ['develop'], [
-            *events['push']['paths'],
-            'backend/gradlew', 'backend/gradle/**',
-            'backend/src/main/java/com/ticketing/game/**',
-            'backend/src/main/java/com/ticketing/catalog/**',
-            'backend/src/main/java/com/ticketing/backend/domain/practice/**',
-            'backend/src/main/java/com/ticketing/backend/domain/aggregator/collector/PerformancePeriod.java',
-            'backend/src/main/java/com/ticketing/backend/domain/aggregator/collector/ScrapedConcert.java',
-            'backend/src/main/java/com/ticketing/backend/domain/aggregator/controller/ExternalConcertController.java',
-            'backend/src/main/java/com/ticketing/backend/domain/aggregator/dto/ExternalConcertResponse.java',
-            'backend/src/main/java/com/ticketing/backend/domain/aggregator/entity/ConcertSource.java',
-            'backend/src/main/java/com/ticketing/backend/domain/aggregator/entity/ExternalConcert.java',
-            'backend/src/main/java/com/ticketing/backend/domain/aggregator/repository/ExternalConcertRepository.java',
-            'backend/src/main/java/com/ticketing/backend/domain/aggregator/service/ExternalConcertQueryService.java',
-            'backend/src/main/java/com/ticketing/backend/global/response/ApiResponse.java',
-            'backend/src/main/java/com/ticketing/backend/global/response/PageResponse.java',
-            'backend/src/main/java/com/ticketing/backend/global/exception/UnauthorizedException.java',
-            'backend/src/main/resources/db/migration/V5__practice_schema.sql',
-            'backend/src/main/resources/db/migration/V6__practice_ranking_index.sql',
-        ])
+        with self.subTest(workflow='gke-app-verification'):
+            _, events = read_workflow('gke-app-verification')
+            self.assert_pr_paths(events, ['develop'], [
+                'practice-game/**', 'backend/external-concert-catalog/**',
+                '.github/workflows/gke-app-verification.yml', '.dockerignore',
+                'backend/gradlew', 'backend/gradle/**',
+                'backend/src/main/java/com/ticketing/game/**',
+                'backend/src/main/java/com/ticketing/catalog/**',
+                'backend/src/main/java/com/ticketing/backend/domain/practice/**',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/collector/PerformancePeriod.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/collector/ScrapedConcert.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/controller/ExternalConcertController.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/dto/ExternalConcertResponse.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/entity/ConcertSource.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/entity/ExternalConcert.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/repository/ExternalConcertRepository.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/service/ExternalConcertQueryService.java',
+                'backend/src/main/java/com/ticketing/backend/global/response/ApiResponse.java',
+                'backend/src/main/java/com/ticketing/backend/global/response/PageResponse.java',
+                'backend/src/main/java/com/ticketing/backend/global/exception/UnauthorizedException.java',
+                'backend/src/main/resources/db/migration/**',
+            ])
 
-        _, events = read_workflow('gke-pipeline-checks')
-        self.assert_pr_paths(events, ['develop', 'main'], [
-            'deploy/**', 'scripts/gke/**', 'scripts/rollout/**', 'infra/**', '.github/workflows/**',
-        ])
+        with self.subTest(workflow='gke-pipeline-checks'):
+            _, events = read_workflow('gke-pipeline-checks')
+            self.assert_pr_paths(events, ['develop', 'main'], [
+                'deploy/**', 'scripts/gke/**', 'scripts/rollout/**', 'infra/**', '.github/**',
+            ])
 
     def test_pr_workflows_cancel_superseded_runs_per_pull_request(self):
         for name in ('pr-ci', 'repository-checks', 'gke-pipeline-checks',
@@ -117,7 +119,7 @@ class WorkflowRoutingTests(unittest.TestCase):
         _, events = read_workflow('gke-develop')
         self.assertEqual(events, {'push': {
             'branches': ['develop'],
-            'paths-ignore': ['docs/**', '**/*.md', '.github/ISSUE_TEMPLATE/**'],
+            'paths-ignore': ['docs/**', '*.md', '.github/ISSUE_TEMPLATE/**'],
         }})
 
 
