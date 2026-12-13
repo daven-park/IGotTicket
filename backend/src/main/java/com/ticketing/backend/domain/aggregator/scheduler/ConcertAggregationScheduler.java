@@ -32,6 +32,7 @@ import java.util.Map;
  */
 @Component
 @ConditionalOnProperty(prefix = "concert-aggregator", name = "enabled", havingValue = "true")
+@ConditionalOnProperty(name = "spring.task.scheduling.enabled", havingValue = "true", matchIfMissing = true)
 public class ConcertAggregationScheduler implements SmartLifecycle {
 
     static final ZoneId ZONE = ZoneId.of("Asia/Seoul");

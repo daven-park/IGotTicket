@@ -13,6 +13,7 @@ import java.nio.file.Path;
 @Configuration(proxyBeanMethods = false)
 @Profile("(dev | phase7-fixture) & !prod & !production")
 @ConditionalOnProperty(name = "phase7.numeric.enabled", havingValue = "true")
+@ConditionalOnProperty(name = "spring.task.scheduling.enabled", havingValue = "true", matchIfMissing = true)
 public class Phase7NumericConfiguration {
     @Bean(initMethod = "start", destroyMethod = "close")
     Phase7NumericMonitor phase7NumericMonitor(@Value("${phase7.numeric.repository}") String repository) {
