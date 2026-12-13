@@ -39,16 +39,6 @@ describe('UX-03 booking flow', () => {
     fireEvent.click(screen.getByRole('button', { name: /예매 내역/ }));
     expect(await screen.findByText('Bookings destination')).toBeTruthy();
   });
-  it('keeps failed bookings on payment and allows retry without a queue token', async () => {
-    vi.mocked(createBooking).mockRejectedValueOnce(new Error()); show(null); await payment();
-    fireEvent.click(screen.getByRole('button', { name: /계좌이체/ })); fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: '70,000원 결제하기' }));
-    expect(await screen.findByText(/예매 요청에 실패했습니다/)).toBeTruthy();
-    expect(createBooking).toHaveBeenCalledWith({ concertId: 1, seatId: 101 }, undefined);
-    fireEvent.click(screen.getByRole('button', { name: '70,000원 결제하기' }));
-    expect(await screen.findByText(/000501/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '콘서트 목록으로' })); expect(await screen.findByText('Home destination')).toBeTruthy();
-  });
   it('disables sold seats, supports back and seat fetch recovery', async () => {
     show(); await seats();
     expect((screen.getByTitle('1행 2번 — 70,000원') as HTMLButtonElement).disabled).toBe(true);
@@ -61,16 +51,32 @@ describe('UX-03 booking flow', () => {
     await waitFor(() => expect(screen.queryByText('좌석 정보를 불러오지 못했습니다.')).toBeNull());
     expect(getSeats).toHaveBeenLastCalledWith(1);
   });
-  it('shows concert fetch failure', async () => {
-    vi.mocked(getConcertById).mockRejectedValue(new Error()); show();
-    fireEvent.click(await screen.findByRole('button', { name: '목록으로 돌아가기' }));
-    expect(await screen.findByText('Home destination')).toBeTruthy();
-  });
   it('PRICE-02 shows actual section grade and minimum instead of hardcoded VIP prices', async () => {
     show(); await seats();
     expect(await screen.findByRole('button', { name: 'A구역 S 70,000원~' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /A구역 VIP/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'C구역 — 좌석 없음' })).toBeTruthy();
     expect(screen.queryByText('100,000원~')).toBeNull();
+  });
+});
+
+describe('UIR-04 list navigation', () => {
+  it('keeps failed bookings on payment and allows retry without a queue token', async () => {
+    vi.mocked(createBooking).mockRejectedValueOnce(new Error()); show(null); await payment();
+    fireEvent.click(screen.getByRole('button', { name: /계좌이체/ })); fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: '70,000원 결제하기' }));
+    expect(await screen.findByText(/예매 요청에 실패했습니다/)).toBeTruthy();
+    expect(createBooking).toHaveBeenCalledWith({ concertId: 1, seatId: 101 }, undefined);
+    fireEvent.click(screen.getByRole('button', { name: '70,000원 결제하기' }));
+    expect(await screen.findByText(/000501/)).toBeTruthy();
+    const bookings = screen.getByRole('button', { name: '예매 내역 보기' });
+    expect(screen.queryByRole('button', { name: '콘서트 목록으로' })).toBeNull();
+    fireEvent.click(bookings);
+    expect(await screen.findByText('Bookings destination')).toBeTruthy();
+  });
+  it('shows concert fetch failure', async () => {
+    vi.mocked(getConcertById).mockRejectedValue(new Error()); show();
+    fireEvent.click(await screen.findByRole('button', { name: '예매내역으로' }));
+    expect(await screen.findByText('Bookings destination')).toBeTruthy();
   });
 });

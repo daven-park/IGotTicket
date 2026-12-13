@@ -144,6 +144,20 @@ describe('UIR-HOME-02', () => {
     expect(concerts.getAttribute('href')).toBe('/concerts');
     expect(concerts.classList.contains('border-[#e8003d]')).toBe(true);
   });
+
+  it.each([
+    ['/concerts', true],
+    ['/concerts/42', false],
+    ['/concerts-other', false],
+  ])('marks the concerts link active only on /concerts (%s, %s)', (pathname, active) => {
+    render(<MemoryRouter initialEntries={[pathname]}><Layout><p>Page content</p></Layout></MemoryRouter>);
+    const desktop = screen.getByRole('navigation', { name: '주 메뉴' });
+    const mobile = openMobile();
+    for (const menu of [desktop, mobile]) {
+      const link = within(menu).getByRole('link', { name: '콘서트' });
+      expect(link.classList.contains('text-[#e8003d]')).toBe(active);
+    }
+  });
 });
 
 describe('UIR-02 user menu', () => {
@@ -219,10 +233,9 @@ describe('UIR-02 user menu', () => {
     expect(userButton('Tester').getAttribute('aria-expanded')).toBe('false');
     const panel = openUserMenu('Tester');
     expect(userButton('Tester').getAttribute('aria-expanded')).toBe('true');
-    expect(names(panel)).toEqual(['예매내역', '마이페이지', '내 펫', '다른 예매처', '문의']);
+    expect(names(panel)).toEqual(['예매내역', '마이페이지', '내 펫', '문의']);
     expect(within(panel).getByRole('link', { name: '예매내역' }).getAttribute('href')).toBe('/bookings');
     expect(within(panel).getByRole('link', { name: '마이페이지' }).getAttribute('href')).toBe('/mypage');
-    expect(within(panel).getByRole('link', { name: '다른 예매처' }).getAttribute('href')).toBe('/external-concerts');
     expect(within(panel).getByRole('link', { name: '문의' }).getAttribute('href')).toBe('/inquiry');
     expect(within(panel).getByRole('button', { name: '로그아웃' })).toBeTruthy();
   });
@@ -231,7 +244,7 @@ describe('UIR-02 user menu', () => {
     signIn(admin); setFlags(true);
     show();
     const panel = openUserMenu('Admin');
-    expect(names(panel)).toEqual(['예매내역', '마이페이지', '내 펫', '다른 예매처', '문의', '관리자']);
+    expect(names(panel)).toEqual(['예매내역', '마이페이지', '내 펫', '문의', '관리자']);
     expect(within(panel).getByRole('link', { name: '관리자' }).getAttribute('href')).toBe('/admin');
   });
 
@@ -282,7 +295,7 @@ describe('UIR-02 user menu', () => {
     signIn(admin); setFlags(true);
     show();
     const mobile = openMobile();
-    expect(names(mobile)).toEqual([...MAIN, '예매내역', '마이페이지', '내 펫', '다른 예매처', '문의', '관리자']);
+    expect(names(mobile)).toEqual([...MAIN, '예매내역', '마이페이지', '내 펫', '문의', '관리자']);
     fireEvent.click(within(mobile).getByRole('button', { name: '로그아웃' }));
     expect(state.logout).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('navigation', { name: '모바일 메뉴' })).toBeNull();
@@ -302,13 +315,20 @@ describe('UX-04 header actions', () => {
 });
 
 describe('AGG-19 external concert entry', () => {
-  it('appears only in the signed-in user menu when its flag is on', () => {
-    setFlags(true);
+  it('keeps the concert entry in the main menu when the external flag is on', () => {
+    signIn(member);
+    state.flags.externalConcerts = true;
     show();
-    expect(screen.queryByRole('link', { name: '다른 예매처' })).toBeNull();
-    cleanup(); signIn(member); state.flags.externalConcerts = false;
-    show();
-    expect(names(openUserMenu('Tester'))).not.toContain('다른 예매처');
+
+    const userMenu = openUserMenu('Tester');
+    const mobile = openMobile();
+    const desktop = screen.getByRole('navigation', { name: '주 메뉴' });
+    expect(within(userMenu).queryByRole('link', { name: '다른 예매처' })).toBeNull();
+    expect(within(mobile).queryByRole('link', { name: '다른 예매처' })).toBeNull();
+    for (const menu of [desktop, mobile]) {
+      const concerts = within(menu).getByRole('link', { name: '콘서트' });
+      expect(concerts.getAttribute('href')).toBe('/concerts');
+    }
   });
 });
 
@@ -323,7 +343,20 @@ describe('UIR-CLOCK-03', () => {
 
     expect(nav.compareDocumentPosition(clock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(clock.compareDocumentPosition(auth) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(clock.parentElement?.parentElement?.contains(mobileToggle)).toBe(true);
+    expect(clock.compareDocumentPosition(mobileToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('UIR-CLOCK-05 header layout', () => {
+  it('groups the server clock with the header actions', () => {
+    show();
+    const header = within(screen.getByRole('banner'));
+    const actions = within(header.getByRole('group', { name: '헤더 도구' }));
+
+    expect(actions.getByRole('timer', { name: '서버 시간' })).toBeTruthy();
+    expect(actions.getByRole('link', { name: '로그인' })).toBeTruthy();
+    expect(actions.getByRole('button', { name: '전체 메뉴' })).toBeTruthy();
+    expect(actions.queryByRole('navigation', { name: '주 메뉴' })).toBeNull();
   });
 });
 

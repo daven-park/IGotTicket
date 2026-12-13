@@ -38,6 +38,7 @@ export interface Booking {
 |------|----------|----------|------|
 | 예매 생성 | 인증 사용자 기반 예매 생성 + 좌석/콘서트 상태 검증 + `seat_id` UNIQUE 충돌 처리 | `backend/src/main/java/com/ticketing/backend/domain/booking/{controller,service,repository,entity,dto}/**` | `POST /api/bookings`; Phase 4부터 유효한 `X-Queue-Token` 필수 |
 | 대기열 입장 검증 | JWT 뒤 Queue Token의 사용자·콘서트·READY 상태 검증, 성공 예매 뒤 token/session/active slot 소비 | `backend/src/main/java/com/ticketing/backend/global/filter/QueueAdmissionFilter.java`, `backend/.../domain/queue/service/QueueAdmissionService.java` | 토큰 없음·무효·타인 토큰·다른 콘서트 토큰은 `403` |
+| 자체 예매 목록 이동 | 상세 및 예매창에서 예매내역으로 이동하는 버튼은 [UIR-04](../UI_RESTRUCTURE_PLAN.md#p1-내비게이션-프론트-구현-완료)를 따른다 | `src/pages/ConcertDetail.tsx`, `src/pages/BookingRoom.tsx` | |
 | 내 예매 내역 조회 | 사용자별 예매 목록 조회(`bookedAt DESC`) + `EntityGraph` 로 연관 엔티티 로드 | `backend/src/main/java/com/ticketing/backend/domain/booking/{controller,service,repository,dto}/**` | `GET /api/bookings/me` |
 | 예매 취소 | 본인 소유 예매 취소 + 좌석 상태 복원 + 콘서트 잔여좌석 복구 | `backend/src/main/java/com/ticketing/backend/domain/booking/{controller,service,entity}/**` | `DELETE /api/bookings/{id}` → `204 No Content` |
 | 예매 충돌 응답 표준화 | `BookingConflictException` + 글로벌 핸들러에서 `409 CONFLICT` 매핑 | `backend/src/main/java/com/ticketing/backend/global/exception/{BookingConflictException,GlobalExceptionHandler}.java` | 중복 예매/품절 충돌 처리 |

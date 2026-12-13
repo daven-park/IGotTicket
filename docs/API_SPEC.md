@@ -254,7 +254,7 @@ P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 
 
 | Method | Path | 인증 | 설명 |
 |--------|------|------|------|
-| GET | `/api/external-concerts?source={SOURCE}&page=0&size=20&startFrom=&startTo=` | 불필요 | 수집한 외부 공연 목록. `source` 생략 시 전체. 선택 `startFrom`·`startTo`(ISO 날짜, 양끝 포함)는 시작일 범위로 거르고, 형식 오류나 `startFrom > startTo`는 400 ([UIR-HOME-06](UI_RESTRUCTURE_PLAN.md#p2-홈과-접근-프론트)) |
+| GET | `/api/external-concerts?source={SOURCE}&page=0&size=20&startFrom=&startTo=` | 불필요 | 수집한 외부 공연 목록. `source` 생략 시 전체. 선택 `startFrom`·`startTo`(ISO 날짜, 양끝 포함)는 시작일 범위로 거르고, 형식 오류나 `startFrom > startTo`는 400 ([UIR-HOME-06](UI_RESTRUCTURE_PLAN.md#p2-홈과-접근-프론트-구현-완료)) |
 
 - `source`: `NOL_TICKET`, `INTERPARK`, `MELON_TICKET`, `YES24`. `INTERNAL`이나 알 수 없는 값은 400.
 - `page` ≥ 0, `size` 1~50 (기본 20). 범위 밖이거나 숫자가 아니면 400. 숫자 형식 오류의 400은 전역 처리라 다른 API에도 적용된다. 정렬은 `startDate` 오름차순, 같으면 `id` 오름차순.

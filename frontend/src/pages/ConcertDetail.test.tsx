@@ -103,14 +103,6 @@ describe('UX-05 일반 입장과 로그인 / UX-06 지연·시간 초과·실패
     expect(button).toHaveProperty('disabled', false);
     expect(screen.queryByText('/booking-room/1:')).toBeNull();
   });
-  it('UX-06 ignores a response after leaving the detail', async () => {
-    let resolve!: (value: { queueRequired: boolean }) => void;
-    vi.mocked(checkAvailability).mockReturnValue(new Promise((done) => { resolve = done; }));
-    show(); fireEvent.click(await screen.findByRole('button', { name: '예매하기' }));
-    fireEvent.click(screen.getByRole('button', { name: '목록으로' }));
-    await act(async () => { resolve({ queueRequired: false }); });
-    expect(screen.getByText('/:')).toBeTruthy();
-  });
   it('UX-06 cancels timers and ignores an old concert response on param change', async () => {
     let resolve!: (value: { queueRequired: boolean }) => void;
     vi.mocked(checkAvailability).mockReturnValue(new Promise((done) => { resolve = done; }));
@@ -128,5 +120,23 @@ describe('UX-05 일반 입장과 로그인 / UX-06 지연·시간 초과·실패
     expect(await screen.findByText('/login:')).toBeTruthy(); cleanup();
     vi.mocked(getConcertById).mockRejectedValue(new Error()); show();
     await waitFor(() => expect(screen.getByText('콘서트를 찾을 수 없습니다')).toBeTruthy());
+  });
+});
+
+describe('UIR-04 list navigation', () => {
+  it('UX-06 ignores a response after leaving the detail', async () => {
+    let resolve!: (value: { queueRequired: boolean }) => void;
+    vi.mocked(checkAvailability).mockReturnValue(new Promise((done) => { resolve = done; }));
+    show(); fireEvent.click(await screen.findByRole('button', { name: '예매하기' }));
+    fireEvent.click(screen.getByRole('button', { name: '예매내역으로' }));
+    await act(async () => { resolve({ queueRequired: false }); });
+    expect(screen.getByText('/bookings:')).toBeTruthy();
+  });
+
+  it('returns to bookings when the concert detail cannot load', async () => {
+    vi.mocked(getConcertById).mockRejectedValueOnce(new Error());
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: '예매내역으로' }));
+    expect(await screen.findByText('/bookings:')).toBeTruthy();
   });
 });

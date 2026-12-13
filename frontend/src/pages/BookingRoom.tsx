@@ -743,13 +743,12 @@ function PaymentStep({ seat, paymentMethod, onSelectMethod, onConfirm, loading, 
 }
 
 // ---- CompleteStep ----
-function CompleteStep({ concert, section, seat, bookingId, onViewBookings, onGoHome }: {
+function CompleteStep({ concert, section, seat, bookingId, onViewBookings }: {
   concert: Concert;
   section: SectionId;
   seat: Seat;
   bookingId: number;
   onViewBookings: () => void;
-  onGoHome: () => void;
 }) {
   const meta = SECTION_META[section];
   return (
@@ -818,20 +817,12 @@ function CompleteStep({ concert, section, seat, bookingId, onViewBookings, onGoH
         </div>
       </div>
 
-      <div className="space-y-3">
-        <button
-          onClick={onViewBookings}
-          className="w-full py-4 bg-[#e8003d] dark:bg-[#ff2d55] text-white font-bold text-sm hover:bg-[#c20033] dark:hover:bg-[#e8003d] active:scale-[0.98] transition-all"
-        >
-          예매 내역 보기
-        </button>
-        <button
-          onClick={onGoHome}
-          className="w-full py-3 border border-[#e0e0e0] dark:border-[#2a2a2e] text-sm font-semibold text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white hover:border-[#8e8e93] dark:hover:border-[#5a5a5e] transition-all"
-        >
-          콘서트 목록으로
-        </button>
-      </div>
+      <button
+        onClick={onViewBookings}
+        className="w-full py-4 bg-[#e8003d] dark:bg-[#ff2d55] text-white font-bold text-sm hover:bg-[#c20033] dark:hover:bg-[#e8003d] active:scale-[0.98] transition-all"
+      >
+        예매 내역 보기
+      </button>
     </div>
   );
 }
@@ -925,10 +916,10 @@ export default function BookingRoom() {
       <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center gap-4">
         <p className="text-[#8e8e93]">콘서트 정보를 불러오지 못했습니다</p>
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/bookings')}
           className="text-[#e8003d] dark:text-[#ff2d55] text-sm hover:underline"
         >
-          목록으로 돌아가기
+          예매내역으로
         </button>
       </div>
     );
@@ -995,7 +986,6 @@ export default function BookingRoom() {
             seat={selectedSeat}
             bookingId={bookingId}
             onViewBookings={() => navigate('/bookings')}
-            onGoHome={() => navigate('/')}
           />
         ) : null;
     }
