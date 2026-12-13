@@ -67,7 +67,7 @@ GKE 이미지 workflow는 `docs/**`, `**/*.md`, `.github/ISSUE_TEMPLATE/**`만 �
 - `scripts/gke/**`나 GKE workflow 변경 시 `python3 -B scripts/gke/checks.py`를 실행한다. `frontend/e2e/**`, `frontend/src/AppRoutes.tsx` 변경이나 `--e2e` 지정 시 UX 브라우저 테스트를 실행한다.
 
 [PR CI](../.github/workflows/pr-ci.yml)의 coverage gate와 [저장소 CI](../.github/workflows/repository-checks.yml)의 Phase 7 실행기를 사용한다. Python 가상 환경과 커버리지 결과는 해당 워크트리의 Git 디렉터리에 둔다. safe unittest 결과는 체크아웃 밖의 비공개 임시 디렉터리에 기록하고 실행 후 삭제한다. 검사마다 결과를 출력하고, 모든 검사에 성공하고 작업 트리가 깨끗한 경우에만 Git 디렉터리의 `verify-local.ok`에 검증한 HEAD SHA를 기록한다.
-practice-game 검증 스크립트는 macOS와 CI에 모두 있는 `python3`를 호출한다. practice 증거 검사에서 생성하는 `practice-game/evidence.json`, `practice-game/inventory.json`, `backend/evidence.json`, `backend/inventory.json`은 Git에서 무시한다.
+practice-game 검증 스크립트는 macOS와 CI에 모두 있는 `python3`를 호출한다. Docker host networking이 호스트에 닿지 않는 Linux x86-64 밖의 환경에서는 practice-game HTTP·이미지 fixture(`practice-game/tests/verify.sh`)와 증거 검사를 사유와 함께 SKIP하고 CI가 실행한다(`test_verify_local_skips_practice_host_network_fixtures_off_linux`). 플랫폼은 `VERIFY_LOCAL_PLATFORM`(기본 `uname -s`-`uname -m`)으로 정한다. practice 증거 검사에서 생성하는 `practice-game/evidence.json`, `practice-game/inventory.json`, `backend/evidence.json`, `backend/inventory.json`은 Git에서 무시한다.
 프런트엔드와 백엔드 Docker 빌드는 이미지별로 고정 로컬 태그 `ci-local`을 재사용한다.
 
 로컬 경로 선택은 PR마다 전체 잡을 실행하는 hosted CI보다 좁다. 해당 경로가 없으면 사유와 함께 `SKIP`으로 표시한다. 해당 경로에 필요한 도구가 없으면 설치 방법을 출력하고 `FAIL`로 처리한다. AWS 전용 잡, GCP 인증이 필요한 잡, 원격 검증과 artifact 업로드는 CI에서 처리한다.
