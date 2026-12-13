@@ -288,8 +288,8 @@ export default function ConcertForm() {
     return (
       <div className="flex flex-col items-center justify-center py-32 text-center">
         <p className="text-lg text-zinc-400">{fetchError}</p>
-        <button onClick={() => navigate('/')} className="mt-4 text-amber-400 text-sm">
-          목록으로 돌아가기
+        <button onClick={() => navigate('/admin')} className="mt-4 text-amber-400 text-sm">
+          관리자로 돌아가기
         </button>
       </div>
     );

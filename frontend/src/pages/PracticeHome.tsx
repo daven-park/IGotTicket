@@ -107,11 +107,6 @@ export default function PracticeHome() {
 
   return (
     <div className="min-h-[calc(100dvh-4rem)] bg-[#0b0b12] px-4 py-8 text-white sm:px-6 sm:py-12">
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap"
-        precedence="default"
-      />
       <div className="mx-auto grid max-w-6xl gap-10">
         <h1 className={`${pixelFont} text-2xl leading-relaxed font-bold sm:text-3xl`}>티켓팅 연습</h1>
         <section aria-labelledby="practice-home-stages">

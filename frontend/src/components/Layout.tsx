@@ -87,26 +87,27 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { to: '/concerts', label: '콘서트' },
     { to: '/practice', label: '티켓팅 연습' },
   ];
-  // UIR-02 order: bookings, mypage, pet, external, inquiry, admin
+  // UIR-02 order: bookings, mypage, pet, inquiry, admin
   const userLinks = user ? [
     { to: '/bookings', label: '예매내역' },
     { to: '/mypage', label: '마이페이지' },
     { to: '/pet', label: '내 펫' },
-    ...(features.externalConcerts ? [{ to: '/external-concerts', label: '다른 예매처' }] : []),
     ...(features.inquiry ? [{ to: '/inquiry', label: '문의' }] : []),
     ...(isAdmin && features.adminDashboard ? [{ to: '/admin', label: '관리자' }] : []),
   ] : [];
 
-  const isActive = (to: string) => location.pathname.startsWith(to);
+  const isActive = (to: string) => to === '/concerts'
+    ? location.pathname === to
+    : location.pathname.startsWith(to);
 
   return (
     <div className="min-h-screen bg-white dark:bg-[#0a0a0b] text-[#0a0a0a] dark:text-[#f5f5f7] transition-colors duration-200">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-white/98 dark:bg-[#0a0a0b]/98 backdrop-blur-sm transition-colors duration-200">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex h-14 items-center justify-between">
+          <div className="flex h-14 items-center justify-between md:grid md:grid-cols-[minmax(max-content,1fr)_auto_minmax(max-content,1fr)] md:gap-4">
             {/* Logo */}
-            <Link to="/" className="flex-shrink-0 flex items-start leading-none">
+            <Link to="/" className="flex-shrink-0 flex items-start leading-none md:justify-self-start">
               <span className="font-logo text-[17px] font-black tracking-tighter text-[#0a0a0a] dark:text-white leading-none">
                 IGoT
               </span>
@@ -121,7 +122,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             </Link>
 
             {/* Desktop Nav */}
-            <nav aria-label="주 메뉴" className="hidden md:flex items-center gap-7 mx-8">
+            <nav aria-label="주 메뉴" className="hidden md:flex items-center gap-7">
               {mainLinks.map((link) => (
                 <Link
                   key={link.to}
@@ -137,100 +138,99 @@ export default function Layout({ children }: { children: React.ReactNode }) {
               ))}
             </nav>
 
-            <div className="ml-auto mr-2 md:mx-0">
+            <div role="group" aria-label="헤더 도구" className="flex items-center gap-2 md:justify-self-end md:gap-4">
               <ServerClock />
-            </div>
-
-            {/* Auth + Theme */}
-            <div className="hidden md:flex items-center gap-4">
-              {user ? (
-                <div ref={userMenuRef} className="relative">
-                  <button
-                    onClick={() => setUserMenuOpen(!userMenuOpen)}
-                    aria-label={`${user.name}님`}
-                    aria-expanded={userMenuOpen}
-                    aria-controls={userMenuId}
-                    className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
-                  >
-                    <span className="text-[#0a0a0a] dark:text-white font-semibold">{user.name}</span>님
-                    <UserPointsBalance key={user.id} userId={user.id} pathname={location.pathname} />
-                    <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                      strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
-                      className={`ml-1 inline-block align-middle transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}>
-                      <path d="M6 9l6 6 6-6" />
-                    </svg>
-                  </button>
-                  {userMenuOpen && (
-                    <div
-                      id={userMenuId}
-                      className="absolute right-0 mt-2 w-40 border border-[#e0e0e0] dark:border-[#2a2a2e] bg-white dark:bg-[#0a0a0b] py-1 shadow-lg"
+              {/* Auth + Theme */}
+              <div className="hidden md:flex items-center gap-4">
+                {user ? (
+                  <div ref={userMenuRef} className="relative">
+                    <button
+                      onClick={() => setUserMenuOpen(!userMenuOpen)}
+                      aria-label={`${user.name}님`}
+                      aria-expanded={userMenuOpen}
+                      aria-controls={userMenuId}
+                      className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
                     >
-                      {userLinks.map((link) => (
-                        <Link
-                          key={link.to}
-                          to={link.to}
-                          onClick={() => setUserMenuOpen(false)}
-                          className="block px-4 py-2 text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
-                        >
-                          {link.label}
-                        </Link>
-                      ))}
-                      <div className="my-1 border-t border-[#e0e0e0] dark:border-[#2a2a2e]" />
-                      <button
-                        onClick={() => { setUserMenuOpen(false); logout(); }}
-                        className="w-full text-left px-4 py-2 text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                      <span className="text-[#0a0a0a] dark:text-white font-semibold">{user.name}</span>님
+                      <UserPointsBalance key={user.id} userId={user.id} pathname={location.pathname} />
+                      <svg aria-hidden="true" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+                        className={`ml-1 inline-block align-middle transition-transform ${userMenuOpen ? 'rotate-180' : ''}`}>
+                        <path d="M6 9l6 6 6-6" />
+                      </svg>
+                    </button>
+                    {userMenuOpen && (
+                      <div
+                        id={userMenuId}
+                        className="absolute right-0 mt-2 w-40 border border-[#e0e0e0] dark:border-[#2a2a2e] bg-white dark:bg-[#0a0a0b] py-1 shadow-lg"
                       >
-                        로그아웃
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <Link
-                    to="/login"
-                    className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
-                  >
-                    로그인
-                  </Link>
-                  <Link
-                    to="/signup"
-                    className="px-4 py-1.5 text-[13px] font-bold bg-[#e8003d] dark:bg-[#ff2d55] text-white hover:bg-[#c20033] dark:hover:bg-[#e8003d] transition-colors"
-                  >
-                    회원가입
-                  </Link>
-                </>
-              )}
-              <button
-                onClick={toggle}
-                aria-label={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-                className="p-1.5 text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
-              >
-                {isDark ? <SunIcon /> : <MoonIcon />}
-              </button>
-            </div>
+                        {userLinks.map((link) => (
+                          <Link
+                            key={link.to}
+                            to={link.to}
+                            onClick={() => setUserMenuOpen(false)}
+                            className="block px-4 py-2 text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                          >
+                            {link.label}
+                          </Link>
+                        ))}
+                        <div className="my-1 border-t border-[#e0e0e0] dark:border-[#2a2a2e]" />
+                        <button
+                          onClick={() => { setUserMenuOpen(false); logout(); }}
+                          className="w-full text-left px-4 py-2 text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                        >
+                          로그아웃
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      className="text-[13px] text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                    >
+                      로그인
+                    </Link>
+                    <Link
+                      to="/signup"
+                      className="px-4 py-1.5 text-[13px] font-bold bg-[#e8003d] dark:bg-[#ff2d55] text-white hover:bg-[#c20033] dark:hover:bg-[#e8003d] transition-colors"
+                    >
+                      회원가입
+                    </Link>
+                  </>
+                )}
+                <button
+                  onClick={toggle}
+                  aria-label={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
+                  className="p-1.5 text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                >
+                  {isDark ? <SunIcon /> : <MoonIcon />}
+                </button>
+              </div>
 
-            {/* Mobile */}
-            <div className="md:hidden flex items-center gap-1">
-              <button
-                onClick={toggle}
-                aria-label={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
-                className="p-2 text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
-              >
-                {isDark ? <SunIcon /> : <MoonIcon />}
-              </button>
-              <button
-                onClick={() => setMenuOpen(!menuOpen)}
-                aria-label="전체 메뉴"
-                aria-expanded={menuOpen}
-                className="p-2 text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
-              >
-                <div className="w-5 h-4 flex flex-col justify-between">
-                  <span className={`block h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'rotate-45 translate-y-1.5' : ''}`} />
-                  <span className={`block h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'opacity-0' : ''}`} />
-                  <span className={`block h-0.5 bg-current transition-all duration-200 ${menuOpen ? '-rotate-45 -translate-y-1.5' : ''}`} />
-                </div>
-              </button>
+              {/* Mobile */}
+              <div className="md:hidden flex items-center gap-1">
+                <button
+                  onClick={toggle}
+                  aria-label={isDark ? '라이트 모드로 전환' : '다크 모드로 전환'}
+                  className="p-2 text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                >
+                  {isDark ? <SunIcon /> : <MoonIcon />}
+                </button>
+                <button
+                  onClick={() => setMenuOpen(!menuOpen)}
+                  aria-label="전체 메뉴"
+                  aria-expanded={menuOpen}
+                  className="p-2 text-[#666666] dark:text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors"
+                >
+                  <div className="w-5 h-4 flex flex-col justify-between">
+                    <span className={`block h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'rotate-45 translate-y-1.5' : ''}`} />
+                    <span className={`block h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'opacity-0' : ''}`} />
+                    <span className={`block h-0.5 bg-current transition-all duration-200 ${menuOpen ? '-rotate-45 -translate-y-1.5' : ''}`} />
+                  </div>
+                </button>
+              </div>
             </div>
           </div>
         </div>

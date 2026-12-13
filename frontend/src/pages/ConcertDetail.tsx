@@ -149,8 +149,8 @@ export default function ConcertDetail() {
     return (
       <div className="flex flex-col items-center justify-center py-32 text-center">
         <p className="text-xl text-[#8e8e93]">콘서트를 찾을 수 없습니다</p>
-        <button onClick={() => navigate('/')} className="mt-4 text-[#e8003d] dark:text-[#ff2d55] text-sm hover:underline">
-          목록으로 돌아가기
+        <button onClick={() => navigate('/bookings')} className="mt-4 text-[#e8003d] dark:text-[#ff2d55] text-sm hover:underline">
+          예매내역으로
         </button>
       </div>
     );
@@ -202,13 +202,13 @@ export default function ConcertDetail() {
       <div className="border-b border-[#e0e0e0] dark:border-[#2a2a2e] bg-white dark:bg-[#0a0a0b]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 py-3 flex items-center justify-between">
           <button
-            onClick={() => navigate('/')}
+            onClick={() => navigate('/bookings')}
             className="flex items-center gap-1.5 text-xs text-[#8e8e93] hover:text-[#0a0a0a] dark:hover:text-white transition-colors group"
           >
             <svg className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
             </svg>
-            목록으로
+            예매내역으로
           </button>
           {isAdmin && (
             <div className="flex items-center gap-2">
