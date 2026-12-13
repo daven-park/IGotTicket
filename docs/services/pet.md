@@ -2,7 +2,7 @@
 
 # 펫 키우기 (P9)
 
-포인트로 먹이와 꾸미기 아이템을 사고, 경험치(XP)로 레벨을 올린다. 포인트는 구매, 양도, 환전할 수 없다. 펫 종류, 꾸미기, 레벨은 보상률이나 게임 성능에 영향을 주지 않는다. 캐릭터 아트는 보류 상태이며 펫과 꾸미기는 CSS 픽셀 도형으로 표시한다. [계획 7장](../UI_RESTRUCTURE_PLAN.md#펫-키우기-방치형), [P9](../UI_RESTRUCTURE_PLAN.md#p9-펫-키우기-game)
+포인트로 먹이와 꾸미기 아이템을 사고, 경험치(XP)로 레벨을 올린다. 포인트는 구매, 양도, 환전할 수 없다. 펫 종류, 꾸미기, 레벨은 보상률이나 게임 성능에 영향을 주지 않는다. 캐릭터 아트는 보류 상태이며 펫과 꾸미기는 CSS 픽셀 도형으로 표시한다. [계획 7장](../UI_RESTRUCTURE_PLAN.md#펫-키우기-방치형), [P9](../UI_RESTRUCTURE_PLAN.md#p9-펫-키우기-core-프론트-구현-완료)
 
 ## 사용자 확인 항목
 
@@ -92,13 +92,13 @@ T9a는 core 백엔드, V13, PostgreSQL 통합 테스트를 맡는다. T9b는 프
 | T9a | UIR-PET-02 | 잔액 25P에서 한 끼를 사면 원장 -25P, 잔액 0P, 70 XP 증가다. 레벨 1의 75 XP에서 구매하면 레벨 2의 45 XP가 된다. 잔액 부족, 동시 구매, 같은 키 재시도에서 추가 차감과 XP 증가가 없다. 실패 시 구매와 원장을 함께 롤백한다 | `PetIntegrationTest.java` — `UIR-PET-02 debits the ledger once and carries food XP across levels`, `UIR-PET-02 rejects overspending and rolls back a failed purchase` |
 | T9a | UIR-PET-03 | 1시간 미만은 0, 3시간은 6P와 15 XP다. 8시간 초과는 8시간분까지만 인정하며 12P 상한에서 XP는 계속 지급한다. KST 자정에 상한이 초기화되고, 동시 수령과 즉시 재시도는 중복 지급하지 않는다 | `PetIntegrationTest.java` — `UIR-PET-03 awards whole idle hours up to eight hours and the daily KST cap`, `UIR-PET-03 prevents duplicate points and XP on concurrent collections` |
 | T9a | UIR-PET-04 | V13은 올바른 부호의 두 새 출처만 허용하고 기존 원장 행을 보존한다. 종과 리본은 보상이나 성장률에 영향을 주지 않으며 P6와 P8 비활성에서도 구매와 수령이 동작한다 | `PetIntegrationTest.java` — `UIR-PET-04 preserves ledger history and enforces pet source signs`, `UIR-PET-04 keeps species and decorations cosmetic with public and bet features off` |
-| T9b | UIR-PET-05 | 연습 홈 카드로 `/pet`에 진입하고 로그인 후 돌아온다. 첫 방문에 CSS 외형 세 종과 무료 입양을 표시하고, 입양 후 레벨과 XP를 표시한다 | `frontend/src/pages/Pet.test.tsx` — `describe('UIR-PET-05 pet access and adoption')`, `returns to the pet page after login and adopts a selected CSS pet` |
+| T9b | UIR-PET-05 | 로그인 사용자 메뉴의 “내 펫”으로 `/pet`에 진입한다. 로그인 전 직접 접근한 경우 로그인 후 돌아온다. 첫 방문에 CSS 외형 세 종과 무료 입양을 표시하고, 입양 후 레벨과 XP를 표시한다 | `frontend/src/pages/Pet.test.tsx` — `describe('UIR-PET-05 pet access and adoption')`, `returns to the pet page after login and adopts a selected CSS pet` |
 | T9b | UIR-PET-06 | 로그인, 복원, 전경 복귀 시 자동 수령하고 전경 접속 확인을 유지한다. 서버가 확정한 수령 결과와 잔액, 레벨, XP, 장착 상태를 화면에 반영하고 잔액이 부족한 구매를 막는다 | `frontend/src/components/Layout.test.tsx` — `describe('UIR-PET-06 pet collection')`, `collects on login and resume and checks presence while in the foreground`<br>`frontend/src/pages/Pet.test.tsx` — `describe('UIR-PET-06 pet shop and rewards')`, `shows the collected rewards and applies the server purchase state` |
 
 ## 확정 (2026-12-13)
 
 - 사용자 확인 항목은 모두 "제안 기본값"으로 확정한다.
-- `/pet` 진입점은 대안인 로그인 사용자 메뉴의 "내 펫" 링크다. 사용자 메뉴 항목 순서는 예매내역 · 마이페이지 · 내 펫 · 다른 예매처(flag) · 문의(flag) · 관리자(flag) · 로그아웃이다(UIR-02 순서 변경). 연습 홈 펫 카드는 두지 않는다.
+- `/pet` 진입점은 대안인 로그인 사용자 메뉴의 "내 펫" 링크다. 사용자 메뉴 항목 순서는 예매내역, 마이페이지, 내 펫, 다른 예매처(flag), 문의(flag), 관리자(flag), 로그아웃이다(UIR-02 순서 변경). 연습 홈 펫 카드는 두지 않는다.
 - 경계 테스트(작업자 추가, T9b): `preserves the pet return path and query for signed-out visitors`, `opens the pet page from the signed-in user menu`, `discards collection responses and queued checks from a signed-out session`, `clears the initial load error when collection returns the pet state`, `shows load and mutation errors and lets the user retry`
 - 경계 테스트(작업자 추가, T9a): `UIR-PET rejects BOT users and invalid requests without changing state`, `UIR-PET keeps last seen on clock rollback and rolls back a failed collection`
-- migration 번호: P9는 V13이다. P8(V12)이 먼저 develop에 머지되어야 한다.
+- migration 번호: P9는 V13이다. 표준 core Flyway 순서에서 V12 다음에 적용된다.

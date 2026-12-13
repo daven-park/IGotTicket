@@ -299,7 +299,7 @@ P7의 `POST /api/practice/results` 응답 확장은 [포인트 API](#포인트-a
 
 ## 실전 개인 모드 API (P5)
 
-> 구현 전 계약이다. 템플릿 값과 화면은 [실전 개인 모드 서비스](services/real.md)를 따른다.
+> 템플릿 값과 화면은 [실전 개인 모드 서비스](services/real.md)를 따른다.
 
 `/api/real/**`는 Bearer 로그인이 필요하다. 인증 실패는 `401`이다. 방과 결과는 소유자만 읽는다. 다른 사용자의 방과 없는 방은 같은 `404`를 반환한다.
 
@@ -346,7 +346,7 @@ type RealRoomCreateRequest = {
 
 type RealRoom = {
   roomId: number;
-  concertId: number;
+  concertId: number | null;
   status: 'WAITING' | 'OPEN' | 'CLOSED';
   openAt: string;
   expiresAt: string;
@@ -371,6 +371,7 @@ type RealResult = {
 };
 ```
 
+- 보관 정리한 개인 방과 공용 회차 상세의 `concertId`는 `null`이다. `WAITING`, `OPEN` 상태에는 항상 공연 ID가 있다. 방 ID로 결과를 조회할 수 있으며 공용 회차 랭킹과 내 도전도 각각의 조회 조건에 따라 유지된다. 정리된 방의 대기열 화면은 결과 보기 링크를 제공한다.
 - `startsAt`는 회차의 KST 오프셋을 포함한 ISO 8601 문자열이다. `openAt`, `expiresAt`은 UTC ISO 8601 문자열이다. `targetRound`는 `rounds[].round` 값이다. 모든 템플릿의 관람 시간은 150분, 관람 등급은 8세 이상으로 고정한다. 화면은 제목으로 CSS 포스터를 생성하며 `imageUrl`은 항상 `null`이다.
 - `seatOptions`는 잠긴 값까지 오름차순으로 반환한다. `available`은 서버 설정의 상한을 반영한다. `botOptions`와 `waitOptions`도 오름차순이다. `waitMinutes` 생략 시 5분을 쓴다.
 - 결과는 소유자의 첫 성공 예매가 있으면 `SUCCESS`, 확보한 좌석이 없고 전체 잔여석이 0이면 `SOLD_OUT`, 그 외에는 `NOT_FINISHED`다. 클릭 전에는 `clickMs`, `queuePosition`, `queueTotal`이 모두 `null`이다. 클릭 뒤 `queuePosition`은 최초 진입 직후의 1부터 시작하는 실제 대기열 순번이다. `queueTotal`은 결과에 표시하는 전체 경쟁 인원(`realCount + botCount`)이다. SSE의 `totalWaiting`은 현재 대기 인원이다. `seat`와 `totalMs`에는 첫 성공 예매의 좌석과 `booked_at − open_at`의 ms를 사용한다. 성공 전에는 두 값이 `null`이다.
@@ -398,9 +399,9 @@ type RealResult = {
 
 ## 실전 공용 모드 API (P6)
 
-> 구현 계약 초안이다. [회차 생성과 활성화 조건](services/real.md#공용-모드-p6)을 따른다.
+> [회차 생성과 활성화 조건](services/real.md#공용-모드-p6)을 따른다.
 
-공용 기능이 꺼져 있으면 아래 공용 경로와 공용 회차에 대한 기존 실전 경로는 `404`를 반환한다. 기능이 켜져 있으면 `/api/real/**`는 Bearer 로그인이 필요하며 인증 실패는 `401`이다. 없는 회차와 개인 방 ID를 공용 경로에 보내면 `404`다.
+`real.public.enabled`는 값이 정확히 `true`일 때만 활성화된다. 공용 기능이 꺼져 있으면 아래 공용 경로와 공용 회차에 대한 기존 실전 경로는 `404`를 반환한다. 기능이 켜져 있으면 `/api/real/**`는 Bearer 로그인이 필요하며 인증 실패는 `401`이다. 없는 회차와 개인 방 ID를 공용 경로에 보내면 `404`다.
 
 | Method | URL | JSON 요청 | 상태와 `data` |
 | --- | --- | --- | --- |
@@ -462,7 +463,7 @@ type RealRoundRanking = {
 
 ## 포인트 API (P7)
 
-구현 전 계약이다. 지급 규칙은 [포인트 서비스](services/points.md)를 따른다. 아래 JSON은 HTTP 응답 본문 그대로이며 T7b mock에 사용한다. 모든 포인트와 집계 수는 정수다.
+지급 규칙은 [포인트 서비스](services/points.md)를 따른다. 아래 JSON은 HTTP 응답 본문 그대로이며 T7b mock에 사용한다. 모든 포인트와 집계 수는 정수다.
 
 | Method | URL | 상태와 `data` |
 | --- | --- | --- |
@@ -471,9 +472,9 @@ type RealRoundRanking = {
 | POST | `/api/practice/results` | 기존 `201` 응답의 `data`에 필수 정수 `pointsGranted` 추가 |
 | GET | `/api/real/rooms/{roomId}/result` | 기존 `200 RealResult` 또는 `RealPublicResult`의 `data`에 필수 정수 `pointsGranted` 추가 |
 
-`/api/points/**`는 Bearer 로그인이 필요하며 요청자 본인의 원장만 반환한다. 인증이 없거나 유효하지 않으면 `401`이다. 기존 제출과 실전 결과 API의 요청 및 접근 조건은 유지한다.
+`/api/points/**`는 Bearer 로그인이 필요하며 요청자 본인의 원장만 반환한다. 인증이 없거나 유효하지 않으면 `401`이다. 챌린지 제출의 선택 필드와 실전 결과 응답은 아래 계약을 따른다.
 
-`GET /api/points/me`의 `balance`는 전체 잔액이다. `today.challengeGranted`는 오늘 챌린지 지급 합계, `today.personalPaidRounds`는 오늘 1P 이상 지급받은 실전 개인 판 수다. 원장에 해당하는 행이 없으면 각 합계와 횟수는 0이다.
+`GET /api/points/me`의 `balance`는 전체 잔액이다. `today.challengeGranted`는 오늘 챌린지 지급 합계, `today.personalPaidRounds`는 오늘 1P 이상 지급받은 실전 개인 판 수, `today.betsPlaced`는 오늘 배수 도전 등록 건수다. 해당 행이 없으면 각 합계와 횟수는 0이다.
 
 ```json
 {
@@ -484,14 +485,16 @@ type RealRoundRanking = {
       "challengeGranted": 300,
       "challengeCap": 300,
       "personalPaidRounds": 2,
-      "personalCap": 5
+      "personalCap": 5,
+      "betsPlaced": 0,
+      "betCap": 5
     }
   },
   "message": null
 }
 ```
 
-이력은 `created_at DESC, id DESC` 순이다. `page`는 0부터 시작하며 기본값은 0이다. `size`는 1~50이며 기본값은 20이다. 정수가 아니거나 범위 밖이면 `400`이다. 빈 페이지의 `content`는 `[]`다. `createdAt`은 UTC ISO 8601 문자열이며 `sourceType`은 `CHALLENGE`, `REAL_PERSONAL`, `REAL_PUBLIC_SUCCESS`, `REAL_PUBLIC_JOIN` 중 하나다.
+이력은 `created_at DESC, id DESC` 순이다. `page`는 0부터 시작하며 기본값은 0이다. `size`는 1~50이며 기본값은 20이다. 정수가 아니거나 범위 밖이면 `400`이다. 빈 페이지의 `content`는 `[]`다. `createdAt`은 UTC ISO 8601 문자열이며 `sourceType`은 `CHALLENGE`, `REAL_PERSONAL`, `REAL_PUBLIC_SUCCESS`, `REAL_PUBLIC_JOIN`, `BET_STAKE`, `BET_WIN`, `PET_IDLE`, `PET_SPEND` 중 하나다. `BET_STAKE`, `PET_SPEND`의 `amount`는 음수다.
 
 ```json
 {
@@ -509,6 +512,8 @@ type RealRoundRanking = {
 }
 ```
 
+`POST /api/practice/results`는 선택 UUID 문자열 `submissionId`를 받는다. 챌린지 등록을 재시도할 때 같은 사용자와 ID로 이미 확정된 지급이 있으면 최초 지급 금액을 반환한다.
+
 챌린지 제출 성공 응답 예시는 부분 지급 10P다. 제출 결과의 지급이 없거나 챌린지 외 모드면 `pointsGranted`는 0이다. 프론트는 제출 성공 후 `GET /api/points/me`에서 오늘 누적액을 읽는다.
 
 ```json
@@ -518,6 +523,8 @@ type RealRoundRanking = {
   "message": null
 }
 ```
+
+game은 TLS와 `X-Practice-Service` 브리지 인증으로 core의 `POST /internal/points/challenge`를 호출한다. 요청은 `{ userId, resultId, reachedRound, submissionId? }`이며 `userId`, `resultId`는 양의 정수, `reachedRound`는 1~10000 정수, `submissionId`는 선택 UUID 문자열이다. 성공 시 `200`과 래퍼 없는 `{ "pointsGranted": 10 }`을 반환한다. 활성 브리지의 인증 실패는 `403`, 잘못된 요청은 `400`이다. 출처 키와 재시도는 [포인트 서비스](services/points.md#트랜잭션과-응답)를 따른다.
 
 실전 결과의 `pointsGranted`는 해당 방과 참가자의 지급 합계다. 두 모드 모두 원장에 지급이 없으면 0이다. 기존처럼 개인 응답에는 `mode`를 생략한다.
 
@@ -564,7 +571,7 @@ type RealRoundRanking = {
 
 ## 배수 도전 API (P8)
 
-구현 전 계약이다. 등록 조건, 정산, 활성화 절차는 [배수 도전 서비스](services/points.md#배수-도전-p8)를 따른다. `real.bet.enabled`는 기본 `false`이며 꺼져 있으면 아래 세 경로는 `404`다. 배포 환경에서 활성화하려면 [계획 10장의 법적 검토](UI_RESTRUCTURE_PLAN.md#10-남은-확인-사항)를 완료한 뒤 사용자의 명시적 승인을 받아야 한다.
+등록 조건, 정산, 활성화 절차는 [배수 도전 서비스](services/points.md#배수-도전-p8)를 따른다. `real.bet.enabled`는 기본 `false`이며 값이 정확히 `true`일 때만 활성화된다. 꺼져 있으면 아래 세 경로는 `404`다. 배포 환경에서 활성화하려면 [계획 10장의 법적 검토](UI_RESTRUCTURE_PLAN.md#10-남은-확인-사항)를 완료한 뒤 사용자의 명시적 승인을 받아야 한다.
 
 | Method | URL | JSON 요청 | 상태와 `data` |
 | --- | --- | --- | --- |
@@ -583,7 +590,7 @@ type RealRoundRanking = {
 | 오픈 시각과 같거나 지났거나 방이 닫힘 | 409 | `REAL_BET_CLOSED` |
 | 한 방에 내 도전이 이미 있음 | 409 | `REAL_BET_DUPLICATE` |
 | KST 당일 등록 5회 소진 | 429 | `REAL_BET_DAILY_LIMIT` |
-| 월간 랭킹의 `limit`이 양의 정수가 아님 | 400 | 생략 |
+| 월간 랭킹의 `limit`이 1~50 정수가 아님 | 400 | 생략 |
 
 본문이 있는 성공 응답은 `{"success":true,"data":...,"message":null}`이다. 오류는 `success: false`, `data: null`, 문자열 `message`와 표에 지정된 경우 문자열 `code`를 사용한다. T8b는 상태 코드와 아래 JSON 필드를 그대로 모킹한다.
 

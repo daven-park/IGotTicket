@@ -14,6 +14,7 @@ Cloud SQL 연결과 데이터 실험 기록은 GCP에서 수행한 이력으로 
 - [V1 초기 스키마](../backend/src/main/resources/db/migration/V1__initial_schema.sql): 전체 컬럼·FK·UNIQUE·CHECK·인덱스
 - [V2 개발 시드](../backend/src/main/resources/db/migration/V2__seed_development_data.sql)
 - [V3 재고 보정](../backend/src/main/resources/db/migration/V3__reconcile_concert_seat_inventory.sql): 좌석 기준 집계와 재고 범위 CHECK
+- 현재 저장소의 core Flyway migration은 V14까지 있다. V9~V14의 역할은 아래 절에 정리한다.
 - [변경 절차](FLYWAY_MIGRATION_GUIDE.md): 적용된 migration 대신 새 버전 추가
 
 ## 주요 관계·제약
@@ -65,7 +66,7 @@ develop 반영과 배포 전까지 운영 스키마가 아니다.
 
 빠른 클릭 기록(UIR-CLICK-04)은 `practice_result`·`practice_best`의 `mode` CHECK에 `'quick-click'`을 더하는 migration으로 저장한다(round 0, `total_ms` = 클릭 ms).
 
-포인트 원장은 [V11 계획](#포인트-원장-v11-계획)을 따른다. 펫 테이블의 위치와 스키마는 P9에서 확정한다.
+포인트 원장은 [V11](#포인트-원장-v11), 펫 테이블은 [V13](#펫-v13)을 따른다.
 
 > **티켓팅 연습 게임의 기록 테이블은 이 스키마에 추가하지 않는다.** 게임 기록·랭킹은 **별도 migration**의 게임 전용 스키마(`practice_result`/`practice_best`)로 두고 예매 스키마를 FK로 참조하지 않는다(값 참조). 단 게임은 연습 콘텐츠로 **예매의 공연·좌석 구조를 read-only로 읽는다**(쓰기·예매/대기열 로직은 분리). 상세: [게임 전용 DB 스키마](PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리).
 
@@ -73,7 +74,9 @@ develop 반영과 배포 전까지 운영 스키마가 아니다.
 
 The two practice writer transitions, ownership checks and rollback comparison follow the [integrated rehearsal contract](services/integrated-rollout.md).
 
-## 실전 개인 모드 V9 (계획)
+<a id="실전-개인-모드-v9-계획"></a>
+
+## 실전 개인 모드 V9
 
 P5의 DDL은 [V9 migration](../backend/src/main/resources/db/migration/V9__real_mode.sql)을 기준으로 읽는다. 동작은 [실전 개인 모드 서비스](services/real.md)를 따른다.
 
@@ -107,11 +110,11 @@ P5의 DDL은 [V9 migration](../backend/src/main/resources/db/migration/V9__real_
 | `booked_seat_id` | BIGINT NULL, `seats.id` FK. 확정 좌석은 방의 공연에 속한다. |
 | `booked_at` | TIMESTAMP(6) WITH TIME ZONE NULL, 첫 성공 예매의 확정 시각. 좌석 ID와 함께 한 번 기록한다. |
 
-종료 작업은 방 상태만 닫으며 방, 공연, 좌석, 예매, 결과를 보존한다. 공연 목록과 검색의 종류 필터 및 실전 공연 상세와 좌석의 소유권 조건은 [공연 계약](services/concert.md#실전-공연-구분-uir-계획)을 따른다.
+종료 시점에는 방, 공연, 좌석, 예매와 결과를 보존한다. 보관 기간이 지나면 [V14 정리 계약](#실전-데이터-보관-v14)을 따른다. 공연 목록과 검색의 종류 필터 및 실전 공연 상세와 좌석의 소유권 조건은 [공연 계약](services/concert.md#실전-공연-구분-uir-계획)을 따른다.
 
-## 실전 공용 모드 V10 (계획)
+## 실전 공용 모드 V10
 
-V10 Flyway migration으로 V9 위에 추가한다. [공용 모드 계약](services/real.md#공용-모드-p6)에 따라 같은 공연, 좌석, 예매 테이블을 사용한다.
+[V10 migration](../backend/src/main/resources/db/migration/V10__real_public_rounds.sql)은 V9 스키마를 확장한다. [공용 모드 계약](services/real.md#공용-모드-p6)에 따라 같은 공연, 좌석, 예매 테이블을 사용한다.
 
 | 대상 | 변경 및 제약 |
 | --- | --- |
@@ -129,9 +132,9 @@ V10 Flyway migration으로 V9 위에 추가한다. [공용 모드 계약](servic
 
 회차당 공연 하나를 보장하는 `UNIQUE (concert_id)`와 종료 후 이력 보존을 유지한다. 동시 활성 공용 회차의 상한은 만료 처리와 슬롯 생성을 포함하는 V7 ShedLock 임계 구간에서 보장한다. V10은 별도 락 테이블을 추가하지 않는다.
 
-## 포인트 원장 V11 (계획)
+## 포인트 원장 V11
 
-core의 [V10 migration](../backend/src/main/resources/db/migration/V10__real_public_rounds.sql) 다음에 V11을 추가한다. `point_ledger`의 각 행은 확정된 한 건의 양수 지급이다. [포인트 서비스](services/points.md)
+core의 [V11 migration](../backend/src/main/resources/db/migration/V11__point_ledger.sql)은 원장을 도입한다. `point_ledger`의 각 행은 확정된 한 건의 양수 지급이다. [포인트 서비스](services/points.md)
 
 | 컬럼 | 자료형과 제약 |
 | --- | --- |
@@ -142,11 +145,11 @@ core의 [V10 migration](../backend/src/main/resources/db/migration/V10__real_pub
 | `source_key` | TEXT NOT NULL, UNIQUE |
 | `created_at` | TIMESTAMP(6) WITH TIME ZONE NOT NULL, 서버 지급 시각 |
 
-사용자 잔액은 원장의 `COALESCE(SUM(amount), 0)`으로 계산한다. 잔액 컬럼은 없다. 당일 한도는 사용자와 출처 유형별로 KST 하루 범위의 합계 또는 행 수를 읽는다. 원본 결과와 원장 행은 같은 트랜잭션에 커밋하고, 공용 참여 지급은 회차의 종료 전이와 함께 커밋한다. 유일 출처 키로 재시도의 중복 지급을 막는다.
+사용자 잔액은 원장의 `COALESCE(SUM(amount), 0)`으로 계산한다. 잔액 컬럼은 없다. 당일 한도는 사용자와 출처 유형별로 KST 하루 범위의 합계 또는 행 수를 읽는다. core에서 저장하는 원본 결과와 원장 행은 같은 트랜잭션에 커밋하고, 공용 참여 지급은 회차의 종료 전이와 함께 커밋한다. game의 지급 호출, 제출 ID, 구버전 호환 키는 [포인트 서비스](services/points.md#트랜잭션과-응답)를 따른다.
 
-## 배수 도전 V12 (계획)
+## 배수 도전 V12
 
-core의 [V11 migration](../backend/src/main/resources/db/migration/V11__point_ledger.sql) 다음에 V12를 추가한다. V11 데이터와 `source_key` 유일성을 유지하며 출처 CHECK에 `BET_STAKE`, `BET_WIN`을 추가한다. 금액 CHECK는 `BET_STAKE`에 음수만 허용하고 나머지 모든 출처에 양수만 허용한다. 잔액은 그대로 `COALESCE(SUM(amount), 0)`이다.
+core의 [V12 migration](../backend/src/main/resources/db/migration/V12__real_bets.sql)은 배수 도전을 추가한다. V11 데이터와 `source_key` 유일성을 유지하며 출처 CHECK에 `BET_STAKE`, `BET_WIN`을 추가한다. 금액 CHECK는 `BET_STAKE`에 음수만 허용하고 나머지 모든 출처에 양수만 허용한다. 잔액은 그대로 `COALESCE(SUM(amount), 0)`이다.
 
 | `real_bets` 컬럼 | 자료형과 제약 |
 | --- | --- |
@@ -163,3 +166,11 @@ core의 [V11 migration](../backend/src/main/resources/db/migration/V11__point_le
 `UNIQUE (user_id, room_id)`와 상태 및 정산 시각의 일치 조건을 강제한다. 등록은 방의 생명주기와 같은 방 락을 사용하고 사용자별 등록은 P7의 사용자 트랜잭션 락으로 직렬화한다. 락을 얻은 뒤 서버 시각, 잔액, 당일 등록 건수를 확인하고 `real_bets`와 `BET_STAKE`(`bet:<betId>:stake`)를 한 트랜잭션에서 커밋한다. 당일 범위는 KST 당일 00:00 이상, 다음 날 00:00 미만이고 `real_bets.created_at`을 읽는다.
 
 정산은 아직 `PLACED`인 행만 전이시킨다. `WON`의 `BET_WIN`(`bet:<betId>:win`) 금액은 `floor(stake × multiplier)`이며, 원장 `created_at`과 도전 `settled_at`에는 같은 정산 시각을 저장한다. `LOST`는 원장 행을 추가하지 않는다. 정산 상태와 원장은 결과 또는 방 종료와 같은 트랜잭션에 커밋한다. 월간 랭킹은 `BET_WIN.created_at`의 KST 월 범위로 집계한다. [서비스와 정산 경계](services/points.md#배수-도전-p8)
+
+## 펫 V13
+
+[V13 migration](../backend/src/main/resources/db/migration/V13__pets.sql)은 core에 `pets`, `pet_purchases`와 원장 출처 `PET_IDLE`(양수), `PET_SPEND`(음수)를 추가한다. 일반 Flyway 순서에서는 V12가 먼저 `real_bets`를 만든다. V13의 `real_bets`가 없는 분기는 배수 도전 출처를 포함하지 않는 원장 제약을 정의한다. 필드와 동작은 [펫 명세](services/pet.md#v13과-원장)를 따른다.
+
+## 실전 데이터 보관 V14
+
+[V14 migration](../backend/src/main/resources/db/migration/V14__real_room_retention.sql)은 닫힌 방의 `real_rooms.concert_id`를 NULL로 둘 수 있게 한다. 정리 시 `archived_sold_out`에 삭제 직전 재고가 0인지 저장하고, 예매 결과에 필요한 좌석 등급, 구역, 행, 번호를 `real_room_entries.booked_seat_*`에 보존한 뒤 `booked_seat_id`를 NULL로 바꾼다. 기존 종료 시각이 없는 방은 소유자의 예매 시각 또는 만료 시각으로 보정한다. 정리는 트랜잭션을 배치별로 나누고 대상이 없어질 때까지 반복한다. [실전 서비스](services/real.md#결정-2026-12-13-pr-217-검수)
