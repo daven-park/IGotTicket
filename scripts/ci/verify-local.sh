@@ -297,8 +297,8 @@ fi
 if "$practice"; then
   if "$java_ready" && check 'Practice-game tests and bootJar' bash backend/gradlew -p practice-game test bootJar &&
      "$docker_ready" &&
-     check 'Practice-game fixture tools' require_tools 'Install OpenSSL, curl, JDK 21 (keytool), and Python 3 with a python command.' \
-       openssl curl keytool python; then
+     check 'Practice-game fixture tools' require_tools 'Install OpenSSL, curl, JDK 21 (keytool), and Python 3 (python3).' \
+       openssl curl keytool python3; then
     if check 'Practice-game HTTP and image fixtures' bash practice-game/tests/verify.sh; then
       check 'Practice-game evidence' python3 practice-game/tests/evidence.py practice-game
     fi
