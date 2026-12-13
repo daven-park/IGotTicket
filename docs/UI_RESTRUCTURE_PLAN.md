@@ -412,6 +412,8 @@ T7a는 백엔드 원장, 지급, API를 구현하고 T7b는 메뉴와 결과 화
 
 P7 정정(챌린지 지급 경로, points.md "정정"): core `InternalPointsControllerTest` ‘UIR-PT-04’: `grants a challenge result once through the internal bridge`, `rejects internal grants without the bridge secret`; game `PracticePointsBridgeTest` ‘UIR-PT-04’: `rolls back the saved result when the core grant call fails`, `returns the core grant on success`; 경계: `InternalPointsControllerTest` `rejects an invalid challenge round from the bridge`, `PracticePointsBridgeFilterTest` `rejects an invalid bridge credential configuration`, `practice-game/tests/test_candidate.py` `test_challenge_grant_failure_preserves_no_game_records`
 
+P7 제출 ID(사용자 결정): `InternalPointsControllerTest` ‘UIR-PT-04’: `returns the first grant for a repeated submission id`; `PracticePointsBridgeTest` ‘UIR-PT-04’: `forwards the submission id to core`; `usePracticeBackend.test.ts` ‘UIR-PT-04’: `reuses the submission id when retrying the same registration`
+
 P7 경계 테스트(작업자 추가): T7b 프론트(`pages/Practice.test.tsx`, `components/Layout.test.tsx`): `keeps a saved award visible when the daily points lookup fails`, `hides the previous award when a new best is awaiting registration`, `updates the visible balance after a challenge submission on the same page`
 
 ### P8 배수 도전 (core, game)

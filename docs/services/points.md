@@ -56,5 +56,6 @@ P7 구현 전 계약이다. core가 챌린지 기록과 실전 결과를 저장�
 | --- | --- |
 | 공유 코드 경계 | practice 도메인은 `PracticePointsHook` 인터페이스에만 의존한다. core는 원장에 바로 지급하는 구현, game은 core 내부 API를 부르는 구현을 둔다 |
 | game → core 지급 | game은 결과 저장 트랜잭션 안에서 `POST /internal/points/challenge` {userId, resultId, reachedRound}를 부른다. 인증은 기존 practice 브리지(game → core)와 같은 비밀값·TLS다. core는 `challenge:<resultId>` 출처 키로 멱등하게 지급하고 `{pointsGranted}`를 돌려준다 |
-| 실패 처리 | core 호출이 실패하면 game은 결과 저장을 되돌리고 503을 돌려준다. 결과와 지급이 어긋나지 않는다. 사용자가 다시 등록하면 새 결과로 처리되고 하루 상한이 남용을 막는다 |
+| 실패 처리 | core 호출이 실패하면 game은 결과 저장을 되돌리고 503을 돌려준다. core가 지급을 확정한 뒤 game이 실패하면(응답 시간 초과, game DB 커밋 실패) 지급만 남을 수 있다. 그래서 출처 키는 결과 ID가 아니라 **제출 ID**다(아래 행) |
+| 제출 ID (2026-12-13 사용자 결정, PR #208 검수) | 프론트는 챌린지 "랭킹 등록"마다 UUID `submissionId`를 만들고, 재시도에도 같은 값을 보낸다(`POST /api/practice/results`의 선택 필드). game은 core에 그대로 넘기고, core는 `challenge:<userId>:<submissionId>`로 한 번만 지급하며 같은 키의 재요청에는 처음 지급한 값을 돌려준다. 결과가 롤백된 뒤 재시도해도 중복 지급이 없다. `submissionId`가 없으면(구버전 클라이언트) 결과 ID 키를 쓴다 |
 | UIR-PT-04 | "챌린지 지급은 game → core 내부 호출로, 실패 시 결과도 저장하지 않으며 재시도해도 한 번만 지급된다. 실전 지급은 core 결과와 같은 트랜잭션이다"로 바꾼다 |
