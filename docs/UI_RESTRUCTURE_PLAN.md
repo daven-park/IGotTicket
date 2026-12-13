@@ -133,7 +133,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 - HTTP `Date` 헤더는 초 단위라 쓰지 않는다.
 - 동기화에 실패하면 시계를 숨기고 "서버 시간 확인 실패"를 표시한다. 기기 시각을 서버 시각처럼 보이지 않는다.
 - 내비바 시계는 기기 시간대와 관계없이 KST(Asia/Seoul)로 표시한다.
-- 탭이 다시 보일 때와 포그라운드에서 10분마다 공용 offset을 다시 측정한다. 숨겨진 탭에서는 주기 측정을 멈춘다. 새 측정이 진행되는 동안에는 기존 offset을 쓰고, 재측정이 모두 실패하면 마지막으로 성공한 offset을 그대로 쓴다(실패 표시는 한 번도 성공하지 못했을 때만, 검수 테스트 `keeps the last good offset when a resync fails`), 빠른 클릭의 각 판에는 시작 시점의 offset을 적용한다.
+- 탭이 다시 보일 때와 포그라운드에서 10분마다 공용 offset을 다시 측정한다. 숨겨진 탭에서는 주기 측정을 멈춘다. 새 측정이 진행되는 동안에는 기존 offset을 쓰고, 재측정이 모두 실패하면 마지막으로 성공한 offset을 그대로 쓴다(실패 표시는 한 번도 성공하지 못했을 때만, 검수 테스트 `keeps the last good offset when a resync fails`; 빠른 클릭 경계 `does not show an upload failure on the current round when retrying a previous best fails`), 빠른 클릭의 각 판에는 시작 시점의 offset을 적용한다.
 - 내비바 시계는 별도 컴포넌트로 두고 100ms 간격으로 텍스트만 갱신한다. Layout 전체를 다시 그리지 않는다.
 - 빠른 클릭 게임과 실전 모드 카운트다운은 같은 offset을 쓴다.
 
