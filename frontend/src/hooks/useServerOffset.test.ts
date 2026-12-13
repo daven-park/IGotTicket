@@ -114,6 +114,25 @@ describe('UIR-CLOCK-05 server offset refresh', () => {
     expect(get).toHaveBeenCalledTimes(10);
   });
 
+  it('keeps the last good offset when a resync fails', async () => {
+    const { useServerOffset } = await import('./useServerOffset');
+    vi.useFakeTimers();
+    vi.setSystemTime(1_800_000_000_000);
+    setVisibility('hidden');
+    mockSuccessfulSync();
+    const { result } = renderHook(useServerOffset);
+    await act(async () => {});
+
+    expect(result.current).toEqual({ offset, failed: false });
+    expect(get).toHaveBeenCalledTimes(5);
+
+    get.mockRejectedValue(new Error('Request failed'));
+    await act(async () => { setVisibility('visible'); });
+
+    expect(get).toHaveBeenCalledTimes(10);
+    expect(result.current).toEqual({ offset, failed: false });
+  });
+
   it('resyncs every ten foreground minutes and stops after the last consumer unmounts', async () => {
     const { useServerOffset } = await import('./useServerOffset');
     vi.useFakeTimers();

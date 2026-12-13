@@ -350,6 +350,21 @@ describe('UIR-CLICK-06 account bests and pending uploads', () => {
     expect(screen.getByText('0.214초', { selector: 'span' })).toBeTruthy();
   });
 
+  it('does not show an upload failure on the current round when retrying a previous best fails', async () => {
+    signIn();
+    upload.mockRejectedValue(new Error('Upload unavailable'));
+    await renderGame();
+    await playAndSettle(214);
+    expect(screen.getByText('기록 업로드 실패')).toBeTruthy();
+
+    await playAndSettle(500, '다시 하기');
+
+    expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 214]);
+    expect(stored(1).pending.ms).toBe(214);
+    expect(screen.getByText('0.500초', { selector: 'p' })).toBeTruthy();
+    expect(screen.queryByText('기록 업로드 실패')).toBeNull();
+  });
+
   it('retries a persisted pending best only for its owner on reentry', async () => {
     signIn();
     upload.mockRejectedValueOnce(new Error('Upload unavailable'));
