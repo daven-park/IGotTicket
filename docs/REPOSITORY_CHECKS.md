@@ -89,6 +89,28 @@ practice 증거 검사에서 생성하는 `practice-game/evidence.json`, `practi
 
 - macOS 등 Linux x86-64가 아닌 환경에서는 `scripts/ci/tests` 중 `test_verify_local.py`만 실행하고 나머지는 SKIP한다. AWS fixture 경로와 Phase 7 helper 테스트 12개가 develop에서도 해당 플랫폼에서 실패하기 때문이며, 전체 실행은 CI `repository-checks`가 판정한다.
 
+### Actions 사용량 최소화
+
+G-M (2026-12-13 사용자 결정). PR의 변경 경로로 실행할 검사를 선택한다.
+
+| Workflow | PR 대상과 검사 입력 |
+| --- | --- |
+| Repository safety checks | develop/main의 모든 PR에서 문서, 비밀정보, Phase 7 runner, 인프라를 검사한다. |
+| PR CI | develop/main PR에서 backend, frontend, practice-game, 해당 workflow, 커버리지 및 프런트엔드 테스트 도구와 `scripts/test/**`를 검사한다. |
+| GKE standalone application gates | develop PR에서 practice-game, 외부 공연 카탈로그, 두 모듈이 공유하는 backend 소스와 마이그레이션, Gradle wrapper, 해당 workflow를 검사한다. |
+| GKE pipeline contracts | develop/main PR에서 deploy, scripts/gke, scripts/rollout, infra, GitHub Actions workflow를 검사한다. |
+| AWS checks | develop/main PR에서 AWS 스크립트, 인프라, 관측성, workflow, 배포 설정과 공용 Caddy 도구, 검사 도구, 데모 SQL 입력을 검사한다. 수동 실행도 지원한다. |
+
+`docs/**`나 루트 Markdown만 바뀐 PR은 Repository safety checks만 실행한다. 소스나 인프라 경로 아래 Markdown에는 해당 경로의 PR 필터가 적용된다. 경로 필터로 생략된 workflow는 검사 상태를 보고하지 않으며, 현재 플랜에는 필수 상태 검사가 없다. 새 PR 실행은 같은 workflow의 해당 PR 이전 실행을 취소한다.
+
+GKE 이미지 workflow는 `docs/**`, `**/*.md`, `.github/ISSUE_TEMPLATE/**`만 바뀐 develop push에서 실행을 생략한다. 기존 GKE, AWS 이미지 workflow와 저장소 검사 수동 실행은 공통 저장소 검사를 통해 AWS 검사도 실행한다. GKE 배포 후보는 현재 develop SHA와 일치해야 하므로, 아직 배포되지 않은 빌드 뒤에 문서 전용 push가 들어오면 다음 이미지 빌드까지 새 배포가 대기할 수 있다.
+
+- [`test_pr_workflows_cover_only_their_inputs`](../scripts/ci/tests/test_cloud_transition.py#L27)
+- [`test_pr_workflows_cancel_superseded_runs_per_pull_request`](../scripts/ci/tests/test_cloud_transition.py#L66)
+- [`test_aws_checks_run_only_on_aws_paths`](../scripts/ci/tests/test_cloud_transition.py#L77)
+- [`test_image_workflows_keep_aws_checks_through_repository_checks`](../scripts/ci/tests/test_cloud_transition.py#L101)
+- [`test_gke_develop_skips_documentation_only_pushes`](../scripts/ci/tests/test_cloud_transition.py#L116)
+
 ## 좁은 탐지 예외
 
 전체 history 검사에서 과거 `.github/workflows/pr-ci.yml`의 고정 JWT 테스트 문자열이 탐지됐다.

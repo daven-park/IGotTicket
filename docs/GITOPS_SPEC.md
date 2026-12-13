@@ -115,10 +115,10 @@ GKE 전환 후에는 예매/대기열/장애 대응 기능을 서비스별 워�
 
 | Workflow | Trigger | 역할 |
 |----------|---------|------|
-| `test.yml` | PR | 백엔드 테스트, 프론트 빌드, 정적 검증 |
-| `build.yml` | main push | Docker 이미지 빌드, Artifact Registry push |
-| `deploy-dev.yml` | develop/main push | dev values image tag 업데이트 |
-| `deploy-prod.yml` | release tag 또는 수동 승인 | prod values image tag 업데이트 |
+| PR 검증 | develop/main PR, workflow별 입력 경로 적용 | [저장소 검사와 경로 필터](REPOSITORY_CHECKS.md#actions-사용량-최소화) |
+| `gke-develop.yml` | develop push, 문서 전용 변경 제외 | Docker 이미지 빌드, Artifact Registry 게시 |
+| `gke-deploy.yml` | develop 이미지 workflow 완료, 평일 예약, 수동 실행 | [GKE 테스트 배포 제어](GKE_CICD_RUNBOOK.md) |
+| `gke-main-validation.yml` | main push, 수동 실행 | 앱과 파이프라인 검증 |
 
 ---
 
