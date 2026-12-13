@@ -136,6 +136,7 @@ export interface RankingResponse {
 
 | 기능 | 구현 방식 | 파일 위치 | 비고 |
 |------|----------|----------|------|
+| 목록 이동 | 상세에서 예매내역으로, 관리자 공연 양식 조회 실패 시 관리자 화면으로 이동하는 버튼은 [UIR-04](../UI_RESTRUCTURE_PLAN.md#p1-내비게이션-프론트-구현-완료)를 따른다 | `src/pages/ConcertDetail.tsx`, `src/pages/ConcertForm.tsx` | |
 | 콘서트 목록 조회 | `getConcerts()` API 호출, 검색어 debounce 300ms, 에러 시 재시도 버튼 노출 | `src/pages/ConcertList.tsx`, `src/api/concert.ts` | `GET /api/concerts` |
 | 콘서트 상세 조회 | `getConcertById()` API 호출, 예매 완료 시 `postMessage`로 잔여석 즉시 반영 | `src/pages/ConcertDetail.tsx`, `src/api/concert.ts` | `GET /api/concerts/{id}` |
 | 좌석 조회 | `getSeats()` API 호출 | `src/api/concert.ts` | `GET /api/concerts/{id}/seats`, BookingRoom에서 사용 |

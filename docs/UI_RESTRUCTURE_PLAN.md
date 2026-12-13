@@ -65,7 +65,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | --- | --- |
 | 주 메뉴 | "콘서트", "티켓팅 연습" 두 개 (UIR-01, 구현 완료) |
 | 사용자 메뉴 | 이름 버튼 드롭다운 (UIR-02, 구현 완료). 로그인 시 포인트 잔액을 표시한다(UIR-PT-05) |
-| 서버 시계 | 로고와 주 메뉴 사이 또는 우측에 `20:00:03.512` 형식 (UIR-CLOCK) |
+| 서버 시계 | 오른쪽 인증 및 헤더 조작 영역에 `20:00:03.512` 형식 (UIR-CLOCK) |
 
 내비바는 모든 화면에서 사이트 톤이다. 게임 톤은 본문에만 쓴다(D-15).
 
@@ -314,19 +314,21 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
 | UIR-01 | 데스크톱·모바일 주 메뉴는 로그인 여부와 flag에 관계없이 "콘서트", "티켓팅 연습" 두 개다. 햄버거 버튼에 `aria-expanded`가 있고 모바일 메뉴는 항목 선택으로 닫힌다 | `components/Layout.test.tsx` ‘UIR-01 main navigation’: `desktop and mobile main menus have only two items (%s)`, `links main items to their routes`, `marks the hamburger expanded state and closes the mobile menu after navigation` |
-| UIR-02 | 로그인 사용자는 이름 버튼("{이름}님", 펼침 화살표)으로 사용자 메뉴를 연다. 화살표는 접근 이름에 들어가지 않는다. 예매내역, 마이페이지, 로그아웃이 있고 다른 예매처·문의·관리자는 flag와 권한에 따라 보인다. 항목 순서는 예매내역 · 마이페이지 · 내 펫(P9) · 다른 예매처 · 문의 · 관리자 · 구분선 · 로그아웃이다. Esc, 바깥 클릭, 메뉴 밖 링크의 키보드 활성화, 항목 선택으로 닫히고 버튼에 `aria-expanded`가 있다. 메뉴가 열린 채 로그인이 해제되면(토큰 갱신 실패 등) 오류 없이 닫히고, 다시 로그인해도 닫힌 상태다. 메뉴가 열린 채 화면이 Layout 밖으로 바뀌어도 오류가 없다. 비로그인이면 이름 버튼 대신 로그인·회원가입이 있고, 모바일의 로그인·회원가입·예매내역은 누르면 해당 경로로 가며 모바일 메뉴가 닫힌다 | `Layout.test.tsx` ‘UIR-02 user menu’: `shows login and signup instead of a user menu for guests`, `navigates and closes the mobile menu from each auth link (%s, %s)`, `opens from the name button and lists items in order for a member with all flags on`, `shows a decorative expand arrow next to the name`, `adds the admin item only for administrators with the admin flag`, `hides flagged items when flags are off, even for administrators`, `closes with Escape, outside click and item selection`, `ignores other keys and toggles closed from the name button`, `closes the user menu without errors when the session ends while it is open`, `closes when a link outside the menu is activated from the keyboard`, `ignores outside presses after the layout is removed with the menu open`, `logs out from the user menu and closes it`, `lists main items then user items in the same order on mobile` |
+| UIR-02 | 로그인 사용자는 이름 버튼("{이름}님", 펼침 화살표)으로 사용자 메뉴를 연다. 화살표는 접근 이름에 들어가지 않는다. 문의와 관리자는 flag와 권한에 따라 보인다. 항목 순서는 예매내역, 마이페이지, 내 펫(P9), 문의, 관리자, 구분선, 로그아웃이다. 외부 공연 flag와 관계없이 사용자 메뉴에서 "다른 예매처"를 제거한다. Esc, 바깥 클릭, 메뉴 밖 링크의 키보드 활성화, 항목 선택으로 닫히고 버튼에 `aria-expanded`가 있다. 메뉴가 열린 채 로그인이 해제되면(토큰 갱신 실패 등) 오류 없이 닫히고, 다시 로그인해도 닫힌 상태다. 메뉴가 열린 채 화면이 Layout 밖으로 바뀌어도 오류가 없다. 비로그인이면 이름 버튼 대신 로그인·회원가입이 있고, 모바일의 로그인·회원가입·예매내역은 누르면 해당 경로로 가며 모바일 메뉴가 닫힌다 | `Layout.test.tsx` ‘UIR-02 user menu’: `shows login and signup instead of a user menu for guests`, `navigates and closes the mobile menu from each auth link (%s, %s)`, `opens from the name button and lists items in order for a member with all flags on`, `shows a decorative expand arrow next to the name`, `adds the admin item only for administrators with the admin flag`, `hides flagged items when flags are off, even for administrators`, `closes with Escape, outside click and item selection`, `ignores other keys and toggles closed from the name button`, `closes the user menu without errors when the session ends while it is open`, `closes when a link outside the menu is activated from the keyboard`, `ignores outside presses after the layout is removed with the menu open`, `logs out from the user menu and closes it`, `lists main items then user items in the same order on mobile` |
 | UIR-03 | `/bookings`, `/mypage`, `/inquiry`, `/admin` 직접 진입은 기존처럼 동작한다 | `Pages.test.tsx` 기존 테스트 유지 |
+| UIR-04 | 자체 예매 상세의 일반 화면과 조회 실패 화면, 예매창 조회 실패 화면은 "예매내역으로" 버튼으로 `/bookings`에 이동한다. 예매 완료 화면은 `/bookings`로 이동하는 "예매 내역 보기" 버튼 하나를 제공한다. 관리자 공연 양식의 조회 실패 화면은 "관리자로 돌아가기" 버튼으로 `/admin`에 이동한다 | `ConcertDetail.test.tsx` ‘UIR-04’: `UX-06 ignores a response after leaving the detail`, `returns to bookings when the concert detail cannot load`; `BookingRoom.test.tsx` ‘UIR-04’: `keeps failed bookings on payment and allows retry without a queue token`, `shows concert fetch failure`; `ConcertForm.test.tsx` ‘UIR-04’: `returns to admin when the concert form cannot load` |
 
 ### P2 홈과 접근 (프론트, 구현 완료)
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
 | UIR-HOME-01 | `/`는 티켓팅 연습 홈(게임 톤)이다. 스테이지 선택에 빠른 클릭(`/practice/quick-click`), 좌석 게임 연습·챌린지(`/practice`), 실전 모의 티켓팅(`/real`)이 있다. 아직 없는 화면(실전 P5)은 "준비 중"으로 비활성 표시한다. 빠른 클릭은 P4부터 열린다. 실전은 비로그인이면 "로그인 필요"를 표시하고 누르면 로그인으로 보낸다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-01’: `lists the stages with their routes and marks unbuilt ones as coming soon`, `sends guests to login from the real-mode stage` |
-| UIR-HOME-02 | 주 메뉴 "콘서트"는 `/concerts`로 간다. 비로그인이면 로그인으로 보내고 로그인 후 `/concerts`로 돌아온다 | `components/Layout.test.tsx` ‘UIR-HOME-02’: `links the concerts menu to /concerts`; `AppRoutes.test.tsx` ‘UIR-HOME-02’: `redirects guests from /concerts to login with the return path`, `renders the practice home at /` |
+| UIR-HOME-02 | 주 메뉴 "콘서트"는 `/concerts`로 간다. 데스크톱과 모바일에서 경로가 `/concerts`와 정확히 일치할 때만 활성으로 표시한다. 비로그인이면 로그인으로 보내고 로그인 후 `/concerts`로 돌아온다 | `components/Layout.test.tsx` ‘UIR-HOME-02’: `links the concerts menu to /concerts`, `marks the concerts link active only on /concerts (%s, %s)`; `AppRoutes.test.tsx` ‘UIR-HOME-02’: `redirects guests from /concerts to login with the return path`, `renders the practice home at /` |
 | UIR-HOME-03 | `/concerts`는 `VITE_ENABLE_EXTERNAL_CONCERTS=true`이면 외부 공연 목록(기존 `ExternalConcerts` 구조: 출처 탭, 카드, 페이지 이동)을, 아니면 "준비 중" 안내를 보이고 외부 공연 API를 호출하지 않는다. 실전 공연은 나오지 않는다 | `pages/Concerts.test.tsx` ‘UIR-HOME-03’: `shows external concerts when the flag is on`, `shows the coming-soon notice without calling the API when the flag is off` |
 | UIR-HOME-04 | 기존 `/external-concerts`는 `/concerts`로 이동한다 | `AppRoutes.test.tsx` ‘UIR-HOME-04’: `redirects /external-concerts to /concerts` |
 | UIR-HOME-05 | 연습 홈 랭킹판은 챌린지와 좌석 게임 연습(공연장별) 상위 5개 기록을 `GET /api/practice/ranking`에서 읽는다. 실전 공용 랭킹판은 P6 전까지 숨긴다. 랭킹 읽기에 실패해도 스테이지 선택은 동작한다 | `PracticeHome.test.tsx` ‘UIR-HOME-05’: `shows the top five records per mode from the ranking API`, `keeps stage selection working when the ranking request fails`, `does not show a real round board before P6` |
 | UIR-HOME-06 | `/concerts` 상단 캐러셀은 시작일이 오늘(KST)부터 5일 뒤까지인 외부 공연을 시작일 오름차순으로 최대 10개 보인다. 5초마다 넘어가고 정지·이전·다음·위치 점 조작이 있다. 해당 공연이 없으면 캐러셀을 숨긴다. `GET /api/external-concerts`는 선택 파라미터 `startFrom`·`startTo`(ISO 날짜, 양끝 포함)로 시작일을 거른다. 형식 오류나 `startFrom > startTo`는 `400` | `Concerts.test.tsx` ‘UIR-HOME-06’: `requests concerts starting within five days for the carousel`, `advances every five seconds and supports pause, previous, next and dots`, `hides the carousel when no concert starts within five days`, `hides the carousel when its request fails`, `shows a single concert with a fallback poster and no unsupported external link`, `discards a carousel response that arrives after unmounting`; `api/externalConcert.test.ts` ‘UIR-HOME-06’: `sends both date bounds when given`, `sends each date bound independently and omits absent bounds`; `ExternalConcertQueryServiceTest` ‘UIR-HOME-06’: `filters by an inclusive start date range`; `ExternalConcertApiIntegrationTest` ‘UIR-HOME-06’: `rejects a malformed or reversed start date range with 400`, `applies date bounds before ordering and paging`; catalog 후보 `CatalogEndpointTest` ‘UIR-HOME-06’: `filters by start date bounds and rejects bad ranges in the catalog candidate`; 브라우저 경로는 AGG-19 e2e |
+| UIR-HOME-07 | 연습 홈의 Press Start 2P 스타일시트는 `frontend/index.html`의 head에 한 번 선언한다 | `PracticeHome.test.tsx` ‘UIR-HOME-07’: `loads Press Start 2P from the app HTML without adding a page stylesheet` |
 
 ### P3 서버 시계 (백엔드, 프론트, 구현 완료)
 
@@ -334,8 +336,9 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | --- | --- | --- |
 | UIR-CLOCK-01 | `GET /api/time`은 인증 없이 `200`과 `{ serverEpochMs }`를 돌려준다. 값은 서버 `Clock`에서 온다 | `TimeControllerTest` ‘UIR-CLOCK-01’: `returns the server clock epoch millis without authentication` |
 | UIR-CLOCK-02 | offset 계산은 순수 함수다. 측정값 여러 개 중 왕복 시간이 가장 짧은 것으로 `serverMs − (t0 + t1) / 2`를 낸다. 측정값이 없으면 실패를 돌려준다 | `utils/serverTime.test.ts` ‘UIR-CLOCK-02’: `uses the sample with the shortest round trip`, `returns null when there are no samples` |
-| UIR-CLOCK-03 | 내비바에 서버 시계가 `HH:mm:ss.SSS`로 보인다. 동기화는 5회 측정한다. 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` ‘UIR-CLOCK-03’: `shows server time as HH:mm:ss.SSS after syncing`, `shows a failure notice when syncing fails`; `Layout.test.tsx` ‘UIR-CLOCK-03’: `renders the server clock in the header` |
+| UIR-CLOCK-03 | 내비바에 서버 시계가 `HH:mm:ss.SSS`로 보인다. 동기화는 5회 측정한다. 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` ‘UIR-CLOCK-03’: `shows server time as HH:mm:ss.SSS after syncing`, `shows a failure notice when syncing fails`; `Layout.test.tsx` ‘UIR-CLOCK-03’: `renders the server clock in the header` (배너 역할과 표시 순서를 검사하며 DOM 깊이에 의존하지 않는다) |
 | UIR-CLOCK-04 | 시계는 100ms마다 자기 텍스트만 갱신한다. Layout은 다시 그리지 않는다 | `ServerClock.test.tsx` ‘UIR-CLOCK-04’: `updates every 100ms without re-rendering its parent` |
+| UIR-CLOCK-05 | 데스크톱 헤더에서 주 메뉴를 가운데 배치하고 우측에 시계와 인증, 테마 조작을 묶는다. 모바일에서는 시계와 테마, 전체 메뉴 버튼을 우측에 묶는다. 1280px 및 375px Chromium에서 배치를 확인한다 | `Layout.test.tsx` ‘UIR-CLOCK-05’: `groups the server clock with the header actions`; Chromium 1280px 및 375px 배치 확인 |
 
 ### P4 빠른 클릭 게임 (game, 프론트, 구현 완료)
 
@@ -477,7 +480,7 @@ PR마다 독립적으로 develop에 병합한다. API·DB가 바뀌는 PR은 같
 - 포인트 원장은 core에 두며 game의 챌린지 지급 요청을 받는다. [포인트 서비스 계약](services/points.md)
 - 봇 계정 풀 크기 (제안: 연 좌석 템플릿 최대값. 지금 1,000개, 10,000석을 열면 10,000개). 대기열에만 들어가는 봇의 식별자 방식
 - 10,000석 템플릿의 경쟁 인원. 클릭 모델 `N` = 10,000이면 좌석 수와 같아 매진 경쟁이 없다. 큰 템플릿은 `N`을 좌석 수의 몇 배로 둘지 정한다(제안: 3배)
-- 기존 자체 예매 흐름(`/concerts/:id`, `/booking-room`, `/bookings`)과 사용자 메뉴 "예매내역"의 정리. 실전 모드 기록 화면으로 바꿀 수 있다
+- 자체 예매 화면과 관리자 공연 양식의 목록 이동 경로는 2026-12-13에 확정했다(UIR-04). 사용자 메뉴 "예매내역"을 실전 모드 기록 화면으로 바꿀지는 추후 결정한다
 - 좌석 게임의 포스터 퍼즐은 "진행 중인 콘서트 포스터"를 쓴다(PRAC-18). 실전 공연을 빼면 출처를 실전 템플릿 포스터로 바꿔야 한다
 - 공용 모드는 정각마다 트래픽이 몰린다. backend replica 증가는 [AGENTS 규칙](../AGENTS.md#상태와-권한)의 다중 Pod 안전성 gate 뒤에 한다. 실제 서비스 부하 측정은 별도 승인 범위다
 - 포인트·배수 도전 출시 전에 게임산업법상 사행성 해당 여부를 확인한다. 포인트를 구매·양도·환전할 수 없게 하는 것이 전제다
