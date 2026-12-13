@@ -338,7 +338,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | UIR-CLOCK-02 | offset 계산은 순수 함수다. 측정값 여러 개 중 왕복 시간이 가장 짧은 것으로 `serverMs − (t0 + t1) / 2`를 낸다. 측정값이 없으면 실패를 돌려준다 | `utils/serverTime.test.ts` ‘UIR-CLOCK-02’: `uses the sample with the shortest round trip`, `returns null when there are no samples` |
 | UIR-CLOCK-03 | 내비바에 서버 시계가 `HH:mm:ss.SSS`로 보인다. 동기화는 5회 측정한다. 실패 시 시계 대신 "서버 시간 확인 실패"를 보인다 | `components/ServerClock.test.tsx` ‘UIR-CLOCK-03’: `shows server time as HH:mm:ss.SSS after syncing`, `shows a failure notice when syncing fails`; `Layout.test.tsx` ‘UIR-CLOCK-03’: `renders the server clock in the header` (배너 역할과 표시 순서를 검사하며 DOM 깊이에 의존하지 않는다) |
 | UIR-CLOCK-04 | 시계는 100ms마다 자기 텍스트만 갱신한다. Layout은 다시 그리지 않는다 | `ServerClock.test.tsx` ‘UIR-CLOCK-04’: `updates every 100ms without re-rendering its parent` |
-| UIR-CLOCK-05 | 데스크톱 헤더에서 주 메뉴를 가운데 배치하고 우측에 시계와 인증, 테마 조작을 묶는다. 모바일에서는 시계와 테마, 전체 메뉴 버튼을 우측에 묶는다. 1280px 및 375px Chromium에서 배치를 확인한다 | `Layout.test.tsx` ‘UIR-CLOCK-05’: `groups the server clock with the header actions`; Chromium 1280px 및 375px 배치 확인 |
+| UIR-CLOCK-05 | 데스크톱 헤더에서 주 메뉴를 가운데 배치하고 우측에 시계와 인증, 테마 조작을 묶는다. 모바일에서는 시계와 테마, 전체 메뉴 버튼을 우측에 묶는다. 1280px 및 375px Chromium에서 배치를 확인한다 | `Layout.test.tsx` ‘UIR-CLOCK-05’: `groups the server clock with the header actions`; [Chromium 1280px 및 375px 배치 확인](evidence/uir-green-layout/README.md) |
 
 ### P4 빠른 클릭 게임 (game, 프론트, 구현 완료)
 
