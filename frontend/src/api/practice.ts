@@ -12,6 +12,7 @@ export interface PracticeResultRequest<Mode extends GameMode | 'quick-click' = G
   mode: Mode;
   reachedRound: number;
   totalMs: number;
+  submissionId?: string;
 }
 
 export interface PracticeResultResponse {

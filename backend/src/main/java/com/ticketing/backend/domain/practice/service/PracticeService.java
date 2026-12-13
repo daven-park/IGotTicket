@@ -32,7 +32,7 @@ public class PracticeService {
                 .totalMs(request.totalMs()).build());
         boolean bestUpdated = updateBest(userId, request);
         int pointsGranted = "challenge".equals(request.mode())
-                ? points.grantChallenge(userId, result.getId(), request.reachedRound()) : 0;
+                ? points.grantChallenge(userId, result.getId(), request.reachedRound(), request.submissionId()) : 0;
         return new PracticeResultResponse(result.getId(), bestUpdated, pointsGranted);
     }
 

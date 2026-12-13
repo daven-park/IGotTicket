@@ -5,6 +5,7 @@ import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -22,14 +23,16 @@ public class InternalPointsController {
 
     @PostMapping(CHALLENGE_PATH)
     public ChallengeGrantResponse grantChallenge(@RequestBody @Valid ChallengeGrantRequest request) {
-        int pointsGranted = points.grantChallenge(request.userId(), request.resultId(), request.reachedRound());
+        int pointsGranted = points.grantChallenge(
+                request.userId(), request.resultId(), request.reachedRound(), request.submissionId());
         return new ChallengeGrantResponse(pointsGranted);
     }
 
     public record ChallengeGrantRequest(
             @NotNull @Positive Long userId,
             @NotNull @Positive Long resultId,
-            @NotNull @Positive @Max(PracticeResultRequest.MAX_REACHED_ROUND) Integer reachedRound
+            @NotNull @Positive @Max(PracticeResultRequest.MAX_REACHED_ROUND) Integer reachedRound,
+            @Pattern(regexp = PracticeResultRequest.SUBMISSION_ID_PATTERN) String submissionId
     ) {}
 
     public record ChallengeGrantResponse(int pointsGranted) {}

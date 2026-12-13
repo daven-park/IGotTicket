@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Locale;
 
 import static com.ticketing.backend.domain.point.entity.PointSourceType.CHALLENGE;
 import static com.ticketing.backend.domain.point.entity.PointSourceType.REAL_PERSONAL;
@@ -43,9 +44,10 @@ public class PointsService implements PracticePointsHook {
     // Join the result transaction in core or start a ledger transaction for the game bridge.
     @Override
     @Transactional
-    public int grantChallenge(long userId, long resultId, int reachedRound) {
+    public int grantChallenge(long userId, long resultId, int reachedRound, String submissionId) {
         ledger.lockUser(userId);
-        String key = "challenge:" + resultId;
+        String key = submissionId == null ? "challenge:" + resultId
+                : "challenge:" + userId + ":" + submissionId.toLowerCase(Locale.ROOT);
         var existing = ledger.findByUserIdAndSourceKey(userId, key);
         if (existing.isPresent()) {
             return existing.get().getAmount();

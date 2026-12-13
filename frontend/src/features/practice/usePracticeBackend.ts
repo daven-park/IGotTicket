@@ -25,6 +25,7 @@ export function usePracticeBackend(scope: PracticeScope) {
   const [uploadState, setUploadState] = useState<UploadState>({ status: 'idle', request: null, ownerId: null });
   const mounted = useRef(false);
   const uploading = useRef(false);
+  const challengeSubmission = useRef<{ ownerId: number; key: string; id: string } | null>(null);
   const key = scopeKey(scope);
 
   useEffect(() => {
@@ -64,7 +65,18 @@ export function usePracticeBackend(scope: PracticeScope) {
     uploading.current = true;
     setUploadState({ status: 'uploading', request, ownerId: userId });
     try {
-      const { pointsGranted } = await postResult(request);
+      let submission = request;
+      if (request.mode === 'challenge') {
+        const registrationKey = uploadKey(request);
+        const previous = challengeSubmission.current;
+        const id = previous?.ownerId === userId && previous.key === registrationKey ? previous.id : crypto.randomUUID();
+        challengeSubmission.current = { ownerId: userId, key: registrationKey, id };
+        submission = { ...request, submissionId: id };
+      } else {
+        challengeSubmission.current = null;
+      }
+      const { pointsGranted } = await postResult(submission);
+      challengeSubmission.current = null;
       if (!mounted.current || useAuthStore.getState().user?.id !== userId) return;
       setUploadState({ status: 'success', request, ownerId: userId, pointsGranted });
       setRevision((current) => current + 1);

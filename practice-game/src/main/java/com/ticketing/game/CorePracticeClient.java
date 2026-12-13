@@ -1,5 +1,6 @@
 package com.ticketing.game;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.backend.domain.practice.service.PracticePointsHook;
@@ -64,8 +65,8 @@ class CorePracticeClient implements RankingNames, PracticePointsHook {
     }
 
     @Override
-    public int grantChallenge(long userId, long resultId, int reachedRound) {
-        var reply = post("/internal/points/challenge", Map.of(), new ChallengeGrant(userId, resultId, reachedRound));
+    public int grantChallenge(long userId, long resultId, int reachedRound, String submissionId) {
+        var reply = post("/internal/points/challenge", Map.of(), new ChallengeGrant(userId, resultId, reachedRound, submissionId));
         var granted = reply.path("pointsGranted");
         if (!granted.isIntegralNumber() || !granted.canConvertToInt() || granted.intValue() < 0) {
             throw new BridgeUnavailable();
@@ -108,7 +109,8 @@ class CorePracticeClient implements RankingNames, PracticePointsHook {
         }
     }
 
-    private record ChallengeGrant(long userId, long resultId, int reachedRound) {}
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private record ChallengeGrant(long userId, long resultId, int reachedRound, String submissionId) {}
 
     static final class CallerRejected extends RuntimeException {}
     static final class BridgeUnavailable extends RuntimeException {}
