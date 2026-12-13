@@ -3,6 +3,8 @@
 2026-12-13 UIR 후속 #190, #191, #192, #196, #197, #198, #210의 [수락 기준](UI_RESTRUCTURE_PLAN.md#8-요구사항과-수락-기준)을 작업 브랜치에 반영했다. 공용 서버 시계, 계정별 빠른 클릭 기록과 재전송, 새로고침 후 챌린지 제출 ID 재사용을 포함한다.
 
 
+
+
 2026-12-14 GKE 배포 컨트롤러에 검토된 DB migration 승인(CD-12)과 운영자 백업·승인·복원 도구(CD-13)를 추가했다(사용자 결정, main #234). deployer RBAC에 `gke-db-approval` `get`만 추가해 클러스터에 적용했다. UI 개편 빌드(V10–V14)는 [DB 변경 배포](GKE_CICD_RUNBOOK.md#db-변경-배포) 절차로 운영 창에서 전개한다.
 
 2026-12-14 저장소 이름을 `daven-park/IGotTicket`으로 바꾸고 공개로 전환했다(사용자 결정, Actions 월 한도 소진 대응). 코드·배포 선언·현재 문서의 저장소 경로를 새 이름으로 바꿨고 과거 증거(`docs/evidence/`)는 그대로 둔다. GKE 배포의 GCP Workload Identity 조건(`infra/gcp-gke/test/cicd.tf`의 `github_workflow_root`)은 GCP에 다시 적용해야 develop 배포 인증이 통과한다(IAM 변경, 사용자 승인 필요). GKE 배포 컨트롤러는 `main`의 `scripts/gke/cicd.py`로 저장소 이름을 확인하므로, GIT_RULES의 main CI/controller 별도 PR로 같은 이름 변경을 `main`에도 반영해야 한다(사용자 승인 필요). 기존 Argo CD 설치는 repository Secret의 `url`을 새 주소로 바꾼다([Argo CD 절차](../deploy/argocd/README.md)).
@@ -327,7 +329,6 @@ AWS 임시 서버의 전체 테스트와 커버리지 gate를 통과했고 최�
 
 2026-10-15 #113의 develop `7408b9c` 병합·검사7개/후보 소스 동일성을 확인하고 #112를 해결 범위 대조 후 Closed로 재조회했다. [현재 dev/VM 읽기 점검](evidence/phase7-single-pod/jfr-postmerge-readiness-20261015/README.md)에서 같은 Pod/기존 이미지·runner/worker0를 확인했다. [다음 게시·보존·적용 계획](PHASE7_JFR_PUBLICATION_ROLLOUT_PLAN.md)을 작성했으며 다음 수락 범위는 진단 이미지 CI 게시·digest 검증만이다. 실제 새 진단 게시/적용·계정/부하·증량은 미실행이고 #108 보존 gate와 원래 FAIL/capacity UNKNOWN을 유지한다.
 
-
 2026-10-15 수락한 [동일 JRE 진단 이미지·게시 후보 준비/종료 점검](evidence/phase7-single-pod/jfr-image-validation-20261015/README.md)을 완료했다. dev와 같은 JRE·agent의 격리 Boot+agent OFF/ON, 전체 backend/runner 회귀를 확인하고 별도 profile3 게시 후보와 JRE 검증 guard를 준비했다. 종료 후 trace metadata 조회 최초 실패의 구체 원인UNKNOWN과 재조회 성공을 구분해 보존했다. 후속 수락으로 push와 [Draft fix PR #113·검사](evidence/phase7-single-pod/jfr-fix-pr-113/README.md)를 진행했다. `Closes #112`/이슈 본문 연결과 병합 전 Open을 확인했으며, 다음은 PR 검토/병합 후 별도 게시·적용 계획이다. 게시/배포·실제 부하는 미실행이다.
 
 2026-10-15 수락한 [#112 JFR 보완·기존 VM 검증·종료 점검](evidence/phase7-single-pod/jfr-repository-remediation-20261015/README.md)을 완료했다. 기존 설정의 초과를 재현하고 profile3 chunk 옵션·최초 실패/정상 pending prefix·독립 최종 집계를 보완했다. 실제 dev/runner·trace와 원래 C4R1 FAIL/capacity UNKNOWN은 유지한다. 다음은 [동일 JRE 이미지 검증·검토 준비 제안](PHASE7_JFR_REPOSITORY_REMEDIATION_PLAN.md)이며 PR/push·게시/배포·새 부하는 미실행이다.
@@ -490,7 +491,6 @@ SQL 회복 오탐은 해소됐으나 관측 API/exec 경로 실패로 단계는 
 
 후속 승인 실행은 1,250 VU 초기 enter의 5초 timeout 2건에서 중단했고 회복을 통과했다. 1,500 VU는 미실행이며 VM은 다시 중지했다. 지연 경로와 증설 효과는 미확정이다. 선행 성공·회복 검토와 첫 문제 구간 중단·기록 기준은 [Phase 7](PHASE7_SINGLE_POD_CAPACITY.md)을 따른다.
 
-
 1250 VU 원인 확정 전 증량을 보류한다. 요청 구간 진단은 로컬 검증했고 실제 재시험은 미실행이다.
 사용자의 관측 도구 준비 요청에 따라 [원인 조사용 도구·재시험 gate](PHASE7_TROUBLESHOOTING.md)를 먼저 준비한다.
 
@@ -498,11 +498,9 @@ SQL 회복 오탐은 해소됐으나 관측 API/exec 경로 실패로 단계는 
 실제 5 VU 부하·회복 및 입장 871건 LB 대조를 통과했다. OpenTelemetry/JFR recording은 미적용이다.
 [후속 검증 근거](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)를 따라 1250 VU 원인 조사 후 판정한다.
 
-
 후속 진단1250 VU 측정·회복은 PASS다. 과거 초기 timeout은 미재현·원인 미확정으로 보존하고
 1500 VU는 보류했다. VM 재중지·세션/JWT 정리까지 완료했다.
 현재 수치·관측 한계·다음 내부 trace gate는 [실행 기록](PHASE7_SINGLE_POD_CAPACITY_RESULTS.md)을 따른다.
-
 
 서버 내부 추적 후속 준비는 [Phase 7 서버 내부 추적](PHASE7_SERVER_TRACING.md)을 따른다.
 agent/Collector·안전한 trace reader·Helm guard는 로컬 구현이며 실제 배포는 미실행이다.
@@ -511,13 +509,14 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 그 검증 전 부하 증량하지 않는다.
 
 
+
+
 사용자 승인 후 진단 이미지 push·digest 검증과 develop 대상 [draft PR #88](https://github.com/daven-park/IGotTicket/pull/88) 생성을 완료했다.
 이미지 목적·정보 보호·성능 영향·적용/rollback 순서는 [서버 추적 문서](PHASE7_SERVER_TRACING.md)에 정리했다.
 활성 dev values는 기존 backend 태그/tracing OFF를 유지하며 실제 rollout·부하 재실행은 미실행이다.
 
 2026-10-04 PR #88 검토에서 발견한 승인 agent의 preflight 거부 문제를 수정했다.
 [트러블슈팅 근거](PHASE7_TROUBLESHOOTING.md)를 따르며 실제 rollout·부하 재실행은 미실행이다.
-
 
 2026-10-04 PR #88을 develop에 병합했다. dev tracing 활성화 전 관리 API 접속이 차단됐고
 현재 Mac IP의 허용 목록 불일치를 확인했다. 앱 HTTP 200·health UP이며 tracing 적용·부하는 미실행이다.
@@ -544,7 +543,6 @@ VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했으�
 2026-10-04 로그/관측 보완 PR #93을 develop에 병합했고 dev GitOps 정상·Pod 유지·VM 중지를 확인했다.
 [최종 점검과 미해결 원인 조사](PHASE7_TROUBLESHOOTING.md)를 따른다. 최종 배포 점검 기록은 로컬 문서 커밋으로 보존한다.
 
-
 ### 2026-10-04 원인 검사 후속
 
 입장 Lua `E:` 반환과 Java 재조회 사이 정상 퇴장이 교차할 때 기록된 생성 예외를
@@ -553,14 +551,12 @@ VM 재중지·JWT 정리 후 별도 읽기 전용 회복 점검을 완료했으�
 구분한다. 다음은 bounded 재시도/원자 snapshot 설계와 관측 보완이며 추가 부하·확장은 보류한다.
 상세 근거·검증·다음 gate는 [원인 검사 기록](PHASE7_TROUBLESHOOTING.md#2026-10-04-원인-검사--입장퇴장-경합-로컬-재현-96)을 따른다.
 
-
 ### 2026-10-04 입장 경합 수정 로컬 구현
 
 #96 재현 경로를 최대 3회 재시도/제한 소진 503으로 수정하고 고정 counter/WARN을 추가했다.
 owner·READY token 보존 및 제한 소진을 포함한 backend 전체 테스트 87개 PASS. 아직 미배포이며 실제 클라우드의
 500 원인 확정과 최초 timeout 해결은 별개다. 추가 부하 전 관측 공백과 다음 gate는
 [경합 수정 기록](PHASE7_TROUBLESHOOTING.md#2026-10-04-입장-재사용-경합-수정--로컬-구현-미배포)을 따른다.
-
 
 ### 2026-10-06 요청 진단 문맥 로컬 구현
 
@@ -569,13 +565,11 @@ owner·READY token 보존 및 제한 소진을 포함한 backend 전체 테스�
 [진단 계약·검증 제약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-진단-로그-연결--로컬-구현-기본-off)을 따른다.
 다음은 원시 서버 로그를 저장하지 않는 reader와 누락 검증이다. 추가 부하/확장은 보류한다.
 
-
 ### 2026-10-06 서버 event 정제 reader
 
 known nonce의 고정 event만 메모리에서 추출하는 reader와 fail-closed/누락 검증 7개 PASS.
 [reader 계약](PHASE7_SERVER_TRACING.md#2026-10-06-요청-event-reader--로컬mock-검증)을 따르며
 실제 GKE 수집과 교차 대조는 미실행이다. 다음은 Redis 서버 숫자 집계 준비다.
-
 
 ### 2026-10-06 Redis 숫자 관측 reader 준비
 
@@ -583,7 +577,6 @@ Redis INFO의 고정 숫자/command 집계·counter 차이를 읽는 도구와 �
 실제 연결·runner 통합은 미실행이다. 선택 JUnit/신규 reader는 통과했으나 소켓 제한으로
 전체 회귀는 완료되지 않았다. [관측 보완과 다음 gate](PHASE7_TROUBLESHOOTING.md#2026-10-06-관측-보완-준비와-실행-환경-제약)를 따른다.
 작업별 커밋을 이어가며 정상 환경의 전체 검증·새 앱 포함 이미지 준비가 다음이다.
-
 
 ### 2026-10-06 VM 우선 실행 정책
 
