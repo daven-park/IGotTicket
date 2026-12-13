@@ -1,14 +1,19 @@
 const STORAGE_KEY = 'igt.quickClick.v1';
 const MAX_RECORDS = 20;
 
-interface QuickClickRecord {
+export interface QuickClickRecord {
   ms: number;
   at: number;
 }
 
-interface QuickClickRecords {
+export interface QuickClickRecords {
   records: QuickClickRecord[];
   best: QuickClickRecord | null;
+  pending?: QuickClickRecord;
+}
+
+function storageKey(ownerId: number | null): string {
+  return ownerId === null ? STORAGE_KEY : `${STORAGE_KEY}:user:${ownerId}`;
 }
 
 function isRecord(value: unknown): value is QuickClickRecord {
@@ -16,27 +21,35 @@ function isRecord(value: unknown): value is QuickClickRecord {
   return Number.isFinite(record?.ms) && Number.isFinite(record?.at);
 }
 
-export function readQuickClickRecords(): QuickClickRecords {
+export function readQuickClickRecords(ownerId: number | null): QuickClickRecords {
   try {
-    const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
+    const stored = JSON.parse(localStorage.getItem(storageKey(ownerId)) ?? '{}');
     return {
       records: Array.isArray(stored.records) ? stored.records.filter(isRecord).slice(-MAX_RECORDS) : [],
       best: isRecord(stored.best) ? stored.best : null,
+      pending: isRecord(stored.pending) ? stored.pending : undefined,
     };
   } catch {
     return { records: [], best: null };
   }
 }
 
-export function saveQuickClickRecord(history: QuickClickRecords, record: QuickClickRecord): QuickClickRecords {
-  const next = {
+export function addQuickClickRecord(
+  history: QuickClickRecords, record: QuickClickRecord, canUpload: boolean,
+): QuickClickRecords {
+  const isBest = history.best === null || record.ms < history.best.ms;
+  return {
     records: [...history.records, record].slice(-MAX_RECORDS),
-    best: history.best && history.best.ms <= record.ms ? history.best : record,
+    best: isBest ? record : history.best,
+    pending: canUpload && isBest ? record : history.pending,
   };
+}
+
+export function writeQuickClickRecords(ownerId: number | null, history: QuickClickRecords): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    localStorage.setItem(storageKey(ownerId), JSON.stringify(history));
+    return true;
   } catch {
-    // Keep the record available for this session when browser storage is blocked.
+    return false;
   }
-  return next;
 }

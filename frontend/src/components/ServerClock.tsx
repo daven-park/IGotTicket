@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useServerOffset } from '../hooks/useServerOffset';
 
-function formatTime(epochMs: number): string {
-  const time = new Date(epochMs);
-  const hours = String(time.getHours()).padStart(2, '0');
-  const minutes = String(time.getMinutes()).padStart(2, '0');
-  const seconds = String(time.getSeconds()).padStart(2, '0');
-  const milliseconds = String(time.getMilliseconds()).padStart(3, '0');
-  return `${hours}:${minutes}:${seconds}.${milliseconds}`;
-}
+const clockFormat = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Seoul',
+  hourCycle: 'h23',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
 
 export default function ServerClock() {
   const { offset, failed } = useServerOffset();
@@ -17,7 +16,11 @@ export default function ServerClock() {
   useEffect(() => {
     if (offset === null) return;
 
-    const update = () => setText(formatTime(Date.now() + offset));
+    const update = () => {
+      const time = new Date(Date.now() + offset);
+      const milliseconds = String(time.getUTCMilliseconds()).padStart(3, '0');
+      setText(`${clockFormat.format(time)}.${milliseconds}`);
+    };
     update();
     const interval = window.setInterval(update, 100);
     return () => window.clearInterval(interval);

@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { postResult } from '../api/practice';
 import { clickRank, formatSeconds, W } from '../features/practice/clickRank';
-import { readQuickClickRecords, saveQuickClickRecord } from '../features/practice/quickClickRecords';
+import {
+  addQuickClickRecord, readQuickClickRecords, writeQuickClickRecords, type QuickClickRecords,
+} from '../features/practice/quickClickRecords';
 import { useServerOffset } from '../hooks/useServerOffset';
 import { useAuthStore } from '../store/authStore';
 
+const pendingUploads = new Set<string>();
 const COUNTDOWN_MS = 3000;
 const WINDOW_MS = W * 1000;
 const number = new Intl.NumberFormat('ko-KR');
@@ -17,15 +20,52 @@ type Round =
 
 interface ActiveRound {
   openAt: number;
+  offset: number;
   timer?: number;
+}
+
+function signedInAccount(state: ReturnType<typeof useAuthStore.getState>): number | null {
+  return state.accessToken ? state.user?.id ?? null : null;
 }
 
 export default function QuickClick() {
   const { offset, failed } = useServerOffset();
   const serverOffset = offset ?? 0;
   const [round, setRound] = useState<Round>({ phase: 'ready' });
-  const [history, setHistory] = useState(readQuickClickRecords);
+  const ownerId = useAuthStore(signedInAccount);
+  const unpersisted = useRef(new Map<number | null, QuickClickRecords>());
   const activeRound = useRef<ActiveRound | null>(null);
+
+  const readHistory = useCallback((account: number | null) =>
+    unpersisted.current.get(account) ?? readQuickClickRecords(account), []);
+
+  const writeHistory = useCallback((account: number | null, history: QuickClickRecords) => {
+    if (writeQuickClickRecords(account, history)) unpersisted.current.delete(account);
+    else unpersisted.current.set(account, history);
+  }, []);
+
+  const uploadPending = useCallback(async (account: number, onFailure?: () => void) => {
+    const { pending } = readHistory(account);
+    if (!pending || signedInAccount(useAuthStore.getState()) !== account) return;
+    const key = `${account}:${pending.ms}:${pending.at}`;
+    if (pendingUploads.has(key)) return;
+    pendingUploads.add(key);
+    try {
+      await postResult({ mode: 'quick-click', siteId: 'basic', venueId: null, reachedRound: 0, totalMs: pending.ms });
+      const latest = readHistory(account);
+      if (latest.pending?.ms === pending.ms && latest.pending.at === pending.at) {
+        writeHistory(account, { ...latest, pending: undefined });
+      }
+    } catch {
+      onFailure?.();
+    } finally {
+      pendingUploads.delete(key);
+    }
+  }, [readHistory, writeHistory]);
+
+  useEffect(() => {
+    if (ownerId !== null) void uploadPending(ownerId);
+  }, [ownerId, uploadPending]);
 
   useEffect(() => () => { window.clearTimeout(activeRound.current?.timer); }, []);
 
@@ -39,35 +79,35 @@ export default function QuickClick() {
       return;
     }
 
-    const timedOut = elapsed >= WINDOW_MS;
+    const timedOut = elapsed > WINDOW_MS;
     const ms = timedOut ? WINDOW_MS + 1 : elapsed;
     const result = { phase: 'result', ms, uploadFailed: false } as const;
-    const beatsLocalBest = history.best === null || ms < history.best.ms;
-    setHistory(saveQuickClickRecord(history, { ms, at: now }));
+    const account = signedInAccount(useAuthStore.getState());
+    const canUpload = !timedOut && account !== null;
+    writeHistory(account, addQuickClickRecord(readHistory(account), { ms, at: now }, canUpload));
     setRound(result);
 
-    if (!timedOut && beatsLocalBest && useAuthStore.getState().user) {
-      void postResult({ mode: 'quick-click', siteId: 'basic', venueId: null, reachedRound: 0, totalMs: ms })
-        .catch(() => {
-          setRound((current) => current === result ? { ...result, uploadFailed: true } : current);
-        });
+    if (canUpload) {
+      void uploadPending(account, () => {
+        setRound((current) => current === result ? { ...result, uploadFailed: true } : current);
+      });
     }
   }
 
   function startRound() {
-    const active: ActiveRound = { openAt: Date.now() + serverOffset + COUNTDOWN_MS };
+    const active: ActiveRound = { openAt: Date.now() + serverOffset + COUNTDOWN_MS, offset: serverOffset };
     activeRound.current = active;
 
     function tick() {
-      const now = Date.now() + serverOffset;
+      const now = Date.now() + active.offset;
       const remaining = active.openAt - now;
       if (remaining > 0) {
         const seconds = Math.ceil(remaining / 1000);
         setRound({ phase: 'countdown', seconds });
         active.timer = window.setTimeout(tick, remaining - (seconds - 1) * 1000);
-      } else if (remaining > -WINDOW_MS) {
+      } else if (remaining >= -WINDOW_MS) {
         setRound({ phase: 'open' });
-        active.timer = window.setTimeout(tick, WINDOW_MS + remaining);
+        active.timer = window.setTimeout(tick, WINDOW_MS + remaining + 1);
       } else {
         finishRound(active, now);
       }
@@ -78,9 +118,10 @@ export default function QuickClick() {
 
   function book() {
     const active = activeRound.current;
-    if (active) finishRound(active, Date.now() + serverOffset);
+    if (active) finishRound(active, Date.now() + active.offset);
   }
 
+  const { best } = readHistory(ownerId);
   const countdown = round.phase === 'countdown';
   const playing = countdown || round.phase === 'open';
   const result = round.phase === 'result' ? { ...round, ...clickRank(round.ms) } : null;
@@ -146,7 +187,7 @@ export default function QuickClick() {
 
         <p className="flex flex-wrap justify-between gap-2 text-sm text-slate-200">
           내 최고 기록
-          <span className="font-mono font-bold text-[#5dff5d]">{history.best ? formatSeconds(history.best.ms) : '—'}</span>
+          <span className="font-mono font-bold text-[#5dff5d]">{best ? formatSeconds(best.ms) : '—'}</span>
         </p>
       </div>
     </section>

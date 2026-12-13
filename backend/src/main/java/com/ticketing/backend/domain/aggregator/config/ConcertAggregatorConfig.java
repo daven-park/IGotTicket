@@ -7,9 +7,11 @@ import com.ticketing.backend.domain.aggregator.collector.PageFetcher;
 import com.ticketing.backend.domain.aggregator.collector.RequestPacer;
 import com.ticketing.backend.domain.aggregator.collector.Yes24TicketCollector;
 import com.ticketing.backend.domain.aggregator.collector.Yes24TicketParser;
+import com.ticketing.backend.global.config.ServerClockConfig;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 
 import java.time.Clock;
 
@@ -18,12 +20,8 @@ import java.time.Clock;
  * Collectors only make requests when the scheduler (concert-aggregator.enabled) calls them.
  */
 @Configuration
+@Import(ServerClockConfig.class)
 public class ConcertAggregatorConfig {
-
-    @Bean
-    public Clock aggregatorClock() {
-        return Clock.systemDefaultZone();
-    }
 
     @Bean
     public PageFetcher concertPageFetcher(ConcertAggregatorProperties properties) {
@@ -33,16 +31,16 @@ public class ConcertAggregatorConfig {
     @Bean
     public MelonTicketCollector melonTicketCollector(PageFetcher concertPageFetcher,
                                                      ConcertAggregatorProperties properties,
-                                                     @Qualifier("aggregatorClock") Clock aggregatorClock) {
+                                                     @Qualifier("serverClock") Clock serverClock) {
         return new MelonTicketCollector(concertPageFetcher,
-                new RequestPacer(properties.requestInterval(), aggregatorClock), new MelonTicketParser());
+                new RequestPacer(properties.requestInterval(), serverClock), new MelonTicketParser());
     }
 
     @Bean
     public Yes24TicketCollector yes24TicketCollector(PageFetcher concertPageFetcher,
                                                      ConcertAggregatorProperties properties,
-                                                     @Qualifier("aggregatorClock") Clock aggregatorClock) {
+                                                     @Qualifier("serverClock") Clock serverClock) {
         return new Yes24TicketCollector(concertPageFetcher,
-                new RequestPacer(properties.requestInterval(), aggregatorClock), new Yes24TicketParser());
+                new RequestPacer(properties.requestInterval(), serverClock), new Yes24TicketParser());
     }
 }

@@ -13,6 +13,34 @@ export interface UploadState {
   today?: PointsToday | null;
 }
 
+function pendingSubmissionId(key: string, fallback: Map<string, string>): string {
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(key);
+  } catch {
+    // Retain the UUID in memory if browser storage is unavailable.
+  }
+  if (stored) return stored;
+
+  const id = fallback.get(key) ?? crypto.randomUUID();
+  fallback.set(key, id);
+  try {
+    localStorage.setItem(key, id);
+  } catch {
+    // In-memory retries still reuse the UUID.
+  }
+  return id;
+}
+
+function clearSubmissionId(key: string, id: string, fallback: Map<string, string>) {
+  fallback.delete(key);
+  try {
+    if (localStorage.getItem(key) === id) localStorage.removeItem(key);
+  } catch {
+    // The submission succeeded even if browser storage cannot be updated.
+  }
+}
+
 export function usePracticeBackend(scope: PracticeScope) {
   const userId = useAuthStore((state) => state.accessToken ? state.user?.id ?? null : null);
   const [revision, setRevision] = useState(0);
@@ -25,7 +53,7 @@ export function usePracticeBackend(scope: PracticeScope) {
   const [uploadState, setUploadState] = useState<UploadState>({ status: 'idle', request: null, ownerId: null });
   const mounted = useRef(false);
   const uploading = useRef(false);
-  const challengeSubmission = useRef<{ ownerId: number; key: string; id: string } | null>(null);
+  const submissionIds = useRef(new Map<string, string>());
   const key = scopeKey(scope);
 
   useEffect(() => {
@@ -65,18 +93,12 @@ export function usePracticeBackend(scope: PracticeScope) {
     uploading.current = true;
     setUploadState({ status: 'uploading', request, ownerId: userId });
     try {
-      let submission = request;
-      if (request.mode === 'challenge') {
-        const registrationKey = uploadKey(request);
-        const previous = challengeSubmission.current;
-        const id = previous?.ownerId === userId && previous.key === registrationKey ? previous.id : crypto.randomUUID();
-        challengeSubmission.current = { ownerId: userId, key: registrationKey, id };
-        submission = { ...request, submissionId: id };
-      } else {
-        challengeSubmission.current = null;
-      }
-      const { pointsGranted } = await postResult(submission);
-      challengeSubmission.current = null;
+      const submissionKey = request.mode === 'challenge'
+        ? `igt.challengeSubmission.v1:${userId}:${uploadKey(request)}`
+        : null;
+      const submissionId = submissionKey ? pendingSubmissionId(submissionKey, submissionIds.current) : null;
+      const { pointsGranted } = await postResult(submissionId ? { ...request, submissionId } : request);
+      if (submissionKey && submissionId) clearSubmissionId(submissionKey, submissionId, submissionIds.current);
       if (!mounted.current || useAuthStore.getState().user?.id !== userId) return;
       setUploadState({ status: 'success', request, ownerId: userId, pointsGranted });
       setRevision((current) => current + 1);
