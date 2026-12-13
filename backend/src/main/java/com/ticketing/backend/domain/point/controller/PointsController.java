@@ -14,8 +14,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.math.BigInteger;
-
 @RestController
 @RequestMapping("/api/points")
 @RequiredArgsConstructor
@@ -32,8 +30,10 @@ public class PointsController {
     public ApiResponse<MonthlyBetRanking> monthlyBetRanking(
             @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam(required = false) String limit) {
-        long size = limit == null ? 5 : new BigInteger(limit).min(BigInteger.valueOf(Long.MAX_VALUE))
-                .max(BigInteger.ZERO).longValue();
+        int size = limit == null ? 5 : Integer.parseInt(limit);
+        if (size < 1 || size > 50) {
+            throw new IllegalArgumentException("월간 배수 도전 랭킹의 크기는 1~50이어야 합니다.");
+        }
         return ApiResponse.success(points.monthlyBetRanking(user.getId(), size));
     }
 

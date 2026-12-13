@@ -3,8 +3,8 @@ package com.ticketing.backend.domain.real.config;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.backend.global.response.ApiResponse;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.MediaType;
@@ -15,7 +15,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.filter.CorsFilter;
 
 @Configuration(proxyBeanMethods = false)
-@ConditionalOnProperty(name = "real.bet.enabled", havingValue = "false", matchIfMissing = true)
+@Conditional(RealFeatureFlags.BetsDisabled.class)
 class DisabledRealBetsSecurity {
 
     @Bean

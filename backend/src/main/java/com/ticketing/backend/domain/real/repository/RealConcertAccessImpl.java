@@ -1,6 +1,7 @@
 package com.ticketing.backend.domain.real.repository;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.ticketing.backend.domain.real.config.RealFeatureFlags;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 class RealConcertAccessImpl implements RealConcertAccess {
@@ -8,9 +9,9 @@ class RealConcertAccessImpl implements RealConcertAccess {
     private final JdbcTemplate db;
     private final boolean publicEnabled;
 
-    RealConcertAccessImpl(JdbcTemplate db, @Value("${real.public.enabled:false}") boolean publicEnabled) {
+    RealConcertAccessImpl(JdbcTemplate db, Environment environment) {
         this.db = db;
-        this.publicEnabled = publicEnabled;
+        this.publicEnabled = RealFeatureFlags.publicRoundsEnabled(environment);
     }
 
     @Override

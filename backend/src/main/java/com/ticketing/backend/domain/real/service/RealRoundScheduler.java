@@ -1,11 +1,12 @@
 package com.ticketing.backend.domain.real.service;
 
+import com.ticketing.backend.domain.real.config.RealFeatureFlags;
 import com.ticketing.backend.domain.real.config.RealPublicProperties;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockingTaskExecutor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Conditional;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
@@ -15,7 +16,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 @Component
-@ConditionalOnProperty(name = "real.public.enabled", havingValue = "true")
+@Conditional(RealFeatureFlags.PublicRoundsEnabled.class)
 public class RealRoundScheduler implements SmartLifecycle {
 
     private static final String LOCK_NAME = "real-public-rounds";
