@@ -14,6 +14,9 @@ TOKENS = re.compile(
     r"""//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`"""
     r"""|[\w$]+|[^\s]"""
 )
+REQUIREMENT_ID = r"[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+"
+REQUIREMENT_PREFIX = re.compile(rf"(?:{REQUIREMENT_ID}(?: +|\Z))+")
+DOCUMENT_ID = re.compile(rf"(?<![\w-]){REQUIREMENT_ID}(?![\w-])")
 
 
 def git(*args):
@@ -84,6 +87,15 @@ def added_names(before, after, staged):
     return names
 
 
+def is_documented(name, document, document_ids):
+    if name in document:
+        return True
+    prefix = REQUIREMENT_PREFIX.match(name)
+    if not prefix or prefix.end() == len(name):
+        return False
+    return name[prefix.end():] in document and document_ids.issuperset(prefix[0].split())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -99,7 +111,8 @@ def main():
             break
         if path.is_file():
             document = path.read_text(encoding="utf-8", errors="replace")
-            missing = {name for name in missing if name not in document}
+            document_ids = set(DOCUMENT_ID.findall(document))
+            missing = {name for name in missing if not is_documented(name, document, document_ids)}
     for name in sorted(missing):
         print(f"Missing from docs/**/*.md: {name}")
     return int(bool(missing))
