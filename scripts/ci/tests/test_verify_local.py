@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -13,6 +14,7 @@ MIGRATION = "scripts/ci/check-migration-numbers.py"
 VERIFY = "scripts/ci/verify-local.sh"
 HOOK = ROOT / "scripts/agent-hooks/pre-bash.py"
 MIGRATIONS = "backend/src/main/resources/db/migration"
+CATALOG_MIGRATIONS = "backend/external-concert-catalog/src/main/resources/db/catalog-migration"
 
 
 class VerifyLocalTest(unittest.TestCase):
@@ -109,6 +111,21 @@ it.each([[fixture(1)]])(
         result = self.run_script(ROOT / SPEC, "--staged")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_spec_names_reports_static_template_and_modified_titles(self):
+        self.write("frontend/new.test.ts", """it(`static title`, () => {});
+it.only("focused it", () => {});
+test.skip('skipped test', () => {});
+test.only('focused test', () => {});
+test(`dynamic ${value}`, () => {});
+""")
+        self.git("add", "frontend/new.test.ts")
+        result = self.run_script(ROOT / SPEC, "--staged")
+        self.assertEqual(result.returncode, 1, result.stderr)
+        self.assertEqual(set(result.stdout.splitlines()), {
+            f"Missing from docs/**/*.md: {title}"
+            for title in ("static title", "focused it", "skipped test", "focused test")
+        })
+
     def test_migration_numbers_reject_duplicate_versions(self):
         self.write(f"{MIGRATIONS}/V11__first.sql", "SELECT 1;\n")
         self.write(f"{MIGRATIONS}/V011__duplicate.sql", "SELECT 2;\n")
@@ -124,6 +141,27 @@ it.each([[fixture(1)]])(
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("V9__too_low.sql", result.stdout)
         self.assertIn("10", result.stdout)
+
+    def test_migration_numbers_check_each_location_separately(self):
+        self.write(f"{CATALOG_MIGRATIONS}/V1__catalog_base.sql", "SELECT 1;\n")
+        base = self.snapshot(self.base)
+        self.write(f"{CATALOG_MIGRATIONS}/V2__catalog_next.sql", "SELECT 1;\n")
+        self.write(f"{CATALOG_MIGRATIONS}/V10__catalog_later.sql", "SELECT 1;\n")
+        self.write("practice-game/src/main/resources/db/migration/V1__practice.sql", "SELECT 1;\n")
+        self.git("add", "--all")
+        for options in ((), ("--staged",)):
+            with self.subTest(options=options):
+                result = self.run_script(ROOT / MIGRATION, "--base", base, *options)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_migration_numbers_reject_duplicates_in_the_catalog_location(self):
+        self.write(f"{CATALOG_MIGRATIONS}/V1__first.sql", "SELECT 1;\n")
+        self.write(f"{CATALOG_MIGRATIONS}/V01__duplicate.sql", "SELECT 1;\n")
+        result = self.run_script(ROOT / MIGRATION, "--base", self.base)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("Duplicate migration version 1", result.stdout)
+        self.assertIn("V1__first.sql", result.stdout)
+        self.assertIn("V01__duplicate.sql", result.stdout)
 
     def test_hook_denies_commit_when_staged_checks_fail(self):
         self.write("frontend/new.test.ts", "test('undocumented staged name', () => {});\n")
@@ -154,22 +192,99 @@ it.each([[fixture(1)]])(
             with self.subTest(command=command):
                 self.assertIsNone(self.run_hook(command))
 
+    def test_hook_allows_git_in_a_directory_that_does_not_exist_yet(self):
+        target = self.repo.parent / "future repo"
+        for command in (
+            f'mkdir -p "{target}" && cd "{target}" && git init && git commit -m fixture',
+            f'git -C "{target}" commit -m fixture',
+        ):
+            with self.subTest(command=command):
+                self.assertIsNone(self.run_hook(command))
+        target.mkdir()
+        self.assertIsNone(self.run_hook("git commit -m fixture", cwd=target))
+
+    def test_hook_denies_push_in_shell_wrappers(self):
+        for command in (
+            f'(cd "{self.repo}" && git push)',
+            f'cd "{self.repo}"; git push',
+            f'{{ cd "{self.repo}" && git push; }}',
+            f'if true; then cd "{self.repo}" && git push; fi',
+            f'if false; then true; else cd "{self.repo}" && git push; fi',
+            f'for value in 1; do cd "{self.repo}" && git push; done',
+            f'time git -C "{self.repo}" push',
+            f'exec git -C "{self.repo}" push',
+            f"""bash -c 'cd "{self.repo}" && git push'""",
+            f"""sh -c 'git -C "{self.repo}" push'""",
+        ):
+            with self.subTest(command=command):
+                self.assert_denied(self.run_hook(command, cwd=self.repo.parent), VERIFY)
+
+    def verify(self, env=None, cwd=None):
+        return subprocess.run(["bash", str(ROOT / VERIFY)], cwd=cwd or self.repo, env=env,
+                              capture_output=True, text=True, check=False)
+
+    def stub_verify_commands(self):
+        bin_dir = self.repo.parent / "bin"
+        bin_dir.mkdir()
+        log = bin_dir / "commands"
+        python = bin_dir / "python3"
+        python.write_text("""#!/bin/bash
+printf '%s\n' "$*" >> "$COMMAND_LOG"
+if [[ $1 == -c ]]; then
+    printf 'fixture\n'
+elif [[ $1 == -m && $2 == venv ]]; then
+    mkdir -p "$3/bin"
+    ln -s "$0" "$3/bin/python"
+    ln -s "$0" "$3/bin/diff-cover"
+fi
+""", encoding="utf-8")
+        python.chmod(0o755)
+        for tool in ("gitleaks", "docker", "java"):
+            (bin_dir / tool).symlink_to(python)
+        env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+                   COMMAND_LOG=str(log))
+        return env, log
+
+    def test_verify_local_backend_runs_the_ci_gradle_check(self):
+        env, log = self.stub_verify_commands()
+        self.write("scripts/ci/requirements-coverage.txt", "")
+        base = self.snapshot(self.base)
+        self.write("backend/gradlew", '#!/bin/bash\nprintf "gradle %s\\n" "$*" >> "$COMMAND_LOG"\n')
+        (self.repo / "backend/gradlew").chmod(0o755)
+        self.snapshot(base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
+        result = self.verify(env)
+        commands = log.read_text(encoding="utf-8").splitlines()
+        self.assertIn("gradle check", commands)
+        self.assertTrue(any("coverage-gate.py --module backend " in command for command in commands))
+        self.assertTrue(any("--fail-under 95" in command for command in commands))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_verify_local_runs_ci_helper_tests_when_scripts_ci_changes(self):
+        env, log = self.stub_verify_commands()
+        self.write("scripts/ci/requirements-rollout.txt", "")
+        self.snapshot(self.base)
+        result = self.verify(env)
+        self.assertIn("PASS CI helper tests", result.stdout)
+        commands = log.read_text(encoding="utf-8").splitlines()
+        helper_calls = [command for command in commands if
+                        "run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern test_*.py" in command]
+        self.assertEqual(len(helper_calls), 1, commands)
+        report = Path(helper_calls[0].rsplit(" --output ", 1)[1])
+        self.assertTrue(report.is_absolute())
+        self.assertFalse(report.resolve().is_relative_to(self.repo.resolve()))
+        self.assertFalse(report.exists())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_verify_local_writes_stamp_only_on_full_pass(self):
-        for script in (SPEC, MIGRATION, "scripts/ci/check-doc-links.py"):
-            self.write(script, (ROOT / script).read_text(encoding="utf-8"))
         head = self.snapshot(self.base)
         stamp = self.repo / ".git/verify-local.ok"
-
-        def verify():
-            return subprocess.run(["bash", str(ROOT / VERIFY)], cwd=self.repo,
-                                  capture_output=True, text=True, check=False)
-
-        result = verify()
+        result = self.verify(cwd=self.repo / "frontend")
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(stamp.read_text(encoding="utf-8").strip(), head)
 
         self.write("docs/dirty.md", "Uncommitted change\n")
-        result = verify()
+        result = self.verify()
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertFalse(stamp.exists())
 
