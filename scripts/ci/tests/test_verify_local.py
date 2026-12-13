@@ -265,10 +265,14 @@ fi
         self.write("scripts/ci/requirements-rollout.txt", "")
         self.snapshot(self.base)
         result = self.verify(env)
-        self.assertIn("PASS CI helper tests", result.stdout)
+        # Linux x86-64 (CI) runs the whole suite; other platforms run only this file.
+        full = os.uname().sysname == "Linux" and os.uname().machine == "x86_64"
+        label, pattern = (("CI helper tests", "test_*.py") if full
+                          else ("Verify-local helper tests", "test_verify_local.py"))
+        self.assertIn(f"PASS {label}", result.stdout)
         commands = log.read_text(encoding="utf-8").splitlines()
         helper_calls = [command for command in commands if
-                        "run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern test_*.py" in command]
+                        f"run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern {pattern}" in command]
         self.assertEqual(len(helper_calls), 1, commands)
         report = Path(helper_calls[0].rsplit(" --output ", 1)[1])
         self.assertTrue(report.is_absolute())
