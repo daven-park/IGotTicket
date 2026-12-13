@@ -85,7 +85,7 @@ describe('UIR-REAL-06', () => {
   });
 });
 
-describe('UIR-CLOCK-05 server offset refresh', () => {
+describe('UIR-CLOCK-06 server offset refresh', () => {
   function setVisibility(state: DocumentVisibilityState) {
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
     document.dispatchEvent(new Event('visibilitychange'));
