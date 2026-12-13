@@ -4,9 +4,12 @@ import com.ticketing.backend.domain.real.RealBetTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.TestPropertySource;
 
 
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -19,6 +22,45 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @DisplayName("UIR-BET-01, UIR-BET-03")
 class RealBetControllerTest extends RealBetTestSupport {
+
+    @Nested
+    @DisplayName("UIR-REAL-09")
+    class RetainedBet {
+
+        @Autowired ApplicationContext context;
+
+        @Test
+        @DisplayName("returns my bet after the room concert was cleaned up")
+        void returnsMyBetAfterRetention() throws Exception {
+            long player = funded("owner", 1000);
+            long outsider = funded("outsider", 1000);
+            var round = round(player, OPEN);
+            var rooms = List.of(createRoom(player), round);
+            for (var room : rooms) {
+                place(room, player, "SEAT", 50).andExpect(status().isCreated());
+                queue(room, player, 1, 1001);
+                finish(room, player);
+                db.update("UPDATE real_rooms SET status = 'CLOSED', closed_at = ? WHERE id = ?", utc(OPEN), id(room));
+                time(MIDNIGHT.minusSeconds(1));
+            }
+            time(OPEN.plus(8, ChronoUnit.DAYS));
+            db.update("UPDATE shedlock SET lock_until = TIMESTAMP '2000-01-01' WHERE name = 'real-retention'");
+
+            context.getBean("realRetentionJob", Runnable.class).run();
+
+            for (var room : rooms) {
+                assertThat(db.queryForObject("SELECT count(*) FROM concerts WHERE id = ?", Integer.class,
+                        concert(room))).isZero();
+            }
+            for (var room : rooms) {
+                myBet(room, outsider).andExpect(status().isNotFound());
+                myBet(room, player).andExpect(status().isOk())
+                        .andExpect(jsonPath("$.data.roomId").value(id(room)))
+                        .andExpect(jsonPath("$.data.status").value("WON"));
+                place(room, player, "SEAT", 50).andExpect(status().isNotFound());
+            }
+        }
+    }
 
     @Nested
     @TestPropertySource(properties = "real.public.enabled=true", inheritProperties = false)
@@ -68,6 +110,7 @@ class RealBetControllerTest extends RealBetTestSupport {
         }
         mvc.perform(as(get(ROOMS + "/999999/bet"), owner)).andExpect(status().isNotFound());
         db.update("UPDATE users SET role = 'BOT' WHERE id = ?", owner);
+        mvc.perform(authenticatedAs(get(betPath(personal)), owner, "BOT")).andExpect(status().isNotFound());
         mvc.perform(authenticatedAs(post(betPath(personal)), owner, "BOT").contentType("application/json")
                 .content("{\"target\":\"SEAT\",\"stake\":10}")).andExpect(status().isNotFound());
     }

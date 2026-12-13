@@ -9,6 +9,7 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -19,8 +20,10 @@ import java.util.UUID;
 
 import static com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,6 +37,7 @@ class RealRetentionJobTest extends PublicRoundTestSupport {
 
     @Autowired ApplicationContext context;
     @Autowired StringRedisTemplate redis;
+    @MockitoSpyBean RealRetentionQueueCleanup queues;
 
     private long owner;
 
@@ -218,8 +222,32 @@ class RealRetentionJobTest extends PublicRoundTestSupport {
     }
 
     @Test
-    @DisplayName("processes at most one batch per run")
-    void limitsTheBatchToFiftyOldestRooms() throws Exception {
+    @DisplayName("drains every due room in batches within one run")
+    void drainsEveryDueRoomInOneRun() throws Exception {
+        long newestConcert = createDueRoomsAcrossTwoBatches();
+
+        runRetention();
+
+        assertThat(db.queryForObject("SELECT count(*) FROM concerts WHERE kind = 'REAL'", Integer.class)).isZero();
+        assertThat(concertExists(newestConcert)).isFalse();
+        assertThat(db.queryForObject("SELECT count(*) FROM real_rooms", Integer.class)).isEqualTo(51);
+    }
+
+    @Test
+    @DisplayName("commits the first retention batch when the second batch fails")
+    void commitsTheFirstBatchWhenTheSecondBatchFails() throws Exception {
+        long newestConcert = createDueRoomsAcrossTwoBatches();
+        var failure = new IllegalStateException("Queue cleanup failed");
+        doThrow(failure).when(queues).deleteConcertKeys(newestConcert);
+
+        assertThatThrownBy(this::runRetention).isSameAs(failure);
+
+        assertThat(db.queryForObject("SELECT count(*) FROM concerts WHERE kind = 'REAL'", Integer.class)).isOne();
+        assertThat(concertExists(newestConcert)).isTrue();
+        assertThat(db.queryForObject("SELECT count(*) FROM real_rooms", Integer.class)).isEqualTo(51);
+    }
+
+    private long createDueRoomsAcrossTwoBatches() throws Exception {
         var room = createRoom(owner);
         long roomId = room.get("roomId").asLong();
         close(roomId, OLD);
@@ -240,11 +268,7 @@ class RealRetentionJobTest extends PublicRoundTestSupport {
                 FROM real_rooms CROSS JOIN copied WHERE real_rooms.id = ?
                 """, newestConcert, roomId);
 
-        runRetention();
-
-        assertThat(db.queryForObject("SELECT count(*) FROM concerts WHERE kind = 'REAL'", Integer.class)).isOne();
-        assertThat(concertExists(newestConcert)).isTrue();
-        assertThat(db.queryForObject("SELECT count(*) FROM real_rooms", Integer.class)).isEqualTo(51);
+        return newestConcert;
     }
 
     private void close(long roomId, Instant closedAt) {
