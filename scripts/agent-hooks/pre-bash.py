@@ -11,8 +11,10 @@ import sys
 
 SHELL_TOKEN = re.compile(
     r"""(?P<separator>\n|&&|\|\||[;|&])|(?P<heredoc><<-?(?!<))|<<<|"""
-    r"""(?P<comment>\#[^\n]*)|(?P<word>(?:'[^']*'|"(?:\\.|[^"\\])*"|\\[^\n]|[^\s'";|&\\<])+)"""
+    r"""(?P<comment>\#[^\n]*)|(?P<open>\((?!\())|"""
+    r"""(?P<word>(?:'[^']*'|"(?:\\.|[^"\\])*"|\\[^\n]|[^\s'";|&\\<])+)"""
 )
+WRAPPERS = {"{", "then", "do", "else", "time", "exec", "command", "env"}
 SPEC = "scripts/ci/check-spec-test-names.py"
 MIGRATIONS = "scripts/ci/check-migration-numbers.py"
 VERIFY = "scripts/ci/verify-local.sh"
@@ -24,17 +26,33 @@ def shell_commands(command):
     heredocs = []
     heredoc = None
     offset = 0
+    subshells = 0
     while match := SHELL_TOKEN.search(command, offset):
         offset = match.end()
         if match["heredoc"]:
             heredoc = match["heredoc"]
+        elif match["open"] and not words and not heredoc:
+            subshells += 1
+            yield [], "("
         elif match["word"]:
-            word = shlex.split(match["word"])[0]
+            raw = match["word"]
+            # In a subshell the closing parenthesis can touch the last argument.
+            closing = re.search(r"(?<!\\)\)+$", raw) if subshells and not heredoc else None
+            count = min(len(closing[0]), subshells) if closing else 0
+            if count:
+                raw = raw[:-count]
+            decoded = shlex.split(raw)
             if heredoc:
-                heredocs.append((word, heredoc == "<<-"))
+                heredocs.append((decoded[0], heredoc == "<<-"))
                 heredoc = None
             else:
-                words.append(word)
+                words.extend(decoded)
+            if count:
+                yield words, ")"
+                words = []
+                for _ in range(count - 1):
+                    yield [], ")"
+                subshells -= count
         elif match["separator"]:
             if words:
                 yield words, match["separator"]
@@ -52,28 +70,36 @@ def shell_commands(command):
 
 
 def git_actions(command, cwd):
+    outer_directories = []
     for words, separator in shell_commands(command.replace("\\\n", "")):
-        while words and (re.match(r"^[A-Za-z_]\w*=", words[0]) or words[0] in {"command", "env"}):
+        if separator == "(":
+            outer_directories.append(cwd)
+        while words and (re.match(r"^[A-Za-z_]\w*=", words[0]) or words[0] in WRAPPERS):
             words = words[1:]
-        if not words:
-            continue
-        if words[0] == "cd" and len(words) == 2 and separator == "&&":
+        if words[:1] == ["cd"] and len(words) == 2 and separator in {"&&", ";", "\n"}:
             cwd = cwd / os.path.expandvars(os.path.expanduser(words[1]))
-        if Path(words[0]).name != "git":
-            continue
+        elif words:
+            executable = Path(words[0]).name
+            if executable in {"bash", "sh"} and len(words) >= 3 and words[1] == "-c":
+                yield from git_actions(words[2], cwd)
+            elif executable == "git":
+                yield from git_command(words[1:], cwd)
+        if separator == ")":
+            cwd = outer_directories.pop()
 
-        target = cwd
-        args = iter(words[1:])
-        for arg in args:
-            if arg == "-C":
-                directory = next(args, "")
-                target = target / os.path.expandvars(os.path.expanduser(directory))
-            elif arg in {"-c", "--config-env"}:
-                next(args, None)
-            elif not arg.startswith("-"):
-                if arg in {"commit", "push"}:
-                    yield target, arg
-                break
+
+def git_command(words, target):
+    args = iter(words)
+    for arg in args:
+        if arg == "-C":
+            directory = next(args, "")
+            target = target / os.path.expandvars(os.path.expanduser(directory))
+        elif arg in {"-c", "--config-env"}:
+            next(args, None)
+        elif not arg.startswith("-"):
+            if arg in {"commit", "push"}:
+                yield target, arg
+            break
 
 
 def run(cwd, *args):
@@ -98,7 +124,7 @@ def check_commit(root):
         (("git", "diff", "--cached", "--check"), "Fix whitespace in the staged diff."),
         ((sys.executable, SPEC, "--staged"), "Document the new test names in docs/**/*.md."),
         ((sys.executable, MIGRATIONS, "--base", "origin/develop", "--staged"),
-         "Check origin/develop and assign unique migration versions above its maximum."),
+         "Check origin/develop and assign a unique version above the maximum for each Flyway location."),
     )
     for command, guidance in checks:
         result = run(root, *command)
@@ -129,6 +155,8 @@ def main():
     commit_targets = set()
     for directory, action in git_actions(command, cwd):
         try:
+            if not directory.is_dir():
+                continue
             top = git_output(directory, "rev-parse", "--show-toplevel")
             if not top:
                 continue
@@ -144,8 +172,12 @@ def main():
                 reason = f"Run the commit separately, then run {VERIFY} before pushing the new HEAD."
             else:
                 reason = check_push(root)
+        except FileNotFoundError as error:
+            if error.filename == str(directory):
+                continue
+            reason = f"A command required for Git {action} checks could not be started in {directory}."
         except (OSError, subprocess.TimeoutExpired):
-            reason = f"Could not complete Git checks for {action} in {directory}. Check the local tools and retry."
+            reason = f"A Git {action} check failed to run or timed out in {directory}."
         if reason:
             deny(reason)
             return

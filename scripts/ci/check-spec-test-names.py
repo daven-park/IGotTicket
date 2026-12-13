@@ -46,15 +46,20 @@ def test_names(path, source):
             continue
 
         opening = index + 1
-        if suffix != ".java" and tokens[opening:opening + 3] == [".", "each", "("]:
-            opening = close_parenthesis(tokens, opening + 2) + 1
+        if suffix != ".java":
+            if tokens[opening:opening + 2] in ([".", "only"], [".", "skip"]):
+                opening += 2
+            if tokens[opening:opening + 3] == [".", "each", "("]:
+                opening = close_parenthesis(tokens, opening + 2) + 1
         if tokens[opening:opening + 1] != ["("] or opening + 1 >= len(tokens):
             continue
         title = tokens[opening + 1]
-        quotes = ('"',) if suffix == ".java" else ('"', "'")
+        quotes = ('"',) if suffix == ".java" else ('"', "'", "`")
         end = tokens[opening + 2:opening + 3]
+        if title.startswith("`") and re.search(r"(?<!\\)(?:\\\\)*\$\{", title):
+            continue
         if len(title) > 2 and title.startswith(quotes) and end in ([","], [")"]):
-            yield re.sub(r"""\\([\\'"])""", r"\1", title[1:-1])
+            yield re.sub(r"""\\([\\'"`$])""", r"\1", title[1:-1])
 
 
 def added_names(before, after, staged):
