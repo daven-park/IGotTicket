@@ -63,8 +63,6 @@ public abstract class IntegrationTestSupport {
 
         registry.add("jwt.secret",
                 () -> "test-jwt-secret-that-is-long-enough-for-hs256");
-        registry.add("spring.task.scheduling.enabled", () -> false);
-        registry.add("queue.scheduler.enabled", () -> false);
     }
 
     @BeforeEach
