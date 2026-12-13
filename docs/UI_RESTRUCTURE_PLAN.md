@@ -396,6 +396,8 @@ P6 공용 매진 판정(사용자 결정): `RealRoundBookingTest` ‘UIR-ROUND-0
 
 P6 경계 테스트(작업자 추가): T6a 백엔드(`domain/real/**/RealRound*Test`, `RealPublicMigrationTest`, `RealPublicQueueEntryTest`): `closes the round when the last seat is secured`, `records a sold-out attempt only for the participant who made it`, `starts and stops the enabled public scheduler`, `rejects non-positive public round timing settings`; T6b 프론트(`RealLobby.test.tsx`, `RealResult.test.tsx`, `PracticeHome.test.tsx`): `keeps the public card usable after a join request fails`, `shows an open round to a nonparticipant without offering to join`, `waits for server clock synchronization before allowing a join`, `highlights my row once when I am already in the top five`, `keeps personal results free of public ranking requests`, `keeps the booking result visible when the round ranking request fails`, `shows an empty real round board when a round has no ranked players`
 
+P6 테스트 결정성(이슈 #216): `RealRoundSchedulerTest` ‘UIR-ROUND-01’: `uses the fixed slot clock in the test context`
+
 실전 데이터 보관(2026-12-13 사용자 결정 7일): `RealRetentionJobTest` ‘UIR-REAL-09’: `deletes concert, seats and bookings of rooms closed more than seven days ago`, `keeps rooms, results and round rankings`, `skips rooms closed within seven days and active rooms`, `removes the queue redis keys of the deleted concert`, `processes at most one batch per run`; `RealRoomControllerTest` ‘UIR-REAL-09’: `returns a result after the room concert was cleaned up`
 
 ### P7 포인트 (core, 프론트, 구현 완료)
