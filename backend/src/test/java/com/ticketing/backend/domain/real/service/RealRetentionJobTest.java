@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.context.TestPropertySource;
 
 import java.time.Instant;
@@ -18,6 +19,10 @@ import java.util.UUID;
 
 import static com.ticketing.backend.domain.queue.infrastructure.redis.QueueRedisKeys.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -116,6 +121,23 @@ class RealRetentionJobTest extends PublicRoundTestSupport {
     }
 
     @Test
+    @DisplayName("UIR-REAL-09 leaves inventory and queue keys intact when no room is due for retention")
+    void leavesInventoryAndQueueIntactWhenNoRoomIsDue() throws Exception {
+        var room = createRoom(owner);
+        long concert = room.get("concertId").asLong();
+        long seat = recordBooking(room, owner);
+        close(room.get("roomId").asLong(), Instant.now().minus(1, ChronoUnit.DAYS));
+        redis.opsForValue().set(sequence(concert), "17");
+
+        runRetention();
+
+        assertThat(concertExists(concert)).isTrue();
+        assertThat(db.queryForObject("SELECT count(*) FROM bookings WHERE concert_id = ? AND seat_id = ?",
+                Integer.class, concert, seat)).isOne();
+        assertThat(redis.opsForValue().get(sequence(concert))).isEqualTo("17");
+    }
+
+    @Test
     @DisplayName("removes the queue redis keys of the deleted concert")
     void removesOnlyDeletedConcertQueueKeys() throws Exception {
         var room = createRoom(owner);
@@ -145,6 +167,54 @@ class RealRetentionJobTest extends PublicRoundTestSupport {
                 token(token), admissionClaim(token))) {
             assertThat(redis.hasKey(key)).as(key).isFalse();
         }
+    }
+
+    @Test
+    @DisplayName("UIR-REAL-09 removes a waiting session without an admission token")
+    void removesWaitingSessionWithoutAnAdmissionToken() throws Exception {
+        var room = createRoom(owner);
+        long concert = room.get("concertId").asLong();
+        close(room.get("roomId").asLong(), OLD);
+        UUID sessionId = UUID.randomUUID();
+        String index = userConcertSession(owner, concert);
+        redis.opsForZSet().add(waiting(concert), sessionId.toString(), 1);
+        redis.opsForHash().put(session(sessionId), "concertId", Long.toString(concert));
+        redis.opsForValue().set(index, sessionId.toString());
+
+        runRetention();
+
+        assertThat(concertExists(concert)).isFalse();
+        assertThat(redis.hasKey(waiting(concert))).isFalse();
+        assertThat(redis.hasKey(session(sessionId))).isFalse();
+        assertThat(redis.hasKey(index)).isFalse();
+    }
+
+    @Test
+    @DisplayName("UIR-REAL-09 finishes queue cleanup when a user index expires after scan")
+    void finishesQueueCleanupWhenUserIndexExpiresAfterScan() {
+        long concert = 101L;
+        UUID sessionId = UUID.randomUUID();
+        String index = userConcertSession(owner, concert);
+        redis.opsForValue().set(index, sessionId.toString());
+        redis.opsForValue().set(sequence(concert), "17");
+        redis.opsForZSet().add(waiting(concert), sessionId.toString(), 1);
+        redis.opsForHash().put(session(sessionId), "concertId", Long.toString(concert));
+
+        StringRedisTemplate spyTemplate = spy(redis);
+        ValueOperations<String, String> values = spy(redis.opsForValue());
+        doReturn(values).when(spyTemplate).opsForValue();
+        doAnswer(invocation -> {
+            redis.delete(index);
+            return redis.opsForValue().get(index);
+        }).when(values).get(index);
+
+        new RealRetentionQueueCleanup(spyTemplate).deleteConcertKeys(concert);
+
+        verify(values).get(index);
+        assertThat(redis.hasKey(index)).isFalse();
+        assertThat(redis.hasKey(sequence(concert))).isFalse();
+        assertThat(redis.hasKey(waiting(concert))).isFalse();
+        assertThat(redis.hasKey(session(sessionId))).isFalse();
     }
 
     @Test
