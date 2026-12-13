@@ -31,6 +31,38 @@ bash scripts/ci/check-infra.sh
 기존 hook 설정과 다른 worktree 영향을 확인한 뒤 `git config --local core.hooksPath .githooks`로 활성화한다.
 이번 작업은 사용자 hook 설정을 자동 덮어쓰지 않는다. hook 우회가 가능하므로 CI도 유지한다.
 
+## 로컬 검증과 에이전트 hook
+
+**GH-01.** 푸시할 커밋에서 `scripts/ci/verify-local.sh [--base origin/develop] [--e2e]`를 실행한다.
+항상 커밋 diff 공백, 문서 링크, 신규 테스트 이름, Flyway 버전을 검사한다. Gitleaks가 있으면 `base..HEAD`를 마스킹해 검사한다.
+경로별 검사 선택에는 `base...HEAD`의 변경과 스테이징, 미스테이징, 미추적 변경을 포함한다.
+
+- `frontend/**` 변경 시 Vitest 커버리지, `tsc -b`, `npm run build`, baseline gate와 diff coverage 95%를 검사한다.
+- `backend/**` 변경 시 `./gradlew test jacocoTestReport`, baseline gate와 diff coverage 95%를 검사한다.
+- 백엔드 practice 도메인이나 `practice-game/**` 변경 시 practice-game의 `test bootJar`를 실행한다. 외부 콘서트 카탈로그 모듈이나 해당 `sourceSets`에 포함된 공유 소스 변경 시 카탈로그의 `check`를 실행한다.
+- `QueueService.java`나 `scripts/load/**` 변경 시 Phase 7 runner 단위 테스트를 실행한다. `frontend/e2e/**`, `frontend/src/AppRoutes.tsx` 변경이나 `--e2e` 지정 시 UX 브라우저 테스트를 실행한다.
+
+[PR CI](../.github/workflows/pr-ci.yml)의 coverage gate와 [저장소 CI](../.github/workflows/repository-checks.yml)의 Phase 7 실행기를 사용한다. Python 가상 환경과 결과 파일은 해당 워크트리의 Git 디렉터리에 둔다. 검사마다 결과를 출력하고, 모든 검사에 성공하고 작업 트리가 깨끗한 경우에만 Git 디렉터리의 `verify-local.ok`에 검증한 HEAD SHA를 기록한다.
+
+**GH-02.** `check-spec-test-names.py`는 `--base <rev>`의 `base...HEAD` 또는 `--staged` diff에서 새로 추가된 Java `@DisplayName`, JS/TS `it`, `test`, `it.each`, Playwright `test`의 문자열 이름을 찾는다. `node_modules`와 빌드 출력은 제외하고, 작업 트리의 `docs/**/*.md`에 이름이 그대로 없는 경우 이름을 출력하고 실패한다. `check-migration-numbers.py --base <rev>`는 작업 트리의 백엔드와 practice-game Flyway 디렉터리에서 버전 중복을 찾고, 추가 버전이 기준 리비전의 최대 버전 이하이면 실패한다. 커밋 hook은 `--staged`로 인덱스의 migration을 검사한다.
+
+**GH-03.** 프로젝트의 Claude Code Bash `PreToolUse` hook은 `git -C`, 선행 `cd` 또는 도구의 현재 디렉터리에서 대상 워크트리를 찾는다. `git commit` 전에 staged diff 공백, staged 테스트 이름, `origin/develop` 기준 migration 버전을 검사한다. `git push`에는 현재 HEAD와 일치하는 워크트리 stamp가 필요하다. 검사 실패는 수정 방법과 함께 차단한다. 대상 워크트리에 해당 스크립트가 아직 없으면 안내 메시지와 함께 허용한다. Git 외 명령은 그대로 허용한다.
+같은 Bash 호출에서 커밋 후 푸시하려면 새 HEAD를 먼저 검증할 수 있도록 호출을 나눈다.
+
+`scripts/ci/tests/test_verify_local.py`에서 임시 Git 저장소로 다음 수락 기준을 검사한다.
+
+| 요구사항 | 테스트 |
+| --- | --- |
+| GH-01 | `test_verify_local_writes_stamp_only_on_full_pass` |
+| GH-02 | `test_spec_names_reports_added_test_names_missing_from_docs` |
+| GH-02 | `test_spec_names_passes_when_every_added_name_is_documented` |
+| GH-02 | `test_migration_numbers_reject_duplicate_versions` |
+| GH-02 | `test_migration_numbers_reject_a_new_version_not_above_the_base` |
+| GH-03 | `test_hook_denies_commit_when_staged_checks_fail` |
+| GH-03 | `test_hook_denies_push_without_a_matching_stamp` |
+| GH-03 | `test_hook_allows_push_with_a_matching_stamp` |
+| GH-03 | `test_hook_ignores_non_git_commands` |
+
 ## 좁은 탐지 예외
 
 전체 history 검사에서 과거 `.github/workflows/pr-ci.yml`의 고정 JWT 테스트 문자열이 탐지됐다.
