@@ -341,6 +341,25 @@ fi
         self.assertFalse(report.exists())
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_verify_local_runs_only_queue_pin_tests_off_linux(self):
+        env, log = self.stub_verify_commands()
+        self.write("scripts/ci/requirements-rollout.txt", "")
+        base = self.snapshot(self.base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
+        self.write("scripts/load/example.txt", "queue change\n")
+        self.snapshot(base)
+        prefix = "run-safe-unit-tests.py --start-directory scripts/load/tests --pattern "
+        for platform, patterns in (
+                ("Linux-x86_64", ["test_*.py"]),
+                ("Darwin-arm64", ["test_phase7_redis_*.py", "test_phase7_bounded_capacity_local.py"])):
+            log.write_text("", encoding="utf-8")
+            result = self.verify(dict(env, VERIFY_LOCAL_PLATFORM=platform))
+            commands = log.read_text(encoding="utf-8").splitlines()
+            ran = [c.split(prefix, 1)[1].split(" ", 1)[0] for c in commands if prefix in c]
+            self.assertEqual(ran, patterns, (platform, commands))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SKIP Other Phase 7 runner tests", result.stdout)
+
     def test_verify_local_runs_ci_helper_tests_when_their_inputs_change(self):
         env, log = self.stub_verify_commands()
         self.write("backend/gradlew", "#!/bin/bash\nexit 0\n")
