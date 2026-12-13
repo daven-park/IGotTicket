@@ -24,7 +24,6 @@ public class RealRoundController {
 
     @GetMapping("/next")
     public ResponseEntity<ApiResponse<RealPublicRound>> next(@AuthenticationPrincipal AuthenticatedUser user) {
-        rounds.requireEnabled();
         return rounds.next(user.getId()).map(round -> ResponseEntity.ok(ApiResponse.success(round)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
@@ -32,21 +31,18 @@ public class RealRoundController {
     @PostMapping("/{roundId}/join")
     public ApiResponse<RealPublicRound> join(@AuthenticationPrincipal AuthenticatedUser user,
                                              @PathVariable Long roundId) {
-        rounds.requireEnabled();
         return ApiResponse.success(rounds.join(roundId, user.getId()));
     }
 
     @GetMapping("/{roundId}/ranking")
     public ApiResponse<RealRoundRanking> ranking(@AuthenticationPrincipal AuthenticatedUser user,
                                                 @PathVariable Long roundId, @RequestParam(required = false) String limit) {
-        rounds.requireEnabled();
         return ApiResponse.success(rounds.ranking(roundId, user.getId(), parseLimit(limit)));
     }
 
     @GetMapping("/last/ranking")
     public ResponseEntity<ApiResponse<RealRoundRanking>> lastRanking(
             @AuthenticationPrincipal AuthenticatedUser user, @RequestParam(required = false) String limit) {
-        rounds.requireEnabled();
         return rounds.lastRanking(user.getId(), parseLimit(limit)).map(ranking -> ResponseEntity.ok(ApiResponse.success(ranking)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }

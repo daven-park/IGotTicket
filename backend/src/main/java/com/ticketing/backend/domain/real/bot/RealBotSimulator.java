@@ -153,7 +153,7 @@ class RealBotSimulator {
 
         int batchEnd = Math.min(run.clickTimes.length, run.nextClick + MAX_CLICKS_PER_TICK);
         while (run.nextClick < batchEnd && run.clickTimes[run.nextClick] <= elapsedMs) {
-            // The fastest bots are eligible to book, so queue-only bots cannot occupy their READY slots.
+            // Enqueue booking-capable bots first. Queue-only bots also use READY slots until they leave.
             boolean canBook = run.nextClick < run.botIds.size();
             long memberId = canBook ? run.botIds.get(run.nextClick) : -(run.nextClick + 1L);
             var entered = queue.enterBot(memberId, run.room.concertId());

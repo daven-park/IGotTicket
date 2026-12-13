@@ -27,5 +27,13 @@ function QueuePopup({ roomId }: { roomId: number }) {
     return <main className="p-6"><p role="alert">공연 정보를 불러오지 못했습니다.</p><Link to="/real" className="underline">로비로</Link></main>;
   }
   if (!room) return <main className="p-6"><p role="status">공연 정보를 불러오는 중입니다.</p></main>;
+  if (room.concertId === null) {
+    return (
+      <main className="space-y-2 p-6">
+        <p>종료된 방의 대기열이 정리되었습니다.</p>
+        <Link to={`/real/${roomId}/result`} className="underline">결과 보기</Link>
+      </main>
+    );
+  }
   return <QueueWaitScreen concertId={room.concertId} real={{ room, clickMs }} />;
 }

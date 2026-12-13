@@ -101,7 +101,7 @@ public class RealRoundService {
                 entries.countParticipants(room.getId()), entries.existsById(new RealRoomEntryId(room.getId(), userId)));
     }
 
-    public void requireEnabled() {
+    private void requireEnabled() {
         if (!settings.enabled()) {
             throw roundNotFound();
         }

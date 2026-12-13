@@ -23,7 +23,7 @@ public class InternalPointsController {
 
     @PostMapping(CHALLENGE_PATH)
     public ChallengeGrantResponse grantChallenge(@RequestBody @Valid ChallengeGrantRequest request) {
-        int pointsGranted = points.grantChallenge(
+        int pointsGranted = points.grantGameChallenge(
                 request.userId(), request.resultId(), request.reachedRound(), request.submissionId());
         return new ChallengeGrantResponse(pointsGranted);
     }
