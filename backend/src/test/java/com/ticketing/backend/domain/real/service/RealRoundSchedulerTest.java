@@ -13,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationContext;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.context.event.ApplicationEvents;
 import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -38,6 +39,11 @@ class RealRoundSchedulerTest extends RealModeTestSupport {
     @Autowired LockProvider lockProvider;
     @Autowired StringRedisTemplate redis;
     @Autowired ApplicationEvents events;
+    @TestBean(methodName = "fixedClock", enforceOverride = true) Clock realClock;
+
+    static Clock fixedClock() {
+        return Clock.fixed(SLOT, ZoneOffset.UTC);
+    }
 
     @Nested
     @DisplayName("UIR-ROUND-01")
@@ -53,6 +59,12 @@ class RealRoundSchedulerTest extends RealModeTestSupport {
     @DisplayName("UIR-ROUND-01")
     @TestPropertySource(properties = "real.public.enabled=true")
     class Creation {
+        @Test
+        @DisplayName("UIR-ROUND-01 uses the fixed slot clock in the test context")
+        void usesFixedClock() {
+            assertThat(context.getBean("realClock", Clock.class).instant()).isEqualTo(SLOT);
+        }
+
         @Test
         @DisplayName("UIR-ROUND-01 creates one 500-seat round per slot and rotates the three templates")
         void rotatesTemplates() {
@@ -70,7 +82,7 @@ class RealRoundSchedulerTest extends RealModeTestSupport {
         void startsAndStops() {
             var rounds = mock(RealRoundLifecycle.class);
             var scheduler = new RealRoundScheduler(new DefaultLockingTaskExecutor(lockProvider), rounds,
-                    Clock.fixed(SLOT, ZoneOffset.UTC), context.getBean(RealPublicProperties.class), true);
+                    realClock, context.getBean(RealPublicProperties.class), true);
             try {
                 scheduler.start();
                 scheduler.start();
@@ -97,7 +109,7 @@ class RealRoundSchedulerTest extends RealModeTestSupport {
         @DisplayName("UIR-ROUND-01 creates a slot only once across instances and retries")
         void serializesAndDeduplicates() {
             var second = new RealRoundScheduler(new DefaultLockingTaskExecutor(lockProvider),
-                    context.getBean(RealRoundLifecycle.class), context.getBean("realClock", Clock.class),
+                    context.getBean(RealRoundLifecycle.class), realClock,
                     context.getBean(RealPublicProperties.class), false);
             CompletableFuture.allOf(CompletableFuture.runAsync(() -> tick(SLOT)),
                     CompletableFuture.runAsync(() -> second.tick(SLOT))).join();
