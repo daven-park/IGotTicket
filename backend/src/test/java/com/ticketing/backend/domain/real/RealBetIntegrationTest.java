@@ -1,10 +1,12 @@
 package com.ticketing.backend.domain.real;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.ticketing.backend.domain.real.service.RealRoomScheduler;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 
 import java.util.ArrayList;
@@ -19,6 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @DisplayName("UIR-BET-01, UIR-BET-02, UIR-BET-03")
 class RealBetIntegrationTest extends RealBetTestSupport {
+
+    @Autowired RealRoomScheduler scheduler;
 
     @Test
     @DisplayName("UIR-BET-01 serializes concurrent placements before checking the balance and daily limit")
@@ -128,6 +132,8 @@ class RealBetIntegrationTest extends RealBetTestSupport {
         var room = createRoom(user);
         place(room, user, "SEAT", 11).andExpect(status().isCreated());
         queue(room, user, 1, 1001);
+        // Refresh with the room creation clock before finish() advances it to booking time.
+        scheduler.refreshStatuses();
         rejectGrants("BET_WIN");
         try {
             assertThatThrownBy(() -> finish(room, user)).isInstanceOf(DataIntegrityViolationException.class);

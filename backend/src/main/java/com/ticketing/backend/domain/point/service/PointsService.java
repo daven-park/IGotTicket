@@ -49,10 +49,23 @@ public class PointsService implements PracticePointsHook {
     @Override
     @Transactional
     public int grantChallenge(long userId, long resultId, int reachedRound, String submissionId) {
+        return grantChallenge(userId, resultId, reachedRound, submissionId, "core");
+    }
+
+    @Transactional
+    public int grantGameChallenge(long userId, long resultId, int reachedRound, String submissionId) {
+        return grantChallenge(userId, resultId, reachedRound, submissionId, "game");
+    }
+
+    private int grantChallenge(long userId, long resultId, int reachedRound, String submissionId,
+                               String sourceService) {
         ledger.lockUser(userId);
-        String key = submissionId == null ? "challenge:" + resultId
+        String key = submissionId == null ? "challenge:" + sourceService + ":" + userId + ":" + resultId
                 : "challenge:" + userId + ":" + submissionId.toLowerCase(Locale.ROOT);
         var existing = ledger.findByUserIdAndSourceKey(userId, key);
+        if (submissionId == null && existing.isEmpty()) {
+            existing = ledger.findByUserIdAndSourceKey(userId, "challenge:" + resultId);
+        }
         if (existing.isPresent()) {
             return existing.get().getAmount();
         }

@@ -14,13 +14,6 @@ public final class RealFeatureFlags {
         return "true".equals(environment.getProperty("real.public.enabled"));
     }
 
-    public static class PublicRoundsEnabled implements Condition {
-        @Override
-        public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            return publicRoundsEnabled(context.getEnvironment());
-        }
-    }
-
     static class PublicRoundsDisabled implements Condition {
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {

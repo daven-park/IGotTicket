@@ -55,8 +55,8 @@ class RealRoundBookingTest extends RoundBookingSupport {
     }
 
     @Test
-    @DisplayName("records a sold-out attempt only for the participant who made it")
-    void recordsSoldOutPerParticipant() throws Exception {
+    @DisplayName("reports sold out to both participants after one attempts booking a sold-out round")
+    void reportsSoldOutToBothParticipants() throws Exception {
         db.update("UPDATE seats SET status = 'SOLD' WHERE concert_id = ?", concert);
         db.update("UPDATE concerts SET available_seats = 0, status = 'SOLD_OUT' WHERE id = ?", concert);
 

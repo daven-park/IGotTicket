@@ -31,8 +31,6 @@ export type RealRoomCreateRequest = {
 
 export type RealRoom = {
   roomId: number;
-  concertId: number;
-  status: 'WAITING' | 'OPEN' | 'CLOSED';
   openAt: string;
   expiresAt: string;
   briefing: RealTemplate & {
@@ -42,7 +40,10 @@ export type RealRoom = {
     seats: number;
     competitors: number;
   };
-};
+} & (
+  | { status: 'WAITING' | 'OPEN'; concertId: number }
+  | { status: 'CLOSED'; concertId: number | null }
+);
 
 export type RealResult = {
   mode?: 'PERSONAL';
@@ -67,7 +68,7 @@ export type RealPublicRound = {
   joined: boolean;
 };
 
-export type RealPublicDetail = Omit<RealRoom, 'briefing'> & {
+export type RealPublicDetail = RealRoom & {
   mode: 'PUBLIC';
   briefing: RealPublicBriefing;
 };

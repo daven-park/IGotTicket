@@ -1,11 +1,11 @@
 package com.ticketing.backend.domain.real.config;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.backend.domain.real.controller.RealRoundController;
 import com.ticketing.backend.domain.real.service.RealRoundLifecycle;
 import com.ticketing.backend.domain.real.service.RealRoundScheduler;
 import com.ticketing.backend.domain.real.service.RealRoundService;
 import com.ticketing.backend.global.exception.GlobalExceptionHandler;
-import jakarta.persistence.EntityNotFoundException;
 import net.javacrumbs.shedlock.core.LockingTaskExecutor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,7 +17,6 @@ import java.util.List;
 
 import static com.ticketing.backend.domain.real.config.DisabledRealBetsSecurityTest.withFlag;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,14 +37,14 @@ class DisabledRealRoundsSecurityTest {
                                 DisabledRealRoundsSecurity.class, RealPublicProperties.class, RealModeTimeConfig.class,
                                 RealRoundController.class, RealRoundScheduler.class,
                                 GlobalExceptionHandler.class)
+                        .withBean(ObjectMapper.class, ObjectMapper::new)
                         .withBean(RealRoundService.class, () -> mock(RealRoundService.class))
                         .withBean(LockingTaskExecutor.class, () -> mock(LockingTaskExecutor.class))
                         .withBean(RealRoundLifecycle.class, () -> mock(RealRoundLifecycle.class))
                         .withPropertyValues("spring.task.scheduling.enabled=false"), "real.public.enabled", value)
                 .run(context -> {
-                    assertThat(context).hasNotFailed().doesNotHaveBean(RealRoundScheduler.class);
+                    assertThat(context).hasNotFailed().hasSingleBean(RealRoundScheduler.class);
                     assertThat(context.getBean(RealPublicProperties.class).enabled()).isFalse();
-                    doThrow(new EntityNotFoundException()).when(context.getBean(RealRoundService.class)).requireEnabled();
                     var mvc = webAppContextSetup(context).apply(springSecurity()).build();
                     for (var request : List.of(get("/api/real/rounds/next"), post("/api/real/rounds/1/join"),
                             get("/api/real/rounds/1/ranking"), get("/api/real/rounds/last/ranking"))) {

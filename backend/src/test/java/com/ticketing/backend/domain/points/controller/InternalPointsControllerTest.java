@@ -1,8 +1,10 @@
 package com.ticketing.backend.domain.points.controller;
 
+import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.points.PointsTestSupport;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -18,6 +20,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class InternalPointsControllerTest extends PointsTestSupport {
 
     private static final String SECRET = UUID.randomUUID().toString();
+
+    @Autowired PointsService points;
 
     @DynamicPropertySource
     static void enableBridge(DynamicPropertyRegistry properties) {
@@ -38,7 +42,42 @@ class InternalPointsControllerTest extends PointsTestSupport {
 
         assertThat(amounts(user)).containsExactly(40);
         assertThat(db.queryForList("SELECT source_key FROM point_ledger WHERE user_id = ?", String.class, user))
-                .containsExactly("challenge:71");
+                .containsExactly("challenge:game:" + user + ":71");
+    }
+
+    @Test
+    @DisplayName("scopes new legacy grants to the source service and user")
+    void scopesNewLegacyGrants() throws Exception {
+        long first = createUser("legacy-core@example.test");
+        long second = createUser("legacy-game@example.test");
+        assertThat(points.grantChallenge(first, 71, 3, null)).isEqualTo(30);
+
+        for (long user : new long[] {first, second}) {
+            mvc.perform(grant(user).header("X-Practice-Service", SECRET))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.pointsGranted").value(40));
+        }
+        assertThat(points.grantChallenge(first, 71, 5, null)).isEqualTo(30);
+        assertThat(amounts(first)).containsExactly(30, 40);
+        assertThat(amounts(second)).containsExactly(40);
+    }
+
+    @Test
+    @DisplayName("reuses an existing legacy grant only for its original user")
+    void reusesOriginalUsersLegacyGrant() throws Exception {
+        long owner = createUser("legacy-owner@example.test");
+        long other = createUser("legacy-other@example.test");
+        insertGrant(owner, 20, "CHALLENGE", "challenge:71", MIDNIGHT.minusSeconds(1));
+        time(MIDNIGHT);
+
+        mvc.perform(grant(owner).header("X-Practice-Service", SECRET))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(20));
+        mvc.perform(grant(other).header("X-Practice-Service", SECRET))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(40));
+        assertThat(amounts(owner)).containsExactly(20);
+        assertThat(amounts(other)).containsExactly(40);
     }
 
     @Test

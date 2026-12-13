@@ -1,6 +1,9 @@
 spring:
   application:
     name: ticketing
+  task:
+    scheduling:
+      enabled: true
 
   # DataSource — PostgreSQL
   datasource:

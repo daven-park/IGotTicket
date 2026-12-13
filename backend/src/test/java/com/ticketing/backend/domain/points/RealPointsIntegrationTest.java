@@ -13,10 +13,13 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.test.context.bean.override.convention.TestBean;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -39,6 +42,11 @@ class RealPointsIntegrationTest extends PointsTestSupport {
     @Autowired RealRoomRepository rooms;
     @Autowired SeatRepository seats;
     @Autowired TransactionTemplate transactions;
+    @TestBean(methodName = "fixedRealClock", enforceOverride = true) Clock realClock;
+
+    static Clock fixedRealClock() {
+        return Clock.fixed(MIDNIGHT.minusSeconds(1), ZoneOffset.UTC);
+    }
 
     @ParameterizedTest
     @CsvSource({"10,1000,174", "11,1000,116", "100,1000,116", "101,1000,81",
@@ -220,18 +228,18 @@ class RealPointsIntegrationTest extends PointsTestSupport {
 
     private JsonNode personal(long user, int position, int bots) throws Exception {
         var room = createRoom(user, VALID_REQUEST.replace("\"botCount\":1000", "\"botCount\":" + bots));
-        Instant now = Instant.now();
+        Instant now = realClock.instant();
         setRoomTimes(id(room), now.minusSeconds(5), now.plusSeconds(1800));
         queue(room, user, position, Math.max(position, 20));
         return room;
     }
 
     private JsonNode round(long owner) throws Exception {
-        return publicRound(owner, Instant.now().minusSeconds(10));
+        return publicRound(owner, realClock.instant().minusSeconds(10));
     }
 
     private void expire(JsonNode room) {
-        Instant now = Instant.now();
+        Instant now = realClock.instant();
         db.update("UPDATE real_rooms SET expires_at = ? WHERE id = ?", utc(now.minusSeconds(1)), id(room));
         Instant slot = db.queryForObject("SELECT slot_start FROM real_rooms WHERE id = ?", java.time.OffsetDateTime.class,
                 id(room)).toInstant();
@@ -250,7 +258,7 @@ class RealPointsIntegrationTest extends PointsTestSupport {
         transactions.executeWithoutResult(status -> {
             var locked = rooms.findOwnedRoomForUpdate(concert(room), user)
                     .or(() -> rooms.lockPublicRound(id(room))).orElseThrow();
-            roomState.finishBooking(locked, user, seats.getReferenceById(seat), Instant.now());
+            roomState.finishBooking(locked, user, seats.getReferenceById(seat), realClock.instant());
         });
     }
 

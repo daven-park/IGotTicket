@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -41,9 +42,13 @@ public class TicketingMetrics {
     private static final String QUEUE_SESSION_EXPIRED = "queue.session.expired";
     private static final String QUEUE_ADMISSION = "queue.admission";
 
+    private static final long INELIGIBLE_QUEUE_TARGET_TTL_NANOS = Duration.ofSeconds(5).toNanos();
+    private static final int MAX_INELIGIBLE_QUEUE_TARGETS = 1024;
+
     private final MeterRegistry registry;
     private final ConcertRepository concertRepository;
     private final Map<Long, QueueSnapshot> queueSnapshots = new ConcurrentHashMap<>();
+    private final LinkedHashMap<Long, Long> ineligibleQueueTargets = new LinkedHashMap<>();
     private final Timer queueWait;
     private final AtomicLong queueSchedulerEnabled = new AtomicLong();
     private final AtomicLong queueSchedulerLastSuccess = new AtomicLong();
@@ -162,14 +167,32 @@ public class TicketingMetrics {
      */
     public void updateQueueSnapshot(Long concertId, long activeSessions, long waitingUsers,
                                     long estimatedWaitSeconds) {
-        // An availability request can publish before the scheduler's first sample.
-        QueueSnapshot snapshot = queueSnapshots.computeIfAbsent(concertId, id ->
-                concertRepository.findQueueEligibleConcerts(id).stream().findFirst()
-                        .map(concert -> registerQueueGauges(id, concert.getKind()))
-                        .orElse(null));
+        QueueSnapshot snapshot = queueSnapshots.get(concertId);
         if (snapshot != null) {
             snapshot.update(activeSessions, waitingUsers, estimatedWaitSeconds);
+            return;
         }
+
+        synchronized (ineligibleQueueTargets) {
+            Long checkedAt = ineligibleQueueTargets.get(concertId);
+            if (checkedAt != null && System.nanoTime() - checkedAt < INELIGIBLE_QUEUE_TARGET_TTL_NANOS) {
+                return;
+            }
+        }
+
+        // An availability request can publish before the scheduler's first sample.
+        var eligible = concertRepository.findQueueEligibleConcerts(concertId);
+        if (eligible.isEmpty()) {
+            synchronized (ineligibleQueueTargets) {
+                ineligibleQueueTargets.putLast(concertId, System.nanoTime());
+                if (ineligibleQueueTargets.size() > MAX_INELIGIBLE_QUEUE_TARGETS) {
+                    ineligibleQueueTargets.pollFirstEntry();
+                }
+            }
+            return;
+        }
+
+        updateQueueSnapshot(concertId, eligible.getFirst().getKind(), activeSessions, waitingUsers, estimatedWaitSeconds);
     }
 
     public void updateQueueSnapshot(Long concertId, ConcertKind kind, long activeSessions, long waitingUsers,

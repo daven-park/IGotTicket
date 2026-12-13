@@ -111,13 +111,14 @@ PROGRESS는 현재 상태, ROADMAP은 순서, Phase 기록은 검증 근거다.
   [문의](services/inquiry.md), [관리자](services/admin.md), [연습 게임](services/practice.md),
   [찜](services/wishlist.md).
   계획 API의 구현 여부는 별도 확인한다.
-- [실전 개인 모드 계약](services/real.md#결정-2026-12-12): 2026-12-12 결정과 남은 확인. [API](API_SPEC.md#실전-개인-모드-api-p5), [V9](DB_SPEC.md#실전-개인-모드-v9-계획), [P5 수락 기준](UI_RESTRUCTURE_PLAN.md#p5-실전-개인-모드-core-프론트).
-- [P7 포인트 서비스 계약](services/points.md), [API와 프론트 mock](API_SPEC.md#포인트-api-p7), [V11 원장](DB_SPEC.md#포인트-원장-v11-계획), [수락 기준과 테스트 이름](UI_RESTRUCTURE_PLAN.md#p7-포인트-core-프론트)
-- [P9 펫 키우기 명세 제안](services/pet.md)
+- [실전 개인 모드 계약](services/real.md#결정-2026-12-12): 2026-12-12 결정과 남은 확인. [API](API_SPEC.md#실전-개인-모드-api-p5), [V9](DB_SPEC.md#실전-개인-모드-v9), [P5 수락 기준](UI_RESTRUCTURE_PLAN.md#p5-실전-개인-모드-core-프론트).
+- [P7 포인트 서비스 계약](services/points.md), [API와 프론트 mock](API_SPEC.md#포인트-api-p7), [V11 원장](DB_SPEC.md#포인트-원장-v11), [수락 기준과 테스트 이름](UI_RESTRUCTURE_PLAN.md#p7-포인트-core-프론트)
+- [P9 펫 키우기 명세](services/pet.md)
 - [R-1 auth/user 계획](R1_AUTH_USER_PLAN.md): 소스 조사, 계약 불일치와 후속 수락 기준, 구현 미착수
 - [T-0 최초 원격 측정](evidence/test-tooling-20261117/README.md): red와 green, frontend 최초 baseline, 미완료 범위
 - [테스트 도구 계약](TEST_TOOLING_SPEC.md): T-0 측정 분모, baseline 비하락과 변경 줄 gate
 - [테스트 정책](TEST_POLICY.md): 모든 코드 변경의 SDD·TDD·커버리지 95% 기준과 기존 기능 리팩토링 계획
+- [에이전트 작업 지시문](AGENT_WORK_RULES.md): 에이전트가 실제로 저지른 실수를 반복하지 않기 위한 실행 규칙(지시서·커밋 순서·리베이스·로컬 CI·시간 의존 테스트·결정 표기)
 - [화면 구조 개편 계획](UI_RESTRUCTURE_PLAN.md): 티켓팅 연습장 방향 개정(2026-12-11). 내비게이션 2탭, 연습 홈, 서버 시계, 빠른 클릭, 실전 모의 티켓팅(개인·공용), 포인트·배수 도전·펫 기획
 - [티켓팅 연습 게임 명세](PRACTICE_GAME_SPEC.md): 예매와 분리된 독립 게임 서비스(프론트 라우트 + 게임 전용 백엔드, 서버 기록·랭킹, 인증 공유)의 단일 기준
 - [연습 게임 TDD 가이드](PRACTICE_GAME_GUIDE.md): PRAC 구현을 ID 단위 red→green으로 진행하는 순서와 검증 기준

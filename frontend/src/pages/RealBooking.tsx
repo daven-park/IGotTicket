@@ -60,7 +60,7 @@ function BookingLoader({ roomId, admission }: { roomId: number; admission: Queue
   return <BookingWindow room={room} admission={admission} />;
 }
 
-function BookingWindow({ room, admission }: { room: RealRoom; admission: QueueToken }) {
+function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 'CLOSED' }>; admission: QueueToken }) {
   const { briefing, concertId, roomId } = room;
   const navigate = useNavigate();
   const { offset } = useServerOffset();

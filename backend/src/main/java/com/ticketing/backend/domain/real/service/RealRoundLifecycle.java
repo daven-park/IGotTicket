@@ -38,9 +38,7 @@ public class RealRoundLifecycle {
 
     @Transactional
     public void refresh(Instant now, Instant slot) {
-        for (RealRoom room : publicRoundsToClose(now)) {
-            closePublicRound(room, room.getExpiresAt().isBefore(now) ? room.getExpiresAt() : now);
-        }
+        closeDuePublicRounds(now, true);
         for (long id : rooms.publicRoundsReadyToOpen(now)) {
             rooms.lockPublicRound(id).ifPresent(this::openIfWaiting);
         }
@@ -61,18 +59,27 @@ public class RealRoundLifecycle {
                 .createdAt(now).slotStart(slot).build());
     }
 
-    private List<RealRoom> publicRoundsToClose(Instant now) {
-        return entityManager.createQuery("""
+    @Transactional
+    public void expire(Instant now) {
+        closeDuePublicRounds(now, false);
+    }
+
+    private void closeDuePublicRounds(Instant now, boolean includeSoldOut) {
+        var due = entityManager.createQuery("""
                 SELECT room FROM RealRoom room
                 WHERE room.mode = PUBLIC AND room.status <> CLOSED
-                  AND (room.expiresAt <= :now OR EXISTS (
+                  AND (room.expiresAt <= :now OR (:includeSoldOut = true AND EXISTS (
                       SELECT 1 FROM Concert concert WHERE concert.id = room.concertId AND concert.availableSeats = 0
-                  ))
+                  )))
                 ORDER BY room.id
                 """, RealRoom.class)
                 .setParameter("now", now)
+                .setParameter("includeSoldOut", includeSoldOut)
                 .setLockMode(LockModeType.PESSIMISTIC_WRITE)
                 .getResultList();
+        for (RealRoom room : due) {
+            closePublicRound(room, room.getExpiresAt().isBefore(now) ? room.getExpiresAt() : now);
+        }
     }
 
     // The caller holds the round row lock used by join and booking.

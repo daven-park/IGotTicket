@@ -1,12 +1,10 @@
 package com.ticketing.backend.domain.real.service;
 
-import com.ticketing.backend.domain.real.config.RealFeatureFlags;
 import com.ticketing.backend.domain.real.config.RealPublicProperties;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.core.LockingTaskExecutor;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Conditional;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Component;
@@ -16,7 +14,6 @@ import java.time.Duration;
 import java.time.Instant;
 
 @Component
-@Conditional(RealFeatureFlags.PublicRoundsEnabled.class)
 public class RealRoundScheduler implements SmartLifecycle {
 
     private static final String LOCK_NAME = "real-public-rounds";
@@ -24,6 +21,7 @@ public class RealRoundScheduler implements SmartLifecycle {
     private final RealRoundLifecycle rounds;
     private final Clock clock;
     private final long intervalSeconds;
+    private final boolean publicEnabled;
     private final boolean schedulingEnabled;
     private final ThreadPoolTaskScheduler scheduler = new ThreadPoolTaskScheduler();
     private volatile boolean running;
@@ -34,14 +32,19 @@ public class RealRoundScheduler implements SmartLifecycle {
         this.rounds = rounds;
         this.clock = clock;
         this.intervalSeconds = Duration.ofMinutes(settings.intervalMinutes()).toSeconds();
+        this.publicEnabled = settings.enabled();
         this.schedulingEnabled = enabled;
     }
 
     void tick(Instant now) {
+        Runnable task = publicEnabled ? () -> refreshSlot(now) : () -> rounds.expire(now);
+        locks.executeWithLock(task, new LockConfiguration(now, LOCK_NAME, Duration.ofMinutes(2), Duration.ZERO));
+    }
+
+    private void refreshSlot(Instant now) {
         Instant slot = Instant.ofEpochSecond(now.getEpochSecond()
                 - Math.floorMod(now.getEpochSecond(), intervalSeconds));
-        locks.executeWithLock((Runnable) () -> rounds.refresh(now, slot),
-                new LockConfiguration(now, LOCK_NAME, Duration.ofMinutes(2), Duration.ZERO));
+        rounds.refresh(now, slot);
     }
 
     @Override
