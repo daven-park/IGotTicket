@@ -43,6 +43,7 @@ public class TicketingMetrics {
     private static final String QUEUE_ADMISSION = "queue.admission";
 
     private static final long INELIGIBLE_QUEUE_TARGET_TTL_NANOS = Duration.ofSeconds(5).toNanos();
+    private static final int MAX_INELIGIBLE_QUEUE_TARGETS = 1024;
 
     private final MeterRegistry registry;
     private final ConcertRepository concertRepository;
@@ -184,6 +185,9 @@ public class TicketingMetrics {
         if (eligible.isEmpty()) {
             synchronized (ineligibleQueueTargets) {
                 ineligibleQueueTargets.putLast(concertId, System.nanoTime());
+                if (ineligibleQueueTargets.size() > MAX_INELIGIBLE_QUEUE_TARGETS) {
+                    ineligibleQueueTargets.pollFirstEntry();
+                }
             }
             return;
         }
