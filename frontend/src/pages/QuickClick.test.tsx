@@ -14,9 +14,10 @@ const start = new Date(2026, 0, 15).getTime();
 const sync = vi.mocked(getServerTime);
 const upload = vi.mocked(postResult);
 
-function signIn() {
+function signIn(id = 1) {
   useAuthStore.setState({
-    user: { id: 1, email: 'player@example.test', name: 'Player', role: 'USER', createdAt: '' },
+    accessToken: 'test-session',
+    user: { id, email: 'player@example.test', name: 'Player', role: 'USER', createdAt: '' },
   });
 }
 
@@ -38,8 +39,14 @@ function play(ms: number, startLabel = '시작') {
   press('예매하기');
 }
 
-function stored() {
-  return JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+async function playAndSettle(ms: number, startLabel?: string) {
+  play(ms, startLabel);
+  await act(async () => {});
+}
+
+function stored(ownerId?: number) {
+  const key = ownerId === undefined ? storageKey : `${storageKey}:user:${ownerId}`;
+  return JSON.parse(localStorage.getItem(key) ?? 'null');
 }
 
 beforeEach(() => {
@@ -47,7 +54,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(start);
   localStorage.clear();
-  useAuthStore.setState({ user: null });
+  useAuthStore.getState().clearAuth();
   sync.mockReset().mockImplementation(async () => Date.now() + 1234);
   upload.mockReset().mockResolvedValue({ id: 1, bestUpdated: true });
 });
@@ -95,6 +102,7 @@ describe('UIR-CLICK-03', () => {
 
     expect(screen.getByText('아직 열리지 않았습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '다시 하기' })).toBeTruthy();
+    expect(stored(1)).toBeNull();
     expect(stored()).toBeNull();
     expect(upload).not.toHaveBeenCalled();
   });
@@ -135,17 +143,17 @@ describe('UIR-CLICK-03', () => {
     expect(screen.getByText('10,000명 중 212위')).toBeTruthy();
   });
 
-  it('ranks an untouched round last after 120 seconds without uploading it', async () => {
+  it('ranks an untouched round last after the inclusive deadline without uploading it', async () => {
     signIn();
     await renderGame();
     press('시작');
-    advance(122999);
+    advance(123000);
     expect(screen.getByRole('button', { name: '예매하기' })).toBeTruthy();
     advance(1);
 
     expect(screen.getByText('120.001초', { selector: 'p' })).toBeTruthy();
     expect(screen.getByText('10,000명 중 10,000위')).toBeTruthy();
-    expect(stored().records).toEqual([{ ms: 120001, at: start + 1234 + 123000 }]);
+    expect(stored(1).records).toEqual([{ ms: 120001, at: start + 1234 + 123001 }]);
     expect(upload).not.toHaveBeenCalled();
   });
 
@@ -199,7 +207,7 @@ describe('UIR-CLICK-04', () => {
     play(4000);
     expect(upload).not.toHaveBeenCalled();
 
-    act(signIn);
+    act(() => signIn());
     press('다시 하기');
     advance(6512);
     const booking = screen.getByRole('button', { name: '예매하기' });
@@ -245,7 +253,7 @@ describe('UIR-CLICK-04', () => {
 
     expect(screen.getByText('기록 업로드 실패')).toBeTruthy();
     expect(screen.getByText('10,000명 중 2,962위')).toBeTruthy();
-    expect(stored().best.ms).toBe(3512);
+    expect(stored(1).best.ms).toBe(3512);
   });
 
   it('keeps the result and session best visible when storage is unavailable', async () => {
@@ -278,5 +286,97 @@ describe('UIR-CLICK-04', () => {
 
     expect(screen.queryByText('기록 업로드 실패')).toBeNull();
     expect(screen.getByText('10,000명 중 2,962위')).toBeTruthy();
+  });
+});
+
+describe('UIR-CLICK-05 timing boundaries', () => {
+  it('accepts and uploads a click at exactly 120000 ms', async () => {
+    signIn();
+    await renderGame();
+
+    play(120000);
+
+    expect(screen.getByText('120.000초', { selector: 'p' })).toBeTruthy();
+    expect(upload).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ totalMs: 120000 }));
+  });
+
+  it('keeps the starting offset for an active round after resync', async () => {
+    await renderGame();
+    press('시작');
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    visibility.mockReturnValue('visible');
+    sync.mockImplementation(async () => Date.now() + 4234);
+    await act(async () => { document.dispatchEvent(new Event('visibilitychange')); });
+
+    advance(3214);
+    press('예매하기');
+
+    expect(sync).toHaveBeenCalledTimes(10);
+    expect(screen.getByText('0.214초', { selector: 'p' })).toBeTruthy();
+  });
+});
+
+describe('UIR-CLICK-06 account bests and pending uploads', () => {
+  it('isolates quick-click bests across guests and signed-in accounts', async () => {
+    await renderGame();
+    play(100);
+    act(() => signIn(1));
+    await playAndSettle(214, '다시 하기');
+    act(() => signIn(2));
+    await playAndSettle(3512, '다시 하기');
+    act(() => signIn(1));
+    play(500, '다시 하기');
+
+    expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 3512]);
+    expect(stored().best.ms).toBe(100);
+    expect(stored(1).records.map((record: { ms: number }) => record.ms)).toEqual([214, 500]);
+    expect(stored(1).best.ms).toBe(214);
+    expect(stored(2).best.ms).toBe(3512);
+    expect(screen.getByText('0.214초', { selector: 'span' })).toBeTruthy();
+  });
+
+  it('retries the failed best on the next valid click and stops after success', async () => {
+    signIn();
+    upload.mockRejectedValueOnce(new Error('Upload unavailable'));
+    await renderGame();
+    await playAndSettle(214);
+    expect(upload).toHaveBeenCalledTimes(1);
+
+    await playAndSettle(500, '다시 하기');
+    await playAndSettle(600, '다시 하기');
+
+    expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 214]);
+    expect(screen.getByText('0.214초', { selector: 'span' })).toBeTruthy();
+  });
+
+  it('retries a persisted pending best only for its owner on reentry', async () => {
+    signIn();
+    upload.mockRejectedValueOnce(new Error('Upload unavailable'));
+    await renderGame();
+    await playAndSettle(214);
+    cleanup();
+    signIn(2);
+    await renderGame();
+    expect(upload).toHaveBeenCalledTimes(1);
+
+    await act(async () => { signIn(1); });
+    expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 214]);
+    cleanup();
+    await renderGame();
+    expect(upload).toHaveBeenCalledTimes(2);
+  });
+
+  it('replaces a failed pending best with a faster click', async () => {
+    signIn();
+    upload.mockRejectedValueOnce(new Error('Upload unavailable'));
+    await renderGame();
+    await playAndSettle(214);
+    expect(stored(1)?.pending?.ms).toBe(214);
+    await playAndSettle(100, '다시 하기');
+    await playAndSettle(500, '다시 하기');
+
+    expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 100]);
+    expect(stored(1).best.ms).toBe(100);
   });
 });

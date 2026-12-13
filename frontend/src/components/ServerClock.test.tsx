@@ -7,7 +7,7 @@ import ServerClock from './ServerClock';
 vi.mock('../api/axios', () => ({ apiClient: { get: vi.fn() } }));
 
 const get = vi.mocked(apiClient.get);
-const start = new Date(2026, 0, 15, 3, 4, 5, 6).getTime();
+const start = Date.UTC(2026, 0, 14, 18, 4, 5, 6);
 
 function response(serverEpochMs: number) {
   return { data: { success: true, data: { serverEpochMs } } };
@@ -27,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 describe('UIR-CLOCK-03', () => {
@@ -52,6 +53,17 @@ describe('UIR-CLOCK-03', () => {
     expect(clock().textContent).toBe('03:04:06.281');
   });
 
+  it('shows KST regardless of the device time zone', async () => {
+    vi.spyOn(Date.prototype, 'getHours').mockImplementation(Date.prototype.getUTCHours);
+    const midnightInSeoul = Date.UTC(2026, 0, 15, 15, 4, 5, 6);
+    vi.setSystemTime(midnightInSeoul);
+    get.mockResolvedValue(response(midnightInSeoul));
+
+    await act(async () => { render(<ServerClock />); });
+
+    expect(clock().textContent).toBe('00:04:05.006');
+  });
+
   it('shows a failure notice when syncing fails', async () => {
     get.mockRejectedValue(new Error('Request failed'));
 
@@ -59,7 +71,8 @@ describe('UIR-CLOCK-03', () => {
 
     expect(get).toHaveBeenCalledTimes(5);
     expect(clock().textContent).toBe('서버 시간 확인 실패');
-    expect(vi.getTimerCount()).toBe(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(100); });
+    expect(clock().textContent).toBe('서버 시간 확인 실패');
   });
 });
 

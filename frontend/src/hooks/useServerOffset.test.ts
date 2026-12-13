@@ -13,7 +13,11 @@ beforeEach(() => {
   get.mockReset();
 });
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 function mockSuccessfulSync() {
   get.mockResolvedValue({ data: { data: { serverEpochMs: Date.now() + offset } } });
@@ -78,5 +82,65 @@ describe('UIR-REAL-06', () => {
 
     expect(next.result.current).toEqual({ offset, failed: false });
     expect(get).toHaveBeenCalledTimes(6);
+  });
+});
+
+describe('UIR-CLOCK-05 server offset refresh', () => {
+  function setVisibility(state: DocumentVisibilityState) {
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(state);
+    document.dispatchEvent(new Event('visibilitychange'));
+  }
+
+  it('resyncs once for all consumers when the tab becomes visible', async () => {
+    const { useServerOffset } = await import('./useServerOffset');
+    mockSuccessfulSync();
+    const first = renderHook(useServerOffset);
+    const second = renderHook(useServerOffset);
+    await act(async () => { setVisibility('hidden'); });
+    expect(get).toHaveBeenCalledTimes(5);
+
+    let finishSample = () => {};
+    const response = { data: { data: { serverEpochMs: Date.now() + 5678 } } };
+    get.mockResolvedValue(response).mockImplementationOnce(() => new Promise((resolve) => {
+      finishSample = () => resolve(response);
+    }));
+    await act(async () => { setVisibility('visible'); });
+    expect(first.result.current.offset).toBe(offset);
+    expect(get).toHaveBeenCalledTimes(6);
+    await act(async () => { finishSample(); });
+
+    expect(first.result.current).toEqual({ offset: 5678, failed: false });
+    expect(second.result.current).toEqual(first.result.current);
+    expect(get).toHaveBeenCalledTimes(10);
+  });
+
+  it('resyncs every ten foreground minutes and stops after the last consumer unmounts', async () => {
+    const { useServerOffset } = await import('./useServerOffset');
+    vi.useFakeTimers();
+    const tenMinutes = 600_000;
+    vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+    mockSuccessfulSync();
+    const first = renderHook(useServerOffset);
+    const second = renderHook(useServerOffset);
+    const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+    await advance(tenMinutes - 1);
+    expect(get).toHaveBeenCalledTimes(5);
+    get.mockImplementation(async () => ({ data: { data: { serverEpochMs: Date.now() + 2026 } } }));
+    await advance(1);
+    expect(get).toHaveBeenCalledTimes(10);
+    expect(first.result.current.offset).toBe(2026);
+    first.unmount();
+    await advance(tenMinutes);
+    expect(get).toHaveBeenCalledTimes(15);
+
+    await act(async () => { setVisibility('hidden'); });
+    await advance(tenMinutes);
+    expect(get).toHaveBeenCalledTimes(15);
+    second.unmount();
+    await act(async () => { setVisibility('visible'); });
+    await advance(tenMinutes);
+    expect(get).toHaveBeenCalledTimes(15);
+    expect(vi.getTimerCount()).toBe(0);
   });
 });
