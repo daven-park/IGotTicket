@@ -5,6 +5,12 @@ import { AppRoutes } from './AppRoutes';
 import { features } from './config/features';
 import { useAuthStore } from './store/authStore';
 
+vi.mock('./api/axios', () => ({
+  apiClient: {
+    get: vi.fn().mockRejectedValue(new Error('Unexpected GET')),
+    post: vi.fn().mockRejectedValue(new Error('Unexpected POST')),
+  },
+}));
 vi.mock('./api/practice', () => ({ getRanking: vi.fn(async () => ({ items: [] })) }));
 vi.mock('./api/time', () => ({ getServerTime: vi.fn(async () => Date.now()) }));
 vi.mock('./config/features', () => ({
@@ -102,5 +108,16 @@ describe('UIR-REAL-07 and UIR-REAL-08 routes', () => {
       }), 'REPLACE');
       cleanup();
     }
+  });
+});
+
+describe('UIR-PET-05 protected route', () => {
+  it('preserves the pet return path and query for signed-out visitors', () => {
+    const location = renderRoutes('/pet?from=menu');
+
+    expect(location).toHaveBeenLastCalledWith(expect.objectContaining({
+      pathname: '/login',
+      state: { from: expect.objectContaining({ pathname: '/pet', search: '?from=menu' }) },
+    }), 'REPLACE');
   });
 });

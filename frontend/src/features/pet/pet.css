@@ -1,0 +1,48 @@
+.pet-sprite {
+  display: block;
+  position: relative;
+  width: 72px;
+  height: 64px;
+}
+
+.pet-sprite-body {
+  position: absolute;
+  inset: 0 4px 8px;
+  background: #ffd23f;
+  clip-path: polygon(0 0, 13% 0, 13% 14%, 25% 14%, 25% 29%, 75% 29%, 75% 14%, 87% 14%,
+    87% 0, 100% 0, 100% 86%, 87% 86%, 87% 100%, 13% 100%, 13% 86%, 0 86%);
+}
+
+.pet-sprite[data-species='RABBIT'] .pet-sprite-body {
+  background: #f5a9df;
+  clip-path: polygon(13% 0, 36% 0, 36% 43%, 64% 43%, 64% 0, 87% 0, 87% 57%, 100% 57%,
+    100% 86%, 87% 86%, 87% 100%, 13% 100%, 13% 86%, 0 86%, 0 57%, 13% 57%);
+}
+
+.pet-sprite[data-species='SLIME'] .pet-sprite-body {
+  background: #67f5b3;
+  clip-path: polygon(25% 29%, 75% 29%, 75% 43%, 87% 43%, 87% 57%, 100% 57%, 100% 100%,
+    0 100%, 0 57%, 13% 57%, 13% 43%, 25% 43%);
+}
+
+.pet-sprite-body::after {
+  position: absolute;
+  content: '';
+  left: 16px;
+  bottom: 16px;
+  width: 8px;
+  height: 8px;
+  background: #151521;
+  box-shadow: 24px 0 #151521, 12px 8px #151521;
+}
+
+.pet-sprite-ribbon {
+  position: absolute;
+  right: 0;
+  top: 16px;
+  width: 24px;
+  height: 16px;
+  background: #fc427b;
+  clip-path: polygon(0 0, 25% 0, 25% 25%, 75% 25%, 75% 0, 100% 0, 100% 100%,
+    75% 100%, 75% 75%, 25% 75%, 25% 100%, 0 100%);
+}
