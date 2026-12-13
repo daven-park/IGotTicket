@@ -34,6 +34,9 @@ base_revision=$(git rev-parse --verify --end-of-options "$base^{commit}") || exi
 initial_status=$(git status --porcelain --untracked-files=all --ignore-submodules=none) || exit 1
 
 cache="$git_dir/verify-local-cache"
+system=$(uname -s) || exit 1
+machine=$(uname -m) || exit 1
+platform="$system-$machine"
 mkdir -p "$cache" || exit 1
 reports=$(mktemp -d "$cache/run.XXXXXX") || exit 1
 unit_reports=
@@ -81,9 +84,9 @@ while IFS= read -r -d '' path; do
     practice-game/*|backend/src/*/java/*/domain/practice/*|backend/src/main/java/com/ticketing/game/*|\
     backend/src/main/java/com/ticketing/backend/global/response/ApiResponse.java|\
     backend/src/main/java/com/ticketing/backend/global/exception/UnauthorizedException.java|\
-    backend/src/main/resources/db/migration/V[56]__practice_*.sql)
+    backend/src/main/resources/db/migration/*|.dockerignore)
       practice=true ;;
-    backend/external-concert-catalog/*|.github/workflows/gke-app-verification.yml)
+    backend/external-concert-catalog/*|.github/workflows/gke-app-verification.yml|backend/gradlew|backend/gradle/*)
       practice=true; catalog=true ;;
   esac
   case "$path" in
@@ -297,10 +300,15 @@ fi
 if "$practice"; then
   if "$java_ready" && check 'Practice-game tests and bootJar' bash backend/gradlew -p practice-game test bootJar &&
      "$docker_ready" &&
-     check 'Practice-game fixture tools' require_tools 'Install OpenSSL, curl, JDK 21 (keytool), and Python 3 with a python command.' \
-       openssl curl keytool python; then
-    if check 'Practice-game HTTP and image fixtures' bash practice-game/tests/verify.sh; then
-      check 'Practice-game evidence' python3 practice-game/tests/evidence.py practice-game
+     check 'Practice-game fixture tools' require_tools 'Install OpenSSL, curl, JDK 21 (keytool), and Python 3 (python3).' \
+       openssl curl keytool python3; then
+    if [ "$platform" = "Linux-x86_64" ]; then
+      if check 'Practice-game HTTP and image fixtures' bash practice-game/tests/verify.sh; then
+        check 'Practice-game evidence' python3 practice-game/tests/evidence.py practice-game
+      fi
+    else
+      # Docker host networking does not reach the host outside Linux; CI runs these fixtures.
+      skip 'Practice-game HTTP and image fixtures' "platform $platform has no Docker host networking; CI runs them on Linux"
     fi
   fi
 else
@@ -327,12 +335,12 @@ fi
 
 if "$ci_helpers"; then
   if "$rollout_ready"; then
-    if [ "$(uname -s)-$(uname -m)" = "Linux-x86_64" ]; then
+    if [ "$platform" = "Linux-x86_64" ]; then
       check 'CI helper tests' safe_unit_tests scripts/ci/tests 'test_*.py' ci-helpers
     else
       # ponytail: the AWS fixture and Phase 7 helper tests need Linux x86-64 and fail on develop too; CI runs the full suite.
       check 'Verify-local helper tests' safe_unit_tests scripts/ci/tests 'test_verify_local.py' ci-helpers
-      skip 'Other CI helper tests' "platform $(uname -s)-$(uname -m); repository-checks runs them on Linux x86-64"
+      skip 'Other CI helper tests' "platform $platform; repository-checks runs them on Linux x86-64"
     fi
   fi
 else
@@ -348,7 +356,14 @@ fi
 
 if "$phase7"; then
   if "$rollout_ready" && "$helm_ready"; then
-    check 'Phase 7 runner tests' safe_unit_tests scripts/load/tests 'test_*.py' phase7-runner
+    if [ "$platform" = "Linux-x86_64" ]; then
+      check 'Phase 7 runner tests' safe_unit_tests scripts/load/tests 'test_*.py' phase7-runner
+    else
+      # Trace preservation and retention tests need Linux x86-64 (they fail on develop too); the queue Lua pins run everywhere.
+      check 'Phase 7 queue pin tests' safe_unit_tests scripts/load/tests 'test_phase7_redis_*.py' phase7-redis
+      check 'Phase 7 bounded capacity tests' safe_unit_tests scripts/load/tests test_phase7_bounded_capacity_local.py phase7-capacity
+      skip 'Other Phase 7 runner tests' "platform $platform; repository-checks runs them on Linux x86-64"
+    fi
   fi
 else
   skip 'Phase 7 runner tests' 'no QueueService.java, scripts/load or repository-checks workflow changes'

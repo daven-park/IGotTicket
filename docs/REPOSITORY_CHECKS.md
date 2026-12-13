@@ -31,6 +31,32 @@ bash scripts/ci/check-infra.sh
 기존 hook 설정과 다른 worktree 영향을 확인한 뒤 `git config --local core.hooksPath .githooks`로 활성화한다.
 이번 작업은 사용자 hook 설정을 자동 덮어쓰지 않는다. hook 우회가 가능하므로 CI도 유지한다.
 
+### Actions 사용량 최소화
+
+G-M (2026-12-13 사용자 결정). PR의 변경 경로로 실행할 검사를 선택한다.
+
+| Workflow | PR 대상과 검사 입력 |
+| --- | --- |
+| Repository safety checks | develop/main의 모든 PR에서 문서, 비밀정보, Phase 7 runner, 인프라를 검사한다. |
+| PR CI | develop/main PR에서 backend, frontend, practice-game, 해당 workflow, 커버리지 및 프런트엔드 테스트 도구와 `scripts/test/**`를 검사한다. |
+| GKE standalone application gates | develop PR에서 practice-game, 외부 공연 카탈로그, 두 모듈이 공유하는 backend 소스, `backend/src/main/resources/db/migration/**`, Gradle wrapper, 루트 `.dockerignore`, 해당 workflow를 검사한다. |
+| GKE pipeline contracts | develop/main PR에서 deploy, scripts/gke, scripts/rollout, infra, actionlint 설정을 포함한 `.github/**` 변경을 검사한다. |
+| AWS checks | develop/main PR에서 AWS 스크립트, 인프라, 관측성, workflow, 배포 설정과 공용 Caddy 도구, 검사 도구, 데모 SQL 입력을 검사한다. 수동 실행도 지원한다. |
+
+`docs/**`나 루트 Markdown만 바뀐 PR은 Repository safety checks만 실행한다. 소스나 인프라 경로 아래 Markdown에는 해당 경로의 PR 필터가 적용된다. 경로 필터로 생략된 workflow는 검사 상태를 보고하지 않으며, 현재 플랜에는 필수 상태 검사가 없다. 새 PR 실행은 같은 workflow의 해당 PR 이전 실행을 취소한다.
+
+GKE 이미지 workflow는 `docs/**`, 루트 Markdown(`*.md`), `.github/ISSUE_TEMPLATE/**`만 바뀐 develop push에서 애플리케이션, 저장소, 파이프라인, standalone의 네 재사용 검사와 `publish` 잡을 모두 생략한다. `frontend/public`이나 `backend/src/main/resources` 아래의 Markdown 변경도 develop 검증을 시작한다. 실행되는 GKE, AWS 이미지 workflow와 저장소 검사 수동 실행은 공통 저장소 검사를 통해 AWS 검사도 실행한다. GKE 배포 후보는 현재 develop SHA와 일치해야 하므로, 아직 배포되지 않은 빌드 뒤에 문서 전용 push가 들어오면 다음 이미지 빌드까지 새 배포가 대기할 수 있다.
+
+기존 호출자 동시 실행 그룹 `gke-develop-build`와 `aws-images`에서는 새 push 실행이 앞서 대기 중인 push 실행을 교체할 수 있다.
+
+경로 필터는 `test_pr_workflows_cover_only_their_inputs`, `test_aws_checks_run_only_on_aws_paths`, `test_gke_develop_skips_documentation_only_pushes`, `test_verify_local_selects_practice_for_shared_build_inputs`에서 검증한다.
+
+- [`test_pr_workflows_cover_only_their_inputs`](../scripts/ci/tests/test_cloud_transition.py#L27)
+- [`test_pr_workflows_cancel_superseded_runs_per_pull_request`](../scripts/ci/tests/test_cloud_transition.py#L68)
+- [`test_aws_checks_run_only_on_aws_paths`](../scripts/ci/tests/test_cloud_transition.py#L79)
+- [`test_image_workflows_keep_aws_checks_through_repository_checks`](../scripts/ci/tests/test_cloud_transition.py#L103)
+- [`test_gke_develop_skips_documentation_only_pushes`](../scripts/ci/tests/test_cloud_transition.py#L118)
+
 ## 로컬 검증과 에이전트 hook
 
 **GH-01.** 푸시할 커밋에서 `scripts/ci/verify-local.sh [--base origin/develop] [--e2e]`를 실행한다.
@@ -39,16 +65,16 @@ bash scripts/ci/check-infra.sh
 
 - `frontend/**` 변경 시 Vitest 커버리지, `tsc -b`, `npm run build`, baseline gate, diff coverage 95%, Docker 이미지 빌드를 실행한다.
 - `backend/**` 변경 시 CI와 같은 `./gradlew check`(JaCoCo 줄 80%, 분기 60% 포함), baseline gate, diff coverage 95%, Docker 이미지 빌드를 실행한다. PR CI workflow 변경 시 두 앱 검사와 UX 브라우저 검사도 실행한다.
-- 백엔드의 practice 도메인, practice-game의 공유 소스와 SQL, `practice-game/**` 변경 시 practice-game의 `test bootJar`와 `bash practice-game/tests/verify.sh`, 후속 증거 검사를 실행한다. 외부 콘서트 카탈로그 모듈이나 해당 `sourceSets`에 포함된 공유 소스 변경 시 카탈로그의 `check`를 실행한다. GKE 앱 검증 workflow 경로 필터에 해당하는 변경 시 두 앱 검사를 실행한다.
+- 백엔드의 practice 도메인, practice-game의 공유 소스, `backend/src/main/resources/db/migration/**`, 루트 `.dockerignore`, `practice-game/**` 변경 시 practice-game의 `test bootJar`와 `bash practice-game/tests/verify.sh`, 후속 증거 검사를 실행한다. 외부 콘서트 카탈로그 모듈이나 해당 `sourceSets`에 포함된 공유 소스 변경 시 카탈로그의 `check`를 실행한다. 공용 Gradle wrapper나 GKE 앱 검증 workflow 변경 시 두 standalone 앱 검사를 실행한다.
 - `scripts/ci/**`, 저장소 검사 workflow, `scripts/aws/**`, `observability/aws/**`, `infra/aws/**`, `.github/workflows/aws-images.yml`, `backend/src/main/resources/application.yml` 변경 시 CI helper unittest discovery를 실행한다. `QueueService.java`, `scripts/load/**`나 저장소 검사 workflow 변경 시 Phase 7 runner 단위 테스트를 실행한다.
 - `infra/**`, `deploy/**`, 저장소 검사 workflow, `scripts/ci/check-infra.sh` 변경 시 `bash scripts/ci/check-infra.sh`를 실행한다. `deploy/**`, `scripts/load/**`, Phase 7 증거, rollout 검사 스크립트, 정책, 의존성 또는 저장소 검사 workflow 변경 시 `check-phase7-rollout.py`를 실행한다. 이 경로들에서는 관련 tracing, numeric-values, rollout guard 테스트도 실행한다.
 - `scripts/gke/**`나 GKE workflow 변경 시 `python3 -B scripts/gke/checks.py`를 실행한다. `frontend/e2e/**`, `frontend/src/AppRoutes.tsx` 변경이나 `--e2e` 지정 시 UX 브라우저 테스트를 실행한다.
 
 [PR CI](../.github/workflows/pr-ci.yml)의 coverage gate와 [저장소 CI](../.github/workflows/repository-checks.yml)의 Phase 7 실행기를 사용한다. Python 가상 환경과 커버리지 결과는 해당 워크트리의 Git 디렉터리에 둔다. safe unittest 결과는 체크아웃 밖의 비공개 임시 디렉터리에 기록하고 실행 후 삭제한다. 검사마다 결과를 출력하고, 모든 검사에 성공하고 작업 트리가 깨끗한 경우에만 Git 디렉터리의 `verify-local.ok`에 검증한 HEAD SHA를 기록한다.
-practice 증거 검사에서 생성하는 `practice-game/evidence.json`, `practice-game/inventory.json`, `backend/evidence.json`, `backend/inventory.json`은 Git에서 무시한다.
+practice-game 검증 스크립트는 macOS와 CI에 모두 있는 `python3`를 호출한다. Docker host networking이 호스트에 닿지 않는 Linux x86-64 밖의 환경에서는 practice-game HTTP·이미지 fixture(`practice-game/tests/verify.sh`)와 증거 검사를 사유와 함께 SKIP하고 CI가 실행한다(`test_verify_local_skips_practice_host_network_fixtures_off_linux`). 플랫폼은 항상 `uname -s`와 `uname -m`으로 결정한다. `VERIFY_LOCAL_PLATFORM`이 설정된 Linux x86-64에서도 선택된 Linux 검사를 모두 실행한다(`test_verify_local_ignores_a_platform_override_env`). Linux x86-64 밖에서는 Phase 7 실행기 테스트 중 대기열 Lua 고정값 검사(`test_phase7_redis_*.py`, `test_phase7_bounded_capacity_local.py`)만 실행하고 나머지는 SKIP한다(`test_verify_local_runs_only_queue_pin_tests_off_linux`). 나머지 중 trace 보존과 retention 등 54건은 develop에서도 macOS에서 실패한다. practice 증거 검사에서 생성하는 `practice-game/evidence.json`, `practice-game/inventory.json`, `backend/evidence.json`, `backend/inventory.json`은 Git에서 무시한다.
 프런트엔드와 백엔드 Docker 빌드는 이미지별로 고정 로컬 태그 `ci-local`을 재사용한다.
 
-로컬 경로 선택은 PR마다 전체 잡을 실행하는 hosted CI보다 좁다. 해당 경로가 없으면 사유와 함께 `SKIP`으로 표시한다. 해당 경로에 필요한 도구가 없으면 설치 방법을 출력하고 `FAIL`로 처리한다. AWS 전용 잡, GCP 인증이 필요한 잡, 원격 검증과 artifact 업로드는 CI에서 처리한다.
+PR에서는 위 Actions 경로 필터에 따라 workflow를 실행한다. 로컬 검사에 해당하는 변경 경로가 없으면 사유와 함께 `SKIP`으로 표시한다. 해당 경로에 필요한 도구가 없으면 설치 방법을 출력하고 `FAIL`로 처리한다. AWS 전용 잡, GCP 인증이 필요한 잡, 원격 검증과 artifact 업로드는 CI에서 처리한다.
 
 **GH-02.** `check-spec-test-names.py`는 `--base <rev>`의 `base...HEAD` 또는 `--staged` diff에서 새로 추가된 Java `@DisplayName`, JS/TS `it`, `test`, `it.each`, Playwright `test`의 문자열 이름을 찾는다. JS/TS의 `.only`, `.skip` 및 보간 없는 태그 미지정 템플릿 리터럴 제목도 포함한다. `node_modules`와 빌드 출력은 제외하고, 작업 트리의 `docs/**/*.md`에 이름이 그대로 없는 경우 이름을 출력하고 실패한다. 이름이 공백으로 구분된 하나 이상의 요구사항 ID(`[A-Z][A-Z0-9]*(-[A-Z0-9]+)+`)로 시작하면, 같은 문서에 각 ID와 접두어 뒤의 이름이 그대로 있을 때도 통과한다. `check-migration-numbers.py --base <rev>`는 백엔드, practice-game(해당 경로가 있을 때), 외부 콘서트 카탈로그의 Flyway 디렉터리를 각각 검사한다. 같은 위치의 버전 중복 또는 해당 위치의 기준 리비전 최대 버전 이하인 추가 버전은 실패한다. 커밋 hook은 `--staged`로 인덱스의 migration을 검사한다.
 

@@ -231,31 +231,10 @@ spec:
 ## CI 파이프라인 (GitHub Actions)
 
 ### 트리거
-- `main` 브랜치 push → 운영 배포
-- `develop` 브랜치 push → 개발 배포
-- PR → 테스트만 실행
 
-### 파이프라인 단계
-```
-PR 생성
-  └─ test.yml
-       ├─ 단위 테스트
-       └─ 빌드 검증
-
-main push
-  └─ deploy.yml
-       ├─ Docker 이미지 빌드
-       ├─ Artifact Registry 푸시 (태그: git SHA)
-       └─ k8s 매니페스트 image tag 업데이트 → ArgoCD 자동 동기화
-```
-
-### 파일 위치
-```
-.github/
-└── workflows/
-    ├── test.yml        ← PR 시 테스트
-    └── deploy.yml      ← main push 시 빌드 + 배포
-```
+- `develop`, `main` 대상 PR은 [변경 경로별 검증](REPOSITORY_CHECKS.md#actions-사용량-최소화)을 실행한다.
+- 문서 전용 변경을 제외한 `develop` push는 `gke-develop.yml`에서 검사와 이미지 빌드를 실행한다. 이미지 게시 이후 테스트 환경 배포 조건은 [GKE CI/CD 실행 절차](GKE_CICD_RUNBOOK.md)를 따른다.
+- `main` push는 `gke-main-validation.yml`에서 앱과 파이프라인을 검증한다.
 
 ---
 

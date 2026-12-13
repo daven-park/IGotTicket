@@ -22,7 +22,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -addext su
 storepass=$(openssl rand -hex 16)
 keytool -importcert -noprompt -alias fixture -file "$tmp/cert" -keystore "$tmp/trust" -storepass "$storepass" >/dev/null 2>&1
 export FIXTURE_CONTROL="$tmp/response"
-python practice-game/tests/core_fixture.py "$tmp/cert" "$tmp/key" "$FIXTURE_CONTROL" &
+python3 practice-game/tests/core_fixture.py "$tmp/cert" "$tmp/key" "$FIXTURE_CONTROL" &
 peer=$!
 bash backend/gradlew -p practice-game prepareAgent test --quiet
 mkdir -p practice-game/build/jacoco
@@ -38,7 +38,7 @@ for _ in {1..90}; do
     fi
     sleep 1
 done
-PYTHONPATH=practice-game/tests python -m unittest test_candidate
+PYTHONPATH=practice-game/tests python3 -m unittest test_candidate
 tables=$(docker exec "$db" psql -U practice -Atc "select string_agg(tablename, ',' order by tablename) from pg_tables where schemaname='public'")
 test "$tables" = 'flyway_schema_history,practice_best,practice_result'
 kill "$game"
@@ -49,7 +49,7 @@ docker build -q -f practice-game/Dockerfile -t practice:ci .
 container=$(docker create practice:ci)
 docker cp "$container:/app/app.jar" "$tmp/image.jar"
 docker rm "$container" >/dev/null
-cmp practice-game/build/libs/practice-game.jar "$tmp/image.jar" || python - "$tmp/image.jar" <<'PY'
+cmp practice-game/build/libs/practice-game.jar "$tmp/image.jar" || python3 - "$tmp/image.jar" <<'PY'
 import hashlib, sys, zipfile
 def contents(path):
     with zipfile.ZipFile(path) as jar:

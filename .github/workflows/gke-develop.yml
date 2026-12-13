@@ -2,6 +2,10 @@ name: GKE develop images
 on:
   push:
     branches: [develop]
+    paths-ignore:
+      - docs/**
+      - '*.md'
+      - .github/ISSUE_TEMPLATE/**
 permissions:
   contents: read
 concurrency:

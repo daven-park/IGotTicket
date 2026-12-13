@@ -5,8 +5,8 @@
 
 ## 흐름
 
-1. develop push → 전체 PR 검사·저장소 검사·독립 game/catalog 검사·합성 core/game 복귀 rehearsal.
-2. 성공 후 WIF publisher로 core/game/frontend 세 이미지를 지정 GAR에 게시한다. SQL 이력과 source SHA,
+1. develop push에서 애플리케이션, 저장소, 파이프라인, standalone의 네 재사용 검사를 실행한다. `docs/**`, 루트 Markdown(`*.md`), `.github/ISSUE_TEMPLATE/**`만 바뀐 push에서는 네 검사와 `publish`를 모두 생략한다.
+2. 네 검사가 성공하고 게시가 활성화되면 `publish`가 합성 core/game 복귀 rehearsal과 이미지 빌드를 수행한 뒤 WIF publisher로 core, game, frontend 이미지를 지정 GAR에 게시한다. SQL 이력과 source SHA,
    run ID, digest만 담은 `gke-develop-release` artifact를 올린다.
 3. 기본 브랜치 main의 controller가 성공한 현재 develop head artifact만 선택하고 별도 WIF deployer로 연결한다.
 4. 기존 app image와 상태가 일치하고 core/game SQL fingerprint가 같을 때 image/annotation만 바꾼다.
@@ -15,6 +15,7 @@
 
 main push에는 `Main validation only`가 실행된다. main 앱 소스를 게시하거나 GKE로 배포하지 않는다.
 main에 놓인 `GKE develop deploy controller`는 develop의 성공 build, 평일 예약, 수동 실행에서만 작동한다.
+PR workflow의 실행 범위는 [저장소 검사 경로 필터](REPOSITORY_CHECKS.md#actions-사용량-최소화)를 따른다.
 
 ## 운영 시간과 결과
 

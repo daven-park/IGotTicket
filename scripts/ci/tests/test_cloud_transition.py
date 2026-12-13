@@ -12,6 +12,117 @@ CONFIG = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CONFIG)
 
 
+def read_workflow(name):
+    workflow = yaml.safe_load((ROOT / f'.github/workflows/{name}.yml').read_text())
+    return workflow, workflow.get('on', workflow.get(True))
+
+
+class WorkflowRoutingTests(unittest.TestCase):
+    def assert_pr_paths(self, events, branches, paths):
+        trigger = events['pull_request']
+        self.assertEqual(trigger['branches'], branches)
+        self.assertEqual(set(trigger.get('paths', [])), set(paths))
+        self.assertNotIn('paths-ignore', trigger)
+
+    def test_pr_workflows_cover_only_their_inputs(self):
+        _, events = read_workflow('repository-checks')
+        self.assertEqual(events['pull_request'], {'branches': ['develop', 'main']})
+
+        _, events = read_workflow('pr-ci')
+        self.assert_pr_paths(events, ['develop', 'main'], [
+            'backend/**', 'frontend/**', 'practice-game/**', '.github/workflows/pr-ci.yml',
+            'scripts/ci/coverage-gate.py', 'scripts/ci/run-frontend-tests.py',
+            'scripts/ci/run-ux-e2e.py', 'scripts/ci/test-evidence.py',
+            'scripts/ci/requirements-coverage.txt', 'scripts/test/**',
+        ])
+
+        with self.subTest(workflow='gke-app-verification'):
+            _, events = read_workflow('gke-app-verification')
+            self.assert_pr_paths(events, ['develop'], [
+                'practice-game/**', 'backend/external-concert-catalog/**',
+                '.github/workflows/gke-app-verification.yml', '.dockerignore',
+                'backend/gradlew', 'backend/gradle/**',
+                'backend/src/main/java/com/ticketing/game/**',
+                'backend/src/main/java/com/ticketing/catalog/**',
+                'backend/src/main/java/com/ticketing/backend/domain/practice/**',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/collector/PerformancePeriod.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/collector/ScrapedConcert.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/controller/ExternalConcertController.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/dto/ExternalConcertResponse.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/entity/ConcertSource.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/entity/ExternalConcert.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/repository/ExternalConcertRepository.java',
+                'backend/src/main/java/com/ticketing/backend/domain/aggregator/service/ExternalConcertQueryService.java',
+                'backend/src/main/java/com/ticketing/backend/global/response/ApiResponse.java',
+                'backend/src/main/java/com/ticketing/backend/global/response/PageResponse.java',
+                'backend/src/main/java/com/ticketing/backend/global/exception/UnauthorizedException.java',
+                'backend/src/main/resources/db/migration/**',
+            ])
+
+        with self.subTest(workflow='gke-pipeline-checks'):
+            _, events = read_workflow('gke-pipeline-checks')
+            self.assert_pr_paths(events, ['develop', 'main'], [
+                'deploy/**', 'scripts/gke/**', 'scripts/rollout/**', 'infra/**', '.github/**',
+            ])
+
+    def test_pr_workflows_cancel_superseded_runs_per_pull_request(self):
+        for name in ('pr-ci', 'repository-checks', 'gke-pipeline-checks',
+                     'gke-app-verification', 'aws-checks'):
+            with self.subTest(workflow=name):
+                workflow, events = read_workflow(name)
+                self.assertIn('workflow_call', events)
+                self.assertEqual(workflow.get('concurrency'), {
+                    'group': name + "-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}",
+                    'cancel-in-progress': "${{ github.event_name == 'pull_request' }}",
+                })
+
+    def test_aws_checks_run_only_on_aws_paths(self):
+        self.assertTrue((ROOT / '.github/workflows/aws-checks.yml').is_file())
+        workflow, events = read_workflow('aws-checks')
+        self.assertEqual(set(events), {'pull_request', 'workflow_dispatch', 'workflow_call'})
+        self.assert_pr_paths(events, ['develop', 'main'], [
+            'scripts/aws/**', 'infra/aws/**', 'observability/aws/**', '.github/workflows/aws-*.yml',
+            'scripts/edge/caddy.py', 'scripts/edge/Caddyfile.template', 'scripts/edge/route.template',
+            'deploy/aws-demo/**', 'deploy/helm/virtual-room-aws/**',
+            'deploy/controllers/aws-load-balancer-lock.json',
+            'deploy/controllers/aws-load-balancer-values.yaml',
+            'infra/ansible/aws-runner.yml', 'infra/ansible/inventory.example.yml',
+            'scripts/ci/run-safe-unit-tests.py', 'scripts/ci/tests/test_aws_demo.py',
+            'scripts/ci/tests/test_aws_preflight.py', 'scripts/ci/tests/test_aws_validation.py',
+            'scripts/ci/tests/test_aws_secret_sync.py', 'scripts/load/tests/test_aws_helm.py',
+            'scripts/load/tests/test_aws_controller.py',
+            'backend/src/main/resources/db/migration/V1__initial_schema.sql',
+            'backend/src/main/resources/db/migration/V3__reconcile_concert_seat_inventory.sql',
+            'backend/src/main/resources/db/migration/V4__allow_rebooking_cancelled_seats.sql',
+        ])
+        self.assertEqual(set(workflow['jobs']), {'aws-demo-operations', 'aws-candidate'})
+        repository, _ = read_workflow('repository-checks')
+        self.assertTrue({'documents', 'secrets'} <= repository['jobs'].keys())
+        self.assertFalse(workflow['jobs'].keys() & repository['jobs'].keys())
+
+    def test_image_workflows_keep_aws_checks_through_repository_checks(self):
+        repository, events = read_workflow('repository-checks')
+        self.assertIn('workflow_call', events)
+        self.assertIn('workflow_dispatch', events)
+        self.assertEqual(repository['jobs'].get('aws-checks'), {
+            'uses': './.github/workflows/aws-checks.yml',
+            'if': "${{ github.event_name != 'pull_request' }}",
+        })
+        for name, gate, publish in [('gke-develop', 'repository-checks', 'publish'),
+                                    ('aws-images', 'safety', 'images')]:
+            with self.subTest(workflow=name):
+                workflow, _ = read_workflow(name)
+                self.assertEqual(workflow['jobs'][gate]['uses'], './.github/workflows/repository-checks.yml')
+                self.assertIn(gate, workflow['jobs'][publish]['needs'])
+
+    def test_gke_develop_skips_documentation_only_pushes(self):
+        _, events = read_workflow('gke-develop')
+        self.assertEqual(events, {'push': {
+            'branches': ['develop'],
+            'paths-ignore': ['docs/**', '*.md', '.github/ISSUE_TEMPLATE/**'],
+        }})
+
+
 class CloudTransitionTests(unittest.TestCase):
     def environment(self):
         return {'CLOUD_PLATFORM': 'aws', 'PUBLISH': 'false', 'GITHUB_SHA': 'a' * 40,

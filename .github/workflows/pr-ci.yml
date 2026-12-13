@@ -10,9 +10,24 @@ on:
     branches:
       - develop
       - main
+    paths:
+      - backend/**
+      - frontend/**
+      - practice-game/**
+      - .github/workflows/pr-ci.yml
+      - scripts/ci/coverage-gate.py
+      - scripts/ci/run-frontend-tests.py
+      - scripts/ci/run-ux-e2e.py
+      - scripts/ci/test-evidence.py
+      - scripts/ci/requirements-coverage.txt
+      - scripts/test/**
 
 permissions:
   contents: read
+
+concurrency:
+  group: pr-ci-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ux-browser:

@@ -6,52 +6,14 @@ on:
   workflow_call:
 permissions:
   contents: read
+concurrency:
+  group: repository-checks-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  aws-demo-operations:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - name: Validate demo safety helpers with private evidence
-        run: |
-          mkdir -m 700 "$RUNNER_TEMP/demo-evidence"
-          python3 scripts/ci/run-safe-unit-tests.py --start-directory scripts/ci/tests --pattern test_aws_demo.py --output "$RUNNER_TEMP/demo-evidence/helpers.json"
-      - name: Validate real seed and isolated restore using PostgreSQL
-        run: python3 scripts/aws/demo/ci-validate.py --output "$RUNNER_TEMP/demo-evidence/postgres.json"
-      - name: Preserve only sanitized demo evidence
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: aws-demo-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/demo-evidence/*.json
-          if-no-files-found: error
-          retention-days: 7
-  aws-candidate:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: '1.15.3'
-          terraform_wrapper: false
-      - uses: azure/setup-helm@v4.3.0
-        with:
-          version: 'v3.18.3'
-      - name: Install isolated Ansible parser
-        run: |
-          python3 -m venv "$RUNNER_TEMP/aws-validation-python"
-          "$RUNNER_TEMP/aws-validation-python/bin/python" -m pip install --disable-pip-version-check ansible-core==2.19.3
-          echo "$RUNNER_TEMP/aws-validation-python/bin" >> "$GITHUB_PATH"
-      - name: Validate isolated AWS candidate without cloud credentials
-        run: python3 scripts/aws/validate.py > "$RUNNER_TEMP/aws-validation.json"
-      - name: Preserve safe AWS validation evidence
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: aws-validation-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/aws-validation.json
-          if-no-files-found: error
-          retention-days: 7
+  # Image workflows reuse this gate. PRs trigger AWS checks through its own path filter.
+  aws-checks:
+    if: ${{ github.event_name != 'pull_request' }}
+    uses: ./.github/workflows/aws-checks.yml
   documents:
     runs-on: ubuntu-latest
     steps:
