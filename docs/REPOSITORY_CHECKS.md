@@ -50,7 +50,7 @@ practice 증거 검사에서 생성하는 `practice-game/evidence.json`, `practi
 
 로컬 경로 선택은 PR마다 전체 잡을 실행하는 hosted CI보다 좁다. 해당 경로가 없으면 사유와 함께 `SKIP`으로 표시한다. 해당 경로에 필요한 도구가 없으면 설치 방법을 출력하고 `FAIL`로 처리한다. AWS 전용 잡, GCP 인증이 필요한 잡, 원격 검증과 artifact 업로드는 CI에서 처리한다.
 
-**GH-02.** `check-spec-test-names.py`는 `--base <rev>`의 `base...HEAD` 또는 `--staged` diff에서 새로 추가된 Java `@DisplayName`, JS/TS `it`, `test`, `it.each`, Playwright `test`의 문자열 이름을 찾는다. JS/TS의 `.only`, `.skip` 및 보간 없는 태그 미지정 템플릿 리터럴 제목도 포함한다. `node_modules`와 빌드 출력은 제외하고, 작업 트리의 `docs/**/*.md`에 이름이 그대로 없는 경우 이름을 출력하고 실패한다. `check-migration-numbers.py --base <rev>`는 백엔드, practice-game(해당 경로가 있을 때), 외부 콘서트 카탈로그의 Flyway 디렉터리를 각각 검사한다. 같은 위치의 버전 중복 또는 해당 위치의 기준 리비전 최대 버전 이하인 추가 버전은 실패한다. 커밋 hook은 `--staged`로 인덱스의 migration을 검사한다.
+**GH-02.** `check-spec-test-names.py`는 `--base <rev>`의 `base...HEAD` 또는 `--staged` diff에서 새로 추가된 Java `@DisplayName`, JS/TS `it`, `test`, `it.each`, Playwright `test`의 문자열 이름을 찾는다. JS/TS의 `.only`, `.skip` 및 보간 없는 태그 미지정 템플릿 리터럴 제목도 포함한다. `node_modules`와 빌드 출력은 제외하고, 작업 트리의 `docs/**/*.md`에 이름이 그대로 없는 경우 이름을 출력하고 실패한다. 이름이 공백으로 구분된 하나 이상의 요구사항 ID(`[A-Z][A-Z0-9]*(-[A-Z0-9]+)+`)로 시작하면, 같은 문서에 각 ID와 접두어 뒤의 이름이 그대로 있을 때도 통과한다. `check-migration-numbers.py --base <rev>`는 백엔드, practice-game(해당 경로가 있을 때), 외부 콘서트 카탈로그의 Flyway 디렉터리를 각각 검사한다. 같은 위치의 버전 중복 또는 해당 위치의 기준 리비전 최대 버전 이하인 추가 버전은 실패한다. 커밋 hook은 `--staged`로 인덱스의 migration을 검사한다.
 
 **GH-03.** 프로젝트의 Claude Code Bash `PreToolUse` hook은 `git -C`, 선행 `cd` 또는 도구의 현재 디렉터리에서 대상 워크트리를 찾는다. `git commit` 전에 staged diff 공백, staged 테스트 이름, `origin/develop` 기준 migration 버전을 검사한다. `git push`에는 현재 HEAD와 일치하는 워크트리 stamp가 필요하다. 검사 실패는 수정 방법과 함께 차단한다. 대상 워크트리에 해당 스크립트가 아직 없으면 안내 메시지와 함께 허용한다. Git 외 명령은 그대로 허용한다.
 같은 Bash 호출에서 커밋 후 푸시하려면 새 HEAD를 먼저 검증할 수 있도록 호출을 나눈다.
