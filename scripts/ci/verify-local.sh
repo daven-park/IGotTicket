@@ -34,6 +34,7 @@ base_revision=$(git rev-parse --verify --end-of-options "$base^{commit}") || exi
 initial_status=$(git status --porcelain --untracked-files=all --ignore-submodules=none) || exit 1
 
 cache="$git_dir/verify-local-cache"
+platform=${VERIFY_LOCAL_PLATFORM:-$(uname -s)-$(uname -m)}
 mkdir -p "$cache" || exit 1
 reports=$(mktemp -d "$cache/run.XXXXXX") || exit 1
 unit_reports=
@@ -299,8 +300,13 @@ if "$practice"; then
      "$docker_ready" &&
      check 'Practice-game fixture tools' require_tools 'Install OpenSSL, curl, JDK 21 (keytool), and Python 3 (python3).' \
        openssl curl keytool python3; then
-    if check 'Practice-game HTTP and image fixtures' bash practice-game/tests/verify.sh; then
-      check 'Practice-game evidence' python3 practice-game/tests/evidence.py practice-game
+    if [ "$platform" = "Linux-x86_64" ]; then
+      if check 'Practice-game HTTP and image fixtures' bash practice-game/tests/verify.sh; then
+        check 'Practice-game evidence' python3 practice-game/tests/evidence.py practice-game
+      fi
+    else
+      # Docker host networking does not reach the host outside Linux; CI runs these fixtures.
+      skip 'Practice-game HTTP and image fixtures' "platform $platform has no Docker host networking; CI runs them on Linux"
     fi
   fi
 else
@@ -327,12 +333,12 @@ fi
 
 if "$ci_helpers"; then
   if "$rollout_ready"; then
-    if [ "$(uname -s)-$(uname -m)" = "Linux-x86_64" ]; then
+    if [ "$platform" = "Linux-x86_64" ]; then
       check 'CI helper tests' safe_unit_tests scripts/ci/tests 'test_*.py' ci-helpers
     else
       # ponytail: the AWS fixture and Phase 7 helper tests need Linux x86-64 and fail on develop too; CI runs the full suite.
       check 'Verify-local helper tests' safe_unit_tests scripts/ci/tests 'test_verify_local.py' ci-helpers
-      skip 'Other CI helper tests' "platform $(uname -s)-$(uname -m); repository-checks runs them on Linux x86-64"
+      skip 'Other CI helper tests' "platform $platform; repository-checks runs them on Linux x86-64"
     fi
   fi
 else
