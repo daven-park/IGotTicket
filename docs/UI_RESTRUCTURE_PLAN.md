@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P7 구현 완료, 나머지는 미착수.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P8 구현 완료, 나머지는 미착수.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -416,7 +416,7 @@ P7 제출 ID(사용자 결정): `InternalPointsControllerTest` ‘UIR-PT-04’: 
 
 P7 경계 테스트(작업자 추가): T7b 프론트(`pages/Practice.test.tsx`, `components/Layout.test.tsx`): `keeps a saved award visible when the daily points lookup fails`, `hides the previous award when a new best is awaiting registration`, `updates the visible balance after a challenge submission on the same page`
 
-### P8 배수 도전 (core, game)
+### P8 배수 도전 (core, game, 구현 완료)
 
 | 작업 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- | --- |
