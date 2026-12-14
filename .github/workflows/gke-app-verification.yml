@@ -56,6 +56,10 @@ jobs:
                              ('game_evidence', ['python3', 'practice-game/tests/evidence.py', 'practice-game'])]:
               result = subprocess.run(args, capture_output=True, timeout=1500)
               print(json.dumps({'check': name, 'exit_code': result.returncode}))
+              if result.returncode and name == 'game_jar':
+                  # Build output only; the HTTP and fixture checks stay quiet.
+                  log = (result.stdout + result.stderr).decode(errors='replace').splitlines()
+                  print('\n'.join(log[-80:]))
               if result.returncode: sys.exit(1)
           PY
       - if: ${{ always() }}
