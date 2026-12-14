@@ -30,13 +30,31 @@ class Backend:
         self.source_head = None
         self.observed = None
 
-    def call(self, *args, data=None):
-        result = subprocess.run(['kubectl', '--context', f'gke_{cicd.PROJECT}_{cicd.ZONE}_{cicd.CLUSTER}',
-                                 '--namespace', cicd.NAMESPACE, *args],
-                                input=None if data is None else json.dumps(data).encode(),
-                                capture_output=True, timeout=90)
+    def call(self, *args, data=None, allow_missing=False):
+        try:
+            result = subprocess.run(['kubectl', '--context', f'gke_{cicd.PROJECT}_{cicd.ZONE}_{cicd.CLUSTER}',
+                                     '--namespace', cicd.NAMESPACE, *args],
+                                    input=None if data is None else json.dumps(data).encode(),
+                                    capture_output=True, timeout=90)
+        except (OSError, subprocess.TimeoutExpired):
+            raise RuntimeError('kubernetes_operation_failed') from None
         if result.returncode: raise RuntimeError('kubernetes_operation_failed')
-        return json.loads(result.stdout)
+        if allow_missing and not result.stdout:
+            return None
+        try:
+            return json.loads(result.stdout)
+        except (ValueError, RecursionError):
+            raise RuntimeError('kubernetes_operation_failed') from None
+
+    def load_approval(self):
+        record = self.call('get', 'configmap', cicd.DB_APPROVAL, '--ignore-not-found', '-o', 'json',
+                           allow_missing=True)
+        if record is None:
+            return None
+        try:
+            return cicd.strict_json(record['data']['approval'])
+        except (KeyError, TypeError, ValueError, RecursionError):
+            return None
 
     def load_state(self):
         self.record = self.call('get', 'configmap', 'gke-release-state', '-o', 'json')
@@ -79,7 +97,7 @@ class Backend:
         self.expected = images
 
     def wait_ready(self):
-        if self.expected is None: self.expected = self.current_images()
+        if self.expected is None: self.expected = self.observed or self.current_images()
         for _ in range(48):
             values = self.deployments()
             actual = {x['name']: x['image'] for value in values.values()
@@ -115,8 +133,6 @@ def main(args):
     cicd.controller_context(os.environ, verify_now=args.verify_now)
     backend = Backend()
     state = backend.load_state()
-    if state['phase'] in {'deploying', 'failed'} and state['pending'] is not None:
-        backend.expected = state['pending']['images']
     nodes = backend.worker_count()
     if args.release and args.release.exists():
         release = json.loads(args.release.read_text(encoding='utf-8'))
@@ -130,6 +146,15 @@ def main(args):
     return 'RECOVERED' if changed else 'NO_CURRENT_SUCCESSFUL_BUILD'
 
 
+def report_failure(error):
+    review = isinstance(error, cicd.DeploymentFailed) and error.db_restore_review
+    print(json.dumps({'gke_develop': 'DB_RESTORE_REVIEW' if review else 'FAILED', 'details_omitted': True}))
+    output_path = os.environ.get('GITHUB_OUTPUT')
+    if review and output_path:
+        with open(output_path, 'a', encoding='utf-8') as output:
+            output.write('db_restore_review=true\n')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--release', type=Path)
@@ -140,5 +165,6 @@ if __name__ == '__main__':
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as output:
             output.write('Develop test release: **' + status + '**. Main app source is validation only.\n')
         sys.exit(1 if status in {'DB_REVIEW_REQUIRED', 'PREVIOUSLY_FAILED'} else 0)
-    except Exception:
-        print(json.dumps({'gke_develop': 'FAILED', 'details_omitted': True})); sys.exit(1)
+    except Exception as error:
+        report_failure(error)
+        sys.exit(1)

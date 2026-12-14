@@ -26,11 +26,27 @@ def state():
                 migration_fingerprint='c' * 64), pending=None)
 
 
+def db_release():
+    return {**release(), 'migration_fingerprint': 'd' * 64}
+
+
+def db_approval():
+    return dict(schema=1, from_fingerprint='c' * 64, to_fingerprint='d' * 64, source_sha=OTHER,
+                backups=[dict(database=name, sha256='e' * 64, bytes=42,
+                              backed_up_at='2026-12-06T23:45:00Z') for name in ('core', 'game')],
+                approved_by='operator', approved_at='2026-12-07T00:00:00Z')
+
+
 class Backend:
-    def __init__(self, fail_new=False, fail_rollback=False, drift=False):
+    def __init__(self, fail_new=False, fail_rollback=False, drift=False, approval=None):
         self.images = copy.deepcopy(IMAGES)
         self.writes, self.patches = [], []
         self.fail_new, self.fail_rollback, self.drift = fail_new, fail_rollback, drift
+        self.approval, self.approval_reads = approval, 0
+
+    def load_approval(self):
+        self.approval_reads += 1
+        return self.approval
 
     def write_state(self, value):
         self.writes.append(copy.deepcopy(value))
@@ -142,6 +158,104 @@ class CICDContracts(unittest.TestCase):
         b = Backend(); changed = {**release(), 'migration_fingerprint': 'd' * 64}
         self.assertEqual(self.m.deploy(changed, state(), self.during, 1, b), 'DB_REVIEW_REQUIRED')
         self.assertEqual(b.patches, []); self.assertEqual(b.writes, [])
+
+    def test_db_change_without_approval_still_requires_review(self):
+        b = Backend()
+        self.assertEqual(self.m.deploy(db_release(), state(), self.during, 1, b), 'DB_REVIEW_REQUIRED')
+        self.assertEqual(b.approval_reads, 1)
+        self.assertEqual((b.writes, b.patches), ([], []))
+
+    def test_db_change_without_approval_blocks_verify_now(self):
+        b = Backend()
+        self.assertEqual(self.m.deploy(db_release(), state(), self.off, 1, b, verify_now=True),
+                         'DB_REVIEW_REQUIRED')
+        self.assertEqual((b.approval_reads, b.writes, b.patches), (1, [], []))
+
+    def test_db_change_after_rollback_without_approval_still_requires_review(self):
+        b = Backend()
+        candidate = db_release()
+        rolled_back = {**state(), 'phase': 'rolled_back', 'pending': candidate}
+        self.assertEqual(self.m.deploy(candidate, rolled_back, self.during, 1, b), 'DB_REVIEW_REQUIRED')
+        self.assertEqual((b.approval_reads, b.writes, b.patches), (1, [], []))
+
+    def test_db_change_with_matching_fresh_approval_rolls_out(self):
+        b = Backend(approval=db_approval())
+        self.assertEqual(self.m.deploy(db_release(), state(), self.off, 1, b, verify_now=True),
+                         'DB_REVIEW_REQUIRED')
+        self.assertEqual(self.m.deploy(db_release(), state(), self.during, 0, b), 'DEFERRED')
+        self.assertEqual(b.patches, [])
+        self.assertEqual(self.m.deploy(db_release(), b.writes[-1], self.during, 1, b), 'VERIFIED')
+        self.assertEqual(b.patches, [NEW_IMAGES])
+        self.assertEqual([s['phase'] for s in b.writes], ['pending', 'deploying', 'verified'])
+        self.assertEqual(b.writes[-1]['verified'], self.m.verified_part(db_release()))
+        self.assertEqual(self.m.deploy(db_release(), b.writes[-1], self.during, 1, b), 'UNCHANGED')
+        self.assertEqual(b.approval_reads, 3)
+
+    def test_db_approval_rejects_mismatched_fingerprints_or_source(self):
+        for field, value in [('from_fingerprint', 'e' * 64), ('to_fingerprint', 'f' * 64), ('source_sha', SHA)]:
+            with self.subTest(field=field):
+                b = Backend(approval={**db_approval(), field: value})
+                self.assertEqual(self.m.deploy(db_release(), state(), self.during, 1, b), 'DB_REVIEW_REQUIRED')
+                self.assertEqual((b.approval_reads, b.writes, b.patches), (1, [], []))
+
+    def test_db_approval_rejects_uppercase_hex(self):
+        self.m.validate_db_approval(db_approval(), self.during)
+        for field in ('from_fingerprint', 'to_fingerprint', 'source_sha', 'sha256'):
+            with self.subTest(field=field):
+                approval = db_approval()
+                record = approval['backups'][0] if field == 'sha256' else approval
+                record[field] = record[field].upper()
+                with self.assertRaises(ValueError):
+                    self.m.validate_db_approval(approval, self.during)
+
+    def test_db_approval_rejects_stale_or_future_timestamps(self):
+        for stamp, expected in [('2026-12-04T00:59:59.999999999Z', 'DB_REVIEW_REQUIRED'),
+                                ('2026-12-07T01:00:00.000000001Z', 'DB_REVIEW_REQUIRED'),
+                                ('2026-12-04T01:00:00Z', 'VERIFIED'),
+                                ('2026-12-07T01:00:00+00:00', 'VERIFIED')]:
+            with self.subTest(stamp=stamp):
+                b = Backend(approval={**db_approval(), 'approved_at': stamp})
+                self.assertEqual(self.m.deploy(db_release(), state(), self.during, 1, b), expected)
+
+    def test_db_approval_rejects_malformed_records(self):
+        row = db_approval()['backups'][0]
+        for fields in [dict(extra=1), dict(schema=True), dict(source_sha='x' * 40),
+                       dict(approved_by=' '), dict(approved_at='2026-12-07 00:00:00Z'),
+                       dict(approved_at='2026-12-07T09:00:00+09:00'),
+                       dict(backups=[row, row]), dict(backups=[row]),
+                       dict(backups=[{k: v for k, v in row.items() if k != 'backed_up_at'},
+                                     db_approval()['backups'][1]]),
+                       dict(backups=[{**row, 'backed_up_at': '2026-12-07T09:00:00+09:00'},
+                                     db_approval()['backups'][1]]),
+                       dict(backups=[{**row, 'bytes': True}, db_approval()['backups'][1]]),
+                       dict(backups=[{**row, 'extra': 1}, db_approval()['backups'][1]])]:
+            with self.subTest(fields=tuple(fields)):
+                b = Backend(approval={**db_approval(), **fields})
+                self.assertEqual(self.m.deploy(db_release(), state(), self.during, 1, b), 'DB_REVIEW_REQUIRED')
+                self.assertEqual((b.approval_reads, b.writes, b.patches), (1, [], []))
+
+    def test_failed_approved_migration_rolls_back_images_and_reports_restore_review(self):
+        for fails, reason, phase in [(False, 'previous_release_restored_db_migrated', 'rolled_back'),
+                                     (True, 'rollback_not_verified', 'failed')]:
+            with self.subTest(rollback_fails=fails):
+                b = Backend(fail_new=True, fail_rollback=fails, approval=db_approval())
+                with self.assertRaisesRegex(self.m.DeploymentFailed, '^' + reason + '$') as failure:
+                    self.m.deploy(db_release(), state(), self.during, 1, b)
+                self.assertTrue(failure.exception.db_restore_review)
+                self.assertEqual(b.patches, [NEW_IMAGES, IMAGES])
+                self.assertEqual(b.writes[-1], self.m.release_state(phase, state()['verified'], db_release()))
+
+    def test_interrupted_db_migration_rollback_still_requires_restore_review(self):
+        interrupted = {**state(), 'phase': 'deploying', 'pending': db_release()}
+        for images, patches in [(NEW_IMAGES, [IMAGES]), (IMAGES, [])]:
+            with self.subTest(images_patched=bool(patches)):
+                b = Backend(fail_new=True)
+                b.images = copy.deepcopy(images)
+                with self.assertRaisesRegex(self.m.DeploymentFailed, '^previous_release_restored_db_migrated$') as failure:
+                    self.m.reconcile(interrupted, 1, b)
+                self.assertTrue(failure.exception.db_restore_review)
+                self.assertEqual(b.patches, patches)
+                self.assertEqual(b.writes[-1]['phase'], 'rolled_back')
 
     def test_CD_06_failed_rollout_restores_previous_images(self):
         b = Backend(fail_new=True)

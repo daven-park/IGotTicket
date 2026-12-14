@@ -27,7 +27,7 @@ DNS API kubeconfig는 native gcloud의 exec plugin으로 생성하고 token/clie
 | CD-03 | full PR tests와 isolated core/game rehearsal 후 core/game/frontend를 immutable digest로 게시한다. frontend는 same origin, 미승인 UI/수집 off를 유지한다. manifest는 source SHA·run ID·DB migration fingerprint와 고정 이미지 참조만 담는다. | hosted test/build/publish와 manifest guard |
 | CD-04 | controller는 성공한 develop build의 run/repository/event/workflow path/head SHA와 artifact를 검증한다. artifact zip은 정확한 JSON 한 개·작은 크기만 허용하고 내용은 실행하지 않는다. deploy 직전 branch head를 재확인한다. | artifact/fork/stale/zip negative cases |
 | CD-05 | 현재 검증된 상태와 image가 일치할 때만 지정 app container image/annotation을 변경한다. replicas·env·Secret·data image·PVC·Service/TLS 설정은 그대로 유지한다. 단일 concurrency와 ConfigMap resourceVersion으로 상태 충돌을 거부한다. | image patch/state conflict/preservation cases, 실제 rollout |
-| CD-06 | 동일 DB migration fingerprint에서만 자동 전개/앱 image 복귀를 수행한다. SQL 이력이 바뀌면 기존 runtime을 유지하고 DB_REVIEW_REQUIRED를 보고한다. readiness와 GKE peer IP/TLS·public/private 경로 검사 실패 시 이전 검증 image로 복귀하고 복귀 확인 전 성공 처리하지 않는다. | failure/rollback/fingerprint cases와 실제 안전한 실패 rehearsal |
+| CD-06 | DB migration fingerprint가 바뀌고 CD-12 승인 조건을 충족하지 못하면 기존 runtime을 유지하고 `DB_REVIEW_REQUIRED`를 보고한다. readiness, GKE peer IP/TLS, public/private 경로 검사 실패 시 이전 검증 image로 복귀하고 복귀 확인 전 성공 처리하지 않는다. | failure/rollback/fingerprint cases와 실제 안전한 실패 rehearsal |
 | CD-07 | 한국시간 평일 09:10–17:30의 rollout window와 가동 상태를 확인한다. off-hours에는 worker를 깨우거나 app image를 바꾸지 않고 pending release를 기록한다. 09:15 재확인 또는 수동 controller가 최신 성공 build를 선택한다. | clock/deferred/no-write cases와 실제 node 0 대기/다음 검증 |
 | CD-08 | GKE DNS 기반 API endpoint를 IAM 인증으로 사용하고 기존 operator IP 제한은 유지한다. 정적 SA key, 로컬 cloud credential 복사, Secret/사용자 행/원시 stderr/token artifact는 금지한다. | endpoint Terraform/identity tests, 정제된 결과와 비밀 검사 |
 | CD-09 | 현재 후보 → develop PR, main에는 CI/controller 파일만의 별도 PR로 반영한다. 기존 AWS 배포와 legacy GCP 경로는 꺼 두며 원본 서버/DB는 보존한다. 실제 IAM·repo flag·PR/CI·최종 실행을 각각 기록한다. | 정확한 PR diff/commit과 check 결과, 실제 develop 자동 게시/배포 또는 off-hours pending |
@@ -69,3 +69,25 @@ CD-11의 private HTTP 검사는 실제 Caddy가 차단하는 `/internal/practice
 [WIF deployment pipelines](https://docs.cloud.google.com/iam/docs/workload-identity-federation-with-deployment-pipelines),
 [GKE API authentication](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/api-server-authentication),
 [get-gke-credentials](https://github.com/google-github-actions/get-gke-credentials)를 따른다.
+
+## 2026-12-14 DB migration 승인 계약
+
+사용자 결정에 따라 운영자가 테스트 DB를 백업하고 해당 release를 명시적으로 승인하면 변경된 migration fingerprint로 배포할 수 있다.
+
+| ID | 수락 기준 | 검사 |
+| --- | --- | --- |
+| CD-12 | controller는 같은 namespace의 `gke-db-approval`을 읽는다. `approval` JSON의 필드, 타입, 백업 목록을 엄격히 검증하고 현재 verified fingerprint, 배포 후보의 fingerprint와 source SHA가 모두 일치하는지 확인한다. 결정 시각 기준으로 승인 시각이 미래이거나 72시간을 넘었거나, 승인이 누락됐거나 유효하지 않으면 `DB_REVIEW_REQUIRED`를 보고한다. 수동 `verify_now`와 롤백한 후보의 재시도에도 먼저 승인을 확인한다. 승인된 후보도 운영 창, worker 가동 여부, readiness, smoke 검사를 거친다. 성공하면 verified fingerprint를 갱신한다. 실패하면 이전 앱 이미지로 복귀를 시도하고 `previous_release_restored_db_migrated` 또는 `rollback_not_verified`를 기록하며 워크플로 요약에 `DB_RESTORE_REVIEW`를 표시한다. DB 복원 여부는 운영자가 판단한다. deployer에는 이 ConfigMap의 `get`만 허용한다. `GITHUB_OUTPUT`이 없는 로컬 실행에서도 실패 상태를 JSON으로 출력한다. | `test_db_change_without_approval_still_requires_review`, `test_db_change_with_matching_fresh_approval_rolls_out`, `test_db_approval_rejects_mismatched_fingerprints_or_source`, `test_db_approval_rejects_stale_or_future_timestamps`, `test_failed_approved_migration_rolls_back_images_and_reports_restore_review`, `test_rbac_grants_only_get_on_the_db_approval_configmap`; 경계 테스트(작업자 추가): `test_db_approval_rejects_malformed_records`, `test_interrupted_db_migration_rollback_still_requires_restore_review`, `test_db_approval_adapter_handles_not_found_invalid_data_and_transport_errors`, `test_only_migration_rollback_exports_workflow_restore_review`, `test_db_approval_rejects_uppercase_hex`, `test_deploy_without_github_output_reports_without_keyerror`, `test_db_change_without_approval_blocks_verify_now`, `test_db_change_after_rollback_without_approval_still_requires_review` |
+| CD-13 | 운영자 도구 `scripts/gke/db_release.py`는 운영자 자격 증명으로 테스트 GKE에 연결한다. `backup`은 `core`(`ticketing`), `game`(`practice`)의 custom dump를 `<core|game>-<UTC stamp>.dump`로 저장하고 DB 라벨, SHA-256, 바이트 수, 백업 시각 `backed_up_at`을 JSON 요약으로 출력한다. Git worktree 안에서는 Git이 무시하는 경로만 허용한다. `approve`는 live verified fingerprint, develop release JSON, 백업 요약과 승인자로 ConfigMap을 적용한다. 백업 시각이 승인 시각보다 미래이거나 72시간을 초과한 항목을 거부하며 각 백업의 `backed_up_at`을 승인에 기록한다. `restore`는 dump 파일명과 백업 요약에서 확인한 DB 라벨이 모두 `--database`와 일치하고 dump의 SHA-256이 요약과 `--confirm`에 일치할 때만 `pg_restore --clean --if-exists`를 실행한다. | `test_db_release_backup_streams_both_databases_and_records_sha256`, `test_db_release_approve_writes_the_configmap_from_live_state`, `test_db_release_restore_requires_the_matching_checksum`; 경계 테스트(작업자 추가): `test_db_release_refuses_unignored_worktree_backup`, `test_db_release_restore_refuses_a_dump_for_another_database`, `test_db_release_approve_rejects_a_stale_backup_summary` |
+
+`approval` JSON 최상위 필드는 `schema`(정수 1), `from_fingerprint`, `to_fingerprint`(각 64자리 소문자 16진수),
+`source_sha`(40자리 소문자 16진수), `backups`, `approved_by`(비어 있지 않은 문자열),
+`approved_at`(RFC3339 UTC)이다. `backups`는 `core`, `game` 각각 한 항목을 가지며 항목의 필드는
+`database`, `sha256`(64자리 소문자 16진수), `bytes`(양의 정수), `backed_up_at`(RFC3339 UTC)이다.
+
+운영자는 `backup --out ~/.local/share/igotticket/db-backups`를 실행하고 출력된 JSON 요약을 worktree 밖에
+보관한다. 승인할 develop release의 `release.json`과 백업 요약을
+`approve --release <release.json> --backup-summary <summary.json> --approved-by <name>`에 전달한다.
+다음 운영 창 또는 가동 중인 테스트 worker에서 수동 `verify_now` 실행 후 검증 결과를 확인한다.
+`DB_RESTORE_REVIEW`가 표시되면 복원 여부를 판단한다. 복원하기로 결정하면 컨트롤러 실행과 앱의 DB 쓰기를
+중지한다. 백업 파일명과 요약을 유지하고 해당 SHA-256으로
+`restore --dump <file> --database <core|game> --backup-summary <summary.json> --confirm <sha256>`을 실행한다. 복원 후 Flyway 이력과 앱 동작을 확인한 뒤 배포를 재개한다.
