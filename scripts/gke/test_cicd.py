@@ -32,7 +32,8 @@ def db_release():
 
 def db_approval():
     return dict(schema=1, from_fingerprint='c' * 64, to_fingerprint='d' * 64, source_sha=OTHER,
-                backups=[dict(database=name, sha256='e' * 64, bytes=42) for name in ('core', 'game')],
+                backups=[dict(database=name, sha256='e' * 64, bytes=42,
+                              backed_up_at='2026-12-06T23:45:00Z') for name in ('core', 'game')],
                 approved_by='operator', approved_at='2026-12-07T00:00:00Z')
 
 
@@ -164,6 +165,19 @@ class CICDContracts(unittest.TestCase):
         self.assertEqual(b.approval_reads, 1)
         self.assertEqual((b.writes, b.patches), ([], []))
 
+    def test_db_change_without_approval_blocks_verify_now(self):
+        b = Backend()
+        self.assertEqual(self.m.deploy(db_release(), state(), self.off, 1, b, verify_now=True),
+                         'DB_REVIEW_REQUIRED')
+        self.assertEqual((b.approval_reads, b.writes, b.patches), (1, [], []))
+
+    def test_db_change_after_rollback_without_approval_still_requires_review(self):
+        b = Backend()
+        candidate = db_release()
+        rolled_back = {**state(), 'phase': 'rolled_back', 'pending': candidate}
+        self.assertEqual(self.m.deploy(candidate, rolled_back, self.during, 1, b), 'DB_REVIEW_REQUIRED')
+        self.assertEqual((b.approval_reads, b.writes, b.patches), (1, [], []))
+
     def test_db_change_with_matching_fresh_approval_rolls_out(self):
         b = Backend(approval=db_approval())
         self.assertEqual(self.m.deploy(db_release(), state(), self.off, 1, b, verify_now=True),
@@ -184,6 +198,16 @@ class CICDContracts(unittest.TestCase):
                 self.assertEqual(self.m.deploy(db_release(), state(), self.during, 1, b), 'DB_REVIEW_REQUIRED')
                 self.assertEqual((b.approval_reads, b.writes, b.patches), (1, [], []))
 
+    def test_db_approval_rejects_uppercase_hex(self):
+        self.m.validate_db_approval(db_approval(), self.during)
+        for field in ('from_fingerprint', 'to_fingerprint', 'source_sha', 'sha256'):
+            with self.subTest(field=field):
+                approval = db_approval()
+                record = approval['backups'][0] if field == 'sha256' else approval
+                record[field] = record[field].upper()
+                with self.assertRaises(ValueError):
+                    self.m.validate_db_approval(approval, self.during)
+
     def test_db_approval_rejects_stale_or_future_timestamps(self):
         for stamp, expected in [('2026-12-04T00:59:59.999999999Z', 'DB_REVIEW_REQUIRED'),
                                 ('2026-12-07T01:00:00.000000001Z', 'DB_REVIEW_REQUIRED'),
@@ -199,6 +223,10 @@ class CICDContracts(unittest.TestCase):
                        dict(approved_by=' '), dict(approved_at='2026-12-07 00:00:00Z'),
                        dict(approved_at='2026-12-07T09:00:00+09:00'),
                        dict(backups=[row, row]), dict(backups=[row]),
+                       dict(backups=[{k: v for k, v in row.items() if k != 'backed_up_at'},
+                                     db_approval()['backups'][1]]),
+                       dict(backups=[{**row, 'backed_up_at': '2026-12-07T09:00:00+09:00'},
+                                     db_approval()['backups'][1]]),
                        dict(backups=[{**row, 'bytes': True}, db_approval()['backups'][1]]),
                        dict(backups=[{**row, 'extra': 1}, db_approval()['backups'][1]])]:
             with self.subTest(fields=tuple(fields)):

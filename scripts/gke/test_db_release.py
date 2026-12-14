@@ -8,7 +8,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import deploy
 from test_cicd import db_approval, db_release, state
@@ -61,6 +61,14 @@ class DBApprovalIO(unittest.TestCase):
         self.assertIn('steps.rollout.outputs.db_restore_review', workflow.read_text(encoding='utf-8'))
         self.assertIn('**DB_RESTORE_REVIEW**', workflow.read_text(encoding='utf-8'))
 
+    def test_deploy_without_github_output_reports_without_keyerror(self):
+        response = io.StringIO()
+        with patch.dict(deploy.os.environ, {}, clear=True), contextlib.redirect_stdout(response):
+            deploy.report_failure(deploy.cicd.DeploymentFailed(
+                'rollback_not_verified', db_restore_review=True))
+        self.assertEqual(json.loads(response.getvalue()),
+                         {'gke_develop': 'DB_RESTORE_REVIEW', 'details_omitted': True})
+
 
 class DBReleaseTool(unittest.TestCase):
     def setUp(self):
@@ -93,14 +101,16 @@ class DBReleaseTool(unittest.TestCase):
             self.assertEqual(path.read_bytes(), dumps[database])
             self.assertEqual(path.stat().st_mode & 0o777, 0o600)
             expected.append(dict(database=label, sha256=hashlib.sha256(dumps[database]).hexdigest(),
-                                 bytes=len(dumps[database])))
+                                 bytes=len(dumps[database]), backed_up_at='2026-12-07T01:00:00Z'))
         self.assertEqual(summary, {'backups': expected})
 
     def test_db_release_approve_writes_the_configmap_from_live_state(self):
         release_file = self.directory / 'release.json'
         release_file.write_text(json.dumps(db_release()))
         backup_summary = self.directory / 'backup-summary.json'
-        backup_summary.write_text(json.dumps({'backups': db_approval()['backups']}))
+        backups = db_approval()['backups']
+        backups[0]['backed_up_at'] = '2026-12-04T01:00:00Z'
+        backup_summary.write_text(json.dumps({'backups': backups}))
         live = state()
         live['verified']['migration_fingerprint'] = 'f' * 64
         commands = []
@@ -126,13 +136,32 @@ class DBReleaseTool(unittest.TestCase):
                           'metadata': {'name': 'gke-db-approval', 'namespace': 'vr-test-gke'}})
         self.assertEqual(set(applied['data']), {'approval'})
         self.assertEqual(json.loads(applied['data']['approval']),
-                         {**db_approval(), 'from_fingerprint': 'f' * 64, 'approved_at': '2026-12-07T01:00:00Z'})
+                         {**db_approval(), 'from_fingerprint': 'f' * 64, 'backups': backups,
+                          'approved_at': '2026-12-07T01:00:00Z'})
+
+    def test_db_release_approve_rejects_a_stale_backup_summary(self):
+        release_file = self.directory / 'release.json'
+        release_file.write_text(json.dumps(db_release()))
+        backup_summary = self.directory / 'backup-summary.json'
+        for stamp in ('2026-12-04T00:59:59.999999999Z', '2026-12-07T01:00:00.000000001Z'):
+            with self.subTest(backed_up_at=stamp):
+                backups = db_approval()['backups']
+                backups[1]['backed_up_at'] = stamp
+                backup_summary.write_text(json.dumps({'backups': backups}))
+                run = Mock()
+                with self.assertRaisesRegex(ValueError, '^db_backup_outside_validity_period$'):
+                    self.tool.approve(release_file, backup_summary, 'operator', now=NOW, run=run)
+                run.assert_not_called()
 
     def test_db_release_restore_requires_the_matching_checksum(self):
-        dump = self.directory / 'game.dump'
+        dump = self.directory / 'game-20261207T010000Z.dump'
         raw = b'PGDMP\x00synthetic'
         dump.write_bytes(raw)
         sha = hashlib.sha256(raw).hexdigest()
+        backup_summary = self.directory / 'backup-summary.json'
+        backups = db_approval()['backups']
+        backups[1].update(sha256=sha, bytes=len(raw))
+        backup_summary.write_text(json.dumps({'backups': backups}))
         commands = []
 
         def run(command, **kwargs):
@@ -141,12 +170,29 @@ class DBReleaseTool(unittest.TestCase):
             return subprocess.CompletedProcess(command, 0)
 
         with self.assertRaisesRegex(ValueError, '^backup_checksum_mismatch$'):
-            self.tool.restore(dump, 'game', '0' * 64, run=run)
+            self.tool.restore(dump, 'game', '0' * 64, backup_summary=backup_summary, run=run)
         self.assertEqual(commands, [])
-        self.tool.restore(dump, 'game', sha, run=run)
+        self.tool.restore(dump, 'game', sha, backup_summary=backup_summary, run=run)
         self.assertEqual(commands, [KUBECTL + ['exec', '-i', 'data-0', '-c', 'postgres', '--',
                          'pg_restore', '--clean', '--if-exists', '--single-transaction', '--no-password',
                          '-U', 'postgres', '-d', 'practice']])
+
+    def test_db_release_restore_refuses_a_dump_for_another_database(self):
+        raw = b'PGDMP\x00synthetic'
+        sha = hashlib.sha256(raw).hexdigest()
+        backup_summary = self.directory / 'backup-summary.json'
+        for filename_label, summary_label in [('core', 'game'), ('game', 'core')]:
+            with self.subTest(filename_label=filename_label, summary_label=summary_label):
+                dump = self.directory / f'{filename_label}-20261207T010000Z.dump'
+                dump.write_bytes(raw)
+                backups = db_approval()['backups']
+                entry = next(row for row in backups if row['database'] == summary_label)
+                entry.update(sha256=sha, bytes=len(raw))
+                backup_summary.write_text(json.dumps({'backups': backups}))
+                run = Mock()
+                with self.assertRaisesRegex(ValueError, '^backup_database_mismatch$'):
+                    self.tool.restore(dump, 'game', sha, backup_summary=backup_summary, run=run)
+                run.assert_not_called()
 
     def test_db_release_refuses_unignored_worktree_backup(self):
         out = self.directory / 'unignored'
