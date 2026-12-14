@@ -63,6 +63,20 @@ class GradleCacheTests(unittest.TestCase):
                 self.assertLess(steps.index(gradle[0]), min(runs), (name, job))
 
 
+class GradleMirrorTests(unittest.TestCase):
+    MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+    def test_gradle_builds_resolve_from_the_maven_central_mirror_first(self):
+        # Docker builds cannot reuse the runner cache, so they must not depend on Maven Central rate limits.
+        for module in ('backend', 'practice-game', 'backend/external-concert-catalog'):
+            build = (ROOT / module / 'build.gradle').read_text()
+            settings = (ROOT / module / 'settings.gradle').read_text()
+            repos = build.split('repositories', 1)[1]
+            self.assertLess(repos.index(self.MIRROR), repos.index('mavenCentral()'), module)
+            plugins = settings.split('pluginManagement', 1)[1]
+            self.assertLess(plugins.index(self.MIRROR), plugins.index('gradlePluginPortal()'), module)
+
+
 class WorkflowRoutingTests(unittest.TestCase):
     def assert_pr_paths(self, events, branches, paths):
         trigger = events['pull_request']
