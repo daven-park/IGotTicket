@@ -8,7 +8,7 @@ import re
 import stat
 import zipfile
 
-REPOSITORY = 'daven-park/virtual_room_test'
+REPOSITORY = 'daven-park/IGotTicket'
 REPOSITORY_ID, OWNER_ID = '1244380804', '80505099'
 PROJECT, CLUSTER, NAMESPACE, ZONE = 'igotticket-516502', 'vr-test-gke', 'vr-test-gke', 'asia-northeast3-a'
 REGISTRY = f'asia-northeast3-docker.pkg.dev/{PROJECT}/vr-test'
