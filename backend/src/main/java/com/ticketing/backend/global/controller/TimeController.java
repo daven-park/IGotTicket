@@ -15,7 +15,7 @@ public class TimeController {
 
     private final Clock clock;
 
-    public TimeController(@Qualifier("practiceClock") Clock clock) {
+    public TimeController(@Qualifier("serverClock") Clock clock) {
         this.clock = clock;
     }
 

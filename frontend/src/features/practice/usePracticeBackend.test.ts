@@ -12,15 +12,15 @@ const request: PracticeResultRequest = { ...scope, reachedRound: 2, totalMs: 123
 const ranking: RankingResponse = { ...scope, period: 'ALL', generatedAt: '', items: [] };
 function login(id = 1) { useAuthStore.setState({ accessToken: 'test-session', user: { id, name: '테스터', email: 'test@example.com', role: 'USER', createdAt: '' } }); }
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: () => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = () => no(new Error()); }); return { promise, resolve, reject }; }
-beforeEach(() => { vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true, pointsGranted: 0 }); });
+beforeEach(() => { localStorage.clear(); vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true, pointsGranted: 0 }); });
 afterEach(cleanup);
 
 describe('UIR-PT-04 challenge registration', () => {
   it('reuses the submission id when retrying the same registration', async () => {
     login();
+    vi.mocked(getMyPoints).mockRejectedValue(new Error());
     const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
     vi.mocked(postResult).mockRejectedValueOnce(new Error());
-    vi.mocked(getMyPoints).mockRejectedValue(new Error());
     const { result } = renderHook(() => usePracticeBackend(challenge));
 
     await act(() => result.current.upload(challenge));
@@ -37,6 +37,72 @@ describe('UIR-PT-04 challenge registration', () => {
     await act(() => result.current.upload(challenge));
     expect(postResult).toHaveBeenNthCalledWith(3, { ...first, submissionId: expect.any(String) });
     expect(postResult).not.toHaveBeenNthCalledWith(3, first);
+  });
+
+  it('reuses a pending submission id across remounts and clears it on success', async () => {
+    login();
+    vi.mocked(getMyPoints).mockRejectedValue(new Error());
+    const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+    vi.mocked(postResult).mockRejectedValueOnce(new Error());
+    const first = renderHook(() => usePracticeBackend(challenge));
+    await act(() => first.result.current.upload(challenge));
+    const pending = vi.mocked(postResult).mock.calls[0][0];
+    first.unmount();
+
+    const retried = renderHook(() => usePracticeBackend(challenge));
+    await act(() => retried.result.current.upload(challenge));
+    expect(postResult).toHaveBeenNthCalledWith(2, pending);
+    retried.unmount();
+
+    const next = renderHook(() => usePracticeBackend(challenge));
+    await act(() => next.result.current.upload(challenge));
+    expect(postResult).not.toHaveBeenNthCalledWith(3, pending);
+    expect(postResult).toHaveBeenNthCalledWith(3, { ...challenge, submissionId: expect.any(String) });
+  });
+
+  it('isolates pending submission ids by account and registration', async () => {
+    login();
+    vi.mocked(getMyPoints).mockRejectedValue(new Error());
+    const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+    const different = { ...challenge, totalMs: 4321 };
+    vi.mocked(postResult).mockRejectedValue(new Error());
+    const { result } = renderHook(() => usePracticeBackend(challenge));
+    await act(() => result.current.upload(challenge));
+    await act(() => result.current.upload(different));
+    act(() => login(2));
+    await act(() => result.current.upload(challenge));
+    act(() => login(1));
+    await act(() => result.current.upload(challenge));
+    await act(() => result.current.upload(different));
+
+    const ids = vi.mocked(postResult).mock.calls.map(([submission]) => submission.submissionId);
+    expect(new Set(ids.slice(0, 3)).size).toBe(3);
+    expect(ids.slice(3)).toEqual(ids.slice(0, 2));
+  });
+
+  it('reuses a submission id in memory when storage is unavailable', async () => {
+    login();
+    vi.mocked(getMyPoints).mockRejectedValue(new Error());
+    const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+    const failStorage = () => { throw new Error('Blocked'); };
+    const read = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(failStorage);
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(failStorage);
+    const remove = vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(failStorage);
+    try {
+      vi.mocked(postResult).mockRejectedValueOnce(new Error());
+      const { result } = renderHook(() => usePracticeBackend(challenge));
+      await act(() => result.current.upload(challenge));
+      await act(() => result.current.upload(challenge));
+
+      const [first, second] = vi.mocked(postResult).mock.calls;
+      expect(first[0].submissionId).toEqual(expect.any(String));
+      expect(second).toEqual(first);
+      expect(result.current.uploadState.status).toBe('success');
+    } finally {
+      read.mockRestore();
+      write.mockRestore();
+      remove.mockRestore();
+    }
   });
 });
 

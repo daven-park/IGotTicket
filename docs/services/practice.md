@@ -200,6 +200,8 @@ export interface RankingResponse {
 | `GET /api/practice/records/me` | 내 최고 기록(모드·흐름·공연장별) | 필요 |
 | `GET /api/practice/ranking?mode=&siteId=&venueId=&period=&limit=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함. `mode=quick-click`은 공개 랭킹이 없어 400 | 공개 |
 
+빠른 클릭은 오픈 후 0~120,000ms(양 끝값 포함)만 제출한다. 최근 기록, 최고 기록, 미전송 최고 기록은 브라우저에 계정별로 저장한다. 이전 공용 기록은 게스트 기록으로 사용한다. 실패한 최고 기록은 같은 계정의 재진입 또는 다음 유효한 클릭 때 한 번 재시도한다. 더 빠른 판이 있으면 새 최고 기록으로 대체하고, 업로드가 성공하면 해당 대기를 지운다. 수락 기준은 [UIR-CLICK](../UI_RESTRUCTURE_PLAN.md#p4-빠른-클릭-게임-game-프론트-구현-완료)을 따른다.
+
 테이블(`practice_result`, `practice_best`)의 컬럼·제약·인덱스·마이그레이션 경계와 제출 범위·사용자별 제한은 [게임 전용 DB 스키마](../PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)를 따른다. 예매 `DB_SPEC`에는 게임 테이블을 복제하지 않는다.
 잘못된 제출 형식·범위는 400, 비로그인은 401, 제출 제한 초과는 429다.
 내 기록과 랭킹 GET도 구현했으며 조회 파라미터·기간·정렬·표시명 대체의 구체 계약은 위 DB 스키마 링크의 B-3/B-4 절을 따른다.

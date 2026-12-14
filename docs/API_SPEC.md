@@ -295,6 +295,8 @@ P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 
 | --- | --- | --- | --- | --- |
 | GET | `/api/time` | `{ serverEpochMs: number }` | X | UIR-CLOCK-01 |
 
+`serverEpochMs`는 공용 `serverClock`에서 읽는다. 빠른 클릭의 `totalMs` 범위는 0~120,000ms이며 양 끝값을 포함한다.
+
 P7의 `POST /api/practice/results` 응답 확장은 [포인트 API](#포인트-api-p7)를 따른다.
 
 ## 실전 개인 모드 API (P5)
@@ -512,7 +514,7 @@ type RealRoundRanking = {
 }
 ```
 
-`POST /api/practice/results`는 선택 UUID 문자열 `submissionId`를 받는다. 챌린지 등록을 재시도할 때 같은 사용자와 ID로 이미 확정된 지급이 있으면 최초 지급 금액을 반환한다.
+`POST /api/practice/results`는 선택 UUID 문자열 `submissionId`를 받는다. 챌린지 등록을 재시도할 때 같은 사용자와 ID로 이미 확정된 지급이 있으면 최초 지급 금액을 반환한다. 프론트는 대기 중인 등록별 UUID를 브라우저에 저장해 새로고침 후에도 재사용하고 제출이 성공하면 지운다. [포인트 지급 계약](services/points.md)을 따른다.
 
 챌린지 제출 성공 응답 예시는 부분 지급 10P다. 제출 결과의 지급이 없거나 챌린지 외 모드면 `pointsGranted`는 0이다. 프론트는 제출 성공 후 `GET /api/points/me`에서 오늘 누적액을 읽는다.
 
