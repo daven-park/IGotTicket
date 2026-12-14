@@ -22,17 +22,17 @@
 PR은 변경 내용·검증 결과·배포 영향을 검토하여 기준 브랜치에 반영하기 위한 요청이다.
 Draft는 검토용 변경을 보여주되 아직 병합하지 않는 상태다.
 
-- [병합된 구현 PR #98](https://github.com/daven-park/virtual_room_test/pull/98): 입장 경합 재시도,
+- [병합된 구현 PR #98](https://github.com/daven-park/IGotTicket/pull/98): 입장 경합 재시도,
   요청 event·Redis 숫자 관측·runner·진단 이미지 게시·artifact guard를 포함한다.
   활성 dev image·request ON을 변경하지 않는다. 다만 chart가 request 환경변수 기본 false를
   Pod template에 추가하여 이번 반영에서는 기존 이미지로 Pod가 교체됐다. 새 JAR의 앱 수정은
   values 이미지 교체 전까지 실제 dev에 포함되지 않는다.
-- [후속 values PR #101](https://github.com/daven-park/virtual_room_test/pull/101): 아래 두 선언을 바꾼다.
+- [후속 values PR #101](https://github.com/daven-park/IGotTicket/pull/101): 아래 두 선언을 바꾼다.
   #98의 chart/profile이 선행 조건이므로 처음에는 #98 브랜치를 base로 검토했다.
   #98 병합 후 develop을 충돌 없이 통합하고 base를 develop으로 옮겼다. 최종 diff·CI를
   확인하고 별도 적용 승인 후 병합한다.
 
-values 변경은 [이슈 #100](https://github.com/daven-park/virtual_room_test/issues/100)으로 추적한다.
+values 변경은 [이슈 #100](https://github.com/daven-park/IGotTicket/issues/100)으로 추적한다.
 구현·준비 완료를 원래 1,250 VU timeout의 원인 해결로 표현하지 않는다.
 
 ## 변경과 유지 조건

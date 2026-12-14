@@ -451,7 +451,7 @@ staged Gitleaks 탐지0 및 whitespace PASS. GitGuardian/GitHub CI는 미실행�
 
 ## 2026-10-04 dev tracing 적용과 첫 5 VU 준비 중단
 
-[PR #91](https://github.com/daven-park/virtual_room_test/pull/91)은 CI/보안 검사 통과 후
+[PR #91](https://github.com/daven-park/IGotTicket/pull/91)은 CI/보안 검사 통과 후
 `3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c`에 병합됐다. dev backend 한 Pod를 Recreate로
 교체해 새 UID `c2aeddd4-0fde-4e4a-8cef-503b1f6db500`, backend/Collector Ready·restart 0,
 두 dev Argo 앱 Synced/Healthy를 확인했다. frontend UID와 DB/Redis 사양·입장 정책은 유지했다.
@@ -466,7 +466,7 @@ Collector localhost 자체 지표/정제 저장소 관측은 통과했다. probe
 [실행·복구 근거](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/recovery-and-scope.json),
 [첫 중단 로그](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/5-diagnostics.jsonl),
 [rollout 근거](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/rollout-state.json)을 보존한다.
-[이슈 #92](https://github.com/daven-park/virtual_room_test/issues/92)로 준비 단계·고정 오류 코드·
+[이슈 #92](https://github.com/daven-park/IGotTicket/issues/92)로 준비 단계·고정 오류 코드·
 검토한 스크립트의 소스 위치를 추가했다. 원시 exception 메시지/명령/응답은 기록하지 않는다.
 회귀 테스트 78개 PASS다. 도구 검증은 새 run ID의 5 VU부터 진행하고 실패 시 다시 중단한다.
 

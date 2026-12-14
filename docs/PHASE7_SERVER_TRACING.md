@@ -46,7 +46,7 @@ GC·CPU throttling·Tomcat busy·VM transport·LB 근거를 같은 시간축으�
 ## 초기 준비 당시 구현과 적용 범위
 
 GKE 배포·부하 재실행은 미실행이다. 사용자 승인 후 진단 이미지를 Artifact Registry에 push하고
-원격 digest를 확인했다. develop 대상 [draft PR #88](https://github.com/daven-park/virtual_room_test/pull/88)을 생성했다. merge·배포는 미실행이다.
+원격 digest를 확인했다. develop 대상 [draft PR #88](https://github.com/daven-park/IGotTicket/pull/88)을 생성했다. merge·배포는 미실행이다.
 기본 tracing 값은 OFF다. dev values 이미지도 기존 태그를 유지한다.
 
 ```text

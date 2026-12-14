@@ -129,7 +129,7 @@
 
 실제 Grafana에서 인증 후 대시보드 4개, 백엔드 수집 상태, HTTP 요청 카운터, DB 연결 풀, 대기열 대기 인원, 공개 HTTPS 점검 2개 정상 결과를 확인했다. 익명 대시보드 조회는 거절됐다. 사용자 쓰기 트래픽을 인위적으로 만들지 않았다.
 
-[develop 자동 배포](https://github.com/daven-park/virtual_room_test/actions/runs/46157987415)에서 리비전 `26d36f7`의 앱과 관측성 job 모두 성공했다. 배포 후 대시보드와 실제 수집을 재확인했고, 공연 목록 API의 HTTP 요청 histogram bucket 시계열 69개와 p95 83.79ms를 한 시점의 운영 표본으로 확인했다.
+[develop 자동 배포](https://github.com/daven-park/IGotTicket/actions/runs/46157987415)에서 리비전 `26d36f7`의 앱과 관측성 job 모두 성공했다. 배포 후 대시보드와 실제 수집을 재확인했고, 공연 목록 API의 HTTP 요청 histogram bucket 시계열 69개와 p95 83.79ms를 한 시점의 운영 표본으로 확인했다.
 
 운영자는 [Session Manager 포트 포워딩](https://docs.aws.amazon.com/systems-manager/latest/userguide/session-manager-working-with-sessions-start.html#sessions-start-port-forwarding)으로 관측 인스턴스의 3000을 로컬 3300으로 연결한다. Windows CLI에는 [Session Manager 플러그인](https://docs.aws.amazon.com/systems-manager/latest/userguide/install-plugin-windows.html)이 필요하다.
 

@@ -231,7 +231,7 @@ C2는 registry 쓰기/CI 실행·브랜치 push/구현 PR을 포함하므로 C1 
 ## 2026-10-14 C2 게시·구현 PR 준비 완료
 
 사용자 후속 요청으로 최신 develop `53fe06a`와 충돌 없음·C1 검증 source 동일성·active values/profile/workflow 보존을
-대조하고 [구현 PR #104](https://github.com/daven-park/virtual_room_test/pull/104)를 만들었다.
+대조하고 [구현 PR #104](https://github.com/daven-park/IGotTicket/pull/104)를 만들었다.
 실행 SHA `b53f388`의 PR CI/보안7개 PASS 후 기존 수동 CI 게시 경로를 실행했다.
 [run38572890377 게시·manifest/pull/artifact/정리 근거](evidence/phase7-single-pod/numeric-ci-publication-38572890377/README.md)를 따른다.
 registry digest `f894979a…`, JAR `5fb23b47…`, entrypoint `85c3cbf5…`를 확인했다.

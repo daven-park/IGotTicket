@@ -6,7 +6,7 @@
 ## 문제·원인·기술 선택
 
 [C4 원래 FAIL·Cloud Logging 사후 회수·종료 점검](evidence/phase7-single-pod/phase7-20261015T012230Z-numeric-c4/README.md)을 따른다.
-[bug #110](https://github.com/daven-park/virtual_room_test/issues/110)은 `RequestEvents.__call__`의 반복 snapshot이
+[bug #110](https://github.com/daven-park/IGotTicket/issues/110)은 `RequestEvents.__call__`의 반복 snapshot이
 로그 노출 범위가 앞으로 이동하는 사이 놓친10개 request event 때문에 발생했다.
 대상10건은 실제HTTP201/BEGIN·END/trace가 확인됐다. Pod 다운·capacity 한계로 해석하지 않는다.
 

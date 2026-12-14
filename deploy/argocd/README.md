@@ -29,7 +29,7 @@ helm upgrade --install argocd argo-cd \
 1. 전용 ED25519 키를 생성하고 GitHub repo Settings → Deploy keys에 공개키만 등록한다.
    **Allow write access는 비활성화**한다. 개인 계정 PAT나 기존 개인 SSH 키를 재사용하지 않는다.
 2. 개인키는 namespace `argocd`의 `virtual-room-repository` Secret에 등록한다.
-   `type=git`, `url=git@github.com:daven-park/virtual_room_test.git`, `sshPrivateKey` 필드와
+   `type=git`, `url=git@github.com:daven-park/IGotTicket.git`, `sshPrivateKey` 필드와
    `argocd.argoproj.io/secret-type=repository` label이 필요하다. SSH host 검증은 끄지 않는다.
 3. Chart와 values를 원격 Git 브랜치에 올린 다음 아래 선언을 적용한다.
 

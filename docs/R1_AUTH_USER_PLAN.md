@@ -10,7 +10,7 @@ AWS 배포 담당은 검증된 별도 소스를 사용하며 이 계획을 앱�
 - `UserService`는 인증 principal을 검증하고 이름 수정, 선택적인 비밀번호 변경을 transaction 안에서 처리한다. API와 DB schema를 이번 구조 정리 때문에 바꾸지 않는다.
 - frontend `useAuth`에는 API 호출, loading/error,429 재시도 대기와 화면 이동이 함께 있다. Signup과 MyPage는 별도 입력 검증을 가지고 있다.
 - 기존 AWS 독립 측정에서 auth는 줄97.6%, 분기88.5%, user는 둘 다100%였다. auth의 미검증 분기는 revoke 시 TTL 경계와 controller의 null authorization 방어 경로를 포함한다.
-- Signup과 MyPage의 안내, 검증은 비밀번호6자 이상이지만 backend DTO는8~100자를 요구한다. [#147](https://github.com/daven-park/virtual_room_test/issues/147)에 원래 불일치와 재현 조건을 기록했다. 현재 앱에 요청해 확인한 결과는 아니다.
+- Signup과 MyPage의 안내, 검증은 비밀번호6자 이상이지만 backend DTO는8~100자를 요구한다. [#147](https://github.com/daven-park/IGotTicket/issues/147)에 원래 불일치와 재현 조건을 기록했다. 현재 앱에 요청해 확인한 결과는 아니다.
 
 ## 다음 PR의 요구사항과 검증 계획
 

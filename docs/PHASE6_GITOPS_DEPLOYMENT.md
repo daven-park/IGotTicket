@@ -2,7 +2,7 @@
 
 ## 완료 범위
 
-- 개인 비공개 저장소 `daven-park/virtual_room_test`를 그대로 사용한다. 조직 이전/레포 분리 없음.
+- 개인 저장소 `daven-park/IGotTicket`를 사용한다(2026-12-14 `virtual_room_test`에서 이름 변경·공개 전환, 사용자 결정). 조직 이전/레포 분리 없음. Argo CD는 read-only deploy key로 계속 접근한다.
 - GKE `virtual-room-dev`에 argo-cd chart **10.9.2**, Argo CD **v3.5.3** 설치.
 - controller/repo-server/server/redis 4개 Pod, 단일 노드 dev 구성. Dex/notifications 비활성,
   ApplicationSet replicas=0. Argo CD Redis는 자체 캐시용이며 예매 서비스 Redis와 무관하다.

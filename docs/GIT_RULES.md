@@ -337,8 +337,8 @@ git push
 
 사용자가 특정 PR을 "머지하지 말 것"이라고 하면 그 PR은 점검 결과만 남긴다. draft PR은 머지하지 않는다.
 
-> 비공개 저장소 무료 플랜이라 GitHub branch protection과 native auto-merge를 쓸 수 없다.
-> 이 절차는 GitHub가 강제하지 않고 에이전트가 지킨다. 강제가 필요하면 플랜을 올려 필수 status check를 걸고 `gh pr merge --auto`로 바꾼다.
+> 2026-12-14 저장소를 공개(`daven-park/IGotTicket`)로 전환해 무료 플랜에서도 branch ruleset과 native auto-merge를 쓸 수 있다(사용자 결정).
+> 설정 전까지 이 절차는 에이전트가 지킨다. 필수 status check를 걸 때는 경로 필터로 건너뛸 수 있는 workflow를 필수로 지정하지 않는다([Actions 사용량 최소화](REPOSITORY_CHECKS.md#actions-사용량-최소화)). 건너뛴 workflow는 상태를 보고하지 않아 머지가 막힌다.
 
 ## 코드 리뷰 후 이슈 생성 규칙
 
