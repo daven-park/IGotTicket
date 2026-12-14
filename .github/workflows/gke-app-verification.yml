@@ -54,11 +54,13 @@ jobs:
           for name, args in [('game_jar', ['bash', 'backend/gradlew', '-p', 'practice-game', 'bootJar', '--quiet']),
                              ('game_http', ['bash', 'practice-game/tests/verify.sh']),
                              ('game_evidence', ['python3', 'practice-game/tests/evidence.py', 'practice-game'])]:
-              result = subprocess.run(args, capture_output=True, timeout=1500)
+              # The jar build merges both streams so its log keeps the original order.
+              merged = subprocess.STDOUT if name == 'game_jar' else subprocess.PIPE
+              result = subprocess.run(args, stdout=subprocess.PIPE, stderr=merged, timeout=1500)
               print(json.dumps({'check': name, 'exit_code': result.returncode}))
               if result.returncode and name == 'game_jar':
                   # Build output only; the HTTP and fixture checks stay quiet.
-                  log = (result.stdout + result.stderr).decode(errors='replace').splitlines()
+                  log = result.stdout.decode(errors='replace').splitlines()
                   print('\n'.join(log[-80:]))
               if result.returncode: sys.exit(1)
           PY
