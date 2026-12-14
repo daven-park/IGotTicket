@@ -114,7 +114,7 @@ def reviewed_candidate(lock):
 
 def contract(env):
     if (env.get('GITHUB_ACTIONS') != 'true' or env.get('GITHUB_EVENT_NAME') != 'workflow_dispatch'
-            or env.get('GITHUB_REPOSITORY') != 'daven-park/virtual_room_test'
+            or env.get('GITHUB_REPOSITORY') != 'daven-park/IGotTicket'
             or env.get('GITHUB_REF') not in REFS or env.get('PHASE7_PUBLICATION_APPROVED') != 'true'):
         raise ValueError('publication_context_rejected')
     if platform.system() != 'Linux' or platform.machine() != 'x86_64':

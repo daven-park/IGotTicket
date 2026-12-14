@@ -7,7 +7,7 @@ variable "github_cicd_enabled" {
 locals {
   github_repository_id = "1244380804"
   github_owner_id      = "80505099"
-  github_workflow_root = "daven-park/virtual_room_test/.github/workflows"
+  github_workflow_root = "daven-park/IGotTicket/.github/workflows"
 }
 
 resource "google_service_account" "cicd_publisher" {

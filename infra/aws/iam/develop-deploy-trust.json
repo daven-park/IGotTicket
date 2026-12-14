@@ -6,7 +6,7 @@
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {"StringEquals": {
       "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-      "token.actions.githubusercontent.com:sub": "repo:daven-park/virtual_room_test:ref:refs/heads/develop"
+      "token.actions.githubusercontent.com:sub": "repo:daven-park/IGotTicket:ref:refs/heads/develop"
     }}
   }]
 }

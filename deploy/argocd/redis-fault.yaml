@@ -6,14 +6,14 @@ metadata:
 spec:
   project: virtual-room-dev
   sources:
-    - repoURL: git@github.com:daven-park/virtual_room_test.git
+    - repoURL: git@github.com:daven-park/IGotTicket.git
       targetRevision: develop
       path: deploy/helm/virtual-room
       helm:
         releaseName: redis-fault
         valueFiles:
           - ../../envs/experiments/redis-fault-values.yaml
-    - repoURL: git@github.com:daven-park/virtual_room_test.git
+    - repoURL: git@github.com:daven-park/IGotTicket.git
       targetRevision: develop
       path: deploy/experiments/redis-fault
   destination:

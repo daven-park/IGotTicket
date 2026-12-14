@@ -23,7 +23,7 @@ REFS={'refs/heads/develop','refs/heads/daven-park/phase7-single-pod-capacity'}
 
 def context(env,publishing=False):
     if (env.get('GITHUB_ACTIONS')!='true' or env.get('GITHUB_EVENT_NAME')!='workflow_dispatch'
-            or env.get('GITHUB_REPOSITORY')!='daven-park/virtual_room_test' or env.get('GITHUB_REF') not in REFS
+            or env.get('GITHUB_REPOSITORY')!='daven-park/IGotTicket' or env.get('GITHUB_REF') not in REFS
             or platform.system()!='Linux' or platform.machine()!='x86_64'):image.fail('context')
     for key,pattern in (('GITHUB_SHA','[0-9a-f]{40}'),('EXPECTED_REVISION','[0-9a-f]{40}'),('GITHUB_RUN_ID','[1-9][0-9]*'),('GITHUB_RUN_ATTEMPT','[1-9][0-9]*')):
         if not re.fullmatch(pattern,env.get(key,'')):image.fail('context')
