@@ -51,7 +51,7 @@ deployer는 `gke-db-approval`을 읽기만 한다(`get`). exec·Secret 권한은
 4. 승인: `python3 scripts/gke/db_release.py approve --release <release.json> --backup-summary <backup.json> --approved-by <이름>` 은 live `gke-release-state`의 verified fingerprint를 from으로 `gke-db-approval`을 쓴다. 72시간 안에만 유효하고 대상 source SHA·fingerprint가 정확히 맞아야 한다.
 5. 전개: 다음 예약 실행을 기다리거나 `GKE develop deploy controller`를 수동 실행한다. 결과가 VERIFIED면 verified fingerprint가 바뀌어 승인은 다시 쓰이지 않는다.
 6. 확인: readiness·HTTPS·공개 API·화면을 점검하고 결과를 PROGRESS에 남긴다.
-7. `DB_RESTORE_REVIEW`이면 앱은 이전 이미지로 돌아간 상태다. 이전 앱이 새 스키마로 정상 동작하는지 먼저 확인하고, 필요할 때만 `restore --dump <파일> --database core|game --backup-summary <json> --confirm <SHA-256>`로 복원한다. 다른 DB용 덤프와 체크섬 불일치는 거부한다.
+7. `DB_RESTORE_REVIEW`이면 앱은 이전 이미지로 돌아간 상태다. 이전 앱이 새 스키마로 정상 동작하는지 먼저 확인하고, 필요할 때만 core·game의 쓰기를 먼저 멈춘 뒤(예: 두 Deployment를 replica 0으로, 복원 후 원래 수로 되돌림) `restore --dump <파일> --database core|game --backup-summary <json> --confirm <SHA-256>`로 복원한다. 다른 DB용 덤프와 체크섬 불일치는 거부한다.
 
 ## 권한과 변경 경계
 
