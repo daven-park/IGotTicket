@@ -57,6 +57,8 @@ GKE 이미지 workflow는 `docs/**`, 루트 Markdown(`*.md`), `.github/ISSUE_TEM
 - [`test_image_workflows_keep_aws_checks_through_repository_checks`](../scripts/ci/tests/test_cloud_transition.py#L103)
 - [`test_gke_develop_skips_documentation_only_pushes`](../scripts/ci/tests/test_cloud_transition.py#L118)
 
+GKE standalone gates의 `game-http`는 practice-game `bootJar`가 실패하면 빌드 로그 마지막 80줄만 출력한다. HTTP와 fixture 검사의 출력은 계속 숨긴다(`test_game_gate_prints_the_build_log_when_the_jar_fails`).
+
 ## 로컬 검증과 에이전트 hook
 
 **GH-01.** 푸시할 커밋에서 `scripts/ci/verify-local.sh [--base origin/develop] [--e2e]`를 실행한다.

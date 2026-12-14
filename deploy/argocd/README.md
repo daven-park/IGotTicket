@@ -31,6 +31,7 @@ helm upgrade --install argocd argo-cd \
 2. 개인키는 namespace `argocd`의 `virtual-room-repository` Secret에 등록한다.
    `type=git`, `url=git@github.com:daven-park/IGotTicket.git`, `sshPrivateKey` 필드와
    `argocd.argoproj.io/secret-type=repository` label이 필요하다. SSH host 검증은 끄지 않는다.
+   2026-12-14 저장소 이름이 `daven-park/IGotTicket`으로 바뀌었다. 이미 설치된 클러스터는 이 Secret의 `url`을 새 주소로 바꾼 뒤(키는 그대로) 선언을 다시 적용해야 새 `repoURL`과 자격 증명이 맞는다. 클러스터 변경이므로 사용자 승인 후 실행하고 `argocd app get virtual-room-dev`로 `Synced/Healthy`를 확인한다.
 3. Chart와 values를 원격 Git 브랜치에 올린 다음 아래 선언을 적용한다.
 
 ```bash
