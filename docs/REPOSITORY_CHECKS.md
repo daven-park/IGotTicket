@@ -59,6 +59,8 @@ GKE 이미지 workflow는 `docs/**`, 루트 Markdown(`*.md`), `.github/ISSUE_TEM
 
 GKE standalone gates의 `game-http`는 practice-game `bootJar`가 실패하면 빌드 로그(stdout·stderr를 원래 순서로 합친 것) 마지막 80줄만 출력한다(`test_game_gate_keeps_the_last_error_after_many_warnings`). HTTP와 fixture 검사의 출력은 계속 숨긴다(`test_game_gate_prints_the_build_log_when_the_jar_fails`).
 
+Gradle을 실행하는 job(PR CI `backend`, GKE standalone `game-http`·`catalog`)은 `gradle/actions/setup-gradle`로 의존성 cache를 복원하고, `main`·`develop` push에서 cache를 저장한다. cache 없이 매번 Maven Central에서 받으면 429(Too Many Requests)로 간헐 실패한다(2026-12-14 develop run 49248738951, `test_gradle_jobs_restore_and_save_the_dependency_cache_on_develop`, #233).
+
 ## 로컬 검증과 에이전트 hook
 
 **GH-01.** 푸시할 커밋에서 `scripts/ci/verify-local.sh [--base origin/develop] [--e2e]`를 실행한다.
