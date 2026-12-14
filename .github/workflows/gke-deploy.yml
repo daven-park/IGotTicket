@@ -50,4 +50,8 @@ jobs:
       - name: Configure and validate DNS exec authentication
         run: python3 -B scripts/gke/credentials.py
       - name: Recover interrupted transaction and deploy or defer latest develop release
+        id: rollout
         run: python3 -B scripts/gke/deploy.py --release "$RUNNER_TEMP/release.json" $VERIFY_NOW
+      - name: Report database restore review
+        if: ${{ failure() && steps.rollout.outputs.db_restore_review == 'true' }}
+        run: echo 'Develop test release **DB_RESTORE_REVIEW**.' >> "$GITHUB_STEP_SUMMARY"
