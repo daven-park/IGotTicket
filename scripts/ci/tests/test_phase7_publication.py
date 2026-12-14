@@ -15,7 +15,7 @@ SPEC = importlib.util.spec_from_file_location('publisher', Path(__file__).parent
 p = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(p)
 ENV = {'GITHUB_ACTIONS': 'true', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
-       'GITHUB_REPOSITORY': 'daven-park/virtual_room_test', 'GITHUB_REF': 'refs/heads/daven-park/phase7-single-pod-capacity',
+       'GITHUB_REPOSITORY': 'daven-park/IGotTicket', 'GITHUB_REF': 'refs/heads/daven-park/phase7-single-pod-capacity',
        'PHASE7_PUBLICATION_APPROVED': 'true', 'GITHUB_SHA': 'a' * 40, 'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '1'}
 PROFILE = {'candidate_sha256': '1' * 64, 'backend_source_revision': 'b' * 40, 'backend_app_jar_sha256': 'c' * 64, 'java_agent_sha256': 'd' * 64, 'jre_file_sha256':{path:'8'*64 for path in p.JRE_FILES}, 'backend_base_image':'example.invalid/base@sha256:'+'7'*64, 'numeric':dict(schema_version=3,enabled=True,repository=p.numeric.REPOSITORY,spring_profile='dev',entrypoint_sha256='9'*64)}
 

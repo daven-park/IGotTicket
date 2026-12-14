@@ -16,7 +16,7 @@ import urllib.error
 ROOT=Path(__file__).resolve().parents[3]
 spec=importlib.util.spec_from_file_location('guard_image_publication_test',ROOT/'scripts/ci/publish-phase7-guard-image.py')
 p=importlib.util.module_from_spec(spec);spec.loader.exec_module(p)
-ENV=dict(GITHUB_ACTIONS='true',GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REPOSITORY='daven-park/virtual_room_test',
+ENV=dict(GITHUB_ACTIONS='true',GITHUB_EVENT_NAME='workflow_dispatch',GITHUB_REPOSITORY='daven-park/IGotTicket',
     GITHUB_REF='refs/heads/develop',GITHUB_SHA='a'*40,EXPECTED_REVISION='a'*40,GITHUB_RUN_ID='123',GITHUB_RUN_ATTEMPT='1',PHASE7_GUARD_APPROVED='true',GCP_PROJECT_ID='virtual-room-504602')
 
 
