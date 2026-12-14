@@ -149,8 +149,9 @@ def main(args):
 def report_failure(error):
     review = isinstance(error, cicd.DeploymentFailed) and error.db_restore_review
     print(json.dumps({'gke_develop': 'DB_RESTORE_REVIEW' if review else 'FAILED', 'details_omitted': True}))
-    if review:
-        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+    output_path = os.environ.get('GITHUB_OUTPUT')
+    if review and output_path:
+        with open(output_path, 'a', encoding='utf-8') as output:
             output.write('db_restore_review=true\n')
 
 

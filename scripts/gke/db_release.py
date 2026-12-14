@@ -64,7 +64,9 @@ def checksum(stream, *, copy_to=None):
 
 def backup(out, *, now, run):
     out = out.expanduser().resolve()
-    stamp = now.astimezone(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    now = now.astimezone(timezone.utc)
+    stamp = now.strftime('%Y%m%dT%H%M%SZ')
+    backed_up_at = now.isoformat().replace('+00:00', 'Z')
     paths = {label: out / f'{label}-{stamp}.dump' for label in DATABASES}
     check_backup_destination(out, paths.values(), run)
     out.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -79,7 +81,8 @@ def backup(out, *, now, run):
                         '-U', 'postgres', '-d', database, stdin=subprocess.DEVNULL, stdout=dump)
                 dump.seek(0)
                 sha256, size = checksum(dump)
-            entries.append({'database': label, 'sha256': sha256, 'bytes': size})
+            entries.append({'database': label, 'sha256': sha256, 'bytes': size,
+                            'backed_up_at': backed_up_at})
         cicd.validate_backups(entries)
     except BaseException:
         for path in created:
@@ -88,13 +91,19 @@ def backup(out, *, now, run):
     return {'backups': entries}
 
 
+def read_backup_summary(path, *, now=None):
+    summary = cicd.strict_json(path.read_bytes())
+    if not isinstance(summary, dict) or set(summary) != {'backups'}:
+        raise ValueError('invalid_db_backups')
+    backups = summary['backups']
+    cicd.validate_backups(backups, now=now)
+    return backups
+
+
 def approve(release_file, backup_summary, approved_by, *, now, run):
     release = cicd.strict_json(release_file.read_bytes())
     cicd.validate_manifest(release)
-    summary = cicd.strict_json(backup_summary.read_bytes())
-    if not isinstance(summary, dict) or set(summary) != {'backups'}:
-        raise ValueError('invalid_db_backups')
-    cicd.validate_backups(summary['backups'])
+    backups = read_backup_summary(backup_summary, now=now)
 
     record = json.loads(kubectl(run, 'get', 'configmap', 'gke-release-state', '-o', 'json',
                                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, timeout=90))
@@ -105,7 +114,7 @@ def approve(release_file, backup_summary, approved_by, *, now, run):
         'from_fingerprint': state['verified']['migration_fingerprint'],
         'to_fingerprint': release['migration_fingerprint'],
         'source_sha': release['source_sha'],
-        'backups': summary['backups'],
+        'backups': backups,
         'approved_by': approved_by,
         'approved_at': now.astimezone(timezone.utc).isoformat().replace('+00:00', 'Z'),
     }
@@ -120,14 +129,21 @@ def approve(release_file, backup_summary, approved_by, *, now, run):
     return configmap
 
 
-def restore(dump, database, confirm, *, run):
+def restore(dump, database, confirm, *, backup_summary, run):
+    if (database not in DATABASES or not dump.name.startswith(database + '-')
+            or dump.suffix != '.dump'):
+        raise ValueError('backup_database_mismatch')
     if not cicd.is_hex(confirm, cicd.HEX64):
         raise ValueError('backup_checksum_mismatch')
+    backups = read_backup_summary(backup_summary)
+    entry = next(row for row in backups if row['database'] == database)
     # Verify and restore the same private snapshot even if the original file changes.
     with dump.open('rb') as source, tempfile.TemporaryFile() as snapshot:
         sha256, size = checksum(source, copy_to=snapshot)
-        if not size or sha256 != confirm.lower():
+        if not size or sha256 != confirm:
             raise ValueError('backup_checksum_mismatch')
+        if entry['sha256'] != sha256:
+            raise ValueError('backup_database_mismatch')
         snapshot.seek(0)
         kubectl(run, 'exec', '-i', *POSTGRES, 'pg_restore', '--clean', '--if-exists',
                 '--single-transaction', '--no-password', '-U', 'postgres', '-d', DATABASES[database],
@@ -147,6 +163,7 @@ def main():
     restore_args = commands.add_parser('restore', description='Stop application writes before restoring.')
     restore_args.add_argument('--dump', type=Path, required=True)
     restore_args.add_argument('--database', choices=tuple(DATABASES), required=True)
+    restore_args.add_argument('--backup-summary', type=Path, required=True)
     restore_args.add_argument('--confirm', required=True, help='SHA-256 recorded in the backup summary')
     args = parser.parse_args()
     if os.environ.get('CI') or os.environ.get('GITHUB_ACTIONS'):
@@ -158,10 +175,12 @@ def main():
         elif args.command == 'approve':
             result = approve(args.release, args.backup_summary, args.approved_by, now=now, run=subprocess.run)
         else:
-            result = restore(args.dump, args.database, args.confirm, run=subprocess.run)
+            result = restore(args.dump, args.database, args.confirm,
+                             backup_summary=args.backup_summary, run=subprocess.run)
     except ValueError as error:
         code = str(error)
-        if code in {'backup_checksum_mismatch', 'backup_directory_must_be_git_ignored'}:
+        if code in {'backup_checksum_mismatch', 'backup_database_mismatch',
+                    'backup_directory_must_be_git_ignored', 'db_backup_outside_validity_period'}:
             parser.exit(1, code + '\n')
         parser.exit(1, args.command + '_failed\n')
     except (OSError, KeyError, TypeError, RuntimeError, subprocess.SubprocessError):
