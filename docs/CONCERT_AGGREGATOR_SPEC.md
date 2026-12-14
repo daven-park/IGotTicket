@@ -129,7 +129,7 @@ ShedLock은 같은 출처 수집의 중복 실행만 막는다. [AGENTS](../AGEN
 | 스펙·테스트·구현 커밋 순서 | 브랜치 `feature/concert-aggregator` |
 | red/green 실행 | red는 CI 미실행(develop 충돌로 PR CI 미시작). green: PR #163 CI run 45378273028(`4cc00e3`) backend `check` 통과. 1차 run 45377514741의 ShedLock 테스트 1건 실패는 테스트 정리 문제로 수정 |
 | 커버리지(라인·분기, diff) | aggregator 라인 350/350·분기 134/134, diff-cover 100%. [독립 검증](evidence/concert-aggregator-independent-20261124/README.md) gate 1~6 PASS(새 AWS 서버 `clean check` 448건 통과, 2026-11-24) |
-| frontend AGG-14~19 | 최초 red: run 45411655434(`96da696`) 새 테스트 파일 4개·10건 실패; 최초 green: run 45412775848(`9e83418`) 253건 통과, 변경 줄 154/154·분기 46/46. 2026-11-25 독립 검토 후 보완 red: [45521253145](https://github.com/daven-park/virtual_room_test/actions/runs/45521253145)(`61af896`) 271건 중 8건 실패, 실패 파일 `ExternalConcerts.test.tsx`; green: [45521969015](https://github.com/daven-park/virtual_room_test/actions/runs/45521969015)(`09a2cf6`) 271/271 통과. PR 변경 라인 166/166·분기 48/48(모두 100%, 기준 95%), `ExternalConcerts.tsx` 라인 153/153·분기 44/44. 최초 독립 검토의 개별 실행 원본 미보존 한계는 아래와 같이 유지 |
+| frontend AGG-14~19 | 최초 red: run 45411655434(`96da696`) 새 테스트 파일 4개·10건 실패; 최초 green: run 45412775848(`9e83418`) 253건 통과, 변경 줄 154/154·분기 46/46. 2026-11-25 독립 검토 후 보완 red: [45521253145](https://github.com/daven-park/IGotTicket/actions/runs/45521253145)(`61af896`) 271건 중 8건 실패, 실패 파일 `ExternalConcerts.test.tsx`; green: [45521969015](https://github.com/daven-park/IGotTicket/actions/runs/45521969015)(`09a2cf6`) 271/271 통과. PR 변경 라인 166/166·분기 48/48(모두 100%, 기준 95%), `ExternalConcerts.tsx` 라인 153/153·분기 44/44. 최초 독립 검토의 개별 실행 원본 미보존 한계는 아래와 같이 유지 |
 | 실제 사이트 응답 대조 | 2026-11-24 목록 응답 1회 구조 확인. fixture는 그 구조를 따른 합성 데이터 |
 
 2026-11-25 frontend 보완은 명세 `6fde120` → 테스트 `61af896` → 페이지 표시 수정 `6c884d4` → 포스터 방어 `09a2cf6` 순서다.
@@ -148,15 +148,15 @@ phase7-runner·aws-candidate·infrastructure·aws-demo-operations와 GitGuardian
 
 ### 개별 테스트 증거 재실행 (2026-11-25)
 
-[CI 증거 보관 PR #164](https://github.com/daven-park/virtual_room_test/pull/164)의 `ff8b183`을
+[CI 증거 보관 PR #164](https://github.com/daven-park/IGotTicket/pull/164)의 `ff8b183`을
 PR #163의 원래 red `61af896`과 최신 검증 대상 `3825b05`에 각각 적용했다.
 실행기 충돌은 예매와 외부 공연 E2E 두 파일을 모두 실행하도록 풀었다. 앱 소스와 테스트 본문은
 해당 원래 커밋과 동일하다. 원격 수동 실행에서 이미지 게시와 배포를 끄고 검증했다.
 
 | 실행 | frontend 단위·컴포넌트 | UX E2E |
 | --- | --- | --- |
-| [red 재실행](https://github.com/daven-park/virtual_room_test/actions/runs/45572371482) (`8c28a07`) | 263/271 통과, 8건 실패. 페이지 표시·재시도 2건, 비허용 포스터 5건, 이미지 오류 대체 표시 1건 | 외부 공연 플래그 on/off 2건과 예매 4건 각각 첫 Chromium 시도 통과 |
-| [green 재실행](https://github.com/daven-park/virtual_room_test/actions/runs/45572383826) (`6e14e72`) | 271/271 통과 | 같은 6건 각각 첫 Chromium 시도 통과 |
+| [red 재실행](https://github.com/daven-park/IGotTicket/actions/runs/45572371482) (`8c28a07`) | 263/271 통과, 8건 실패. 페이지 표시·재시도 2건, 비허용 포스터 5건, 이미지 오류 대체 표시 1건 | 외부 공연 플래그 on/off 2건과 예매 4건 각각 첫 Chromium 시도 통과 |
+| [green 재실행](https://github.com/daven-park/IGotTicket/actions/runs/45572383826) (`6e14e72`) | 271/271 통과 | 같은 6건 각각 첫 Chromium 시도 통과 |
 
 `frontend-coverage`의 테스트 집계와 테스트별 JSON, `ux-test-evidence`의 경로·제목·상태를
 원래 테스트 소스 및 각 CI job 판정과 대조했다. 최초 독립 재검증에서 미확인이었던 개별 E2E 결과와
@@ -165,11 +165,11 @@ Green LCOV에서 변경 라인·분기를 다시 계산해 보완분 16/16·7/7,
 이때 사용한 Vitest 기본 reporter는 구조화된 오류 이름이 없어 red 8건을 모두 `OTHER`로 분류했다.
 오류 메시지·stack은 저장하지 않는다.
 
-PR #164의 후속 reporter `69521ef`로 실행한 [red](https://github.com/daven-park/virtual_room_test/actions/runs/45572910519)
+PR #164의 후속 reporter `69521ef`로 실행한 [red](https://github.com/daven-park/IGotTicket/actions/runs/45572910519)
 (`265abf9`)에서도 같은 8건이 실패하고 E2E 6건이 각각 통과했다. 포스터 6건은 `ASSERTION`,
 페이지 표시 2건은 `OTHER`로 기록됐다. 비허용 포스터 5건의 입력값은 제목에서 제거됐으며
 동일 파일의 `case_index`로 각 실패를 구분했다.
-[후속 green](https://github.com/daven-park/virtual_room_test/actions/runs/45572923662) (`6ef2d5f`)은
+[후속 green](https://github.com/daven-park/IGotTicket/actions/runs/45572923662) (`6ef2d5f`)은
 frontend 271건과 E2E 6건의 개별 통과를 확인했다. 두 재실행 모두 Vitest 매개변수 제목 105개를 대체했다.
 
 ## 10. Frontend 출처별 조회 화면 (AGG-14~19)

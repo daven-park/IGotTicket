@@ -69,7 +69,7 @@ Docker build context에는 JAR·agent·진단 Dockerfile만 복사한다. CI art
 
 ## 2026-10-13 새 후보 게시 완료
 
-후속 진행 지시로 적용 계획3단계를 수행했다. [PR #102](https://github.com/daven-park/virtual_room_test/pull/102)의
+후속 진행 지시로 적용 계획3단계를 수행했다. [PR #102](https://github.com/daven-park/IGotTicket/pull/102)의
 exact 실행 SHA에서 후보/VM 근거·CI JAR 재현·새 태그404·게시·registry manifest·immutable pull·내부
 SHA/label/platform과 인증 정리를 통과했다. [새 게시 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 따른다.
 현재 active profile/values는 이전 이미지이며 새 후보 digest의 적용은 별도 values 경계다. 이전 게시·실패
@@ -84,7 +84,7 @@ SHA/label/platform과 인증 정리를 통과했다. [새 게시 근거](evidenc
 
 ## 2026-10-15 profile3 진단 이미지 게시 완료
 
-후속 수락으로 develop `7408b9c`의 [CI 실행38704132391](https://github.com/daven-park/virtual_room_test/actions/runs/38704132391)을 완료했다.
+후속 수락으로 develop `7408b9c`의 [CI 실행38704132391](https://github.com/daven-park/IGotTicket/actions/runs/38704132391)을 완료했다.
 후보/source·CI JAR 재현·태그404·manifest/config digest·immutable pull·내부 JAR/agent/entrypoint/JRE SHA와 정리를 통과했다.
 [새 tag@digest·검사/정리·dev/VM 보존 근거](evidence/phase7-single-pod/ci-publication-38704132391/README.md)를 따른다.
 기존 candidate의 pending 계약과 active profile2/values는 보존했다. 다음은 #108의 Pod 교체 전 trace 보존 gate이며

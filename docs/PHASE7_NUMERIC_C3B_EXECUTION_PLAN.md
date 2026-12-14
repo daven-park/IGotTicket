@@ -11,7 +11,7 @@
 기존 Pod는 사라졌고5VU7283span은 보존돼 있으나 마지막 기존 snapshot의probe7span 상세는 미회수다.
 현재 VM은 기존12개 runner/worker0다. 이 상태를 C3-B 전체 완료/새 capacity 성공으로 기록하지 않는다.
 
-목적은 [#107](https://github.com/daven-park/virtual_room_test/issues/107)의 consumer 중단을 해결하고,
+목적은 [#107](https://github.com/daven-park/IGotTicket/issues/107)의 consumer 중단을 해결하고,
 동일 revision/hash의17개 source를 기존 VM에 반영하는 것이다. 기존 backend750m/768Mi·replica1/HPA없음,
 Cloud SQL/Redis·admission·현재 image/JAR·main production 경로를 보존한다. old trace의 미회수는 해결된 것으로 바꾸지 않는다.
 
@@ -74,7 +74,7 @@ follow만0인 RAM probe는sample3회/seq5223→5249·clock약2ms를 통과했다
 ## 이후 순서
 
 C3-B runner/source gate 이후 C4의idle/5VU를 별도로 준비한다.
-[#108 보존 gate](https://github.com/daven-park/virtual_room_test/issues/108)와 C5의 durable ACK/동시 reclaim·적용 전 snapshot 검토 전에는
+[#108 보존 gate](https://github.com/daven-park/IGotTicket/issues/108)와 C5의 durable ACK/동시 reclaim·적용 전 snapshot 검토 전에는
 장시간 고부하로 진행하지 않는다. active 파일의읽기 snapshot은 삭제ACK가 아니며 Unknown/partial/미회수는 계속 기록한다.
 기존1250VU exclusive cause와 새 numeric profile1000VU capacity는 아직 미확정이다. 다중 Pod 확장은 기존 safety gate 이후다.
 
@@ -82,7 +82,7 @@ C3-B runner/source gate 이후 C4의idle/5VU를 별도로 준비한다.
 
 사용자 수락 범위의 source/고정 실패 진단 수정과 기존 VM227개·Helm lint·실제 GKE6sample 읽기를 통과했다.
 [commit/archive·mock 실제 deadline/권한·finally·UNKNOWN 근거](evidence/phase7-single-pod/numeric-c3b-fix-validation-20261015/README.md)를 따른다.
-후속 [Draft fix PR #109](https://github.com/daven-park/virtual_room_test/pull/109)와 실제 VM17개 atomic 교체·credential 없는 hello/EOF·worker0·backup/정리까지 완료했다.
+후속 [Draft fix PR #109](https://github.com/daven-park/IGotTicket/pull/109)와 실제 VM17개 atomic 교체·credential 없는 hello/EOF·worker0·backup/정리까지 완료했다.
 실행 source는8a2a7a2, VM tests/배치 archive는d63d09d8…로 동일하다. 문서 commit은 별도이며17개 SHA를 계속 대조했다.
 PR 검토/병합과 C4 idle/5VU는 다음 별도 절차다. old trace 미회수 FAIL·#108·capacity UNKNOWN은 유지한다.
 

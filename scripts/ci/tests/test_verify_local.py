@@ -367,6 +367,23 @@ esac
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("SKIP Other Phase 7 runner tests", result.stdout)
 
+    def test_verify_local_runs_the_rollout_guard_only_on_linux(self):
+        env, log = self.stub_verify_commands()
+        self.write("scripts/ci/requirements-rollout.txt", "")
+        base = self.snapshot(self.base)
+        self.git("update-ref", "refs/remotes/origin/develop", base)
+        self.write("deploy/example.txt", "deploy change\n")
+        self.snapshot(base)
+        guard = "--pattern test_phase7_rollout_guard.py"
+        for system, machine, runs in (("Linux", "x86_64", True), ("Darwin", "arm64", False)):
+            log.write_text("", encoding="utf-8")
+            result = self.verify(dict(env, FAKE_UNAME_S=system, FAKE_UNAME_M=machine))
+            commands = log.read_text(encoding="utf-8")
+            self.assertEqual(guard in commands, runs, (system, commands))
+            self.assertIn("--pattern test_phase7_tracing_helm.py", commands)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("SKIP Phase 7 rollout guard tests", result.stdout)
+
     def test_verify_local_runs_ci_helper_tests_when_their_inputs_change(self):
         env, log = self.stub_verify_commands()
         self.write("backend/gradlew", "#!/bin/bash\nexit 0\n")

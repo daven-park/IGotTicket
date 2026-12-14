@@ -5,7 +5,7 @@
 [full5 중단/정리·보존 근거](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)에서 Pod/JFR 한도 초과와 구분되는 관측 준비 실패를 확인했다. 당시 계산 upper/왕복시간/세부 조건이 없어 단독 원인은 UNKNOWN이다. 실패 숫자와 고정 조건 로깅을 보완하고 기존 기준을 유지한다. 종료 후 서비스 정상·trace 독립 보존은 원래 run/회복 FAIL과 별도로 기록한다.
 
 
-2026-10-24 guard client 접속 결함은 [새 immutable 이미지의 실제 UID/fresh 재검증·복구](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)로 보완을 확인했다. 원래1250 VU 장애와 별개다. 후속 배포 준비에서 찾은 CI/receipt TTL 결합은 [#121](https://github.com/daven-park/virtual_room_test/issues/121)의 별도 구현 대상으로 기록한다.
+2026-10-24 guard client 접속 결함은 [새 immutable 이미지의 실제 UID/fresh 재검증·복구](evidence/phase7-single-pod/guard-live-recheck-20261024/README.md)로 보완을 확인했다. 원래1250 VU 장애와 별개다. 후속 배포 준비에서 찾은 CI/receipt TTL 결합은 [#121](https://github.com/daven-park/IGotTicket/issues/121)의 별도 구현 대상으로 기록한다.
 
 ## 2026-10-20 — CI Docker static IP/subnet 계약 차이와 복구
 
@@ -21,7 +21,7 @@ Docker allocator가 선택한 범위를 소유한 빈 internal bridge network의
 ## 2026-10-19 — guard native 게시 OFF CI 출력 gate 실패
 
 [Draft PR #117/실행 근거](evidence/phase7-single-pod/guard-client-pr-117/README.md)에서 필수 CI7개는 PASS였지만 수동 build의 native_client는 `guard_image_native_output`으로 FAIL했다. source13개/runtime9개는 VM과 같고 native case 결과/기존 smoke7개는 CI에서 미기록/미실행이다.
-기존 검사가 stderr·stdout 크기·canary를 같은 코드로 합쳐 구체 조건과 원인은 UNKNOWN이다. [#118](https://github.com/daven-park/virtual_room_test/issues/118)의 후속은 판정 완화 없이 안전한 분기/byte count/returncode·부분 case 진단을 추가하고 기존 VM에서 재현/회귀·새 proof를 검증하는 것이다. auth/SDK/publish는 skipped, 실패 image/network/context 정리 PASS를 확인했으며 무변경 재시도/실제 GKE·부하는 중단했다. 원래 #116 실제 UID FAIL과 capacity UNKNOWN을 보존한다.
+기존 검사가 stderr·stdout 크기·canary를 같은 코드로 합쳐 구체 조건과 원인은 UNKNOWN이다. [#118](https://github.com/daven-park/IGotTicket/issues/118)의 후속은 판정 완화 없이 안전한 분기/byte count/returncode·부분 case 진단을 추가하고 기존 VM에서 재현/회귀·새 proof를 검증하는 것이다. auth/SDK/publish는 skipped, 실패 image/network/context 정리 PASS를 확인했으며 무변경 재시도/실제 GKE·부하는 중단했다. 원래 #116 실제 UID FAIL과 capacity UNKNOWN을 보존한다.
 
 목표는 1,000 VU를 감당하는 구조를 만들고, 필요한 기술을 실제 문제와 비교 근거로 설명하는 것이다.
 시나리오·자원·수집 경로가 다른 결과를 섞거나 장애를 만들어 기술 선택을 정당화하지 않는다.
@@ -343,7 +343,7 @@ Collector 지표 중단을 runner에 연결하고 dev Pod trace 안전 회수를
 
 ## 2026-10-04 PR 검토: 승인한 agent도 preflight가 거부한 문제
 
-관련 [이슈 #89](https://github.com/daven-park/virtual_room_test/issues/89), [PR #88](https://github.com/daven-park/virtual_room_test/pull/88).
+관련 [이슈 #89](https://github.com/daven-park/IGotTicket/issues/89), [PR #88](https://github.com/daven-park/IGotTicket/pull/88).
 진단 Helm env를 기존 `pod_state` → `image_admission`에 전달하면 `JAVA_TOOL_OPTIONS` 때문에
 미확인 외부 설정 오류로 중단됐다. 배포 후 5 VU 준비에 진입할 수 없는 코드 경로 문제이며 실제 GKE 부하 실패는 아니다.
 
@@ -377,12 +377,12 @@ tracing OFF를 유지했고 VM 시작·새 부하·replica/HPA·DB/Redis 변경�
 사용자가 현재 Mac /32 추가를 승인하여 기존 항목을 유지하고 추가했다.
 [변경 근거](evidence/phase7-single-pod/20261004-control-plane-access/access-restored.json)를 보존한다.
 이후 Pod/Argo 상태 확인과 tracing rollout/5 VU gate를 별도로 검증한다.
-runner 관측 전달 수정은 [이슈 #90](https://github.com/daven-park/virtual_room_test/issues/90)으로 추적한다.
+runner 관측 전달 수정은 [이슈 #90](https://github.com/daven-park/IGotTicket/issues/90)으로 추적한다.
 
 
 ## 2026-10-04 dev tracing 적용과 첫 5 VU 준비 중단
 
-[PR #91](https://github.com/daven-park/virtual_room_test/pull/91)은 CI/보안 검사 통과 후
+[PR #91](https://github.com/daven-park/IGotTicket/pull/91)은 CI/보안 검사 통과 후
 `3805a2c4b139fa12dbad11862fe0ee62e7ae7f3c`에 병합됐다. dev backend 한 Pod를 Recreate로
 교체해 새 UID `c2aeddd4-0fde-4e4a-8cef-503b1f6db500`, backend/Collector Ready·restart 0,
 두 dev Argo 앱 Synced/Healthy를 확인했다. frontend UID와 DB/Redis 사양·입장 정책은 유지했다.
@@ -397,7 +397,7 @@ Collector localhost 자체 지표/정제 저장소 관측은 통과했다. probe
 [실행·복구 근거](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/recovery-and-scope.json),
 [첫 중단 로그](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/5-diagnostics.jsonl),
 [rollout 근거](evidence/phase7-single-pod/phase7-20261004T045506Z-trace/rollout-state.json)을 보존한다.
-[이슈 #92](https://github.com/daven-park/virtual_room_test/issues/92)로 준비 단계·고정 오류 코드·
+[이슈 #92](https://github.com/daven-park/IGotTicket/issues/92)로 준비 단계·고정 오류 코드·
 검토한 스크립트의 소스 위치를 추가했다. 원시 exception 메시지/명령/응답은 기록하지 않는다.
 회귀 테스트 78개 PASS다. 도구 검증은 새 run ID의 5 VU부터 진행하고 실패 시 다시 중단한다.
 
@@ -465,9 +465,9 @@ Collector 수신/저장 span 40,430/40,430, 실패/거부/필터 폐기 0, 저�
 
 회복 195.612초부터 `observer_tracing_collector_counter_reset`이 발생했다.
 이때 감소한 것은 RSS gauge 213,565,440 → 201,175,040 bytes 하나뿐이며
-누적 span counter와 uptime은 감소하지 않았다. 관측기 버그를 [이슈 #94](https://github.com/daven-park/virtual_room_test/issues/94)로
+누적 span counter와 uptime은 감소하지 않았다. 관측기 버그를 [이슈 #94](https://github.com/daven-park/IGotTicket/issues/94)로
 등록하고 누적 counter/uptime만 검사하도록 수정했다. RSS 감소 정상·실제 counter 감소/uptime reset 실패를 검증했다.
-LB 상세 코드/nonce 전달 근거 누락은 [이슈 #95](https://github.com/daven-park/virtual_room_test/issues/95)로 보완했다.
+LB 상세 코드/nonce 전달 근거 누락은 [이슈 #95](https://github.com/daven-park/IGotTicket/issues/95)로 보완했다.
 로컬 회귀 테스트 80개 PASS다. 원래 stage/recovery FAIL을 PASS로 덮어쓰지 않는다.
 
 소유한 1,250개 cleanup, pending/uncertain 0, 마지막 유효 관측의 잔여 0,
@@ -483,7 +483,7 @@ stack은 `QueueService.toCreatedWaitingResponse → createWaitingSession → ent
 LB에 애플리케이션 500 1건도 있다. 이 메서드는 Redis 결과가 null 또는 `C:`가 아니면 예외를 낸다.
 `E:` 후 기존 세션 조회가 사라지는 경합 등을 조사할 필요가 있지만 실제 반환값·경합 순서는 미확정이다.
 [고정 코드 근거](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/1250-safe-application-error.json)와
-[조사 이슈 #96](https://github.com/daven-park/virtual_room_test/issues/96)을 남겼다. 이 이슈는 미해결이다.
+[조사 이슈 #96](https://github.com/daven-park/IGotTicket/issues/96)을 남겼다. 이 이슈는 미해결이다.
 
 과거 무계측 timeout과 첫 준비 실패 원인은 여전히 미확정이다. 이번 관측으로 확인한 것은
 현재 진단 profile의 초기 응답 timeout·Tomcat 포화·LB backend 선택 실패·별도 입장 500과 관측기 버그다.
@@ -492,11 +492,11 @@ LB에 애플리케이션 500 1건도 있다. 이 메서드는 Redis 결과가 nu
 새 고부하 실행 전 관측 보완과 회복 gate를 다시 검증한다. 다중 Pod 안전 gate 없이 확장하지 않는다.
 
 최종 검토에서 승인 tracing profile의 관측 CLI 옵션 누락 경로도
-[이슈 #97](https://github.com/daven-park/virtual_room_test/issues/97)로 기록했다.
+[이슈 #97](https://github.com/daven-park/IGotTicket/issues/97)로 기록했다.
 계정 생성 전 고정 오류 코드로 차단하고 회귀 검증했다. 실제 5/1250 실행은 옵션을 명시하여
 이 공백의 영향을 받지 않았다. 새 부하는 실행하지 않았다.
 
-최종 [PR #93](https://github.com/daven-park/virtual_room_test/pull/93)은 전체 CI/보안 검사 통과 후
+최종 [PR #93](https://github.com/daven-park/IGotTicket/pull/93)은 전체 CI/보안 검사 통과 후
 develop `b5daaf9d8eb9aaea17da6d90e5feb67e1566ba86`에 병합됐다. 두 dev 앱 Synced/Healthy,
 기존 진단 backend UID 유지·backend/Collector Ready·restart 0, 앱 health UP/API200,
 부하 VM TERMINATED를 [최종 점검](evidence/phase7-single-pod/phase7-20261004T051147Z-trace-1250/final-after-merge.json)으로 확인했다.
@@ -936,7 +936,7 @@ request profile의 `diagnostic_image=null`과 pending 상태 및 기존 dev valu
 
 종료 후 독립 재조회에서도 새 태그 manifest는 HTTP 404였다. 임시 registry config 0, Java/Collector 프로세스 0, Docker/socket/containerd inactive를 확인했다. request profile 확정·새 이미지 dev 적용은 수행하지 않았다.
 
-구현 브랜치를 push하고 develop 대상 [draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98)을 생성했다. 기록 시 develop `b5daaf9`과 충돌이 없고 merge/rollout은 하지 않았다. 최신 revision의 CI/보안 실행 결과는 PR checks와 본문을 따른다. 게시 blocker 해소 전 draft를 유지한다.
+구현 브랜치를 push하고 develop 대상 [draft PR #98](https://github.com/daven-park/IGotTicket/pull/98)을 생성했다. 기록 시 develop `b5daaf9`과 충돌이 없고 merge/rollout은 하지 않았다. 최신 revision의 CI/보안 실행 결과는 PR checks와 본문을 따른다. 게시 blocker 해소 전 draft를 유지한다.
 
 
 ### CI 진단 이미지 경로 구현·VM 검증 — 2026-10-06
@@ -964,7 +964,7 @@ CI unit 12개 PASS(실패/오류/skip 0), actionlint 1.7.12 PASS, 정상 pipelin
 
 ### CI 진단 이미지 게시·digest 확정 — 2026-10-07
 
-[수동 CI run 37483356577](https://github.com/daven-park/virtual_room_test/actions/runs/37483356577)은
+[수동 CI run 37483356577](https://github.com/daven-park/IGotTicket/actions/runs/37483356577)은
 source `f3b0566c7561af9df96337ef33d63eb07d43e118`의 진단 경로만 실행해 PASS했다.
 일반 changes/metadata/backend/frontend job은 SKIPPED였고 자동 배포/values 변경은 하지 않았다.
 [준비 summary](evidence/phase7-single-pod/ci-publication-37483356577/preparation-summary.json)와
@@ -1008,7 +1008,7 @@ SDK 제어 경로의 추가 읽기 재현에서 `tag@digest` 참조는 exit 1·�
 
 ### 최종 검토: main 진단 요청의 production 연결 차단 — 2026-10-07
 
-[리뷰 이슈 #99](https://github.com/daven-park/virtual_room_test/issues/99)를 등록했다.
+[리뷰 이슈 #99](https://github.com/daven-park/IGotTicket/issues/99)를 등록했다.
 기존 production은 main의 Build and Push Images success workflow_run을 구독한다.
 진단 true는 일반 job을 생략하는데 reusable job도 main을 if로 SKIP하면 금지된 요청이 성공 처리되어
 production 연결을 만들 수 있는 선언 경로다. 실제 게시 run은 feature 브랜치였고 main/production
@@ -1068,7 +1068,7 @@ GKE public management endpoint 응답을 기다리다가 실패한 것으로, Ar
 ## 2026-10-07 별도 dev values PR 준비 완료
 
 사용자 수락 후 Orca 후속 워크트리 `phase7-request-dev-values`를 만들고 선행 구현을 로컬로
-포함하여 exact image와 request flag ON을 준비했다. [Draft PR #101](https://github.com/daven-park/virtual_room_test/pull/101)은
+포함하여 exact image와 request flag ON을 준비했다. [Draft PR #101](https://github.com/daven-park/IGotTicket/pull/101)은
 #98 브랜치를 base로 후속 변경만 검토하며, #98 develop 반영 이후 base 전환·최종 CI 재검증이 필요하다.
 #101을 #98 브랜치에 먼저 병합하지 않는다. 이번 작업에서 두 PR의 실제 merge·rollout·부하는 수행하지 않았다.
 
@@ -1081,7 +1081,7 @@ Java/Collector 0·Docker/socket/containerd inactive, 사용자 VM RUNNING 유지
 #98의 최신 remote head `457fdfe`는 GitHub 검사 7개 모두 PASS다. #98도 request false 환경변수를
 Pod template에 추가하므로 develop 병합 시 기존 이미지로 Pod 교체가 발생할 수 있음을 PR에 명시했다.
 관측 코드 검증·values 준비 성공을 최초 1250 VU timeout·당시500 원인 해결로 해석하지 않는다.
-후속 head `4589d71`의 [수동 GitHub safety run](https://github.com/daven-park/virtual_room_test/actions/runs/37562312676)은
+후속 head `4589d71`의 [수동 GitHub safety run](https://github.com/daven-park/IGotTicket/actions/runs/37562312676)은
 documents·phase7-runner·secrets·infrastructure 4개 모두 PASS이며 GitGuardian도 PASS다.
 feature base PR은 develop/main pull_request CI 대상이 아니므로 수동 safety run을 실행했다.
 backend source는 후속에서 변경하지 않았으며 #101 base 전환 후 최종 CI는 별도 확인한다.
@@ -1103,8 +1103,8 @@ docs/evidence/phase7-single-pod/dev-values-retarget-20261007/에 보존한다. �
 rollback 일치·기존 검증 파일 SHA 보존을 확인했다. 새 profile 적용·부하는 미실행이며,
 최신 head `594cd5a`의 PR 검사 결과를 확인한 뒤 별도 적용 승인·idle/5 VU gate 순서를 따른다.
 
-최신 head `594cd5a`의 GitHub [build](https://github.com/daven-park/virtual_room_test/actions/runs/37565763800)·
-[safety](https://github.com/daven-park/virtual_room_test/actions/runs/37565763821) 및 GitGuardian 총 7개 검사가
+최신 head `594cd5a`의 GitHub [build](https://github.com/daven-park/IGotTicket/actions/runs/37565763800)·
+[safety](https://github.com/daven-park/IGotTicket/actions/runs/37565763821) 및 GitGuardian 총 7개 검사가
 모두 PASS다. #101 base develop·MERGEABLE·OPEN을 확인하고 검증 결과를 PR 본문에 반영했다.
 다음은 별도 values 적용 승인이다. #101 merge·새 profile 적용·부하는 아직 수행하지 않았다.
 
@@ -1285,7 +1285,7 @@ raw warning/OTLP/SQL/JWT/Redis 키는 Git에 저장하지 않는다.
 ## 2026-10-13 정리·최초 실패·점진 회수 구현의 이미지 게시
 
 1,250 VU 실패 후 준비한 bounded cleanup·고정 실패 코드/stop 연결·trace 점진 회수 구현을
-[Draft PR #102](https://github.com/daven-park/virtual_room_test/pull/102)에 포함했다. 후보/활성 profile 분리 후
+[Draft PR #102](https://github.com/daven-park/IGotTicket/pull/102)에 포함했다. 후보/활성 profile 분리 후
 기존 VM 검증 JAR을 CI에서 동일 SHA로 재현했고 새 이미지의 게시/manifest/pull/내부 SHA와 인증 정리를
 통과했다. [실행·보안·한계 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 남겼다.
 새 진단 방식의 VM fixture/CI artifact 검증이며 실제 GKE에 아직 적용하지 않았다. 기존 실패의 exclusive
@@ -1481,7 +1481,7 @@ native kubectl/TLS mock API 회귀를 기존 VM에 추가하는 것이다. 아�
 같은 backend Pod/Collector Ready·restart0, 두 앱 Synced/Healthy, VM worker0·runner18개/backup 보존을 확인했다.
 격리 진단의 가짜 자료/개인키·컨테이너는 제거하고 Docker3서비스를 다시 중지했다.
 [실제 타임라인·안전 로그·재현/복구 근거](evidence/phase7-single-pod/guard-live-execution-20261017/README.md),
-[버그 #116](https://github.com/daven-park/virtual_room_test/issues/116),
+[버그 #116](https://github.com/daven-park/IGotTicket/issues/116),
 [다음 구현 범위](PHASE7_GUARD_LIVE_VALIDATION_PLAN.md#uid-실패-후-제안하는-client-보완)를 따른다.
 #116/#108 Open·원래 C4/C4R1 FAIL·1250VU 단독 원인/capacity UNKNOWN을 유지한다.
 

@@ -111,6 +111,6 @@ VM 검증·게시·실제 실행 여부와 최초 실패는 각각 별도 근거
 
 이 모드는 최종 EOF 회수 뒤 unknown nonce·중복 span·partial tail·미회수 byte를0으로 요구하고, 전체 표본 coverage/roles와 matched/expected 수를 검증한다. 실제 accepted/sent delta 두 값을 고유 정제 span 수와 각각 대조한다. metric 누락·비정수·상반된 수를0으로 추론하지 않고 고정 bounded_trace_integrity_failed 이유/안전 수치와 기존 tracing 실패 code로 중단한다. 이 강화는 기본 full 모드와 guard runtime13을 바꾸지 않는다.
 
-필수 HTTP/DB acquire/DB query/Redis 역할은 **각 표본 nonce마다** 요구한다. 다른 요청의 역할 union으로 누락을 메우지 않으며 `sampled_required_roles_missing`과 누락 요청 수만 남긴다. [#125](https://github.com/daven-park/virtual_room_test/issues/125)의 두 요청 union 회귀로 이를 확인한다. JWT 단계에서 실패해 DB 역할이 없는 표본도 증거 완전성 FAIL이며, 원래 JWT 실패 원인을 유지하고 instrumentation의 단독 장애로 단정하지 않는다. 앱 OFF/ON smoke의 HTTP coverage·누적 역할 검증과 이 최종 gate를 구분한다.
+필수 HTTP/DB acquire/DB query/Redis 역할은 **각 표본 nonce마다** 요구한다. 다른 요청의 역할 union으로 누락을 메우지 않으며 `sampled_required_roles_missing`과 누락 요청 수만 남긴다. [#125](https://github.com/daven-park/IGotTicket/issues/125)의 두 요청 union 회귀로 이를 확인한다. JWT 단계에서 실패해 DB 역할이 없는 표본도 증거 완전성 FAIL이며, 원래 JWT 실패 원인을 유지하고 instrumentation의 단독 장애로 단정하지 않는다. 앱 OFF/ON smoke의 HTTP coverage·누적 역할 검증과 이 최종 gate를 구분한다.
 
 새 Pod의 Collector는 lazy counter가 없을 수 있다. bounded 세션의 계정을 만들기 전에 별도 승인된1표본 calibration 또는 full5VU 도구 gate를 먼저 수행하고 실제 accepted/sent 값과 새 profile identity를 확인한다. constructor도 queue 부하 직전에 두 counter의 실제 정수·일치를 다시 확인한다. 이전 stage가 남긴 전체 known sampled nonce와 저장량은 다음 보존 gate까지 유지한다.

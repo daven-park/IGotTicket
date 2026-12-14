@@ -8,7 +8,7 @@
   "spec": {
     "project": "virtual-room-dev",
     "source": {
-      "repoURL": "git@github.com:daven-park/virtual_room_test.git",
+      "repoURL": "git@github.com:daven-park/IGotTicket.git",
       "targetRevision": "REQUIRED_REVIEWED_VALIDATION_SHA",
       "path": "deploy/helm/virtual-room",
       "helm": {

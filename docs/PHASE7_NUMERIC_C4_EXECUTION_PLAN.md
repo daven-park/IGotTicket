@@ -100,7 +100,7 @@ VM mock/회귀는 새 코드가 필요할 때 기존VM에서만 한다. 부하 �
 
 이 계획은IaC apply·증설/replica/HPA·DB/Redis reset·rawJFR/OTLP 보관·새image/values 변경·storage 생성·
 종료한redis-fault 재생성·100~1500VU를 포함하지 않는다. main production 경로를 유지한다.
-C4 PASS 뒤에도 [#108](https://github.com/daven-park/virtual_room_test/issues/108)의 Pod 교체 전 자료 보존과
+C4 PASS 뒤에도 [#108](https://github.com/daven-park/IGotTicket/issues/108)의 Pod 교체 전 자료 보존과
 C5 live retention/동시reclaim gate를 별도로 준비한다. C6 증량은 그 실제 근거 이후다.
 문서만의독립PR은 생성하지 않으며 PR 생성 시 해결 이슈 연결/병합 후Closed 확인은 [Git 규칙](GIT_RULES.md)을 따른다.
 

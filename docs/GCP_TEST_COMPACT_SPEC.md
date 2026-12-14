@@ -72,7 +72,7 @@ unless-stopped 정책에 따라 재시작 대상에서 제외되므로 다음 �
 
 스펙 c2bbe89와 테스트 b3c0bb8 순서로 작성했다. test_schedule 입력이 없는 기존 소스에서
 TIME-01이 KeyError로 red였고, 구현 후 정적 placement 16개가 통과했다.
-[e339c93의 CI 47471432182](https://github.com/daven-park/virtual_room_test/actions/runs/47471432182)에서
+[e339c93의 CI 47471432182](https://github.com/daven-park/IGotTicket/actions/runs/47471432182)에서
 Terraform fmt·세 디렉터리 init/validate·plan-only mock 10개·placement 16개·Compose 8개·합성 데이터
 재시작/접근 차단·Ansible syntax를 통과했다. 첫 CI의 테스트 파일 정렬을 수정했고, Terraform 1.9
 plan 단계에서 unknown인 self_link/region 값 비교는 정책 이름·입력·VM 연결 개수 검사로 바꿨다.
@@ -82,7 +82,7 @@ plan 단계에서 unknown인 self_link/region 값 비교는 정책 이름·입�
 [GCP 예약 가동과 권한·시간 제약](https://docs.cloud.google.com/compute/docs/instances/schedule-instance-start-stop),
 [Docker 재시작 정책](https://docs.docker.com/engine/containers/start-containers-automatically/)을 따른다.
 
-스펙 bb6f300 → 테스트 d22657a에서 7개 중 4 fail/2 error로 기존 3-host 구성이 수락 기준에 미달하는 것을 확인했다. 구현 후 가벼운 정적 검사에서 13개 placement 테스트와 8개 Compose 정의가 통과했다. production의 역할/라우팅 6개 출력은 e5b6546과 전체 JSON equality로 동일함을 확인했다. 구현 989ebae의 [GitHub-hosted 실행 47372553161](https://github.com/daven-park/virtual_room_test/actions/runs/47372553161)이 통과했다. Terraform fmt, 세 디렉터리 read-only lock/backend-disabled init·validate, production/compact/rejected-production mock 세 건, placement 13개, Compose 8개, Ansible syntax와 합성 data rehearsal을 확인했다. 합성 PG의 역할별 쓰기·잘못된 암호 거부·교차 DB/관리 DB 거부, Redis 익명 접근 거부와 PG/Redis 재시작 후 보존을 통과했다. 해당 fixture는 애플리케이션 이미지 기동이나 VM 메모리 용량을 검증하지 않는다.
+스펙 bb6f300 → 테스트 d22657a에서 7개 중 4 fail/2 error로 기존 3-host 구성이 수락 기준에 미달하는 것을 확인했다. 구현 후 가벼운 정적 검사에서 13개 placement 테스트와 8개 Compose 정의가 통과했다. production의 역할/라우팅 6개 출력은 e5b6546과 전체 JSON equality로 동일함을 확인했다. 구현 989ebae의 [GitHub-hosted 실행 47372553161](https://github.com/daven-park/IGotTicket/actions/runs/47372553161)이 통과했다. Terraform fmt, 세 디렉터리 read-only lock/backend-disabled init·validate, production/compact/rejected-production mock 세 건, placement 13개, Compose 8개, Ansible syntax와 합성 data rehearsal을 확인했다. 합성 PG의 역할별 쓰기·잘못된 암호 거부·교차 DB/관리 DB 거부, Redis 익명 접근 거부와 PG/Redis 재시작 후 보존을 통과했다. 해당 fixture는 애플리케이션 이미지 기동이나 VM 메모리 용량을 검증하지 않는다.
 
 문서 링크는 index 전체 2,592개 대상에서 누락 0개였다. 후보 변경의 파일명 전용 위험 패턴 검사와 whitespace 검사를 통과했다. 전용 Gitleaks/GitGuardian 검사는 미실행이다. 애플리케이션 production 코드를 변경하지 않아 이 작업의 앱 커버리지는 측정하지 않았다. GCP API·계정·리소스·실데이터·이미지 게시·실서비스 배포는 실행하지 않았다.
 

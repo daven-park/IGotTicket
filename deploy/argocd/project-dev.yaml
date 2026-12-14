@@ -6,7 +6,7 @@ metadata:
 spec:
   description: Virtual Room and echo GKE dev GitOps
   sourceRepos:
-    - git@github.com:daven-park/virtual_room_test.git
+    - git@github.com:daven-park/IGotTicket.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: virtual-room-demo

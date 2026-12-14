@@ -30,7 +30,7 @@ AWS wrapper는 기존 서비스 이름·TLS 선택·Compose 네트워크와 port
 수정 전 소스에서 8개 테스트 중 7개가 공통 모듈/검증기 부재로 error였고 기존 출력 검사는 통과했다.
 기존 출력 fixture는 구현 전에 7514ec5에서 생성했으며 실제 비밀값·runtime 파일·cloud state를 포함하지 않는다.
 
-[CI 47490649183](https://github.com/daven-park/virtual_room_test/actions/runs/47490649183)은 고정된 테스트
+[CI 47490649183](https://github.com/daven-park/IGotTicket/actions/runs/47490649183)은 고정된 테스트
 커밋을 별도 디렉터리에 checkout해 8개 중 7 error의 red를 재현하고, 현재 source에서 공통 템플릿 8개,
 AWS demo 18개, 통합 라우팅 1개, placement 26개로 총 53개 unit test를 통과했다.
 AWS 두 조합과 GCP 열 조합의 전체 bundle canonical hash 및 Caddyfile 원문이 기존 fixture와 같았다.

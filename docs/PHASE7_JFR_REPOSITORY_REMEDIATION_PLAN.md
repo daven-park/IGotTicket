@@ -99,7 +99,7 @@ JRE metadata 조회에서 JVM 환경 옵션을 제거하는 helper와 관련 VM3
 ### push와 Draft 구현 PR 진행 (2026-10-15 후속 수락)
 
 사용자 후속 진행 지시로 최신 `origin/develop` `9bcc68c`를 fetch하고 충돌 없음·실제 구현 diff·보안/문서 검사를 확인했다.
-구현 head `89f2690`을 push하고 [Draft fix PR #113](https://github.com/daven-park/virtual_room_test/pull/113)을 `develop` 대상으로 생성했다.
+구현 head `89f2690`을 push하고 [Draft fix PR #113](https://github.com/daven-park/IGotTicket/pull/113)을 `develop` 대상으로 생성했다.
 해당 구현 head의 PR CI·보안 검사7개가 모두 PASS이며, 이 기록을 추가하는 문서 commit의 검사와 구분한다.
 PR 본문의 `Closes #112`와 이슈 본문의 실제 PR 링크를 모두 확인했다. 기본 브랜치가 `main`이므로
 develop PR의 닫기 키워드만으로 이슈 자동 종료를 기대하지 않는다. #112는 병합/해결 검증 전 Open이며 #108도 Open이다.

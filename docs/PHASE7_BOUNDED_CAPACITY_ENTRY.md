@@ -1,7 +1,7 @@
 # 유한 무삭제 capacity 실험의 진입 조건
 
 2026-10-26 현재 [READY 전제 재현과 controlled WAITING 전체 VM 선행 검증](evidence/phase7-single-pod/retry-state-validation-20261026/README.md)을 통과했다. 실제 저장 budget 중단·in-flight drain/증가량·정상 누적 보존과 별도 JWT 역할 FAIL을 검증했으며 과거 FAIL/누락 상태 UNKNOWN은 유지한다.
-[#134](https://github.com/daven-park/virtual_room_test/issues/134)의 VM 선행 근거를 준비했지만 실제100VU 이상은 아직 실행하지 않았다. 변경 검토/병합과 fresh 실제 Pod/Collector/source·누적 저장 여유·한 단계 실행 gate가 남아 있다.
+[#134](https://github.com/daven-park/IGotTicket/issues/134)의 VM 선행 근거를 준비했지만 실제100VU 이상은 아직 실행하지 않았다. 변경 검토/병합과 fresh 실제 Pod/Collector/source·누적 저장 여유·한 단계 실행 gate가 남아 있다.
 이 문서는 기존 중단 조건을 완화하거나 C5 전체를 완료 처리하지 않는다.
 
 ## 개념: 표본 제한, 유한 실험, 전체 C5

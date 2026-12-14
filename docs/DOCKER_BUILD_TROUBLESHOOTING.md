@@ -104,7 +104,7 @@ RUN --mount=type=cache,target=/root/.npm npm ci
 
 | 구분 | Commit/Run | Backend image job | Frontend image job | 전체 workflow duration | 비고 |
 |------|------------|-------------------|--------------------|-------------------------|------|
-| 변경 전 baseline | [`29399435059`](https://github.com/daven-park/virtual_room_test/actions/runs/29399435059), 2026-07-15 `develop` | 1m32s (`Build backend image`) | 18s (`Build frontend image`) + 28s push | 3m07s | 단일 job, 순차 docker build/push |
+| 변경 전 baseline | [`29399435059`](https://github.com/daven-park/IGotTicket/actions/runs/29399435059), 2026-07-15 `develop` | 1m32s (`Build backend image`) | 18s (`Build frontend image`) + 28s push | 3m07s | 단일 job, 순차 docker build/push |
 | 변경 후 cold cache | TODO: 적용 직후 첫 run 링크/sha | TODO | TODO | TODO | Buildx cache 최초 생성 |
 | 변경 후 warm cache | TODO: 두 번째 이후 run 링크/sha | TODO | TODO | TODO | gha cache 재사용 기대 |
 

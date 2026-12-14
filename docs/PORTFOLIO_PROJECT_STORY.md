@@ -169,7 +169,7 @@ dev 적용·실제 Pod SHA·idle 관측·VM runner 준비를 #101 병합 뒤 확
 근거: [Phase 6 완료 범위](PHASE6_EXIT_CRITERIA.md),
 [진단 이미지 게시 계약](PHASE7_IMAGE_PUBLICATION.md),
 [게시 summary](evidence/phase7-single-pod/ci-publication-37483356577/publication-summary.json),
-[구현 Draft PR #98](https://github.com/daven-park/virtual_room_test/pull/98).
+[구현 Draft PR #98](https://github.com/daven-park/IGotTicket/pull/98).
 
 ## 4. 1,250 VU 결과와 현재 한계
 

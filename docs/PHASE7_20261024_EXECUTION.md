@@ -16,7 +16,7 @@
 
 앞선 새 runner 설치 전 준비 기록: 2026-10-25 KST [numeric 진단 보완·완전 VM 회귀와 읽기 전용 실관측](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md)을 완료했다. 기존 gate/이미지/실제 설치 runner는 유지하며 과거 full5 원인 UNKNOWN·원래 FAIL은 보존한다. 새 진단 runner VM 설치/동일5VU 원인 재현과 bounded/C5·증량은 미실행이다.
 
-앞선 첫 full5 실패 기록: 2026-10-25 KST [full5 후속 결과/정리·보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md): 새 Pod에서 idle122초/13표본은 PASS였지만 VM5VU는 약118초에 `numeric_not_ready`로 중단했다. 마지막 heartbeat는 loop2/failure NONE/JFR 약0.92MiB이며 판정 시각 상한·RPC/세부 조건이 없어 원인 일부는 UNKNOWN이다. [#127](https://github.com/daven-park/virtual_room_test/issues/127)에 진단 공백을 기록하고5초 gate를 유지한 수치/고정 조건 로깅을 보완한다. bounded5/C5·100이상 증량은 실행하지 않는다. 최초 run/회복 결과와 종료 후 서비스 정상은 별도 기록한다.
+앞선 첫 full5 실패 기록: 2026-10-25 KST [full5 후속 결과/정리·보존](evidence/phase7-single-pod/full5-numeric-stop-20261025/README.md): 새 Pod에서 idle122초/13표본은 PASS였지만 VM5VU는 약118초에 `numeric_not_ready`로 중단했다. 마지막 heartbeat는 loop2/failure NONE/JFR 약0.92MiB이며 판정 시각 상한·RPC/세부 조건이 없어 원인 일부는 UNKNOWN이다. [#127](https://github.com/daven-park/IGotTicket/issues/127)에 진단 공백을 기록하고5초 gate를 유지한 수치/고정 조건 로깅을 보완한다. bounded5/C5·100이상 증량은 실행하지 않는다. 최초 run/회복 결과와 종료 후 서비스 정상은 별도 기록한다.
 
 2026-10-25 KST [실제 guarded 전환 후속 검증](evidence/phase7-single-pod/bounded-live-rollout-20261025/README.md)은 PASS다. 원래 제어기 FAIL/복구 UNKNOWN을 별도 보존했고 새 Sync 없이 동일 작업을 검증했다. 새 Pod 런타임·소유 hook/CM 정리를 확인하고 VM runner18 설치·hello·fresh preflight를 통과했다. idle·full5/C5·최신 단계별 capacity는 순차 확인 중이다.
 
@@ -47,18 +47,18 @@ IaC apply·노드 증설·전체 DB/Redis 초기화·종료한 redis-fault 재�
 
 ## 구현과 검증 중단 이력
 
-[Draft PR122](https://github.com/daven-park/virtual_room_test/pull/122)에 다음 구현과 실제 근거를 모았다.
+[Draft PR122](https://github.com/daven-park/IGotTicket/pull/122)에 다음 구현과 실제 근거를 모았다.
 
 1. [전체 요청 진단/제한된 상세 trace](PHASE7_BOUNDED_TRACE_PLAN.md): 기본 full은 유지하고 opt-in에서만 표본·cleanup trace를 제한한다. 전체 enter의 고정 오류/HTTP·GC·Redis 관측은 계속 요구한다. 새00/01 filter의 이미지 검증과 capability가 없으면 계정 준비 전에 거부한다.
 2. [고정 배포 의도/외부 fresh receipt](PHASE7_EXTERNAL_BINDING_PLAN.md): CI·검토·병합과5분 영수증의 결합을 푼다. 실제 guard의 TTL/source/hash와 승인 이미지/한 Pod 권한은 유지하며, 외부 binding 작성 operator의 독립 receipt 검증을 신뢰하는 경계를 명시한다.
-3. 초기 외부 CI 구조 검사에서 정상 quoted 출력 거부/주석을 통한 실행 args 오판정을 독립 리뷰로 발견해 [#123](https://github.com/daven-park/virtual_room_test/issues/123)에 기록했다. 실제 YAML 구조·정확한 command/args/권한·중복key/alias/크기 검사와 회귀로 보완 중이다. 미적용 후보에서 발견했으며 dev를 배포한 뒤 발견한 장애로 쓰지 않는다.
+3. 초기 외부 CI 구조 검사에서 정상 quoted 출력 거부/주석을 통한 실행 args 오판정을 독립 리뷰로 발견해 [#123](https://github.com/daven-park/IGotTicket/issues/123)에 기록했다. 실제 YAML 구조·정확한 command/args/권한·중복key/alias/크기 검사와 회귀로 보완 중이다. 미적용 후보에서 발견했으며 dev를 배포한 뒤 발견한 장애로 쓰지 않는다.
 4. 새 JAR은 backend105개와 dev 동일 JRE 대조를 통과했다. 추가 VM 통합 fixture에서 첫 OFF assertion의 상세 원인은 진단 누락으로 UNKNOWN이다. 보완한 같은 소스의 OFF 재검증은 통과했지만 ON assertion도 FAIL하여 새 이미지 게시/실제 부하를 중단하고 진단을 보강 중이다. JAR 단위검사 성공을 통합/C5 PASS로 쓰지 않는다.
 
 첫 PR CI head410c332의 infrastructure/phase7-runner는 회귀 step에서 FAIL이고 backend/frontend/문서/보안은 PASS였다. 원시 CI 로그는 내려받지 않았다. 해당 step metadata와 코드 리뷰 결함을 구분하며, 원시 assertion 세부 사항은 UNKNOWN이다. 후속 CI에는 test ID·고정 오류/안전 위치·원래 결과를 남기는 summary를 추가해 진단 공백을 줄인다.
 
 [후속 head e2c9471의 CI 실패 근거](evidence/phase7-single-pod/pr122-ci-40093124391/README.md)에서 실제 test ID/행을 확보했다. SystemExit fixture의 stdlib discovery 판정 가정과 guard fixture의 quoted YAML 표현 가정이 각각 원인이다. 서비스 부하 실패로 기록하지 않는다. 별도 VM ON 진단의 ASSERT_019는 parser64KiB 상한과 fixture256KiB tail 불일치 가능성이 있어 실제 ERROR 존재를 아직 확정하지 않았다. 원문 대신 입력 길이/observed/고정 카운트로 구분하는 최소 진단을 진행한다.
 
-후속 [동일 JAR/JRE의 OFF·ON 검증](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)을 완료했다. private parser adapter로 전체 bounded tail을 나눠 관측한 ON은 PASS이며 기존 FAIL/UNKNOWN은 보존한다. 이 근거로 새 exact source/JAR의 CI 게시 후보를 준비했다. 별도 독립 리뷰에서 표본 전체 역할 union이 개별 trace 누락을 가리는 [#125](https://github.com/daven-park/virtual_room_test/issues/125)를 발견해 최종 runner 검사를 요청별로 보완한다. 실제 새 이미지 게시/활성화·용량 검증은 아직 미실행이다.
+후속 [동일 JAR/JRE의 OFF·ON 검증](evidence/phase7-single-pod/bounded-image-validation-20261024/README.md)을 완료했다. private parser adapter로 전체 bounded tail을 나눠 관측한 ON은 PASS이며 기존 FAIL/UNKNOWN은 보존한다. 이 근거로 새 exact source/JAR의 CI 게시 후보를 준비했다. 별도 독립 리뷰에서 표본 전체 역할 union이 개별 trace 누락을 가리는 [#125](https://github.com/daven-park/IGotTicket/issues/125)를 발견해 최종 runner 검사를 요청별로 보완한다. 실제 새 이미지 게시/활성화·용량 검증은 아직 미실행이다.
 
 ## 이어갈 순서
 

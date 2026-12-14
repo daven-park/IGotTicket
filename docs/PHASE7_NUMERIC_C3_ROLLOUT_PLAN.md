@@ -10,7 +10,7 @@
 GC/loop/native latency와 실패 요청 구간을 대조하기 위한 준비이며 새1,000VU capacity나 과거1,250VU의
 단독 root cause 해결을 선언하는 단계가 아니다. 전체 순서는 [C 단계 기준](PHASE7_NUMERIC_DEV_ROLLOUT_PLAN.md)을 따른다.
 
-[PR #104](https://github.com/daven-park/virtual_room_test/pull/104)는2026-10-14T13:58:22Z에 develop
+[PR #104](https://github.com/daven-park/IGotTicket/pull/104)는2026-10-14T13:58:22Z에 develop
 `9ea77847b502a4839c5fb75a0b9bf9f1ed8a7743`로 병합됐다. 현재 worktree도 fast-forward했다.
 [사전 점검/접근 실패·원인·VM source 근거](evidence/phase7-single-pod/numeric-c3-plan-20261014/README.md)를 따른다.
 
@@ -133,7 +133,7 @@ S0 ACL update DONE·두 앱9ea7784 Synced/Healthy·기존 Pod UID/Ready/restart0
 그 gate 뒤에만 values 병합/Argo Recreate·새 runtime/numeric·실제 VM 교체/hello를 수행한다.
 C3-A 완료를 C3-B 적용·C4 계정/idle/5VU·C5 live reclaim·C6 고부하 승인으로 확장하지 않는다.
 
-[Draft values PR #106](https://github.com/daven-park/virtual_room_test/pull/106)에서 후보/복구본/helper·VM 근거를 함께 검토한다. 새 Helm diff/rollback 회귀는 infrastructure CI에 연결했다. 최신 checks는 PR 기준이며 Draft/actual trace gate 보류를 유지한다.
+[Draft values PR #106](https://github.com/daven-park/IGotTicket/pull/106)에서 후보/복구본/helper·VM 근거를 함께 검토한다. 새 Helm diff/rollback 회귀는 infrastructure CI에 연결했다. 최신 checks는 PR 기준이며 Draft/actual trace gate 보류를 유지한다.
 
 ## 2026-10-15 #106 반영 발견·C3-B 관측 FAIL
 

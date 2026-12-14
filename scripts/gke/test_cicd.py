@@ -57,7 +57,7 @@ class CICDContracts(unittest.TestCase):
         self.m = importlib.util.module_from_spec(spec); spec.loader.exec_module(self.m)
         self.env = dict(GITHUB_REPOSITORY_ID='1244380804', GITHUB_REPOSITORY_OWNER_ID='80505099',
             GITHUB_REF='refs/heads/develop', GITHUB_SHA=OTHER, GITHUB_EVENT_NAME='push',
-            GITHUB_WORKFLOW_REF='daven-park/virtual_room_test/.github/workflows/gke-develop.yml@refs/heads/develop',
+            GITHUB_WORKFLOW_REF='daven-park/IGotTicket/.github/workflows/gke-develop.yml@refs/heads/develop',
             GITHUB_ACTIONS='true', RUNNER_ENVIRONMENT='github-hosted', GITHUB_RUN_ID='12')
         self.run = dict(id=12, workflow_id=7, head_sha=OTHER, head_branch='develop', event='push',
                         conclusion='success', head_repository={'id': 1244380804})
@@ -75,7 +75,7 @@ class CICDContracts(unittest.TestCase):
 
     def test_CD_01_controller_is_default_branch_but_cannot_deploy_main_source(self):
         env = {**self.env, 'GITHUB_REF': 'refs/heads/main', 'GITHUB_EVENT_NAME': 'workflow_run',
-               'GITHUB_WORKFLOW_REF': 'daven-park/virtual_room_test/.github/workflows/gke-deploy.yml@refs/heads/main'}
+               'GITHUB_WORKFLOW_REF': 'daven-park/IGotTicket/.github/workflows/gke-deploy.yml@refs/heads/main'}
         self.m.controller_context(env)
         with self.assertRaises(ValueError): self.m.controller_context(self.env)
         with self.assertRaises(ValueError): self.m.controller_context(env, verify_now=True)

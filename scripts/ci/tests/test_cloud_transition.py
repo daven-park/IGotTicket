@@ -17,6 +17,36 @@ def read_workflow(name):
     return workflow, workflow.get('on', workflow.get(True))
 
 
+class GameGateDiagnosticsTests(unittest.TestCase):
+    def test_game_gate_prints_the_build_log_when_the_jar_fails(self):
+        workflow, _ = read_workflow('gke-app-verification')
+        step = next(s for s in workflow['jobs']['game-http']['steps']
+                    if s.get('name', '').startswith('Check standalone game'))
+        script = step['run'].split("<<'PY'\n", 1)[1].rsplit('PY', 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            gradlew = Path(tmp, 'backend/gradlew')
+            gradlew.parent.mkdir(parents=True)
+            gradlew.write_text("echo 'error: sample compile failure' >&2\nexit 1\n")
+            result = subprocess.run(['python3', '-B', '-c', script], cwd=tmp,
+                                    capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn('error: sample compile failure', result.stdout)
+
+    def test_game_gate_keeps_the_last_error_after_many_warnings(self):
+        workflow, _ = read_workflow('gke-app-verification')
+        step = next(s for s in workflow['jobs']['game-http']['steps']
+                    if s.get('name', '').startswith('Check standalone game'))
+        script = step['run'].split("<<'PY'\n", 1)[1].rsplit('PY', 1)[0]
+        with tempfile.TemporaryDirectory() as tmp:
+            gradlew = Path(tmp, 'backend/gradlew')
+            gradlew.parent.mkdir(parents=True)
+            gradlew.write_text("for i in $(seq 100); do echo \"warning $i\" >&2; done\n"
+                               "echo 'error: final failure'\nexit 1\n")
+            result = subprocess.run(['python3', '-B', '-c', script], cwd=tmp,
+                                    capture_output=True, text=True, timeout=60)
+        self.assertIn('error: final failure', result.stdout)
+
+
 class WorkflowRoutingTests(unittest.TestCase):
     def assert_pr_paths(self, events, branches, paths):
         trigger = events['pull_request']

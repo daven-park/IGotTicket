@@ -190,7 +190,7 @@ login limiter의 다중 Pod 안전성 gate 후2 Pod/필요한 HPA 비교로 개�
 
 ## 2026-10-13 3단계 완료
 
-[Draft 구현 PR #102](https://github.com/daven-park/virtual_room_test/pull/102)을 develop 대상으로 push/생성하고
+[Draft 구현 PR #102](https://github.com/daven-park/IGotTicket/pull/102)을 develop 대상으로 push/생성하고
 실행 SHA `6af8a77`의 PR 검사7개를 통과했다. 같은 exact SHA의 진단 모드 CI 게시도 성공했다.
 [게시·digest/pull·정리 근거](evidence/phase7-single-pod/ci-publication-38269001485/README.md)를 따른다.
 이미지 후보 게시만 완료했으며 PR은 미병합, 활성 dev values/profile·VM 실행 source는 그대로다.
@@ -217,7 +217,7 @@ Argo develop `9259063` Synced/Healthy와 기존 image/JAR·1 Pod·Ready/restart0
 실제 runner는12개 중3개 SHA만 일치하고3개 파일이 없어 다음 반영/handshake gate가 필요하다.
 이번에는 준비와 별도 Draft values PR만 진행하며 merge/Pod 교체·실제 runner 교체·idle/5VU·부하는 미실행이다.
 
-[Draft values PR #103](https://github.com/daven-park/virtual_room_test/pull/103)을 develop 대상으로 push/생성했다. 미병합이며 최신 CI 검토 후 적용 승인/merge 경계를 따른다.
+[Draft values PR #103](https://github.com/daven-park/IGotTicket/pull/103)을 develop 대상으로 push/생성했다. 미병합이며 최신 CI 검토 후 적용 승인/merge 경계를 따른다.
 
 ## 2026-10-14 실제 적용·runner·idle 완료
 

@@ -319,7 +319,7 @@ argocd admin initial-password -n argocd
 UI에서 `virtual-room-dev` Application을 선택해 다음을 확인한다.
 
 - `Sync Status: Synced`, `Health: Healthy`
-- **App Details → Source**: repository `git@github.com:daven-park/virtual_room_test.git`, branch `phase6-gke`
+- **App Details → Source**: repository `git@github.com:daven-park/IGotTicket.git`, branch `phase6-gke`
 - **Tree**: Ingress → Service/NEG → Deployment → Pod 연결과 각 리소스 상태
 - **History and Rollback**: Git commit 단위의 배포 이력
 
