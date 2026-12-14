@@ -30,13 +30,28 @@ worker가 없으면 CI는 기동하지 않고 기다린다. 수동 `verify_now`�
 | UNCHANGED | 이미 검증된 source/image. 추가 rollout 없음 |
 | DEFERRED | 시간 밖 또는 worker 없음. 다음 운영 창까지 대기, 실제 배포 성공과 구분 |
 | NO_CURRENT_SUCCESSFUL_BUILD / STALE_SOURCE_SKIPPED | 최신 develop의 성공 artifact 없음. 기존 transaction 복구만 허용 |
-| DB_REVIEW_REQUIRED | core/game SQL 이력 변경. DB 호환성과 복구 계획을 별도로 검토하기 전 자동 적용 보류 |
+| DB_REVIEW_REQUIRED | core/game SQL 이력 변경. 유효한 `gke-db-approval`이 없으면 자동 적용 보류. 아래 [DB 변경 배포](#db-변경-배포) 절차를 따른다 |
+| DB_RESTORE_REVIEW | 승인된 DB 변경 배포가 실패해 앱 이미지는 이전 검증본으로 돌아갔지만 DB는 새 스키마일 수 있음. 자동 복원 없음. 운영자가 백업 복원 여부를 결정 |
 | PREVIOUSLY_FAILED | 같은 source가 실패·복귀함. 자동 반복 금지, 원인 수정 또는 검토한 수동 검증 필요 |
 | FAILED | 이전 image 복귀 여부는 ConfigMap phase와 후속 검증으로 확인. 성공으로 취급하지 않음 |
 
 GitHub Actions 요약에는 고정 상태만 남긴다. 로그·artifact에 토큰, 인증 파일, Secret, DB 행이나 원시 stderr를 넣지 않는다.
 ConfigMap `gke-release-state`는 image/source/fingerprint만 보관하며 resourceVersion으로 충돌을 거부한다.
 수동으로 앱 image를 바꾸면 자동 배포가 drift를 거부하므로 운영자가 검증 후 기준을 조정해야 한다.
+
+## DB 변경 배포
+
+2026-12-14 사용자 결정: SQL 이력이 바뀐 develop 빌드는 운영자의 백업과 승인 뒤에만 controller가 전개한다([CD-12, CD-13](GKE_CICD_SPEC.md)).
+운영자 도구 `scripts/gke/db_release.py`는 운영자 본인 자격 증명(kubectl DNS endpoint)으로만 실행하고 CI에서 실행하지 않는다.
+deployer는 `gke-db-approval`을 읽기만 한다(`get`). exec·Secret 권한은 없다.
+
+1. 운영 창(평일 09:10–17:30 KST)과 worker 가동을 확인한다. `kubectl auth can-i`로 deployer 권한이 `get`만인지 확인한다.
+2. 백업: `python3 scripts/gke/db_release.py backup --out ~/.local/share/igotticket/db-backups` 로 core(`ticketing`)·game(`practice`)을 `pg_dump --format=custom`으로 받는다. 저장소 안의 무시되지 않은 경로는 거부한다. 출력 JSON(파일, SHA-256, 크기, `backed_up_at`)을 보관한다.
+3. 대상 release: 성공한 `GKE develop images` 실행의 `gke-develop-release` artifact(`gh run download <run> -n gke-develop-release`)를 받는다.
+4. 승인: `python3 scripts/gke/db_release.py approve --release <release.json> --backup-summary <backup.json> --approved-by <이름>` 은 live `gke-release-state`의 verified fingerprint를 from으로 `gke-db-approval`을 쓴다. 72시간 안에만 유효하고 대상 source SHA·fingerprint가 정확히 맞아야 한다.
+5. 전개: 다음 예약 실행을 기다리거나 `GKE develop deploy controller`를 수동 실행한다. 결과가 VERIFIED면 verified fingerprint가 바뀌어 승인은 다시 쓰이지 않는다.
+6. 확인: readiness·HTTPS·공개 API·화면을 점검하고 결과를 PROGRESS에 남긴다.
+7. `DB_RESTORE_REVIEW`이면 앱은 이전 이미지로 돌아간 상태다. 이전 앱이 새 스키마로 정상 동작하는지 먼저 확인하고, 필요할 때만 `restore --dump <파일> --database core|game --backup-summary <json> --confirm <SHA-256>`로 복원한다. 다른 DB용 덤프와 체크섬 불일치는 거부한다.
 
 ## 권한과 변경 경계
 

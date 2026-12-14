@@ -59,3 +59,5 @@ DuckDNS 인증을 기다리는 동안에도 3단계 임시 주소의 기능·복
 후보 CI는 cloud account 없이 원래 red 9건과 readiness red 1건을 재현하고 현재 unit 10건, 공통 Caddy unit 8건,
 Terraform mock 3건과 Caddy 설정 2종을 검사한다. 실제 GKE admission·PVC·image pull·TLS·네트워크·데이터
 이전·DNS·예약 실행은 별도 실제 근거가 필요하다. 이 문서 자체는 배포/이전 완료 증거가 아니다.
+
+SQL 이력이 바뀌는 배포의 DB 백업·승인·복원은 [DB 변경 배포](../../docs/GKE_CICD_RUNBOOK.md#db-변경-배포)를 따른다.
