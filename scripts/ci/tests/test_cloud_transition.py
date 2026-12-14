@@ -47,6 +47,36 @@ class GameGateDiagnosticsTests(unittest.TestCase):
         self.assertIn('error: final failure', result.stdout)
 
 
+class GradleCacheTests(unittest.TestCase):
+    WRITE_ON = "${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}"
+
+    def test_gradle_jobs_restore_and_save_the_dependency_cache_on_develop(self):
+        # Maven Central answers 429 to uncached runners (develop run 49248738951).
+        for name, jobs in (('pr-ci', ['backend']), ('gke-app-verification', ['game-http', 'catalog'])):
+            workflow, _ = read_workflow(name)
+            for job in jobs:
+                steps = workflow['jobs'][job]['steps']
+                gradle = [s for s in steps if str(s.get('uses', '')).startswith('gradle/actions/setup-gradle@')]
+                self.assertEqual(len(gradle), 1, (name, job))
+                self.assertEqual(gradle[0].get('with', {}).get('cache-read-only'), self.WRITE_ON, (name, job))
+                runs = [i for i, s in enumerate(steps) if 'gradlew' in str(s.get('run', ''))]
+                self.assertLess(steps.index(gradle[0]), min(runs), (name, job))
+
+
+class GradleMirrorTests(unittest.TestCase):
+    MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+    def test_gradle_builds_resolve_from_the_maven_central_mirror_first(self):
+        # Docker builds cannot reuse the runner cache, so they must not depend on Maven Central rate limits.
+        for module in ('backend', 'practice-game', 'backend/external-concert-catalog'):
+            build = (ROOT / module / 'build.gradle').read_text()
+            settings = (ROOT / module / 'settings.gradle').read_text()
+            repos = build.split('repositories', 1)[1]
+            self.assertLess(repos.index(self.MIRROR), repos.index('mavenCentral()'), module)
+            plugins = settings.split('pluginManagement', 1)[1]
+            self.assertLess(plugins.index(self.MIRROR), plugins.index('gradlePluginPortal()'), module)
+
+
 class WorkflowRoutingTests(unittest.TestCase):
     def assert_pr_paths(self, events, branches, paths):
         trigger = events['pull_request']

@@ -47,6 +47,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
       - name: Check standalone game assertions and HTTP coverage on synthetic fixtures
         run: |
           python3 -B - <<'PY'
@@ -85,6 +88,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}
       - name: Run catalog unit integration and class coverage gates
         run: |
           python3 -B - <<'PY'

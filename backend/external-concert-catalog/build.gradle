@@ -12,6 +12,8 @@ java {
 }
 
 repositories {
+    // Google's Maven Central mirror first; Maven Central rate-limits CI runners (429).
+    maven { url 'https://maven-central.storage-download.googleapis.com/maven2/' }
     mavenCentral()
 }
 
