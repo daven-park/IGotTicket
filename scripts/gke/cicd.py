@@ -20,6 +20,7 @@ HEX40, HEX64 = r'[a-f0-9]{40}', r'[a-f0-9]{64}'
 KST = timezone(timedelta(hours=9))
 DB_APPROVAL = 'gke-db-approval'
 DB_LABELS = {'core', 'game'}
+DB_APPROVAL_WINDOW = timedelta(hours=72)
 
 
 class DeploymentFailed(RuntimeError):
@@ -184,19 +185,40 @@ def verified_part(release):
 
 
 def is_hex(value, pattern):
-    return isinstance(value, str) and re.fullmatch(pattern, value, re.IGNORECASE) is not None
+    return isinstance(value, str) and re.fullmatch(pattern, value) is not None
 
 
-def validate_backups(backups):
+def utc_instant(value, error):
+    if not isinstance(value, str):
+        raise ValueError(error)
+    stamp = re.fullmatch(r'([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'
+                         r'(?:\.([0-9]+))?(?:Z|\+00:00)', value.upper())
+    if stamp is None:
+        raise ValueError(error)
+    whole, fraction = stamp.group(1), stamp.group(2) or ''
+    instant = datetime.fromisoformat(whole + '+00:00').replace(
+        microsecond=int(fraction[:6].ljust(6, '0')))
+    # Account for fractions beyond datetime's precision at the inclusive time boundaries.
+    return instant, bool(fraction[6:].rstrip('0'))
+
+
+def within_db_approval_window(instant, now):
+    return (now - DB_APPROVAL_WINDOW, False) <= instant <= (now, False)
+
+
+def validate_backups(backups, *, now=None):
     if not isinstance(backups, list) or len(backups) != len(DB_LABELS):
         raise ValueError('invalid_db_backups')
     databases = set()
     for entry in backups:
-        if (not isinstance(entry, dict) or set(entry) != {'database', 'sha256', 'bytes'}
+        if (not isinstance(entry, dict) or set(entry) != {'database', 'sha256', 'bytes', 'backed_up_at'}
                 or not isinstance(entry['database'], str) or entry['database'] not in DB_LABELS
                 or not is_hex(entry['sha256'], HEX64)
                 or type(entry['bytes']) is not int or entry['bytes'] <= 0):
             raise ValueError('invalid_db_backups')
+        backed_up = utc_instant(entry['backed_up_at'], 'invalid_db_backups')
+        if now is not None and not within_db_approval_window(backed_up, now):
+            raise ValueError('db_backup_outside_validity_period')
         databases.add(entry['database'])
     if databases != DB_LABELS:
         raise ValueError('invalid_db_backups')
@@ -208,20 +230,11 @@ def validate_db_approval(value, now):
             or type(value['schema']) is not int or value['schema'] != 1
             or not is_hex(value['from_fingerprint'], HEX64) or not is_hex(value['to_fingerprint'], HEX64)
             or not is_hex(value['source_sha'], HEX40)
-            or not isinstance(value['approved_by'], str) or not value['approved_by'].strip()
-            or not isinstance(value['approved_at'], str)):
+            or not isinstance(value['approved_by'], str) or not value['approved_by'].strip()):
         raise ValueError('invalid_db_approval')
     validate_backups(value['backups'])
-    stamp = re.fullmatch(r'([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2})'
-                         r'(?:\.([0-9]+))?(?:Z|\+00:00)', value['approved_at'].upper())
-    if stamp is None:
-        raise ValueError('invalid_db_approval')
-    whole, fraction = stamp.group(1), stamp.group(2) or ''
-    approved = datetime.fromisoformat(whole + '+00:00').replace(
-        microsecond=int(fraction[:6].ljust(6, '0')))
-    # Account for fractions beyond datetime's precision at the inclusive time boundaries.
-    instant = (approved, bool(fraction[6:].rstrip('0')))
-    if not (now - timedelta(hours=72), False) <= instant <= (now, False):
+    approved = utc_instant(value['approved_at'], 'invalid_db_approval')
+    if not within_db_approval_window(approved, now):
         raise ValueError('db_approval_outside_validity_period')
 
 
