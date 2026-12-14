@@ -47,6 +47,22 @@ class GameGateDiagnosticsTests(unittest.TestCase):
         self.assertIn('error: final failure', result.stdout)
 
 
+class GradleCacheTests(unittest.TestCase):
+    WRITE_ON = "${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }}"
+
+    def test_gradle_jobs_restore_and_save_the_dependency_cache_on_develop(self):
+        # Maven Central answers 429 to uncached runners (develop run 49248738951).
+        for name, jobs in (('pr-ci', ['backend']), ('gke-app-verification', ['game-http', 'catalog'])):
+            workflow, _ = read_workflow(name)
+            for job in jobs:
+                steps = workflow['jobs'][job]['steps']
+                gradle = [s for s in steps if str(s.get('uses', '')).startswith('gradle/actions/setup-gradle@')]
+                self.assertEqual(len(gradle), 1, (name, job))
+                self.assertEqual(gradle[0].get('with', {}).get('cache-read-only'), self.WRITE_ON, (name, job))
+                runs = [i for i, s in enumerate(steps) if 'gradlew' in str(s.get('run', ''))]
+                self.assertLess(steps.index(gradle[0]), min(runs), (name, job))
+
+
 class WorkflowRoutingTests(unittest.TestCase):
     def assert_pr_paths(self, events, branches, paths):
         trigger = events['pull_request']
