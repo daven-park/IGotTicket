@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { SITE_PRESETS, VENUES, nextStep, CHALLENGE_VENUE_ORDER, challengeVenueForRound, type VenueId, type SiteId, type GameMode } from '../features/practice/engine';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { SITE_PRESETS, VENUES, nextStep, challengeVenueForRound, type VenueId, type SiteId, type GameMode } from '../features/practice/engine';
 import {
   CaptchaPanel, GameOverDialog, PosterPuzzle, RoundTimeTable, SeatSelection, formatTime,
 } from '../features/practice/PracticePanels';
@@ -8,54 +8,11 @@ import { usePracticeGame } from '../features/practice/usePracticeGame';
 import { usePracticeContent } from '../features/practice/usePracticeContent';
 import { DateSelection, SectionSelection } from '../features/practice/FlowSelections';
 import { usePracticeBackend } from '../features/practice/usePracticeBackend';
-import { PracticeBackendPanels, PracticeRegistration, UploadFeedback } from '../features/practice/PracticeBackendPanels';
+import { PracticeRanking, PracticeRegistration, UploadFeedback } from '../features/practice/PracticeBackendPanels';
 import { bestForUpload, clearContinuation, readContinuation, resultRequest, saveContinuation, uploadKey, type PracticeContinuation } from '../features/practice/practiceContinuation';
 import type { PracticeScope } from '../api/practice';
+import { PRACTICE_STEP_LABELS, PracticeReady } from '../features/practice/PracticeReady';
 import './Practice.css';
-
-function ReadyScreen({ venueId, siteId, mode, loading, onSelectVenue, onSelectSite, onSelectMode, onStart, onLogin }: {
-  venueId: VenueId; siteId: SiteId; mode: GameMode; loading: boolean; onSelectVenue: (id: VenueId) => void;
-  onSelectSite: (id: SiteId) => void; onSelectMode: (mode: GameMode) => void; onStart: () => void; onLogin: () => void;
-}) {
-  return (
-    <section className="practice-ready" aria-label="연습 설정">
-      <p className="practice-kicker">INSERT COURAGE · START PRACTICE</p>
-      <h1>TICKETING<br /><span>PRACTICE</span></h1>
-      <fieldset>
-        <legend>게임 모드</legend>
-        <div className="practice-choices">
-          <button aria-pressed={mode === 'practice'} onClick={() => onSelectMode('practice')}>연습 모드</button>
-          <button aria-pressed={mode === 'challenge'} onClick={() => onSelectMode('challenge')}>챌린지 모드</button>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>예매 흐름</legend>
-        <div className="practice-choices">
-          {SITE_PRESETS.map((preset) => (
-            <button key={preset.id} aria-pressed={preset.id === siteId} onClick={() => onSelectSite(preset.id)}>{preset.name}</button>
-          ))}
-        </div>
-      </fieldset>
-      {mode === 'practice' ? <fieldset>
-        <legend>공연장</legend>
-        <div className="practice-choices">
-          {VENUES.map((venue) => (
-            <button key={venue.id} aria-pressed={venue.id === venueId} onClick={() => onSelectVenue(venue.id)}>{venue.name}</button>
-          ))}
-        </div>
-      </fieldset> : (
-        <section className="practice-challenge-guide" aria-label="챌린지 공연장 변화">
-          <h2>공연장 변화</h2>
-          <p data-testid="practice-challenge-order">{CHALLENGE_VENUE_ORDER.map((id) => VENUES.find((venue) => venue.id === id)!.name).join(' → ')}</p>
-        </section>
-      )}
-      <div className="practice-actions">
-        <button className="practice-primary" onClick={onStart} disabled={loading}>익명으로 시작</button>
-        <button onClick={onLogin}>랭킹 등록하기</button>
-      </div>
-    </section>
-  );
-}
 
 export default function Practice() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -65,7 +22,7 @@ export default function Practice() {
   const [continuation] = useState(() => searchParams.get('practiceResume') === '1' ? readContinuation() : undefined);
   const [venueId, setVenueId] = useState<VenueId>(continuation?.scope.venueId ?? 'kspo-dome');
   const [siteId, setSiteId] = useState<SiteId>(continuation?.scope.siteId ?? 'basic');
-  const [mode, setMode] = useState<GameMode>(continuation?.scope.mode ?? 'practice');
+  const [mode, setMode] = useState<GameMode>(continuation?.scope.mode ?? (searchParams.get('mode') === 'challenge' ? 'challenge' : 'practice'));
   const [continuationError, setContinuationError] = useState('');
   const resumed = useRef(false);
   const contentVenueId = mode === 'challenge' ? challengeVenueForRound(1) : venueId;
@@ -126,62 +83,81 @@ export default function Practice() {
   const remainingMs = Math.max(0, config.timeLimitMs - game.elapsedMs);
   const lastTimes = game.history[game.history.length - 1];
   const flow = SITE_PRESETS.find((preset) => preset.id === game.siteId)!;
+  const ended = game.phase === 'GAME_OVER';
+  const modeLabel = game.mode === 'challenge' ? '챌린지' : '연습';
+  const flowLabel = `${modeLabel}, ${flow.name} 흐름`;
+  const currentStep = flow.steps.findIndex((step) => step === (ended ? game.failedRound?.step : game.phase));
+  const preview = game.nextRoundPreview;
   const confirmLabel = game.phase === 'READY' || game.phase === 'ROUND_CLEAR' || game.phase === 'GAME_OVER'
     ? '다음' : nextStep(flow.steps, game.phase) === null ? '예매하기' : '다음';
 
   return (
     <div className="practice-game">
-      <div className="practice-content">
+      <div className={game.phase === 'READY' ? 'practice-content' : 'practice-content practice-playing'}>
         {game.phase === 'READY' ? (
-          <ReadyScreen venueId={venueId} siteId={siteId} mode={mode} loading={loading} onSelectVenue={setVenueId} onSelectSite={setSiteId} onSelectMode={setMode}
+          <PracticeReady venueId={venueId} siteId={siteId} mode={mode} loading={loading} scope={readyScope} backend={backend} onSelectVenue={setVenueId} onSelectSite={setSiteId} onSelectMode={setMode}
             onStart={beginGame}
-            onLogin={() => backend.userId !== null ? beginGame() : loginToContinue({ kind: 'start', scope: readyScope, issuedAt: Date.now() })} />
+            onLogin={() => backend.userId !== null ? beginGame() : loginToContinue({ kind: 'start', scope: readyScope, issuedAt: Date.now() })}>
+            <UploadFeedback state={backend.uploadState} onRetry={backend.uploadState.request ? () => { void backend.upload(backend.uploadState.request!); } : undefined} />
+          </PracticeReady>
         ) : (
-          <>
+          <div className="practice-round-screen" inert={ended} aria-hidden={ended || undefined}>
             <div className="practice-hud">
-              <span data-testid="practice-round">라운드 {game.round} · {config.totalSeats.toLocaleString('ko-KR')}석</span>
-              <span>익명</span>
-              <span className="practice-timer" role="timer" aria-label="남은 시간">{formatTime(remainingMs)}</span>
+              <span className="practice-round-number" data-testid="practice-round"><b>라운드 {game.round}</b> <small>{config.totalSeats.toLocaleString('ko-KR')}석</small></span>
+              <p className="practice-venue">{flowLabel}, <span data-testid="practice-venue">{venue.name}</span></p>
+              <div className="practice-time">
+                <span aria-hidden="true">TIME</span>
+                <div className="practice-time-track" aria-hidden="true"><div style={{ width: `${100 * remainingMs / config.timeLimitMs}%` }} /></div>
+                <span className="practice-timer" role="timer" aria-label="남은 시간">{formatTime(remainingMs)}</span>
+              </div>
             </div>
-            <p className="practice-venue" data-testid="practice-venue">{venue.name}</p>
+            <ol className="practice-stage-list" aria-label="라운드 단계" role="list">
+              {flow.steps.map((step, index) => {
+                const done = index < currentStep || game.phase === 'ROUND_CLEAR';
+                return (
+                  <li key={step} aria-current={index === currentStep ? 'step' : undefined} data-complete={done}>
+                    <span>{PRACTICE_STEP_LABELS[step]}</span>
+                    {index !== currentStep && <span className="sr-only">{done ? '완료' : '대기'}</span>}
+                  </li>
+                );
+              })}
+            </ol>
             {game.phase === 'DATE_SELECT' && <DateSelection target={game.dateTarget} confirmLabel={confirmLabel} onSubmit={submitDate} />}
             {game.phase === 'CAPTCHA' && <CaptchaPanel code={game.captcha} seedMode={seed !== undefined} onSubmit={submitCaptcha} />}
             {game.phase === 'POSTER_PUZZLE' && <PosterPuzzle target={game.puzzleTarget} poster={game.poster} confirmLabel={confirmLabel} seedMode={seed !== undefined} onSubmit={submitPuzzle} />}
-            {game.phase === 'SECTION_SELECT' && <SectionSelection sections={game.sections} confirmLabel={confirmLabel} onSubmit={submitSection} />}
-            {game.phase === 'SEAT_SELECT' && <SeatSelection venue={venue} seats={game.seats} selectedSection={game.selectedSection} totalSeats={config.totalSeats} openSeats={game.openSeats} onSubmit={submitSeat} />}
+            {game.phase === 'SECTION_SELECT' && <SectionSelection sections={game.sections} seats={game.seats} confirmLabel={confirmLabel} onSubmit={submitSection} />}
+            {(game.phase === 'SEAT_SELECT' || game.failedRound?.step === 'SEAT_SELECT') && <SeatSelection venue={venue} seats={game.seats} selectedSection={game.selectedSection} totalSeats={config.totalSeats} openSeats={game.openSeats} onSubmit={submitSeat} />}
             {game.phase === 'ROUND_CLEAR' && lastTimes && (
               <section className="practice-panel">
                 <p className="practice-kicker">ROUND CLEAR</p>
                 <h2>라운드 {game.round} 성공</h2>
                 <h3>소요 시간</h3>
-                <p className="practice-clear-time">{formatTime(lastTimes.totalMs)}</p>
+                <p className="practice-clear-time">{formatTime(lastTimes.totalMs)} / {formatTime(config.timeLimitMs)}</p>
+                {preview && <p className="practice-round-preview">다음 라운드: {preview.totalSeats.toLocaleString('ko-KR')}석, 제한 시간 {formatTime(preview.timeLimitMs)}, {VENUES.find((entry) => entry.id === preview.venueId)!.name}</p>}
                 <RoundTimeTable times={lastTimes} />
                 <button className="practice-primary" onClick={nextRound}>다음 라운드</button>
               </section>
             )}
-            {game.phase === 'GAME_OVER' && (
-              <GameOverDialog history={game.history} best={game.best} newRecord={game.newRecord}
-                onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode })} onChooseVenue={chooseVenue}>
-                <PracticeRegistration request={uploadRequest} authenticated={backend.userId !== null} state={backend.uploadState} onRegister={registerResult} />
-                {showChallengePoints && (
-                  <div className="practice-registration">
-                    <p>획득 포인트 {pointsGranted}P</p>
-                    {today ? <p>오늘 챌린지 {today.challengeGranted}P / {today.challengeCap}P</p> : (
-                      <p role="status">{today === null ? '오늘 챌린지 포인트를 불러오지 못했습니다.' : '오늘 챌린지 포인트를 불러오는 중'}</p>
-                    )}
-                  </div>
-                )}
-                <PracticeBackendPanels ranking={backend.ranking} records={backend.records} authenticated={backend.userId !== null} />
-              </GameOverDialog>
-            )}
-            {game.message && game.phase !== 'GAME_OVER' && <p role="alert" className="practice-message">{game.message}</p>}
-          </>
+            {game.message && !ended && <p role="alert" className="practice-message">{game.message}</p>}
+          </div>
         )}
-        {game.phase === 'READY' && (
-          <>
-            <UploadFeedback state={backend.uploadState} onRetry={backend.uploadState.request ? () => { void backend.upload(backend.uploadState.request!); } : undefined} />
-            <PracticeBackendPanels ranking={backend.ranking} records={backend.records} authenticated={backend.userId !== null} />
-          </>
+        {ended && (
+          <GameOverDialog history={game.history} best={game.best} newRecord={game.newRecord}
+            round={game.round} failedRound={game.failedRound}
+            failedStepLabel={game.failedRound && PRACTICE_STEP_LABELS[game.failedRound.step]}
+            flowLabel={flowLabel} points={showChallengePoints ? pointsGranted : undefined}
+            ranking={<PracticeRanking ranking={backend.ranking} scope={scope} />}
+            realLink={<Link to="/real">실전 모의 티켓팅</Link>}
+            onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode })} onChooseVenue={chooseVenue}>
+            <PracticeRegistration request={uploadRequest} authenticated={backend.userId !== null} state={backend.uploadState} onRegister={registerResult} />
+            {showChallengePoints && (
+              <div className="practice-points-status">
+                {today ? <p>오늘 챌린지 {today.challengeGranted}P / {today.challengeCap}P</p> : (
+                  <p role="status">{today === null ? '오늘 챌린지 포인트를 불러오지 못했습니다.' : '오늘 챌린지 포인트를 불러오는 중'}</p>
+                )}
+              </div>
+            )}
+          </GameOverDialog>
         )}
         {continuationError && <p role="alert" className="practice-message">{continuationError}</p>}
         {(loading || contentMessage) && <p role="status" className="practice-content-status">{loading ? '연습 콘텐츠를 불러오는 중' : contentMessage}</p>}
