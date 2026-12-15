@@ -1,6 +1,6 @@
 # 화면 구조 개편 계획 (UIR)
 
-> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P9 구현 완료.
+> 상태: 기획 확정 (2026-12-06), 순위 모델 확정 (2026-12-08), **서비스 방향 개정 (2026-12-11)**, 화면 목업 반영 (2026-12-12). P1~P9 구현 완료, **P10 목업 정합 진행 중 (2026-12-15)**.
 > 이 문서가 UIR 요구사항의 기준이다. 2026-12-11 개정으로 대체된 요구사항은 [11장](#11-대체된-요구사항-2026-12-11)에 남긴다.
 > 구현은 [테스트 정책](TEST_POLICY.md) 순서(스펙 → 테스트 → 구현)를 따른다.
 
@@ -56,6 +56,12 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 | D-17 | 배너와 결과 화면은 랭킹을 보여준다. 연습 홈은 모드별 랭킹, 실전 결과는 회차 랭킹과 이달의 배수 도전 랭킹이다 |
 | D-18 | 실전 모드 좌석 수는 최대 10,000석까지 설계한다. 1,000석을 넘는 템플릿은 "추후 예정"으로 표시하고, 부하 테스트로 감당되는지 확인한 뒤 연다 |
 | D-19 | 실전 모드 화면은 일반적인 공연 예매 사이트의 구조와 테마를 따른다: 공연 상세 페이지(브리핑·오픈 전 대기) → 대기열 팝업 → 예매창(단계 표시줄, 좌석도, 예매 정보 패널) → 예매 완료. 좌석 단계는 game의 단계 로직을 쓰되 화면은 예매창으로 새로 그린다(D-11의 "단계 컴포넌트 재사용"을 바꾼다). 특정 예매처의 화면·로고·이름은 쓰지 않는다 |
+
+### 2026-12-15 사용자 확정 (목업 정합)
+
+| ID | 결정 |
+| --- | --- |
+| D-20 | 승인된 목업 「IGoTTicket 개정안 UI」에서 생기는 기능을 기획에 추가한다. 현재 DB 구조와 서버 규칙으로 가능한 것(A: 화면만, B: 스키마 변경 없는 서버 조회 추가)은 먼저 구현하고, 새 데이터·DB 변경·새 규칙·꺼진 플래그가 필요한 것(C)은 [결정 대기](#p10-결정-대기-작성자-제안)로 둔다. 목업의 이름·숫자·날짜는 예시이며 요구사항이 아니다 |
 
 ## 3. 정보 구조 (IA)
 
@@ -464,6 +470,96 @@ P8 경계 테스트(작업자 추가): T8b 프론트(`RealDetail.test.tsx`, `Rea
 
 확정된 요구사항(UIR-PET-*)과 테스트 연결은 펫 명세를 따른다. 7장의 방향(먹이·아이템, 경험치·레벨, 최대 8시간 방치 보상, 외형만 바꾸는 꾸미기)을 따른다.
 > [P9 펫 키우기 명세](services/pet.md)
+
+### P10 목업 정합 (프론트, core, game, 진행 중)
+
+D-20. 목업 요소 137개를 분류했다(A 77, B 5, C 33, 이미 일치 22, [분석 원본](evidence/uir-mockup-gap-20261215/README.md)). 아래 요구사항 번호와 수락 기준은 작성자 제안을 사용자 지시(D-20)로 채택한 것이다. 표의 `F/`는 `frontend/src/`, `J/`는 `backend/src/main/java/com/ticketing/backend/domain/`이다. 각 묶음은 스펙 → 실패 테스트 → 구현 순서이고 기존 계약(UIR-CLICK-03 3초, UIR-CLICK-04 공개 랭킹 없음, D-15 톤, D-18 대형 좌석 잠금, D-19 예매 구조, UIR-02 사용자 메뉴)을 유지한다. B는 migration이 없고 응답 필드는 추가형이며, `QueueService.java`·대기열 Lua는 바꾸지 않는다(바꿔야 하면 멈추고 보고).
+
+#### P10-A 기존 데이터로 구현
+
+| 묶음 | 요구사항 ID 및 수락 기준 | 테스트 파일과 정확한 이름 | 수정 후보와 선행 조건 |
+| --- | --- | --- | --- |
+| 홈 요약 | UIR-MK-01 홈 띠에 회원 이름과 잔액, DAILY QUEST에 챌린지 및 개인 모드의 KST 오늘 사용량을 표시하며 게스트에게 인증 요청을 보내지 않는다. | Vitest `pages/PracticeHome.test.tsx` — `UIR-MK-01 shows the signed-in balance and KST daily progress without querying guest points` | F/pages/PracticeHome.tsx, 같은 이름의 테스트. 기존 points API 읽기. 같은 파일의 02, 03과 한 작업자 소유 |
+| 홈 랭킹 | UIR-MK-02 랭킹을 스테이지 앞에 배치하고 기존 범위의 상위 기록, 범위 라벨과 정렬 규칙, 빠른 클릭 공개 순위 제외 안내를 표시한다. | Vitest `pages/PracticeHome.test.tsx` — `UIR-MK-02 puts scoped scoreboards before stages and explains the ranking rules` | 01과 동일 파일/작업자. `me`와 주간은 별도 |
+| 홈 진입 | UIR-MK-03 카드가 설명과 계정/모드에 맞는 최고 기록을 표시하고, 연습과 챌린지를 선택한 모드로 열며 게스트 실전 진입이 로그인 후 복귀한다. | Vitest `pages/PracticeHome.test.tsx` — `UIR-MK-03 shows scoped bests and carries the selected mode into seat practice` | 홈 소유자는 PracticeHome.tsx만 수정. 시작 묶음 17과 `/practice?mode=practice\|challenge` 계약 합의. 홈 전용 하단 포함 |
+| 빠른 클릭 | UIR-MK-04 제목 옆 최고 기록과 각 판 상태의 소수초를 표시하며 기존 3초 시작, 시간 초과, 조기 실패 및 가상 순위 계약을 유지한다. | Vitest `pages/QuickClick.test.tsx` — `UIR-MK-04 renders countdown open elapsed and early delta on the existing boundaries` | F/pages/QuickClick.tsx, 테스트. 05와 같은 작업자 |
+| 빠른 클릭 | UIR-MK-05 기존 분포 기반 0–20초 그래프와 최근 기록, 범위 안 결과 강조, 서버 최고 기록 안내와 좌석 게임 링크를 표시한다. | Vitest `pages/QuickClick.test.tsx` — `UIR-MK-05 renders the click distribution and account-scoped recent history` | F/pages/QuickClick.tsx, F/features/practice/clickRank.ts, 테스트. 04와 함께 검증 |
+| 공통 내비 | UIR-MK-06 티켓팅 연습 메뉴가 홈으로 가고 현재 화면을 강조하며, 우측에 라벨과 서버 시계를 표시하고 모바일 및 사용자 메뉴 조작을 보존한다. | Vitest `components/Layout.test.tsx` — `UIR-MK-06 links practice navigation to its home and labels the clock on both layouts` | F/components/Layout.tsx, ServerClock.tsx 및 테스트. 홈 파일 변경 불필요 |
+| 개인 로비 | UIR-MK-07 개인 로비는 API 옵션을 선택 칩으로 표시하고 잠금, 활성 방 복귀, 생성 요청을 보존하며 보상 판수와 경쟁률/난이도 배수를 보여 준다. | Vitest `pages/RealLobby.test.tsx` — `UIR-MK-07 shows personal cap and server-equivalent difficulty with locked seat options` | F/pages/RealLobby.tsx, 테스트. 기존 points/templates API |
+| 공연 상세 개요 | UIR-MK-08 방 띠, 경로, 가상 포스터와 속성 표를 기존 브리핑 값으로 채우고 개인 모드 참가 구성을 표시한다. | Vitest `pages/RealDetail.test.tsx` — `UIR-MK-08 renders personal room metadata and the briefing poster without placeholder values` | F/pages/RealDetail.tsx, 테스트. 09와 같은 작업자 |
+| 공연 상세 대기/탭 | UIR-MK-09 서버 오차, 오픈 전후 상태, 관람일과 회차, 미션과 3개 정보 탭이 실제 좌석 및 예매 순서를 안내한다. | Vitest `pages/RealDetail.test.tsx` — `UIR-MK-09 switches show tabs and shows elapsed time after opening` | F/pages/RealDetail.tsx, F/features/real/RoundCalendar.tsx 및 테스트. 08과 한 PR |
+| 대기 팝업 | UIR-MK-10 라이트 팝업에서 클릭을 소수초로 표시하고 SSE/대체 조회를 구별하며 세션 복원과 READY 전환을 보존한다. | Vitest `pages/QueueWait.test.tsx` — `UIR-MK-10 shows queue transport state and formats the real click without changing recovery` | F/pages/QueueWait.tsx, RealQueue.tsx, hooks/useQueueSSE.ts 및 테스트. 상세 패널 재사용 시 08에서 읽기 전용 표현 컴포넌트를 추출하고 10은 가져오기만 함 |
+| 예매창 시간/단계 | UIR-MK-11 남은 시간과 단계 상태를 보여 주고 KST 날짜 및 회차를 각각 선택하며 현재 흐름의 CAPTCHA 진입 순서와 정답 검증을 유지한다. | Vitest `pages/RealRoom.test.tsx` — `UIR-MK-11 separates date and round selection while preserving CAPTCHA order and expiry` | F/pages/RealBooking.tsx, F/features/real/booking/{RoundPicker,Captcha}.tsx 및 테스트. 12와 한 작업자 |
+| 예매창 좌석/요약 | UIR-MK-12 구역/좌석 상태와 선택 범례, 일반 1매의 실제 표시 가격, 우측 요약과 확인을 제공하고 기존 토큰으로 확정한다. | Vitest `pages/RealRoom.test.tsx` — `UIR-MK-12 presents inventory prices and the selected seat through booking confirmation` | F/pages/RealBooking.tsx, F/features/real/booking/SeatMaps.tsx 및 테스트. 11과 한 PR |
+| 결과 기본 | UIR-MK-13 결과에서 확보 여부, 좌석, 클릭, 순번, 총 소요와 그 의미를 표시하고 실전 로비/연습 홈으로 이동할 수 있다. | Vitest `pages/RealResult.test.tsx` — `UIR-MK-13 shows outcome wait percentile and measured milestones with both navigation links` | F/pages/RealResult.tsx, 테스트. 현 점수와 정산 컴포넌트 보존, 24의 응답 연결은 후속 |
+| 수집 OFF | UIR-MK-14 콘서트 전용 사이트 톤의 준비 화면이 기능 안내와 홈 링크를 보여 주고, OFF에서 수집 요청을 내지 않는다. | Vitest `pages/Concerts.test.tsx` — `UIR-MK-14 shows the concert coming-soon panel without catalog requests` | F/pages/Concerts.tsx, 테스트. 다른 기능의 FeatureComingSoon에는 손대지 않음 |
+| 캐러셀 | UIR-MK-15 추천 슬라이드에 실제 KST 일차, 기간, 장소와 유효한 예매 링크를 표시하고 기존 자동/수동 이동과 빈 목록 숨김을 유지한다. | Vitest 새 `components/ConcertCarousel.test.tsx` — `UIR-MK-15 shows concert lead days and dates with safe links and carousel controls` | F/components/ConcertCarousel.tsx, 독립 테스트. 14와 병렬 |
+| 콘서트 목록 | UIR-MK-16 수집 ON에서 20건, 정렬 안내, 출처/포스터/장소/기간/링크 카드, 미수집 출처 및 로딩, 0건, 재시도 상태를 렌더링한다. | Vitest `pages/ExternalConcerts.test.tsx` — `UIR-MK-16 renders catalog cards and retries the same source and page` | F/pages/ExternalConcerts.tsx, 테스트. 14, 15와 독립 |
+| 좌석 게임 설정 | UIR-MK-17 시작 화면에서 초기 모드, 흐름 단계, 공연장, 수용량, 같은 스코프의 최고 기록/랭킹, 기본 레벨표를 보여 주고 로그인 복귀를 보존한다. | Vitest 새 `pages/PracticeStartMockup.test.tsx` — `UIR-MK-17 opens the chosen mode and updates flow best ranking and level panels` | F/pages/Practice.tsx의 READY 영역을 새 F/features/practice/PracticeReady.tsx로 분리, F/features/practice/PracticeBackendPanels.tsx, Practice.css. 홈 03과 계약만 공유. Practice.tsx/CSS는 17 → 18 → 20 순서로 넘김 |
+| 좌석 게임 라운드 | UIR-MK-18 현재 preset의 단계 상태, 모드, 장소, 잔여 시간, 회차/구역 안내와 다음 라운드 실제 설정을 표시한다. | Vitest 새 `pages/PracticeRoundMockup.test.tsx` — `UIR-MK-18 tracks ordered stages and previews the next round without advancing the timer` | F/pages/Practice.tsx, Practice.css, F/features/practice/FlowSelections.tsx. 17 후, 19와 한 작업자 |
+| 좌석 게임 단계 | UIR-MK-19 보안문자, 퍼즐, 좌석 선택의 기한/검증을 유지하며 예시 상태, 범례, 잔여, 선택 표시를 제공한다. | Vitest `features/practice/PracticePanels.test.tsx` — `UIR-MK-19 shows puzzle and seat feedback while rejecting invalid actions` | F/features/practice/{PracticePanels,SourceSeatMap}.tsx 및 테스트. 18과 한 PR |
+| 좌석 게임 종료 | UIR-MK-20 종료 모달이 현재 실패 위치, 완료 기록, 누적 시간, 신규 최고, 등록 결과와 3개 CTA를 제공한다. | Vitest 새 `pages/PracticeGameOverMockup.test.tsx` — `UIR-MK-20 shows the failed step and completed round details without changing the submitted result` | F/pages/Practice.tsx, Practice.css, F/features/practice/{PracticePanels.tsx,usePracticeGame.ts}. 18/19 완료 후 소유권 이전 |
+
+#### P10-B 스키마 변경 없는 서버 추가
+
+B의 응답 필드는 추가형으로 제안합니다. `ranking.me`는 기존 순위/닉네임/라운드/시간 모양과 같은 레코드 또는 null, 실전 `admissionRatePerSecond`는 현재 WAITING 상태에 대응하는 정수, `awardBreakdown`은 확인 가능한 실전 지급 항목입니다. 기존 구버전 응답에서 필드가 비어도 전체 카드와 흐름은 동작해야 합니다.
+
+| 묶음 | 요구사항 ID 및 수락 기준 | 테스트 파일과 정확한 이름 | 수정 후보와 선행 조건 |
+| --- | --- | --- | --- |
+| 연습 내 순위 | UIR-MK-21 동일 mode/site/venue/period/동률 순서에서 인증 사용자만 전체 기준 `me`를 받고, TOP 밖을 포함해 홈/시작/종료에서 한 번만 강조한다. | JUnit `PracticeResultControllerTest.java` — `UIR-MK-21 returns my rank outside the limit and no personalized rank to guests`. Vitest `PracticeHome.test.tsx` — `UIR-MK-21 highlights my practice rank once inside or outside the top five`. Vitest 새 `PracticePersonalRank.test.tsx` — `UIR-MK-21 shares the personal rank across the start and game-over boards` | J/practice/{controller/PracticeController.java,dto/PracticeRankingResponse.java,service/PracticeQueryService.java,repository/PracticeBestRepository.java}, F/api/practice.ts, F/pages/PracticeHome.tsx, F/features/practice/{PracticeBackendPanels,PracticeReady}.tsx. 기존 TOP 필드 유지, 사용자 ID 비공개, nickname 비교 금지. 동일한 스코프의 전체 순번을 DB에서 산출. 정렬은 reachedRound DESC, totalMs ASC, userId ASC. TOP과 me를 같은 읽기 시점에서 계산. J/practice/repository/PracticeBestRepository.java:24. 공개 응답에 개인정보/캐시 혼입 방지. GKE는 game으로 분기하므로 core와 game 양쪽 검증. `scripts/edge/caddy.py:44`, `deploy/gke-test/render.py:112`, `practice-game/src/main/java/com/ticketing/game/GameWebConfig.java:39`. 인증 헤더 없는 공개 랭킹에서 game의 현재 필수 식별자를 그대로 호출하지 않도록 기존 게스트 응답을 검증. A 홈 및 17/20 이후 UI 연결 |
+| 실전 대기 정책 속도 | UIR-MK-22 실전 대기 응답/재접속/SSE의 대기 상태에 현재 정책 입장 한도를 넘겨 세 번째 통계로 표시한다. | JUnit `RealQueueEntryTest.java` — `UIR-MK-22 reports the configured real admission limit for waiting users`. JUnit 새 `RealQueueAdmissionRateTest.java` — `UIR-MK-22 keeps the admission limit consistent in status and SSE updates`. Vitest `pages/QueueWait.test.tsx` — `UIR-MK-22 shows the configured real admission rate when present` | J/queue/{dto/QueueEnterResponse.java,dto/QueueStatusResponse.java,service/QueueLimits.java,service/QueueService.java}, F/types/queue.ts, F/pages/QueueWait.tsx 및 테스트. 10 이후. 필드 없으면 숨김. 실측 속도가 아닌 정책상 최대. Lua, 토큰, 대기 순위 로직 유지. QueueService 수정에 연결된 저장소 고정 해시와 로컬 테스트 확인 |
+| 실전 보상 명세 | UIR-MK-23 결과 원장 합계에 맞춰 지급된 기본/순위/난이도 기여와 공용 참여 보상을 표시하고, 상한, 미지급, 종료 전, 보관 후 결과를 올바르게 읽는다. | JUnit `RealPointsIntegrationTest.java` — `UIR-MK-23 breaks down granted real points without counting unsettled or capped awards`. Vitest `pages/RealResult.test.tsx` — `UIR-MK-23 renders the server award breakdown and keeps historical totals readable` | J/point/{service/PointsService.java,repository/PointLedgerRepository.java}, J/real/{service/RealRoomService.java,dto/RealResultResponse.java}, F/api/real.ts, F/pages/RealResult.tsx 및 테스트. 13 이후. 지급식, 원장, 멱등성 변경 없음. 역사 데이터에서 정확한 분해가 불가능하면 원장 합계만 표기. 잔액 전후와 배수 합계는 Q15 |
+
+공통 문서는 파일 소유자가 통합 시 한 번에 갱신합니다. A는 `docs/UI_RESTRUCTURE_PLAN.md`, `docs/FRONTEND_SPEC.md`와 화면별 계약, B는 추가로 `docs/API_SPEC.md`와 `docs/services/{practice,real,points,queue}.md` 중 담당 서비스에 반영합니다. 진행표와 로드맵은 스펙, 테스트, 구현의 상태를 구분해 통합 시 갱신합니다. B 제안에는 migration이 없습니다. 계약과 테스트 변경 시 기존 경로와 API 응답 형식을 보존합니다.
+
+좌석 게임 및 홈, 내비와 실전/콘서트 묶음은 파일 소유권대로 병렬 진행할 수 있습니다. 같은 화면에 A/B가 함께 있으면 API 및 단위 테스트를 선행할 수 있으며 화면 파일은 A 완료 후 B 작업자에게 넘깁니다. Vitest는 `cd frontend && npm test -- <해당 파일>`, 브라우저는 기존 `frontend/e2e/`에 1280px/375px 라우트 흐름을 연결하여 `npx playwright test`로 검증합니다. 신규 브라우저 테스트 이름은 `UIR-MK desktop and mobile navigate from home to practice and protected concert routes`, `UIR-MK personal real booking keeps briefing queue booking and result in order`입니다. 코어 JUnit은 `bash backend/gradlew -p backend test --tests '*<테스트 클래스>'`, 공유 practice 변경은 `bash backend/gradlew -p practice-game test bootJar`도 검증합니다. 변경 전 의도한 단언의 실패, 변경 후 지정 테스트와 기존 회귀의 통과를 기록합니다.
+
+#### P10 결정 대기 (작성자 제안)
+
+아래는 사용자 결정 전 구현하지 않는다. 추천은 작성자 제안이다.
+
+| 결정 | 해당 목업 | 확인할 질문과 선택지 | 작성자 추천 |
+| --- | --- | --- | --- |
+| Q01 | Main 4/9/14/17, RealLobby 9/10, Briefing 14/15, Queue 8, Booking 11, Result 2/4/5 | `real.public.enabled`를 어느 환경에서 활성화할까요? OFF 유지, 로컬, 격리 검증만 ON, 승인 후 GKE 테스트 ON. 공용 표시 추가 개발을 활성화와 같은 릴리스에 넣을지도 확인 | 격리 검증에서 먼저 ON. 기존 카드/랭킹/예매 확인 후 홈 띠, 배너를 기존 next/join에 연결. 홈 직전 회차 시각은 last ranking에 openAt을 제공하고 현재 응답의 me를 활용. 상세는 같은 방 ID의 joined/frozen 수계를 제공. 큐는 이미 받는 결과의 realCount/botCount를 연결. 애플리케이션 설정은 `backend/src/main/resources/application.yml:83`, 서비스 가드 J/real/service/RealRoundService.java:104 |
+| Q02 | Main 3 | TODAY를 지급 총액, 차감을 포함한 순증감, 게임 보상만 중 어느 값으로 할까요? 펫 보상/사용과 배수 거래 포함 여부도 확인 | KST 오늘의 게임 지급만 표시하고 집계 범위를 명시. 결정 후 원장의 기존 시간/출처로 집계 B. J/point/service/PointsService.java:114,144 |
+| Q03 | Main 7 | ALL 유지, 기존 UTC 주간, KST 기준 주간 실제 최고 기록 중 무엇을 노출할까요? 직전 공용은 기간 라벨을 공유할까요? | 현재 계약의 ALL과 직전 회차를 명시. 주간이 필요하면 먼저 기존 WEEKLY 의미를 승인. 현재는 lifetime best 행의 updatedAt 필터이며 주간 제출 최고와 다를 수 있음. J/practice/service/PracticeQueryService.java:45,61 |
+| Q04 | Main 16, RealLobby 7, Briefing 13, Result 5/13/14 | `real.bet.enabled`를 계속 끌까요, 기존 검토와 승인 뒤 지정 환경에서만 켤까요? 홈과 로비의 노출 시점을 같이 정할까요? | 검토와 승인까지 OFF. 승인 시 기존 상세/정산/월간 순위부터 검증. 홈/로비는 실제 가용성을 확인한 뒤 현재 한도/난이도 연동. J/real/config/RealFeatureFlags.java:26, docs/UI_RESTRUCTURE_PLAN.md:448,493 |
+| Q05 | QuickClick 8 | 조기 클릭을 그 화면에서만 보여줄까요, 기존 최근 20개에 결과 유형으로 영속할까요? 기존 기록 전환과 민감하지 않은 기간은? | 판 결과에만 먼저 표시. 최근에 남길 때도 기기, 계정 범위를 유지하고 업로드/최고 기록/공개 랭킹은 기존 규칙 유지 |
+| Q06 | RealLobby 10 | 이후 회차는 이미 생성된 WAITING만, 스케줄러의 향후 예상 2회, 또는 생략 중 무엇을 표시할까요? | 현재 생성된 확정 회차만 조회하고 없으면 숨김. 예상에 공연명을 붙이려면 스케줄러의 편성과 변동 규칙 합의 필요. J/real/service/RealRoundService.java:44, J/real/service/RealRoundLifecycle.java:45 |
+| Q07 | Briefing 2/5 | 단독판매와 인터미션 정보를 가상 템플릿 속성으로 승인할까요, 현재 150분/8세 안내만 사용할까요? | 기존 표시 유지. 추가 시 정적 템플릿 값과 기본값을 결정하고 DTO로 전달하며 영속화 요구는 따로 확인 |
+| Q08 | Queue 5 | 세션 복원과 실제 안내를 맞출까요, 새로고침과 창 닫기에서 무조건 재입장시키는 규칙이 필요한가요? | 복원과 탭 소유권 유지. 연결 끊김/만료 위험을 정확히 안내. F/pages/QueueWait.tsx:121,182 |
+| Q09 | GameRound 2/4 | 현재 선택 후 확인, 즉시 제출, 데모의 임의 단계 이동 중 어떤 사용자 조작을 허용할까요? | 실제 게임은 기존 확인과 순서를 유지하고 단계 표시는 읽기 전용. 즉시 제출 변경 시 오클릭/키보드 동작 기준 별도 확인 |
+| Q10 | GameOver 4 | 도달 라운드가 마지막으로 시도한 라운드인가요, 마지막 완료 라운드인가요? 실패 소요를 점수나 포인트에 포함할까요? | 완료 기반 제출과 지급 유지. 실패 위치와 시간은 화면에서 별도로 보여 줌 |
+| Q11 | GameOver 9 | 로그인 사용자가 수동으로 최고 기록을 등록하는 현행, 최고 기록 자동 등록, 모든 판 자동 저장 중 어떤 규칙인가요? | 현재 수동 최고 기록 등록 유지. 변경하면 익명 복귀, 중복 제출 및 지급/일일 상한을 한 계약으로 검토 |
+| Q12 | Result 7 | 최종 성공의 회차/확보 구역 확인, 첫 시도 정답, 모든 재시도 평가 중 무엇이 2/2인가요? 대체 구역을 정답으로 볼까요? | 기존 목표 회차와 최종 확보 구역을 읽기 전용 확인으로 표시. 대체 인정과 실패/미확보의 표시 승인 후 B 가능한 범위를 확정. 첫 시도 기준은 Q13 데이터 필요 |
+| Q13 | Result 9/10/11/15 | 타임라인을 현 판 메모리에서만 보여줄까요, 서버에 보존할까요? 누가 시각을 정하고, 재시도와 중단, 보관은 어떻게 처리할까요? 포스터 퍼즐을 실전에 다시 넣을까요? | D-19대로 실전 퍼즐 제외. 현재 저장된 클릭/완료를 먼저 제공. 상세 분석을 원하면 단계 정의, 최초/최종 시도, 오답 집계, 서버 시계 기준, 기록 권한, 재접속과 7일 정리 후 보존, 오래된 방의 결측, 가장 오래 걸린 단계와 링크 규칙을 새 스펙에서 확정 |
+| Q14 | Result 15 | 단일 좌석 충돌을 즉시 실패로 할까요, 현재처럼 좌석을 다시 고르고 전체 매진/만료만 결과로 처리할까요? | 현행 유지. 개별 선점은 화면 오류, 매진과 미완료는 최종 결과. docs/services/real.md:54 및 F/pages/RealBooking.tsx:166 |
+| Q15 | Result 14 | 합계는 방의 순증감, 이번 화면의 신규 지급 합, 총 지급 중 무엇인가요? 전후 잔액 기준 시점과 월 수익에서 차감 포함 여부는? | 방 단위 지급과 도전 차감을 별도 항목으로 보여주고 월은 기존 gross `BET_WIN`과 동일하게 라벨링. 잔액 전후가 필요하면 실제 원장 순서/동시 거래 규칙을 먼저 확정. 최신 balance에서 합계를 빼서 복원하지 않음 |
+| Q16 | ConcertsList 1 | UIR D-6 로컬 검증만 유지할까요, 지정 배포 환경에 수집과 화면을 활성화할까요? | 로컬 모의/승인된 데이터에서 ON 화면 검증. 배포 수집/노출은 별도 승인. 수집기 없는 두 출처 상태 유지 |
+| Q17 | ConcertsList 5 | 마지막 수집이 마지막으로 발견한 항목 시각, 실제 동기화 성공 완료, 또는 출처별 상태인가요? 0건 성공도 갱신할까요? | 가장 먼저 기존 전역 또는 출처별 `MAX(last_seen_at)`를 B로 제공하고 “마지막 확인된 공연”으로 표기. 0건까지 포함한 실행 성공 이력이 필요하면 잡별 실행 시각/상태를 저장하는 C 결정. M/V7__create_external_concerts_and_shedlock.sql:14, J/aggregator/service/ExternalConcertSyncService.java:38 |
+
+대형 좌석을 여는 결정은 본 목업의 잠금 표시와 별개입니다. D-18의 1,000석 초과 잠금, UIR-REAL-10, 부하 검증 조건을 적용합니다. `docs/PROGRESS.md`와 `docs/ROADMAP.md`의 배포 이력, P6/P8 활성화, G-MK 구현 일정은 각각 확인 시점을 명시합니다.
+
+#### 아트보드별 분류 수
+
+| 아트보드 | A | B | C | SAME | 합계 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Main | 7 | 1 | 7 | 3 | 18 |
+| QuickClick | 8 | 0 | 1 | 1 | 10 |
+| Nav | 2 | 0 | 0 | 5 | 7 |
+| RealLobby | 6 | 0 | 3 | 1 | 10 |
+| Briefing | 9 | 0 | 5 | 1 | 15 |
+| Queue | 4 | 1 | 1 | 2 | 8 |
+| Booking | 8 | 0 | 1 | 2 | 11 |
+| Result | 4 | 1 | 10 | 0 | 15 |
+| Concerts | 2 | 0 | 0 | 2 | 4 |
+| ConcertsList | 5 | 0 | 2 | 3 | 10 |
+| GameStart | 8 | 1 | 0 | 1 | 10 |
+| GameRound | 8 | 0 | 1 | 0 | 9 |
+| GameOver | 6 | 1 | 2 | 1 | 10 |
+| 전체 | 77 | 5 | 33 | 22 | 137 |
+
+분류표의 행을 기준으로 집계했습니다. 플래그가 켜졌을 때 구현이 일치하는 항목도 C에 포함했습니다. 분석 검증은 13개 목업, 캡처, 코드, 계약, 그리고 분류 행과 소스 위치의 정적 대조까지 수행했습니다. 테스트 실행, 코드 변경, 라이브 재접속과 플래그 변경은 이 분석 범위에 포함되지 않습니다.
 
 ## 9. 단계와 PR 순서
 
