@@ -1,6 +1,6 @@
 # 단계별 진행 로드맵
 
-2026-12-15 다음 작업은 [P10 목업 정합](UI_RESTRUCTURE_PLAN.md#p10-목업-정합-프론트-core-game-진행-중)이다. UIR-MK-01~20(화면) → UIR-MK-21~23(스키마 변경 없는 서버) 순서로 화면별 병렬 진행하고, Q01~Q17 결정은 사용자 확인 후 반영한다.
+2026-12-15 다음 작업은 [P10 목업 정합](UI_RESTRUCTURE_PLAN.md#p10-목업-정합-프론트-core-game-진행-중)이다. UIR-MK-01~20(화면) → UIR-MK-21·23(스키마 변경 없는 서버) 순서로 화면별 병렬 진행하고, Q01~Q19 결정은 사용자 확인 후 반영한다.
 
 2026-12-15 UI 개편을 GKE 테스트 환경에 배포했다(develop `96db8d7`, [기록](PROGRESS.md)). 다음 사용자 판단: 공용 회차·배수 도전(법률 확인 선행) 활성화, Argo CD repository Secret 주소 변경, 저장소 보안 설정(secret scanning·ruleset·외부 기여자 승인). 후속: DB 객체 소유자 사전 점검(#238), Docker Gradle 캐시(#236).
 

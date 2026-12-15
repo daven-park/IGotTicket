@@ -473,7 +473,7 @@ P8 경계 테스트(작업자 추가): T8b 프론트(`RealDetail.test.tsx`, `Rea
 
 ### P10 목업 정합 (프론트, core, game, 진행 중)
 
-D-20. 목업 요소 137개를 분류했다(A 77, B 5, C 33, 이미 일치 22, [분석 원본](evidence/uir-mockup-gap-20261215/README.md)). 아래 요구사항 번호와 수락 기준은 작성자 제안을 사용자 지시(D-20)로 채택한 것이다. 표의 `F/`는 `frontend/src/`, `J/`는 `backend/src/main/java/com/ticketing/backend/domain/`이다. 각 묶음은 스펙 → 실패 테스트 → 구현 순서이고 기존 계약(UIR-CLICK-03 3초, UIR-CLICK-04 공개 랭킹 없음, D-15 톤, D-18 대형 좌석 잠금, D-19 예매 구조, UIR-02 사용자 메뉴)을 유지한다. B는 migration이 없고 응답 필드는 추가형이며, `QueueService.java`·대기열 Lua는 바꾸지 않는다(바꿔야 하면 멈추고 보고).
+D-20. 목업 요소 137개를 분류했다(A 77, B 5(이 중 UIR-MK-22는 Q18로 이동), C 33, 이미 일치 22, [분석 원본](evidence/uir-mockup-gap-20261215/README.md)). 아래 요구사항 번호와 수락 기준은 작성자 제안을 사용자 지시(D-20)로 채택한 것이다. 표의 `F/`는 `frontend/src/`, `J/`는 `backend/src/main/java/com/ticketing/backend/domain/`이다. 각 묶음은 스펙 → 실패 테스트 → 구현 순서이고 기존 계약(UIR-CLICK-03 3초, UIR-CLICK-04 공개 랭킹 없음, D-15 톤, D-18 대형 좌석 잠금, D-19 예매 구조, UIR-02 사용자 메뉴)을 유지한다. B는 migration이 없고 응답 필드는 추가형이며, `QueueService.java`·대기열 Lua는 바꾸지 않는다(바꿔야 하면 멈추고 보고).
 
 #### P10-A 기존 데이터로 구현
 
@@ -498,7 +498,7 @@ D-20. 목업 요소 137개를 분류했다(A 77, B 5, C 33, 이미 일치 22, [�
 | 좌석 게임 설정 | UIR-MK-17 시작 화면에서 초기 모드, 흐름 단계, 공연장, 수용량, 같은 스코프의 최고 기록/랭킹, 기본 레벨표를 보여 주고 로그인 복귀를 보존한다. | Vitest 새 `pages/PracticeStartMockup.test.tsx` — `UIR-MK-17 opens the chosen mode and updates flow best ranking and level panels` | F/pages/Practice.tsx의 READY 영역을 새 F/features/practice/PracticeReady.tsx로 분리, F/features/practice/PracticeBackendPanels.tsx, Practice.css. 홈 03과 계약만 공유. Practice.tsx/CSS는 17 → 18 → 20 순서로 넘김 |
 | 좌석 게임 라운드 | UIR-MK-18 현재 preset의 단계 상태, 모드, 장소, 잔여 시간, 회차/구역 안내와 다음 라운드 실제 설정을 표시한다. | Vitest 새 `pages/PracticeRoundMockup.test.tsx` — `UIR-MK-18 tracks ordered stages and previews the next round without advancing the timer` | F/pages/Practice.tsx, Practice.css, F/features/practice/FlowSelections.tsx. 17 후, 19와 한 작업자 |
 | 좌석 게임 단계 | UIR-MK-19 보안문자, 퍼즐, 좌석 선택의 기한/검증을 유지하며 예시 상태, 범례, 잔여, 선택 표시를 제공한다. | Vitest `features/practice/PracticePanels.test.tsx` — `UIR-MK-19 shows puzzle and seat feedback while rejecting invalid actions` | F/features/practice/{PracticePanels,SourceSeatMap}.tsx 및 테스트. 18과 한 PR |
-| 좌석 게임 종료 | UIR-MK-20 종료 모달이 현재 실패 위치, 완료 기록, 누적 시간, 신규 최고, 등록 결과와 3개 CTA를 제공한다. | Vitest 새 `pages/PracticeGameOverMockup.test.tsx` — `UIR-MK-20 shows the failed step and completed round details without changing the submitted result` | F/pages/Practice.tsx, Practice.css, F/features/practice/{PracticePanels.tsx,usePracticeGame.ts}. 18/19 완료 후 소유권 이전 |
+| 좌석 게임 종료 | UIR-MK-20 종료 모달이 현재 실패 위치, 완료 기록, 누적 시간(제출·랭킹 기록은 현행대로 완료 라운드 기준, 실패한 라운드의 소요는 별도 라벨로만 표시, Q10 결정 전 규칙 변경 없음), 신규 최고, 등록 결과와 3개 CTA를 제공한다. | Vitest 새 `pages/PracticeGameOverMockup.test.tsx` — `UIR-MK-20 shows the failed step and completed round details without changing the submitted result` | F/pages/Practice.tsx, Practice.css, F/features/practice/{PracticePanels.tsx,usePracticeGame.ts}. 18/19 완료 후 소유권 이전 |
 
 #### P10-B 스키마 변경 없는 서버 추가
 
@@ -507,10 +507,10 @@ B의 응답 필드는 추가형으로 제안합니다. `ranking.me`는 기존 �
 | 묶음 | 요구사항 ID 및 수락 기준 | 테스트 파일과 정확한 이름 | 수정 후보와 선행 조건 |
 | --- | --- | --- | --- |
 | 연습 내 순위 | UIR-MK-21 동일 mode/site/venue/period/동률 순서에서 인증 사용자만 전체 기준 `me`를 받고, TOP 밖을 포함해 홈/시작/종료에서 한 번만 강조한다. | JUnit `PracticeResultControllerTest.java` — `UIR-MK-21 returns my rank outside the limit and no personalized rank to guests`. Vitest `PracticeHome.test.tsx` — `UIR-MK-21 highlights my practice rank once inside or outside the top five`. Vitest 새 `PracticePersonalRank.test.tsx` — `UIR-MK-21 shares the personal rank across the start and game-over boards` | J/practice/{controller/PracticeController.java,dto/PracticeRankingResponse.java,service/PracticeQueryService.java,repository/PracticeBestRepository.java}, F/api/practice.ts, F/pages/PracticeHome.tsx, F/features/practice/{PracticeBackendPanels,PracticeReady}.tsx. 기존 TOP 필드 유지, 사용자 ID 비공개, nickname 비교 금지. 동일한 스코프의 전체 순번을 DB에서 산출. 정렬은 reachedRound DESC, totalMs ASC, userId ASC. TOP과 me를 같은 읽기 시점에서 계산. J/practice/repository/PracticeBestRepository.java:24. 공개 응답에 개인정보/캐시 혼입 방지. GKE는 game으로 분기하므로 core와 game 양쪽 검증. `scripts/edge/caddy.py:44`, `deploy/gke-test/render.py:112`, `practice-game/src/main/java/com/ticketing/game/GameWebConfig.java:39`. 인증 헤더 없는 공개 랭킹에서 game의 현재 필수 식별자를 그대로 호출하지 않도록 기존 게스트 응답을 검증. A 홈 및 17/20 이후 UI 연결 |
-| 실전 대기 정책 속도 | UIR-MK-22 실전 대기 응답/재접속/SSE의 대기 상태에 현재 정책 입장 한도를 넘겨 세 번째 통계로 표시한다. | JUnit `RealQueueEntryTest.java` — `UIR-MK-22 reports the configured real admission limit for waiting users`. JUnit 새 `RealQueueAdmissionRateTest.java` — `UIR-MK-22 keeps the admission limit consistent in status and SSE updates`. Vitest `pages/QueueWait.test.tsx` — `UIR-MK-22 shows the configured real admission rate when present` | J/queue/{dto/QueueEnterResponse.java,dto/QueueStatusResponse.java,service/QueueLimits.java,service/QueueService.java}, F/types/queue.ts, F/pages/QueueWait.tsx 및 테스트. 10 이후. 필드 없으면 숨김. 실측 속도가 아닌 정책상 최대. Lua, 토큰, 대기 순위 로직 유지. QueueService 수정에 연결된 저장소 고정 해시와 로컬 테스트 확인 |
-| 실전 보상 명세 | UIR-MK-23 결과 원장 합계에 맞춰 지급된 기본/순위/난이도 기여와 공용 참여 보상을 표시하고, 상한, 미지급, 종료 전, 보관 후 결과를 올바르게 읽는다. | JUnit `RealPointsIntegrationTest.java` — `UIR-MK-23 breaks down granted real points without counting unsettled or capped awards`. Vitest `pages/RealResult.test.tsx` — `UIR-MK-23 renders the server award breakdown and keeps historical totals readable` | J/point/{service/PointsService.java,repository/PointLedgerRepository.java}, J/real/{service/RealRoomService.java,dto/RealResultResponse.java}, F/api/real.ts, F/pages/RealResult.tsx 및 테스트. 13 이후. 지급식, 원장, 멱등성 변경 없음. 역사 데이터에서 정확한 분해가 불가능하면 원장 합계만 표기. 잔액 전후와 배수 합계는 Q15 |
+| 실전 대기 정책 속도 | UIR-MK-22 **결정 대기로 이동(Q18)**: 대기 응답에 입장 한도를 추가하려면 `QueueService.java`와 `QueueAdmissionScheduler.java`의 응답 생성부를 고쳐야 하고 Phase 7 고정값 검사가 걸린다. 이번 구현에서 제외한다 | — | — |
+| 실전 보상 명세 | UIR-MK-23 결과 화면에 이 방에서 지급된 포인트를 원장의 `sourceType`별 합계(`REAL_PERSONAL`, `REAL_PUBLIC_SUCCESS`, `REAL_PUBLIC_JOIN`)와 원장 합계로 표시한다. 미지급·종료 전은 0 또는 숨김, 보관 정리 뒤에도 읽힌다. 지급식의 기본/순위/난이도 항목 분해는 Q19로 둔다 | JUnit `RealPointsIntegrationTest.java` — `UIR-MK-23 reports real points granted for the room by ledger source type`. Vitest `pages/RealResult.test.tsx` — `UIR-MK-23 renders the room's granted points by source type and keeps historical totals readable` | J/point/{service/PointsService.java,repository/PointLedgerRepository.java}, J/real/{service/RealRoomService.java,dto/RealResultResponse.java}, F/api/real.ts, F/pages/RealResult.tsx 및 테스트. 13 이후. 지급식·원장·멱등성 변경 없음 |
 
-공통 문서는 파일 소유자가 통합 시 한 번에 갱신합니다. A는 `docs/UI_RESTRUCTURE_PLAN.md`, `docs/FRONTEND_SPEC.md`와 화면별 계약, B는 추가로 `docs/API_SPEC.md`와 `docs/services/{practice,real,points,queue}.md` 중 담당 서비스에 반영합니다. 진행표와 로드맵은 스펙, 테스트, 구현의 상태를 구분해 통합 시 갱신합니다. B 제안에는 migration이 없습니다. 계약과 테스트 변경 시 기존 경로와 API 응답 형식을 보존합니다.
+공통 문서 담당: 묶음 작업자는 문서를 고치지 않고 PR 본문과 보고서에 문서 변경안과 추가 테스트 이름을 적는다. 조율자가 각 PR의 테스트 커밋 전에 그 묶음 행에만 추가 테스트를 연결하고, `docs/FRONTEND_SPEC.md`·`docs/API_SPEC.md`·`docs/services/*`·PROGRESS·ROADMAP은 P10 마무리 통합 PR에서 한 번에 반영한다. A는 `docs/UI_RESTRUCTURE_PLAN.md`, `docs/FRONTEND_SPEC.md`와 화면별 계약, B는 추가로 `docs/API_SPEC.md`와 `docs/services/{practice,real,points,queue}.md` 중 담당 서비스에 반영합니다. 진행표와 로드맵은 스펙, 테스트, 구현의 상태를 구분해 통합 시 갱신합니다. B 제안에는 migration이 없습니다. 계약과 테스트 변경 시 기존 경로와 API 응답 형식을 보존합니다.
 
 좌석 게임 및 홈, 내비와 실전/콘서트 묶음은 파일 소유권대로 병렬 진행할 수 있습니다. 같은 화면에 A/B가 함께 있으면 API 및 단위 테스트를 선행할 수 있으며 화면 파일은 A 완료 후 B 작업자에게 넘깁니다. Vitest는 `cd frontend && npm test -- <해당 파일>`, 브라우저는 기존 `frontend/e2e/`에 1280px/375px 라우트 흐름을 연결하여 `npx playwright test`로 검증합니다. 신규 브라우저 테스트 이름은 `UIR-MK desktop and mobile navigate from home to practice and protected concert routes`, `UIR-MK personal real booking keeps briefing queue booking and result in order`입니다. 코어 JUnit은 `bash backend/gradlew -p backend test --tests '*<테스트 클래스>'`, 공유 practice 변경은 `bash backend/gradlew -p practice-game test bootJar`도 검증합니다. 변경 전 의도한 단언의 실패, 변경 후 지정 테스트와 기존 회귀의 통과를 기록합니다.
 
@@ -537,6 +537,8 @@ B의 응답 필드는 추가형으로 제안합니다. `ranking.me`는 기존 �
 | Q15 | Result 14 | 합계는 방의 순증감, 이번 화면의 신규 지급 합, 총 지급 중 무엇인가요? 전후 잔액 기준 시점과 월 수익에서 차감 포함 여부는? | 방 단위 지급과 도전 차감을 별도 항목으로 보여주고 월은 기존 gross `BET_WIN`과 동일하게 라벨링. 잔액 전후가 필요하면 실제 원장 순서/동시 거래 규칙을 먼저 확정. 최신 balance에서 합계를 빼서 복원하지 않음 |
 | Q16 | ConcertsList 1 | UIR D-6 로컬 검증만 유지할까요, 지정 배포 환경에 수집과 화면을 활성화할까요? | 로컬 모의/승인된 데이터에서 ON 화면 검증. 배포 수집/노출은 별도 승인. 수집기 없는 두 출처 상태 유지 |
 | Q17 | ConcertsList 5 | 마지막 수집이 마지막으로 발견한 항목 시각, 실제 동기화 성공 완료, 또는 출처별 상태인가요? 0건 성공도 갱신할까요? | 가장 먼저 기존 전역 또는 출처별 `MAX(last_seen_at)`를 B로 제공하고 “마지막 확인된 공연”으로 표기. 0건까지 포함한 실행 성공 이력이 필요하면 잡별 실행 시각/상태를 저장하는 C 결정. M/V7__create_external_concerts_and_shedlock.sql:14, J/aggregator/service/ExternalConcertSyncService.java:38 |
+| Q18 | Queue 7 | 대기 팝업의 '입장 속도(초당 N명)'를 표시할까요? 표시하려면 `QueueService.java`·`QueueAdmissionScheduler.java`의 응답 생성부에 추가형 필드를 넣어야 하고 Phase 7 고정값 재확인이 필요합니다 | 작성자 제안: 대기열 핵심 코드 변경 승인 후 응답 생성부의 추가형 필드만 허용(Lua·순번·토큰·admit 로직 금지, Phase 7 runner 테스트 통과). 승인 전에는 표시하지 않음 |
+| Q19 | Result 14 | 실전 보상을 지급식 항목(기본, 순위 보너스, 난이도 배수)으로 나눠 보여줄까요? 상한에 걸렸을 때 어느 항목에서 깎인 것으로 표시할지 규칙이 필요합니다 | 작성자 제안: 지금은 원장 출처별 합계만(UIR-MK-23). 항목 분해를 원하면 지급 시 항목별 금액을 원장 메타데이터로 남기는 C 변경(스키마 또는 sourceKey 규칙)과 상한 적용 순서를 함께 결정 |
 
 대형 좌석을 여는 결정은 본 목업의 잠금 표시와 별개입니다. D-18의 1,000석 초과 잠금, UIR-REAL-10, 부하 검증 조건을 적용합니다. `docs/PROGRESS.md`와 `docs/ROADMAP.md`의 배포 이력, P6/P8 활성화, G-MK 구현 일정은 각각 확인 시점을 명시합니다.
 
@@ -574,6 +576,7 @@ B의 응답 필드는 추가형으로 제안합니다. `ranking.me`는 기존 �
 | 7 | P7 포인트 | core | 5 (챌린지 지급은 먼저 가능) |
 | 8 | P8 배수 도전 | core, game | 7 |
 | 9 | P9 펫 키우기 | core, 프론트 | 8, 별도 명세 |
+| 10 | P10 목업 정합 | 프론트, core, game | 9. A(UIR-MK-01~20) 화면별 병렬 → B(UIR-MK-21, 23)는 해당 A 이후 |
 | 추후 | 1,000석 초과 좌석 템플릿 열기(UIR-REAL-10 설정 변경) | core | 5, 부하 테스트 결과 |
 
 PR마다 독립적으로 develop에 병합한다. API·DB가 바뀌는 PR은 같은 PR에서 API·DB·services 문서를 고친다.
