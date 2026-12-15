@@ -45,7 +45,7 @@ ConfigMap `gke-release-state`는 image/source/fingerprint만 보관하며 resour
 운영자 도구 `scripts/gke/db_release.py`는 운영자 본인 자격 증명(kubectl DNS endpoint)으로만 실행하고 CI에서 실행하지 않는다.
 deployer는 `gke-db-approval`을 읽기만 한다(`get`). exec·Secret 권한은 없다.
 
-1. 운영 창(평일 09:10–17:30 KST)과 worker 가동을 확인한다. `kubectl auth can-i`로 deployer 권한이 `get`만인지 확인한다.
+1. 운영 창(평일 09:10–17:30 KST)과 worker 가동을 확인한다. 대상 DB의 public 스키마 객체가 모두 앱 계정(`core_writer`, `game_writer`) 소유인지 확인한다. 다른 소유자의 객체가 있으면 Flyway가 `must be owner` 오류로 멈춘다(2026-12-15 사례, [#238](https://github.com/daven-park/IGotTicket/issues/238)). `kubectl auth can-i`로 deployer 권한이 `get`만인지 확인한다.
 2. 백업: `python3 scripts/gke/db_release.py backup --out ~/.local/share/igotticket/db-backups` 로 core(`ticketing`)·game(`practice`)을 `pg_dump --format=custom`으로 받는다. 저장소 안의 무시되지 않은 경로는 거부한다. 출력 JSON(파일, SHA-256, 크기, `backed_up_at`)을 보관한다.
 3. 대상 release: 성공한 `GKE develop images` 실행의 `gke-develop-release` artifact(`gh run download <run> -n gke-develop-release`)를 받는다.
 4. 승인: `python3 scripts/gke/db_release.py approve --release <release.json> --backup-summary <backup.json> --approved-by <이름>` 은 live `gke-release-state`의 verified fingerprint를 from으로 `gke-db-approval`을 쓴다. 72시간 안에만 유효하고 대상 source SHA·fingerprint가 정확히 맞아야 한다.
