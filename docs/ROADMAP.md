@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-15 UI 개편을 GKE 테스트 환경에 배포했다(develop `96db8d7`, [기록](PROGRESS.md)). 다음 사용자 판단: 공용 회차·배수 도전(법률 확인 선행) 활성화, Argo CD repository Secret 주소 변경, 저장소 보안 설정(secret scanning·ruleset·외부 기여자 승인). 후속: DB 객체 소유자 사전 점검(#238), Docker Gradle 캐시(#236).
+
 2026-12-13 UIR 서버 시계, 빠른 클릭, 챌린지 지급 후속은 [수락 기준](UI_RESTRUCTURE_PLAN.md#8-요구사항과-수락-기준)에 따라 검증하고 PR CI에서 머지 여부를 판단한다.
 
 2026-12-13 UIR P1~P9와 실전 데이터 7일 보관 정리를 develop에 반영했다. 남은 사용자 판단은 공용 회차(`real.public.enabled`)·배수 도전(`real.bet.enabled`, 사행성 법률 확인 선행) 배포 활성화, 1,000석 초과 템플릿 개방(부하 테스트 선행), 좌석 게임 포스터 출처다.
