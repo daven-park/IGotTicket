@@ -2,12 +2,13 @@ import { act, cleanup, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { room } from '../features/real/fixtures';
+import type { RealPublicDetail, RealRoom } from '../types/real';
 import RealResult from './RealResult';
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('../api/axios', () => ({ apiClient: { get } }));
 
-const detail = { ...room, mode: 'PUBLIC', briefing: { ...room.briefing, seats: 500 } };
+const detail: RealPublicDetail = { ...room, mode: 'PUBLIC', briefing: { ...room.briefing, seats: 500 } };
 const result = {
   mode: 'PUBLIC', outcome: 'SUCCESS', clickMs: 214, queuePosition: 12, queueTotal: 10_000,
   realCount: 214, botCount: 9786, seat: { grade: 'R', section: 'A', row: '12', number: 7 }, totalMs: 5129,
@@ -26,12 +27,13 @@ const monthly = { month: '2026-12', items: monthlyItems, me: { rank: 12, nicknam
 function setupRanking(
   response: Omit<typeof ranking, 'me'> & { me: typeof ranking.me | null } = ranking,
   resultResponse: unknown = result,
-  { betStatus = 404, bet, monthlyRanking, roundError = false, monthlyError = false }: {
+  { betStatus = 404, bet, monthlyRanking, roundError = false, monthlyError = false, roomDetail = detail }: {
     betStatus?: number;
     bet?: string;
     monthlyRanking?: Omit<typeof monthly, 'me'> & { me: typeof monthly.me | null };
     roundError?: boolean;
     monthlyError?: boolean;
+    roomDetail?: RealRoom | RealPublicDetail | null;
   } = {},
 ) {
   get.mockImplementation(async (url: string) => {
@@ -42,7 +44,7 @@ function setupRanking(
     if (url === '/api/real/rounds/42/ranking?limit=5' && roundError) throw new Error('Ranking unavailable');
     const responses: Record<string, unknown> = {
       '/api/real/rooms/42/result': resultResponse,
-      '/api/real/rooms/42': detail,
+      '/api/real/rooms/42': roomDetail,
       '/api/real/rounds/42/ranking?limit=5': response,
       [betPath]: {
         id: 42, roomId: 42, target: 'SEAT', stake: 101, multiplier: 1.5, status: bet,
@@ -56,9 +58,9 @@ function setupRanking(
   });
 }
 
-function showResult() {
+function showResult(entry: string | { pathname: string; state: { bookingId: number } } = '/real/42/result') {
   render(
-    <MemoryRouter initialEntries={['/real/42/result']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/real/:roomId/result" element={<RealResult />} />
       </Routes>
@@ -68,6 +70,106 @@ function showResult() {
 
 beforeEach(() => { get.mockReset(); });
 afterEach(cleanup);
+
+describe('UIR-MK-13 result layout', () => {
+  it('UIR-MK-13 shows outcome wait percentile and measured milestones with both navigation links', async () => {
+    setupRanking(ranking, { ...result, mode: undefined, queuePosition: 201, queueTotal: 704, realCount: 1, botCount: 1000 });
+    showResult();
+
+    const banner = within(await screen.findByRole('region', { name: '예매 결과' }));
+    expect(banner.getByRole('heading', { name: '예매 성공' })).toBeTruthy();
+    expect(banner.getByText('좌석 확보')).toBeTruthy();
+    expect(banner.getByText('R석 A 구역 12행 7번')).toBeTruthy();
+    expect(banner.getByRole('link', { name: '실전 로비' }).getAttribute('href')).toBe('/real');
+    expect(banner.getByRole('link', { name: '연습 홈' }).getAttribute('href')).toBe('/');
+
+    const summary = within(screen.getByRole('region', { name: '예매 기록 요약' }));
+    expect(summary.getByText('오픈부터 예매하기 클릭까지')).toBeTruthy();
+    expect(summary.getByText('오픈부터 예매 완료까지')).toBeTruthy();
+    expect(summary.getByText('0.214초')).toBeTruthy();
+    expect(summary.getAllByRole('definition').map((item) => item.textContent)).toContain('201 / 704');
+    expect(summary.getByText('상위 29%')).toBeTruthy();
+    expect(summary.getByText('실제 1명, 봇 1,000명')).toBeTruthy();
+    expect(summary.getByText('5.129초')).toBeTruthy();
+
+    const timeline = within(screen.getByRole('region', { name: '단계별 기록' }));
+    const milestones = timeline.getAllByRole('listitem');
+    expect(milestones).toHaveLength(2);
+    expect(within(milestones[0]).getByText('예매하기 클릭 (대기열 입장)')).toBeTruthy();
+    expect(within(milestones[0]).getByText('0.214초')).toBeTruthy();
+    expect(within(milestones[0]).getByText('201번째')).toBeTruthy();
+    expect(within(milestones[1]).getByText('예매 완료')).toBeTruthy();
+    expect(within(milestones[1]).getByText('5.129초')).toBeTruthy();
+    expect(screen.queryByRole('region', { name: /랭킹|배수 도전/ })).toBeNull();
+  });
+
+  it('grades only the secured zone and lists the target round after concert cleanup', async () => {
+    const archivedRoom: RealRoom = { ...room, status: 'CLOSED', concertId: null };
+    setupRanking(ranking, { ...result, mode: undefined, seat: { ...result.seat, section: 'VIP' } }, { roomDetail: archivedRoom });
+    showResult({ pathname: '/real/42/result', state: { bookingId: 59 } });
+
+    expect(await screen.findByText('1 / 1')).toBeTruthy();
+    expect(screen.getByText('목표 구역 일치')).toBeTruthy();
+    expect(screen.getByText('목표 회차 2회차')).toBeTruthy();
+    expect(screen.getByText('예매 번호 59')).toBeTruthy();
+    cleanup();
+
+    setupRanking(ranking, { ...result, mode: undefined, seat: { ...result.seat, section: 'B' } }, { roomDetail: archivedRoom });
+    showResult();
+    expect(await screen.findByText('0 / 1')).toBeTruthy();
+    expect(screen.getByText('목표 구역 불일치')).toBeTruthy();
+    expect(screen.getByText('목표 회차 2회차')).toBeTruthy();
+  });
+
+  it('keeps the secured seat visible if the briefing lookup fails', async () => {
+    setupRanking(ranking, { ...result, mode: undefined, queueTotal: 0 }, { roomDetail: null });
+    await act(async () => showResult());
+
+    expect(screen.getByText('R석 A 구역 12행 7번')).toBeTruthy();
+    expect(screen.queryByText('브리핑 정답')).toBeNull();
+    expect(screen.queryByText(/상위 .*%/)).toBeNull();
+  });
+
+  it('preserves both failure reasons and only lists milestones with stored times', async () => {
+    setupRanking(ranking, { ...result, outcome: 'SOLD_OUT', seat: null, totalMs: null, queuePosition: null, queueTotal: null });
+    showResult();
+
+    const banner = within(await screen.findByRole('region', { name: '예매 결과' }));
+    expect(banner.getByRole('heading', { name: '좌석 매진' })).toBeTruthy();
+    expect(banner.getByText('좌석 미확보')).toBeTruthy();
+    expect(banner.getByRole('link', { name: '다음 회차 입장' }).getAttribute('href')).toBe('/real');
+    const milestones = within(screen.getByRole('region', { name: '단계별 기록' })).getAllByRole('listitem');
+    expect(milestones).toHaveLength(1);
+    expect(within(milestones[0]).getByText('예매하기 클릭 (대기열 입장)')).toBeTruthy();
+    expect(screen.queryByText('브리핑 정답')).toBeNull();
+    cleanup();
+    get.mockClear();
+
+    setupRanking(ranking, { ...result, mode: undefined, outcome: 'NOT_FINISHED', clickMs: null,
+      seat: null, totalMs: null, queuePosition: null, queueTotal: null });
+    showResult();
+    expect(await screen.findByRole('heading', { name: '예매 미완료' })).toBeTruthy();
+    const timeline = within(screen.getByRole('region', { name: '단계별 기록' }));
+    expect(timeline.queryByRole('listitem')).toBeNull();
+    expect(timeline.getByText('저장된 기록이 없습니다.')).toBeTruthy();
+    expect(get).not.toHaveBeenCalledWith('/api/real/rooms/42');
+  });
+
+  it('shows a load failure and retries without leaving the result', async () => {
+    setupRanking();
+    get.mockRejectedValueOnce(new Error('Result unavailable'));
+    showResult();
+    expect((await screen.findByRole('alert')).textContent).toBe('예매 결과를 불러오지 못했습니다.');
+    await act(async () => screen.getByRole('button', { name: '다시 시도' }).click());
+    expect(await screen.findByRole('heading', { name: '예매 성공' })).toBeTruthy();
+  });
+
+  it('does not request results for an invalid room id', () => {
+    showResult('/real/invalid/result');
+    expect(screen.getByRole('alert').textContent).toBe('예매 결과를 불러오지 못했습니다.');
+    expect(get).not.toHaveBeenCalled();
+  });
+});
 
 describe('UIR-PT-03 real result points', () => {
   it('shows pointsGranted for personal and public results', async () => {

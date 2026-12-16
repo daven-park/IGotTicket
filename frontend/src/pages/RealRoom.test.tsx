@@ -325,7 +325,7 @@ describe('UIR-REAL-07 real booking window', () => {
     click('예매 확정');
 
     expect(await screen.findByRole('heading', { name: '예매 성공' })).toBeTruthy();
-    expect(screen.getByText('890')).toBeTruthy();
+    expect(screen.getByText('예매 번호 890')).toBeTruthy();
     expect(createBooking).toHaveBeenCalledWith({ concertId: 71, seatId: 501 }, admission.token);
   });
 
@@ -343,21 +343,23 @@ describe('UIR-REAL-08 results', () => {
     vi.mocked(getRealResult).mockResolvedValue(success);
     show('result');
     expect(await screen.findByRole('heading', { name: '예매 성공' })).toBeTruthy();
-    expect(screen.getByText('214 ms')).toBeTruthy();
-    expect(screen.getByText('1,001명 중 31번째 (실제 1, 봇 1,000)')).toBeTruthy();
+    const summary = within(screen.getByRole('region', { name: '예매 기록 요약' }));
+    expect(summary.getByText('0.214초')).toBeTruthy();
+    expect(summary.getByText('대기 순번').nextElementSibling?.textContent).toBe('31 / 1,001');
+    expect(summary.getByText('실제 1명, 봇 1,000명')).toBeTruthy();
     expect(screen.getByText('R석 A 구역 1행 1번')).toBeTruthy();
-    expect(screen.getByText('12.430초')).toBeTruthy();
-    expect(screen.getByRole('link', { name: '로비로' }).getAttribute('href')).toBe('/real');
-    expect(screen.getByRole('link', { name: '다시 도전' }).getAttribute('href')).toBe('/real');
+    expect(summary.getByText('12.430초')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '실전 로비' }).getAttribute('href')).toBe('/real');
+    expect(screen.getByRole('link', { name: '연습 홈' }).getAttribute('href')).toBe('/');
   });
 
   it('shows an unfinished result without a seat or total time', async () => {
     show('result');
     expect(await screen.findByRole('heading', { name: '예매 미완료' })).toBeTruthy();
     expect(screen.getByText('클릭 기록').nextElementSibling?.textContent).toBe('—');
-    expect(screen.getByText('대기열 순번').nextElementSibling?.textContent).toBe('—');
-    expect(screen.getByText('확보 좌석').nextElementSibling?.textContent).toBe('—');
-    expect(screen.getByText('총 소요 시간').nextElementSibling?.textContent).toBe('—');
+    expect(screen.getByText('대기 순번').nextElementSibling?.textContent).toBe('—');
+    expect(screen.getByText('좌석 미확보')).toBeTruthy();
+    expect(screen.getByText('총 소요').nextElementSibling?.textContent).toBe('—');
   });
 });
 
@@ -480,8 +482,9 @@ describe('UIR-REAL-08 result recovery', () => {
     show('result');
     expect(await screen.findByRole('alert')).toBeTruthy();
     click('다시 시도');
-    expect(await screen.findByText('0 ms')).toBeTruthy();
-    expect(screen.getByText('0.000초')).toBeTruthy();
+    const summary = within(await screen.findByRole('region', { name: '예매 기록 요약' }));
+    expect(summary.getByText('클릭 기록').nextElementSibling?.textContent).toBe('0.000초');
+    expect(summary.getByText('총 소요').nextElementSibling?.textContent).toBe('0.000초');
     expect(getRealResult).toHaveBeenCalledTimes(2);
   });
 });
@@ -498,7 +501,8 @@ describe('UIR-REAL-01 room lookup', () => {
       expect((await screen.findByRole('alert')).textContent).toBe(
         page === '/result' ? '예매 결과를 불러오지 못했습니다.' : '공연 정보를 불러오지 못했습니다.',
       );
-      expect(screen.getByRole('link', { name: /실전 모의 티켓팅|공연 상세로|로비로/ }).getAttribute('href')).toBe('/real');
+      const lobbyLink = page === '/result' ? '실전 로비' : /실전 모의 티켓팅|공연 상세로|로비로/;
+      expect(screen.getByRole('link', { name: lobbyLink }).getAttribute('href')).toBe('/real');
       cleanup();
     }
     expect(getRealRoom).not.toHaveBeenCalled();
