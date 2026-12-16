@@ -60,8 +60,8 @@ it('UIR-MK-16 renders catalog cards and retries the same source and page', async
   await act(async () => {
     pending.resolve(page([
       concert(),
-      concert({ id: 2, title: '공연 B', venue: null, posterUrl: null, lastSeenAt: '2026-11-25T09:32:45' }),
-      concert({ id: 3, title: '공연 C', posterUrl: 'https://', detailUrl: 'https://', lastSeenAt: '' }),
+      concert({ id: 2, title: '공연 B', venue: null, posterUrl: null }),
+      concert({ id: 3, title: '공연 C', posterUrl: 'https://', detailUrl: 'https://' }),
     ]));
   });
   const [first, second, third] = items().map((item) => within(item));
@@ -74,8 +74,6 @@ it('UIR-MK-16 renders catalog cards and retries the same source and page', async
   expect(second.getByText('장소 미정')).toBeTruthy();
   expect(third.getByText('포스터 없음')).toBeTruthy();
   expect(third.getByText('예매처 링크 없음')).toBeTruthy();
-  expect(screen.getByText('마지막 확인 (현재 페이지)')).toBeTruthy();
-  expect(screen.getByText('2026-11-25 09:32').getAttribute('datetime')).toBe('2026-11-25T09:32:45');
 
   const click = async (name: string) => {
     const button = screen.getByRole('button', { name });
@@ -95,10 +93,16 @@ it('UIR-MK-16 renders catalog cards and retries the same source and page', async
   const noCollector = '이 예매처는 아직 수집기가 없습니다. 다른 출처를 선택하세요.';
   expect(screen.getByText(noCollector)).toBeTruthy();
   expect(screen.getByText('수집된 공연이 없습니다')).toBeTruthy();
-  expect(screen.queryByText('마지막 확인 (현재 페이지)')).toBeNull();
   await click('멜론티켓');
   expect(screen.getByText('수집된 공연이 없습니다')).toBeTruthy();
   expect(screen.queryByText(noCollector)).toBeNull();
+});
+
+it('does not show a page-derived last-seen label for loaded concerts', async () => {
+  show();
+  await screen.findByText('공연 A');
+
+  expect(screen.queryByText('마지막 확인 (현재 페이지)')).toBeNull();
 });
 
 describe('AGG-15 외부 공연 카드', () => {
