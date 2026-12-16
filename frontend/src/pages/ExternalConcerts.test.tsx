@@ -39,6 +39,68 @@ function items() {
 beforeEach(() => vi.mocked(getExternalConcerts).mockResolvedValue(page([concert()])));
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 
+it('UIR-MK-16 renders catalog cards and retries the same source and page', async () => {
+  const pending = deferred<PageResponse<ExternalConcert>>();
+  const api = vi.mocked(getExternalConcerts);
+  api.mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce(page([concert({ title: '출처 첫 공연' })], { totalPages: 2 }))
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(page([concert({ title: '복구된 공연' })], { page: 1, totalPages: 2 }))
+    .mockResolvedValueOnce(page([]))
+    .mockResolvedValueOnce(page([]));
+
+  show();
+  expect(screen.getByRole('heading', { level: 1, name: '콘서트 모아보기' })).toBeTruthy();
+  expect(screen.getByText('공연 시작일 순, 한 페이지 20건')).toBeTruthy();
+  expect(screen.getByText('수집 중: 멜론티켓, YES24')).toBeTruthy();
+  expect(screen.getByText('준비 중: NOL티켓, 인터파크')).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toContain('불러오는 중');
+  expect(api).toHaveBeenCalledWith({ source: undefined, page: 0, size: 20 });
+
+  await act(async () => {
+    pending.resolve(page([
+      concert(),
+      concert({ id: 2, title: '공연 B', venue: null, posterUrl: null, lastSeenAt: '2026-11-25T09:32:45' }),
+      concert({ id: 3, title: '공연 C', posterUrl: 'https://', detailUrl: 'https://', lastSeenAt: '' }),
+    ]));
+  });
+  const [first, second, third] = items().map((item) => within(item));
+  expect(first.getByText('YES24')).toBeTruthy();
+  expect(first.getByRole('img', { name: '공연 A' })).toBeTruthy();
+  expect(first.getByText('테스트 홀')).toBeTruthy();
+  expect(first.getByText('2026.12.25 ~ 2026.12.26')).toBeTruthy();
+  expect(first.getByRole('link', { name: '예매처에서 보기' }).getAttribute('target')).toBe('_blank');
+  expect(second.getByText('포스터 없음')).toBeTruthy();
+  expect(second.getByText('장소 미정')).toBeTruthy();
+  expect(third.getByText('포스터 없음')).toBeTruthy();
+  expect(third.getByText('예매처 링크 없음')).toBeTruthy();
+  expect(screen.getByText('마지막 확인 (현재 페이지)')).toBeTruthy();
+  expect(screen.getByText('2026-11-25 09:32').getAttribute('datetime')).toBe('2026-11-25T09:32:45');
+
+  const click = async (name: string) => {
+    const button = screen.getByRole('button', { name });
+    await act(async () => { fireEvent.click(button); });
+  };
+  await click('YES24');
+  expect(screen.getByText('출처 첫 공연')).toBeTruthy();
+  await click('다음');
+  expect(screen.getByRole('alert').textContent).toBe('공연을 불러오지 못했습니다');
+  await click('다시 시도');
+  expect(screen.getByText('복구된 공연')).toBeTruthy();
+  expect(api).toHaveBeenNthCalledWith(3, { source: 'YES24', page: 1, size: 20 });
+  expect(api).toHaveBeenNthCalledWith(4, { source: 'YES24', page: 1, size: 20 });
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: '다음' }).disabled).toBe(true);
+
+  await click('NOL티켓');
+  const noCollector = '이 예매처는 아직 수집기가 없습니다. 다른 출처를 선택하세요.';
+  expect(screen.getByText(noCollector)).toBeTruthy();
+  expect(screen.getByText('수집된 공연이 없습니다')).toBeTruthy();
+  expect(screen.queryByText('마지막 확인 (현재 페이지)')).toBeNull();
+  await click('멜론티켓');
+  expect(screen.getByText('수집된 공연이 없습니다')).toBeTruthy();
+  expect(screen.queryByText(noCollector)).toBeNull();
+});
+
 describe('AGG-15 외부 공연 카드', () => {
   it.each([null, '', 'javascript:alert(1)', 'data:image/png;base64,AA==', 'file:///poster.png', '//img.example.test/a.jpg', '/poster.jpg'])(
     '허용하지 않는 포스터 %s는 대체 표시한다', async (posterUrl) => {
@@ -83,7 +145,7 @@ describe('AGG-15 외부 공연 카드', () => {
     expect(link.getAttribute('href')).toBe('https://ticket.yes24.com/Perf/61224');
     expect(link.getAttribute('target')).toBe('_blank');
     expect(link.getAttribute('rel')).toBe('noopener noreferrer');
-    expect(screen.getByText('외부 예매처 정보이며 예매는 각 사이트에서 진행됩니다.')).toBeTruthy();
+    expect(screen.getByText('여러 예매처에 등록된 공연을 출처별로 모아 보여 줍니다. 예매는 각 예매처 페이지에서 합니다.')).toBeTruthy();
   });
 
   it('단일 날짜·장소 없음·포스터 없음을 표시하고 출처 이름을 바꿔 보인다', async () => {
