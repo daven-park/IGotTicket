@@ -4,6 +4,10 @@ import { PageResponse } from '../types/common';
 import { ExternalConcert, ExternalConcertSource } from '../types/externalConcert';
 
 const PAGE_SIZE = 20;
+const controlClass = 'min-h-11 border px-4 py-2 text-[15px]';
+const neutralControlClass = 'border-[#c7c7cc] dark:border-[#595964]';
+const mutedClass = 'text-[#555555] dark:text-[#c7c7cc]';
+const solidButtonClass = 'min-h-11 bg-[#0a0a0a] px-5 py-2 text-sm font-bold text-white hover:bg-[#3a3a3c] dark:bg-white dark:text-[#0a0a0a]';
 
 const SOURCE_LABELS: Record<ExternalConcertSource, string> = {
   MELON_TICKET: '멜론티켓',
@@ -31,9 +35,15 @@ function formatPeriod(startDate: string, endDate: string) {
   return startDate === endDate ? dotted(startDate) : `${dotted(startDate)} ~ ${dotted(endDate)}`;
 }
 
-/** Collected URLs are external data: only http(s) links are rendered, so javascript: or data: never become clickable. */
+/** Only valid absolute HTTP(S) addresses from the catalog can be used. */
 function safeExternalUrl(url: string) {
-  return /^https?:\/\//i.test(url) ? url : null;
+  if (!/^https?:\/\//i.test(url)) return null;
+
+  try {
+    return new URL(url).hostname ? url : null;
+  } catch {
+    return null;
+  }
 }
 
 function ExternalConcertCard({ concert }: { concert: ExternalConcert }) {
@@ -41,8 +51,8 @@ function ExternalConcertCard({ concert }: { concert: ExternalConcert }) {
   const posterUrl = safeExternalUrl(concert.posterUrl ?? '');
   const [posterFailed, setPosterFailed] = useState(false);
   return (
-    <li className="flex gap-4 border-b border-[#f0f0f0] dark:border-[#1c1c1f] py-4">
-      <div className="w-20 flex-shrink-0 aspect-[3/4] bg-[#f0f0f0] dark:bg-[#1c1c1f] overflow-hidden flex items-center justify-center">
+    <li className="flex min-w-0 flex-col gap-2.5">
+      <div className="aspect-[3/4] overflow-hidden bg-[#f5f5f7] dark:bg-[#1c1c1f]">
         {posterUrl && !posterFailed ? (
           <img
             src={posterUrl}
@@ -52,27 +62,30 @@ function ExternalConcertCard({ concert }: { concert: ExternalConcert }) {
             className="w-full h-full object-cover"
           />
         ) : (
-          <span className="text-[10px] text-[#8e8e93]">포스터 없음</span>
+          <span className={`grid size-full place-items-center border border-dashed border-[#c7c7cc] text-sm dark:border-[#595964] ${mutedClass}`}>포스터 없음</span>
         )}
       </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[10px] font-bold tracking-widest text-[#e8003d] dark:text-[#ff2d55]">
-          {SOURCE_LABELS[concert.source]}
-        </p>
-        <h3 className="mt-1 text-sm font-bold text-[#0a0a0a] dark:text-white">{concert.title}</h3>
-        <p className="mt-1 text-xs text-[#8e8e93]">{concert.venue ?? '장소 미정'}</p>
-        <p className="text-xs text-[#8e8e93]">{formatPeriod(concert.startDate, concert.endDate)}</p>
+      <p className="self-start bg-[#f5f5f7] px-2 py-[3px] text-xs font-bold text-[#3a3a3c] dark:bg-[#1c1c1f] dark:text-[#c7c7cc]">
+        {SOURCE_LABELS[concert.source]}
+      </p>
+      <h2 className="leading-[1.4] font-bold">{concert.title}</h2>
+      <p className={`text-sm ${mutedClass}`}>{concert.venue ?? '장소 미정'}</p>
+      <p className={`font-mono text-sm ${mutedClass}`}>{formatPeriod(concert.startDate, concert.endDate)}</p>
+      <div className="mt-auto pt-1">
         {detailUrl ? (
           <a
             href={detailUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 inline-block text-xs font-bold text-[#e8003d] dark:text-[#ff2d55] hover:underline"
+            className="flex min-h-11 items-center justify-center gap-1.5 border border-current px-2 text-center text-sm font-bold hover:bg-[#f5f5f7] dark:hover:bg-[#1c1c1f]"
           >
             예매처에서 보기
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-3.5 shrink-0">
+              <path d="M7 17 17 7M9 7h8v8" />
+            </svg>
           </a>
         ) : (
-          <p className="mt-2 text-xs text-[#c8c8c8] dark:text-[#5a5a5e]">예매처 링크 없음</p>
+          <p className={`flex min-h-11 items-center text-sm ${mutedClass}`}>예매처 링크 없음</p>
         )}
       </div>
     </li>
@@ -113,80 +126,119 @@ export default function ExternalConcerts() {
   };
 
   const isLoading = state.status === 'loading';
+  const concerts = state.status === 'done' ? state.result.content : [];
+  const hasNoCollector = source === 'NOL_TICKET' || source === 'INTERPARK';
+  const lastSeenAt = concerts.reduce(
+    (latest, concert) => concert.lastSeenAt > latest ? concert.lastSeenAt : latest, '',
+  );
 
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 py-10">
-      <h1 className="font-display text-3xl font-bold text-[#0a0a0a] dark:text-white">다른 예매처 공연</h1>
-      <p className="mt-2 text-xs text-[#8e8e93]">외부 예매처 정보이며 예매는 각 사이트에서 진행됩니다.</p>
+    <section aria-labelledby="external-concerts-title" className="px-4 pt-8 pb-[72px] sm:px-8">
+      <div className="mx-auto flex max-w-[1216px] flex-col gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 id="external-concerts-title" className="text-[32px] font-extrabold tracking-[-1px]">콘서트 모아보기</h1>
+            <p className={`mt-2 text-[15px] ${mutedClass}`}>여러 예매처에 등록된 공연을 출처별로 모아 보여 줍니다. 예매는 각 예매처 페이지에서 합니다.</p>
+          </div>
+          <p className={`text-[13px] ${mutedClass}`}>
+            {lastSeenAt && (
+              <span>
+                <span>마지막 확인 (현재 페이지)</span>{' '}
+                <time dateTime={lastSeenAt} className="font-mono font-bold text-[var(--color-text)]">
+                  {lastSeenAt.slice(0, 16).replace('T', ' ')}
+                </time>,{' '}
+              </span>
+            )}
+            <span>수집 중: 멜론티켓, YES24</span>,{' '}
+            <span>준비 중: NOL티켓, 인터파크</span>
+          </p>
+        </div>
 
-      <div className="mt-6 flex flex-wrap gap-2">
-        {SOURCE_TABS.map((tab) => {
-          const selected = tab.source === source;
-          return (
-            <button
-              key={tab.label}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => selectSource(tab.source)}
-              className={`px-3 py-1.5 text-xs font-bold border transition-colors ${
-                selected
-                  ? 'bg-[#e8003d] dark:bg-[#ff2d55] border-[#e8003d] dark:border-[#ff2d55] text-white'
-                  : 'border-[#e5e5e5] dark:border-[#2c2c2e] text-[#0a0a0a] dark:text-white'
-              }`}
-            >
-              {tab.label}
-            </button>
-          );
-        })}
-      </div>
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">
+          <div role="group" aria-label="출처" className="flex flex-wrap gap-2">
+            {SOURCE_TABS.map((tab) => {
+              const selected = tab.source === source;
+              return (
+                <button
+                  key={tab.label}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => selectSource(tab.source)}
+                  className={`${controlClass} transition-colors ${
+                    selected
+                      ? 'border-[#0a0a0a] bg-[#0a0a0a] font-bold text-white dark:border-white dark:bg-white dark:text-[#0a0a0a]'
+                      : `${neutralControlClass} text-[#3a3a3c] hover:bg-[#f5f5f7] dark:text-[#c7c7cc] dark:hover:bg-[#1c1c1f]`
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className={`text-sm ${mutedClass}`}>공연 시작일 순, 한 페이지 {PAGE_SIZE}건</p>
+        </div>
 
-      <div className="mt-6">
-        {state.status === 'loading' && <p className="py-16 text-center text-sm text-[#8e8e93]">불러오는 중</p>}
+        {isLoading && (
+          <div role="status" className="grid max-w-md gap-2.5 border border-[var(--color-border)] p-5">
+            <p className="text-sm font-bold">불러오는 중</p>
+            <div aria-hidden="true" className="grid grid-cols-3 gap-2.5">
+              <div className="aspect-[3/4] bg-[var(--color-surface-2)]" />
+              <div className="aspect-[3/4] bg-[var(--color-surface-2)]" />
+              <div className="aspect-[3/4] bg-[var(--color-surface-2)]" />
+            </div>
+            <div aria-hidden="true" className="h-2.5 w-[70%] bg-[var(--color-surface-2)]" />
+          </div>
+        )}
         {state.status === 'error' && (
-          <div className="py-16 text-center">
-            <p className="mb-4 text-sm text-[#8e8e93]">공연을 불러오지 못했습니다</p>
+          <div className="flex flex-col items-center gap-3 border border-[var(--color-border)] px-6 py-14 text-center">
+            <p role="alert" className="font-bold text-[#c20033] dark:text-[#ff3b6b]">공연을 불러오지 못했습니다</p>
             <button
               type="button"
               onClick={() => setAttempt((count) => count + 1)}
-              className="px-5 py-2 text-sm text-[#e8003d] dark:text-[#ff2d55] border border-[#e8003d] dark:border-[#ff2d55]"
+              className={solidButtonClass}
             >
               다시 시도
             </button>
           </div>
         )}
-        {state.status === 'done' && state.result.content.length === 0 && (
-          <p className="py-16 text-center text-sm text-[#8e8e93]">수집된 공연이 없습니다</p>
+        {state.status === 'done' && concerts.length === 0 && (
+          <div role="status" className="flex flex-col items-center gap-2.5 border border-dashed border-[#c7c7cc] px-6 py-14 text-center dark:border-[#595964]">
+            <p className="text-lg font-bold">수집된 공연이 없습니다</p>
+            {hasNoCollector && (
+              <p className={`text-sm ${mutedClass}`}>이 예매처는 아직 수집기가 없습니다. 다른 출처를 선택하세요.</p>
+            )}
+          </div>
         )}
-        {state.status === 'done' && state.result.content.length > 0 && (
-          <ul aria-label="외부 공연 목록">
-            {state.result.content.map((concert) => (
+        {concerts.length > 0 && (
+          <ul aria-label="외부 공연 목록" className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-6">
+            {concerts.map((concert) => (
               <ExternalConcertCard key={concert.id} concert={concert} />
             ))}
           </ul>
         )}
-      </div>
 
-      <div className="mt-6 flex items-center justify-center gap-4 text-xs">
-        <button
-          type="button"
-          disabled={isLoading || page === 0}
-          onClick={() => setPage((current) => current - 1)}
-          className="px-3 py-1.5 border border-[#e5e5e5] dark:border-[#2c2c2e] disabled:opacity-40"
-        >
-          이전
-        </button>
-        <span className="text-[#8e8e93]">
-          {page + 1} / {totalPages}
-        </span>
-        <button
-          type="button"
-          disabled={isLoading || page + 1 >= totalPages}
-          onClick={() => setPage((current) => current + 1)}
-          className="px-3 py-1.5 border border-[#e5e5e5] dark:border-[#2c2c2e] disabled:opacity-40"
-        >
-          다음
-        </button>
+        <nav aria-label="페이지" className="flex items-center justify-center gap-4 pt-2">
+          <button
+            type="button"
+            disabled={isLoading || page === 0}
+            onClick={() => setPage((current) => current - 1)}
+            className={`${controlClass} ${neutralControlClass} enabled:hover:bg-[var(--color-surface)] disabled:opacity-40`}
+          >
+            이전
+          </button>
+          <span className="font-mono text-[15px]">
+            {page + 1} / {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={isLoading || page + 1 >= totalPages}
+            onClick={() => setPage((current) => current + 1)}
+            className={`${controlClass} ${neutralControlClass} enabled:hover:bg-[var(--color-surface)] disabled:opacity-40`}
+          >
+            다음
+          </button>
+        </nav>
       </div>
-    </div>
+    </section>
   );
 }
