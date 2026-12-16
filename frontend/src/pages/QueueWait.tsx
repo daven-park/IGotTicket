@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useId } from 'react';
+import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Concert } from '../types/concert';
 import { QueueEnterResponse, QueueStatus, QueueToken } from '../types/queue';
@@ -12,6 +11,8 @@ import { useAuthStore } from '../store/authStore';
 import { clearQueueTabSession, getQueueClientId, queueTabStorageKey, readQueueTabSession, saveQueueTabSession } from '../utils/queueTab';
 
 type Step = 'CHECKING' | 'WAITING' | 'ADMISSION_IN_PROGRESS' | 'ERROR';
+const transportLabels = { sse: '실시간 연결', polling: '대체 조회 중' };
+
 function formatSeconds(sec: number) {
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 }
@@ -34,6 +35,9 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
   const realMode = real !== undefined;
   const [dark, setDark] = useState(false);
   const titleId = useId();
+  const focusDialog = useCallback((dialog: HTMLElement | null) => {
+    dialog?.focus({ preventScroll: true });
+  }, []);
   const [step, setStep] = useState<Step>('CHECKING');
   const [concert, setConcert] = useState<Concert | null>(null);
   const [queueUuid, setQueueUuid] = useState<string | null>(null);
@@ -243,7 +247,7 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
   useEffect(() => {
     if (step === 'WAITING' && queueStatus?.status === 'READY') void handleQueueUpdate(queueStatus);
   }, [step, queueStatus, handleQueueUpdate]);
-  useQueueSSE(step === 'WAITING' ? queueUuid : null, handleQueueUpdate);
+  const transport = useQueueSSE(step === 'WAITING' ? queueUuid : null, handleQueueUpdate);
 
   useEffect(() => {
     if (step !== 'WAITING' && retryAfter <= 0) return;
@@ -278,29 +282,34 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
   const total = queueStatus?.totalWaiting ?? 0;
   const behind = Math.max(0, total - position);
   const progress = total > 0 ? Math.round((behind / total) * 100) : 0;
-  const colors = dark ? 'bg-slate-900 text-slate-100' : 'bg-white text-slate-900';
-  const primary = 'w-full max-w-xs rounded bg-rose-700 px-4 py-3 text-sm font-bold text-white hover:bg-rose-800 disabled:opacity-50';
+  const colors = dark ? 'bg-slate-900 text-slate-100' : 'bg-white text-[#0a0a0a]';
+  const muted = dark ? 'text-slate-300' : 'text-[#555]';
+  const divider = dark ? 'border-slate-600' : 'border-[#e0e0e0]';
+  const primary = 'min-h-11 w-full max-w-xs rounded bg-rose-700 px-4 py-3 text-sm font-bold text-white hover:bg-rose-800 disabled:opacity-50';
 
   const panel = (
     <section
       role={real ? 'dialog' : undefined}
       aria-modal={real ? true : undefined}
       aria-labelledby={titleId}
-      className={real ? `${colors} w-full max-w-md overflow-hidden rounded-lg shadow-2xl` : 'mx-auto w-full max-w-xl'}
+      tabIndex={real ? -1 : undefined}
+      ref={real ? focusDialog : undefined}
+      className={real ? `${colors} w-full max-w-[480px] shadow-[0_12px_40px_#0006]` : 'mx-auto w-full max-w-xl'}
     >
-      <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-500/30 px-5 py-4">
-        <h1 id={titleId} className="font-semibold">접속 대기 중</h1>
+      <header className={`flex items-center justify-between gap-3 px-4 py-3 ${real ? 'bg-[#0a0a0b] text-white' : 'border-b border-slate-500/30'}`}>
+        <h1 id={titleId} className="text-sm font-bold">접속 대기 중</h1>
         <button
           type="button"
+          aria-label="다크 모드"
           aria-pressed={dark}
           onClick={() => setDark((value) => !value)}
-          className="rounded border border-slate-500/40 px-3 py-1.5 text-xs font-semibold"
+          className={`min-h-11 min-w-11 border px-3 text-xs font-semibold ${real ? 'border-[#595964] text-[#c7c7cc]' : 'rounded border-slate-500/40'}`}
         >
-          다크 모드
+          {real ? '다크' : '다크 모드'}
         </button>
       </header>
-      <div className="space-y-5 px-5 py-6 text-center sm:px-8">
-        {(real || concert) && <p className="break-words text-sm font-semibold">{real?.room.briefing.title ?? concert?.title}</p>}
+      <div className="space-y-[22px] px-5 py-6 text-center sm:px-7 sm:py-8">
+        {(real || concert) && <p className={`break-words text-[15px] ${muted}`}>{real?.room.briefing.title ?? concert?.title}</p>}
         {step === 'ERROR' && (
           <div className="space-y-4">
             <div role="alert">
@@ -318,45 +327,48 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
         {step === 'WAITING' && (
           <>
             <div>
-              <p className="text-sm font-semibold">{real ? '고객님의 대기순서' : '현재 대기 순번'}</p>
-              <p className="mt-1 text-6xl font-bold tabular-nums text-rose-700" style={dark ? { color: '#fda4af' } : undefined}>
+              <p className="text-[15px]">{real ? '고객님의 대기순서' : '현재 대기 순번'}</p>
+              <p className={`mt-1 wrap-anywhere font-mono text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-7xl ${dark ? 'text-rose-300' : 'text-[#e8003d]'}`}>
                 {realNumber.format(position)}
               </p>
               {!real && <p className="mt-2 text-sm">전체 {realNumber.format(total)}명 대기 중</p>}
             </div>
 
-            <div className="space-y-2 text-xs">
-              <div className="flex justify-between">
-                <span>앞 {realNumber.format(Math.max(0, position - 1))}명</span>
-                <span>{progress}%</span>
-                <span>뒤 {realNumber.format(behind)}명</span>
+            <div className={`space-y-2 text-[13px] ${muted}`}>
+              <div role="progressbar" aria-label="진행률" aria-valuenow={progress} className={`h-3 overflow-hidden ${dark ? 'bg-slate-700' : 'bg-[#e0e0e0]'}`}>
+                <div className={`h-full motion-safe:transition-[width] motion-safe:duration-500 ${dark ? 'bg-rose-400' : 'bg-[#e8003d]'}`} style={{ width: `${progress}%` }} />
               </div>
-              <div role="progressbar" aria-label="진행률" aria-valuenow={progress} className="h-2 overflow-hidden rounded-full bg-slate-500/25">
-                <div className="h-full rounded-full bg-rose-600 transition-[width] duration-500" style={{ width: `${progress}%` }} />
+              <div className="flex flex-wrap justify-between gap-2">
+                <span>앞 {realNumber.format(Math.max(0, position - 1))}명</span>
+                {!real && <span>{progress}%</span>}
+                <span>뒤 {realNumber.format(behind)}명</span>
               </div>
             </div>
 
-            <dl className={`grid gap-4 rounded border border-slate-500/25 bg-slate-500/5 p-3 ${real ? 'grid-cols-2' : ''}`}>
-              <div>
-                <dt className="text-xs">예상 대기 시간</dt>
-                <dd className="mt-1 font-mono text-xl font-bold">{formatSeconds(countdown)}</dd>
+            <dl className={`grid border-y ${divider} ${real ? 'grid-cols-2' : ''}`}>
+              <div className="px-1 py-3.5">
+                <dt className={`text-xs ${muted}`}>{real ? '예상 대기' : '예상 대기 시간'}</dt>
+                <dd className="mt-1 wrap-anywhere text-lg font-extrabold tabular-nums">
+                  {real ? `약 ${realNumber.format(countdown)}초` : formatSeconds(countdown)}
+                </dd>
               </div>
               {real && (
-                <div>
-                  <dt className="text-xs">내 클릭 기록</dt>
-                  <dd className="mt-1 font-mono text-xl font-bold">{real.clickMs === null ? '—' : `${realNumber.format(real.clickMs)} ms`}</dd>
+                <div className={`border-l px-1 py-3.5 ${divider}`}>
+                  <dt className={`text-xs ${muted}`}>내 클릭</dt>
+                  <dd className="mt-1 wrap-anywhere font-mono text-lg font-bold tabular-nums">{real.clickMs === null ? '—' : `${(real.clickMs / 1000).toFixed(3)}초`}</dd>
                 </div>
               )}
             </dl>
 
-            <div className="space-y-1 text-xs leading-relaxed">
-              <p>새로고침하거나 창을 닫으면 대기순서가 뒤로 밀립니다.</p>
-              <p>순서가 되면 예매창이 자동으로 열립니다.</p>
-            </div>
+            <ul className={`list-disc space-y-1.5 pl-[18px] text-left text-[13px] leading-relaxed ${muted}`}>
+              <li>새로고침해도 대기순서는 유지됩니다. 연결이 끊기거나 대기 시간이 초과되면 세션이 만료될 수 있습니다.</li>
+              <li>순서가 되면 예매창이 자동으로 열립니다.</li>
+            </ul>
             {real && (
-              <p className="border-t border-slate-500/25 pt-4 text-xs">
-                실제 참여자 1명, 봇 {realNumber.format(real.room.briefing.competitors - 1)}명
-              </p>
+              <div className={`flex flex-wrap justify-center gap-x-2 gap-y-1 text-xs ${muted}`}>
+                <p>실제 참여자 1명, 봇 {realNumber.format(real.room.briefing.competitors - 1)}명</p>
+                <p role="status">{transport ? transportLabels[transport] : '실시간 연결 중'}</p>
+              </div>
             )}
           </>
         )}
@@ -368,7 +380,7 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
               <p className="mt-2 text-sm">같은 대기열의 입장 토큰은 한 탭에서만 사용할 수 있습니다.</p>
             </div>
             <button onClick={handleTakeOver} className={primary}>이 창에서 계속 진행</button>
-            <button onClick={handleReplace} className="block w-full text-sm underline underline-offset-4">
+            <button onClick={handleReplace} className="block min-h-11 w-full text-sm underline underline-offset-4">
               기존 권한을 포기하고 새 대기열로 이동
             </button>
           </div>
@@ -379,13 +391,27 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
 
   return real ? (
     <main data-theme={dark ? 'dark' : 'light'} className="relative min-h-dvh bg-slate-100 text-slate-900">
-      <div inert className="mx-auto max-w-5xl px-5 py-12">
-        <p className="mb-3 text-sm">{real.room.briefing.artist}</p>
-        <p className="break-words text-3xl font-bold">{real.room.briefing.title}</p>
-        <p className="mt-4 text-sm">{real.room.briefing.venue}</p>
+      <div inert aria-hidden="true" className="mx-auto max-w-[1280px] space-y-5 px-4 py-8 sm:px-8">
+        <p className="text-sm text-slate-600">실전 모의 티켓팅 / 공연 상세</p>
+        <div className="grid gap-6 md:grid-cols-[260px_minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1fr)_360px]">
+          <div className="flex aspect-[3/4] max-w-[260px] flex-col justify-end gap-2 bg-[#e8003d] p-5 text-white">
+            <p className="wrap-anywhere text-sm font-semibold">{real.room.briefing.artist}</p>
+            <p className="wrap-anywhere text-2xl font-extrabold">{real.room.briefing.title}</p>
+          </div>
+          <div className="space-y-4 py-2">
+            <p className="wrap-anywhere text-3xl font-extrabold">{real.room.briefing.title}</p>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 gap-y-3 text-sm">
+              <dt className="font-bold">장소</dt>
+              <dd className="wrap-anywhere">{real.room.briefing.venue}</dd>
+              <dt className="font-bold">수용 인원</dt>
+              <dd>{realNumber.format(real.room.briefing.seats)}석</dd>
+            </dl>
+          </div>
+          <div className="hidden min-h-[420px] border border-[#0a0a0a] bg-white lg:block" />
+        </div>
       </div>
-      <div className="fixed inset-0 flex overflow-y-auto bg-slate-950/65 p-4">
-        <div className="m-auto flex w-full justify-center">{panel}</div>
+      <div className="fixed inset-0 overflow-y-auto bg-black/55 px-4 py-6 sm:py-[72px]">
+        <div className="flex w-full justify-center">{panel}</div>
       </div>
     </main>
   ) : (

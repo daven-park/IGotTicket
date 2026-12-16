@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { QueueStatus } from '../types/queue';
 import { getQueueStatus } from '../api/queue';
 import { useAuthStore } from '../store/authStore';
@@ -6,29 +6,50 @@ import { useAuthStore } from '../store/authStore';
 // Empty means same-origin (/api), which is the GKE Ingress deployment default.
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8080';
 
+type QueueTransport = 'sse' | 'polling';
+
 export function useQueueSSE(
   uuid: string | null,
   onUpdate: (status: QueueStatus) => void
 ) {
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const eventSourceRef = useRef<EventSource | null>(null);
+  const [connection, setConnection] = useState<{ uuid: string; transport: QueueTransport }>();
 
   useEffect(() => {
+    setConnection(undefined);
     if (!uuid) return;
 
     const accessToken = useAuthStore.getState().accessToken;
+    let source: EventSource | undefined;
+    let pollTimer: ReturnType<typeof setInterval> | undefined;
+    let stopped = false;
+    let pollInFlight = false;
+
+    const stop = () => {
+      stopped = true;
+      source?.close();
+      clearInterval(pollTimer);
+    };
+
+    const publish = (status: QueueStatus) => {
+      if (status.status === 'READY' || status.status === 'EXPIRED') stop();
+      onUpdate(status);
+    };
 
     const startPolling = () => {
-      if (pollingRef.current) return;
-      pollingRef.current = setInterval(async () => {
+      if (stopped || pollTimer !== undefined) return;
+      source?.close();
+      source = undefined;
+      setConnection({ uuid, transport: 'polling' });
+      pollTimer = setInterval(async () => {
+        if (pollInFlight) return;
+        pollInFlight = true;
         try {
           const status = await getQueueStatus(uuid);
-          onUpdate(status);
-          if (status.status === 'READY' || status.status === 'EXPIRED') {
-            if (pollingRef.current) clearInterval(pollingRef.current);
-          }
+          if (!stopped) publish(status);
         } catch {
           // keep polling
+        } finally {
+          pollInFlight = false;
         }
       }, 3000);
     };
@@ -39,37 +60,27 @@ export function useQueueSSE(
         accessToken ? `?token=${encodeURIComponent(accessToken)}` : ''
       }`;
       const es = new EventSource(url);
-      eventSourceRef.current = es;
+      source = es;
 
       es.onmessage = (event) => {
+        if (stopped || source !== es) return;
         try {
           const data: QueueStatus = JSON.parse(event.data as string);
-          onUpdate(data);
-          if (data.status === 'READY' || data.status === 'EXPIRED') {
-            es.close();
-          }
+          if (!data || data.uuid !== uuid || !['WAITING', 'READY', 'EXPIRED'].includes(data.status)) return;
+          setConnection({ uuid, transport: 'sse' });
+          publish(data);
         } catch {
           // ignore parse error
         }
       };
 
-      es.onerror = () => {
-        es.close();
-        eventSourceRef.current = null;
-        // Fallback to polling
-        startPolling();
-      };
+      es.onerror = startPolling;
     } catch {
       startPolling();
     }
 
-    return () => {
-      eventSourceRef.current?.close();
-      eventSourceRef.current = null;
-      if (pollingRef.current) {
-        clearInterval(pollingRef.current);
-        pollingRef.current = null;
-      }
-    };
+    return stop;
   }, [uuid, onUpdate]);
+
+  return connection?.uuid === uuid ? connection.transport : undefined;
 }
