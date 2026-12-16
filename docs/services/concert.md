@@ -69,6 +69,8 @@ export interface ConcertFormData {
 `GET /api/external-concerts` 응답. [외부 공연 수집 명세](../CONCERT_AGGREGATOR_SPEC.md)를 따른다.
 독립 빌드와 검증 범위는 [GCP MSA 1단계 조회 후보](../GCP_CONCERT_CATALOG_SPEC.md)를 따른다.
 
+UIR-MK-28의 [목록 응답](../API_SPEC.md#외부-공연-api-agg--브랜치-구현-중)은 기존 페이지 필드에 `lastSeenBySource`를 추가한다. 화면 상단의 “마지막 확인”은 전체 탭에서는 시각이 있는 모든 출처, 단일 출처 탭에서는 선택한 출처의 시각을 표시한다. 필터나 페이지 이동으로 목록이 비어도 응답에 시각이 있으면 표시한다. 값이 `null`인 출처는 숨기며, 필드가 없거나 `null`이면 “마지막 확인”을 숨긴다.
+
 ```typescript
 export type ExternalConcertSource = 'NOL_TICKET' | 'INTERPARK' | 'MELON_TICKET' | 'YES24';
 
