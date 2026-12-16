@@ -13,15 +13,14 @@ const state = vi.hoisted(() => ({
   logout: vi.fn(),
   toggle: vi.fn(),
   isDark: false,
+  serverOffset: vi.fn(),
   flags: { inquiry: false, adminDashboard: false, externalConcerts: false },
 }));
 vi.mock('../api/axios', () => ({ apiClient: { get: state.get, post: state.post } }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ logout: state.logout }) }));
 vi.mock('../hooks/useTheme', () => ({ useTheme: () => ({ isDark: state.isDark, toggle: state.toggle }) }));
 vi.mock('../config/features', () => ({ features: state.flags }));
-vi.mock('./ServerClock', () => ({
-  default: () => <span role="timer" aria-label="서버 시간">03:04:05.006</span>,
-}));
+vi.mock('../hooks/useServerOffset', () => ({ useServerOffset: state.serverOffset }));
 
 vi.mock('../pages/QueueWait', () => ({ default: () => <h1>Queue page</h1> }));
 
@@ -55,6 +54,7 @@ function openUserMenu(name: string) {
 
 beforeEach(() => {
   state.get.mockReset().mockRejectedValue(new Error('Points unavailable'));
+  state.serverOffset.mockReset().mockReturnValue({ offset: null, failed: false });
   state.logout.mockClear(); state.toggle.mockClear(); state.isDark = false; setFlags(false); signIn(null);
 });
 afterEach(cleanup);
@@ -70,7 +70,7 @@ describe('UIR-PT-05 user menu balance', () => {
     show();
 
     await within(userButton('Tester')).findByText('1,240P');
-    expect(userButton('Tester').textContent).toMatch(/Tester님.*1,240P/);
+    expect(userButton('Tester').textContent).toMatch(/1,240P.*Tester님/);
     expect(state.get).toHaveBeenCalledWith('/api/points/me');
   });
 
@@ -122,7 +122,7 @@ describe('UIR-01 main navigation', () => {
     show();
     const nav = screen.getByRole('navigation', { name: '주 메뉴' });
     expect(within(nav).getByRole('link', { name: '콘서트' }).getAttribute('href')).toBe('/concerts');
-    expect(within(nav).getByRole('link', { name: '티켓팅 연습' }).getAttribute('href')).toBe('/practice');
+    expect(within(nav).getByRole('link', { name: '티켓팅 연습' }).getAttribute('href')).toBe('/');
   });
 
   it('marks the hamburger expanded state and closes the mobile menu after navigation', () => {
@@ -293,9 +293,10 @@ describe('UIR-02 user menu', () => {
 
   it('lists main items then user items in the same order on mobile', () => {
     signIn(admin); setFlags(true);
-    show();
+    render(<MemoryRouter initialEntries={['/admin/concerts/new']}><Layout><p>Page content</p></Layout></MemoryRouter>);
     const mobile = openMobile();
     expect(names(mobile)).toEqual([...MAIN, '예매내역', '마이페이지', '내 펫', '문의', '관리자']);
+    expect(within(mobile).getByRole('link', { name: '관리자' }).getAttribute('aria-current')).toBe('location');
     fireEvent.click(within(mobile).getByRole('button', { name: '로그아웃' }));
     expect(state.logout).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('navigation', { name: '모바일 메뉴' })).toBeNull();
@@ -358,6 +359,49 @@ describe('UIR-CLOCK-05 header layout', () => {
     expect(actions.getByRole('button', { name: '전체 메뉴' })).toBeTruthy();
     expect(actions.queryByRole('navigation', { name: '주 메뉴' })).toBeNull();
   });
+});
+
+it('UIR-MK-06 links practice navigation to its home and labels the clock on both layouts', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-01-01T01:02:03.400Z'));
+  state.serverOffset.mockReturnValue({ offset: 56, failed: false });
+  try {
+    render(<MemoryRouter initialEntries={['/practice/quick-click']}><Layout><p>Page content</p></Layout></MemoryRouter>);
+    const header = within(screen.getByRole('banner'));
+    const desktop = within(header.getByRole('navigation', { name: '주 메뉴' }));
+    const actions = within(header.getByRole('group', { name: '헤더 도구' }));
+    const desktopPractice = desktop.getByRole('link', { name: '티켓팅 연습' });
+
+    expect.soft(desktopPractice.getAttribute('href')).toBe('/');
+    expect.soft(desktopPractice.getAttribute('aria-current')).toBe('location');
+    expect.soft(actions.queryByText('서버 시간')).toBeTruthy();
+    expect(actions.getByRole('timer', { name: '서버 시간' }).textContent).toBe('10:02:03.456');
+
+    const mobile = within(openMobile());
+    const mobilePractice = mobile.getByRole('link', { name: '티켓팅 연습' });
+    expect.soft(mobilePractice.getAttribute('href')).toBe('/');
+    expect.soft(mobilePractice.getAttribute('aria-current')).toBe('location');
+    expect.soft(actions.queryByText('서버 시간')).toBeTruthy();
+    fireEvent.click(mobilePractice);
+    expect(header.queryByRole('navigation', { name: '모바일 메뉴' })).toBeNull();
+    expect.soft(desktopPractice.getAttribute('aria-current')).toBe('page');
+
+    fireEvent.click(desktop.getByRole('link', { name: '콘서트' }));
+    expect(desktopPractice.getAttribute('aria-current')).toBeNull();
+    fireEvent.click(desktopPractice);
+    expect.soft(desktopPractice.getAttribute('aria-current')).toBe('page');
+    cleanup();
+
+    for (const path of ['/real', '/real/42']) {
+      render(<MemoryRouter initialEntries={[path]}><Layout><p>Page content</p></Layout></MemoryRouter>);
+      const realNav = within(within(screen.getByRole('banner')).getByRole('navigation', { name: '주 메뉴' }));
+      expect.soft(realNav.getByRole('link', { name: '티켓팅 연습' }).getAttribute('aria-current')).toBe('location');
+      cleanup();
+    }
+  } finally {
+    cleanup();
+    vi.useRealTimers();
+  }
 });
 
 describe('UIR-PET-06 pet collection', () => {
