@@ -12,6 +12,8 @@ export type RealTemplate = {
   flow: RealFlow;
   imageUrl: null;
   rounds: RealRound[];
+  exclusiveSale?: boolean | null;
+  intermissionMinutes?: number | null;
 };
 
 export type RealTemplates = {

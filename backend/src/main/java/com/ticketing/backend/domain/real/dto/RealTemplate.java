@@ -9,7 +9,9 @@ public record RealTemplate(
         String venue,
         String flow,
         String imageUrl,
-        List<Round> rounds
+        List<Round> rounds,
+        boolean exclusiveSale,
+        Integer intermissionMinutes
 ) {
     public record Round(int round, String startsAt) {}
 }

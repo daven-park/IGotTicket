@@ -21,11 +21,11 @@ class RealTemplateCatalog {
             new RealTemplate.Round(3, "2027-01-17T17:00:00+09:00"));
     private static final List<RealTemplate> TEMPLATES = List.of(
             new RealTemplate("last-train", "노을빛 소년단", "노을빛 소년단 2027 투어 〈LAST TRAIN〉",
-                    "KSPO DOME", "nol", null, ROUNDS),
+                    "KSPO DOME", "nol", null, ROUNDS, true, null),
             new RealTemplate("new-year-orchestra", "별빛 오케스트라", "별빛 오케스트라 신년 음악회",
-                    "고척스카이돔", "melon", null, ROUNDS),
+                    "고척스카이돔", "melon", null, ROUNDS, false, 20),
             new RealTemplate("wave-band", "파도타기 밴드", "파도타기 밴드 2027 단독 공연",
-                    "올림픽홀", "yes24", null, ROUNDS));
+                    "올림픽홀", "yes24", null, ROUNDS, false, null));
     private static final List<Integer> SEATS = List.of(300, 500, 1000, 3000, 5000, 10000);
     private static final List<Integer> BOTS = List.of(1000, 3000);
     private static final List<Integer> WAITS = List.of(1, 3, 5);
