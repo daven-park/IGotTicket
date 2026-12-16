@@ -6,7 +6,7 @@ import { POINTS_BALANCE_UPDATED } from '../api/points';
 import RealDetail from './RealDetail';
 import { room } from '../features/real/fixtures';
 import { useAuthStore } from '../store/authStore';
-import type { RealPublicDetail } from '../types/real';
+import type { RealPublicDetail, RealRoom } from '../types/real';
 import { readQueueTabSession } from '../utils/queueTab';
 
 const { getRealRoom, useServerOffset, get, post } = vi.hoisted(() => ({
@@ -56,6 +56,103 @@ afterEach(() => {
   localStorage.clear();
 });
 
+it('UIR-MK-08 renders personal room metadata and the briefing poster without placeholder values', async () => {
+  const briefing: RealRoom['briefing'] = {
+    ...room.briefing, title: '달빛 현악단 정기 연주회', artist: '달빛 현악단', venue: '시민회관',
+    seats: 1000, competitors: 3001,
+    rounds: [{ round: 1, startsAt: '2028-04-08T15:30:00+09:00' }],
+  };
+  getRealRoom.mockResolvedValue({ ...room, roomId: 71, briefing });
+  await showDetail();
+
+  const bar = within(screen.getByRole('region', { name: '방 정보' }));
+  expect(bar.getByText('실전 개인 모드')).toBeTruthy();
+  expect(bar.getByText('방 #71')).toBeTruthy();
+  expect(bar.getByText('봇 3,000명')).toBeTruthy();
+  expect(bar.getByRole('timer', { name: '남은 방 시간' }).textContent).toBe('30:01');
+  expect(bar.getByRole('link', { name: '로비로 나가기' }).getAttribute('href')).toBe('/real');
+  const breadcrumb = within(screen.getByRole('navigation', { name: '현재 위치' }));
+  expect(breadcrumb.getByRole('link', { name: '티켓팅 연습' }).getAttribute('href')).toBe('/');
+  expect(breadcrumb.getByRole('link', { name: '실전 모의 티켓팅' }).getAttribute('href')).toBe('/real');
+
+  const poster = screen.getByRole('figure', { name: briefing.title });
+  expect(within(poster).getByRole('img', { name: briefing.title })).toBeTruthy();
+  expect(poster.querySelector('figcaption')?.textContent).toContain(briefing.artist);
+  expect(poster.querySelector('figcaption')?.textContent).toContain('2028.04.08');
+  expect(poster.querySelector('figcaption')?.textContent).toContain(briefing.venue);
+
+  const table = within(screen.getByRole('table'));
+  expect(table.getByText('1,000석 / 3,001명')).toBeTruthy();
+  expect(table.getByText('나 + 봇 3,000명')).toBeTruthy();
+  expect(table.getByText(briefing.venue)).toBeTruthy();
+  expect(table.getByText('2028.04.08')).toBeTruthy();
+  expect(table.getByText('보안문자 → 구역 미니맵')).toBeTruthy();
+  expect(screen.queryByText(room.briefing.title)).toBeNull();
+  expect(screen.queryByText('단독판매')).toBeNull();
+});
+
+it('UIR-MK-09 switches show tabs and shows elapsed time after opening', async () => {
+  const briefing: RealRoom['briefing'] = {
+    ...room.briefing, flow: 'melon', targetZone: 'E',
+    rounds: [
+      { round: 1, startsAt: '2028-02-29T15:00:00Z' },
+      { round: 2, startsAt: '2028-02-29T15:30:00Z' },
+      { round: 3, startsAt: '2028-02-29T14:59:00Z' },
+    ],
+  };
+  getRealRoom.mockResolvedValue({ ...room, briefing });
+  await showDetail();
+
+  const info = screen.getByRole('tabpanel', { name: '공연정보' });
+  expect(within(info).getByText('20:00:00.000')).toBeTruthy();
+  expect(within(info).getByText('1인 1매')).toBeTruthy();
+  expect(within(info).getByRole('list', { name: '예매 단계' }).textContent).toMatch(/관람일 및 회차.*구역 미니맵.*보안문자.*좌석 선택.*가격.*예매 확인/);
+  expect(within(info).getByRole('list', { name: '공연 회차' }).children).toHaveLength(3);
+
+  const infoTab = screen.getByRole('tab', { name: '공연정보' });
+  infoTab.focus();
+  fireEvent.keyDown(infoTab, { key: 'ArrowRight' });
+  const mapTab = screen.getByRole('tab', { name: '좌석배치도', selected: true });
+  expect(document.activeElement).toBe(mapTab);
+  const map = within(screen.getByRole('tabpanel', { name: '좌석배치도' }));
+  expect(map.getByRole('img', { name: '공연장 구역 배치도' }).textContent).toContain('무대');
+  expect(map.getByRole('list', { name: '좌석 등급 범례' }).textContent).toMatch(/VIP석.*R석.*A.*D.*S석.*E.*F/);
+  fireEvent.click(screen.getByRole('tab', { name: '예매안내' }));
+  const guide = within(screen.getByRole('tabpanel', { name: '예매안내' }));
+  for (const notice of [/대기열/, /구역.*보안문자/, /봇.*경쟁/, /결제는 없습니다.*확정/]) {
+    expect(guide.getByText(notice)).toBeTruthy();
+  }
+
+  const booking = within(screen.getByRole('region', { name: '예매' }));
+  expect(booking.getByText('오차 보정 +59.900초')).toBeTruthy();
+  expect(booking.getByRole('timer', { name: '오픈까지' }).textContent).toBe('00:00.100');
+  expect(booking.getByText('판매 전')).toBeTruthy();
+  const february = within(booking.getByRole('group', { name: '2028년 2월' }));
+  expect(february.getAllByRole('button').map((day) => day.getAttribute('aria-label'))).toEqual(['2월 29일 화요일']);
+  const march = within(booking.getByRole('group', { name: '2028년 3월' }));
+  expect(march.getAllByRole('button').map((day) => day.getAttribute('aria-label'))).toEqual(['3월 1일 수요일']);
+  const roundSelect = booking.getByRole<HTMLSelectElement>('combobox', { name: '회차' });
+  expect(within(roundSelect).getAllByRole<HTMLOptionElement>('option').map((option) => option.value)).toEqual(['1', '2']);
+  fireEvent.change(roundSelect, { target: { value: '2' } });
+  expect(roundSelect.value).toBe('2');
+  expect(march.getByRole('button', { name: '3월 1일 수요일', pressed: true })).toBeTruthy();
+  fireEvent.click(february.getByRole('button', { name: '2월 29일 화요일' }));
+  expect(booking.getByText('3회차 2월 29일 화요일 23:59')).toBeTruthy();
+  expect(booking.queryByRole('combobox', { name: '회차' })).toBeNull();
+
+  const mission = within(screen.getByRole('region', { name: '이번 미션' }));
+  expect(mission.getByText('2회차 3월 1일 수요일 00:30')).toBeTruthy();
+  expect(mission.getByText('S석 E 구역')).toBeTruthy();
+  expect(mission.getByText('R석 B 구역')).toBeTruthy();
+  expect(mission.getByText('예매창에서는 미션이 보이지 않습니다')).toBeTruthy();
+
+  act(() => vi.advanceTimersByTime(1900));
+  expect(booking.getByText('예매 진행 중')).toBeTruthy();
+  expect(booking.getByRole('timer', { name: '오픈 후 경과 시간' }).textContent).toBe('+00:01.800');
+  expect(booking.queryByText('판매 전')).toBeNull();
+  expect(booking.getByRole<HTMLButtonElement>('button', { name: '예매하기' }).disabled).toBe(false);
+});
+
 describe('UIR-REAL-06', () => {
   it('shows the concert briefing, all rounds and the mission', async () => {
     await showDetail();
@@ -63,7 +160,7 @@ describe('UIR-REAL-06', () => {
     expect(getRealRoom).toHaveBeenCalledWith(42);
     expect(screen.getByRole('heading', { name: room.briefing.title, level: 1 })).toBeTruthy();
     expect(screen.getByText(room.briefing.artist)).toBeTruthy();
-    expect(screen.getByText(room.briefing.venue)).toBeTruthy();
+    expect(within(screen.getByRole('table')).getByText(room.briefing.venue)).toBeTruthy();
     expect(screen.getByText('300석 / 1,001명')).toBeTruthy();
     expect(screen.getByText('티켓오픈 20:00')).toBeTruthy();
     expect(screen.getByRole('timer', { name: '남은 방 시간' }).textContent).toBe('30:01');
@@ -77,8 +174,8 @@ describe('UIR-REAL-06', () => {
     expect(within(screen.getByRole('region', { name: '예매' })).getByText('3회차 1월 17일 일요일 17:00')).toBeTruthy();
     const mission = within(screen.getByRole('region', { name: '이번 미션' }));
     expect(mission.getByText('2회차 1월 16일 토요일 18:00')).toBeTruthy();
-    expect(mission.getByText('VIP 구역')).toBeTruthy();
-    expect(mission.getByText('B 구역')).toBeTruthy();
+    expect(mission.getByText('VIP석 VIP 구역')).toBeTruthy();
+    expect(mission.getByText('R석 B 구역')).toBeTruthy();
   });
 
   it('shows server time and enables booking at openAt', async () => {
@@ -105,17 +202,19 @@ describe('UIR-REAL-06', () => {
 
     expect(screen.getByText('150분')).toBeTruthy();
     expect(screen.getByText('8세 이상')).toBeTruthy();
-    expect(screen.getByText('VIP 165,000원')).toBeTruthy();
-    expect(screen.getByText('R 143,000원')).toBeTruthy();
-    expect(screen.getByText('S 121,000원')).toBeTruthy();
+    const priceRow = within(screen.getByRole('row', { name: /^가격/ }));
+    for (const [grade, price] of [['VIP석', '165,000원'], ['R석', '143,000원'], ['S석', '121,000원']]) {
+      const entry = priceRow.getByText(grade).closest('li');
+      expect(entry?.textContent).toContain(price);
+    }
     const poster = screen.getByRole('img', { name: room.briefing.title });
     expect(poster.textContent).toBe(room.briefing.title);
     expect(poster.tagName).not.toBe('IMG');
-    expect(poster.style.getPropertyValue('--poster-hue')).not.toBe('');
+    expect(screen.getByRole('figure', { name: room.briefing.title }).style.getPropertyValue('--poster-hue')).not.toBe('');
 
-    fireEvent.click(screen.getByRole('button', { name: '좌석배치도' }));
+    fireEvent.click(screen.getByRole('tab', { name: '좌석배치도' }));
     expect(screen.getByRole('img', { name: '공연장 구역 배치도' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '예매안내' }));
+    fireEvent.click(screen.getByRole('tab', { name: '예매안내' }));
     expect(screen.getByText('일반 1매를 예매할 수 있습니다.')).toBeTruthy();
   });
 
@@ -188,6 +287,7 @@ describe('UIR-ROUND-03 public round detail', () => {
     await showDetail();
 
     expect(screen.getByText('공용 모드')).toBeTruthy();
+    expect(screen.queryByText(/봇 [\d,]+명/)).toBeNull();
   });
 });
 
