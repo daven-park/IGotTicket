@@ -69,6 +69,7 @@ it('UIR-MK-08 renders personal room metadata and the briefing poster without pla
   expect(bar.getByText('실전 개인 모드')).toBeTruthy();
   expect(bar.getByText('방 #71')).toBeTruthy();
   expect(bar.getByText('봇 3,000명')).toBeTruthy();
+  expect(bar.queryByText('공연 정보는 예매창에서 다시 보이지 않습니다')).toBeNull();
   expect(bar.getByRole('timer', { name: '남은 방 시간' }).textContent).toBe('30:01');
   expect(bar.getByRole('link', { name: '로비로 나가기' }).getAttribute('href')).toBe('/real');
   const breadcrumb = within(screen.getByRole('navigation', { name: '현재 위치' }));
@@ -164,7 +165,6 @@ describe('UIR-REAL-06', () => {
     expect(screen.getByText('300석 / 1,001명')).toBeTruthy();
     expect(screen.getByText('티켓오픈 20:00')).toBeTruthy();
     expect(screen.getByRole('timer', { name: '남은 방 시간' }).textContent).toBe('30:01');
-    expect(screen.getByText('공연 정보는 예매창에서 다시 보이지 않습니다')).toBeTruthy();
 
     const calendar = screen.getByRole('group', { name: '2027년 1월' });
     expect(within(calendar).getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual([
