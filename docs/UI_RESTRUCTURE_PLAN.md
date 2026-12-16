@@ -331,7 +331,7 @@ Virtual Room은 버리지 않고 **실전 모의 티켓팅의 서버 엔진**으
 
 | ID | 수락 기준 | 테스트 |
 | --- | --- | --- |
-| UIR-HOME-01 | `/`는 티켓팅 연습 홈(게임 톤)이다. 스테이지 선택에 빠른 클릭(`/practice/quick-click`), 좌석 게임 연습·챌린지(`/practice`), 실전 모의 티켓팅(`/real`)이 있다. 아직 없는 화면(실전 P5)은 "준비 중"으로 비활성 표시한다. 빠른 클릭은 P4부터 열린다. 실전은 비로그인이면 "로그인 필요"를 표시하고 누르면 로그인으로 보낸다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-01’: `lists the stages with their routes and marks unbuilt ones as coming soon`, `sends guests to login from the real-mode stage` |
+| UIR-HOME-01 | `/`는 티켓팅 연습 홈(게임 톤)이다. 스테이지 선택에 빠른 클릭(`/practice/quick-click`), 좌석 게임 연습·챌린지(`/practice`), 실전 모의 티켓팅(`/real`)이 있다. 아직 없는 화면(실전 P5)은 "준비 중"으로 비활성 표시한다. 빠른 클릭은 P4부터 열린다. 실전은 비로그인이면 "로그인 필요"를 표시하고 누르면 로그인으로 보낸다 | `pages/PracticeHome.test.tsx` ‘UIR-HOME-01’: `lists the playable stages with their routes`, `sends guests to login from the real-mode stage` |
 | UIR-HOME-02 | 주 메뉴 "콘서트"는 `/concerts`로 간다. 데스크톱과 모바일에서 경로가 `/concerts`와 정확히 일치할 때만 활성으로 표시한다. 비로그인이면 로그인으로 보내고 로그인 후 `/concerts`로 돌아온다 | `components/Layout.test.tsx` ‘UIR-HOME-02’: `links the concerts menu to /concerts`, `marks the concerts link active only on /concerts (%s, %s)`; `AppRoutes.test.tsx` ‘UIR-HOME-02’: `redirects guests from /concerts to login with the return path`, `renders the practice home at /` |
 | UIR-HOME-03 | `/concerts`는 `VITE_ENABLE_EXTERNAL_CONCERTS=true`이면 외부 공연 목록(기존 `ExternalConcerts` 구조: 출처 탭, 카드, 페이지 이동)을, 아니면 "준비 중" 안내를 보이고 외부 공연 API를 호출하지 않는다. 실전 공연은 나오지 않는다 | `pages/Concerts.test.tsx` ‘UIR-HOME-03’: `shows external concerts when the flag is on`, `shows the coming-soon notice without calling the API when the flag is off` |
 | UIR-HOME-04 | 기존 `/external-concerts`는 `/concerts`로 이동한다 | `AppRoutes.test.tsx` ‘UIR-HOME-04’: `redirects /external-concerts to /concerts` |
@@ -479,7 +479,7 @@ D-20. 목업 요소 137개를 분류했다(A 77, B 5(이 중 UIR-MK-22는 Q18로
 
 | 묶음 | 요구사항 ID 및 수락 기준 | 테스트 파일과 정확한 이름 | 수정 후보와 선행 조건 |
 | --- | --- | --- | --- |
-| 홈 요약 | UIR-MK-01 홈 띠에 회원 이름과 잔액, DAILY QUEST에 챌린지 및 개인 모드의 KST 오늘 사용량을 표시하며 게스트에게 인증 요청을 보내지 않는다. | Vitest `pages/PracticeHome.test.tsx` — `UIR-MK-01 shows the signed-in balance and KST daily progress without querying guest points` | F/pages/PracticeHome.tsx, 같은 이름의 테스트. 기존 points API 읽기. 같은 파일의 02, 03과 한 작업자 소유 |
+| 홈 요약 | UIR-MK-01 홈 띠에 회원 이름과 잔액, DAILY QUEST에 챌린지 및 개인 모드의 KST 오늘 사용량을 표시하며 게스트에게 인증 요청을 보내지 않는다. | Vitest `pages/PracticeHome.test.tsx` — `UIR-MK-01 shows the signed-in balance and KST daily progress without querying guest points`; 경계(작업자 추가) `keeps pending and failed home requests scoped to the active account` | F/pages/PracticeHome.tsx, 같은 이름의 테스트. 기존 points API 읽기. 같은 파일의 02, 03과 한 작업자 소유 |
 | 홈 랭킹 | UIR-MK-02 랭킹을 스테이지 앞에 배치하고 기존 범위의 상위 기록, 범위 라벨과 정렬 규칙, 빠른 클릭 공개 순위 제외 안내를 표시한다. | Vitest `pages/PracticeHome.test.tsx` — `UIR-MK-02 puts scoped scoreboards before stages and explains the ranking rules` | 01과 동일 파일/작업자. `me`와 주간은 별도 |
 | 홈 진입 | UIR-MK-03 카드가 설명과 계정/모드에 맞는 최고 기록을 표시하고, 연습과 챌린지를 선택한 모드로 열며 게스트 실전 진입이 로그인 후 복귀한다. | Vitest `pages/PracticeHome.test.tsx` — `UIR-MK-03 shows scoped bests and carries the selected mode into seat practice` | 홈 소유자는 PracticeHome.tsx만 수정. 시작 묶음 17과 `/practice?mode=practice\|challenge` 계약 합의. 홈 전용 하단 포함 |
 | 빠른 클릭 | UIR-MK-04 제목 옆 최고 기록과 각 판 상태의 소수초를 표시하며 기존 3초 시작, 시간 초과, 조기 실패 및 가상 순위 계약을 유지한다. | Vitest `pages/QuickClick.test.tsx` — `UIR-MK-04 renders countdown open elapsed and early delta on the existing boundaries` | F/pages/QuickClick.tsx, 테스트. 05와 같은 작업자 |
