@@ -56,6 +56,34 @@ afterEach(() => {
   localStorage.clear();
 });
 
+it('UIR-MK-26 shows exclusive sale and intermission rows only when present', async () => {
+  const cases = [
+    { exclusiveSale: true, intermissionMinutes: null },
+    { exclusiveSale: false, intermissionMinutes: 20 },
+    { exclusiveSale: false, intermissionMinutes: null },
+    { exclusiveSale: null, intermissionMinutes: null },
+    {},
+  ];
+
+  for (const attributes of cases) {
+    getRealRoom.mockResolvedValue({ ...room, briefing: { ...room.briefing, ...attributes } });
+    await showDetail();
+
+    const table = within(screen.getByRole('table'));
+    if (attributes.exclusiveSale) {
+      expect(table.getByRole('row', { name: /단독판매/ })).toBeTruthy();
+    } else {
+      expect(table.queryByRole('row', { name: /단독판매/ })).toBeNull();
+    }
+    if (attributes.intermissionMinutes != null) {
+      expect(table.getByRole('row', { name: '인터미션 20분' })).toBeTruthy();
+    } else {
+      expect(table.queryByRole('row', { name: /인터미션/ })).toBeNull();
+    }
+    cleanup();
+  }
+});
+
 it('UIR-MK-08 renders personal room metadata and the briefing poster without placeholder values', async () => {
   const briefing: RealRoom['briefing'] = {
     ...room.briefing, title: '달빛 현악단 정기 연주회', artist: '달빛 현악단', venue: '시민회관',
