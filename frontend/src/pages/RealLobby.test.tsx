@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import RealLobby from './RealLobby';
 import { room, templates } from '../features/real/fixtures';
 
-const { getRealTemplates, getActiveRealRoom, createRealRoom, get, post, useServerOffset } = vi.hoisted(() => ({
+const { getRealTemplates, getActiveRealRoom, createRealRoom, getPoints, get, post, useServerOffset } = vi.hoisted(() => ({
   getRealTemplates: vi.fn(),
   getActiveRealRoom: vi.fn(),
   createRealRoom: vi.fn(),
+  getPoints: vi.fn(),
   get: vi.fn(),
   post: vi.fn(),
   useServerOffset: vi.fn(),
@@ -19,7 +20,9 @@ vi.mock('../api/real', async (importOriginal) => ({
   createRealRoom,
 }));
 
-vi.mock('../api/axios', () => ({ apiClient: { get, post } }));
+vi.mock('../api/axios', () => ({
+  apiClient: { get: (url: string) => url === '/api/points/me' ? getPoints(url) : get(url), post },
+}));
 vi.mock('../hooks/useServerOffset', () => ({ useServerOffset }));
 
 const nextRound = {
@@ -49,6 +52,12 @@ function showLobby() {
 
 beforeEach(() => {
   get.mockReset().mockResolvedValue({ status: 204, data: '' });
+  getPoints.mockReset().mockResolvedValue({
+    data: {
+      success: true,
+      data: { balance: 240, today: { challengeGranted: 20, challengeCap: 300, personalPaidRounds: 3, personalCap: 7 } },
+    },
+  });
   post.mockReset();
   useServerOffset.mockReset().mockReturnValue({
     offset: Date.parse('2027-01-01T10:58:55Z') - Date.now(), failed: false,
@@ -60,6 +69,39 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+});
+
+it('UIR-MK-07 shows personal cap and server-equivalent difficulty with locked seat options', async () => {
+  await act(async () => { showLobby(); });
+
+  expect(screen.getByRole('link', { name: '티켓팅 연습' }).getAttribute('href')).toBe('/');
+  expect(screen.getByText('3 / 7판')).toBeTruthy();
+  expect(getPoints).toHaveBeenCalledExactlyOnceWith('/api/points/me');
+  const personal = within(screen.getByRole('region', { name: '개인 모드' }));
+  expect(personal.getByText(/오픈 30분 뒤 닫힘/)).toBeTruthy();
+  expect(personal.getByLabelText<HTMLInputElement>('KSPO DOME').checked).toBe(true);
+  expect(personal.getByLabelText<HTMLInputElement>('5분').checked).toBe(true);
+  const locked = personal.getByRole<HTMLInputElement>('radio', { name: '3,000석 추후 예정' });
+  expect(locked.disabled).toBe(true);
+  expect(locked.closest('label')?.title).toBe('부하 테스트 후 열립니다');
+  expect(personal.getByRole('status', { name: '경쟁률' }).textContent).toBe('약 3 : 1');
+  expect(personal.getByRole('status', { name: '난이도 배수' }).textContent).toBe('×1.16');
+
+  fireEvent.click(personal.getByLabelText('500석'));
+  expect(personal.getByRole('status', { name: '경쟁률' }).textContent).toBe('약 2 : 1');
+  expect(personal.getByRole('status', { name: '난이도 배수' }).textContent).toBe('×1.1');
+
+  fireEvent.click(personal.getByLabelText('3,000명'));
+  expect(personal.getByRole('status', { name: '경쟁률' }).textContent).toBe('약 6 : 1');
+  expect(personal.getByRole('status', { name: '난이도 배수' }).textContent).toBe('×1.3');
+});
+
+it('keeps personal room setup available when the points summary fails', async () => {
+  getPoints.mockRejectedValueOnce(new Error('Unavailable'));
+  showLobby();
+
+  expect(await screen.findByText('오늘 포인트 받는 개인 모드 정보를 불러오지 못했습니다.')).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: '방 만들고 공연 정보 보기' }).disabled).toBe(false);
 });
 
 describe('UIR-REAL-10', () => {
@@ -87,12 +129,11 @@ describe('UIR-REAL-10', () => {
     });
     showLobby();
 
-    const concert = await screen.findByRole('combobox', { name: '공연 및 장소' });
-    fireEvent.change(concert, { target: { value: 'wave-band' } });
+    fireEvent.click(await screen.findByRole('radio', { name: '올림픽홀' }));
     fireEvent.click(screen.getByRole('radio', { name: '3,000석' }));
-    fireEvent.change(screen.getByRole('combobox', { name: '봇 수' }), { target: { value: '3000' } });
-    fireEvent.change(screen.getByRole('combobox', { name: '대기 시간' }), { target: { value: '1' } });
-    expect(screen.getByText('1.00:1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: '3,000명' }));
+    fireEvent.click(screen.getByRole('radio', { name: '1분' }));
+    expect(screen.getByRole('status', { name: '경쟁률' }).textContent).toBe('약 1 : 1');
 
     fireEvent.click(screen.getByRole('button', { name: '방 만들고 공연 정보 보기' }));
     expect(await screen.findByRole('heading', { name: '공연 상세 목적지' })).toBeTruthy();
