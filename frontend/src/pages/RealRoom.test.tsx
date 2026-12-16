@@ -220,7 +220,7 @@ describe('UIR-REAL-07 real booking window', () => {
     expect(confirmation.getByText('예매 확정을 누르면 좌석이 확정되고 결과가 나옵니다.')).toBeTruthy();
     expect(createBooking).not.toHaveBeenCalled();
     await act(async () => click('예매 확정'));
-    expect(screen.getByText('891')).toBeTruthy();
+    expect(screen.getByText('예매 번호 891')).toBeTruthy();
     expect(createBooking).toHaveBeenCalledExactlyOnceWith({ concertId: 71, seatId: listedSeat.id }, admission.token);
   });
 
