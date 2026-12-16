@@ -103,7 +103,7 @@ describe('UIR-CLICK-03', () => {
 
     expect(screen.getByText('아직 열리지 않았습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '다시 하기' })).toBeTruthy();
-    expect(stored(1)).toBeNull();
+    expect(stored(1)).toEqual({ records: [{ type: 'EARLY', at: start + 1234 + 2999 }], best: null });
     expect(stored()).toBeNull();
     expect(upload).not.toHaveBeenCalled();
   });
@@ -413,7 +413,7 @@ it('UIR-MK-04 renders countdown open elapsed and early delta on the existing bou
   press('예매하기');
   expect(screen.getByText('TOO EARLY')).toBeTruthy();
   expect(screen.getByText('오픈 0.001초 전에 눌렀습니다')).toBeTruthy();
-  expect(stored()).toBeNull();
+  expect(stored()).toEqual({ records: [{ type: 'EARLY', at: start + 1234 + 2999 }], best: null });
 
   press('다시 하기');
   advance(3000);
@@ -499,4 +499,71 @@ it('UIR-MK-05 renders the click distribution and account-scoped recent history',
   act(() => signIn(2));
   expect(recent.queryAllByRole('listitem')).toHaveLength(0);
   expect(recent.getByText('아직 기록이 없습니다.')).toBeTruthy();
+});
+
+it('UIR-MK-25 keeps early rounds in recent history without uploading them or changing the best', async () => {
+  signIn();
+  await renderGame();
+  await playAndSettle(214);
+  const before = stored(1);
+  upload.mockClear();
+
+  await playAndSettle(-1, '다시 하기');
+
+  const recent = within(screen.getByRole('region', { name: 'RECENT' }));
+  expect(recent.getAllByRole('listitem').map((row) => row.textContent)).toEqual(['EARLY-', '0.214s#212']);
+  expect(stored(1)).toEqual({
+    ...before,
+    records: [...before.records, { type: 'EARLY', at: Date.now() + 1234 }],
+  });
+  expect(within(screen.getByRole('group', { name: '내 최고 기록' })).getByText('0.214s')).toBeTruthy();
+  expect(screen.queryByRole('status', { name: '클릭 결과' })).toBeNull();
+  expect(screen.getByRole('img', { name: '가상 클릭 분포' })).toBeTruthy();
+  expect(upload).not.toHaveBeenCalled();
+});
+
+it('UIR-MK-25 restores early rounds with existing records per account and keeps guests separate', async () => {
+  localStorage.setItem(storageKey, JSON.stringify({ records: [{ ms: 806, at: start - 1 }] }));
+  localStorage.setItem(`${storageKey}:user:1`, JSON.stringify({ records: [{ ms: 412, at: start - 1 }] }));
+  await renderGame();
+  await playAndSettle(-1);
+  act(() => signIn(1));
+  await playAndSettle(-1, '다시 하기');
+
+  cleanup();
+  await renderGame();
+  const recent = within(screen.getByRole('region', { name: 'RECENT' }));
+  const rows = () => recent.queryAllByRole('listitem').map((row) => row.textContent);
+  expect(rows()).toEqual(['EARLY-', '0.412s#404']);
+  act(() => signIn(2));
+  expect(rows()).toEqual([]);
+  act(() => useAuthStore.getState().clearAuth());
+  expect(rows()).toEqual(['EARLY-', '0.806s#775']);
+  expect(upload).not.toHaveBeenCalled();
+});
+
+it('UIR-MK-25 sends nothing on an early round and retries the pending best only on re-entry or the next valid click', async () => {
+  signIn();
+  upload.mockRejectedValueOnce(new Error('Upload unavailable'))
+    .mockRejectedValueOnce(new Error('Upload still unavailable'));
+  await renderGame();
+  await playAndSettle(214);
+  const pending = stored(1).pending;
+
+  await playAndSettle(-1, '다시 하기');
+  expect(stored(1).records).toContainEqual({ type: 'EARLY', at: Date.now() + 1234 });
+  expect(stored(1).pending).toEqual(pending);
+  expect(upload).toHaveBeenCalledTimes(1);
+
+  cleanup();
+  await renderGame();
+  expect(upload).toHaveBeenCalledTimes(2);
+  expect(stored(1).pending).toEqual(pending);
+
+  await playAndSettle(-1);
+  expect(upload).toHaveBeenCalledTimes(2);
+  await playAndSettle(500, '다시 하기');
+  expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 214, 214]);
+  expect(stored(1).pending).toBeUndefined();
+  expect(stored(1).best).toEqual(pending);
 });
