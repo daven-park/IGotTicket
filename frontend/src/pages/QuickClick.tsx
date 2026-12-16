@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { postResult } from '../api/practice';
-import { clickRank, formatSeconds, W } from '../features/practice/clickRank';
+import { clickDistribution, clickRank, formatSeconds, N, W } from '../features/practice/clickRank';
 import {
   addQuickClickRecord, readQuickClickRecords, writeQuickClickRecords, type QuickClickRecords,
 } from '../features/practice/quickClickRecords';
@@ -9,14 +10,32 @@ import { useAuthStore } from '../store/authStore';
 
 const pendingUploads = new Set<string>();
 const COUNTDOWN_MS = 3000;
+const REPEAT_GUARD_MS = 300;
 const WINDOW_MS = W * 1000;
+const DISPLAY_TICK_MS = 30;
 const number = new Intl.NumberFormat('ko-KR');
-const buttonStyle = 'w-full border-[3px] border-black px-4 py-4 font-black shadow-[4px_4px_0_#000] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white';
+const distribution = clickDistribution();
+const { virtual } = clickRank(0);
+const pixelFont = "[font-family:'Press_Start_2P',monospace]";
+const focusStyle = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white';
+const buttonStyle = `min-h-11 max-w-full border-[3px] px-8 py-3.5 text-lg font-extrabold sm:px-10 ${focusStyle}`;
+const panelStyle = 'border-[3px] border-[#3a3a52] bg-[#15151f] p-4 sm:p-6';
+const panelHeading = `${pixelFont} text-[11px] leading-relaxed text-[#35e1ff]`;
 
 type Round =
-  | { phase: 'ready' | 'open' | 'early' }
-  | { phase: 'countdown'; seconds: number }
-  | { phase: 'result'; ms: number; uploadFailed: boolean };
+  | { phase: 'ready' }
+  | { phase: 'countdown' | 'open' | 'early'; ms: number }
+  | { phase: 'result'; ms: number; account: number | null; uploadFailed: boolean };
+
+function displaySeconds(ms: number): string {
+  return `${(ms / 1000).toFixed(3)}s`;
+}
+
+function displayTimer(ms: number): string {
+  const minutes = String(Math.floor(ms / 60_000)).padStart(2, '0');
+  const seconds = (ms % 60_000 / 1000).toFixed(3).padStart(6, '0');
+  return `${minutes}:${seconds}`;
+}
 
 interface ActiveRound {
   openAt: number;
@@ -75,14 +94,14 @@ export default function QuickClick() {
 
     const elapsed = now - active.openAt;
     if (elapsed < 0) {
-      setRound({ phase: 'early' });
+      setRound({ phase: 'early', ms: -elapsed });
       return;
     }
 
     const timedOut = elapsed > WINDOW_MS;
     const ms = timedOut ? WINDOW_MS + 1 : elapsed;
-    const result = { phase: 'result', ms, uploadFailed: false } as const;
     const account = signedInAccount(useAuthStore.getState());
+    const result = { phase: 'result', ms, account, uploadFailed: false } as const;
     const canUpload = !timedOut && account !== null;
     const record = { ms, at: now };
     const history = addQuickClickRecord(readHistory(account), record, canUpload);
@@ -103,17 +122,15 @@ export default function QuickClick() {
 
     function tick() {
       const now = Date.now() + active.offset;
-      const remaining = active.openAt - now;
-      if (remaining > 0) {
-        const seconds = Math.ceil(remaining / 1000);
-        setRound({ phase: 'countdown', seconds });
-        active.timer = window.setTimeout(tick, remaining - (seconds - 1) * 1000);
-      } else if (remaining >= -WINDOW_MS) {
-        setRound({ phase: 'open' });
-        active.timer = window.setTimeout(tick, WINDOW_MS + remaining + 1);
-      } else {
+      const elapsed = now - active.openAt;
+      if (elapsed > WINDOW_MS) {
         finishRound(active, now);
+        return;
       }
+
+      setRound({ phase: elapsed < 0 ? 'countdown' : 'open', ms: Math.abs(elapsed) });
+      const untilBoundary = elapsed < 0 ? -elapsed : WINDOW_MS - elapsed + 1;
+      active.timer = window.setTimeout(tick, Math.min(DISPLAY_TICK_MS, untilBoundary));
     }
 
     tick();
@@ -121,77 +138,138 @@ export default function QuickClick() {
 
   function book() {
     const active = activeRound.current;
-    if (active) finishRound(active, Date.now() + active.offset);
+    if (!active) return;
+
+    const now = Date.now() + active.offset;
+    const startedAt = active.openAt - COUNTDOWN_MS;
+    if (now - startedAt < REPEAT_GUARD_MS) return;
+    finishRound(active, now);
   }
 
-  const { best } = readHistory(ownerId);
+  const completed = round.phase === 'result' ? round : null;
+  const { best, records } = useMemo(() => readHistory(ownerId), [readHistory, ownerId, completed]);
   const countdown = round.phase === 'countdown';
   const playing = countdown || round.phase === 'open';
-  const result = round.phase === 'result' ? { ...round, ...clickRank(round.ms) } : null;
+  const result = completed ? { ...completed, ...clickRank(completed.ms) } : null;
+  const resultBin = result && result.account === ownerId ? Math.floor(result.ms / 1000) : -1;
+  const markedBin = resultBin >= 0 && resultBin < distribution.length;
+  const bookingStyle = countdown
+    ? 'border-[#595972] bg-[#3a3a52] text-[#c7c7e0] shadow-[5px_5px_0_#000]'
+    : 'border-white bg-[#ff2e2e] text-[#0b0b12] shadow-[5px_5px_0_#9e0000]';
 
   return (
-    <section className="bg-[#0b0b12] px-4 py-8 text-white sm:px-6 sm:py-12">
-      <div className="mx-auto max-w-lg space-y-5">
-        <header className="space-y-3">
-          <h1 className="text-xl leading-relaxed font-black text-[#35e1ff] sm:text-2xl" style={{ fontFamily: '"Press Start 2P", monospace' }}>
-            빠른 클릭
-          </h1>
-          <p className="text-sm text-slate-200">예매가 열리는 순간 버튼을 눌러 반응 속도와 순위를 확인하세요.</p>
-          {failed && (
-            <div role="status" className="text-sm text-[#ffd23f]">
-              <p>서버 시간 확인 실패</p>
-              <p>기기 시간으로 기록을 측정합니다.</p>
-            </div>
-          )}
+    <section className="bg-[#0b0b12] px-4 pt-8 pb-16 text-white sm:px-8 sm:pt-10">
+      <div className="mx-auto max-w-[1216px] space-y-7">
+        <header className="flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-[780px] space-y-2.5">
+            <p className={`${pixelFont} text-xs text-[#35e1ff]`}>QUICK CLICK</p>
+            <h1 className="text-[32px] font-extrabold [text-shadow:3px_3px_0_#9e0000]">빠른 클릭</h1>
+            <p className="text-[15px] text-[#c7c7e0]">
+              카운트다운이 끝나면 예매 버튼이 열립니다. 클릭까지 걸린 시간과 전체 참여자 {number.format(N)}명 기준 순위를 보여 줍니다.
+            </p>
+            {failed && (
+              <div role="status" className="text-sm text-[#ffd23f]">
+                <p>서버 시간 확인 실패</p>
+                <p>기기 시간으로 기록을 측정합니다.</p>
+              </div>
+            )}
+          </div>
+          <div role="group" aria-label="내 최고 기록"
+            className={`${pixelFont} flex items-center gap-3.5 border-[3px] border-white bg-[#15151f] px-4 py-3 shadow-[4px_4px_0_#000]`}>
+            <span className="text-[11px] text-[#ffd23f]">BEST</span>
+            <span>{best ? displaySeconds(best.ms) : '—'}</span>
+          </div>
         </header>
 
-        <div className="space-y-4 border-[3px] border-[#35e1ff] bg-[#171725] p-4 shadow-[4px_4px_0_#35e1ff] sm:p-6">
-          {round.phase === 'ready' && (
-            <button type="button" disabled={offset === null && !failed} onClick={startRound}
-              className={`${buttonStyle} bg-[#ffd23f] text-black disabled:opacity-50`}>
-              시작
-            </button>
-          )}
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="flex min-h-[440px] min-w-0 flex-col items-center justify-center gap-6 border-[3px] border-white bg-[#15151f] p-4 text-center shadow-[6px_6px_0_#000] sm:min-h-[500px] sm:p-10 lg:self-stretch">
+            {playing && (
+              <>
+                <p role="status" className={`${pixelFont} ${countdown ? 'text-base text-[#c7c7e0]' : 'text-[28px] text-[#5dff5d] [text-shadow:3px_3px_0_#000]'}`}>
+                  {countdown ? 'OPEN IN' : 'OPEN!'}
+                </p>
+                <p className={`${pixelFont} ${countdown ? 'text-[28px] text-[#ffd23f] [text-shadow:4px_4px_0_#000] sm:text-[44px]' : 'text-[26px] sm:text-[36px]'}`}>
+                  {countdown ? '' : '+'}{displayTimer(round.ms)}
+                </p>
+              </>
+            )}
 
-          {playing && (
-            <>
-              <p role="status" className="text-center font-mono text-2xl font-bold text-[#ffd23f]">
-                {countdown ? round.seconds : '예매 오픈'}
-              </p>
-              <button type="button" aria-disabled={countdown} onClick={book}
-                className={`${buttonStyle} text-xl ${countdown ? 'bg-slate-700 text-slate-200' : 'bg-[#ff2e2e] text-black'}`}>
-                예매하기
-              </button>
-            </>
-          )}
-
-          {round.phase === 'early' && (
-            <p role="status" className="font-bold text-[#ff7272]">아직 열리지 않았습니다</p>
-          )}
-
-          {result && (
-            <div className="space-y-2">
-              <div role="status" aria-label="클릭 결과" className="space-y-2 border-[3px] border-[#5dff5d] p-4">
-                <p className="font-mono text-3xl font-bold text-[#5dff5d]">{formatSeconds(result.ms)}</p>
-                <p className="text-lg font-bold">{number.format(result.total)}명 중 {number.format(result.rank)}위</p>
-                <p className="font-bold text-[#ffd23f]">상위 {result.topPercent}%</p>
-                <p className="text-sm text-slate-200">실제 {number.format(result.real)}명 · 가상 {number.format(result.virtual)}명</p>
+            {round.phase === 'early' && (
+              <div role="status" className="space-y-3">
+                <p className={`${pixelFont} text-2xl text-[#ff2e2e] [text-shadow:3px_3px_0_#000] sm:text-[28px]`}>TOO EARLY</p>
+                <p className="text-[17px] text-[#c7c7e0]">오픈 {formatSeconds(round.ms)} 전에 눌렀습니다</p>
+                <p className="sr-only">아직 열리지 않았습니다</p>
               </div>
-              {result.uploadFailed && <p role="status" className="text-sm text-[#ffd23f]">기록 업로드 실패</p>}
-            </div>
-          )}
+            )}
 
-          {(round.phase === 'early' || round.phase === 'result') && (
-            <button type="button" onClick={startRound} className={`${buttonStyle} bg-[#ffd23f] text-black`}>
-              다시 하기
+            {result && (
+              <div role="status" aria-label="클릭 결과" className="space-y-4">
+                <p className={`${pixelFont} text-sm text-[#35e1ff]`}>TIME</p>
+                <p className={`${pixelFont} text-[34px] [text-shadow:5px_5px_0_#9e0000] sm:text-[56px]`}>{displaySeconds(result.ms)}</p>
+                {result.ms > WINDOW_MS && <p className="text-[#ffd23f]">시간 초과</p>}
+                <div className={`${pixelFont} flex flex-wrap justify-center gap-3 text-[13px]`}>
+                  <span className="border-[3px] border-white px-3.5 py-2.5">RANK #{number.format(result.rank)}</span>
+                  <span className="border-[3px] border-white bg-[#ffd23f] px-3.5 py-2.5 text-[#0b0b12]">TOP {result.topPercent}%</span>
+                </div>
+                <p className="text-sm text-[#c7c7e0]">
+                  전체 {number.format(result.total)}명 (실제 {number.format(result.real)}명, 가상 {number.format(result.virtual)}명)
+                </p>
+                {result.uploadFailed && <p className="text-sm text-[#ffd23f]">기록 업로드 실패</p>}
+              </div>
+            )}
+
+            <button key={playing ? 'book' : round.phase === 'ready' ? 'start' : 'retry'}
+              type="button" disabled={round.phase === 'ready' && offset === null && !failed}
+              aria-disabled={playing ? countdown : undefined} onClick={playing ? book : startRound}
+              className={`${buttonStyle} ${playing
+                ? `${bookingStyle} py-5 text-[22px] sm:px-16`
+                : 'border-white bg-white text-[#0b0b12] shadow-[5px_5px_0_#000] disabled:opacity-50'}`}>
+              {playing ? '예매하기' : round.phase === 'ready' ? '시작' : '다시 하기'}
             </button>
-          )}
-        </div>
+            {countdown && <p className="text-[13px] text-[#c7c7e0]">오픈 전에 누르면 실패</p>}
+          </div>
 
-        <p className="flex flex-wrap justify-between gap-2 text-sm text-slate-200">
-          내 최고 기록
-          <span className="font-mono font-bold text-[#5dff5d]">{best ? formatSeconds(best.ms) : '—'}</span>
-        </p>
+          <div className="min-w-0 space-y-5">
+            <section className={`${panelStyle} space-y-3`} aria-labelledby="quick-click-map">
+              <h2 id="quick-click-map" className={panelHeading}>CLICK MAP 0-{distribution.length}s</h2>
+              <div role="img" aria-label={markedBin ? `가상 클릭 분포, 내 기록 ${resultBin}–${resultBin + 1}초 구간` : '가상 클릭 분포'}
+                aria-describedby="quick-click-map-description"
+                className="flex h-32 items-end gap-1 border-b-[3px] border-[#3a3a52] pt-[5px]">
+                {distribution.map(({ start, fraction }) => (
+                  <div key={start} className={`min-h-1 flex-1 ${start === resultBin ? 'bg-[#ffd23f]' : 'bg-[#595972]'}`}
+                    style={{ height: `${fraction / distribution[0].fraction * 100}%` }} />
+                ))}
+              </div>
+              <p id="quick-click-map-description" className="text-[13px] leading-relaxed text-[#c7c7e0]">
+                가상 참여자 {number.format(virtual)}명이 누른 시각 분포입니다. 노란 막대가 내 기록 구간입니다.
+              </p>
+            </section>
+
+            <section className={`${panelStyle} space-y-2.5`} aria-labelledby="quick-click-recent">
+              <h2 id="quick-click-recent" className={panelHeading}>RECENT</h2>
+              {records.length > 0 ? (
+                <ul className="space-y-2.5">
+                  {records.slice().reverse().map(({ ms, at }, index) => (
+                    <li key={`${at}:${index}`} className={`${pixelFont} flex flex-wrap justify-between gap-2 text-xs leading-relaxed`}>
+                      <span>{ms > WINDOW_MS ? '시간 초과' : displaySeconds(ms)}</span>
+                      <span className={ms === best?.ms ? 'text-[#ffd23f]' : 'text-[#c7c7e0]'}>#{number.format(clickRank(ms).rank)}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-[13px] text-[#c7c7e0]">아직 기록이 없습니다.</p>
+              )}
+              <p className="text-[13px] leading-relaxed text-[#c7c7e0]">
+                최근 기록은 이 브라우저에 저장됩니다. 로그인하면 유효한 최고 기록만 서버에 저장됩니다. 공개 랭킹은 없습니다.
+              </p>
+            </section>
+
+            <Link to="/practice"
+              className={`block min-h-11 border-[3px] border-white bg-[#35e1ff] p-3.5 text-center font-extrabold text-[#0b0b12] shadow-[5px_5px_0_#000] ${focusStyle}`}>
+              좌석 게임으로
+            </Link>
+          </div>
+        </div>
       </div>
     </section>
   );
