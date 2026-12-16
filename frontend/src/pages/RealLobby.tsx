@@ -1,16 +1,22 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { getMyPoints } from '../api/points';
 import { createRealRoom, getActiveRealRoom, getRealErrorCode, getRealTemplates } from '../api/real';
 import PublicRoundCard from '../features/real/round/PublicRoundCard';
-import type { RealRoom, RealRoomCreateRequest, RealTemplates } from '../types/real';
+import type { PointsToday } from '../types/points';
+import type { RealRoom, RealTemplates } from '../types/real';
 
-const action = 'block w-full rounded-lg bg-brand-600 px-4 py-3 text-center text-sm font-bold text-white enabled:hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-55';
-const select = 'mt-2 w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800';
+const action = 'block w-full bg-[#e8003d] p-4 text-center font-extrabold text-white hover:bg-[#c20033] disabled:cursor-not-allowed disabled:opacity-55';
+const publicAction = 'block w-full bg-white p-4 text-center font-extrabold text-[#0a0a0a] hover:bg-[#f5f5f7] disabled:cursor-not-allowed disabled:opacity-55';
+const legend = 'mb-2.5 text-sm font-bold';
+const chipGroup = 'flex flex-wrap gap-2';
 const formatNumber = new Intl.NumberFormat('ko-KR');
+const formatMultiplier = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 
 export default function RealLobby() {
   const [options, setOptions] = useState<RealTemplates | null>(null);
   const [activeRoom, setActiveRoom] = useState<RealRoom | null>(null);
+  const [pointsToday, setPointsToday] = useState<PointsToday | 'unavailable' | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -29,20 +35,59 @@ export default function RealLobby() {
     return () => { current = false; };
   }, [retry]);
 
+  useEffect(() => {
+    let current = true;
+    void getMyPoints().then(({ today }) => {
+      if (current) setPointsToday(today);
+    }).catch(() => {
+      if (current) setPointsToday('unavailable');
+    });
+    return () => { current = false; };
+  }, []);
+
   return (
-    <div className="min-h-[calc(100dvh-4rem)] bg-slate-50 px-4 py-8 text-slate-900 sm:py-12 dark:bg-slate-950 dark:text-slate-100">
-      <div className="mx-auto max-w-2xl has-[#real-public]:max-w-5xl">
-        <h1 className="mb-6 text-2xl font-bold sm:text-3xl">실전 모의 티켓팅</h1>
-        <div className="grid items-start gap-4 md:has-[#real-public]:grid-cols-2">
-          <section aria-labelledby="real-personal" className="rounded-xl border border-slate-200 bg-white p-4 sm:p-7 dark:border-slate-700 dark:bg-slate-900">
-            <h2 id="real-personal" className="mb-5 text-lg font-bold">개인 모드</h2>
+    <div className="font-logo min-h-[calc(100dvh-4rem)] bg-[var(--color-bg)] px-4 pt-5 pb-16 text-[var(--color-text)] sm:px-8 sm:pt-8">
+      <div className="mx-auto max-w-[1216px]">
+        <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <nav aria-label="현재 위치" className="flex flex-wrap items-center gap-x-2 text-[13px] text-[var(--color-text-muted)]">
+              <Link className="inline-flex min-h-11 items-center hover:text-[var(--color-primary)] hover:underline" to="/">
+                티켓팅 연습
+              </Link>
+              <span aria-hidden="true">/</span>
+              <span aria-current="page">실전 모의 티켓팅</span>
+            </nav>
+            <h1 className="text-[28px] leading-tight font-extrabold tracking-tight sm:text-4xl">실전 모의 티켓팅</h1>
+            <p className="mt-2 text-[15px] text-[var(--color-text-muted)]">
+              가상 공연이 새로 열립니다. 대기열을 지나 봇들과 실제 좌석을 두고 겨룹니다.
+            </p>
+          </div>
+          {pointsToday && (
+            <p className="text-sm text-[var(--color-text-muted)]">
+              {pointsToday === 'unavailable' ? '오늘 포인트 받는 개인 모드 정보를 불러오지 못했습니다.' : (
+                <>
+                  오늘 포인트 받는 개인 모드{' '}
+                  <strong className="text-[var(--color-text)]">
+                    {formatNumber.format(pointsToday.personalPaidRounds)} / {formatNumber.format(pointsToday.personalCap)}판
+                  </strong>
+                </>
+              )}
+            </p>
+          )}
+        </header>
+        <div className="grid gap-6 min-[1088px]:has-[#real-public]:grid-cols-[minmax(0,1fr)_400px]">
+          <section aria-labelledby="real-personal" className="flex min-w-0 flex-col gap-6 border border-[var(--color-border)] p-4 sm:p-8">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
+              <h2 id="real-personal" className="text-2xl font-extrabold">개인 모드</h2>
+              <p className="text-sm text-[var(--color-text-muted)]">나 + 봇, 언제든 시작, 방은 오픈 30분 뒤 닫힘</p>
+            </div>
             {loading ? <p role="status">방 설정을 불러오는 중입니다.</p> : (
               activeRoom ? (
                 <Link className={action} to={`/real/${activeRoom.roomId}`}>진행 중인 방으로 이동</Link>
               ) : error ? (
                 <>
                   <p role="alert">{error}</p>
-                  <button type="button" className="mt-3 text-sm font-semibold underline" onClick={() => {
+                  <button type="button" className="min-h-11 self-start text-sm font-semibold underline" onClick={() => {
                     setError('');
                     setLoading(true);
                     setRetry((count) => count + 1);
@@ -51,10 +96,33 @@ export default function RealLobby() {
               ) : options && <RoomForm options={options} onActiveRoom={setActiveRoom} />
             )}
           </section>
-          <PublicRoundCard actionClassName={action} />
+          <PublicRoundCard actionClassName={publicAction} />
         </div>
       </div>
     </div>
+  );
+}
+
+function OptionChip({ name, checked, disabled, onChange, children }: {
+  name: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <label
+      title={disabled ? '부하 테스트 후 열립니다' : undefined}
+      className={`flex min-h-11 max-w-full flex-col justify-center border px-3.5 py-1.5 text-[15px] wrap-break-word
+        has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[var(--color-primary)]
+        ${disabled
+          ? 'cursor-not-allowed border-dashed border-[#c7c7cc] bg-[#f5f5f7] text-[#666666] dark:border-[var(--color-border)] dark:bg-[var(--color-surface)] dark:text-[var(--color-text-muted)]'
+          : 'cursor-pointer border-[#c7c7cc] hover:border-[var(--color-text)] dark:hover:border-[var(--color-text)] has-checked:border-[var(--color-text)] has-checked:bg-[var(--color-text)] has-checked:font-bold has-checked:text-[var(--color-bg)] dark:border-[var(--color-border)] dark:has-checked:border-[var(--color-text)]'}`}
+    >
+      <input type="radio" name={name} className="sr-only" checked={checked} disabled={disabled} onChange={onChange} />
+      <span>{children}</span>
+      {disabled && <span className="text-[11px] font-bold">추후 예정</span>}
+    </label>
   );
 }
 
@@ -67,7 +135,12 @@ function RoomForm({ options, onActiveRoom }: { options: RealTemplates; onActiveR
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
   const seatAvailable = options.seatOptions.some((option) => option.seatCount === seatCount && option.available);
-  const ratio = seatCount === undefined ? '—' : `${((botCount + 1) / seatCount).toFixed(2)}:1`;
+  const competitors = botCount + 1;
+  const ratio = seatCount === undefined ? '—' : `약 ${formatNumber.format(Math.round(competitors / seatCount))} : 1`;
+  // PointsService calculates the personal reward multiplier in whole hundredths.
+  const multiplier = seatCount === undefined ? '—' : `×${formatMultiplier.format(
+    Math.min(200, 100 + Math.floor(5 * competitors / seatCount)) / 100,
+  )}`;
 
   async function createRoom(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -93,55 +166,68 @@ function RoomForm({ options, onActiveRoom }: { options: RealTemplates; onActiveR
   }
 
   return (
-    <form onSubmit={createRoom} className="grid gap-5">
-      <label className="block min-w-0 text-sm font-semibold">
-        공연 및 장소
-        <select className={select} value={templateId} onChange={(event) => setTemplateId(event.currentTarget.value)}>
+    <form onSubmit={createRoom} className="flex flex-1 flex-col gap-6">
+      <fieldset className="min-w-0">
+        <legend className={legend}>공연장</legend>
+        <div className={chipGroup}>
           {options.templates.map((template) => (
-            <option key={template.templateId} value={template.templateId}>{template.title} / {template.venue}</option>
+            <OptionChip key={template.templateId} name="venue" checked={templateId === template.templateId} onChange={() => setTemplateId(template.templateId)}>
+              {template.venue}
+            </OptionChip>
           ))}
-        </select>
-      </label>
-      <fieldset aria-describedby="real-seat-limit" className="min-w-0">
-        <legend className="mb-2 text-sm font-semibold">좌석 수</legend>
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {options.seatOptions.map((option) => (
-            <label key={option.seatCount} className="flex min-h-14 cursor-pointer flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-slate-200 px-2 py-2 text-sm has-checked:border-brand-600 has-disabled:cursor-not-allowed has-disabled:bg-slate-100 dark:border-slate-700 dark:has-disabled:bg-slate-800">
-              <input
-                type="radio"
+        </div>
+      </fieldset>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-5">
+        <fieldset aria-describedby="real-seat-limit" className="min-w-0">
+          <legend className={legend}>좌석 수</legend>
+          <div className={chipGroup}>
+            {options.seatOptions.map((option) => (
+              <OptionChip
+                key={option.seatCount}
                 name="seats"
-                className="accent-brand-600"
                 disabled={!option.available}
                 checked={seatCount === option.seatCount}
                 onChange={() => setSeatCount(option.seatCount)}
-              />
-              <span>{formatNumber.format(option.seatCount)}석</span>
-              {!option.available && <span className="rounded bg-slate-200 px-1.5 py-0.5 text-xs text-slate-700 dark:bg-slate-700 dark:text-slate-200">추후 예정</span>}
-            </label>
-          ))}
-        </div>
-        <p id="real-seat-limit" className="mt-2 text-xs text-slate-600 dark:text-slate-300">3,000석 이상은 부하 테스트로 확인한 뒤 엽니다</p>
-      </fieldset>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="min-w-0 text-sm font-semibold">
-          봇 수
-          <select className={select} value={botCount} onChange={(event) => setBotCount(Number(event.currentTarget.value) as RealRoomCreateRequest['botCount'])}>
-            {options.botOptions.map((count) => <option key={count} value={count}>{formatNumber.format(count)}명</option>)}
-          </select>
-        </label>
-        <label className="min-w-0 text-sm font-semibold">
-          대기 시간
-          <select className={select} value={waitMinutes} onChange={(event) => setWaitMinutes(Number(event.currentTarget.value) as typeof waitMinutes)}>
-            {options.waitOptions.map((minutes) => <option key={minutes} value={minutes}>{minutes}분</option>)}
-          </select>
-        </label>
+              >
+                {formatNumber.format(option.seatCount)}석
+              </OptionChip>
+            ))}
+          </div>
+          <p id="real-seat-limit" className="mt-2.5 text-xs text-[var(--color-text-muted)]">3,000석 이상은 부하 테스트로 확인한 뒤 엽니다</p>
+        </fieldset>
+        <fieldset className="min-w-0">
+          <legend className={legend}>봇 수</legend>
+          <div className={chipGroup}>
+            {options.botOptions.map((count) => (
+              <OptionChip key={count} name="bots" checked={botCount === count} onChange={() => setBotCount(count)}>
+                {formatNumber.format(count)}명
+              </OptionChip>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset className="min-w-0">
+          <legend className={legend}>오픈 전 대기</legend>
+          <div className={chipGroup}>
+            {options.waitOptions.map((minutes) => (
+              <OptionChip key={minutes} name="wait" checked={waitMinutes === minutes} onChange={() => setWaitMinutes(minutes)}>
+                {minutes}분
+              </OptionChip>
+            ))}
+          </div>
+        </fieldset>
       </div>
-      <div className="flex items-center justify-between rounded-lg bg-slate-100 px-4 py-3 text-sm dark:bg-slate-800">
-        <span id="real-ratio">경쟁률</span>
-        <output aria-labelledby="real-ratio" className="font-bold tabular-nums">{ratio}</output>
+      <div className="grid grid-cols-2 gap-4 bg-[#f5f5f7] px-4 py-5 sm:px-6 dark:bg-[var(--color-surface)]">
+        <div>
+          <p id="real-ratio" className="text-[13px] text-[var(--color-text-muted)]">경쟁률</p>
+          <output aria-labelledby="real-ratio" className="mt-1 block text-2xl font-extrabold tabular-nums sm:text-[26px]">{ratio}</output>
+        </div>
+        <div>
+          <p id="real-multiplier" className="text-[13px] text-[var(--color-text-muted)]">난이도 배수</p>
+          <output aria-labelledby="real-multiplier" className="mt-1 block text-2xl font-extrabold tabular-nums sm:text-[26px]">{multiplier}</output>
+        </div>
       </div>
       {error && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{error}</p>}
-      <button className={action} disabled={creating || !templateId || !seatAvailable}>
+      <button type="submit" className={`mt-auto ${action}`} disabled={creating || !templateId || !seatAvailable}>
         {creating ? '방을 만드는 중입니다' : '방 만들고 공연 정보 보기'}
       </button>
     </form>
