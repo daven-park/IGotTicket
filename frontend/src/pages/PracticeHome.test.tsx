@@ -24,7 +24,7 @@ function response(mode: RankingResponse['mode'], count = 0): RankingResponse {
     mode,
     siteId: 'basic',
     venueId: mode === 'practice' ? 'kspo-dome' : null,
-    period: 'ALL',
+    period: 'WEEK_KST',
     generatedAt: '2026-12-12T00:00:00Z',
     items: Array.from({ length: count }, (_, index) => ({
       rank: index + 1,
@@ -111,7 +111,7 @@ describe('P10 practice home mockup alignment', () => {
     const scoreSection = screen.getByRole('region', { name: 'HIGH SCORES' });
     const stageSection = screen.getByRole('region', { name: 'STAGE SELECT' });
     expect(scoreSection.compareDocumentPosition(stageSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(scores().getByText('전체 기간')).toBeTruthy();
+    expect(scores().getByText('THIS WEEK')).toBeTruthy();
     expect(scores().getByText(/빠른 클릭은 .*공개 랭킹 없이/)).toBeTruthy();
     const challenge = within(scores().getByRole('region', { name: '챌린지' }));
     const practice = within(scores().getByRole('region', { name: '좌석 게임 연습 (KSPO DOME)' }));
@@ -123,9 +123,47 @@ describe('P10 practice home mockup alignment', () => {
     expect(challenge.queryByText('challenge-player-6')).toBeNull();
     expect(await practice.findByText('practice-player-5')).toBeTruthy();
     expect(practice.queryByText('practice-player-6')).toBeNull();
-    expect(ranking.mock.calls.map(([mode, site, venue, period = 'ALL']) => [mode, site, venue, period])).toEqual([
-      ['challenge', 'basic', undefined, 'ALL'], ['practice', 'basic', 'kspo-dome', 'ALL'],
+    expect(ranking.mock.calls).toEqual([
+      ['challenge', 'basic', undefined, 'WEEK_KST'], ['practice', 'basic', 'kspo-dome', 'WEEK_KST'],
     ]);
+  });
+
+  it("UIR-MK-24 shows this week's ranking with the KST week label", async () => {
+    ranking.mockImplementation(async (mode) => response(mode, 1));
+    await act(async () => { showHome(); });
+
+    expect(scores().getByText('THIS WEEK')).toBeTruthy();
+    expect(scores().getByText('challenge-player-1')).toBeTruthy();
+    expect(scores().getByText('practice-player-1')).toBeTruthy();
+    expect(ranking.mock.calls).toEqual([
+      ['challenge', 'basic', undefined, 'WEEK_KST'],
+      ['practice', 'basic', 'kspo-dome', 'WEEK_KST'],
+    ]);
+  });
+
+  it('UIR-MK-21 highlights my practice rank once inside or outside the top five', async () => {
+    const inside = response('practice', 7).items[1];
+    const outside = response('challenge', 7).items[6];
+    ranking.mockImplementation(async (mode) => {
+      const result = response(mode, 7);
+      const me = mode === 'practice' ? inside : outside;
+      result.items[0].nickname = me.nickname;
+      return { ...result, me };
+    });
+    useAuthStore.setState({ user: player, accessToken: 'test-session' });
+    showHome();
+
+    const challenge = within(scores().getByRole('region', { name: '챌린지' }));
+    const practice = within(scores().getByRole('region', { name: '좌석 게임 연습 (KSPO DOME)' }));
+    expect(within(await practice.findByRole('row', { name: /2 .*\(나\)/ })).getByText('(나)')).toBeTruthy();
+    expect(practice.getAllByText('(나)')).toHaveLength(1);
+    expect(practice.getAllByRole('row')).toHaveLength(6);
+    expect(within(await challenge.findByRole('row', { name: /7 .*\(나\)/ })).getByText('(나)')).toBeTruthy();
+    expect(challenge.getAllByText('(나)')).toHaveLength(1);
+    expect(challenge.getAllByRole('row')).toHaveLength(7);
+
+    await act(async () => useAuthStore.getState().clearAuth());
+    expect(scores().queryByText('(나)')).toBeNull();
   });
 
   it('UIR-MK-03 shows scoped bests and carries the selected mode into seat practice', async () => {
@@ -237,8 +275,8 @@ describe('UIR-HOME-05', () => {
     ranking.mockImplementation(async (mode) => response(mode, 6));
     showHome();
 
-    expect(ranking).toHaveBeenCalledWith('challenge', 'basic', undefined, 'ALL');
-    expect(ranking).toHaveBeenCalledWith('practice', 'basic', 'kspo-dome', 'ALL');
+    expect(ranking).toHaveBeenCalledWith('challenge', 'basic', undefined, 'WEEK_KST');
+    expect(ranking).toHaveBeenCalledWith('practice', 'basic', 'kspo-dome', 'WEEK_KST');
     const challenge = within(await scores().findByRole('table', { name: '챌린지' }));
     const practice = within(await scores().findByRole('table', { name: '좌석 게임 연습 (KSPO DOME)' }));
 

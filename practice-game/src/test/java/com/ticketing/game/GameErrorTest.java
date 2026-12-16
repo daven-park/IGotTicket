@@ -17,6 +17,7 @@ class GameErrorTest {
         when(queries.getRanking(any(PracticeRankingQuery.class))).thenThrow(new QueryTimeoutException("fixture"))
                 .thenThrow(new IllegalStateException("fixture"));
         var mvc = MockMvcBuilders.standaloneSetup(new PracticeController(mock(PracticeService.class), queries))
+                .setCustomArgumentResolvers(new GameWebConfig(mock(CorePracticeClient.class), "http://localhost:5173"))
                 .setControllerAdvice(new GameErrors()).build();
         var ranking = get("/api/practice/ranking").param("mode", "challenge").param("siteId", "basic");
         mvc.perform(ranking).andExpect(status().isServiceUnavailable()).andExpect(header().string("Retry-After", "1"))

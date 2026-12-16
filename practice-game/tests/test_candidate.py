@@ -65,6 +65,24 @@ class StandaloneContract(unittest.TestCase):
                          ["Synthetic player", "탈퇴한 사용자"])
         self.assertEqual([item["rank"] for item in result["data"]["items"]], [1, 2])
 
+        # UIR-MK-21, UIR-MK-24: only a valid caller receives a personal weekly rank.
+        path = "ranking?mode=challenge&siteId=basic&period=WEEK_KST"
+        status, guest = self.request("GET", path)
+        self.assertEqual(status, 200)
+        self.assertEqual(guest["data"]["period"], "WEEK_KST")
+        self.assertEqual(guest["data"]["items"], result["data"]["items"])
+        self.assertIsNone(guest["data"]["me"])
+
+        status, member = self.request("GET", path, "first")
+        self.assertEqual(status, 200)
+        self.assertEqual(member["data"]["items"], guest["data"]["items"])
+        self.assertEqual(member["data"]["me"], guest["data"]["items"][0])
+
+        status, rejected = self.request("GET", path, "revoked")
+        self.assertEqual(status, 200)
+        self.assertEqual(rejected["data"]["items"], guest["data"]["items"])
+        self.assertIsNone(rejected["data"]["me"])
+
     def test_challenge_grant_failure_preserves_no_game_records(self):
         score = dict(self.score(), siteId="melon")
         # Any retained results from these failures also count against the ten-submission limit.
