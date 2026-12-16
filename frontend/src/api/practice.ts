@@ -21,7 +21,7 @@ export interface PracticeResultResponse {
   pointsGranted?: number;
 }
 
-export type RankingPeriod = 'ALL' | 'DAILY' | 'WEEKLY';
+export type RankingPeriod = 'ALL' | 'DAILY' | 'WEEKLY' | 'WEEK_KST';
 export interface RankingEntry {
   rank: number;
   nickname: string;
@@ -32,6 +32,7 @@ export interface RankingResponse extends PracticeScope {
   period: RankingPeriod;
   generatedAt: string;
   items: RankingEntry[];
+  me?: RankingEntry | null;
 }
 export type MyRecords = Record<string, BestRecord>;
 

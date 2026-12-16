@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getMyPoints } from '../api/points';
-import { getMyRecords, getRanking, type MyRecords, type PracticeScope, type RankingEntry } from '../api/practice';
+import { getMyRecords, getRanking, type MyRecords, type PracticeScope, type RankingResponse } from '../api/practice';
 import { getLastRealRoundRanking } from '../api/real';
 import { formatSeconds, N as quickClickParticipants } from '../features/practice/clickRank';
 import { CHALLENGE_VENUE_ROUNDS, SITE_PRESETS, VENUES } from '../features/practice/engine';
 import { formatTime } from '../features/practice/PracticePanels';
+import { rankingRows } from '../features/practice/PracticeBackendPanels';
 import { bestForUpload, scopeKey } from '../features/practice/practiceContinuation';
 import { readQuickClickRecords } from '../features/practice/quickClickRecords';
 import RoundRankingTable from '../features/real/round/RoundRankingTable';
@@ -65,20 +66,23 @@ const stages = [
   },
 ];
 
-function RankingBoard({ board }: { board: (typeof boards)[number] }) {
-  const [entries, setEntries] = useState<RankingEntry[] | 'error' | null>(null);
+function RankingBoard({ board, authenticated }: { board: (typeof boards)[number]; authenticated: boolean }) {
+  const [ranking, setRanking] = useState<RankingResponse | 'error' | null>(null);
 
   useEffect(() => {
     let active = true;
     const { mode, siteId, venueId } = board.scope;
-    void getRanking(mode, siteId, venueId ?? undefined, 'ALL').then((result) => {
-      if (active) setEntries(result.items.slice(0, 5));
+    void getRanking(mode, siteId, venueId ?? undefined, 'WEEK_KST').then((result) => {
+      if (active) setRanking(result);
     }).catch(() => {
-      if (active) setEntries('error');
+      if (active) setRanking('error');
     });
     return () => { active = false; };
   }, [board]);
 
+  const data = ranking === 'error' ? null : ranking;
+  const me = authenticated ? data?.me : null;
+  const entries = rankingRows(data?.items.slice(0, 5) ?? [], me);
   const headingId = `practice-home-ranking-${board.scope.mode}`;
 
   return (
@@ -87,7 +91,7 @@ function RankingBoard({ board }: { board: (typeof boards)[number] }) {
         <h3 id={headingId} aria-label={board.accessibleTitle} className={`${pixelFont} ${board.accent} text-xs leading-loose`}>{board.title}</h3>
         <p className={`${muted} text-xs`}>{board.label}</p>
       </div>
-      {entries === null ? <p role="status">랭킹을 불러오는 중</p> : entries === 'error' ? (
+      {ranking === null ? <p role="status">랭킹을 불러오는 중</p> : ranking === 'error' ? (
         <p role="status">랭킹을 불러오지 못했습니다</p>
       ) : entries.length === 0 ? (
         <p>등록된 기록이 없습니다.</p>
@@ -102,14 +106,17 @@ function RankingBoard({ board }: { board: (typeof boards)[number] }) {
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry) => (
-              <tr key={entry.rank} className="border-b border-[#353548] last:border-0">
-                <td className={`${pixelFont} ${rankColors[entry.rank - 1] ?? muted} py-2 text-[11px]`}>{entry.rank}</td>
-                <td className="py-2 wrap-anywhere">{entry.nickname}</td>
-                <td className="py-2 text-right wrap-anywhere">{entry.reachedRound}라운드</td>
-                <td className={`${muted} py-2 text-right wrap-anywhere`}>{formatTime(entry.totalMs)}</td>
-              </tr>
-            ))}
+            {entries.map((entry) => {
+              const personal = entry.rank === me?.rank;
+              return (
+                <tr key={entry.rank} className={`border-b border-[#353548] last:border-0 ${personal ? 'bg-[#9e0000] font-bold' : ''}`}>
+                  <td className={`${pixelFont} ${rankColors[entry.rank - 1] ?? muted} py-2 text-[11px]`}>{entry.rank}</td>
+                  <td className="py-2 wrap-anywhere">{entry.nickname}{personal && <> <span>(나)</span></>}</td>
+                  <td className="py-2 text-right wrap-anywhere">{entry.reachedRound}라운드</td>
+                  <td className={`${muted} py-2 text-right wrap-anywhere`}>{formatTime(entry.totalMs)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -257,6 +264,7 @@ function StageSelect({ ownerId, signedRecords }: { ownerId: number | null; signe
 export default function PracticeHome() {
   const user = useAuthStore((state) => state.user);
   const ownerId = user?.id ?? null;
+  const rankingOwnerId = useAuthStore((state) => state.accessToken ? state.user?.id ?? null : null);
   const [points, setPoints] = useState<{ ownerId: number; data: PointsSummary | null }>();
   const [records, setRecords] = useState<{ ownerId: number; data: MyRecords | null }>();
 
@@ -303,10 +311,10 @@ export default function PracticeHome() {
               <h2 id="practice-home-scores" className={`${pixelFont} text-xl leading-relaxed text-[#ffd23f] [text-shadow:4px_4px_0_#9e0000] sm:text-[26px]`}>HIGH SCORES</h2>
               <p className={`${muted} text-[15px]`}>모드별 랭킹입니다. 각 모드의 상위 5개 기록을 표시합니다.</p>
             </div>
-            <p className={`${muted} text-sm`}>좌석 게임 <strong>전체 기간</strong></p>
+            <p className={`${muted} text-sm`}>좌석 게임 <strong>THIS WEEK</strong></p>
           </div>
           <div className="grid gap-5 md:grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))]">
-            {boards.map((board) => <RankingBoard key={board.scope.mode} board={board} />)}
+            {boards.map((board) => <RankingBoard key={`${board.scope.mode}:${rankingOwnerId}`} board={board} authenticated={rankingOwnerId !== null} />)}
             {user && <LastRoundBoard key={user.id} />}
           </div>
           <p className="text-[13px] text-[#a5a5be]">빠른 클릭은 기기에서 재는 기록이라 공개 랭킹 없이 내 기록만 남깁니다.</p>
