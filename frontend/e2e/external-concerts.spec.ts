@@ -40,7 +40,8 @@ test.describe('UIR-HOME-03 catalog flag off', () => {
 
     await page.goto('http://127.0.0.1:5173/concerts');
     await expect(page).toHaveURL('http://127.0.0.1:5173/concerts');
-    await expect(page.getByRole('heading', { name: '다른 예매처 공연 준비 중' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '콘서트 모아보기', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '준비 중입니다', exact: true })).toBeVisible();
     // Let navigation and React effects settle before checking absence of requests.
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('list', { name: '외부 공연 목록' })).toHaveCount(0);
@@ -71,7 +72,7 @@ test.describe('UIR-HOME-04 legacy catalog route', () => {
 
     await page.goto('http://127.0.0.1:5174/external-concerts');
     await expect(page).toHaveURL('http://127.0.0.1:5174/concerts');
-    await expect(page.getByRole('heading', { name: '다른 예매처 공연', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '콘서트 모아보기', exact: true })).toBeVisible();
     const list = page.getByRole('list', { name: '외부 공연 목록' });
     await expect(list.getByText('E2E 외부 공연')).toBeVisible();
     await expect(list.getByText('E2E 공연장')).toBeVisible();

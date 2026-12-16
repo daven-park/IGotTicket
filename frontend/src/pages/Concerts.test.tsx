@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter } from 'react-router-dom';
 import Concerts from './Concerts';
 import { getExternalConcerts } from '../api/externalConcert';
 import { features } from '../config/features';
@@ -58,10 +59,10 @@ function page(content: ExternalConcert[], size: number): PageResponse<ExternalCo
 }
 
 const api = vi.mocked(getExternalConcerts);
-const carouselName = '5일 안에 시작하는 공연';
+const carouselName = '추천 콘서트';
 
 async function show() {
-  const view = render(<Concerts />);
+  const view = render(<MemoryRouter><Concerts /></MemoryRouter>);
   await act(async () => {});
   return view;
 }
@@ -84,6 +85,22 @@ afterEach(() => {
   vi.resetAllMocks();
 });
 
+it('UIR-MK-14 shows the concert coming-soon panel without catalog requests', async () => {
+  features.externalConcerts = false;
+  await show();
+
+  expect(screen.getByRole('heading', { level: 1, name: '콘서트 모아보기' })).toBeTruthy();
+  expect(screen.getByText('LIVE CONCERTS')).toBeTruthy();
+  expect(screen.getByText('여러 예매처에 등록된 공연을 출처별로 모아 보여 줍니다. 예매는 각 예매처 페이지에서 합니다.')).toBeTruthy();
+  const panel = within(screen.getByRole('region', { name: '준비 중입니다' }));
+  expect(panel.getByRole('heading', { level: 2, name: '준비 중입니다' })).toBeTruthy();
+  expect(panel.getByText('외부 예매처 공연 수집 기능이 이 환경에서 꺼져 있습니다. 수집이 켜지면 출처별 공연 목록이 이 자리에 표시됩니다.')).toBeTruthy();
+  expect(panel.getByRole('link', { name: '티켓팅 연습하러 가기' }).getAttribute('href')).toBe('/');
+  expect(screen.queryByRole('region', { name: carouselName })).toBeNull();
+  expect(screen.queryByRole('list', { name: '외부 공연 목록' })).toBeNull();
+  expect(api).not.toHaveBeenCalled();
+});
+
 describe('UIR-HOME-03', () => {
   it('shows external concerts when the flag is on', async () => {
     await show();
@@ -101,8 +118,8 @@ describe('UIR-HOME-03', () => {
     features.externalConcerts = false;
     await show();
 
-    expect(screen.getByRole('heading', { name: '다른 예매처 공연 준비 중' })).toBeTruthy();
-    expect(screen.getByText('외부 공연 수집을 활성화한 뒤 제공됩니다.')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '콘서트 모아보기' })).toBeTruthy();
+    expect(screen.getByText(/외부 예매처 공연 수집 기능이 이 환경에서 꺼져 있습니다/)).toBeTruthy();
     expect(api).not.toHaveBeenCalled();
   });
 });
@@ -120,7 +137,7 @@ describe('UIR-HOME-06', () => {
     expect(banner.getByRole('heading', { name: '첫 공연' })).toBeTruthy();
     expect(banner.getByText('테스트 홀')).toBeTruthy();
     expect(banner.getByText('2026.12.31').getAttribute('datetime')).toBe('2026-12-31');
-    expect(banner.getByText('YES24')).toBeTruthy();
+    expect(banner.getByText('YES24에서 예매')).toBeTruthy();
     const link = banner.getByRole('link', { name: '예매처에서 보기' });
     expect(link.getAttribute('href')).toBe(upcoming[0].detailUrl);
     expect(link.getAttribute('target')).toBe('_blank');
@@ -136,10 +153,10 @@ describe('UIR-HOME-06', () => {
     const button = (name: string) => banner.getByRole('button', { name });
     const expectActive = (position: number, title: string) => {
       expect(banner.getByRole('heading', { name: title })).toBeTruthy();
-      const dots = banner.getAllByRole('button', { name: /번째 공연$/ });
+      const dots = banner.getAllByRole('button', { name: /번째 추천$/ });
       expect(dots).toHaveLength(3);
       expect(dots.filter((dot) => dot.getAttribute('aria-current') === 'true')).toEqual([
-        button(`${position}번째 공연`),
+        button(`${position}번째 추천`),
       ]);
     };
 
@@ -149,22 +166,22 @@ describe('UIR-HOME-06', () => {
     expectActive(2, '두 번째 공연');
     expect(banner.getByText('장소 미정')).toBeTruthy();
     expect(banner.getByText('포스터 없음')).toBeTruthy();
-    expect(banner.getByText('멜론티켓')).toBeTruthy();
+    expect(banner.getByText('멜론티켓에서 예매')).toBeTruthy();
 
-    fireEvent.click(button('정지'));
+    fireEvent.click(button('자동 넘김 일시정지'));
     act(() => vi.advanceTimersByTime(10000));
     expectActive(2, '두 번째 공연');
 
-    fireEvent.click(button('이전'));
+    fireEvent.click(button('이전 추천'));
     expectActive(1, '첫 공연');
-    fireEvent.click(button('이전'));
+    fireEvent.click(button('이전 추천'));
     expectActive(3, '세 번째 공연');
-    fireEvent.click(button('다음'));
+    fireEvent.click(button('다음 추천'));
     expectActive(1, '첫 공연');
-    fireEvent.click(button('2번째 공연'));
+    fireEvent.click(button('2번째 추천'));
     expectActive(2, '두 번째 공연');
 
-    fireEvent.click(button('재생'));
+    fireEvent.click(button('자동 넘김 재생'));
     act(() => vi.advanceTimersByTime(5000));
     expectActive(3, '세 번째 공연');
     act(() => vi.advanceTimersByTime(5000));
@@ -201,7 +218,7 @@ describe('UIR-HOME-06', () => {
     const banner = carousel();
     expect(banner.getByText('포스터 없음')).toBeTruthy();
     expect(banner.queryByRole('link')).toBeNull();
-    expect(banner.getByRole('button', { name: '1번째 공연' }).getAttribute('aria-current')).toBe('true');
+    expect(banner.getByRole('button', { name: '1번째 추천' }).getAttribute('aria-current')).toBe('true');
     expect(vi.getTimerCount()).toBe(0);
   });
 
