@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { createBooking } from '../api/booking';
 import { getSeats } from '../api/concert';
 import { getRealErrorCode, getRealResult, getRealRoom } from '../api/real';
 import { Captcha } from '../features/real/booking/Captcha';
 import { RoundPicker } from '../features/real/booking/RoundPicker';
-import { SeatMap, ZoneMap, seatLabel } from '../features/real/booking/SeatMaps';
-import { formatDuration, posterHue, realNumber, roundLine } from '../features/real/briefing';
+import { SeatMap, ZoneMap, gradeColor, seatLabel } from '../features/real/booking/SeatMaps';
+import { formatDuration, realNumber, roundLine } from '../features/real/briefing';
 import { useServerOffset } from '../hooks/useServerOffset';
 import type { Seat } from '../types/concert';
 import type { QueueToken } from '../types/queue';
@@ -14,8 +14,13 @@ import type { RealRound, RealRoom, RealZone } from '../types/real';
 
 const steps = ['관람일 및 회차', '좌석 선택', '가격', '예매 확인'] as const;
 type Step = 0 | 1 | 2 | 3;
-const secondary = 'rounded border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50';
-const primary = 'rounded bg-indigo-700 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-800 disabled:opacity-50';
+const secondary = 'min-h-11 border border-[#c7c7cc] bg-white px-3 text-sm font-semibold disabled:text-[#76767a]';
+const primary = 'min-h-[52px] bg-[#e8003d] px-3 font-extrabold text-white hover:bg-[#c20033] disabled:bg-[#d1d1d6] disabled:text-[#444]';
+const stepColors = {
+  current: 'bg-[#e8003d] font-extrabold text-white',
+  done: 'bg-[#fff0f3] font-bold text-[#c20033]',
+  upcoming: 'bg-[#f5f5f7] text-[#666]',
+};
 
 export default function RealBooking() {
   const { roomId } = useParams();
@@ -77,16 +82,24 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
   const [submission, setSubmission] = useState(false);
   const submitting = useRef(false);
   const mounted = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
   const resultPath = `/real/${roomId}/result`;
   const expiresAt = Date.parse(admission.expiresAt);
   const remaining = Math.max(0, Math.ceil((expiresAt - now - (offset ?? 0)) / 1000));
   const expired = remaining === 0;
   const needsCaptcha = step === 1 && !verified && (briefing.flow !== 'melon' || zone !== undefined) && !expired;
+  const inventory = loadingSeats || seatLoadFailed ? undefined : seats;
+  const selectedSeatLabel = seat ? `${seat.grade}석 ${seatLabel(seat)}` : '—';
+  const displayPrice = seat ? `${realNumber.format(seat.price)}원` : '';
 
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
+
+  useEffect(() => {
+    if (!needsCaptcha) stageRef.current?.focus();
+  }, [step, zone, needsCaptcha, expired]);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -117,7 +130,7 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
     }
   }
 
-  function selectRound(value: RealRound) {
+  function selectRound(value: RealRound | undefined) {
     setRound(value);
     setError('');
     setSeat(undefined);
@@ -179,32 +192,33 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
   }
 
   return (
-    <main className="min-h-dvh bg-slate-100 text-slate-900">
-      <div className="mx-auto max-w-5xl sm:p-4" inert={needsCaptcha}>
-        <div className="bg-white shadow-sm sm:overflow-hidden sm:rounded-lg sm:border sm:border-slate-200">
-          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-slate-900 px-4 py-4 text-white sm:px-6">
-            <h1 className="min-w-0 break-words text-lg font-bold">{briefing.title}</h1>
-            <div className="flex items-center gap-2 text-xs">
+    <main className="min-h-dvh bg-[#3a3a3c] px-3 py-4 font-logo text-[#0a0a0a] sm:px-4 sm:py-8">
+      <div className="mx-auto max-w-[1040px]" inert={needsCaptcha}>
+        <div className="bg-white shadow-[0_16px_48px_#0007]">
+          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-[#0a0a0b] px-4 py-2.5 text-sm text-white">
+            <h1 className="min-w-0 [overflow-wrap:anywhere] font-bold">예매, {briefing.title}</h1>
+            <div className="flex items-center gap-2 text-sm">
               <span id="remaining-label">예매 가능 시간</span>
-              <span role="timer" aria-labelledby="remaining-label" className="font-mono text-base font-bold text-amber-200">{formatDuration(remaining * 1000)}</span>
+              <span role="timer" aria-labelledby="remaining-label" className="font-mono font-bold text-[#ff3b6b]">{formatDuration(remaining * 1000)}</span>
             </div>
           </header>
           <nav aria-label="예매 단계">
-            <ol className="grid grid-cols-4 border-b border-slate-200 bg-slate-50 text-center">
+            <ol className="grid grid-cols-4 border-b border-[#e0e0e0] text-center">
               {steps.map((label, index) => (
                 <li key={label} aria-current={index === step ? 'step' : undefined}
-                  className="flex min-w-0 flex-wrap items-center justify-center gap-x-1 border-b-2 border-transparent px-1 py-3 text-xs font-semibold text-slate-600 aria-[current=step]:border-indigo-600 aria-[current=step]:bg-indigo-50 aria-[current=step]:text-indigo-900">
+                  className={`flex min-w-0 flex-wrap items-center justify-center gap-x-1 px-1 py-3.5 text-xs sm:text-sm ${stepColors[index === step ? 'current' : index < step ? 'done' : 'upcoming']}`}>
                   <span>{index + 1}</span> <span>{label}</span>
+                  {index !== step && <span className="sr-only">{index < step ? '완료' : '예정'}</span>}
                 </li>
               ))}
             </ol>
           </nav>
-          <div className="grid md:grid-cols-[minmax(0,1fr)_16rem]">
-            <div className="min-w-0 space-y-4 p-4 sm:p-6">
+          <div className="grid md:min-h-[640px] md:grid-cols-[minmax(0,1fr)_minmax(248px,29%)]">
+            <div ref={stageRef} tabIndex={-1} role="group" aria-label={steps[step]} className="min-w-0 space-y-4 p-4 focus:outline-none sm:p-7">
               {expired && (
                 <div className="space-y-2">
                   <p role="alert" className="font-semibold text-rose-700">예매 가능 시간이 지났습니다.</p>
-                  <Link to={resultPath} className="text-sm underline">결과 보기</Link>
+                  <Link to={resultPath} className="inline-flex min-h-11 items-center text-sm underline">결과 보기</Link>
                 </div>
               )}
               {error && <p role="alert" className="rounded bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
@@ -231,63 +245,84 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
                   </>
                 )}
                 {step === 2 && seat && (
-                  <section className="space-y-4">
-                    <h2 className="text-lg font-bold">가격 선택</h2>
-                    <div className="flex flex-wrap justify-between gap-2 rounded border border-slate-200 p-4">
-                      <span>{seat.grade}석</span>
-                      <span>일반 1매</span>
-                      <strong>{realNumber.format(seat.price)}원</strong>
-                    </div>
-                    <p className="text-sm text-slate-600">결제는 없습니다</p>
+                  <section className="space-y-5">
+                    <h2 className="text-lg font-extrabold">가격을 선택하세요</h2>
+                    <table className="w-full border border-[#e0e0e0] text-left text-sm">
+                      <thead className="bg-[#f5f5f7] text-[#555]">
+                        <tr>
+                          <th scope="col" className="px-3 py-3">권종</th>
+                          <th scope="col" className="px-3 py-3">가격</th>
+                          <th scope="col" className="px-3 py-3">매수</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td className="px-3 py-4">일반, {seat.grade}석</td>
+                          <td className="px-3 py-4">{displayPrice}</td>
+                          <td className="px-3 py-4"><span className="border border-[#c7c7cc] px-2 py-1.5">1매</span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <p className="text-sm text-[#666]">연습 서비스라 결제는 없습니다. 가격은 표시용입니다.</p>
                   </section>
                 )}
                 {step === 3 && round && seat && (
-                  <section className="space-y-4">
-                    <h2 className="text-lg font-bold">예매 확인</h2>
-                    <dl className="space-y-3 rounded border border-slate-200 p-4 text-sm">
-                      <div><dt className="text-slate-600">관람 일시</dt><dd>{roundLine(round)}</dd></div>
-                      <div><dt className="text-slate-600">좌석</dt><dd>{seat.grade}석 {seatLabel(seat)}</dd></div>
-                      <div><dt className="text-slate-600">가격</dt><dd>일반 1매, {realNumber.format(seat.price)}원</dd></div>
+                  <section aria-labelledby="booking-confirmation" className="space-y-5">
+                    <h2 id="booking-confirmation" className="text-lg font-extrabold">예매 내용을 확인하세요</h2>
+                    <dl className="border-t border-[#0a0a0a] text-sm [&>div]:grid [&>div]:grid-cols-[5rem_minmax(0,1fr)] [&>div]:border-b [&>div]:border-[#e0e0e0] [&>div]:py-3 [&_dd]:[overflow-wrap:anywhere] [&_dt]:text-[#666]">
+                      <div><dt>공연</dt><dd>{briefing.title}</dd></div>
+                      <div><dt>일시</dt><dd>{roundLine(round)}</dd></div>
+                      <div><dt>좌석</dt><dd>{selectedSeatLabel}</dd></div>
+                      <div><dt>가격</dt><dd>일반 1매, {displayPrice}</dd></div>
                     </dl>
+                    <p className="text-sm text-[#666]">예매 확정을 누르면 좌석이 확정되고 결과가 나옵니다.</p>
                   </section>
                 )}
               </div>
             </div>
 
-            <aside aria-label="예매 정보" className="min-w-0 space-y-4 border-t border-slate-200 bg-slate-50 p-4 md:border-l md:border-t-0">
+            <aside aria-label="예매 정보" className="flex min-w-0 flex-col gap-[18px] border-t border-[#e0e0e0] bg-[#f9f9fb] p-4 md:border-l md:border-t-0 sm:p-6">
               <div className="flex items-start gap-3">
-                <div aria-hidden="true" style={{ '--poster-hue': posterHue(briefing.title) } as CSSProperties}
-                  className="flex aspect-[3/4] w-16 shrink-0 items-end break-all rounded bg-[linear-gradient(145deg,hsl(var(--poster-hue)_65%_40%),#0f172a_75%)] p-1.5 text-[9px] font-bold leading-tight text-white">
+                <div aria-hidden="true"
+                  className="flex aspect-[3/4] w-[72px] shrink-0 items-end break-all bg-[#e8003d] p-2 text-xs font-extrabold leading-tight text-white">
                   {briefing.title}
                 </div>
-                <div className="min-w-0 break-words">
-                  <h2 className="text-sm font-bold">{briefing.title}</h2>
-                  <p className="mt-1 text-xs text-slate-600">{briefing.venue}</p>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <h2 className="text-sm font-extrabold">{briefing.title}</h2>
+                  <p className="mt-1 text-sm text-[#666]">{briefing.venue}</p>
                 </div>
               </div>
-              <div className="border-y border-slate-200 py-3">
-                <h3 className="mb-2 text-sm font-bold">등급별 잔여석</h3>
-                <dl className="grid grid-cols-3 gap-2 text-xs">
-                  {(['VIP', 'R', 'S'] as const).map((grade) => (
-                    <div key={grade}>
-                      <dt className="font-semibold">{grade}석</dt>
-                      <dd>{seats && !loadingSeats && !seatLoadFailed ? `${realNumber.format(seats.filter((entry) => entry.grade === grade && entry.status === 'AVAILABLE').length)}석` : '—'}</dd>
-                    </div>
-                  ))}
+              <div className="border-t border-[#e0e0e0] pt-3.5">
+                <h3 className="mb-2 text-sm font-extrabold">좌석 등급 / 잔여석</h3>
+                <dl className="space-y-2 text-sm">
+                  {(['VIP', 'R', 'S'] as const).map((grade) => {
+                    const entries = inventory?.filter((entry) => entry.grade === grade);
+                    const available = entries?.filter((entry) => entry.status === 'AVAILABLE').length;
+                    const prices = [...new Set(entries?.map((entry) => `${realNumber.format(entry.price)}원`))].join(', ');
+                    return (
+                      <div key={grade} className="flex justify-between gap-2">
+                        <dt>
+                          <span aria-hidden="true" className={`mr-1.5 inline-block size-2.5 ${gradeColor[grade]}`} />
+                          {grade}석 <span>{prices || '—'}</span>
+                        </dt>
+                        <dd className="shrink-0 font-bold">{available === undefined ? '—' : `${realNumber.format(available)}석`}</dd>
+                      </div>
+                    );
+                  })}
                 </dl>
               </div>
-              <dl className="space-y-2 text-sm">
-                <div><dt className="font-semibold">선택 일시</dt><dd>{round ? roundLine(round) : '—'}</dd></div>
-                <div><dt className="font-semibold">선택 좌석</dt><dd>{seat ? seatLabel(seat) : '—'}</dd></div>
+              <dl className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2 border-t border-[#e0e0e0] pt-3.5 text-sm [&_dd]:font-bold [&_dt]:text-[#666]">
+                <dt>일시</dt><dd>{round ? roundLine(round) : '—'}</dd>
+                <dt>선택 좌석</dt><dd>{selectedSeatLabel}</dd>
               </dl>
-              <div className="grid grid-cols-[auto_1fr] gap-2">
+              <div className="mt-auto grid grid-cols-[1fr_2fr] gap-2">
                 <button type="button" className={secondary} onClick={previous} disabled={step === 0 || expired || submission || loadingSeats}>이전</button>
                 {step === 3 ? (
                   <button type="button" className={primary} onClick={() => void confirm()} disabled={expired || submission}>
                     {submission ? '예매 확인 중' : '예매 확정'}
                   </button>
                 ) : (
-                  <button type="button" className={primary} onClick={next} disabled={expired || submission || (step === 0 && !round) || (step === 1 && (!seat || loadingSeats || seatLoadFailed))}>다음</button>
+                  <button type="button" className={primary} onClick={next} disabled={expired || submission || (step === 0 && !round) || (step === 1 && (!seat || loadingSeats || seatLoadFailed))}>{step === 1 ? '좌석 선택 완료' : '다음 단계'}</button>
                 )}
               </div>
             </aside>
