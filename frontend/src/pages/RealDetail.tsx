@@ -138,7 +138,6 @@ function RoomBriefing({ room }: { room: RealRoom | RealPublicDetail }) {
             {botCount !== null && <span>봇 {botCount}명</span>}
           </div>
           <div className="flex flex-wrap items-center gap-x-3 text-neutral-300">
-            <span>공연 정보는 예매창에서 다시 보이지 않습니다</span>
             <span>남은 방 시간 <span role="timer" aria-label="남은 방 시간" className="font-mono">{closed ? '00:00' : now === null ? '—' : formatDuration(Math.ceil((expiresAt - now) / 1000) * 1000)}</span></span>
             <Link to="/real" className={`${link} underline`}>로비로 나가기</Link>
           </div>
