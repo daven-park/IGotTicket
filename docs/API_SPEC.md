@@ -297,6 +297,8 @@ P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 
 
 `serverEpochMs`는 공용 `serverClock`에서 읽는다. 빠른 클릭의 `totalMs` 범위는 0~120,000ms이며 양 끝값을 포함한다.
 
+오픈 전 클릭(`EARLY`)은 [브라우저의 최근 기록](services/practice.md#백엔드-계약-게임-전용)에만 저장하고 서버에 제출하지 않는다. 이 판은 대기 중인 최고 기록의 재전송도 시작하지 않는다. `GET /api/practice/ranking?mode=quick-click`은 400을 반환한다.
+
 P7의 `POST /api/practice/results` 응답 확장은 [포인트 API](#포인트-api-p7)를 따른다.
 
 ## 실전 개인 모드 API (P5)
