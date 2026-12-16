@@ -1,16 +1,23 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getRanking, type RankingResponse } from '../api/practice';
+import { getMyPoints } from '../api/points';
+import { getMyRecords, getRanking, type RankingResponse } from '../api/practice';
+import { writeQuickClickRecords } from '../features/practice/quickClickRecords';
+import { saveLocalRecord } from '../features/practice/localRecords';
 import { useAuthStore } from '../store/authStore';
 import PracticeHome from './PracticeHome';
 import appHtml from '../../index.html?raw';
 
 const { get } = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('../api/axios', () => ({ apiClient: { get } }));
-vi.mock('../api/practice', () => ({ getRanking: vi.fn() }));
+vi.mock('../api/points', () => ({ getMyPoints: vi.fn() }));
+vi.mock('../api/practice', () => ({ getRanking: vi.fn(), getMyRecords: vi.fn() }));
 
 const ranking = vi.mocked(getRanking);
+const records = vi.mocked(getMyRecords);
+const points = vi.mocked(getMyPoints);
+const player = { id: 42, email: 'member@example.test', name: '연습 회원', role: 'USER' as const, createdAt: '' };
 
 function response(mode: RankingResponse['mode'], count = 0): RankingResponse {
   return {
@@ -29,8 +36,8 @@ function response(mode: RankingResponse['mode'], count = 0): RankingResponse {
 }
 
 function Destination() {
-  const { pathname, state } = useLocation();
-  return <output aria-label="destination">{JSON.stringify({ pathname, state })}</output>;
+  const { pathname, search, state } = useLocation();
+  return <output aria-label="destination">{JSON.stringify({ pathname, ...(search && { search }), state })}</output>;
 }
 
 function showHome() {
@@ -56,18 +63,128 @@ function scores() {
 }
 
 beforeEach(() => {
+  localStorage.clear();
   useAuthStore.getState().clearAuth();
   get.mockReset().mockRejectedValue({ response: { status: 404 } });
   ranking.mockReset().mockImplementation(async (mode) => response(mode));
+  records.mockReset().mockResolvedValue({});
+  points.mockReset().mockResolvedValue({
+    balance: 2715,
+    today: { challengeGranted: 75, challengeCap: 150, personalPaidRounds: 1, personalCap: 4, betsPlaced: 2, betCap: 5 },
+  });
 });
 
 afterEach(() => {
   cleanup();
   useAuthStore.getState().clearAuth();
+  localStorage.clear();
+});
+
+describe('P10 practice home mockup alignment', () => {
+  it('UIR-MK-01 shows the signed-in balance and KST daily progress without querying guest points', async () => {
+    await act(async () => { showHome(); });
+    expect(points).not.toHaveBeenCalled();
+    expect(records).not.toHaveBeenCalled();
+    expect(get).not.toHaveBeenCalled();
+
+    await act(async () => useAuthStore.setState({ user: player }));
+    const summary = within(screen.getByRole('region', { name: '플레이어 요약' }));
+    expect(summary.getByText(player.name)).toBeTruthy();
+    expect(summary.getByText('2,715P')).toBeTruthy();
+    const quest = within(screen.getByRole('region', { name: 'DAILY QUEST' }));
+    expect(quest.getByText(/KST 자정에 초기화/)).toBeTruthy();
+    expect(quest.getByText('75/150P')).toBeTruthy();
+    expect(quest.getByText('1/4')).toBeTruthy();
+    expect(quest.queryByText('배수 도전')).toBeNull();
+
+    act(() => useAuthStore.getState().clearAuth());
+    expect(screen.queryByText('2,715P')).toBeNull();
+    expect(screen.queryByText('75/150P')).toBeNull();
+    expect(points).toHaveBeenCalledTimes(1);
+    expect(records).toHaveBeenCalledTimes(1);
+  });
+
+  it('UIR-MK-02 puts scoped scoreboards before stages and explains the ranking rules', async () => {
+    ranking.mockImplementation(async (mode) => response(mode, 6));
+    showHome();
+
+    const scoreSection = screen.getByRole('region', { name: 'HIGH SCORES' });
+    const stageSection = screen.getByRole('region', { name: 'STAGE SELECT' });
+    expect(scoreSection.compareDocumentPosition(stageSection) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(scores().getByText('전체 기간')).toBeTruthy();
+    expect(scores().getByText(/빠른 클릭은 .*공개 랭킹 없이/)).toBeTruthy();
+    const challenge = within(scores().getByRole('region', { name: '챌린지' }));
+    const practice = within(scores().getByRole('region', { name: '좌석 게임 연습 (KSPO DOME)' }));
+    expect(challenge.getByText('기본 연습')).toBeTruthy();
+    expect(practice.getByText('기본 연습, KSPO DOME')).toBeTruthy();
+    expect(challenge.getByText(/도달 라운드.*누적 시간/)).toBeTruthy();
+    expect(practice.getByText(/공연장과 흐름별로 따로 집계/)).toBeTruthy();
+    expect(await challenge.findByText('challenge-player-5')).toBeTruthy();
+    expect(challenge.queryByText('challenge-player-6')).toBeNull();
+    expect(await practice.findByText('practice-player-5')).toBeTruthy();
+    expect(practice.queryByText('practice-player-6')).toBeNull();
+    expect(ranking.mock.calls.map(([mode, site, venue, period = 'ALL']) => [mode, site, venue, period])).toEqual([
+      ['challenge', 'basic', undefined, 'ALL'], ['practice', 'basic', 'kspo-dome', 'ALL'],
+    ]);
+  });
+
+  it('UIR-MK-03 shows scoped bests and carries the selected mode into seat practice', async () => {
+    writeQuickClickRecords(null, { records: [], best: { ms: 391, at: 1 } });
+    writeQuickClickRecords(player.id, { records: [], best: { ms: 817, at: 2 } });
+    saveLocalRecord('basic:kspo-dome', { round: 6, totalMs: 1250 });
+    saveLocalRecord('challenge:basic', { round: 3, totalMs: 1500 });
+    saveLocalRecord('nol:kspo-dome', { round: 77, totalMs: 1 });
+    records.mockResolvedValue({
+      'practice:basic:kspo-dome': { round: 8, totalMs: 6500 },
+      'challenge:nol:all': { round: 88, totalMs: 1 },
+    });
+
+    await act(async () => { showHome(); });
+    const card = (name: RegExp) => within(stages().getByRole('link', { name }));
+    expect(card(/빠른 클릭/).getByText('0.391초')).toBeTruthy();
+    expect(card(/빠른 클릭/).getByText(/가상 참여자 10,000명/)).toBeTruthy();
+    expect(card(/연습 모드/).getByText('R6')).toBeTruthy();
+    expect(card(/챌린지 모드/).getByText('R3')).toBeTruthy();
+    expect(screen.getByText(/실제 공연 예매는 각 예매처/)).toBeTruthy();
+
+    await act(async () => useAuthStore.setState({ user: player }));
+    expect(card(/빠른 클릭/).getByText('0.817초')).toBeTruthy();
+    expect(card(/연습 모드/).getByText('R8')).toBeTruthy();
+    expect(card(/챌린지 모드/).getByText('기록 없음')).toBeTruthy();
+    expect(stages().queryByText(/R77|R88|R3/)).toBeNull();
+
+    expect(stages().getByRole('link', { name: /연습 모드/ }).getAttribute('href')).toBe('/practice?mode=practice');
+    fireEvent.click(stages().getByRole('link', { name: /챌린지 모드/ }));
+    expect(JSON.parse(screen.getByRole('status', { name: 'destination' }).textContent!)).toMatchObject({
+      pathname: '/practice', search: '?mode=challenge',
+    });
+  });
+
+  it('keeps pending and failed home requests scoped to the active account', async () => {
+    let completePoints!: (data: Awaited<ReturnType<typeof getMyPoints>>) => void;
+    let completeRecords!: (data: Awaited<ReturnType<typeof getMyRecords>>) => void;
+    points.mockReturnValueOnce(new Promise((resolve) => { completePoints = resolve; })).mockRejectedValueOnce(new Error());
+    records.mockReturnValueOnce(new Promise((resolve) => { completeRecords = resolve; })).mockRejectedValueOnce(new Error());
+    useAuthStore.setState({ user: player });
+    showHome();
+    expect(screen.getByText('오늘의 보상 진행 상황을 불러오는 중입니다.')).toBeTruthy();
+    expect(stages().getAllByText('불러오는 중')).toHaveLength(2);
+
+    await act(async () => useAuthStore.setState({ user: { ...player, id: 43, name: '다른 회원' } }));
+    expect(screen.getByText('오늘의 보상 진행 상황을 불러오지 못했습니다.')).toBeTruthy();
+    expect(stages().getAllByText('조회 실패')).toHaveLength(2);
+    await act(async () => {
+      completePoints({ balance: 718, today: { challengeGranted: 0, challengeCap: 150, personalPaidRounds: 0, personalCap: 4 } });
+      completeRecords({ 'challenge:basic:all': { round: 36, totalMs: 980 } });
+    });
+    expect(screen.getByText('다른 회원')).toBeTruthy();
+    expect(screen.queryByText('718P')).toBeNull();
+    expect(stages().queryByText('R36')).toBeNull();
+  });
 });
 
 describe('UIR-HOME-01', () => {
-  it('lists the stages with their routes and marks unbuilt ones as coming soon', async () => {
+  it('lists the playable stages with their routes', async () => {
     useAuthStore.setState({
       user: { id: 1, email: 'player@example.test', name: 'Player', role: 'USER', createdAt: '' },
     });
@@ -75,8 +192,8 @@ describe('UIR-HOME-01', () => {
 
     const quickClick = stages().getByRole('link', { name: '01 빠른 클릭' });
     expect(quickClick.getAttribute('href')).toBe('/practice/quick-click');
-    expect(stages().getByRole('link', { name: /02.*좌석 게임 연습/ }).getAttribute('href')).toBe('/practice');
-    expect(stages().getByRole('link', { name: /03.*챌린지/ }).getAttribute('href')).toBe('/practice');
+    expect(stages().getByRole('link', { name: /02.*좌석 게임 연습/ }).getAttribute('href')).toBe('/practice?mode=practice');
+    expect(stages().getByRole('link', { name: /03.*챌린지/ }).getAttribute('href')).toBe('/practice?mode=challenge');
     expect(await scores().findAllByText('등록된 기록이 없습니다.')).toHaveLength(2);
   });
 
@@ -120,8 +237,8 @@ describe('UIR-HOME-05', () => {
     ranking.mockImplementation(async (mode) => response(mode, 6));
     showHome();
 
-    expect(ranking).toHaveBeenCalledWith('challenge', 'basic');
-    expect(ranking).toHaveBeenCalledWith('practice', 'basic', 'kspo-dome');
+    expect(ranking).toHaveBeenCalledWith('challenge', 'basic', undefined, 'ALL');
+    expect(ranking).toHaveBeenCalledWith('practice', 'basic', 'kspo-dome', 'ALL');
     const challenge = within(await scores().findByRole('table', { name: '챌린지' }));
     const practice = within(await scores().findByRole('table', { name: '좌석 게임 연습 (KSPO DOME)' }));
 
@@ -148,7 +265,9 @@ describe('UIR-HOME-05', () => {
     expect(await challenge.findByText('랭킹을 불러오지 못했습니다')).toBeTruthy();
     expect(await scores().findByText('practice-player-1')).toBeTruthy();
     fireEvent.click(stages().getByRole('link', { name: /좌석 게임 연습/ }));
-    expect(JSON.parse(screen.getByRole('status', { name: 'destination' }).textContent!).pathname).toBe('/practice');
+    expect(JSON.parse(screen.getByRole('status', { name: 'destination' }).textContent!)).toMatchObject({
+      pathname: '/practice', search: '?mode=practice',
+    });
   });
 
   it('does not show a real round board before P6', async () => {
