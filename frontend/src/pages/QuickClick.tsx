@@ -93,14 +93,16 @@ export default function QuickClick() {
     activeRound.current = null;
 
     const elapsed = now - active.openAt;
+    const account = signedInAccount(useAuthStore.getState());
     if (elapsed < 0) {
+      const history = addQuickClickRecord(readHistory(account), { type: 'EARLY', at: now }, false);
+      writeHistory(account, history);
       setRound({ phase: 'early', ms: -elapsed });
       return;
     }
 
     const timedOut = elapsed > WINDOW_MS;
     const ms = timedOut ? WINDOW_MS + 1 : elapsed;
-    const account = signedInAccount(useAuthStore.getState());
     const result = { phase: 'result', ms, account, uploadFailed: false } as const;
     const canUpload = !timedOut && account !== null;
     const record = { ms, at: now };
@@ -146,11 +148,11 @@ export default function QuickClick() {
     finishRound(active, now);
   }
 
-  const completed = round.phase === 'result' ? round : null;
+  const completed = round.phase === 'result' || round.phase === 'early' ? round : null;
   const { best, records } = useMemo(() => readHistory(ownerId), [readHistory, ownerId, completed]);
   const countdown = round.phase === 'countdown';
   const playing = countdown || round.phase === 'open';
-  const result = completed ? { ...completed, ...clickRank(completed.ms) } : null;
+  const result = completed?.phase === 'result' ? { ...completed, ...clickRank(completed.ms) } : null;
   const resultBin = result && result.account === ownerId ? Math.floor(result.ms / 1000) : -1;
   const markedBin = resultBin >= 0 && resultBin < distribution.length;
   const bookingStyle = countdown
@@ -249,10 +251,19 @@ export default function QuickClick() {
               <h2 id="quick-click-recent" className={panelHeading}>RECENT</h2>
               {records.length > 0 ? (
                 <ul className="space-y-2.5">
-                  {records.slice().reverse().map(({ ms, at }, index) => (
-                    <li key={`${at}:${index}`} className={`${pixelFont} flex flex-wrap justify-between gap-2 text-xs leading-relaxed`}>
-                      <span>{ms > WINDOW_MS ? '시간 초과' : displaySeconds(ms)}</span>
-                      <span className={ms === best?.ms ? 'text-[#ffd23f]' : 'text-[#c7c7e0]'}>#{number.format(clickRank(ms).rank)}</span>
+                  {records.slice().reverse().map((record, index) => (
+                    <li key={`${record.at}:${index}`} className={`${pixelFont} flex flex-wrap justify-between gap-2 text-xs leading-relaxed`}>
+                      {record.type === 'EARLY' ? (
+                        <>
+                          <span className="text-[#ff2e2e]">EARLY</span>
+                          <span className="text-[#c7c7e0]">-</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>{record.ms > WINDOW_MS ? '시간 초과' : displaySeconds(record.ms)}</span>
+                          <span className={record.ms === best?.ms ? 'text-[#ffd23f]' : 'text-[#c7c7e0]'}>#{number.format(clickRank(record.ms).rank)}</span>
+                        </>
+                      )}
                     </li>
                   ))}
                 </ul>
