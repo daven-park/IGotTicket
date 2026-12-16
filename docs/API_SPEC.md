@@ -329,6 +329,8 @@ type RealTemplate = {
   flow: RealFlow;
   imageUrl: null;
   rounds: RealRound[];
+  exclusiveSale: boolean;            // UIR-MK-26 단독판매 여부
+  intermissionMinutes: number | null; // UIR-MK-26 인터미션 분, 없으면 null
 };
 
 type RealTemplates = {

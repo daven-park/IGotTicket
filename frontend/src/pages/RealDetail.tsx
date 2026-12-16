@@ -192,13 +192,15 @@ function ConcertOverview({ briefing, botCount, seatSteps }: {
   botCount: string | null;
   seatSteps: string[];
 }) {
-  const { title, artist, venue, rounds, seats, competitors } = briefing;
+  const { title, artist, venue, rounds, seats, competitors, exclusiveSale, intermissionMinutes } = briefing;
   const dates = rounds.map((round) => performanceDate.format(new Date(round.startsAt)).replace(/-/g, '.')).sort();
   const period = [...new Set([dates[0], dates[dates.length - 1]])].join(' ~ ');
   const details = [
     ['장소', venue],
     ['공연기간', period],
+    ...(exclusiveSale === true ? [['판매 구분', '단독판매']] as const : []),
     ['공연시간', '150분'],
+    ...(intermissionMinutes != null ? [['인터미션', `${intermissionMinutes}분`]] as const : []),
     ['관람연령', '8세 이상'],
     ['가격', (
       <ul className="grid gap-1.5">

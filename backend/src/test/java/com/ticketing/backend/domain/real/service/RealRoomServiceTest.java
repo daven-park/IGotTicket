@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.real.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ticketing.backend.domain.concert.dto.ConcertResponse;
 import com.ticketing.backend.domain.concert.entity.ConcertKind;
 import com.ticketing.backend.domain.concert.repository.ConcertRepository;
@@ -57,6 +58,28 @@ class RealRoomServiceTest extends RealModeTestSupport {
     void setUp() {
         when(clock.instant()).thenReturn(NOW);
         owner = createUser("owner@example.test");
+    }
+
+    @Test
+    @DisplayName("UIR-MK-26 carries the template attributes into the room briefing")
+    void detail_carriesTemplateAttributesIntoBriefing() throws Exception {
+        var mapper = new ObjectMapper();
+        var templatesResponse = mvc.perform(as(get(TEMPLATES), owner))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        for (var template : mapper.readTree(templatesResponse).path("data").path("templates")) {
+            String templateId = template.path("templateId").asText();
+            long userId = createUser(templateId + "@example.test");
+            var room = createRoom(userId, VALID_REQUEST.replace("last-train", templateId));
+            var detailResponse = mvc.perform(as(get(ROOMS + "/" + room.path("roomId").asLong()), userId))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            var briefing = mapper.readTree(detailResponse).path("data").path("briefing");
+
+            assertThat(briefing.path("templateId").asText()).isEqualTo(templateId);
+            for (String field : List.of("exclusiveSale", "intermissionMinutes")) {
+                assertThat(briefing.get(field)).as("%s briefing %s", templateId, field)
+                        .isNotNull().isEqualTo(template.get(field));
+            }
+        }
     }
 
     @Test
