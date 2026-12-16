@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { postResult } from '../api/practice';
 import { getServerTime } from '../api/time';
@@ -22,7 +23,7 @@ function signIn(id = 1) {
 }
 
 async function renderGame() {
-  await act(async () => { render(<QuickClick />); });
+  await act(async () => { render(<MemoryRouter><QuickClick /></MemoryRouter>); });
 }
 
 function press(name: string) {
@@ -73,11 +74,11 @@ describe('UIR-CLICK-03', () => {
     press('시작');
     const booking = screen.getByRole('button', { name: '예매하기' });
     expect(booking.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText('3')).toBeTruthy();
+    expect(screen.getByText('00:03.000')).toBeTruthy();
     advance(1000);
-    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.getByText('00:02.010')).toBeTruthy();
     advance(1999);
-    expect(screen.getByText('1')).toBeTruthy();
+    expect(screen.getByText('00:00.030')).toBeTruthy();
     expect(booking.getAttribute('aria-disabled')).toBe('true');
 
     advance(1);
@@ -86,10 +87,10 @@ describe('UIR-CLICK-03', () => {
     advance(3512);
     press('예매하기');
 
-    expect(screen.getByText('3.512초', { selector: 'p' })).toBeTruthy();
-    expect(screen.getByText('10,000명 중 2,962위')).toBeTruthy();
-    expect(screen.getByText('상위 30%')).toBeTruthy();
-    expect(screen.getByText('실제 1명 · 가상 9,999명')).toBeTruthy();
+    expect(screen.getByText('3.512s', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('RANK #2,962')).toBeTruthy();
+    expect(screen.getByText('TOP 30%')).toBeTruthy();
+    expect(screen.getByText('전체 10,000명 (실제 1명, 가상 9,999명)')).toBeTruthy();
   });
 
   it('fails the round when clicked before open', async () => {
@@ -110,14 +111,14 @@ describe('UIR-CLICK-03', () => {
   it('starts a new round from the retry button', async () => {
     await renderGame();
     play(500);
-    expect(screen.getByText('10,000명 중 488위')).toBeTruthy();
+    expect(screen.getByText('RANK #488')).toBeTruthy();
     press('다시 하기');
 
-    expect(screen.queryByText('10,000명 중 488위')).toBeNull();
-    expect(screen.getByText('3')).toBeTruthy();
+    expect(screen.queryByText('RANK #488')).toBeNull();
+    expect(screen.getByText('00:03.000')).toBeTruthy();
     advance(3000);
     press('예매하기');
-    expect(screen.getByText('10,000명 중 1위')).toBeTruthy();
+    expect(screen.getByText('RANK #1')).toBeTruthy();
   });
 
   it('waits for the sync attempt to finish before starting', async () => {
@@ -130,7 +131,7 @@ describe('UIR-CLICK-03', () => {
     await act(async () => { resolveSample(start + 1234); });
     expect(startButton.disabled).toBe(false);
     play(214);
-    expect(screen.getByText('10,000명 중 212위')).toBeTruthy();
+    expect(screen.getByText('RANK #212')).toBeTruthy();
   });
 
   it('uses device time and shows a notice when all sync samples fail', async () => {
@@ -140,7 +141,7 @@ describe('UIR-CLICK-03', () => {
     expect(screen.getByText('서버 시간 확인 실패')).toBeTruthy();
     expect(screen.getByText(/기기 시간/)).toBeTruthy();
     play(214);
-    expect(screen.getByText('10,000명 중 212위')).toBeTruthy();
+    expect(screen.getByText('RANK #212')).toBeTruthy();
   });
 
   it('ranks an untouched round last after the inclusive deadline without uploading it', async () => {
@@ -151,8 +152,8 @@ describe('UIR-CLICK-03', () => {
     expect(screen.getByRole('button', { name: '예매하기' })).toBeTruthy();
     advance(1);
 
-    expect(screen.getByText('120.001초', { selector: 'p' })).toBeTruthy();
-    expect(screen.getByText('10,000명 중 10,000위')).toBeTruthy();
+    expect(screen.getByText('120.001s', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('RANK #10,000')).toBeTruthy();
     expect(stored(1).records).toEqual([{ ms: 120001, at: start + 1234 + 123001 }]);
     expect(upload).not.toHaveBeenCalled();
   });
@@ -163,7 +164,7 @@ describe('UIR-CLICK-03', () => {
     vi.setSystemTime(start + 3214);
     press('예매하기');
 
-    expect(screen.getByText('10,000명 중 212위')).toBeTruthy();
+    expect(screen.getByText('RANK #212')).toBeTruthy();
   });
 
   it('uses the timeout result when a click arrives after the deadline before the timer runs', async () => {
@@ -174,7 +175,7 @@ describe('UIR-CLICK-03', () => {
     vi.setSystemTime(start + 123500);
     press('예매하기');
 
-    expect(screen.getByText('10,000명 중 10,000위')).toBeTruthy();
+    expect(screen.getByText('RANK #10,000')).toBeTruthy();
     expect(upload).not.toHaveBeenCalled();
   });
 });
@@ -188,15 +189,17 @@ describe('UIR-CLICK-04', () => {
 
     for (let round = 1; round <= 21; round++) {
       const ms = 100 + round;
-      play(ms, '다시 하기');
+      press('다시 하기');
+      vi.setSystemTime(Date.now() + 3000 + ms);
+      press('예매하기');
       records.push({ ms, at: Date.now() + 1234 });
       expect(stored()).toEqual({ records: records.slice(-20), best });
     }
 
     cleanup();
     await renderGame();
-    expect(screen.getByText('내 최고 기록')).toBeTruthy();
-    expect(screen.getByText('0.050초')).toBeTruthy();
+    expect(screen.getByRole('group', { name: '내 최고 기록' })).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: '내 최고 기록' })).getByText('0.050s')).toBeTruthy();
 
     play(25);
     expect(stored().best).toEqual({ ms: 25, at: Date.now() + 1234 });
@@ -252,7 +255,7 @@ describe('UIR-CLICK-04', () => {
     await act(async () => { press('예매하기'); });
 
     expect(screen.getByText('기록 업로드 실패')).toBeTruthy();
-    expect(screen.getByText('10,000명 중 2,962위')).toBeTruthy();
+    expect(screen.getByText('RANK #2,962')).toBeTruthy();
     expect(stored(1).best.ms).toBe(3512);
   });
 
@@ -263,8 +266,8 @@ describe('UIR-CLICK-04', () => {
     play(214);
     play(3512, '다시 하기');
 
-    expect(screen.getByText('0.214초')).toBeTruthy();
-    expect(screen.getByText('10,000명 중 2,962위')).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: '내 최고 기록' })).getByText('0.214s')).toBeTruthy();
+    expect(screen.getByText('RANK #2,962')).toBeTruthy();
   });
 
   it('starts fresh when the stored record data is malformed', async () => {
@@ -285,7 +288,7 @@ describe('UIR-CLICK-04', () => {
     await act(async () => { rejectUpload(new Error('Upload unavailable')); });
 
     expect(screen.queryByText('기록 업로드 실패')).toBeNull();
-    expect(screen.getByText('10,000명 중 2,962위')).toBeTruthy();
+    expect(screen.getByText('RANK #2,962')).toBeTruthy();
   });
 });
 
@@ -296,7 +299,7 @@ describe('UIR-CLICK-05 timing boundaries', () => {
 
     play(120000);
 
-    expect(screen.getByText('120.000초', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('120.000s', { selector: 'p' })).toBeTruthy();
     expect(upload).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ totalMs: 120000 }));
   });
 
@@ -313,7 +316,7 @@ describe('UIR-CLICK-05 timing boundaries', () => {
     press('예매하기');
 
     expect(sync).toHaveBeenCalledTimes(10);
-    expect(screen.getByText('0.214초', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('0.214s', { selector: 'p' })).toBeTruthy();
   });
 });
 
@@ -333,7 +336,7 @@ describe('UIR-CLICK-06 account bests and pending uploads', () => {
     expect(stored(1).records.map((record: { ms: number }) => record.ms)).toEqual([214, 500]);
     expect(stored(1).best.ms).toBe(214);
     expect(stored(2).best.ms).toBe(3512);
-    expect(screen.getByText('0.214초', { selector: 'span' })).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: '내 최고 기록' })).getByText('0.214s')).toBeTruthy();
   });
 
   it('retries the failed best on the next valid click and stops after success', async () => {
@@ -347,7 +350,7 @@ describe('UIR-CLICK-06 account bests and pending uploads', () => {
     await playAndSettle(600, '다시 하기');
 
     expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 214]);
-    expect(screen.getByText('0.214초', { selector: 'span' })).toBeTruthy();
+    expect(within(screen.getByRole('group', { name: '내 최고 기록' })).getByText('0.214s')).toBeTruthy();
   });
 
   it('does not show an upload failure on the current round when retrying a previous best fails', async () => {
@@ -361,7 +364,7 @@ describe('UIR-CLICK-06 account bests and pending uploads', () => {
 
     expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 214]);
     expect(stored(1).pending.ms).toBe(214);
-    expect(screen.getByText('0.500초', { selector: 'p' })).toBeTruthy();
+    expect(screen.getByText('0.500s', { selector: 'p' })).toBeTruthy();
     expect(screen.queryByText('기록 업로드 실패')).toBeNull();
   });
 
@@ -394,4 +397,106 @@ describe('UIR-CLICK-06 account bests and pending uploads', () => {
     expect(upload.mock.calls.map(([submission]) => submission.totalMs)).toEqual([214, 100]);
     expect(stored(1).best.ms).toBe(100);
   });
+});
+
+it('UIR-MK-04 renders countdown open elapsed and early delta on the existing boundaries', async () => {
+  await renderGame();
+  const best = screen.getByRole('group', { name: '내 최고 기록' });
+  expect(best.textContent).toContain('—');
+
+  press('시작');
+  expect(screen.getByText('OPEN IN')).toBeTruthy();
+  expect(screen.getByText('00:03.000')).toBeTruthy();
+  advance(2970);
+  expect(screen.getByText('00:00.030')).toBeTruthy();
+  advance(29);
+  press('예매하기');
+  expect(screen.getByText('TOO EARLY')).toBeTruthy();
+  expect(screen.getByText('오픈 0.001초 전에 눌렀습니다')).toBeTruthy();
+  expect(stored()).toBeNull();
+
+  press('다시 하기');
+  advance(3000);
+  expect(screen.getByText('OPEN!')).toBeTruthy();
+  expect(screen.getByText('+00:00.000')).toBeTruthy();
+  advance(150);
+  expect(screen.getByText('+00:00.150')).toBeTruthy();
+  advance(7);
+  press('예매하기');
+  const result = screen.getByRole('status', { name: '클릭 결과' });
+  expect(within(result).getByText('TIME')).toBeTruthy();
+  expect(within(result).getByText('0.157s')).toBeTruthy();
+  expect(within(result).getByText('RANK #156')).toBeTruthy();
+  expect(within(result).getByText('TOP 2%')).toBeTruthy();
+  expect(best.textContent).toContain('0.157s');
+});
+
+it('UIR-MK-04 ignores a repeated start input instead of failing the round early', async () => {
+  await renderGame();
+  const startButton = screen.getByRole('button', { name: '시작' });
+  startButton.focus();
+  fireEvent.click(startButton, { detail: 1 });
+  const firstBooking = screen.getByRole('button', { name: '예매하기' });
+  vi.setSystemTime(start + 299);
+  fireEvent.click(firstBooking, { detail: 2 });
+
+  expect(screen.queryByText('TOO EARLY')).toBeNull();
+  expect(startButton.isConnected).toBe(false);
+  expect(document.activeElement).toBe(document.body);
+
+  vi.setSystemTime(start + 3000);
+  press('예매하기');
+  expect(screen.getByText('RANK #1')).toBeTruthy();
+  expect(firstBooking.isConnected).toBe(false);
+
+  const retry = screen.getByRole('button', { name: '다시 하기' });
+  retry.focus();
+  fireEvent.click(retry, { detail: 0 });
+  const secondBooking = screen.getByRole('button', { name: '예매하기' });
+  expect(retry.isConnected).toBe(false);
+  expect(document.activeElement).toBe(document.body);
+  fireEvent.click(secondBooking, { detail: 0 });
+  expect(screen.queryByText('TOO EARLY')).toBeNull();
+
+  vi.setSystemTime(start + 3300);
+  press('예매하기');
+  expect(screen.getByText('TOO EARLY')).toBeTruthy();
+});
+
+it('UIR-MK-05 renders the click distribution and account-scoped recent history', async () => {
+  localStorage.setItem(storageKey, JSON.stringify({ records: [{ ms: 806, at: start }] }));
+  localStorage.setItem(`${storageKey}:user:1`, JSON.stringify({
+    records: [{ ms: 412, at: start }, { ms: 120001, at: start + 1 }],
+  }));
+  await renderGame();
+
+  const chart = screen.getByRole('img', { name: '가상 클릭 분포' });
+  const bars = Array.from(chart.children) as HTMLElement[];
+  expect(bars).toHaveLength(20);
+  expect(parseFloat(bars[0].style.height)).toBe(100);
+  expect(parseFloat(bars[1].style.height)).toBeCloseTo(90.484);
+  expect(parseFloat(bars[19].style.height)).toBeCloseTo(14.957);
+  expect(screen.getByRole('link', { name: '좌석 게임으로' }).getAttribute('href')).toBe('/practice');
+  expect(screen.getByText(/유효한 최고 기록만 서버에/)).toBeTruthy();
+  expect(screen.getByText(/공개 랭킹은 없습니다/)).toBeTruthy();
+
+  const recent = within(screen.getByRole('region', { name: 'RECENT' }));
+  expect(recent.getByText('0.806s')).toBeTruthy();
+  act(() => signIn());
+  expect(recent.queryByText('0.806s')).toBeNull();
+  expect(recent.getAllByRole('listitem').map((row) => row.textContent)).toEqual(['시간 초과#10,000', '0.412s#404']);
+
+  play(19999);
+  expect(chart.getAttribute('aria-label')).toContain('내 기록 19–20초 구간');
+  expect(bars[19].classList.contains('bg-[#ffd23f]')).toBe(true);
+  expect(recent.getAllByRole('listitem')[0].textContent).toContain('19.999s');
+
+  play(20000, '다시 하기');
+  expect(chart.getAttribute('aria-label')).toBe('가상 클릭 분포');
+  expect(bars.every((bar) => !bar.classList.contains('bg-[#ffd23f]'))).toBe(true);
+  expect(recent.getByText('20.000s')).toBeTruthy();
+
+  act(() => signIn(2));
+  expect(recent.queryAllByRole('listitem')).toHaveLength(0);
+  expect(recent.getByText('아직 기록이 없습니다.')).toBeTruthy();
 });
