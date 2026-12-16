@@ -390,6 +390,14 @@ it('UIR-MK-06 links practice navigation to its home and labels the clock on both
     expect(desktopPractice.getAttribute('aria-current')).toBeNull();
     fireEvent.click(desktopPractice);
     expect.soft(desktopPractice.getAttribute('aria-current')).toBe('page');
+    cleanup();
+
+    for (const path of ['/real', '/real/42']) {
+      render(<MemoryRouter initialEntries={[path]}><Layout><p>Page content</p></Layout></MemoryRouter>);
+      const realNav = within(within(screen.getByRole('banner')).getByRole('navigation', { name: '주 메뉴' }));
+      expect.soft(realNav.getByRole('link', { name: '티켓팅 연습' }).getAttribute('aria-current')).toBe('location');
+      cleanup();
+    }
   } finally {
     cleanup();
     vi.useRealTimers();
