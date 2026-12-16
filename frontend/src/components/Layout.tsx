@@ -103,7 +103,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const currentPage = (to: string) => {
     if (location.pathname === to) return 'page';
     if (to === '/') {
-      if (location.pathname === '/practice' || location.pathname.startsWith('/practice/')) return 'location';
+      if (['/practice', '/real'].some((base) => location.pathname === base || location.pathname.startsWith(`${base}/`))) return 'location';
     } else if (to !== '/concerts' && location.pathname.startsWith(to)) {
       return 'location';
     }
