@@ -128,9 +128,6 @@ export default function ExternalConcerts() {
   const isLoading = state.status === 'loading';
   const concerts = state.status === 'done' ? state.result.content : [];
   const hasNoCollector = source === 'NOL_TICKET' || source === 'INTERPARK';
-  const lastSeenAt = concerts.reduce(
-    (latest, concert) => concert.lastSeenAt > latest ? concert.lastSeenAt : latest, '',
-  );
 
   return (
     <section aria-labelledby="external-concerts-title" className="px-4 pt-8 pb-[72px] sm:px-8">
@@ -141,14 +138,6 @@ export default function ExternalConcerts() {
             <p className={`mt-2 text-[15px] ${mutedClass}`}>여러 예매처에 등록된 공연을 출처별로 모아 보여 줍니다. 예매는 각 예매처 페이지에서 합니다.</p>
           </div>
           <p className={`text-[13px] ${mutedClass}`}>
-            {lastSeenAt && (
-              <span>
-                <span>마지막 확인 (현재 페이지)</span>{' '}
-                <time dateTime={lastSeenAt} className="font-mono font-bold text-[var(--color-text)]">
-                  {lastSeenAt.slice(0, 16).replace('T', ' ')}
-                </time>,{' '}
-              </span>
-            )}
             <span>수집 중: 멜론티켓, YES24</span>,{' '}
             <span>준비 중: NOL티켓, 인터파크</span>
           </p>
