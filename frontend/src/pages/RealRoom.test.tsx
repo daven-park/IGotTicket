@@ -237,7 +237,7 @@ describe('UIR-REAL-07 real booking window', () => {
     show('queue', { entry });
     const popup = await screen.findByRole('dialog', { name: '접속 대기 중' });
     expect(await within(popup).findByText('고객님의 대기순서')).toBeTruthy();
-    expect(await within(popup).findByText('214 ms')).toBeTruthy();
+    expect(await within(popup).findByText('0.214초')).toBeTruthy();
     expect(within(popup).getByText('실제 참여자 1명, 봇 1,000명')).toBeTruthy();
     expect(enterQueue).not.toHaveBeenCalled();
 
@@ -406,7 +406,7 @@ describe('UIR-REAL-07 recovery and navigation', () => {
 
     const popup = await screen.findByRole('dialog', { name: '접속 대기 중' });
     expect(await within(popup).findByText('9')).toBeTruthy();
-    expect(within(popup).getByText('내 클릭 기록').nextElementSibling?.textContent).toBe('—');
+    expect(within(popup).getByText('내 클릭').nextElementSibling?.textContent).toBe('—');
     expect(getQueueStatus).toHaveBeenCalledWith(entry.uuid);
     expect(enterQueue).not.toHaveBeenCalled();
   });

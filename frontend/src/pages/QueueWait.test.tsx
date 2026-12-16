@@ -1,14 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import QueueWait from './QueueWait';
+import RealQueue from './RealQueue';
 import { checkAvailability, getConcertById } from '../api/concert';
 import { enterQueue, getQueueStatus, getQueueToken, takeOverQueue, replaceQueue } from '../api/queue';
+import { getRealResult, getRealRoom } from '../api/real';
 import { useQueueSSE } from '../hooks/useQueueSSE';
 import { useAuthStore } from '../store/authStore';
 import { saveQueueTabSession } from '../utils/queueTab';
+import type { QueueEnterResponse, QueueStatus } from '../types/queue';
 vi.mock('../api/concert', () => ({ checkAvailability: vi.fn(), getConcertById: vi.fn() }));
+vi.mock('../api/real', () => ({ getRealRoom: vi.fn(), getRealResult: vi.fn() }));
 vi.mock('../api/queue', () => ({ enterQueue: vi.fn(), getQueueStatus: vi.fn(), getQueueToken: vi.fn(), replaceQueue: vi.fn(), takeOverQueue: vi.fn() }));
 vi.mock('../hooks/useQueueSSE', () => ({ useQueueSSE: vi.fn() }));
 const postMessage = vi.fn();
@@ -29,7 +33,7 @@ beforeEach(() => {
   vi.spyOn(window, 'close').mockImplementation(() => {});
   vi.mocked(getConcertById).mockResolvedValue({ title: 'Queue concert' } as never);
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.useRealTimers(); });
+afterEach(() => { cleanup(); vi.mocked(useQueueSSE).mockReset(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 describe('UX-07 대기열 입장과 재시도 / UX-08 세션 복구와 READY 소유권', () => {
   async function waiting(owner = true) {
     localStorage.clear();
@@ -335,7 +339,128 @@ describe('UIR-11 live queue status', () => {
     expect(screen.getByText('앞 3명')).toBeTruthy();
     expect(screen.getByText('뒤 6명')).toBeTruthy();
     expect(screen.getByText('00:07')).toBeTruthy();
-    expect(screen.getByText('새로고침하거나 창을 닫으면 대기순서가 뒤로 밀립니다.')).toBeTruthy();
+    expect(screen.getByText('새로고침해도 대기순서는 유지됩니다. 연결이 끊기거나 대기 시간이 초과되면 세션이 만료될 수 있습니다.')).toBeTruthy();
     expect(screen.getByText('순서가 되면 예매창이 자동으로 열립니다.')).toBeTruthy();
   });
+});
+
+it('UIR-MK-10 shows queue transport state and formats the real click without changing recovery', async () => {
+  const actual = await vi.importActual<typeof import('../hooks/useQueueSSE')>('../hooks/useQueueSSE');
+  vi.mocked(useQueueSSE).mockImplementation(actual.useQueueSSE);
+  vi.useFakeTimers({ now: new Date('2026-12-12T00:05:00Z') });
+
+  const sources: FakeEventSource[] = [];
+  class FakeEventSource {
+    onmessage?: (message: { data: string }) => void;
+    onerror?: () => void;
+    close = vi.fn();
+    constructor() { sources.push(this); }
+  }
+  vi.stubGlobal('EventSource', FakeEventSource);
+
+  const entry: QueueEnterResponse = {
+    uuid: 'real-queue', status: 'WAITING', owner: true, ownerClientId: 'owner', reused: false,
+    position: 18, totalWaiting: 50, estimatedWaitSeconds: 9,
+  };
+  vi.mocked(getRealRoom).mockResolvedValue({
+    roomId: 42, concertId: 71, status: 'OPEN', openAt: '2026-12-12T00:00:00Z', expiresAt: '2026-12-12T00:30:00Z',
+    briefing: {
+      templateId: 'night', artist: '테스트 아티스트', title: '테스트 공연', venue: '테스트 공연장', flow: 'nol', imageUrl: null,
+      rounds: [], targetRound: 1, targetZone: 'A', fallbackZone: 'B', seats: 500, competitors: 1001,
+    },
+  });
+  vi.mocked(getRealResult).mockResolvedValue({
+    outcome: 'NOT_FINISHED', clickMs: 1285, queuePosition: null, queueTotal: null,
+    realCount: 1, botCount: 1000, seat: null, totalMs: null,
+  });
+  vi.mocked(getQueueStatus).mockResolvedValue(entry);
+  const admission = { token: 'real-admission', concertId: 71, expiresAt: '2026-12-12T00:07:00Z' };
+  vi.mocked(getQueueToken).mockResolvedValue(admission);
+  function Booking() {
+    const { pathname, state } = useLocation();
+    return <p>{pathname}:{state?.admission?.token}</p>;
+  }
+  const mount = async (state: unknown) => {
+    await act(async () => {
+      render(
+        <MemoryRouter initialEntries={[{ pathname: '/real/42/queue', state }]}>
+          <Routes>
+            <Route path="/real/:roomId/queue" element={<RealQueue />} />
+            <Route path="/real/:roomId/booking" element={<Booking />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+    });
+    return within(screen.getByRole('dialog', { name: '접속 대기 중' }));
+  };
+
+  const popup = await mount({ entry });
+  expect(popup.getByText('1.285초')).toBeTruthy();
+  expect(popup.getByText('약 9초')).toBeTruthy();
+  expect(popup.getByText('실제 참여자 1명, 봇 1,000명')).toBeTruthy();
+  expect(popup.queryByText('입장 속도')).toBeNull();
+  const themeToggle = popup.getByRole('button', { name: '다크 모드' });
+  fireEvent.click(themeToggle);
+  expect(themeToggle.getAttribute('aria-pressed')).toBe('true');
+  expect(popup.getByRole('status').textContent).toBe('실시간 연결 중');
+  act(() => {
+    sources[0].onmessage?.({ data: 'invalid JSON' });
+    sources[0].onmessage?.({ data: JSON.stringify({ ...entry, uuid: 'another-queue' }) });
+  });
+  expect(popup.getByRole('status').textContent).toBe('실시간 연결 중');
+  act(() => sources[0].onmessage?.({ data: JSON.stringify({ ...entry, position: 15 }) }));
+  expect(popup.getByRole('status').textContent).toBe('실시간 연결');
+  expect(popup.getByText('15')).toBeTruthy();
+  expect(popup.getByText(/새로고침해도 대기순서는 유지됩니다.*세션이 만료될 수 있습니다/)).toBeTruthy();
+
+  cleanup();
+  expect(sources[0].close).toHaveBeenCalled();
+  const restored = await mount(null);
+  expect(getQueueStatus).toHaveBeenCalledWith(entry.uuid);
+  expect(restored.getByText('18')).toBeTruthy();
+  expect(restored.getByRole('status').textContent).toBe('실시간 연결 중');
+  expect(enterQueue).not.toHaveBeenCalled();
+
+  act(() => {
+    sources[1].onerror?.();
+    sources[1].onerror?.();
+    sources[1].onmessage?.({ data: JSON.stringify({ ...entry, position: 1 }) });
+  });
+  expect(sources[1].close).toHaveBeenCalledTimes(1);
+  expect(restored.getByText('18')).toBeTruthy();
+  expect(restored.getByRole('status').textContent).toBe('대체 조회 중');
+  vi.mocked(getQueueStatus).mockResolvedValueOnce({ ...entry, position: 3 });
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(restored.getByText('3')).toBeTruthy();
+  expect(restored.getByRole('status').textContent).toBe('대체 조회 중');
+
+  vi.mocked(getQueueStatus).mockResolvedValueOnce({ ...entry, status: 'READY' });
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(getQueueToken).toHaveBeenCalledExactlyOnceWith(entry.uuid, 'owner');
+  expect(screen.getByText('/real/42/booking:real-admission')).toBeTruthy();
+  expect(enterQueue).not.toHaveBeenCalled();
+});
+
+it('polls without EventSource and discards an in-flight snapshot after the queue changes', async () => {
+  const { useQueueSSE: useActualQueueSSE } = await vi.importActual<typeof import('../hooks/useQueueSSE')>('../hooks/useQueueSSE');
+  vi.useFakeTimers({ now: new Date('2026-12-12T00:05:00Z') });
+  vi.stubGlobal('EventSource', undefined);
+  const onUpdate = vi.fn();
+  let resolveSnapshot!: (status: QueueStatus) => void;
+  vi.mocked(getQueueStatus).mockReturnValueOnce(new Promise((resolve) => { resolveSnapshot = resolve; }));
+  const { result, rerender } = renderHook(({ uuid }) => useActualQueueSSE(uuid, onUpdate), { initialProps: { uuid: 'old-queue' } });
+  expect(result.current).toBe('polling');
+  await act(async () => vi.advanceTimersByTimeAsync(6000));
+  expect(getQueueStatus).toHaveBeenCalledExactlyOnceWith('old-queue');
+
+  const snapshot: QueueStatus = { uuid: 'old-queue', status: 'READY', position: null, totalWaiting: null, estimatedWaitSeconds: null };
+  rerender({ uuid: 'new-queue' });
+  await act(async () => resolveSnapshot(snapshot));
+  expect(onUpdate).not.toHaveBeenCalled();
+
+  const newSnapshot: QueueStatus = { ...snapshot, uuid: 'new-queue', status: 'WAITING', position: 1, totalWaiting: 1 };
+  vi.mocked(getQueueStatus).mockResolvedValueOnce(newSnapshot);
+  await act(async () => vi.advanceTimersByTimeAsync(3000));
+  expect(getQueueStatus).toHaveBeenLastCalledWith('new-queue');
+  expect(onUpdate).toHaveBeenCalledExactlyOnceWith(newSnapshot);
 });
