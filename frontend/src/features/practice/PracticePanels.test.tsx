@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CaptchaPanel, GameOverDialog, PosterPuzzle, RoundTimeTable, SeatSelection, formatTime } from './PracticePanels';
 import { DateSelection, SectionSelection } from './FlowSelections';
 import { SourceSeatMap } from './SourceSeatMap';
-import { PracticeBackendPanels, PracticeRegistration, UploadFeedback } from './PracticeBackendPanels';
+import { PracticeRanking, PracticeRegistration, PracticeServerRecords, UploadFeedback } from './PracticeBackendPanels';
 import { VENUES } from './engine';
+import { usePracticeGame } from './usePracticeGame';
 import { MAX_OVERVIEW_SEATS } from './roundSections';
 import type { UploadState } from './usePracticeBackend';
 
@@ -20,6 +21,56 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('PRAC-02·03·05·07·13·14 화면 입력과 기록', () => {
+  it('UIR-MK-19 shows puzzle and seat feedback while rejecting invalid actions', () => {
+    vi.useFakeTimers({ now: new Date('2026-06-08T00:00:00Z'), toFake: ['Date', 'performance', 'setInterval', 'clearInterval'] });
+    function GamePanels() {
+      const controller = usePracticeGame(42);
+      const { game } = controller;
+      if (game.phase === 'READY') return <button onClick={() => controller.start({ venueId: 'kspo-dome', siteId: 'basic', mode: 'practice', sourceContent: { posters: [], seats: [{ id: 1, section: 'A구역', row: '1', number: 1, grade: 'R' }] } })}>시작</button>;
+      return <>
+        {game.phase === 'CAPTCHA' && <CaptchaPanel code={game.captcha} seedMode onSubmit={controller.submitCaptcha} />}
+        {game.phase === 'POSTER_PUZZLE' && <PosterPuzzle target={game.puzzleTarget} poster={null} seedMode confirmLabel="다음" onSubmit={controller.submitPuzzle} />}
+        {game.phase === 'SEAT_SELECT' && <SeatSelection venue={VENUES[0]} totalSeats={game.totalSeats} openSeats={game.openSeats} seats={game.seats} selectedSection={null} onSubmit={controller.submitSeat} />}
+        {game.message && <p role="alert">{game.message}</p>}
+        {game.phase === 'GAME_OVER' && <p>기한 종료</p>}
+      </>;
+    }
+
+    try {
+      render(<GamePanels />);
+      fireEvent.click(screen.getByRole('button', { name: '시작' }));
+      const captcha = screen.getByTestId('practice-captcha');
+      const oldCode = captcha.dataset.code;
+      const input = screen.getByLabelText('보안문자 입력') as HTMLInputElement;
+      fireEvent.change(input, { target: { value: 'wrong' } });
+      fireEvent.click(screen.getByRole('button', { name: '입력 완료' }));
+      expect(captcha.dataset.code).not.toBe(oldCode);
+      expect(input.value).toBe('');
+      fireEvent.change(input, { target: { value: captcha.dataset.code!.toLowerCase() } });
+      fireEvent.click(screen.getByRole('button', { name: '입력 완료' }));
+
+      expect(screen.getByRole('status').textContent).toBe('조각을 빈 칸에 맞춰 주세요.');
+      fireEvent.click(screen.getByRole('button', { name: '다음' }));
+      expect(screen.getByRole('alert').textContent).toBe('퍼즐 조각을 빈 칸에 맞춰 주세요');
+      fireEvent.change(screen.getByLabelText('퍼즐 조각 위치'), { target: { value: screen.getByTestId('practice-puzzle-gap').dataset.position } });
+      expect(screen.getByRole('status').textContent).toBe('조각을 맞췄습니다.');
+      fireEvent.click(screen.getByRole('button', { name: '다음' }));
+
+      expect(screen.getByRole('list', { name: '좌석 범례' }).textContent).toBe('예매 불가예매 가능선택');
+      const available = screen.getAllByRole('button', { name: /^예매 가능 좌석/ });
+      expect(screen.getByText(`예매 가능 ${available.length}석`)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: '예매하기' }));
+      expect(screen.getByRole('alert').textContent).toBe('좌석을 선택해 주세요');
+      fireEvent.click(available[0]);
+      expect(available[0].getAttribute('aria-pressed')).toBe('true');
+      expect(screen.getByRole('status').textContent).toContain(available[0].getAttribute('aria-label')!.replace('예매 가능 좌석 ', ''));
+      act(() => vi.advanceTimersByTime(20_100));
+      expect(screen.getByText('기한 종료')).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('보안문자_입력과제출_값전달후초기화', () => {
     // Given
     const submit = vi.fn();
@@ -108,18 +159,18 @@ describe('PRAC-02·03·05·07·13·14 화면 입력과 기록', () => {
   it('종료모달_기록유무_표시와재시작및닫기방지', () => {
     // Given
     const restart = vi.fn(); const choose = vi.fn();
-    const { rerender, unmount } = render(<GameOverDialog history={[]} best={undefined} newRecord={false} onRestart={restart} onChooseVenue={choose} />);
+    const { rerender, unmount } = render(<GameOverDialog round={1} flowLabel="연습, 기본 연습 흐름" history={[]} best={undefined} newRecord={false} onRestart={restart} onChooseVenue={choose} />);
     expect(screen.getByRole('dialog')).toBeTruthy();
-    expect(screen.getByText('0라운드 · 0.00초')).toBeTruthy();
-    expect(screen.queryByText('라운드별 기록')).toBeNull();
+    expect(screen.getByText('0라운드, 0.00초')).toBeTruthy();
+    expect(screen.queryByRole('table', { name: '라운드별 기록' })).toBeNull();
     // When / Then
     const cancel = new Event('cancel', { cancelable: true }); fireEvent(screen.getByRole('dialog'), cancel);
     expect(cancel.defaultPrevented).toBe(true);
     fireEvent.click(screen.getByText('다시 하기')); expect(restart).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByText('공연장 바꾸기')); expect(choose).toHaveBeenCalledOnce();
-    rerender(<GameOverDialog history={[times]} best={{ round: 1, totalMs: 1500 }} newRecord onRestart={restart} onChooseVenue={choose}><p>등록 영역</p></GameOverDialog>);
-    expect(screen.getByText('NEW RECORD')).toBeTruthy();
-    expect(screen.getByText('라운드별 기록')).toBeTruthy();
+    rerender(<GameOverDialog round={2} flowLabel="연습, 기본 연습 흐름" history={[times]} best={{ round: 1, totalMs: 1500 }} newRecord onRestart={restart} onChooseVenue={choose}><p>등록 영역</p></GameOverDialog>);
+    expect(screen.getByText('NEW BEST')).toBeTruthy();
+    expect(screen.getByRole('table', { name: '라운드별 기록' })).toBeTruthy();
     expect(screen.getByText('등록 영역')).toBeTruthy();
     unmount(); expect(HTMLDialogElement.prototype.close).toHaveBeenCalledOnce();
   });
@@ -137,23 +188,42 @@ describe('PRAC-02·03·05·07·13·14 화면 입력과 기록', () => {
 
 describe('PRAC-08·15·16 서버 패널', () => {
   it('조회_로딩오류빈결과와기록_각상태표시', () => {
-    // Given
-    const props = { ranking: { loading: true, error: '', data: null }, records: { loading: true, error: '', data: {} }, authenticated: true };
-    const { rerender } = render(<PracticeBackendPanels {...props} />);
-    expect(screen.getByText('랭킹을 불러오는 중')).toBeTruthy(); expect(screen.getByText('내 기록을 불러오는 중')).toBeTruthy();
-    // When / Then
-    rerender(<PracticeBackendPanels {...props} ranking={{ ...props.ranking, loading: false, error: '랭킹 실패' }} records={{ ...props.records, loading: false, error: '기록 실패' }} />);
-    expect(screen.getByText('랭킹 실패')).toBeTruthy(); expect(screen.getByText('기록 실패')).toBeTruthy();
-    rerender(<PracticeBackendPanels {...props} ranking={{ loading: false, error: '', data: null }} records={{ loading: false, error: '', data: {} }} />);
-    expect(screen.getByText('등록된 내 기록이 없습니다.')).toBeTruthy();
-    const ranking = { ...request, period: 'ALL' as const, generatedAt: '', items: [] };
-    rerender(<PracticeBackendPanels {...props} ranking={{ loading: false, error: '', data: ranking }} records={{ loading: false, error: '', data: { 'practice:basic:kspo-dome': { round: 2, totalMs: 100 }, 'challenge:nol:all': { round: 3, totalMs: 200 }, 'other:unknown:unknown': { round: 1, totalMs: 300 } } }} />);
+    const loading = { loading: true, error: '' };
+    const ready = { loading: false, error: '' };
+    const stored = {
+      'practice:basic:kspo-dome': { round: 2, totalMs: 100 },
+      'challenge:nol:all': { round: 3, totalMs: 200 },
+      'other:unknown:unknown': { round: 1, totalMs: 300 },
+    };
+    const views = render(<>
+      <PracticeRanking scope={request} ranking={{ ...loading, data: null }} />
+      <PracticeServerRecords records={{ ...loading, data: {} }} />
+    </>);
+    expect(screen.getByText('랭킹을 불러오는 중')).toBeTruthy();
+    expect(screen.getByText('내 기록을 불러오는 중')).toBeTruthy();
+    views.rerender(<>
+      <PracticeRanking scope={request} ranking={{ ...ready, error: '랭킹 실패', data: null }} />
+      <PracticeServerRecords records={{ ...ready, error: '기록 실패', data: {} }} />
+    </>);
+    expect(screen.getByText('랭킹 실패')).toBeTruthy();
+    expect(screen.getByText('기록 실패')).toBeTruthy();
+    views.rerender(<>
+      <PracticeRanking scope={request} ranking={{ ...ready, data: null }} />
+      <PracticeServerRecords records={{ ...ready, data: {} }} />
+    </>);
     expect(screen.getByText('등록된 기록이 없습니다.')).toBeTruthy();
-    expect(screen.getByText('연습 · 기본 연습 · KSPO DOME')).toBeTruthy();
-    expect(screen.getByText('챌린지 · NOL티켓 · 전체 공연장')).toBeTruthy();
-    expect(screen.getByText('연습 · unknown · unknown')).toBeTruthy();
-    rerender(<PracticeBackendPanels {...props} authenticated={false} ranking={{ loading: false, error: '', data: { ...ranking, items: [{ rank: 1, nickname: '플레이어', reachedRound: 3, totalMs: 200 }] } }} />);
-    expect(screen.getByRole('cell', { name: '플레이어' })).toBeTruthy(); expect(screen.queryByRole('region', { name: '내 서버 기록' })).toBeNull();
+    expect(screen.getByText('등록된 내 기록이 없습니다.')).toBeTruthy();
+    const ranking = { ...request, period: 'ALL' as const, generatedAt: '', items: [
+      { rank: 1, nickname: '플레이어', reachedRound: 3, totalMs: 200 },
+    ] };
+    views.rerender(<>
+      <PracticeRanking scope={request} ranking={{ ...ready, data: ranking }} />
+      <PracticeServerRecords records={{ ...ready, data: stored }} />
+    </>);
+    expect(screen.getByRole('cell', { name: '플레이어' })).toBeTruthy();
+    expect(screen.getByRole('rowheader', { name: '연습, 기본 연습, KSPO DOME' })).toBeTruthy();
+    expect(screen.getByRole('rowheader', { name: '챌린지, NOL티켓, 전체 공연장' })).toBeTruthy();
+    expect(screen.getByRole('rowheader', { name: '연습, unknown, unknown' })).toBeTruthy();
   });
 
   it('등록_일치여부와상태_버튼과재시도제어', () => {
