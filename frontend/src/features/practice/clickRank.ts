@@ -17,6 +17,17 @@ function virtualCount(realCount: number, targetCount: number): number {
   return realCount < targetCount ? targetCount - realCount : 0;
 }
 
+function clickFraction(timeSeconds: number, windowSeconds: number, tau: number): number {
+  return (1 - Math.exp(-timeSeconds / tau)) / (1 - Math.exp(-windowSeconds / tau));
+}
+
+export function clickDistribution() {
+  return Array.from({ length: 20 }, (_, start) => ({
+    start,
+    fraction: clickFraction(start + 1, W, TAU) - clickFraction(start, W, TAU),
+  }));
+}
+
 export function fasterVirtual(
   ms: number,
   realCount = 1,
@@ -26,7 +37,7 @@ export function fasterVirtual(
   const timeSeconds = ms / 1000;
   if (timeSeconds > windowSeconds) return virtual;
 
-  const fraction = (1 - Math.exp(-timeSeconds / tau)) / (1 - Math.exp(-windowSeconds / tau));
+  const fraction = clickFraction(timeSeconds, windowSeconds, tau);
   const faster = Math.ceil(virtual * fraction) - 1;
   // Within the window the fraction is at most 1, so only the lower bound can be crossed.
   return faster < 0 ? 0 : faster;
