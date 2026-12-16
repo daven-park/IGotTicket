@@ -23,8 +23,10 @@ vi.mock(import('../api/real'), async (importOriginal) => ({
   ...await importOriginal(), getRealRoom: vi.fn(), getRealResult: vi.fn(),
 }));
 vi.mock('../api/time', () => ({ getServerTime: vi.fn(async () => Date.now()) }));
+vi.mock('../hooks/usePetCollection', () => ({ usePetCollection: vi.fn() }));
 vi.mock('../hooks/useQueueSSE', () => ({ useQueueSSE: vi.fn() }));
 
+const testClock = new Date('2026-12-12T00:01:00Z');
 const room: RealRoom = {
   roomId: 42, concertId: 71, status: 'OPEN', openAt: '2026-12-12T00:00:00Z', expiresAt: '2026-12-12T00:30:00Z',
   briefing: {
@@ -47,6 +49,7 @@ let admission: { token: string; concertId: number; expiresAt: string };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.setSystemTime(testClock);
   localStorage.clear();
   sessionStorage.clear();
   sessionStorage.setItem('ticketvault-queue-client-id', 'owner');
@@ -58,7 +61,7 @@ beforeEach(() => {
   vi.mocked(getSeats).mockResolvedValue([seat, sold, openVip]);
   vi.mocked(getQueueToken).mockResolvedValue(admission);
 });
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); useAuthStore.getState().clearAuth(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); useAuthStore.getState().clearAuth(); });
 
 function show(page: 'queue' | 'booking' | 'result', state: unknown = null) {
   render(<MemoryRouter initialEntries={[{ pathname: `/real/42/${page}`, state }]}><AppRoutes /></MemoryRouter>);
@@ -71,14 +74,15 @@ function click(name: string | RegExp) {
 async function start(flow: RealFlow = 'nol', round = 2) {
   vi.mocked(getRealRoom).mockResolvedValue({ ...room, briefing: { ...room.briefing, flow } });
   show('booking', { admission });
-  fireEvent.click(await screen.findByRole('button', { name: new RegExp(`^${round}회차`) }));
-  click('다음');
+  fireEvent.click(await screen.findByRole('button', { name: `1월 ${14 + round}일` }));
+  click(new RegExp(`^${round}회차`));
+  click('다음 단계');
 }
 
 async function solveCaptcha() {
-  const dialog = await screen.findByRole('dialog', { name: '보안문자' });
+  const dialog = await screen.findByRole('dialog', { name: '보안문자 입력' });
   const code = within(dialog).getByLabelText('표시된 보안문자').textContent;
-  fireEvent.change(within(dialog).getByRole('textbox', { name: '보안문자 입력' }), { target: { value: code } });
+  fireEvent.change(within(dialog).getByRole('textbox', { name: '문자 입력' }), { target: { value: code } });
   click('입력 완료');
 }
 
@@ -86,10 +90,148 @@ async function selectSeat() {
   await solveCaptcha();
   fireEvent.click(await screen.findByRole('button', { name: /A 구역/ }));
   click('A 구역 1행 1번');
-  click('다음');
+  click('좌석 선택 완료');
 }
 
 describe('UIR-REAL-07 real booking window', () => {
+  it('UIR-MK-11 separates date and round selection while preserving CAPTCHA order and expiry', async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers();
+    vi.setSystemTime(testClock);
+    try {
+      vi.mocked(getRealRoom).mockResolvedValue({
+        ...room,
+        briefing: {
+          ...room.briefing,
+          flow: 'melon',
+          rounds: [
+            { round: 1, startsAt: '2027-02-28T15:15:00Z' },
+            { round: 2, startsAt: '2027-03-01T09:00:00Z' },
+            { round: 3, startsAt: '2027-04-01T09:00:00Z' },
+          ],
+        },
+      });
+      await act(async () => show('booking', { admission: { ...admission, expiresAt: '2026-12-12T00:02:00Z' } }));
+      const timer = screen.getByRole('timer');
+      expect(timer.textContent).toBe('01:00');
+      expect(screen.getByText('관람일을 먼저 선택하세요')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: /^2회차/ })).toBeNull();
+      const next = screen.getByRole<HTMLButtonElement>('button', { name: '다음 단계' });
+      expect(next.disabled).toBe(true);
+      click('3월 1일');
+      expect(next.disabled).toBe(true);
+      expect(screen.getByRole('button', { name: '1회차 00:15' })).toBeTruthy();
+      click('2회차 18:00');
+      click('다음 달');
+      expect(screen.queryByRole('button', { name: /^2회차/ })).toBeNull();
+      click('4월 1일');
+      expect(next.disabled).toBe(true);
+      click('이전 달');
+      click('3월 1일');
+      click('2회차 18:00');
+      await act(async () => click('다음 단계'));
+
+      const steps = within(screen.getByRole('navigation', { name: '예매 단계' })).getAllByRole('listitem');
+      expect(within(steps[0]).getByText('완료')).toBeTruthy();
+      expect(steps[1].getAttribute('aria-current')).toBe('step');
+      expect(within(steps[2]).getByText('예정')).toBeTruthy();
+      expect(screen.queryByRole('dialog')).toBeNull();
+      click(/A 구역, 잔여 1석/);
+      const dialog = screen.getByRole('dialog');
+      const field = within(dialog).getByRole('textbox');
+      const submit = within(dialog).getByRole('button', { name: '입력 완료' });
+      expect(document.activeElement).toBe(field);
+      fireEvent.keyDown(field, { key: 'Tab', shiftKey: true });
+      expect(document.activeElement).toBe(submit);
+      fireEvent.keyDown(submit, { key: 'Tab' });
+      expect(document.activeElement).toBe(field);
+      click('입력 완료');
+      expect(within(dialog).getByRole('alert')).toBeTruthy();
+      expect(screen.queryByRole('region', { name: '좌석 배치도' })).toBeNull();
+      const code = within(dialog).getByLabelText('표시된 보안문자').textContent!;
+      fireEvent.change(field, { target: { value: code.toLowerCase() } });
+      click('입력 완료');
+      expect(screen.getByRole('region', { name: '좌석 배치도' })).toBeTruthy();
+
+      vi.setSystemTime(new Date('2026-12-12T00:02:00Z'));
+      act(() => vi.advanceTimersByTime(250));
+      expect(timer.textContent).toBe('00:00');
+      expect(screen.getByText('예매 가능 시간이 지났습니다.')).toBeTruthy();
+      expect(screen.getByRole<HTMLButtonElement>('button', { name: '좌석 선택 완료' }).disabled).toBe(true);
+      expect(createBooking).not.toHaveBeenCalled();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('UIR-MK-12 presents inventory prices and the selected seat through booking confirmation', async () => {
+    const listedSeat = { ...seat, price: 87_500 };
+    const unavailable = { ...sold, price: listedSeat.price };
+    vi.mocked(getSeats).mockResolvedValue([
+      listedSeat, unavailable, openVip, { ...unavailable, id: 504, section: 'F', grade: 'S', price: 62_000 },
+    ]);
+    vi.mocked(createBooking).mockResolvedValue({ id: 891 } as Booking);
+    vi.mocked(getRealResult).mockResolvedValue(success);
+    await act(async () => show('booking', { admission }));
+    const summary = within(screen.getByRole('complementary', { name: '예매 정보' }));
+    expect(summary.getByText('좌석 등급 / 잔여석')).toBeTruthy();
+    expect(summary.queryByText('0석')).toBeNull();
+    expect(summary.queryByText('87,500원')).toBeNull();
+    click('1월 16일');
+    click(/^2회차/);
+    await act(async () => click('다음 단계'));
+    await solveCaptcha();
+
+    const zones = within(screen.getByRole('region', { name: '구역 미니맵' }));
+    expect(zones.getByRole<HTMLButtonElement>('button', { name: /F 구역/ }).disabled).toBe(true);
+    expect(zones.getByText('매진')).toBeTruthy();
+    expect(summary.getByText('87,500원')).toBeTruthy();
+    expect(summary.getByText('165,000원')).toBeTruthy();
+    expect(summary.getByText('62,000원')).toBeTruthy();
+    expect(summary.getByText('0석')).toBeTruthy();
+    expect(summary.getAllByText('1석')).toHaveLength(2);
+    click(/A 구역, 잔여 1석/);
+    const map = within(screen.getByRole('region', { name: '좌석 배치도' }));
+    expect(map.getByText('STAGE 방향')).toBeTruthy();
+    expect(map.getByText('선택 가능')).toBeTruthy();
+    expect(map.getByText('이미 선택됨')).toBeTruthy();
+    expect(map.getByText('내 선택')).toBeTruthy();
+    expect(map.getByRole<HTMLButtonElement>('button', { name: 'A 구역 1행 2번' }).disabled).toBe(true);
+    const next = screen.getByRole<HTMLButtonElement>('button', { name: '좌석 선택 완료' });
+    click('A 구역 1행 1번');
+    expect(summary.getByText('R석 A 구역 1행 1번')).toBeTruthy();
+    expect(next.disabled).toBe(false);
+    click('A 구역 1행 1번');
+    expect(next.disabled).toBe(true);
+    click('A 구역 1행 1번');
+    click('좌석 선택 완료');
+
+    const prices = within(screen.getByRole('table'));
+    expect(prices.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['권종', '가격', '매수']);
+    expect(prices.getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['일반, R석', '87,500원', '1매']);
+    expect(screen.getByText('연습 서비스라 결제는 없습니다. 가격은 표시용입니다.')).toBeTruthy();
+    click('다음 단계');
+    const confirmation = within(screen.getByRole('region', { name: '예매 내용을 확인하세요' }));
+    expect(confirmation.getByText(room.briefing.title)).toBeTruthy();
+    expect(confirmation.getByText(/2회차 .*18:00/)).toBeTruthy();
+    expect(confirmation.getByText('R석 A 구역 1행 1번')).toBeTruthy();
+    expect(confirmation.getByText('일반 1매, 87,500원')).toBeTruthy();
+    expect(confirmation.getByText('예매 확정을 누르면 좌석이 확정되고 결과가 나옵니다.')).toBeTruthy();
+    expect(createBooking).not.toHaveBeenCalled();
+    await act(async () => click('예매 확정'));
+    expect(screen.getByText('891')).toBeTruthy();
+    expect(createBooking).toHaveBeenCalledExactlyOnceWith({ concertId: 71, seatId: listedSeat.id }, admission.token);
+  });
+
+  it('keeps booking disabled when no rounds are available', async () => {
+    vi.mocked(getRealRoom).mockResolvedValue({ ...room, briefing: { ...room.briefing, rounds: [] } });
+    show('booking', { admission });
+    expect(await screen.findByText('선택할 수 있는 관람일이 없습니다.')).toBeTruthy();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '다음 단계' }).disabled).toBe(true);
+    expect(getSeats).not.toHaveBeenCalled();
+  });
+
   it('opens the booking window on READY and follows the preset without the mission', async () => {
     vi.mocked(getRealResult).mockResolvedValue({ ...pending, clickMs: 214 });
     show('queue', { entry });
@@ -107,16 +249,17 @@ describe('UIR-REAL-07 real booking window', () => {
     expect(screen.getByText('예매 가능 시간')).toBeTruthy();
     expect(screen.getByText('2027년 1월')).toBeTruthy();
     expect(screen.queryByText(/미션|목표 회차|대체 구역/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /^2회차/ }));
-    click('다음');
-    expect(await screen.findByRole('dialog', { name: '보안문자' })).toBeTruthy();
+    click('1월 16일');
+    click(/^2회차/);
+    click('다음 단계');
+    expect(await screen.findByRole('dialog', { name: '보안문자 입력' })).toBeTruthy();
     expect(screen.queryByRole('region', { name: '구역 미니맵' })).toBeNull();
     expect(getQueueToken).toHaveBeenCalledWith('real-queue', 'owner');
   });
 
   it('moves only the captcha between the two positions in the seat step', async () => {
     await start('yes24');
-    const dialog = await screen.findByRole('dialog', { name: '보안문자' });
+    const dialog = await screen.findByRole('dialog', { name: '보안문자 입력' });
     click('입력 완료');
     expect(within(dialog).getByRole('alert').textContent).toContain('보안문자');
     expect(screen.queryByRole('region', { name: '구역 미니맵' })).toBeNull();
@@ -136,7 +279,7 @@ describe('UIR-REAL-07 real booking window', () => {
     const map = await screen.findByRole('region', { name: '구역 미니맵' });
     expect(within(map).getByText('STAGE')).toBeTruthy();
     expect((within(map).getByRole('button', { name: /F 구역/ }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole('dialog', { name: '보안문자' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '보안문자 입력' })).toBeNull();
     const bar = screen.getByRole('navigation', { name: '예매 단계' });
     expect(within(bar).getAllByRole('listitem')).toHaveLength(4);
     expect(within(bar).getByText('좌석 선택').closest('li')?.getAttribute('aria-current')).toBe('step');
@@ -145,11 +288,13 @@ describe('UIR-REAL-07 real booking window', () => {
   it('shows the price without a payment step before confirmation', async () => {
     await start();
     await selectSeat();
-    expect(screen.getByText('일반 1매')).toBeTruthy();
-    expect(screen.getByText('143,000원')).toBeTruthy();
-    expect(screen.getByText('결제는 없습니다')).toBeTruthy();
-    click('다음');
-    expect(screen.getByRole('heading', { name: '예매 확인' })).toBeTruthy();
+    const prices = within(screen.getByRole('table'));
+    expect(prices.getByRole('cell', { name: '일반, R석' })).toBeTruthy();
+    expect(prices.getByRole('cell', { name: '1매' })).toBeTruthy();
+    expect(prices.getByRole('cell', { name: '143,000원' })).toBeTruthy();
+    expect(screen.getByText('연습 서비스라 결제는 없습니다. 가격은 표시용입니다.')).toBeTruthy();
+    click('다음 단계');
+    expect(screen.getByRole('heading', { name: '예매 내용을 확인하세요' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /결제/ })).toBeNull();
     expect(createBooking).not.toHaveBeenCalled();
   });
@@ -158,9 +303,10 @@ describe('UIR-REAL-07 real booking window', () => {
     await start('nol', 1);
     expect(screen.getByRole('alert').textContent).toBe('선택한 회차의 좌석이 없습니다');
     expect(getSeats).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole('button', { name: /^2회차/ }));
-    click('다음');
-    expect(await screen.findByRole('dialog', { name: '보안문자' })).toBeTruthy();
+    click('1월 16일');
+    click(/^2회차/);
+    click('다음 단계');
+    expect(await screen.findByRole('dialog', { name: '보안문자 입력' })).toBeTruthy();
   });
 
   it('loads live seats for the target round and confirms with the queue token', async () => {
@@ -174,8 +320,8 @@ describe('UIR-REAL-07 real booking window', () => {
     const available = screen.getByRole('button', { name: 'A 구역 1행 1번' });
     fireEvent.click(available);
     expect(available.getAttribute('aria-pressed')).toBe('true');
-    click('다음');
-    click('다음');
+    click('좌석 선택 완료');
+    click('다음 단계');
     click('예매 확정');
 
     expect(await screen.findByRole('heading', { name: '예매 성공' })).toBeTruthy();
@@ -230,7 +376,7 @@ describe('UIR-REAL-11 queue admission and booking conflicts', () => {
       .mockResolvedValueOnce([{ ...seat, status: 'SOLD' }, { ...sold, status: 'AVAILABLE' }, openVip]);
     await start();
     await selectSeat();
-    click('다음');
+    click('다음 단계');
     click('예매 확정');
 
     expect(await screen.findByText('이미 판매된 좌석입니다.')).toBeTruthy();
@@ -245,7 +391,7 @@ describe('UIR-REAL-11 queue admission and booking conflicts', () => {
     vi.mocked(getRealResult).mockResolvedValue({ ...pending, outcome: 'SOLD_OUT' });
     await start();
     await selectSeat();
-    click('다음');
+    click('다음 단계');
     click('예매 확정');
     expect(await screen.findByRole('heading', { name: '좌석 매진' })).toBeTruthy();
   });
@@ -275,40 +421,41 @@ describe('UIR-REAL-07 recovery and navigation', () => {
     click('구역 다시 선택');
     click(/VIP 구역/);
     click('VIP 구역 1행 1번');
-    click('다음');
-    click('다음');
+    click('좌석 선택 완료');
+    click('다음 단계');
     click('이전');
-    expect(screen.getByText('165,000원')).toBeTruthy();
+    expect(within(screen.getByRole('table')).getByText('165,000원')).toBeTruthy();
     click('이전');
     const vipSeat = await screen.findByRole('button', { name: 'VIP 구역 1행 1번' });
     expect(vipSeat.getAttribute('aria-pressed')).toBe('false');
     click('이전');
-    expect(screen.getByRole('heading', { name: '관람일 및 회차 선택' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '관람일과 회차를 선택하세요' })).toBeTruthy();
   });
 
   it('keeps the seat step open when all seats are temporarily held', async () => {
     vi.mocked(getSeats).mockResolvedValueOnce([{ ...seat, status: 'HOLD' }] as unknown as Seat[]);
     await start();
     await solveCaptcha();
-    const zone = await screen.findByRole('button', { name: 'A 구역, 잔여 0석' });
+    const zone = await screen.findByRole('button', { name: /^A 구역, 잔여 0석/ });
     expect((zone as HTMLButtonElement).disabled).toBe(true);
     expect(getRealResult).toHaveBeenCalledWith(42);
     click('잔여석 새로고침');
-    expect((await screen.findByRole('button', { name: 'A 구역, 잔여 1석' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((await screen.findByRole('button', { name: /^A 구역, 잔여 1석/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('returns from the captcha to the previous choice for either preset', async () => {
     await start('nol');
     click('닫기');
-    expect(screen.getByRole('heading', { name: '관람일 및 회차 선택' })).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '1월 15일' }));
-    click('다음');
+    expect(screen.getByRole('heading', { name: '관람일과 회차를 선택하세요' })).toBeTruthy();
+    click('1월 15일');
+    click(/^1회차/);
+    click('다음 단계');
     expect(screen.getByRole('alert').textContent).toBe('선택한 회차의 좌석이 없습니다');
     cleanup();
 
     await start('melon');
     fireEvent.click(await screen.findByRole('button', { name: /A 구역/ }));
-    fireEvent.keyDown(screen.getByRole('textbox', { name: '보안문자 입력' }), { key: 'Escape' });
+    fireEvent.keyDown(screen.getByRole('textbox', { name: '문자 입력' }), { key: 'Escape' });
     expect(screen.getByRole('region', { name: '구역 미니맵' })).toBeTruthy();
   });
 
@@ -375,7 +522,7 @@ describe('UIR-REAL-11 booking expiry and retry', () => {
     show('booking', { admission: { ...admission, expiresAt: new Date(Date.now() - 1000).toISOString() } });
     expect(await screen.findByText('예매 가능 시간이 지났습니다.')).toBeTruthy();
     expect(screen.getByRole('timer', { name: '예매 가능 시간' }).textContent).toBe('00:00');
-    expect((screen.getByRole('button', { name: '다음' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: '다음 단계' }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole('link', { name: '결과 보기' }).getAttribute('href')).toBe('/real/42/result');
     expect(createBooking).not.toHaveBeenCalled();
   });
@@ -390,7 +537,7 @@ describe('UIR-REAL-11 booking expiry and retry', () => {
     vi.mocked(createBooking).mockRejectedValueOnce({ response: { status: 410, data: { code: 'REAL_ROOM_CLOSED' } } });
     await start();
     await selectSeat();
-    click('다음');
+    click('다음 단계');
     click('예매 확정');
     expect(await screen.findByRole('heading', { name: '예매 미완료' })).toBeTruthy();
   });
@@ -400,7 +547,7 @@ describe('UIR-REAL-11 booking expiry and retry', () => {
     vi.mocked(getRealResult).mockResolvedValue(success);
     await start();
     await selectSeat();
-    click('다음');
+    click('다음 단계');
     click('예매 확정');
     expect(await screen.findByText('예매를 확정하지 못했습니다. 다시 시도해 주세요.')).toBeTruthy();
     click('예매 확정');
