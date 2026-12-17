@@ -151,3 +151,6 @@ QC-01, QC-02의 체크와 링크 검증은 공지 안에서 수행한다. UIR-CL
 - `QC-04 restarts review and changes the guide with the site` 중간에 닫아도 다시 보기에서 첫 장부터 읽을 수 있다. 같은 사이트의 체크는 유지하고 다른 사이트로 바꾸면 초기화한다. meron은 [멜론티켓 회원 정보 확인 사례](https://ticket.melon.com/csoon/detail.htm?csoonId=6936)와 공연별 안내를 보여 준다.
 - QC-01, QC-02, QC-03, UIR-CLICK-03의 기존 링크와 점검 검증은 해당 장에서 진행한다. 닫기와 Esc를 허용하고 재도전 때 자동으로 열지 않는다.
 - 브라우저로 키보드 이동, 작은 화면의 고정 하단 버튼과 본문 스크롤, 동작 줄이기 환경에서 전환 애니메이션 생략을 확인한다. 실제 캡처와 설명용 화면을 구분하고 개인정보를 수집하지 않는다.
+
+QC-04 추가 요청. [계정 인증 화면을 기록한 이용 후기](https://azure-star.tistory.com/2481)에서 개인 값이 없는 메뉴와 버튼만 출처와 함께 인용한다. 공식 FAQ의 현재 경로와 구분한다. 원본 전체는 저장소에 넣지 않는다.
+`QC-04 distinguishes account examples from the public menu`는 nar티켓에서 로그인 후 화면 예시를 펼치고 닫을 수 있고 meron에 노출하지 않는지 확인한다.
