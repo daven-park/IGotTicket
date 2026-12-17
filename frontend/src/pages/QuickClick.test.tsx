@@ -929,10 +929,10 @@ describe('QC-06', () => {
     await renderGame(true, true);
     fireEvent.click(screen.getByRole('radio', { name: site }));
     press('확인했어요');
-    expect(within(screen.getByRole('dialog')).getByText(new RegExp(notice))).toBeTruthy();
+    expect(within(screen.getByRole('dialog')).getByText(new RegExp(notice + ' 멤버십'))).toBeTruthy();
     for (let i = 0; i < 4; i++) press('확인했어요');
     play(0);
-    expect(screen.getByText(queue)).toBeTruthy();
+    expect(within(screen.getByRole('dialog')).getByText(queue)).toBeTruthy();
     advance(3000);
     if (site === 'day25') verify();
     press(tier + ' 구역');
