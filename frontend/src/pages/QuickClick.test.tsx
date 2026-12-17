@@ -784,3 +784,17 @@ it('QC-04 restarts review and changes the guide with the site', async () => {
   press('다음');
   expect(screen.getByRole('link', { name: '티켓 수령 안내' }).getAttribute('href')).toContain('210858');
 });
+
+it('QC-04 distinguishes account examples from the public menu', async () => {
+  await renderGame(false);
+  const toggle = screen.getByText('로그인 후 화면 예시 보기');
+  fireEvent.click(toggle);
+  expect(screen.getByRole('img', { name: '내 정보의 인증 정보 메뉴' })).toBeTruthy();
+  expect(screen.getByRole('img', { name: '기본 정보의 본인인증으로 정보수정 버튼' })).toBeTruthy();
+  expect(screen.getByRole('link', { name: '별따러가세 이용 후기' }).getAttribute('href')).toBe('https://azure-star.tistory.com/2481');
+  fireEvent.click(toggle);
+  expect(toggle.closest('details')?.open).toBe(false);
+  press('공지 닫기');
+  fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
+  expect(screen.queryByText('로그인 후 화면 예시 보기')).toBeNull();
+});
