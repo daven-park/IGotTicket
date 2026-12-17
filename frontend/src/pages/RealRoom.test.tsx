@@ -571,3 +571,34 @@ describe('UIR-REAL-09 archived room queue', () => {
     expect(useQueueSSE).not.toHaveBeenCalled();
   });
 });
+
+describe('QC-05', () => {
+  it('uses the room flow for live waiting, booking and results', async () => {
+    vi.mocked(getRealRoom).mockResolvedValue({ ...room, briefing: { ...room.briefing, flow: 'melon' } });
+    show('queue', { entry });
+    const popup = within(await screen.findByRole('dialog', { name: '접속 대기 중' }));
+    expect(await popup.findByText('내 대기 순서')).toBeTruthy();
+    expect(popup.getByText('뒤에 11명')).toBeTruthy();
+    expect(popup.getByText('9')).toBeTruthy();
+    await act(async () => vi.mocked(useQueueSSE).mock.lastCall![1]({ ...entry, status: 'READY' }));
+    expect(await screen.findByText('meron')).toBeTruthy();
+    expect(getQueueToken).toHaveBeenCalledWith('real-queue', 'owner');
+    cleanup();
+    vi.mocked(getRealResult).mockResolvedValue(success);
+    show('result');
+    expect(await screen.findByText('meron')).toBeTruthy();
+    expect(screen.getByText('예매 성공')).toBeTruthy();
+  });
+
+  it('keeps mock payment local to confirmation', async () => {
+    vi.mocked(createBooking).mockResolvedValue({ id: 890 } as Booking);
+    await start();
+    await selectSeat();
+    click('다음 단계');
+    fireEvent.click(screen.getByLabelText('현장 수령'));
+    fireEvent.click(screen.getByLabelText('간편결제'));
+    expect(screen.getByText('nar티켓')).toBeTruthy();
+    await act(async () => click('예매 확정'));
+    expect(createBooking).toHaveBeenCalledExactlyOnceWith({ concertId: 71, seatId: 501 }, admission.token);
+  });
+});

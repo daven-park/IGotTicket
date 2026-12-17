@@ -22,9 +22,12 @@ function signIn(id = 1) {
   });
 }
 
-async function renderGame(confirm = true) {
+async function renderGame(confirm = true, full = false) {
   await act(async () => { render(<MemoryRouter><QuickClick /></MemoryRouter>); });
-  if (confirm) press('공지 닫기');
+  if (confirm) {
+    press('공지 닫기');
+    if (!full) fireEvent.click(screen.getByLabelText('클릭 기록만'));
+  }
 }
 
 function press(name: string) {
@@ -600,6 +603,7 @@ describe('QC-01', () => {
     press('확인했어요');
     expect(screen.getByRole('link', { name: '공연 공지 원문' }).getAttribute('href')).toContain('/40039');
     press('공지 닫기');
+    fireEvent.click(screen.getByLabelText('클릭 기록만'));
     fireEvent.change(session, { target: { value: '1' } });
     press('시작');
     expect(concert.disabled && session.disabled).toBe(true);
@@ -794,4 +798,117 @@ it('QC-04 distinguishes account examples from the public menu', async () => {
   press('공지 닫기');
   fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
   expect(screen.queryByText('로그인 후 화면 예시 보기')).toBeNull();
+});
+
+describe('QC-05', () => {
+  function enterCode(value = screen.getByLabelText('표시된 보안문자').textContent) {
+    fireEvent.change(screen.getByRole('textbox', { name: '문자 입력' }), { target: { value } });
+    press('입력 완료');
+  }
+
+  it('uses the click rank and opens nar booking automatically', async () => {
+    await renderGame(true, true);
+    play(214);
+    const waiting = within(screen.getByRole('dialog', { name: '모의 예매' }));
+    expect(waiting.getByText('고객님의 대기순서')).toBeTruthy();
+    expect(waiting.getByText('212')).toBeTruthy();
+    expect(waiting.getByText(/기기나 브라우저/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: '연습 기록' })).toBeNull();
+    const bar = waiting.getByRole('progressbar', { name: '진행률' });
+    expect(bar.getAttribute('aria-valuenow')).toBe('0');
+    advance(1500);
+    expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+    expect(waiting.queryByText('212')).toBeNull();
+    advance(6500);
+    expect(screen.getByLabelText('표시된 보안문자')).toBeTruthy();
+    enterCode();
+    press('VIP 구역');
+    press('VIP 구역 1행 1번');
+    press('좌석 선택 완료');
+    press('다음 단계');
+    press('모의 결제 완료');
+    expect(waiting.getByText('nar티켓 예매 확인서')).toBeTruthy();
+    expect(waiting.getByText('165,000원')).toBeTruthy();
+    press('클릭 기록 보기');
+    expect(screen.getByText('RANK #212')).toBeTruthy();
+  });
+
+  it('practices meron zone first and completes a mock checkout', async () => {
+    await renderGame(true, true);
+    fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
+    for (let i = 0; i < 4; i++) press('확인했어요');
+    expect(within(screen.getByRole('dialog')).getByText('내 대기 순서')).toBeTruthy();
+    press('확인했어요');
+    fireEvent.click(screen.getByRole('radio', { name: '01.16 (토) 17:00' }));
+    play(0);
+    const popup = within(screen.getByRole('dialog', { name: '모의 예매' }));
+    expect(popup.getByText('내 대기 순서')).toBeTruthy();
+    expect(popup.getByText('뒤에 9,999명')).toBeTruthy();
+    expect(popup.getByText(/자동 연결/)).toBeTruthy();
+    advance(3000);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    press('A 구역');
+    press('닫기');
+    press('A 구역');
+    enterCode();
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'A 구역 1행 2번' }).disabled).toBe(true);
+    press('A 구역 1행 1번');
+    press('좌석 선택 완료');
+    press('다음 단계');
+    fireEvent.click(screen.getByLabelText('현장 수령'));
+    fireEvent.click(screen.getByLabelText('간편결제'));
+    press('모의 결제 완료');
+    expect(popup.getByText('meron 모바일 예매권')).toBeTruthy();
+    expect(popup.getByText(/현장 수령.*간편결제/)).toBeTruthy();
+    expect(popup.getByText('2027.01.16 (토) 17:00')).toBeTruthy();
+    expect(popup.getByText('165,000원')).toBeTruthy();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('returns to records without duplicating a result', async () => {
+    signIn();
+    await renderGame(true, true);
+    await playAndSettle(100);
+    press('클릭 기록 보기');
+    advance(10000);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByText('RANK #100')).toBeTruthy();
+    press('모의 예매 이어가기');
+    fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(stored(1).records).toHaveLength(1);
+    play(-1, '다시 하기');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    press('다시 하기');
+    advance(123001);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('button', { name: '모의 예매 이어가기' })).toBeNull();
+  });
+
+  it('supports correction and backtracking', async () => {
+    await renderGame();
+    play(150);
+    press('모의 예매 이어가기');
+    advance(8000);
+    enterCode('!');
+    expect(screen.getByRole('alert')).toBeTruthy();
+    press('닫기');
+    press('보안문자 입력하기');
+    enterCode();
+    press('B 구역');
+    press('구역 다시 선택');
+    press('VIP 구역');
+    press('VIP 구역 1행 1번');
+    press('VIP 구역 1행 1번');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '좌석 선택 완료' }).disabled).toBe(true);
+    press('VIP 구역 1행 3번');
+    press('좌석 선택 완료');
+    press('이전');
+    press('좌석 선택 완료');
+    press('다음 단계');
+    press('이전');
+    press('다음 단계');
+    press('클릭 기록 보기');
+    expect(screen.getByRole('region', { name: '연습 기록' })).toBeTruthy();
+  });
 });
