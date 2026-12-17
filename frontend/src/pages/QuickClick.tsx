@@ -58,6 +58,7 @@ export default function QuickClick() {
   const [site, setSite] = useState(0);
   const [session, setSession] = useState(0);
   const selectSite = useCallback((index: number) => {
+    setRound({ phase: 'ready' });
     setSite(index);
     setSession(0);
   }, []);
@@ -188,18 +189,13 @@ export default function QuickClick() {
               </div>
             )}
           </div>
-          <div role="group" aria-label="내 최고 기록"
-            className={`${pixelFont} flex items-center gap-3.5 border-[3px] border-white bg-[#15151f] px-4 py-3 shadow-[4px_4px_0_#000]`}>
-            <span className="text-[11px] text-[#ffd23f]">BEST</span>
-            <span>{best ? displaySeconds(best.ms) : '—'}</span>
-          </div>
         </header>
 
         <div style={{ '--brand': concert.color, '--tint': meron ? '#e4f8ef' : '#eeefff' } as CSSProperties}
           className="grid items-start gap-4 rounded-2xl border-t-4 border-[var(--brand)] bg-[var(--tint)] p-3 break-keep text-slate-950 sm:p-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.2fr)]">
           <ConcertNotice site={site} session={session} playing={playing} onSite={selectSite} onSession={setSession} />
           <div className={`flex min-w-0 flex-col items-center justify-center gap-5 p-4 text-center text-white sm:p-8 lg:sticky lg:top-20 ${meron
-            ? 'bg-[#092d28]' : 'rounded-2xl bg-[#191936] lg:col-start-2 lg:row-start-2 lg:row-span-2'}`}>
+            ? 'bg-[#092d28]' : 'rounded-2xl bg-[#191936]'}`}>
             <p aria-label="예매 대상" className="text-sm font-bold">
               {concert.site} / {concert.artist} / {concert.dates[session]}
             </p>
@@ -256,7 +252,16 @@ export default function QuickClick() {
 
         </div>
 
-        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
+        {completed && (
+          <section aria-label="연습 기록" className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
+            <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
+              <h2 className="text-xl font-black">연습 기록</h2>
+              <div role="group" aria-label="내 최고 기록"
+                className={`${pixelFont} flex items-center gap-3.5 border-[3px] border-white bg-[#15151f] px-4 py-3 shadow-[4px_4px_0_#000]`}>
+                <span className="text-[11px] text-[#ffd23f]">BEST</span>
+                <span>{best ? displaySeconds(best.ms) : '—'}</span>
+              </div>
+            </div>
             <section className={`${panelStyle} space-y-3`} aria-labelledby="quick-click-map">
               <h2 id="quick-click-map" className={panelHeading}>CLICK MAP 0-{distribution.length}s</h2>
               <div role="img" aria-label={markedBin ? `가상 클릭 분포, 내 기록 ${resultBin}–${resultBin + 1}초 구간` : '가상 클릭 분포'}
@@ -300,11 +305,13 @@ export default function QuickClick() {
               </p>
             </section>
 
-            <Link to="/practice"
-              className={`block min-h-11 border-[3px] border-white bg-[#35e1ff] p-3.5 text-center font-extrabold text-[#0b0b12] shadow-[5px_5px_0_#000] ${focusStyle}`}>
-              좌석 게임으로
-            </Link>
-        </div>
+          </section>
+        )}
+
+        <Link to="/practice"
+          className={`block min-h-11 border-[3px] border-white bg-[#35e1ff] p-3.5 text-center font-extrabold text-[#0b0b12] shadow-[5px_5px_0_#000] ${focusStyle}`}>
+          좌석 게임으로
+        </Link>
       </div>
     </section>
   );
