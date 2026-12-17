@@ -543,6 +543,12 @@ B의 응답 필드는 추가형이다. UIR-MK-21의 `ranking.me`는 기존 순�
 
 좌석 게임 및 홈, 내비와 실전/콘서트 묶음은 파일 소유권대로 병렬 진행할 수 있습니다. 같은 화면에 A/B가 함께 있으면 API 및 단위 테스트를 선행할 수 있으며 화면 파일은 A 완료 후 B 작업자에게 넘깁니다. Vitest는 `cd frontend && npm test -- <해당 파일>`, 브라우저는 기존 `frontend/e2e/`에 1280px/375px 라우트 흐름을 연결하여 `npx playwright test`로 검증합니다. 신규 브라우저 테스트 이름은 `UIR-MK desktop and mobile navigate from home to practice and protected concert routes`, `UIR-MK personal real booking keeps briefing queue booking and result in order`입니다. 코어 JUnit은 `bash backend/gradlew -p backend test --tests '*<테스트 클래스>'`, 공유 practice 변경은 `bash backend/gradlew -p practice-game test bootJar`도 검증합니다. 변경 전 의도한 단언의 실패, 변경 후 지정 테스트와 기존 회귀의 통과를 기록합니다.
 
+#### P10 조회 경계 회귀 테스트
+
+- UIR-MK-21은 같은 사용자의 인증 토큰 갱신 뒤 공개 응답을 다시 조회해 내 순위를 복원한다. `pages/PracticeHome.test.tsx`의 `UIR-MK-21 reloads home ranks after token refresh`, `features/practice/usePracticeBackend.test.ts`의 `UIR-MK-21 restores my rank after token refresh`로 검증한다.
+- UIR-MK-21, UIR-MK-24의 `practice-game/tests/test_candidate.py`에서 `test_public_ranking_and_records`는 기간 경계를 넘겨도 유지되는 전체 순위로 인증을 비교하고 주간 응답은 별도로 확인한다. 주간 경계와 개인 순위는 고정 시계를 쓰는 `PracticeRankingWeeklyTest.java`에서 검증한다.
+- UIR-MK-28은 모든 출처의 확인 시각이 null이면 영역 전체를 숨긴다. `pages/ExternalConcerts.test.tsx`의 `UIR-MK-28 hides the last seen list when all sources are null`로 검증한다.
+
 #### P10 결정 대기 (작성자 제안)
 
 2026-12-15 사용자가 모두 결정했다([결정표](#2026-12-15-사용자-결정-p10-결정-대기-q01q19)). 아래는 결정 전 질문과 작성자 추천 기록이다.
