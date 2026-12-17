@@ -73,10 +73,7 @@
 .ticket-stage { background: var(--ticket-ink); color: white; margin: 16px auto; text-align: center; padding: 7px; font-size: 12px; letter-spacing: .32em; }
 .practice-zone { display: grid; justify-items: center; gap: 5px; padding: 24px 0; color: var(--ticket); background: var(--wash); font-size: 12px; }
 .practice-zone b { font-size: 19px; }
-.practice-zone:nth-child(2) { background: var(--ticket); color: white; }
 .practice-zone:hover { outline: 2px solid var(--ticket); }
-[data-ticket="melon"] .practice-zone:first-child { border-bottom-left-radius: 60%; }
-[data-ticket="melon"] .practice-zone:last-child { border-bottom-right-radius: 60%; }
 .practice-seat { min-height: 40px; background: var(--ticket); color: white; font-size: 13px; }
 .practice-seat:disabled { background: #e0e5ec; color: #778; }
 .practice-seat[aria-pressed=true] { background: #171c29; }
@@ -90,4 +87,52 @@
   .practice-checkout .ticket-wait .ticket-rank { padding-block: 4px; }
   .practice-checkout .ticket-hint { padding: 9px; }
   .practice-checkout .ticket-stage { margin-block: 8px; }
+}
+
+[data-ticket="link"] { --ticket: #b21f47; --wash: #fff1f4; --ticket-radius: 10px; --ticket-ink: #491329; }
+.practice-checkout[data-ticket="yes24"], .ticket-wait[data-ticket="yes24"] {
+  --ticket: #a63d0a; --wash: #fff4e5; --ticket-ink: #452108; --ticket-radius: 3px;
+}
+.ticket-step { background: var(--wash); color: var(--ticket-ink); padding: 10px; font-weight: 700; }
+.ticket-wait[data-ticket="yes24"] .ticket-rank { border-block: 1px solid #ddc4aa; text-align: left; display: flex; align-items: center; justify-content: space-around; }
+.ticket-wait[data-ticket="link"] .ticket-rank { border: 6px double var(--ticket); border-radius: 50%; width: 164px; margin: auto; aspect-ratio: 1; display: grid; align-content: center; }
+.ticket-wait[data-ticket="link"] strong { font-size: 38px; }
+.booking-layout { display: grid; gap: 20px; text-align: left; align-items: start; }
+.booking-summary { background: var(--wash); color: var(--ticket-ink); display: grid; gap: 8px; padding: 16px; border-top: 4px solid var(--ticket); border-radius: var(--ticket-radius); font-size: 14px; }
+.booking-summary > strong { color: var(--ticket); font-size: 16px; }
+.booking-summary [role="timer"] { background: white; padding: 8px; font-variant-numeric: tabular-nums; }
+.booking-summary small { font-size: 12px; }
+.venue-plan { margin-block: 14px; padding: 12px 6%; background: #f1f4f8; display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 6px; text-align: center; border-radius: 8px 8px 38% 38% / 8px 8px 22% 22%; }
+.venue-plan .ticket-stage { grid-column: 1/-1; margin: 0 12% 8px; }
+.venue-plan .practice-zone { padding: 12px 0; border: 1px solid var(--ticket); }
+.venue-plan .practice-zone:nth-child(3) { background: var(--ticket); color: white; }
+.venue-plan .practice-zone:nth-child(n+5) { grid-column: 1/-1; display: flex; align-items: center; justify-content: space-evenly; padding: 8px 0; border-radius: 6px 6px 40% 40% / 6px 6px 60% 60%; }
+.venue-plan[data-tiers="4"] { border-radius: 0 0 48% 48% / 0 0 40% 40%; }
+.venue-plan[data-tiers="4"] .practice-zone:nth-child(n+5) { border-radius: 3px; margin-inline: 2%; }
+.venue-plan[data-tiers="4"] .practice-zone:nth-child(n+7) { margin-inline: 6%; }
+.venue-plan[data-tiers="4"] .practice-zone:last-child { margin-inline: 10%; }
+.venue-plan[data-tiers="3"] { border-radius: 0; clip-path: polygon(8% 0,92% 0,100% 12%,100% 88%,92% 100%,8% 100%,0 88%,0 12%); }
+.venue-plan[data-tiers="3"] .practice-zone:nth-child(n+5) { border-radius: 0; margin-inline: 4%; }
+.practice-checkout[data-ticket="link"] .ticket-payment fieldset { grid-template-columns: 1fr; }
+.practice-checkout[data-ticket="yes24"] .ticket-payment label { border-radius: 0; justify-content: flex-start; padding-left: 12px; }
+@media (min-width: 760px) {
+  .practice-checkout[data-ticket="nol"] .booking-layout { grid-template-columns: 1fr 240px; }
+  .practice-checkout[data-ticket="nol"] .booking-summary { order: 2; }
+  .practice-checkout[data-ticket="yes24"] .booking-layout { grid-template-columns: 220px 1fr; }
+  .practice-checkout[data-ticket="melon"] .booking-summary { order: 2; }
+  :is([data-ticket="melon"],[data-ticket="link"]) .booking-summary { grid-template-columns: repeat(3,1fr); align-items: center; }
+  :is([data-ticket="melon"],[data-ticket="link"]) .booking-summary small { grid-column: span 2; }
+  .practice-checkout:is([data-ticket="melon"],[data-ticket="link"]) .ticket-payment { grid-template-columns: 1fr 1fr; }
+  .ticket-payment p { grid-column: 1/-1; }
+}
+@media (max-width: 759px) {
+  .booking-layout { gap: 12px; }
+  .booking-summary { gap: 3px; padding: 9px; }
+  .booking-summary:has([role="timer"]) { position: sticky; top: 0; z-index: 1; }
+  .booking-summary:has([role="timer"]) > strong:first-child { display: none; }
+  .booking-summary [role="timer"] { padding: 3px; text-align: center; }
+  .booking-summary:not(:has([role="timer"])) small { display: none; }
+  .booking-summary:has([role="timer"]) small { font-size: 11px; }
+  .venue-plan { padding-inline: 4%; }
+  .venue-plan .practice-zone:nth-child(n+5) { font-size: 11px; }
 }

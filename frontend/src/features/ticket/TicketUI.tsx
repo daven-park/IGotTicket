@@ -5,14 +5,16 @@ export const siteNames = { nol: 'nar티켓', melon: 'meron', yes24: '실전 예�
 const number = new Intl.NumberFormat('ko-KR');
 
 export function QueueDisplay({ flow, position, behind, progress, seconds }: {
-  flow: RealFlow; position: number; behind: number; progress: number; seconds: number;
+  flow: RealFlow | 'link'; position: number; behind: number; progress: number; seconds: number;
 }) {
   const melon = flow === 'melon';
   return (
     <div data-ticket={flow} className="ticket-wait">
+      {flow === 'yes24' && <p className="ticket-step">01　입장 대기　→　02　좌석 선택</p>}
+      {flow === 'link' && <p className="ticket-step">자동 입장까지 약 {seconds}초</p>}
       {melon && <div className="ticket-path"><b>회차</b><span>좌석</span><span>가격</span><span>수령, 결제</span></div>}
       <div className="ticket-rank">
-        <p>{melon ? '내 대기 순서' : '고객님의 대기순서'}</p>
+        <p>{{ melon: '내 대기 순서', nol: '고객님의 대기순서', yes24: '입장 번호', link: '접속 순번' }[flow]}</p>
         <div><strong>{number.format(position)}</strong>{melon && '번째'}</div>
         {melon && <p>뒤에 {number.format(behind)}명</p>}
       </div>

@@ -8,6 +8,16 @@ import './bookingGuide.css';
 
 function guideSteps(concert: typeof concerts[number]) {
   const nol = concert.id === 'nol';
+  if (concert.id === 'yes24' || concert.id === 'link') {
+    const guide = { source: concert.source + ' 공연 공지', url: concert.link };
+    return [
+      { ...guide, title: '예매할 계정으로 로그인했나요?', description: concert.source + '에서 예매자 이름과 연락처를 확인하세요. 이 공연은 과거 공지를 바탕으로 연습해요.', visual: 'account' },
+      { ...guide, title: '인증 기한을 확인했나요?', description: concert.prepare, visual: 'membership' },
+      { ...guide, title: '공연별 유의사항을 확인했나요?', description: concert.entry, visual: 'delivery' },
+      { ...guide, title: '예매창이 열릴 수 있나요?', description: '새 창으로 열리는 경우 이용할 사이트의 팝업 설정을 확인하세요. 모바일에서는 앱으로 돌아오는 경로도 살펴보세요.', visual: 'popup' },
+      { ...guide, title: '순번이 보이면 기다려 주세요', description: '창을 닫거나 다시 불러오기 전에 화면의 안내를 확인하세요. 아래 순서와 시간은 연습용이에요.', visual: 'queue' },
+    ] as const;
+  }
   return [
     {
       title: nol ? '본인인증은 아직 유효한가요?' : '예매할 계정이 본인 명의인가요?',

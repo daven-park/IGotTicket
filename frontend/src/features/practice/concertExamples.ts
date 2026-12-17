@@ -29,4 +29,37 @@ export const concerts = [
     evidenceName: '새로고침 공지 사례',
     review: 'https://gelabts.tistory.com/entry/melon-ticketing',
   },
+  {
+    id: 'yes24' as const, site: 'day25', artist: 'SUPER JUNIOR-D&E', title: 'D&ESTIVAL',
+    venue: '네이버 아레나 앳 인스파이어', dates: ['2027.01.09 (토) 18:00', '2027.01.10 (일) 16:00'],
+    vip: 198000, standard: 168000, grade: '일반', total: 2,
+    prepare: 'ANNIE 멤버십 가입 마감은 11월 19일이었어요. 11월 25일부터 30일까지 별도 인증이 필요했어요.',
+    entry: '휠체어석은 전화 예매와 현장 수령만 가능해요. 증빙 서류를 확인하세요.',
+    tip: '로그인한 계정과 팬클럽 가입 정보를 대조하세요.',
+    color: '#a63d0a', source: 'YES24 티켓', link: 'https://m.ticket.yes24.com/Notice/18845',
+    advice: '이 연습에서는 입장 후 보안문자를 입력하고 구역을 골라요.',
+    evidence: 'https://m.ticket.yes24.com/Notice/18845', evidenceName: '공연 안내',
+    review: 'https://m.ticket.yes24.com/Notice/18845',
+  },
+  {
+    id: 'link' as const, site: '티켓웨이', artist: 'CNBLUE', title: 'KEEP DREAMIN’, KEEP RUNNIN’',
+    venue: 'KSPO DOME', dates: ['2027.02.20 (토) 18:00', '2027.02.21 (일) 17:00'],
+    vip: 165000, standard: 143000, grade: 'S', total: 4,
+    prepare: 'CNBLUE 멤버십 인증 기간은 11월 16일부터 22일까지였어요. 선예매는 회차당 2매까지 가능했어요.',
+    entry: '무통장입금은 예매 당일 23시 59분까지 입금해야 했어요. 이 연습에서는 한 자리만 선택해요.',
+    tip: '선예매가 끝나면 잔여석과 취소석만 일반 예매로 열려요.',
+    color: '#b21f47', source: '티켓링크', link: 'https://facility.ticketlink.co.kr/help/notice/66365',
+    advice: '이 연습에서는 구역을 고른 뒤 보안문자를 입력해요. 좌석이 사라지면 다른 구역도 확인하세요.',
+    evidence: 'https://facility.ticketlink.co.kr/help/notice/66365', evidenceName: '공연 안내',
+    review: 'https://thedamza.com/ticketlink-concert-ticketing-tips/',
+  },
 ];
+export type Concert = typeof concerts[number];
+
+export function ticketGrade(concert: Concert, zone: string) {
+  if (concert.id === 'link') {
+    if (zone === 'VIP') return { grade: 'R', price: concert.vip };
+    if (zone === '2층') return { grade: 'A', price: 121000 };
+  }
+  return zone === 'VIP' ? { grade: 'VIP', price: concert.vip } : { grade: concert.grade, price: concert.standard };
+}

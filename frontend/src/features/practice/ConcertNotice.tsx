@@ -18,7 +18,7 @@ function ConcertNotice({ site, session, playing, onSite, onSession }: Props) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4 lg:col-span-2">
-        <fieldset className="flex gap-2">
+        <fieldset className="flex flex-wrap gap-2">
           <legend className="sr-only">연습 예매처</legend>
           {concerts.map(({ id, site: name, color }, index) => (
             <label key={id} className="cursor-pointer">
@@ -47,7 +47,7 @@ function ConcertNotice({ site, session, playing, onSite, onSession }: Props) {
         <div className="flex items-center gap-4">
           <div aria-hidden="true" className="relative flex aspect-[3/4] w-1/4 shrink-0 flex-col justify-between overflow-hidden rounded-lg p-2 text-xs font-black text-white"
             style={{ background: `radial-gradient(ellipse at 70% 56%, #fff 0%, ${concert.color} 27%, #131324 72%)` }}>
-            <span>SEOUL</span>
+            <span>{concert.id === 'yes24' ? 'INCHEON' : 'SEOUL'}</span>
             <span className="absolute inset-x-0 top-1/3 h-1/3 -rotate-45 rounded-[100%] border-2 border-white/80" />
             <span>{concert.artist}</span>
           </div>
@@ -55,7 +55,7 @@ function ConcertNotice({ site, session, playing, onSite, onSession }: Props) {
             <p className="font-bold text-[var(--brand)]">팬클럽 선예매 연습</p>
             <h2 className="text-xl font-black leading-tight">{concert.artist} – {concert.title}</h2>
             <p>{concert.venue}</p>
-            <p className="text-slate-600">VIP석 {concert.vip.toLocaleString('ko-KR')}원 / {concert.grade}석 {concert.standard.toLocaleString('ko-KR')}원</p>
+            <p className="text-slate-600">{concert.id === 'link' ? 'R' : 'VIP'}석 {concert.vip.toLocaleString('ko-KR')}원 / {concert.grade}석 {concert.standard.toLocaleString('ko-KR')}원{concert.id === 'link' && ' / A석 121,000원'}</p>
           </div>
         </div>
         <div>
@@ -83,7 +83,7 @@ function ConcertNotice({ site, session, playing, onSite, onSession }: Props) {
         <div className="space-y-2 border-t border-slate-200 pt-4 text-sm leading-relaxed lg:col-span-full">
           <h3 className="font-black text-[var(--brand)]">공연 공지 요약</h3>
           <p><strong>사전 인증　</strong>{concert.prepare}</p>
-          <p><strong>매수 제한　</strong>회차당 선예매 1매, 일반 예매 포함 총 {concert.total}매</p>
+          <p><strong>매수 제한　</strong>회차당 {concert.id === 'yes24' ? '' : concert.id === 'link' ? '선예매 2매, 일반 예매 포함 총 ' : '선예매 1매, 일반 예매 포함 총 '}{concert.total}매</p>
           <p><strong>현장 안내　</strong>{concert.entry}</p>
         </div>
       </section>
