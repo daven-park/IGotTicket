@@ -84,3 +84,25 @@
 | --- | --- | --- | --- |
 | PRAC (분리 서비스) | [분리 명세](PRACTICE_GAME_SPEC.md)로 이동. 플레이 확정, 백엔드(서버 기록·랭킹) 초안 | 프론트 PRAC-01~10 작성됨·미실행. PRAC-11~14와 백엔드(PRAC-08 변경·15·16·BE-\*) 미작성 | 미구현 |
 | GENRE / OPEN / WISH / RANK | 초안 | 케이스 이름만 있음 | 미구현 |
+
+## QC-01 공연 예매 대기 연습
+
+사용자 결정은 빠른 클릭의 큰 시계, 공연 상세형 예매 화면, 시작 전 예매처와 장소별 안내다.
+작성자 제안으로 공개 공지 두 건을 연습 사례로 사용한다. 실제 판매 여부나 잔여석을 표시하지 않는다.
+기존 3초, 조기 클릭, 순위, 계정별 기록 계약은 유지한다. 인증과 결제는 진행하지 않는다.
+
+[QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx)의 QC-01 수락 기준
+
+- `switches concert notices and sessions before booking` 공연 변경 시 회차, 가격, 매수, 준비와 입장 안내, 출처를 교체하고 첫 회차로 초기화한다. 진행 중 선택을 잠그고 재도전 시 선택을 유지한다.
+- `tracks KST across midnight and locks the opening instant` 대기 중에도 밀리초 시계가 흐르고 시작 시 서버 보정값을 고정한다. 오픈 목표와 현재 시각은 날짜 경계를 넘어도 같은 KST 기준으로 표시한다.
+- `labels the offline clock` 동기화 실패 시 기기 기준임을 판 안에서도 밝힌다.
+
+### 사례 선정 근거
+
+[싸이 흠뻑쇼 후기](https://gelabts.tistory.com/entry/방탄소년단-콘서트-티켓-예매-인터파크-티켓팅-팁)에서 로그인 지연,
+[멜론티켓 이용 후기](https://gelabts.tistory.com/entry/melon-ticketing)에서 목표 구역 선택 경험을 참고했다.
+후기는 로그인 점검과 대체 구역 준비 팁에만 사용한다. 특정 클릭 시점이나 성공률은 권장하지 않는다.
+
+- [XIA GRAVITY 공지](https://weverse.io/kimjunsu/notice/34498?hl=ko)는 별도 참여 신청 없이 NOL에서 인증하며 선예매 명의와 전용 게이트를 확인한다.
+- [NCT WISH 공지](https://weverse.io/nctwish/notice/40039?hl=ko)는 멜론티켓 인증 페이지와 계정 연결에 유의한다. [고척 교통 안내](https://sisul.or.kr/open_content/skydome/introduce/location_car.jsp)는 귀가 혼잡 안내에 쓴다.
+- 이 조건은 해당 회차의 사례다. 다른 공연이나 같은 장소의 상시 정책으로 일반화하지 않는다.
