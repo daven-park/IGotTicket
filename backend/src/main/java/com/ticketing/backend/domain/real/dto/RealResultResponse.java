@@ -2,7 +2,10 @@ package com.ticketing.backend.domain.real.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.ticketing.backend.domain.concert.entity.SeatGrade;
+import com.ticketing.backend.domain.point.entity.PointSourceType;
 import com.ticketing.backend.domain.real.entity.RealRoomMode;
+
+import java.util.Map;
 
 public record RealResultResponse(
         Outcome outcome,
@@ -14,7 +17,8 @@ public record RealResultResponse(
         ResultSeat seat,
         Long totalMs,
         @JsonInclude(JsonInclude.Include.NON_NULL) RealRoomMode mode,
-        int pointsGranted
+        int pointsGranted,
+        Map<PointSourceType, Integer> pointsBySource
 ) {
     public enum Outcome {
         SUCCESS, SOLD_OUT, NOT_FINISHED

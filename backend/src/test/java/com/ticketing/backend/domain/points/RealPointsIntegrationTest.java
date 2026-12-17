@@ -222,6 +222,36 @@ class RealPointsIntegrationTest extends PointsTestSupport {
                 Integer.class)).isEqualTo(7);
     }
 
+    @Test
+    @DisplayName("UIR-MK-23 reports real points granted for the room by ledger source type")
+    void reportsRoomGrantsBySource() throws Exception {
+        long user = member();
+        var personal = personal(user, 1, 1000);
+        result(personal, user).andExpect(jsonPath("$.data.pointsBySource.REAL_PERSONAL").value(0));
+        book(personal, user).andExpect(status().isCreated());
+        result(personal, user).andExpect(jsonPath("$.data.pointsGranted").value(174))
+                .andExpect(jsonPath("$.data.pointsBySource.REAL_PERSONAL").value(174))
+                .andExpect(jsonPath("$.data.pointsBySource.REAL_PUBLIC_SUCCESS").value(0))
+                .andExpect(jsonPath("$.data.pointsBySource.REAL_PUBLIC_JOIN").value(0));
+
+        var room = round(user);
+        long other = member();
+        queue(room, user, 500, 1);
+        participant(id(room), other);
+        open(id(room), 2);
+        book(room, user).andExpect(status().isCreated());
+        insertGrant(user, 100, "BET_WIN", "bet:win:" + id(room), MIDNIGHT);
+        expire(room);
+        result(room, user).andExpect(jsonPath("$.data.pointsGranted").value(210))
+                .andExpect(jsonPath("$.data.pointsBySource.REAL_PERSONAL").value(0))
+                .andExpect(jsonPath("$.data.pointsBySource.REAL_PUBLIC_SUCCESS").value(200))
+                .andExpect(jsonPath("$.data.pointsBySource.REAL_PUBLIC_JOIN").value(10))
+                .andExpect(jsonPath("$.data.pointsBySource.BET_WIN").doesNotExist());
+        result(room, other).andExpect(jsonPath("$.data.pointsGranted").value(10))
+                .andExpect(jsonPath("$.data.pointsBySource.REAL_PUBLIC_SUCCESS").value(0))
+                .andExpect(jsonPath("$.data.pointsBySource.REAL_PUBLIC_JOIN").value(10));
+    }
+
     private long member() {
         return createUser(UUID.randomUUID() + "@example.test");
     }

@@ -42,6 +42,7 @@ function clearSubmissionId(key: string, id: string, fallback: Map<string, string
 }
 
 export function usePracticeBackend(scope: PracticeScope) {
+  const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.accessToken ? state.user?.id ?? null : null);
   const [revision, setRevision] = useState(0);
   const [ranking, setRanking] = useState<{ key: string; loading: boolean; data: RankingResponse | null; error: string }>({
@@ -55,6 +56,7 @@ export function usePracticeBackend(scope: PracticeScope) {
   const uploading = useRef(false);
   const submissionIds = useRef(new Map<string, string>());
   const key = scopeKey(scope);
+  const rankingKey = `${key}:${userId}`;
 
   useEffect(() => {
     mounted.current = true;
@@ -63,14 +65,17 @@ export function usePracticeBackend(scope: PracticeScope) {
 
   useEffect(() => {
     let cancelled = false;
-    setRanking({ key, loading: true, data: null, error: '' });
-    void getRanking(scope.mode, scope.siteId, scope.venueId ?? undefined).then((data) => {
-      if (!cancelled) setRanking({ key, loading: false, data, error: '' });
+    setRanking({ key: rankingKey, loading: true, data: null, error: '' });
+    void getRanking(scope.mode, scope.siteId, scope.venueId ?? undefined, 'WEEK_KST').then((data) => {
+      if (!cancelled) {
+        const visibleData = userId === null && data.me ? { ...data, me: null } : data;
+        setRanking({ key: rankingKey, loading: false, data: visibleData, error: '' });
+      }
     }).catch(() => {
-      if (!cancelled) setRanking({ key, loading: false, data: null, error: '랭킹을 불러오지 못했습니다.' });
+      if (!cancelled) setRanking({ key: rankingKey, loading: false, data: null, error: '랭킹을 불러오지 못했습니다.' });
     });
     return () => { cancelled = true; };
-  }, [key, scope.mode, scope.siteId, scope.venueId, revision]);
+  }, [rankingKey, scope.mode, scope.siteId, scope.venueId, revision, userId, accessToken]);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,7 +127,7 @@ export function usePracticeBackend(scope: PracticeScope) {
   const visibleUpload = uploadState.ownerId === userId && uploadState.request && scopeKey(uploadState.request) === key
     ? uploadState : { status: 'idle' as const, request: null, ownerId: userId };
   return {
-    ranking: ranking.key === key ? ranking : { key, loading: true, data: null, error: '' },
+    ranking: ranking.key === rankingKey ? ranking : { key: rankingKey, loading: true, data: null, error: '' },
     records: records.ownerId === userId ? records : { ownerId: userId, loading: true, data: {}, error: '' },
     uploadState: visibleUpload, upload, userId,
     registeredKey: visibleUpload.status === 'success' && visibleUpload.request ? uploadKey(visibleUpload.request) : null,

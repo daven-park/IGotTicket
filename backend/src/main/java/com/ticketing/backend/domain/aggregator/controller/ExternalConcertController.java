@@ -1,9 +1,8 @@
 package com.ticketing.backend.domain.aggregator.controller;
 
-import com.ticketing.backend.domain.aggregator.dto.ExternalConcertResponse;
+import com.ticketing.backend.domain.aggregator.dto.ExternalConcertPageResponse;
 import com.ticketing.backend.domain.aggregator.service.ExternalConcertQueryService;
 import com.ticketing.backend.global.response.ApiResponse;
-import com.ticketing.backend.global.response.PageResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,7 +18,7 @@ public class ExternalConcertController {
     private final ExternalConcertQueryService queryService;
 
     @GetMapping
-    public ResponseEntity<ApiResponse<PageResponse<ExternalConcertResponse>>> getConcerts(
+    public ResponseEntity<ApiResponse<ExternalConcertPageResponse>> getConcerts(
             @RequestParam(required = false) String source,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,

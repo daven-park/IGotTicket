@@ -233,9 +233,11 @@ UNIQUE `(user_id, mode, site_id, venue_id)` — 업서트 키. 더 좋은 기록
 B-3/B-4 조회 계약: 내 기록은 `ApiResponse`의 `data`에 `<mode>:<siteId>:<venueId|all>` 키와
 `{round,totalMs}` 값을 가진 객체를 반환한다. 로그인 사용자 id로만 조회하며 기록이 없으면 빈 객체다.
 랭킹은 `mode`·`siteId`가 필수이고 연습은 유효한 `venueId`가 필요하다(챌린지는 venueId 생략).
-`period=ALL|DAILY|WEEKLY`(기본 ALL), `limit=1..50`(기본 10)을 지원한다.
-기간은 `practice_best.updated_at`의 UTC 당일 00시/이번 주 월요일 00시 이후를 뜻한다(기간 내 개별 결과를 재집계하는 방식은 아님).
-응답은 `{mode,siteId,venueId,period,generatedAt,items}`이며 items는 `{rank,nickname,reachedRound,totalMs}`다.
+`period=ALL|DAILY|WEEKLY|WEEK_KST`(기본 ALL), `limit=1..50`(기본 10)을 지원한다.
+ALL은 전체 최고 기록을 조회한다. DAILY와 WEEKLY는 각각 UTC 당일 00시와 이번 주 월요일 00시 이후 갱신된 `practice_best`를 조회한다.
+WEEK_KST는 한국 시간 이번 주 월요일 00시부터 조회 시각까지 제출한 `practice_result`에서 사용자별 최고 기록을 다시 집계한다.
+응답은 `{mode,siteId,venueId,period,generatedAt,items,me}`이며 items의 각 항목은 `{rank,nickname,reachedRound,totalMs}`다.
+인증 사용자의 `me`는 같은 조건에서 목록 제한을 적용하기 전의 본인 순위 항목이다. 비로그인 또는 해당 기록이 없으면 null이다.
 완전 동점은 사용자 id 오름차순으로 안정화하고 rank는 목록의 1부터 시작하는 순번이다.
 표시명은 사용자 테이블을 id로 일괄 읽으며, 사용자 데이터가 없는 기록은 `탈퇴한 사용자`로 표시한다.
 잘못된 조회 파라미터는 400이며 랭킹은 공개, 내 기록은 인증 필요다.

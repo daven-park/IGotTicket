@@ -188,9 +188,10 @@ export interface RankingResponse {
   mode: GameMode;
   siteId: SiteId;
   venueId: VenueId | null;
-  period: 'ALL' | 'DAILY' | 'WEEKLY';
+  period: 'ALL' | 'DAILY' | 'WEEKLY' | 'WEEK_KST';
   generatedAt: string; // ISO-8601 instant
   items: RankingEntry[];
+  me?: RankingEntry | null; // UIR-MK-21: 인증 사용자의 같은 스코프·기간 전체 순위(limit 미적용). 게스트·기록 없음은 null
 }
 ```
 
@@ -198,7 +199,7 @@ export interface RankingResponse {
 | --- | --- | --- |
 | `POST /api/practice/results` | 결과 업로드. 더 좋은 기록이면 `practice_best` 업서트 | 필요 |
 | `GET /api/practice/records/me` | 내 최고 기록(모드·흐름·공연장별) | 필요 |
-| `GET /api/practice/ranking?mode=&siteId=&venueId=&period=&limit=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함. `mode=quick-click`은 공개 랭킹이 없어 400 | 공개 |
+| `GET /api/practice/ranking?mode=&siteId=&venueId=&period=&limit=` | 랭킹 상위 N. 도달 라운드 내림차순, 같으면 totalMs 오름차순. `generatedAt` 포함. `mode=quick-click`은 공개 랭킹이 없어 400. 인증 헤더가 있으면 `me`를 채우고(거부된 토큰은 게스트로 취급), 응답은 `Cache-Control: no-store`, `Vary: Authorization` | 공개(선택 인증) |
 
 빠른 클릭은 오픈 후 0~120,000ms(양 끝값 포함)만 제출한다. 최근 기록, 최고 기록, 미전송 최고 기록은 브라우저에 계정별로 저장한다. 이전 공용 기록은 게스트 기록으로 사용한다. 실패한 최고 기록은 같은 계정의 재진입 또는 다음 유효한 클릭 때 한 번 재시도한다. 더 빠른 판이 있으면 새 최고 기록으로 대체하고, 업로드가 성공하면 해당 대기를 지운다. 수락 기준은 [UIR-CLICK](../UI_RESTRUCTURE_PLAN.md#p4-빠른-클릭-게임-game-프론트-구현-완료)을 따른다.
 
@@ -206,6 +207,7 @@ export interface RankingResponse {
 
 테이블(`practice_result`, `practice_best`)의 컬럼·제약·인덱스·마이그레이션 경계와 제출 범위·사용자별 제한은 [게임 전용 DB 스키마](../PRACTICE_GAME_SPEC.md#db-스키마-게임-전용--예매-스키마와-분리)를 따른다. 예매 `DB_SPEC`에는 게임 테이블을 복제하지 않는다.
 잘못된 제출 형식·범위는 400, 비로그인은 401, 제출 제한 초과는 429다.
+UIR-MK-21·24(2026-12-16): 순위는 같은 모드·예매 흐름·공연장·기간에서 도달 라운드 내림차순, 누적 시간 오름차순, 사용자 ID 오름차순이며 TOP과 `me`를 한 조회에서 계산한다. 응답에 사용자 ID는 없다. `period=WEEK_KST`는 KST 월요일 00:00부터 조회 시각까지 `practice_result`에 제출된 결과에서 사용자별 최고 기록을 골라 계산한다. 기존 `ALL`, `DAILY`, `WEEKLY` 집계와 API 기본값 `ALL`은 그대로다. 홈과 좌석 게임 시작·종료 화면은 `WEEK_KST`를 요청해 `THIS WEEK`로 표시하고, 응답의 순위 값으로 내 행을 찾아 한 번만 강조한다.
 내 기록과 랭킹 GET도 구현했으며 조회 파라미터·기간·정렬·표시명 대체의 구체 계약은 위 DB 스키마 링크의 B-3/B-4 절을 따른다.
 
 ---

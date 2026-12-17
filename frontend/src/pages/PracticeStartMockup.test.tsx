@@ -18,7 +18,14 @@ afterEach(() => {
 
 it('UIR-MK-17 opens the chosen mode and updates flow best ranking and level panels', async () => {
   localStorage.setItem(BEST_RECORD_KEY, JSON.stringify({ 'challenge:basic': { round: 2, totalMs: 3210 } }));
-  vi.mocked(apiClient.get).mockImplementation(async (_url, config) => {
+  vi.mocked(apiClient.get).mockImplementation(async (url, config) => {
+    if (url === '/api/practice/records/me') {
+      return { data: { data: {
+        'challenge:nol:all': { round: 5, totalMs: 7230 },
+        'practice:nol:gocheok-skydome': { round: 3, totalMs: 4560 },
+      } } };
+    }
+    if (url !== '/api/practice/ranking') throw new Error(`Unexpected request: ${url}`);
     const { mode, siteId, venueId, period } = config?.params;
     return { data: { data: { mode, siteId, venueId, period, items: [
       { rank: 1, nickname: siteId === 'nol' ? 'NOL 연습자' : '기본 연습자', reachedRound: 4, totalMs: 7120 },
@@ -39,16 +46,12 @@ it('UIR-MK-17 opens the chosen mode and updates flow best ranking and level pane
   expect(within(best).getByText('등록된 내 기록이 없습니다.')).toBeTruthy();
   expect(await within(ranking).findByText('NOL 연습자')).toBeTruthy();
   expect(apiClient.get).toHaveBeenLastCalledWith('/api/practice/ranking', {
-    params: { mode: 'challenge', siteId: 'nol', venueId: undefined, period: 'ALL' },
+    params: { mode: 'challenge', siteId: 'nol', venueId: undefined, period: 'WEEK_KST' },
   });
 
   useAuthStore.setState({ accessToken: 'test-session', user: {
     id: 7, name: '연습자', email: 'practice@example.test', role: 'USER', createdAt: '',
   } });
-  vi.mocked(apiClient.get).mockImplementationOnce(async () => ({ data: { data: {
-    'challenge:nol:all': { round: 5, totalMs: 7230 },
-    'practice:nol:gocheok-skydome': { round: 3, totalMs: 4560 },
-  } } }));
   expect(await within(best).findByText('7.23초')).toBeTruthy();
 
   fireEvent.click(screen.getByRole('button', { name: '연습 모드' }));
@@ -56,7 +59,7 @@ it('UIR-MK-17 opens the chosen mode and updates flow best ranking and level pane
   expect(screen.getByText('약 17,000석')).toBeTruthy();
   expect(within(best).getByText('4.56초')).toBeTruthy();
   expect(apiClient.get).toHaveBeenLastCalledWith('/api/practice/ranking', {
-    params: { mode: 'practice', siteId: 'nol', venueId: 'gocheok-skydome', period: 'ALL' },
+    params: { mode: 'practice', siteId: 'nol', venueId: 'gocheok-skydome', period: 'WEEK_KST' },
   });
   const levels = screen.getByRole('table', { name: '기본 연습 레벨' });
   expect(within(levels).getByRole('row', { name: 'R7+ 6,000석 8.00초' })).toBeTruthy();

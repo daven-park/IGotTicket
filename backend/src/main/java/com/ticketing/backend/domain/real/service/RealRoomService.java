@@ -123,7 +123,8 @@ public class RealRoomService {
 
         int realCount = realCount(room);
         var mode = room.isPublic() ? room.getMode() : null;
-        int pointsGranted = points.realResultPoints(userId, roomId, room.isPublic());
+        var pointsBySource = points.realPointsBySource(userId, roomId, room.isPublic());
+        int pointsGranted = pointsBySource.values().stream().reduce(0, Math::addExact);
         if (entry != null && entry.getBookedAt() != null) {
             var booked = entry.getBookedSeat();
             var seat = booked == null
@@ -132,7 +133,7 @@ public class RealRoomService {
                     : new ResultSeat(booked.getGrade(), booked.getSection(), booked.getSeatRow(), booked.getSeatNumber());
             return new RealResultResponse(Outcome.SUCCESS, entry.getClickMs(), entry.getQueuePosition(),
                     entry.getQueueTotal(), realCount, room.getBotCount(), seat,
-                    Duration.between(room.getOpenAt(), entry.getBookedAt()).toMillis(), mode, pointsGranted);
+                    Duration.between(room.getOpenAt(), entry.getBookedAt()).toMillis(), mode, pointsGranted, pointsBySource);
         }
 
         boolean soldOut = (!room.isPublic() || room.getStatus() == RealRoomStatus.CLOSED)
@@ -140,7 +141,8 @@ public class RealRoomService {
                         : concerts.getReferenceById(room.getConcertId()).getAvailableSeats() == 0);
         return new RealResultResponse(soldOut ? Outcome.SOLD_OUT : Outcome.NOT_FINISHED,
                 entry == null ? null : entry.getClickMs(), entry == null ? null : entry.getQueuePosition(),
-                entry == null ? null : entry.getQueueTotal(), realCount, room.getBotCount(), null, null, mode, pointsGranted);
+                entry == null ? null : entry.getQueueTotal(), realCount, room.getBotCount(), null, null,
+                mode, pointsGranted, pointsBySource);
     }
 
     private RealRoom findRoom(Long userId, Long roomId) {

@@ -12,7 +12,10 @@ import com.ticketing.backend.global.response.ApiResponse;
 import com.ticketing.backend.domain.practice.service.PracticeCaller;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -38,10 +41,14 @@ public class PracticeController {
 
     @GetMapping("/ranking")
     public ResponseEntity<ApiResponse<PracticeRankingResponse>> ranking(
+            @AuthenticationPrincipal @Nullable PracticeCaller principal,
             @RequestParam String mode, @RequestParam String siteId, @RequestParam(required = false) String venueId,
             @RequestParam(defaultValue = "ALL") String period, @RequestParam(defaultValue = "10") int limit) {
         var query = new PracticeRankingQuery(mode, siteId, venueId, period, limit);
-        return ResponseEntity.ok(ApiResponse.success(queries.getRanking(query)));
+        Long userId = principal == null ? null : principal.getId();
+        var ranking = userId == null ? queries.getRanking(query) : queries.getRanking(query, userId);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).varyBy(HttpHeaders.AUTHORIZATION)
+                .body(ApiResponse.success(ranking));
     }
 
     @PostMapping("/results")

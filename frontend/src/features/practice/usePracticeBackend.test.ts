@@ -9,7 +9,7 @@ vi.mock('../../api/practice', () => ({ getMyRecords: vi.fn(), getRanking: vi.fn(
 vi.mock('../../api/points', () => ({ getMyPoints: vi.fn() }));
 const scope: PracticeScope = { mode: 'practice', siteId: 'basic', venueId: 'kspo-dome' };
 const request: PracticeResultRequest = { ...scope, reachedRound: 2, totalMs: 1234 };
-const ranking: RankingResponse = { ...scope, period: 'ALL', generatedAt: '', items: [] };
+const ranking: RankingResponse = { ...scope, period: 'WEEK_KST', generatedAt: '', items: [] };
 function login(id = 1) { useAuthStore.setState({ accessToken: 'test-session', user: { id, name: '테스터', email: 'test@example.com', role: 'USER', createdAt: '' } }); }
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: () => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = () => no(new Error()); }); return { promise, resolve, reject }; }
 beforeEach(() => { localStorage.clear(); vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true, pointsGranted: 0 }); });
@@ -144,7 +144,7 @@ describe('PRAC-01·08·15·16 서버 기록 훅', () => {
     rerender({ filter: { mode: 'challenge', siteId: 'basic', venueId: null } });
     expect(result.current.uploadState.status).toBe('idle');
     await waitFor(() => expect(result.current.ranking.loading).toBe(false));
-    expect(getRanking).toHaveBeenLastCalledWith('challenge', 'basic', undefined);
+    expect(getRanking).toHaveBeenLastCalledWith('challenge', 'basic', undefined, 'WEEK_KST');
     act(() => useAuthStore.getState().clearAuth());
     expect(result.current.records.data).toEqual({});
   });
@@ -202,7 +202,10 @@ describe('PRAC-01·08·15·16 서버 기록 훅', () => {
     await act(async () => { if (finish === 'resolve') pending.resolve({ id: 1, bestUpdated: true, pointsGranted: 0 }); else pending.reject(); await upload; });
     // Then
     expect(postResult).toHaveBeenCalledTimes(1);
-    expect(getRanking).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(getRanking).mock.calls).toEqual([
+      ['practice', 'basic', 'kspo-dome', 'WEEK_KST'],
+      ['practice', 'basic', 'kspo-dome', 'WEEK_KST'],
+    ]);
   });
 
   it('인증_토큰만있고사용자없음_익명취급', async () => {
@@ -215,4 +218,15 @@ describe('PRAC-01·08·15·16 서버 기록 훅', () => {
     expect(result.current.userId).toBeNull();
     expect(getMyRecords).not.toHaveBeenCalled();
   });
+});
+
+it('UIR-MK-21 restores my rank after token refresh', async () => {
+  login();
+  const { result } = renderHook(() => usePracticeBackend(scope));
+  await waitFor(() => expect(result.current.ranking.loading).toBe(false));
+  expect(result.current.ranking.data?.me).toBeUndefined();
+  const me = { rank: 12, nickname: 'player', reachedRound: 3, totalMs: 900 };
+  vi.mocked(getRanking).mockResolvedValueOnce({ ...ranking, me });
+  await act(async () => useAuthStore.setState({ accessToken: 'renewed-session' }));
+  expect(result.current.ranking.data?.me).toEqual(me);
 });

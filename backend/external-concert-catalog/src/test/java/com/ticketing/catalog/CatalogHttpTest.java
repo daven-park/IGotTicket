@@ -105,7 +105,9 @@ class CatalogHttpTest {
                   {"id":1,"source":"YES24","externalId":"later","title":"Synthetic late show",
                    "venue":null,"startDate":"2027-02-01","endDate":"2027-02-01",
                    "posterUrl":null,"detailUrl":"https://example.test/later","lastSeenAt":"2026-12-01T12:30:45"}],
-                  "totalElements":3,"totalPages":1,"page":0,"size":20},"message":null}
+                  "totalElements":3,"totalPages":1,"page":0,"size":20,
+                  "lastSeenBySource":{"NOL_TICKET":null,"INTERPARK":null,
+                   "MELON_TICKET":"2026-12-01T12:30:45","YES24":"2026-12-01T12:30:45"}},"message":null}
                 """));
     }
 
@@ -142,8 +144,11 @@ class CatalogHttpTest {
     void returnsEmptyPageMetadata(String query, int page, int size, int count, int pages) throws Exception {
         var expected = JSON.createObjectNode();
         expected.put("success", true).putNull("message");
-        expected.putObject("data").put("totalElements", count).put("totalPages", pages)
-                .put("page", page).put("size", size).putArray("content");
+        var data = expected.putObject("data").put("totalElements", count).put("totalPages", pages)
+                .put("page", page).put("size", size);
+        data.putArray("content");
+        data.putObject("lastSeenBySource").putNull("NOL_TICKET").putNull("INTERPARK")
+                .put("MELON_TICKET", "2026-12-01T12:30:45").put("YES24", "2026-12-01T12:30:45");
         assertThat(getJson(CATALOG_PATH + "?" + query, 200)).isEqualTo(expected);
     }
 

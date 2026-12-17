@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -30,4 +31,17 @@ public interface ExternalConcertRepository extends JpaRepository<ExternalConcert
     long countWindow(String source, LocalDate startFrom, LocalDate startTo);
 
     Page<ExternalConcert> findBySource(ConcertSource source, Pageable pageable);
+
+    @Query("""
+            SELECT concert.source AS source, MAX(concert.lastSeenAt) AS lastSeenAt
+            FROM ExternalConcert concert
+            GROUP BY concert.source
+            """)
+    List<SourceLastSeen> findLastSeenBySource();
+
+    interface SourceLastSeen {
+        ConcertSource getSource();
+
+        LocalDateTime getLastSeenAt();
+    }
 }

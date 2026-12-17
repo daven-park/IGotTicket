@@ -18,6 +18,16 @@ import com.ticketing.backend.global.security.RestAccessDeniedHandler;
 import com.ticketing.backend.global.util.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.web.method.annotation.AuthenticationPrincipalArgumentResolver;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import com.ticketing.backend.domain.practice.repository.PracticeBestRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Map;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -144,5 +154,51 @@ class PracticeResultControllerTest {
 
     private AuthenticatedUser principal() {
         return AuthenticatedUser.fromClaims(42L, "practice@example.test", "USER");
+    }
+}
+
+class PracticeResultControllerPersonalRankingTest extends PracticePostgresTestSupport {
+    @Autowired PracticeBestRepository bests;
+    @Autowired JdbcTemplate jdbc;
+
+    @Test
+    @DisplayName("UIR-MK-21 returns my rank outside the limit and no personalized rank to guests")
+    void personalRankOutsideLimit() throws Exception {
+        var now = Instant.parse("2026-12-16T01:00:00Z");
+        for (long id : new long[]{41, 42}) {
+            jdbc.update("""
+                    INSERT INTO practice_best (user_id, mode, site_id, venue_id, reached_round, total_ms, updated_at)
+                    VALUES (?, 'practice', 'basic', 'kspo-dome', 5, 1000, '2026-12-16 00:00:00')
+                    """, id);
+        }
+        var practiceQueries = new PracticeQueryService(bests, ids -> Map.of(41L, "같은 닉네임", 42L, "같은 닉네임"),
+                Clock.fixed(now, ZoneOffset.UTC));
+        var endpoint = MockMvcBuilders.standaloneSetup(new PracticeController(mock(PracticeService.class), practiceQueries))
+                .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
+                .build();
+        var ranking = get("/api/practice/ranking").param("mode", "practice").param("siteId", "basic")
+                .param("venueId", "kspo-dome").param("period", "DAILY").param("limit", "1");
+        var principal = AuthenticatedUser.fromClaims(42L, "practice@example.test", "USER");
+        try {
+            SecurityContextHolder.getContext().setAuthentication(
+                    UsernamePasswordAuthenticationToken.authenticated(principal, null, principal.getAuthorities()));
+            endpoint.perform(ranking).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.items.length()").value(1))
+                    .andExpect(jsonPath("$.data.items[0].rank").value(1))
+                    .andExpect(jsonPath("$.data.me.rank").value(2))
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(header().string("Vary", "Authorization"))
+                    .andExpect(jsonPath("$.data.me.nickname").value("같은 닉네임"))
+                    .andExpect(jsonPath("$.data.me.reachedRound").value(5))
+                    .andExpect(jsonPath("$.data.me.totalMs").value(1000))
+                    .andExpect(jsonPath("$.data.me.userId").doesNotHaveJsonPath())
+                    .andExpect(jsonPath("$.data.items[0].userId").doesNotHaveJsonPath());
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        endpoint.perform(ranking).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.me").doesNotExist())
+                .andExpect(jsonPath("$.data.items[0].rank").value(1))
+                .andExpect(jsonPath("$.data.items[0].nickname").value("같은 닉네임"));
     }
 }

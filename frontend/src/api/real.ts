@@ -6,7 +6,10 @@ import type {
 
 type RealResponse<T> = { success: true; data: T; message: null };
 type RealErrorResponse = { success: false; data: null; message: string; code?: RealErrorCode };
-export type RealResultWithPoints = (RealResult | RealPublicResult) & { pointsGranted?: number };
+export type RealResultWithPoints = (RealResult | RealPublicResult) & {
+  pointsGranted?: number;
+  pointsBySource?: Record<'REAL_PERSONAL' | 'REAL_PUBLIC_SUCCESS' | 'REAL_PUBLIC_JOIN', number>;
+};
 type RealResultResponse = RealResultWithPoints & { pointsGranted: number };
 
 export async function getRealTemplates(): Promise<RealTemplates> {

@@ -253,13 +253,13 @@ describe('UIR-ROUND-04 public result ranking', () => {
 
 describe('UIR-BET-02 bet settlement', () => {
   it('shows pending, won and lost settlements from my bet', async () => {
-    for (const [bet, label] of [['PLACED', '정산 대기'], ['WON', '지급 +151 P'], ['LOST', '차감 −101 P']]) {
+    for (const [bet, label] of [['PLACED', '정산 대기'], ['WON', '당첨 지급 +151 P'], ['LOST', '도전 실패']]) {
       setupRanking(ranking, { ...result, outcome: 'NOT_FINISHED', mode: bet === 'LOST' ? 'PUBLIC' : undefined }, { betStatus: 200, bet });
       showResult();
 
       const settlement = within(await screen.findByRole('region', { name: '배수 도전 정산' }));
       expect(get).toHaveBeenCalledWith(betPath);
-      expect(settlement.getByText('좌석 확보 ×1.5, 101 P')).toBeTruthy();
+      expect(settlement.getByText('좌석 확보 ×1.5')).toBeTruthy();
       expect(settlement.getByText(label)).toBeTruthy();
       cleanup();
     }
@@ -336,5 +336,64 @@ describe('UIR-BET-04 monthly bet ranking', () => {
     expect(await screen.findByText('월간 도전 랭킹을 불러오지 못했습니다.')).toBeTruthy();
     expect(screen.getByRole('heading', { name: '예매 성공' })).toBeTruthy();
     expect(screen.getByRole('region', { name: '20:00 회차 랭킹' })).toBeTruthy();
+  });
+});
+
+describe('Room rewards', () => {
+  const publicResult = {
+    ...result, pointsGranted: 132,
+    pointsBySource: { REAL_PERSONAL: 0, REAL_PUBLIC_SUCCESS: 122, REAL_PUBLIC_JOIN: 10 },
+  };
+
+  it("UIR-MK-23 renders the room's granted points by source type and keeps historical totals readable", async () => {
+    setupRanking(ranking, publicResult, { roomDetail: null });
+    await act(async () => showResult());
+    const rewards = within(screen.getByRole('region', { name: '포인트' }));
+    expect(rewards.getAllByRole('term').map((row) => row.textContent)).toEqual(['공용 성공', '공용 참여', '실전 보상 합계']);
+    expect(rewards.getAllByRole('definition').map((row) => row.textContent)).toEqual(['+122 P', '+10 P', '+132 P']);
+    cleanup();
+
+    setupRanking(ranking, { ...result, mode: undefined, pointsGranted: 80,
+      pointsBySource: { REAL_PERSONAL: 80, REAL_PUBLIC_SUCCESS: 0, REAL_PUBLIC_JOIN: 0 } });
+    await act(async () => showResult());
+    expect(screen.getByText('개인 성공').nextElementSibling?.textContent).toBe('+80 P');
+    expect(screen.queryByText('공용 참여')).toBeNull();
+    cleanup();
+
+    setupRanking(ranking, { ...result, pointsGranted: 77 }, { roomDetail: null });
+    await act(async () => showResult());
+    expect(screen.getByText('실전 보상 합계').nextElementSibling?.textContent).toBe('+77 P');
+    expect(screen.queryByText('공용 성공')).toBeNull();
+  });
+
+  it('UIR-MK-23 shows the bet stake and win once each apart from real grants', async () => {
+    setupRanking(ranking, publicResult, { betStatus: 200, bet: 'WON' });
+    await act(async () => showResult());
+    const settlement = screen.getByRole('region', { name: '배수 도전 정산' });
+    expect(settlement.contains(screen.getByText('등록 차감 −101 P'))).toBe(true);
+    expect(settlement.contains(screen.getByText('당첨 지급 +151 P'))).toBe(true);
+    expect(screen.getByText('실전 보상 합계').nextElementSibling?.textContent).toBe('+132 P');
+  });
+
+  it('UIR-MK-23 hides bet lines when no bet was placed or bets are off', async () => {
+    for (const betStatus of [204, 404]) {
+      setupRanking(ranking, publicResult, { betStatus });
+      await act(async () => showResult());
+      expect(screen.getByText('+132 P')).toBeTruthy();
+      expect(screen.queryByText(/등록 차감|당첨 지급/)).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('UIR-MK-23 shows the stake once for placed and lost bets and the win only when won', async () => {
+    for (const bet of ['PLACED', 'LOST', 'WON']) {
+      setupRanking(ranking, result, { betStatus: 200, bet });
+      await act(async () => showResult());
+      const settlement = screen.getByRole('region', { name: '배수 도전 정산' });
+      expect(settlement.textContent?.match(/101 P/g)).toHaveLength(1);
+      expect(screen.getByText('등록 차감 −101 P')).toBeTruthy();
+      expect(screen.queryAllByText(/당첨 지급/)).toHaveLength(bet === 'WON' ? 1 : 0);
+      cleanup();
+    }
   });
 });

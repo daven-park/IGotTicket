@@ -258,7 +258,26 @@ P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 
 
 - `source`: `NOL_TICKET`, `INTERPARK`, `MELON_TICKET`, `YES24`. `INTERNAL`이나 알 수 없는 값은 400.
 - `page` ≥ 0, `size` 1~50 (기본 20). 범위 밖이거나 숫자가 아니면 400. 숫자 형식 오류의 400은 전역 처리라 다른 API에도 적용된다. 정렬은 `startDate` 오름차순, 같으면 `id` 오름차순.
-- 응답 `data`: `PageResponse<ExternalConcertResponse>`
+- 응답 `data`는 기존 `content`, `totalElements`, `totalPages`, `page`, `size`를 유지하고 `lastSeenBySource`를 추가한다(UIR-MK-28).
+- `lastSeenBySource`는 요청 출처, 날짜 범위, 페이지와 관계없이 모든 외부 출처의 저장 행 전체에서 구한 최신 `last_seen_at`을 담는다. 시각은 `lastSeenAt`과 같은 ISO LocalDateTime이며 저장 행이 없는 출처의 값은 `null`이다. 목록이 비어도 같은 기준을 적용한다.
+
+```json
+{
+  "content": [],
+  "totalElements": 0,
+  "totalPages": 0,
+  "page": 0,
+  "size": 20,
+  "lastSeenBySource": {
+    "NOL_TICKET": null,
+    "INTERPARK": null,
+    "MELON_TICKET": null,
+    "YES24": "2026-11-24T12:00:00"
+  }
+}
+```
+
+`content` 항목 예시
 
 ```json
 { "id": 1, "source": "YES24", "externalId": "61224", "title": "...", "venue": "...",
@@ -271,7 +290,7 @@ P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 
 
 ## 콘텐츠 확장 API (계획 — 미구현)
 
-> 수락 기준과 테스트는 [콘텐츠 명세](CONTENT_SPEC.md)를 따른다. 티켓팅 연습 게임의 기록 API는 아래 표와 별도이며 [practice 계약](services/practice.md#백엔드-계약-게임-전용)을 따른다. 인증 `POST /api/practice/results`(201), 인증 `GET /api/practice/records/me`, 공개 `GET /api/practice/ranking`(200)과 프론트 연동을 구현했다(프론트는 mock 검증, 실제 통합·배포는 미실행).
+> 수락 기준과 테스트는 [콘텐츠 명세](CONTENT_SPEC.md)를 따른다. 티켓팅 연습 게임의 기록 API는 아래 표와 별도이며 [practice 계약](services/practice.md#백엔드-계약-게임-전용)을 따른다. 인증 `POST /api/practice/results`(201), 인증 `GET /api/practice/records/me`, 공개 `GET /api/practice/ranking`(200, 선택 인증 시 `me`, `period=WEEK_KST` 추가 — UIR-MK-21·24, `Cache-Control: no-store`·`Vary: Authorization`)과 프론트 연동을 구현했다(프론트는 mock 검증, 실제 통합·배포는 미실행).
 
 | Method | URL | Query/Body | Response | 인증 | ID |
 |--------|-----|-----------|----------|------|----|
@@ -476,11 +495,11 @@ type RealRoundRanking = {
 | GET | `/api/points/me` | `200`, 잔액과 KST 오늘 집계 |
 | GET | `/api/points/history?page=0&size=20` | `200`, 포인트 지급 이력 `PageResponse` |
 | POST | `/api/practice/results` | 기존 `201` 응답의 `data`에 필수 정수 `pointsGranted` 추가 |
-| GET | `/api/real/rooms/{roomId}/result` | 기존 `200 RealResult` 또는 `RealPublicResult`의 `data`에 필수 정수 `pointsGranted` 추가 |
+| GET | `/api/real/rooms/{roomId}/result` | 기존 `200 RealResult` 또는 `RealPublicResult`의 `data`에 필수 정수 `pointsGranted`, 객체 `pointsBySource` 추가 |
 
 `/api/points/**`는 Bearer 로그인이 필요하며 요청자 본인의 원장만 반환한다. 인증이 없거나 유효하지 않으면 `401`이다. 챌린지 제출의 선택 필드와 실전 결과 응답은 아래 계약을 따른다.
 
-`GET /api/points/me`의 `balance`는 전체 잔액이다. `today.challengeGranted`는 오늘 챌린지 지급 합계, `today.personalPaidRounds`는 오늘 1P 이상 지급받은 실전 개인 판 수, `today.betsPlaced`는 오늘 배수 도전 등록 건수다. 해당 행이 없으면 각 합계와 횟수는 0이다.
+`GET /api/points/me`의 `balance`는 전체 잔액이다. `today.gameGranted`는 한국 시간 오늘 00시 이상 다음 날 00시 미만에 등록된 `CHALLENGE`, `REAL_PERSONAL`, `REAL_PUBLIC_SUCCESS`, `REAL_PUBLIC_JOIN`, `BET_WIN`의 지급 합계다. 펫 보상, 펫 구매, 도전 등록 차감은 제외한다. `today.challengeGranted`는 오늘 챌린지 지급 합계, `today.personalPaidRounds`는 오늘 1P 이상 지급받은 실전 개인 판 수, `today.betsPlaced`는 오늘 배수 도전 등록 건수다. 해당 행이 없으면 각 합계와 횟수는 0이다.
 
 ```json
 {
@@ -489,6 +508,7 @@ type RealRoundRanking = {
     "balance": 1240,
     "today": {
       "challengeGranted": 300,
+      "gameGranted": 630,
       "challengeCap": 300,
       "personalPaidRounds": 2,
       "personalCap": 5,
@@ -532,7 +552,7 @@ type RealRoundRanking = {
 
 game은 TLS와 `X-Practice-Service` 브리지 인증으로 core의 `POST /internal/points/challenge`를 호출한다. 요청은 `{ userId, resultId, reachedRound, submissionId? }`이며 `userId`, `resultId`는 양의 정수, `reachedRound`는 1~10000 정수, `submissionId`는 선택 UUID 문자열이다. 성공 시 `200`과 래퍼 없는 `{ "pointsGranted": 10 }`을 반환한다. 활성 브리지의 인증 실패는 `403`, 잘못된 요청은 `400`이다. 출처 키와 재시도는 [포인트 서비스](services/points.md#트랜잭션과-응답)를 따른다.
 
-실전 결과의 `pointsGranted`는 해당 방과 참가자의 지급 합계다. 두 모드 모두 원장에 지급이 없으면 0이다. 기존처럼 개인 응답에는 `mode`를 생략한다.
+실전 결과의 `pointsBySource`는 해당 방과 참가자의 개인 성공, 공용 성공, 공용 참여 지급액을 각각 정수로 담는다. 세 키를 항상 반환하며 지급 기록이 없는 항목은 0이다. `pointsGranted`는 이 세 값의 합이다. 배수 도전 차감과 지급은 별도 도전 조회에서 확인한다. 두 모드 모두 원장에 지급이 없으면 0이다. 기존처럼 개인 응답에는 `mode`를 생략한다.
 
 ```json
 {
@@ -546,7 +566,8 @@ game은 TLS와 `X-Practice-Service` 브리지 인증으로 core의 `POST /intern
     "botCount": 1000,
     "seat": { "grade": "VIP", "section": "VIP", "row": "1", "number": 4 },
     "totalMs": 12500,
-    "pointsGranted": 174
+    "pointsGranted": 174,
+    "pointsBySource": { "REAL_PERSONAL": 174, "REAL_PUBLIC_SUCCESS": 0, "REAL_PUBLIC_JOIN": 0 }
   },
   "message": null
 }
@@ -567,7 +588,8 @@ game은 TLS와 `X-Practice-Service` 브리지 인증으로 core의 `POST /intern
     "botCount": 9976,
     "seat": { "grade": "VIP", "section": "VIP", "row": "1", "number": 4 },
     "totalMs": 12500,
-    "pointsGranted": 210
+    "pointsGranted": 210,
+    "pointsBySource": { "REAL_PERSONAL": 0, "REAL_PUBLIC_SUCCESS": 200, "REAL_PUBLIC_JOIN": 10 }
   },
   "message": null
 }

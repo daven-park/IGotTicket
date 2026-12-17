@@ -1,4 +1,5 @@
 export interface PointsToday {
+  gameGranted?: number;
   challengeGranted: number;
   challengeCap: number;
   personalPaidRounds: number;
