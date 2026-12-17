@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { concerts } from '../features/practice/concertExamples';
 import ConcertNotice from '../features/practice/ConcertNotice';
 import OpeningClock from '../features/practice/OpeningClock';
 import { Link } from 'react-router-dom';
@@ -54,6 +55,14 @@ export default function QuickClick() {
   const { offset, failed } = useServerOffset();
   const serverOffset = offset ?? 0;
   const [round, setRound] = useState<Round>({ phase: 'ready' });
+  const [site, setSite] = useState(0);
+  const [session, setSession] = useState(0);
+  const selectSite = useCallback((index: number) => {
+    setSite(index);
+    setSession(0);
+  }, []);
+  const concert = concerts[site];
+  const meron = concert.id === 'melon';
   const ownerId = useAuthStore(signedInAccount);
   const unpersisted = useRef(new Map<number | null, QuickClickRecords>());
   const activeRound = useRef<ActiveRound | null>(null);
@@ -160,7 +169,7 @@ export default function QuickClick() {
   const markedBin = resultBin >= 0 && resultBin < distribution.length;
   const bookingStyle = countdown
     ? 'border-[#595972] bg-[#3a3a52] text-[#c7c7e0] shadow-[5px_5px_0_#000]'
-    : 'border-white bg-[#ff2e2e] text-[#0b0b12] shadow-[5px_5px_0_#9e0000]';
+    : 'border-white bg-[var(--brand)] text-white';
 
   return (
     <section className="bg-[#0b0b12] px-4 pt-8 pb-16 text-white sm:px-8 sm:pt-10">
@@ -170,7 +179,7 @@ export default function QuickClick() {
             <p className={`${pixelFont} text-xs text-[#35e1ff]`}>QUICK CLICK</p>
             <h1 className="text-[32px] font-extrabold [text-shadow:3px_3px_0_#9e0000]">빠른 클릭</h1>
             <p className="text-[15px] text-[#c7c7e0]">
-              공연과 회차를 선택하고 공지를 확인하세요. 오픈 시각에 맞춰 예매하면 {number.format(N)}명 기준 순위를 볼 수 있습니다.
+              가상 예매처와 회차를 고르고 준비 사항을 확인하세요. 실제 판매와 무관한 PC 예매 연습입니다. 오픈 시각에 맞춰 예매하면 {number.format(N)}명 기준 순위를 볼 수 있습니다.
             </p>
             {failed && (
               <div role="status" className="text-sm text-[#ffd23f]">
@@ -186,9 +195,14 @@ export default function QuickClick() {
           </div>
         </header>
 
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.2fr)]">
-          <ConcertNotice playing={playing} />
-          <div className="flex min-w-0 flex-col items-center justify-center gap-5 rounded-2xl border border-slate-700 bg-[#15151f] p-4 text-center sm:p-8 lg:sticky lg:top-20">
+        <div style={{ '--brand': concert.color, '--tint': meron ? '#e4f8ef' : '#eeefff' } as CSSProperties}
+          className="grid items-start gap-4 rounded-2xl border-t-4 border-[var(--brand)] bg-[var(--tint)] p-3 break-keep text-slate-950 sm:p-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.2fr)]">
+          <ConcertNotice site={site} session={session} playing={playing} onSite={selectSite} onSession={setSession} />
+          <div className={`flex min-w-0 flex-col items-center justify-center gap-5 p-4 text-center text-white sm:p-8 lg:sticky lg:top-20 ${meron
+            ? 'bg-[#092d28]' : 'rounded-2xl bg-[#191936] lg:col-start-2 lg:row-start-2 lg:row-span-2'}`}>
+            <p aria-label="예매 대상" className="text-sm font-bold">
+              {concert.site} / {concert.artist} / {concert.dates[session]}
+            </p>
             {!completed && (
               <>
                 <OpeningClock offset={offset} failed={failed} active={playing ? round : null} />
@@ -232,9 +246,9 @@ export default function QuickClick() {
             <button key={playing ? 'book' : round.phase === 'ready' ? 'start' : 'retry'}
               type="button" disabled={round.phase === 'ready' && offset === null && !failed}
               aria-disabled={playing ? countdown : undefined} onClick={playing ? book : startRound}
-              className={`${buttonStyle} w-full rounded-xl py-5 text-[22px] ${playing
-                ? `${bookingStyle} py-5 text-[22px] sm:px-16`
-                : 'border-white bg-white text-[#0b0b12] shadow-[5px_5px_0_#000] disabled:opacity-50'}`}>
+              className={`${buttonStyle} w-full py-5 text-[22px] ${meron ? 'rounded-md' : 'rounded-full'} ${playing
+                ? bookingStyle
+                : 'border-transparent bg-[var(--brand)] text-white disabled:opacity-50'}`}>
               {playing ? '예매하기' : round.phase === 'ready' ? '시작' : '다시 하기'}
             </button>
             {!completed && <p className="text-[13px] text-[#c7c7e0]">오픈 전에 누르면 실패</p>}
