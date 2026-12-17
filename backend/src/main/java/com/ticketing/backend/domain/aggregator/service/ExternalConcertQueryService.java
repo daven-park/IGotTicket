@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.aggregator.service;
 
+import com.ticketing.backend.domain.aggregator.dto.ExternalConcertPageResponse;
 import com.ticketing.backend.domain.aggregator.dto.ExternalConcertResponse;
 import com.ticketing.backend.domain.aggregator.entity.ConcertSource;
 import com.ticketing.backend.domain.aggregator.entity.ExternalConcert;
@@ -15,9 +16,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 
 /** Public read of collected listings (AGG-13). Invalid input raises IllegalArgumentException (400). */
@@ -31,11 +35,11 @@ public class ExternalConcertQueryService {
 
     private final ExternalConcertRepository repository;
 
-    public PageResponse<ExternalConcertResponse> getConcerts(String source, int page, int size) {
+    public ExternalConcertPageResponse getConcerts(String source, int page, int size) {
         return getConcerts(source, page, size, null, null);
     }
 
-    public PageResponse<ExternalConcertResponse> getConcerts(
+    public ExternalConcertPageResponse getConcerts(
             String source, int page, int size, String startFrom, String startTo
     ) {
         Pageable pageable = pageRequest(page, size);
@@ -46,17 +50,33 @@ public class ExternalConcertQueryService {
             throw new IllegalArgumentException("startFrom은 startTo 이하여야 합니다.");
         }
 
+        Page<ExternalConcert> concerts;
         if (from != null || to != null || pageable.getOffset() > Integer.MAX_VALUE) {
             String sourceName = sourceFilter.map(Enum::name).orElse(null);
             var rows = repository.findWindow(sourceName, from, to, pageable.getOffset(), size);
             long total = repository.countWindow(sourceName, from, to);
-            return PageResponse.from(new PageImpl<>(rows, pageable, total).map(ExternalConcertResponse::from));
+            concerts = new PageImpl<>(rows, pageable, total);
+        } else {
+            concerts = sourceFilter.isPresent()
+                    ? repository.findBySource(sourceFilter.get(), pageable)
+                    : repository.findAll(pageable);
         }
 
-        Page<ExternalConcert> concerts = sourceFilter.isPresent()
-                ? repository.findBySource(sourceFilter.get(), pageable)
-                : repository.findAll(pageable);
-        return PageResponse.from(concerts.map(ExternalConcertResponse::from));
+        return ExternalConcertPageResponse.from(
+                PageResponse.from(concerts.map(ExternalConcertResponse::from)), lastSeenBySource());
+    }
+
+    private Map<ConcertSource, LocalDateTime> lastSeenBySource() {
+        Map<ConcertSource, LocalDateTime> timestamps = new EnumMap<>(ConcertSource.class);
+        for (ConcertSource source : ConcertSource.values()) {
+            if (source != ConcertSource.INTERNAL) {
+                timestamps.put(source, null);
+            }
+        }
+        for (var row : repository.findLastSeenBySource()) {
+            timestamps.put(row.getSource(), row.getLastSeenAt());
+        }
+        return timestamps;
     }
 
     private static LocalDate parseStartDate(String value, String parameter) {

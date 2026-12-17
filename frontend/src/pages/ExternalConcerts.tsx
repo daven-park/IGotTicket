@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getExternalConcerts } from '../api/externalConcert';
-import { PageResponse } from '../types/common';
+import { getExternalConcerts, type ExternalConcertPage } from '../api/externalConcert';
 import { ExternalConcert, ExternalConcertSource } from '../types/externalConcert';
 
 const PAGE_SIZE = 20;
@@ -27,7 +26,7 @@ const SOURCE_TABS: { source?: ExternalConcertSource; label: string }[] = [
 type LoadState =
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'done'; result: PageResponse<ExternalConcert> };
+  | { status: 'done'; result: ExternalConcertPage };
 
 /** "2026-12-25" → "2026.12.25"; a one-day run shows a single date (AGG-15). */
 function formatPeriod(startDate: string, endDate: string) {
@@ -127,6 +126,12 @@ export default function ExternalConcerts() {
 
   const isLoading = state.status === 'loading';
   const concerts = state.status === 'done' ? state.result.content : [];
+  const lastSeenBySource = state.status === 'done' ? state.result.lastSeenBySource : null;
+  const visibleLastSeen = SOURCE_TABS.flatMap(({ source: candidate, label }) => {
+    if (!candidate || (source && source !== candidate)) return [];
+    const seenAt = lastSeenBySource?.[candidate];
+    return seenAt ? [{ label, seenAt }] : [];
+  });
   const hasNoCollector = source === 'NOL_TICKET' || source === 'INTERPARK';
 
   return (
@@ -137,10 +142,25 @@ export default function ExternalConcerts() {
             <h1 id="external-concerts-title" className="text-[32px] font-extrabold tracking-[-1px]">콘서트 모아보기</h1>
             <p className={`mt-2 text-[15px] ${mutedClass}`}>여러 예매처에 등록된 공연을 출처별로 모아 보여 줍니다. 예매는 각 예매처 페이지에서 합니다.</p>
           </div>
-          <p className={`text-[13px] ${mutedClass}`}>
-            <span>수집 중: 멜론티켓, YES24</span>,{' '}
-            <span>준비 중: NOL티켓, 인터파크</span>
-          </p>
+          <div className={`flex flex-col gap-1 text-[13px] ${mutedClass}`}>
+            {visibleLastSeen.length > 0 && (
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <span id="external-concerts-last-seen">마지막 확인</span>
+                <ul aria-labelledby="external-concerts-last-seen" className="flex flex-wrap gap-x-3 gap-y-1">
+                  {visibleLastSeen.map(({ label, seenAt }) => (
+                    <li key={label}>
+                      {label}{' '}
+                      <time dateTime={seenAt} className="font-mono font-bold">{seenAt.slice(0, 16).replace('T', ' ')}</time>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <p>
+              <span>수집 중: 멜론티켓, YES24</span>,{' '}
+              <span>준비 중: NOL티켓, 인터파크</span>
+            </p>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--color-border)] pb-4">

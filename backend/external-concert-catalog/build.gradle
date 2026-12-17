@@ -24,6 +24,7 @@ sourceSets.main.java {
     include 'com/ticketing/backend/domain/aggregator/collector/PerformancePeriod.java'
     include 'com/ticketing/backend/domain/aggregator/collector/ScrapedConcert.java'
     include 'com/ticketing/backend/domain/aggregator/controller/ExternalConcertController.java'
+    include 'com/ticketing/backend/domain/aggregator/dto/ExternalConcertPageResponse.java'
     include 'com/ticketing/backend/domain/aggregator/dto/ExternalConcertResponse.java'
     include 'com/ticketing/backend/domain/aggregator/entity/ConcertSource.java'
     include 'com/ticketing/backend/domain/aggregator/entity/ExternalConcert.java'

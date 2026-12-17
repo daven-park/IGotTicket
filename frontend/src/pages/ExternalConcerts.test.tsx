@@ -105,6 +105,62 @@ it('does not show a page-derived last-seen label for loaded concerts', async () 
   expect(screen.queryByText('마지막 확인 (현재 페이지)')).toBeNull();
 });
 
+const lastSeenBySource = {
+  MELON_TICKET: '2026-12-15T09:00:00',
+  YES24: '2026-12-16T18:30:15',
+  NOL_TICKET: null,
+  INTERPARK: null,
+};
+
+it('UIR-MK-28 shows the last seen time per source when present and hides it when empty', async () => {
+  const api = vi.mocked(getExternalConcerts);
+  api.mockResolvedValueOnce({ ...page([concert()]), lastSeenBySource })
+    .mockResolvedValueOnce({ ...page([concert({ title: 'YES24 결과' })]), lastSeenBySource })
+    .mockResolvedValueOnce({ ...page([]), lastSeenBySource })
+    .mockResolvedValueOnce({ ...page([concert({ title: '이전 응답 형식' })]), lastSeenBySource: null })
+    .mockResolvedValueOnce(page([concert({ title: '필드 없는 응답' })]));
+
+  show();
+  const timestamps = async () => within(await screen.findByRole('list', { name: '마지막 확인' }))
+    .getAllByRole('listitem').map((item) => item.textContent);
+  expect(await timestamps()).toEqual(['멜론티켓 2026-12-15 09:00', 'YES24 2026-12-16 18:30']);
+
+  fireEvent.click(screen.getByRole('button', { name: 'YES24' }));
+  await screen.findByText('YES24 결과');
+  expect(await timestamps()).toEqual(['YES24 2026-12-16 18:30']);
+
+  fireEvent.click(screen.getByRole('button', { name: 'NOL티켓' }));
+  await screen.findByText('수집된 공연이 없습니다');
+  expect(screen.queryByText('마지막 확인')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: '전체' }));
+  await screen.findByText('이전 응답 형식');
+  expect(screen.queryByText('마지막 확인')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: 'YES24' }));
+  await screen.findByText('필드 없는 응답');
+  expect(screen.queryByText('마지막 확인')).toBeNull();
+});
+
+it('UIR-MK-28 keeps the last seen time on an empty filtered page', async () => {
+  const api = vi.mocked(getExternalConcerts);
+  api.mockResolvedValueOnce({ ...page([concert()]), lastSeenBySource })
+    .mockResolvedValueOnce({ ...page([concert({ title: 'YES24 첫 페이지' })], { totalPages: 2 }), lastSeenBySource })
+    .mockResolvedValueOnce({ ...page([], { page: 1 }), lastSeenBySource });
+
+  show();
+  await screen.findByText('공연 A');
+  fireEvent.click(screen.getByRole('button', { name: 'YES24' }));
+  await screen.findByText('YES24 첫 페이지');
+  fireEvent.click(screen.getByRole('button', { name: '다음' }));
+
+  await screen.findByText('수집된 공연이 없습니다');
+  expect(api).toHaveBeenLastCalledWith({ source: 'YES24', page: 1, size: 20 });
+  const list = screen.getByRole('list', { name: '마지막 확인' });
+  expect(within(list).getAllByRole('listitem').map((item) => item.textContent))
+    .toEqual(['YES24 2026-12-16 18:30']);
+});
+
 describe('AGG-15 외부 공연 카드', () => {
   it.each([null, '', 'javascript:alert(1)', 'data:image/png;base64,AA==', 'file:///poster.png', '//img.example.test/a.jpg', '/poster.jpg'])(
     '허용하지 않는 포스터 %s는 대체 표시한다', async (posterUrl) => {

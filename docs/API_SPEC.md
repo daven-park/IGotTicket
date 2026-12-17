@@ -258,7 +258,26 @@ P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 
 
 - `source`: `NOL_TICKET`, `INTERPARK`, `MELON_TICKET`, `YES24`. `INTERNAL`이나 알 수 없는 값은 400.
 - `page` ≥ 0, `size` 1~50 (기본 20). 범위 밖이거나 숫자가 아니면 400. 숫자 형식 오류의 400은 전역 처리라 다른 API에도 적용된다. 정렬은 `startDate` 오름차순, 같으면 `id` 오름차순.
-- 응답 `data`: `PageResponse<ExternalConcertResponse>`
+- 응답 `data`는 기존 `content`, `totalElements`, `totalPages`, `page`, `size`를 유지하고 `lastSeenBySource`를 추가한다(UIR-MK-28).
+- `lastSeenBySource`는 요청 출처, 날짜 범위, 페이지와 관계없이 모든 외부 출처의 저장 행 전체에서 구한 최신 `last_seen_at`을 담는다. 시각은 `lastSeenAt`과 같은 ISO LocalDateTime이며 저장 행이 없는 출처의 값은 `null`이다. 목록이 비어도 같은 기준을 적용한다.
+
+```json
+{
+  "content": [],
+  "totalElements": 0,
+  "totalPages": 0,
+  "page": 0,
+  "size": 20,
+  "lastSeenBySource": {
+    "NOL_TICKET": null,
+    "INTERPARK": null,
+    "MELON_TICKET": null,
+    "YES24": "2026-11-24T12:00:00"
+  }
+}
+```
+
+`content` 항목 예시
 
 ```json
 { "id": 1, "source": "YES24", "externalId": "61224", "title": "...", "venue": "...",
