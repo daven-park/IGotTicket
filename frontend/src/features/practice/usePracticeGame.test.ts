@@ -162,7 +162,7 @@ describe('PRAC-02~09·12~14·17 상태 머신과 타이머', () => {
     // When / Then
     act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'basic', mode: 'practice', sourceContent: content }));
     expect(result.current.game.seats).toHaveLength(3000);
-    expect(result.current.game.seats?.at(-1)?.id).toBe(4099);
+    expect(result.current.game.seats?.[2999].id).toBe(4099);
     expect(new Set(result.current.game.seats?.map((seat) => seat.id)).size).toBe(3000);
     expect(result.current.game.poster).toEqual(content.posters[0]);
     act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'nol', mode: 'practice', sourceContent: content }));
@@ -195,7 +195,7 @@ it('PRAC-06 small concert maps never shrink rounds or previews', () => {
       expect(new Set(game.openSeats).size).toBe(game.openSeats.length);
       expect(game.openSeats.every((seat) => seat >= 0 && seat < total)).toBe(true);
       clearRound(() => result.current);
-      expect(result.current.game.history.at(-1)?.details.totalSeats).toBe(total);
+      expect(result.current.game.history[game.round - 1].details.totalSeats).toBe(total);
       expect(result.current.game.nextRoundPreview?.totalSeats).toBe(Math.min(total + 1000, 6000));
       act(() => result.current.nextRound());
     }
