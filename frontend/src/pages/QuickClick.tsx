@@ -206,7 +206,7 @@ export default function QuickClick() {
             </label>)}
         </fieldset>
 
-        <div style={{ '--brand': concert.color, '--tint': meron ? '#e4f8ef' : '#eeefff' } as CSSProperties}
+        <div style={{ '--brand': concert.color, '--tint': concert.color + '13' } as CSSProperties}
           className="grid items-start gap-4 rounded-2xl border-t-4 border-[var(--brand)] bg-[var(--tint)] p-3 break-keep text-slate-950 sm:p-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.2fr)]">
           <ConcertNotice site={site} session={session} playing={playing || inCheckout} onSite={selectSite} onSession={setSession} />
           <div className={`flex min-w-0 flex-col items-center justify-center gap-5 p-4 text-center text-white sm:p-8 lg:sticky lg:top-20 ${meron
@@ -257,7 +257,7 @@ export default function QuickClick() {
             {result && result.ms <= WINDOW_MS && !inCheckout && (
               <button className="min-h-11 font-bold underline underline-offset-4" onClick={() => setInCheckout(true)}>모의 예매 이어가기</button>
             )}
-            {result && inCheckout && <PracticeCheckout concert={concert} session={bookedSession}
+            {result && result.ms <= WINDOW_MS && <PracticeCheckout open={inCheckout} concert={concert} session={bookedSession}
               ms={result.ms} rank={result.rank} onExit={() => setInCheckout(false)} />}
 
             <button key={playing ? 'book' : round.phase === 'ready' ? 'start' : 'retry'}
