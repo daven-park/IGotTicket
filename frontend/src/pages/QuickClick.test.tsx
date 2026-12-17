@@ -22,8 +22,9 @@ function signIn(id = 1) {
   });
 }
 
-async function renderGame() {
+async function renderGame(confirm = true) {
   await act(async () => { render(<MemoryRouter><QuickClick /></MemoryRouter>); });
+  if (confirm) press('공지 확인');
 }
 
 function press(name: string) {
@@ -51,6 +52,10 @@ function stored(ownerId?: number) {
 }
 
 beforeEach(() => {
+  Object.defineProperties(HTMLDialogElement.prototype, {
+    showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+    close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+  });
   __resetServerOffsetForTests();
   vi.useFakeTimers();
   vi.setSystemTime(start);
@@ -198,10 +203,11 @@ describe('UIR-CLICK-04', () => {
 
     cleanup();
     await renderGame();
+    play(-1);
     expect(screen.getByRole('group', { name: '내 최고 기록' })).toBeTruthy();
     expect(within(screen.getByRole('group', { name: '내 최고 기록' })).getByText('0.050s')).toBeTruthy();
 
-    play(25);
+    play(25, '다시 하기');
     expect(stored().best).toEqual({ ms: 25, at: Date.now() + 1234 });
   });
 
@@ -401,8 +407,7 @@ describe('UIR-CLICK-06 account bests and pending uploads', () => {
 
 it('UIR-MK-04 renders countdown open elapsed and early delta on the existing boundaries', async () => {
   await renderGame();
-  const best = screen.getByRole('group', { name: '내 최고 기록' });
-  expect(best.textContent).toContain('—');
+  const best = () => screen.getByRole('group', { name: '내 최고 기록' });
 
   press('시작');
   expect(screen.getByText('OPEN IN')).toBeTruthy();
@@ -412,6 +417,7 @@ it('UIR-MK-04 renders countdown open elapsed and early delta on the existing bou
   advance(29);
   press('예매하기');
   expect(screen.getByText('TOO EARLY')).toBeTruthy();
+  expect(best().textContent).toContain('—');
   expect(screen.getByText('오픈 0.001초 전에 눌렀습니다')).toBeTruthy();
   expect(stored()).toEqual({ records: [{ type: 'EARLY', at: start + 1234 + 2999 }], best: null });
 
@@ -428,7 +434,7 @@ it('UIR-MK-04 renders countdown open elapsed and early delta on the existing bou
   expect(within(result).getByText('0.157s')).toBeTruthy();
   expect(within(result).getByText('RANK #156')).toBeTruthy();
   expect(within(result).getByText('TOP 2%')).toBeTruthy();
-  expect(best.textContent).toContain('0.157s');
+  expect(best().textContent).toContain('0.157s');
 });
 
 it('UIR-MK-04 ignores a repeated start input instead of failing the round early', async () => {
@@ -470,35 +476,36 @@ it('UIR-MK-05 renders the click distribution and account-scoped recent history',
   }));
   await renderGame();
 
-  const chart = screen.getByRole('img', { name: '가상 클릭 분포' });
-  const bars = Array.from(chart.children) as HTMLElement[];
-  expect(bars).toHaveLength(20);
-  expect(parseFloat(bars[0].style.height)).toBe(100);
-  expect(parseFloat(bars[1].style.height)).toBeCloseTo(90.484);
-  expect(parseFloat(bars[19].style.height)).toBeCloseTo(14.957);
+  play(-1);
+  const chart = () => screen.getByRole('img', { name: /^가상 클릭 분포/ });
+  const bars = () => Array.from(chart().children) as HTMLElement[];
+  expect(bars()).toHaveLength(20);
+  expect(parseFloat(bars()[0].style.height)).toBe(100);
+  expect(parseFloat(bars()[1].style.height)).toBeCloseTo(90.484);
+  expect(parseFloat(bars()[19].style.height)).toBeCloseTo(14.957);
   expect(screen.getByRole('link', { name: '좌석 게임으로' }).getAttribute('href')).toBe('/practice');
   expect(screen.getByText(/유효한 최고 기록만 서버에/)).toBeTruthy();
   expect(screen.getByText(/공개 랭킹은 없습니다/)).toBeTruthy();
 
-  const recent = within(screen.getByRole('region', { name: 'RECENT' }));
-  expect(recent.getByText('0.806s')).toBeTruthy();
+  const recent = () => within(screen.getByRole('region', { name: 'RECENT' }));
+  expect(recent().getByText('0.806s')).toBeTruthy();
   act(() => signIn());
-  expect(recent.queryByText('0.806s')).toBeNull();
-  expect(recent.getAllByRole('listitem').map((row) => row.textContent)).toEqual(['시간 초과#10,000', '0.412s#404']);
+  expect(recent().queryByText('0.806s')).toBeNull();
+  expect(recent().getAllByRole('listitem').map((row) => row.textContent)).toEqual(['시간 초과#10,000', '0.412s#404']);
 
-  play(19999);
-  expect(chart.getAttribute('aria-label')).toContain('내 기록 19–20초 구간');
-  expect(bars[19].classList.contains('bg-[#ffd23f]')).toBe(true);
-  expect(recent.getAllByRole('listitem')[0].textContent).toContain('19.999s');
+  play(19999, '다시 하기');
+  expect(chart().getAttribute('aria-label')).toContain('내 기록 19–20초 구간');
+  expect(bars()[19].classList.contains('bg-[#ffd23f]')).toBe(true);
+  expect(recent().getAllByRole('listitem')[0].textContent).toContain('19.999s');
 
   play(20000, '다시 하기');
-  expect(chart.getAttribute('aria-label')).toBe('가상 클릭 분포');
-  expect(bars.every((bar) => !bar.classList.contains('bg-[#ffd23f]'))).toBe(true);
-  expect(recent.getByText('20.000s')).toBeTruthy();
+  expect(chart().getAttribute('aria-label')).toBe('가상 클릭 분포');
+  expect(bars().every((bar) => !bar.classList.contains('bg-[#ffd23f]'))).toBe(true);
+  expect(recent().getByText('20.000s')).toBeTruthy();
 
   act(() => signIn(2));
-  expect(recent.queryAllByRole('listitem')).toHaveLength(0);
-  expect(recent.getByText('아직 기록이 없습니다.')).toBeTruthy();
+  expect(recent().queryAllByRole('listitem')).toHaveLength(0);
+  expect(recent().getByText('아직 기록이 없습니다.')).toBeTruthy();
 });
 
 it('UIR-MK-25 keeps early rounds in recent history without uploading them or changing the best', async () => {
@@ -532,6 +539,9 @@ it('UIR-MK-25 restores early rounds with existing records per account and keeps 
 
   cleanup();
   await renderGame();
+  act(() => signIn(3));
+  play(-1);
+  act(() => signIn(1));
   const recent = within(screen.getByRole('region', { name: 'RECENT' }));
   const rows = () => recent.queryAllByRole('listitem').map((row) => row.textContent);
   expect(rows()).toEqual(['EARLY-', '0.412s#404']);
@@ -570,13 +580,14 @@ it('UIR-MK-25 sends nothing on an early round and retries the pending best only 
 
 describe('QC-01', () => {
   it('switches concert notices and sessions before booking', async () => {
-    await renderGame();
+    await renderGame(false);
     const concert = screen.getByLabelText<HTMLSelectElement>('연습 공연');
     const session = screen.getByLabelText<HTMLSelectElement>('관람 회차');
     expect(screen.getByText(/선예매 입장 게이트/)).toBeTruthy();
     expect(screen.getByText(/165,000원/)).toBeTruthy();
     expect(screen.getByText(/총 4매/)).toBeTruthy();
     expect(screen.getByText(/로그인/,{ selector: 'li' })).toBeTruthy();
+    press('공지 확인');
     fireEvent.change(session, { target: { value: '2' } });
     fireEvent.change(concert, { target: { value: 'melon' } });
     expect(session.selectedIndex).toBe(0);
@@ -587,6 +598,7 @@ describe('QC-01', () => {
     expect(screen.getByText(/출차/)).toBeTruthy();
     expect(screen.queryByText(/선예매 입장 게이트/)).toBeNull();
     expect(screen.getByRole('link', { name: '공연 공지 원문' }).getAttribute('href')).toContain('/40039');
+    press('공지 확인');
     fireEvent.change(session, { target: { value: '1' } });
     press('시작');
     expect(concert.disabled && session.disabled).toBe(true);
@@ -632,6 +644,7 @@ describe('QC-02', () => {
     expect(session.selectedIndex).toBe(2);
     expect(screen.getByLabelText('예매 대상').textContent).toContain('06.14');
     fireEvent.click(meron);
+    press('공지 확인');
     expect(concert.value).toBe('melon');
     expect(session.selectedIndex).toBe(0);
     const row = screen.getByRole<HTMLInputElement>('radio', { name: '01.16 (토) 17:00' });
@@ -648,7 +661,7 @@ describe('QC-02', () => {
   });
 
   it('separates official examples from optional personal checks', async () => {
-    await renderGame();
+    await renderGame(false);
     const check = screen.getByRole('checkbox', { name: /본인인증/ });
     expect(screen.getByRole('checkbox', { name: /실물 배송/ })).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: /선예매 인증/ })).toBeTruthy();
@@ -659,13 +672,68 @@ describe('QC-02', () => {
     fireEvent.click(check);
     expect(screen.getByText('0 / 4')).toBeTruthy();
     fireEvent.click(check);
+    press('공지 확인');
     fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
     expect(screen.getByText('0 / 4')).toBeTruthy();
     expect(screen.getByText(/5분 전/)).toBeTruthy();
     expect(screen.getByText(/대기번호가 뜨면/)).toBeTruthy();
     expect(screen.getByRole('link', { name: '새로고침 공지 사례' }).getAttribute('href')).toContain('noticeNo=5');
     expect(screen.getByRole('link', { name: '이용 후기' }).getAttribute('href')).toContain('melon-ticketing');
+    press('공지 확인');
     press('시작');
     expect(screen.getByText('OPEN IN')).toBeTruthy();
+  });
+});
+
+describe('QC-03', () => {
+  it('opens the site notice before practice and allows review', async () => {
+    await renderGame(false);
+    const notice = () => screen.getByRole('dialog', { name: '예매 전 확인 사항' });
+    expect(notice().textContent).toContain('nar티켓');
+    fireEvent.click(within(notice()).getAllByRole('checkbox')[0]);
+    press('공지 확인');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    press('공지 다시 보기');
+    expect(within(notice()).getByText('1 / 4')).toBeTruthy();
+    press('공지 확인');
+    fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
+    expect(notice().textContent).toContain('meron');
+    expect(within(notice()).getByText('0 / 4')).toBeTruthy();
+    press('공지 확인');
+    press('시작');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '공지 다시 보기' }).disabled).toBe(true);
+    advance(300);
+    press('예매하기');
+    expect(screen.getByRole('region', { name: 'RECENT' })).toBeTruthy();
+    press('다시 하기');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    advance(123001);
+    expect(screen.getByRole('region', { name: 'RECENT' }).textContent).toContain('시간 초과');
+  });
+
+  it('shows analysis only after a round and clears it on retry', async () => {
+    await renderGame();
+    function hidden() {
+      expect(screen.queryByRole('group', { name: '내 최고 기록' })).toBeNull();
+      expect(screen.queryByRole('img', { name: /가상 클릭 분포/ })).toBeNull();
+      expect(screen.queryByRole('region', { name: 'RECENT' })).toBeNull();
+    }
+    hidden();
+    press('시작');
+    hidden();
+    advance(3000);
+    hidden();
+    press('예매하기');
+    expect(screen.getByRole('group', { name: '내 최고 기록' }).textContent).toContain('0.000s');
+    expect(screen.getByRole('img', { name: /가상 클릭 분포/ })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'RECENT' })).toBeTruthy();
+    press('다시 하기');
+    hidden();
+    advance(3000);
+    press('예매하기');
+    fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
+    press('공지 확인');
+    hidden();
   });
 });
