@@ -106,3 +106,25 @@
 - [XIA GRAVITY 공지](https://weverse.io/kimjunsu/notice/34498?hl=ko)는 별도 참여 신청 없이 NOL에서 인증하며 선예매 명의와 전용 게이트를 확인한다.
 - [NCT WISH 공지](https://weverse.io/nctwish/notice/40039?hl=ko)는 멜론티켓 인증 페이지와 계정 연결에 유의한다. [고척 교통 안내](https://sisul.or.kr/open_content/skydome/introduce/location_car.jsp)는 귀가 혼잡 안내에 쓴다.
 - 이 조건은 해당 회차의 사례다. 다른 공연이나 같은 장소의 상시 정책으로 일반화하지 않는다.
+
+## QC-02 예매처별 빠른 클릭
+
+사용자 결정은 nar티켓, meron 가상 브랜드로 예매처별 선택 구조, 강조색, 준비 공지를 제공하는 것이다.
+작성자 제안으로 QC-01 두 공연을 각각 연결한다. 실제 로고, 화면 이미지, 문구를 복제하지 않는다.
+공연 정보는 사례로 인용하며 실사이트 명칭은 출처에서 구분한다. 두 유형 모두 PC 예매 흐름을 연습한다.
+
+[QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx)의 QC-02 수락 기준
+
+- `coordinates site tabs, date choices and timed booking` 남색 계열 nar티켓의 날짜 버튼과 회차를 연동한다. 녹색 계열 meron에서는 시간표 행을 눌러 회차를 고른다. 사이트와 공연 선택을 양방향 연동하고 선택 시각을 오픈 버튼 근처에서 확인한다. 시작부터 클릭까지 변경을 잠근다. 기존 3초와 클릭 판정은 유지한다.
+- `separates official examples from optional personal checks` 본인인증, 선예매 인증, 수령 방식, 예매창 준비를 선택 점검한다. 진행 수는 사이트 변경 시 초기화하고 미확인으로 시작을 막지 않는다. 오픈 전, 대기 중 행동을 구분하고 근거를 링크한다. 체크값은 저장하거나 전송하지 않는다.
+
+### 안내 근거와 적용 한계
+
+| 구분 | 근거 | 연습에 반영하는 내용 |
+| --- | --- | --- |
+| 공식 공연 사례 | [NOL 티켓 국내 예매와 배송](https://ticket.interpark.com/OtherSite/Ticket/Ticket_GoodsInfo.asp?Ca=01003&GroupCode=25012592) | 본인인증 조건과 일괄 배송 변경 기한을 확인한다. 배송지 사전 등록을 모든 공연에 요구하지 않는다. |
+| 공식 공연 사례 | [멜론티켓 수령 안내](https://ticket.melon.com/performance/index.htm?prodId=210858) | 현장 수령은 본인 확인 서류, 배송은 주소를 확인한다. 공연별 상세 안내를 우선한다. |
+| 과거 공지 | [2016년 XIA 1차 예매](https://ticket.melon.com/customerservice/noticeInform.htm?noticeHeaderCode=&noticeNo=5) | 5분 전 버튼 활성화와 정각 자동 전환 사례다. 모든 공연에 적용되는 새로고침 금지 시각으로 해석하지 않는다. |
+| 이용 경험과 가이드 | [NOL 예매 경험](https://siyanote.com/blog/nol-ticket-ontime-booking-tips/), [멜론 PC 흐름](https://jabatda.com/guide/melon/), [멜론 이용 후기](https://gelabts.tistory.com/entry/melon-ticketing) | 카운트다운 자동 전환 여부, 회차 확인, 대기 중 페이지 유지, 구역 대안을 연습 팁으로 제시한다. 순번 손실이나 성공을 단정하지 않는다. |
+
+실제 예매처의 공지 변경 시 사례별 원문과 절차를 다시 대조한다. 실시간 정책 수집은 하지 않는다.

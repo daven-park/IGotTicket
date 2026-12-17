@@ -338,3 +338,5 @@ UX-01의 팝업 인계와 UX-02의 대기 창 진입은 당시 검증 기록이�
 빠른 클릭의 예매 대기 화면과 시각 기준은 [QC-01](CONTENT_SPEC.md#qc-01-공연-예매-대기-연습)을 따른다.
 
 QC-01 좁은 화면 보완. 360px 미만에서는 헤더 시계의 제목과 값을 두 줄로 배치해 320px에서도 동기화 실패 문구와 메뉴를 함께 표시한다. [ServerClock.test.tsx](../frontend/src/components/ServerClock.test.tsx)의 `QC-01 stacks the header clock on narrow screens`과 브라우저에서 확인한다.
+
+[QC-02](CONTENT_SPEC.md#qc-02-예매처별-빠른-클릭)는 빠른 클릭의 사이트와 공연 선택, 선택형 준비 점검을 정의한다.
