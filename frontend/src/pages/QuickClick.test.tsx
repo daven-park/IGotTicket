@@ -858,7 +858,7 @@ describe('QC-05', () => {
     fireEvent.click(screen.getByLabelText('현장 수령'));
     fireEvent.click(screen.getByLabelText('간편결제'));
     press('모의 결제 완료');
-    expect(popup.getByText('meron 모바일 예매권')).toBeTruthy();
+    expect(popup.getByText('meron 예매 내역')).toBeTruthy();
     expect(popup.getByText(/현장 수령.*간편결제/)).toBeTruthy();
     expect(popup.getByText('2027.01.16 (토) 17:00')).toBeTruthy();
     expect(popup.getByText('165,000원')).toBeTruthy();
@@ -890,6 +890,8 @@ describe('QC-05', () => {
     play(150);
     press('모의 예매 이어가기');
     advance(8000);
+    expect(fireEvent.keyDown(screen.getByRole('textbox', { name: '문자 입력' }), { key: 'Escape' })).toBe(false);
+    press('보안문자 입력하기');
     enterCode('!');
     expect(screen.getByRole('alert')).toBeTruthy();
     press('닫기');
