@@ -124,7 +124,7 @@ export function getRoundConfig(round: number): RoundConfig {
   if (!Number.isInteger(round) || round < 1) throw new RangeError(`invalid round: ${round}`);
   return {
     round,
-    totalSeats: Math.min(1000 * round, 6000),
+    totalSeats: Math.min(MIN_VENUE_SEATS + 1000 * (round - 1), 6000),
     timeLimitMs: Math.max(20_000 - 2_000 * (round - 1), 8_000),
   };
 }
@@ -214,7 +214,7 @@ npm run build                                             # 타입 검사와 빌
 | 9 끝 | 화면 8개 전부 통과, 기존 E2E와 `npm run build` 통과 |
 | 10 끝 | PRAC-11 테스트를 포함해 전부 통과 |
 | 11 끝 | PRAC-12~14 테스트를 포함해 전부 통과. 5개 흐름을 각각 VM 브라우저에서 1라운드씩 해 본다 |
-| 수동 | 6,000석 라운드(6라운드)에서 좌석 클릭과 타이머 표시가 멈추지 않는다. VM 브라우저에서 확인하고 결과를 PR에 적는다 |
+| 수동 | 6,000석 라운드(4라운드 이상)에서 좌석 클릭과 타이머 표시가 멈추지 않는다. VM 브라우저에서 확인하고 결과를 PR에 적는다 |
 | 코드 스타일 | 모든 단계 코드가 [0장 코드 스타일](#0-코드-스타일과-클린-코드-읽히는-코드)을 따른다(가독성·작은 함수·의도 드러나는 이름·매직 넘버 금지·순수/부수효과 분리). PR 리뷰에서 확인 |
 
 커밋과 PR은 [테스트 정책 3장](TEST_POLICY.md#3-tdd--테스트가-구현보다-먼저다)을 따른다. PR 본문 예시:

@@ -223,7 +223,7 @@ UIR-MK-21·24(2026-12-16): 순위는 같은 모드·예매 흐름·공연장·�
 | B-3/B-4 내 기록·랭킹 | 인증 사용자별 기록 키·공개 그룹/기간별 랭킹·표시명 일괄 조회 | `PracticeQueryService`, `PracticeController`, `PracticeRanking*`/`PracticeRecordResponse` DTO, `V6__practice_ranking_index.sql` | 사용자 테이블은 읽기만. 프론트 B-5는 후속 |
 | B-5 프론트 기록 연동 | 게임 API 클라이언트·명시적 등록·로그인 복귀·랭킹/서버 내 기록 표 | `frontend/src/api/practice.ts`, `features/practice/{usePracticeBackend,practiceContinuation,PracticeBackendPanels}.ts*`, `pages/Practice.tsx`, `pages/Login.tsx` | 익명은 자동 업로드하지 않음. 로그인 복귀 요청에는 토큰/사용자 정보를 넣지 않음 |
 | PRAC-13·14 | 안내 회차 선택 후 확인, 구역별 게임 잔여석·선택 구역만 렌더 | `frontend/src/features/practice/FlowSelections.tsx`, `roundSections.ts` | 모든 활성 단계의 타이머 유지, `<siteId>:<venueId>` 기록 키 |
-| 예매 read 콘텐츠 | 기존 `getConcerts` 전체 페이지·진행중 포스터 풀·공연장 대표 공연의 `getSeats` 재사용 | `frontend/src/features/practice/usePracticeContent.ts`, `SourceSeatMap.tsx` | 진행중 우선→같은 공연장 최근 종료→기본 구역. 실시간 판매 상태·가격 제외. basic은 난이도 좌석 수만큼 실제 좌석을 표본으로 렌더 |
+| 예매 read 콘텐츠 | 기존 `getConcerts` 전체 페이지·진행중 포스터 풀·공연장 대표 공연의 `getSeats` 재사용 | `frontend/src/features/practice/usePracticeContent.ts`, `SourceSeatMap.tsx` | 진행중 우선→같은 공연장 최근 종료→기본 구역. 실시간 판매 상태·가격 제외. 연습은 [난이도 표](../PRACTICE_GAME_SPEC.md#난이도-표)에 맞춰 실제 좌석을 추출하거나 기본 배치를 사용 |
 
 2026-11-24 로컬 검증(이번 작업의 Windows 실행 예외 승인): 화면 테스트를 먼저 재작성하고
 `npx playwright test e2e/practice-game.spec.ts --max-failures=1`로 PRAC-01의 기본 연습 버튼 부재 red를 확인했다

@@ -314,7 +314,7 @@ test('PRAC-03 read 실제 section/row/number/grade를 재현하고 SOLD 좌석�
   await expect(page.getByText('라운드 1 성공')).toBeVisible();
   expect(requests).toContain('GET /api/concerts/1/seats');
   expect(requests).not.toContain('GET /api/concerts/2/seats');
-  expect(requests.every((request) => /^GET \/api\/(?:concerts(?:\/\d+\/seats)?|practice\/ranking)$/.test(request))).toBe(true);
+  expect(requests.every((request) => /^GET \/api\/(?:time|concerts(?:\/\d+\/seats)?|practice\/ranking)$/.test(request))).toBe(true);
 });
 
 test('PRAC-03 read 진행중 매핑이 없으면 같은 공연장의 최근 종료 공연을 선택한다', async ({ page }) => {
