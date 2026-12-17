@@ -50,16 +50,15 @@ public interface PointLedgerRepository extends JpaRepository<PointLedger, Long> 
             """, nativeQuery = true)
     void insertRoundJoinGrants(long roundId, String keyPrefix, Instant at);
 
-    @Query("""
-            SELECT COALESCE(SUM(entry.amount), 0) FROM PointLedger entry
-            WHERE entry.userId = :userId AND entry.sourceKey IN :keys
-            """)
-    long sumBySourceKeys(long userId, List<String> keys);
+    List<PointLedger> findByUserIdAndSourceKeyIn(long userId, List<String> keys);
 
     @Query(value = """
             SELECT COALESCE(SUM(amount), 0) AS "balance",
                    COALESCE(SUM(amount) FILTER (WHERE source_type = 'CHALLENGE'
                        AND created_at >= :start AND created_at < :end), 0) AS "challengeGranted",
+                   COALESCE(SUM(amount) FILTER (WHERE source_type IN (
+                       'CHALLENGE', 'REAL_PERSONAL', 'REAL_PUBLIC_SUCCESS', 'REAL_PUBLIC_JOIN', 'BET_WIN')
+                       AND created_at >= :start AND created_at < :end), 0) AS "gameGranted",
                    COUNT(*) FILTER (WHERE source_type = 'REAL_PERSONAL'
                        AND created_at >= :start AND created_at < :end) AS "personalPaidRounds",
                    (SELECT COUNT(*) FROM real_bets
@@ -95,6 +94,7 @@ public interface PointLedgerRepository extends JpaRepository<PointLedger, Long> 
     interface Summary {
         long getBalance();
         long getChallengeGranted();
+        long getGameGranted();
         long getPersonalPaidRounds();
         long getBetsPlaced();
     }

@@ -42,6 +42,7 @@ function clearSubmissionId(key: string, id: string, fallback: Map<string, string
 }
 
 export function usePracticeBackend(scope: PracticeScope) {
+  const accessToken = useAuthStore((state) => state.accessToken);
   const userId = useAuthStore((state) => state.accessToken ? state.user?.id ?? null : null);
   const [revision, setRevision] = useState(0);
   const [ranking, setRanking] = useState<{ key: string; loading: boolean; data: RankingResponse | null; error: string }>({
@@ -74,7 +75,7 @@ export function usePracticeBackend(scope: PracticeScope) {
       if (!cancelled) setRanking({ key: rankingKey, loading: false, data: null, error: '랭킹을 불러오지 못했습니다.' });
     });
     return () => { cancelled = true; };
-  }, [rankingKey, scope.mode, scope.siteId, scope.venueId, revision, userId]);
+  }, [rankingKey, scope.mode, scope.siteId, scope.venueId, revision, userId, accessToken]);
 
   useEffect(() => {
     let cancelled = false;

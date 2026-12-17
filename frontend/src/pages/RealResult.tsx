@@ -8,6 +8,11 @@ import { realNumber } from '../features/real/briefing';
 import PublicResultRanking from '../features/real/round/PublicResultRanking';
 import type { RealRoom } from '../types/real';
 
+const rewardSources = [
+  ['REAL_PERSONAL', '개인 성공'],
+  ['REAL_PUBLIC_SUCCESS', '공용 성공'],
+  ['REAL_PUBLIC_JOIN', '공용 참여'],
+] as const;
 const outcomeTitles = { SUCCESS: '예매 성공', SOLD_OUT: '좌석 매진', NOT_FINISHED: '예매 미완료' };
 const content = 'mx-auto max-w-7xl px-4 sm:px-8';
 const action = 'inline-flex min-h-11 items-center justify-center px-5 py-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2';
@@ -64,7 +69,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
     );
   }
 
-  const { outcome, seat, mode, clickMs, totalMs, queuePosition, queueTotal, realCount, botCount, pointsGranted } = result;
+  const { outcome, seat, mode, clickMs, totalMs, queuePosition, queueTotal, realCount, botCount, pointsGranted, pointsBySource } = result;
   const seatSecured = outcome === 'SUCCESS' && seat !== null;
   const isPublic = mode === 'PUBLIC';
   const hasQueueRank = queuePosition !== null && queueTotal !== null && queueTotal > 0;
@@ -158,9 +163,17 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
             {pointsGranted !== undefined && pointsGranted > 0 && (
               <section aria-labelledby="result-points" className="space-y-3 p-5 sm:p-8">
                 <h2 id="result-points" className="text-xl font-extrabold">포인트</h2>
-                <dl className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[var(--color-border)] pt-3">
-                  <dt className="text-sm">실전 보상</dt>
-                  <dd className="font-mono text-lg font-bold">+{realNumber.format(pointsGranted)} P</dd>
+                <dl className="space-y-2 text-sm">
+                  {pointsBySource && rewardSources.map(([source, label]) => pointsBySource[source] > 0 && (
+                    <div key={source} className="flex justify-between gap-4">
+                      <dt>{label}</dt>
+                      <dd className="font-mono">+{realNumber.format(pointsBySource[source])} P</dd>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-t border-[var(--color-border)] pt-3">
+                    <dt>실전 보상 합계</dt>
+                    <dd className="font-mono text-lg font-bold">+{realNumber.format(pointsGranted)} P</dd>
+                  </div>
                 </dl>
               </section>
             )}

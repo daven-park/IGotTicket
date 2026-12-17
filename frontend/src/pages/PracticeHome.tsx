@@ -67,6 +67,7 @@ const stages = [
 ];
 
 function RankingBoard({ board, authenticated }: { board: (typeof boards)[number]; authenticated: boolean }) {
+  const accessToken = useAuthStore((state) => state.accessToken);
   const [ranking, setRanking] = useState<RankingResponse | 'error' | null>(null);
 
   useEffect(() => {
@@ -78,7 +79,7 @@ function RankingBoard({ board, authenticated }: { board: (typeof boards)[number]
       if (active) setRanking('error');
     });
     return () => { active = false; };
-  }, [board]);
+  }, [board, accessToken]);
 
   const data = ranking === 'error' ? null : ranking;
   const me = authenticated ? data?.me : null;
@@ -301,6 +302,12 @@ export default function PracticeHome() {
               <dt className={`${pixelFont} text-[11px] text-[#ffd23f]`}>POINT</dt>
               <dd className={`${pixelFont} text-[13px]`}>{pointsData ? `${pointsData.balance.toLocaleString('ko-KR')}P` : '—'}</dd>
             </div>
+            {pointsData?.today.gameGranted !== undefined && (
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <dt className={`${pixelFont} text-[11px] text-[#5dff5d]`}>TODAY 게임 지급</dt>
+                <dd className={`${pixelFont} text-[13px]`}>+{pointsData.today.gameGranted.toLocaleString('ko-KR')}P</dd>
+              </div>
+            )}
           </dl>
         </section>
       )}

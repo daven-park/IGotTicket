@@ -3,6 +3,7 @@ package com.ticketing.backend.domain.point.service;
 import com.ticketing.backend.domain.point.dto.MonthlyBetRanking;
 import com.ticketing.backend.domain.point.dto.PointGrant;
 import com.ticketing.backend.domain.point.dto.PointsSummary;
+import com.ticketing.backend.domain.point.entity.PointSourceType;
 import com.ticketing.backend.domain.point.repository.PointLedgerRepository;
 import com.ticketing.backend.domain.practice.service.PracticePointsHook;
 import com.ticketing.backend.domain.real.entity.RealBet;
@@ -21,11 +22,14 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import static com.ticketing.backend.domain.point.entity.PointSourceType.CHALLENGE;
 import static com.ticketing.backend.domain.point.entity.PointSourceType.REAL_PERSONAL;
+import static com.ticketing.backend.domain.point.entity.PointSourceType.REAL_PUBLIC_JOIN;
 import static com.ticketing.backend.domain.point.entity.PointSourceType.REAL_PUBLIC_SUCCESS;
 
 @Service
@@ -105,10 +109,17 @@ public class PointsService implements PracticePointsHook {
         ledger.insertRoundJoinGrants(roundId, roundKeyPrefix(roundId), now());
     }
 
-    public int realResultPoints(long userId, long roomId, boolean publicRound) {
+    public Map<PointSourceType, Integer> realPointsBySource(long userId, long roomId, boolean publicRound) {
         String prefix = roundKeyPrefix(roomId) + userId;
         var keys = publicRound ? List.of(prefix + ":success", prefix + ":join") : List.of(personalKey(roomId, userId));
-        return Math.toIntExact(ledger.sumBySourceKeys(userId, keys));
+        var grants = new EnumMap<PointSourceType, Integer>(PointSourceType.class);
+        grants.put(REAL_PERSONAL, 0);
+        grants.put(REAL_PUBLIC_SUCCESS, 0);
+        grants.put(REAL_PUBLIC_JOIN, 0);
+        for (var entry : ledger.findByUserIdAndSourceKeyIn(userId, keys)) {
+            grants.computeIfPresent(entry.getSourceType(), (type, total) -> Math.addExact(total, entry.getAmount()));
+        }
+        return Map.copyOf(grants);
     }
 
     public PointsSummary summary(long userId) {
@@ -116,7 +127,7 @@ public class PointsService implements PracticePointsHook {
         var totals = ledger.summarize(userId, day.start(), day.end());
         return new PointsSummary(totals.getBalance(), new PointsSummary.Today(
                 totals.getChallengeGranted(), CHALLENGE_CAP, totals.getPersonalPaidRounds(), PERSONAL_CAP,
-                totals.getBetsPlaced(), RealBet.DAILY_CAP));
+                totals.getBetsPlaced(), RealBet.DAILY_CAP, totals.getGameGranted()));
     }
 
     public MonthlyBetRanking monthlyBetRanking(long userId, long limit) {

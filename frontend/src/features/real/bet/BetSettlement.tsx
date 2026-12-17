@@ -18,8 +18,8 @@ export default function BetSettlement({ roomId }: { roomId: number }) {
   if (!bet) return null;
   const summary = bet === 'error' ? null : {
     PLACED: '정산 대기',
-    WON: `지급 +${realNumber.format(Math.floor(bet.stake * bet.multiplier))} P`,
-    LOST: `차감 −${realNumber.format(bet.stake)} P`,
+    WON: `당첨 지급 +${realNumber.format(Math.floor(bet.stake * bet.multiplier))} P`,
+    LOST: '도전 실패',
   }[bet.status];
 
   return (
@@ -27,7 +27,8 @@ export default function BetSettlement({ roomId }: { roomId: number }) {
       <h2 id="real-bet-settlement" className="font-bold">배수 도전 정산</h2>
       {bet === 'error' ? <p role="status">도전 정산을 불러오지 못했습니다.</p> : (
         <>
-          <p>{betTargetLabel(bet.target)}, {realNumber.format(bet.stake)} P</p>
+          <p>{betTargetLabel(bet.target)}</p>
+          <p>등록 차감 −{realNumber.format(bet.stake)} P</p>
           <p className="font-semibold">{summary}</p>
         </>
       )}
