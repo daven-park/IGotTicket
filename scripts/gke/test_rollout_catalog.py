@@ -1,8 +1,14 @@
 """Exercise the offline catalog checks without starting any release images."""
+from pathlib import Path
+import sys
 import unittest
 from unittest.mock import Mock, call
 
-from rehearse import Rehearsal
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "rollout"))
+try:
+    from rehearse import Rehearsal
+finally:
+    sys.path.pop(0)
 
 
 class CatalogContract(unittest.TestCase):
