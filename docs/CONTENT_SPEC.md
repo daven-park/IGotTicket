@@ -188,3 +188,9 @@ QC-04 추가 요청. [계정 인증 화면을 기록한 이용 후기](https://a
 - [KSPO](https://www.ksponco.or.kr/menu.es?mid=a20301030800), [고척](https://sisul.or.kr/open_content/publicity/youtubeDetail.do?pgno=30&yt_id=khBlUNpjioc), [인스파이어 관람 후기 모음](https://www.myteatime.kr/logout.cm?back_url=L3Nob3ctZXhoaWJpdGlvbi8%2FYm1vZGU9dmlldyZpZHg9MTc2ODA0MzA4JnE9WVRveE9udHpPakV5T2lKclpYbDNiM0prWDNSNWNHVWlPM002TXpvaVlXeHNJanQ5JnQ9Ym9hcmQ%3D)의 층과 형태를 축약한다. 각 구역은 가상 24석이며 순번과 경과 시간에 따라 앞자리부터 경쟁한다. 선택 완료 시 타인이 선점하면 이선좌 안내 후 재선택한다. 늦은 순번에도 연습할 좌석을 남긴다.
 - 모의 선점은 60초이며 실제 예매처 정책과 무관하다. 기록을 보는 중에도 만료되며 만료 시 좌석 선택으로 돌아간다. 가격에서 좌석으로 돌아가면 선점을 해제한다. 대기 중 기록을 보면 대기 타이머는 멈춘다. 같은 판은 회차, 단계와 선택을 보존하고 재시작과 사이트 변경 시 초기화한다. 보안문자 재진입 시 코드는 재발급한다.
 - 완료 후 클릭, 인증, 구역과 좌석, 결제 단계별 소요 시간과 연습 팁을 제공한다. 대기는 제외하고 재시도 시간을 합산한다. 기존 점수, 업로드, 실전 방의 서버 계약에는 영향이 없다.
+
+### QC-06 테스트별 확인 범위
+
+- `completes %s with its own venue and review`는 day25와 티켓웨이의 안내, 구역, 가격, 결제 중 복귀, 단계별 기록을 검증한다.
+- `pauses the queue, handles a lost seat and expires a hidden hold`는 대기 중단, 선점 경쟁에서 진 뒤의 재선택, 기록을 보는 사이의 만료를 검증한다.
+- `uses venue tiers and separates floor, stand and premium inventory`는 공연장별 층 구분과 순위, 경과 시간에 따라 남은 좌석 수가 달라지는지 검증한다.
