@@ -187,6 +187,7 @@ class PracticeResultControllerPersonalRankingTest extends PracticePostgresTestSu
                     .andExpect(jsonPath("$.data.items[0].rank").value(1))
                     .andExpect(jsonPath("$.data.me.rank").value(2))
                     .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(header().string("Vary", "Authorization"))
                     .andExpect(jsonPath("$.data.me.nickname").value("같은 닉네임"))
                     .andExpect(jsonPath("$.data.me.reachedRound").value(5))
                     .andExpect(jsonPath("$.data.me.totalMs").value(1000))

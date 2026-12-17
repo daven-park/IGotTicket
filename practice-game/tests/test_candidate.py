@@ -51,6 +51,15 @@ class StandaloneContract(unittest.TestCase):
                 "reachedRound": 2, "totalMs": 1234}
 
     def test_public_ranking_and_records(self):
+        # Check the weekly query before inserting scores. A KST Monday rollover
+        # cannot change an empty board. Fixed-clock JUnit cases check inclusion.
+        path = "ranking?mode=challenge&siteId=basic"
+        status, weekly = self.request("GET", path + "&period=WEEK_KST", "first")
+        self.assertEqual(status, 200)
+        self.assertEqual(weekly["data"]["period"], "WEEK_KST")
+        self.assertEqual(weekly["data"]["items"], [])
+        self.assertIsNone(weekly["data"]["me"])
+
         for caller in ("first", "deleted"):
             status, result = self.request("POST", "results", caller, self.score())
             self.assertEqual(status, 201)
@@ -65,11 +74,10 @@ class StandaloneContract(unittest.TestCase):
                          ["Synthetic player", "탈퇴한 사용자"])
         self.assertEqual([item["rank"] for item in result["data"]["items"]], [1, 2])
 
-        # UIR-MK-21, UIR-MK-24: only a valid caller receives a personal weekly rank.
-        path = "ranking?mode=challenge&siteId=basic&period=WEEK_KST"
+        # UIR-MK-21: compare identities on a board that never resets.
         status, guest = self.request("GET", path)
         self.assertEqual(status, 200)
-        self.assertEqual(guest["data"]["period"], "WEEK_KST")
+        self.assertEqual(guest["data"]["period"], "ALL")
         self.assertEqual(guest["data"]["items"], result["data"]["items"])
         self.assertIsNone(guest["data"]["me"])
 

@@ -370,3 +370,29 @@ describe('UIR-HOME-07 practice home font', () => {
     expect(document.querySelector(font)).toBeNull();
   });
 });
+
+it("UIR-MK-27 shows today's game points with the game-grant label", async () => {
+  useAuthStore.setState({ user: player });
+  for (const gameGranted of [1234, 0]) {
+    points.mockResolvedValueOnce({
+      balance: 700,
+      today: { gameGranted, challengeGranted: 0, challengeCap: 150, personalPaidRounds: 0, personalCap: 4 },
+    });
+    await act(async () => { showHome(); });
+    const summary = within(screen.getByRole('region', { name: '플레이어 요약' }));
+    expect(summary.getByText('TODAY 게임 지급').nextElementSibling?.textContent).toBe(gameGranted ? '+1,234P' : '+0P');
+    expect(summary.getByText('700P')).toBeTruthy();
+    cleanup();
+  }
+});
+
+it('UIR-MK-21 reloads home ranks after token refresh', async () => {
+  useAuthStore.setState({ user: player, accessToken: 'old-session' });
+  await act(async () => { showHome(); });
+  expect(scores().queryByText('(나)')).toBeNull();
+  ranking.mockImplementation(async (mode) => ({
+    ...response(mode), me: { rank: 8, nickname: 'player', reachedRound: 3, totalMs: 600 },
+  }));
+  await act(async () => useAuthStore.setState({ accessToken: 'renewed-session' }));
+  expect(scores().getAllByText('(나)')).toHaveLength(2);
+});

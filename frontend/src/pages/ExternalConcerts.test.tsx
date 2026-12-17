@@ -455,3 +455,14 @@ describe('AGG-18 조회 상태', () => {
     expect(screen.queryByText('공연을 불러오지 못했습니다')).toBeNull();
   });
 });
+
+it('UIR-MK-28 hides the last seen list when all sources are null', async () => {
+  vi.mocked(getExternalConcerts).mockResolvedValueOnce({
+    ...page([concert({ title: '확인 전 공연' })]),
+    lastSeenBySource: { MELON_TICKET: null, YES24: null, INTERPARK: null, NOL_TICKET: null },
+  });
+  show();
+  await screen.findByText('확인 전 공연');
+  expect(screen.queryByRole('list', { name: '마지막 확인' })).toBeNull();
+  expect(screen.queryByText('마지막 확인')).toBeNull();
+});

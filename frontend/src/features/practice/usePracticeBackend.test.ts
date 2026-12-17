@@ -219,3 +219,14 @@ describe('PRAC-01·08·15·16 서버 기록 훅', () => {
     expect(getMyRecords).not.toHaveBeenCalled();
   });
 });
+
+it('UIR-MK-21 restores my rank after token refresh', async () => {
+  login();
+  const { result } = renderHook(() => usePracticeBackend(scope));
+  await waitFor(() => expect(result.current.ranking.loading).toBe(false));
+  expect(result.current.ranking.data?.me).toBeUndefined();
+  const me = { rank: 12, nickname: 'player', reachedRound: 3, totalMs: 900 };
+  vi.mocked(getRanking).mockResolvedValueOnce({ ...ranking, me });
+  await act(async () => useAuthStore.setState({ accessToken: 'renewed-session' }));
+  expect(result.current.ranking.data?.me).toEqual(me);
+});
