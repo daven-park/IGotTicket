@@ -8,7 +8,7 @@ export const seatIds = Array.from({ length: 24 }, (_, i) => i + 1);
 const inventory = seatIds.filter(id => (Math.ceil(id / 6) + (id - 1) % 6 + 1) % 3 !== 0);
 export function available(zone: string, rank: number, seconds: number) {
   const premium = zone === 'VIP';
-  const taken = Math.floor(rank / (premium ? 800 : 1400)) + Math.floor(seconds / (premium ? 4 : 6));
+  const taken = Math.floor(rank / (premium ? 800 : 1400)) + Math.floor(Math.max(0, seconds) / (premium ? 4 : 6));
   return inventory.slice(Math.min(taken, inventory.length - 1));
 }
 
