@@ -154,3 +154,28 @@ QC-01, QC-02의 체크와 링크 검증은 공지 안에서 수행한다. UIR-CL
 
 QC-04 추가 요청. [계정 인증 화면을 기록한 이용 후기](https://azure-star.tistory.com/2481)에서 개인 값이 없는 메뉴와 버튼만 출처와 함께 인용한다. 공식 FAQ의 현재 경로와 구분한다. 원본 전체는 저장소에 넣지 않는다.
 `QC-04 distinguishes account examples from the public menu`는 nar티켓에서 로그인 후 화면 예시를 펼치고 닫을 수 있고 meron에 노출하지 않는지 확인한다.
+
+## QC-05 예매처별 대기와 모의 예매
+
+사용자 결정으로 nar티켓과 meron의 대기 화면, 자동 입장, 보안문자, 좌석, 모의 결제와 결과를 연결한다.
+실제 화면 캡처를 구조 조사에 활용하고 로고나 전체 화면은 복제하지 않는다. 아래는 연습 유형이며 실제 예매처의 모든 공연에 공통인 규칙으로 표시하지 않는다.
+
+| 참고 자료 | 연습에 적용할 요소 |
+| --- | --- |
+| [인터파크 대기 화면 보도](https://www.hankyung.com/article/202309151417H), [NOL 대기열 FAQ](https://board.yanolja.com/faq/content/index.html?id=491) | nar티켓은 큰 순번 중심의 독립된 대기창과 선형 진행 표시를 사용한다. 기기와 창을 유지하도록 안내한다. |
+| [멜론티켓 대기 화면 보도](https://www.fnnews.com/ampNews/202401260919077325), [아이유 콘서트 예매 후기](https://gelabts.tistory.com/entry/melon-ticketing) | meron은 예매 단계 안에 대기 순서, 뒤 인원, 연결 예상 시간을 함께 보여 준다. 자동 연결까지 창을 닫지 않도록 안내한다. |
+| [NOL 예매 사례](https://jabatda.com/guide/nol/), [멜론 예매 사례](https://jabatda.com/guide/melon/), [티켓 수령 안내](https://ticket.melon.com/performance/index.htm?prodId=210858) | 인증 여부와 시점은 다를 수 있다. 프로젝트의 nar티켓 보안문자 → 구역, meron 구역 → 보안문자 순서를 유지한다. 수령 방법과 결제 수단은 연습용 선택지만 제공한다. |
+
+[QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx)의 QC-05 기준
+
+- `uses the click rank and opens nar booking automatically` 유효 클릭 시 기존 1만 명 모델의 순위를 시작 순번으로 사용한다. 현재 순번, 앞뒤 인원, 진행률, 남은 초를 갱신하고 시간이 끝나면 새 창 없이 자동 입장한다. 공지 마지막 장도 같은 유형의 예시를 사용한다.
+- `practices meron zone first and completes a mock checkout` 선택한 공연, 회차를 유지하고 meron은 시간표 단계와 구역 선택부터 보여 준다. 두 유형 모두 보안문자 정답 확인, 판매 가능 좌석 한 개 선택, 등급별 가격, 수령 및 모의 결제 수단, 최종 결과를 제공한다. 실제 개인정보나 결제정보를 받지 않는다.
+- `returns to records without duplicating a result` 중도 종료, 재도전, 조기 클릭, 제한 시간 초과, 기록만 보기에서 이전 대기 타이머와 선택을 남기지 않는다. 연습 중단으로 클릭 기록을 잃지 않는다. 클릭 시점에만 기존 기록 저장과 업로드를 적용한다. 모의 예매에서는 실제 대기열, 좌석, 예매 API를 호출하지 않는다.
+- `supports correction and backtracking` 보안문자 오답, 닫기와 다시 입력, 구역과 좌석 재선택, 가격에서 돌아가기, 모의 결제 전 수정이 가능하다.
+
+[RealRoom.test.tsx](../frontend/src/pages/RealRoom.test.tsx)의 QC-05 기준
+
+- `uses the room flow for live waiting, booking and results` 실전 모드에서는 실제 방의 흐름과 대기 응답에 따라 대기창, 보안문자, 좌석, 가격과 결과를 꾸민다. 기존 READY, 세션 복원, 토큰과 예매 요청은 유지한다. 일반 대기열과 yes24의 기존 흐름을 보존한다.
+- `keeps mock payment local to confirmation` 실전 예매 확인에서 수령 방법과 모의 결제 수단을 바꿔도 실제 API에 전달하는 값은 기존 공연과 좌석, 토큰뿐이다. 별도 청구는 없다.
+
+작성자 제안으로 기본값은 예매 전 과정, 가상 대기는 최초 순번에 따라 3~8초로 압축한다. 클릭 기록만 보는 선택지와 기록에서 이어가기, 대기 중 기록으로 돌아가기를 제공한다. 연습용 대기 시간은 점수에 포함하지 않는다. 실전 대기시간에는 적용하지 않는다.
