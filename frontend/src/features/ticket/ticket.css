@@ -1,0 +1,93 @@
+[data-ticket="nol"] { --ticket: #4543bc; --wash: #eeefff; --ticket-radius: 18px; --ticket-ink: #202055; }
+[data-ticket="melon"] { --ticket: #007451; --wash: #e4f8ef; --ticket-radius: 5px; --ticket-ink: #073d33; }
+[data-ticket="yes24"] { --ticket: #c20033; --wash: #fff0f3; --ticket-radius: 2px; --ticket-ink: #21131b; }
+.ticket-wait { display: grid; gap: 14px; text-align: center; }
+.ticket-rank { font-weight: 700; }
+.ticket-rank strong {
+  display: inline-block;
+  font-size: clamp(40px, 9vw, 72px);
+  font-weight: 900;
+  letter-spacing: -.04em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  color: var(--ticket);
+  overflow-wrap: anywhere;
+}
+[data-theme="dark"] .ticket-rank strong { color: white; }
+.ticket-path { display: grid; grid-template-columns: repeat(4,1fr); background: var(--wash); color: var(--ticket-ink); font-size: 12px; }
+.ticket-path > * { padding: 9px 0; }
+.ticket-path b { color: white; background: var(--ticket); }
+.ticket-wait[data-ticket="melon"] .ticket-rank { padding: 12px 0; border-bottom: 1px dashed #93b9a7; }
+.ticket-wait[data-ticket="melon"] strong { font-size: clamp(32px, 6vw, 48px); margin-right: 5px; }
+.ticket-track { height: 12px; border-radius: 20px; overflow: hidden; background: #dce1ed; }
+.ticket-track i { display: block; height: 100%; border-radius: inherit; background: var(--ticket); }
+[data-ticket="melon"] .ticket-track { height: 7px; border-radius: 2px; }
+[data-ticket="melon"] .ticket-track i { background: repeating-linear-gradient(115deg,#007451 0 12px,#0c966e 12px 24px); }
+.ticket-hint { background: var(--wash); color: var(--ticket-ink); padding: 14px; text-align: left; font-size: 13px; line-height: 1.6; border-radius: var(--ticket-radius); }
+.ticket-payment { display: grid; gap: 14px; }
+.ticket-payment fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
+.ticket-payment legend { margin-bottom: 8px; font-size: 14px; font-weight: 800; }
+.ticket-payment label { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 3px; min-height: 46px; font-size: 14px; cursor: pointer; border: 1px solid #d3dae3; border-radius: var(--ticket-radius); }
+.ticket-payment label:has(:checked) { background: var(--wash); color: var(--ticket); border-color: var(--ticket); font-weight: 700; }
+.ticket-payment input { accent-color: var(--ticket); }
+[data-ticket="melon"] .ticket-payment label { justify-content: start; padding-left: 12px; border-width: 0 0 2px; }
+.ticket-primary, [data-ticket] .ticket-primary { background: var(--ticket); color: white; font-weight: 800; min-height: 48px; padding: 10px 16px; border-radius: var(--ticket-radius); }
+[data-ticket] .ticket-primary:disabled { background: #dadde5; color: #555; }
+.ticket-primary:enabled:hover { filter: brightness(.92); }
+.ticket-mast { background: var(--ticket-ink); color: white; }
+[data-ticket="melon"] .ticket-mast { background: white; color: var(--ticket); border-bottom: 3px solid var(--ticket); }
+.ticket-result { background: var(--ticket-ink, #0a0a0b); border-top: 5px solid var(--ticket, #e8003d); }
+[data-ticket="melon"] .ticket-result { background: linear-gradient(105deg, #072d29, #075d48); }
+[data-ticket] [aria-current="step"] { background: var(--ticket); color: white; }
+[data-ticket="melon"] [aria-current="step"] { background: var(--wash); color: var(--ticket); box-shadow: inset 0 -3px var(--ticket); }
+[data-ticket="nol"] [aria-label="구역 미니맵"] button { border-radius: 12px; }
+[data-ticket="melon"] [aria-label="좌석 배치도"] button[aria-pressed] { border-radius: 50%; }
+[data-ticket="melon"] [aria-label="구역 미니맵"] button:enabled { box-shadow: inset 0 -5px #0003; }
+[data-ticket] [aria-label="좌석 배치도"] button[aria-pressed=true] { outline: 2px solid var(--ticket); border-color: white; }
+[data-ticket] [aria-label="표시된 보안문자"] span:nth-child(even) { color: var(--ticket); }
+@media (prefers-reduced-motion: no-preference) {
+  .ticket-track i { transition: width .16s linear; }
+  .ticket-wait[data-ticket="melon"] .ticket-track i { animation: ticket-stripe 1.2s linear infinite; }
+  .ticket-wait[data-ticket="nol"] .ticket-rank strong { animation: ticket-arrive .36s ease-out; }
+  .ticket-enter { animation: ticket-arrive .28s ease-out; }
+}
+@keyframes ticket-stripe { to { background-position: 53px 0; } }
+@keyframes ticket-arrive { from { opacity: .25; transform: translateY(10px); } }
+.practice-checkout {
+  position: fixed;
+  margin: auto;
+  inset: 0;
+  width: min(94vw, 100%);
+  max-height: 94dvh;
+  overscroll-behavior: contain;
+  border: 0;
+  padding: 0;
+  background: white;
+  color: #171c29;
+  border-radius: var(--ticket-radius);
+  box-shadow: 0 20px 70px #0004;
+  word-break: keep-all;
+}
+.practice-checkout::backdrop { background: #081125a8; }
+.practice-checkout:has([role="dialog"]) { overflow: visible; }
+.ticket-stage { background: var(--ticket-ink); color: white; margin: 16px auto; text-align: center; padding: 7px; font-size: 12px; letter-spacing: .32em; }
+.practice-zone { display: grid; justify-items: center; gap: 5px; padding: 24px 0; color: var(--ticket); background: var(--wash); font-size: 12px; }
+.practice-zone b { font-size: 19px; }
+.practice-zone:nth-child(2) { background: var(--ticket); color: white; }
+.practice-zone:hover { outline: 2px solid var(--ticket); }
+[data-ticket="melon"] .practice-zone:first-child { border-bottom-left-radius: 60%; }
+[data-ticket="melon"] .practice-zone:last-child { border-bottom-right-radius: 60%; }
+.practice-seat { min-height: 40px; background: var(--ticket); color: white; font-size: 13px; }
+.practice-seat:disabled { background: #e0e5ec; color: #778; }
+.practice-seat[aria-pressed=true] { background: #171c29; }
+.practice-order { display: grid; gap: 10px; padding: 18px; background: var(--wash); border-radius: var(--ticket-radius); color: var(--ticket-ink); }
+[data-ticket="melon"] .practice-order { border: 1px dashed var(--ticket); }
+[data-ticket="nol"] .practice-order { border-left: 5px solid var(--ticket); }
+@media (max-height: 650px) {
+  .practice-checkout .ticket-mast { padding-block: 4px; }
+  .practice-checkout .ticket-enter { padding-block: 10px; }
+  .practice-checkout .ticket-wait { gap: 8px; }
+  .practice-checkout .ticket-wait .ticket-rank { padding-block: 4px; }
+  .practice-checkout .ticket-hint { padding: 9px; }
+  .practice-checkout .ticket-stage { margin-block: 8px; }
+}

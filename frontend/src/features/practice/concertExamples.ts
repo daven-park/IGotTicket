@@ -1,8 +1,8 @@
 export const concerts = [
   {
-    id: 'nol', site: 'nar티켓', artist: 'XIA', title: 'GRAVITY', venue: 'KSPO DOME',
+    id: 'nol' as const, site: 'nar티켓', artist: 'XIA', title: 'GRAVITY', venue: 'KSPO DOME',
     dates: ['2026.06.12 (금) 19:30', '2026.06.13 (토) 17:00', '2026.06.14 (일) 17:00'],
-    prices: 'VIP석 165,000원 / R석 143,000원', total: 4,
+    vip: 165000, standard: 143000, grade: 'R', total: 4,
     prepare: '별도 위버스 참여 신청 없이 공연 페이지에서 기간 내 멤버십을 인증하세요.',
     entry: '예매자, 관람자, 멤버십 명의가 모두 같아야 합니다. 공연 당일 멤버십 선예매 입장 게이트를 확인하세요.',
     tip: '접속이 몰리기 전에 로그인 상태와 인증 완료 여부를 확인하세요.',
@@ -15,9 +15,9 @@ export const concerts = [
     review: 'https://siyanote.com/blog/nol-ticket-ontime-booking-tips/',
   },
   {
-    id: 'melon', site: 'meron', artist: 'NCT WISH', title: 'INTO THE WISH', venue: '고척스카이돔',
+    id: 'melon' as const, site: 'meron', artist: 'NCT WISH', title: 'INTO THE WISH', venue: '고척스카이돔',
     dates: ['2027.01.15 (금) 18:00', '2027.01.16 (토) 17:00'],
-    prices: 'VIP석 220,000원 / 일반석 165,000원', total: 2,
+    vip: 220000, standard: 165000, grade: '일반', total: 2,
     prepare: '본인 명의 ID에 위버스 계정 하나를 연결하세요. 국문, 글로벌 중 인증한 페이지에서만 선예매할 수 있고 재인증은 불가합니다.',
     entry: '공연 당일까지 멤버십을 유지하세요. 종료 후 출차가 지연될 수 있어 대중교통을 권합니다.',
     tip: '좌석 배치도에서 원하는 구역과 대안 구역을 미리 정해 두세요.',

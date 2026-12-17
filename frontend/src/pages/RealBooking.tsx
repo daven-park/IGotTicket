@@ -1,3 +1,4 @@
+import { initialCheckout, PaymentOptions, siteNames } from '../features/ticket/TicketUI';
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { createBooking } from '../api/booking';
@@ -15,7 +16,7 @@ import type { RealRound, RealRoom, RealZone } from '../types/real';
 const steps = ['관람일 및 회차', '좌석 선택', '가격', '예매 확인'] as const;
 type Step = 0 | 1 | 2 | 3;
 const secondary = 'min-h-11 border border-[#c7c7cc] bg-white px-3 text-sm font-semibold disabled:text-[#76767a]';
-const primary = 'min-h-[52px] bg-[#e8003d] px-3 font-extrabold text-white hover:bg-[#c20033] disabled:bg-[#d1d1d6] disabled:text-[#444]';
+const primary = 'ticket-primary';
 const stepColors = {
   current: 'bg-[#e8003d] font-extrabold text-white',
   done: 'bg-[#fff0f3] font-bold text-[#c20033]',
@@ -70,6 +71,7 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
   const navigate = useNavigate();
   const { offset } = useServerOffset();
   const [now, setNow] = useState(Date.now);
+  const [checkout, setCheckout] = useState(initialCheckout);
   const [step, setStep] = useState<Step>(0);
   const [round, setRound] = useState<RealRound>();
   const [zone, setZone] = useState<RealZone>();
@@ -192,14 +194,15 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
   }
 
   return (
-    <main className="min-h-dvh bg-[#3a3a3c] px-3 py-4 font-logo text-[#0a0a0a] sm:px-4 sm:py-8">
+    <main data-ticket={briefing.flow} className="min-h-dvh bg-[var(--wash)] px-3 py-4 font-logo text-[#0a0a0a] sm:px-4 sm:py-8">
       <div className="mx-auto max-w-[1040px]" inert={needsCaptcha}>
         <div className="bg-white shadow-[0_16px_48px_#0007]">
-          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 bg-[#0a0a0b] px-4 py-2.5 text-sm text-white">
+          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ticket-mast px-4 py-2.5 text-sm">
+            <strong>{siteNames[briefing.flow]}</strong>
             <h1 className="min-w-0 [overflow-wrap:anywhere] font-bold">예매, {briefing.title}</h1>
             <div className="flex items-center gap-2 text-sm">
               <span id="remaining-label">예매 가능 시간</span>
-              <span role="timer" aria-labelledby="remaining-label" className="font-mono font-bold text-[#ff3b6b]">{formatDuration(remaining * 1000)}</span>
+              <span role="timer" aria-labelledby="remaining-label" className="font-mono font-bold text-current">{formatDuration(remaining * 1000)}</span>
             </div>
           </header>
           <nav aria-label="예매 단계">
@@ -275,6 +278,7 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
                       <div><dt>좌석</dt><dd>{selectedSeatLabel}</dd></div>
                       <div><dt>가격</dt><dd>일반 1매, {displayPrice}</dd></div>
                     </dl>
+                    {briefing.flow !== 'yes24' && <PaymentOptions value={checkout} onChange={setCheckout} />}
                     <p className="text-sm text-[#666]">예매 확정을 누르면 좌석이 확정되고 결과가 나옵니다.</p>
                   </section>
                 )}
@@ -284,7 +288,7 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
             <aside aria-label="예매 정보" className="flex min-w-0 flex-col gap-[18px] border-t border-[#e0e0e0] bg-[#f9f9fb] p-4 md:border-l md:border-t-0 sm:p-6">
               <div className="flex items-start gap-3">
                 <div aria-hidden="true"
-                  className="flex aspect-[3/4] w-[72px] shrink-0 items-end break-all bg-[#e8003d] p-2 text-xs font-extrabold leading-tight text-white">
+                  className="flex aspect-[3/4] w-[72px] shrink-0 items-end break-all bg-[var(--ticket)] p-2 text-xs font-extrabold leading-tight text-white">
                   {briefing.title}
                 </div>
                 <div className="min-w-0 [overflow-wrap:anywhere]">

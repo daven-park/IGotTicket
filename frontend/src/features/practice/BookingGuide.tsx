@@ -1,3 +1,4 @@
+import { QueueDisplay } from '../ticket/TicketUI';
 import { useEffect, useRef, useState } from 'react';
 import { concerts } from './concertExamples';
 import accountMenu from './nol-account-menu.png';
@@ -52,7 +53,16 @@ function guideSteps(concert: typeof concerts[number]) {
 
 type Visual = ReturnType<typeof guideSteps>[number]['visual'];
 
-function Illustration({ visual, artist }: { visual: Visual; artist: string }) {
+function Illustration({ visual, concert }: { visual: Visual; concert: typeof concerts[number] }) {
+  const { artist } = concert;
+  if (visual === 'queue') {
+    return (
+      <figure className="my-4 rounded-xl border border-slate-200 p-3">
+        <div aria-hidden="true"><QueueDisplay flow={concert.id} position={128} behind={357} progress={64} seconds={12} /></div>
+        <figcaption className="mt-2 text-center text-xs text-slate-500">{concert.site} 대기 화면 예시</figcaption>
+      </figure>
+    );
+  }
   if (visual === 'profile') {
     return (
       <figure className="guide-art">
@@ -75,8 +85,7 @@ function Illustration({ visual, artist }: { visual: Visual; artist: string }) {
         {visual === 'membership' && <><b>{artist}</b><span className="guide-dots" />멤버십 <span>인증 ✓</span></>}
         {visual === 'delivery' && <><span className="guide-icon">⌂</span>배송지<span>주소 확인 →</span></>}
         {visual === 'popup' && <>팝업 및 리디렉션<span>허용</span><i className="guide-switch" /></>}
-        {visual === 'queue' && <div className="w-full text-center">내 대기번호 <span className="text-[var(--brand)]">128</span>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100"><i className="guide-fill" /></div></div>}
+
       </div>
       <span className="text-xs text-slate-600">이해를 돕기 위한 예시</span>
     </div>
@@ -127,7 +136,7 @@ export default function BookingGuide({ site, playing }: { site: number; playing:
           <div key={index} className="guide-step min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7"
             data-direction={back ? 'back' : 'forward'}>
             <h2 className="text-[23px] leading-tight font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{step.title}</h2>
-            <Illustration visual={step.visual} artist={concert.artist} />
+            <Illustration visual={step.visual} concert={concert} />
             <p className="text-[15px] leading-relaxed text-slate-700">{step.description}</p>
             {step.visual === 'profile' && (
               <details className="mt-3 rounded-xl bg-slate-50 px-4 text-sm">

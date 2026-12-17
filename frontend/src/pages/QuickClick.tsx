@@ -1,3 +1,4 @@
+import PracticeCheckout from '../features/practice/PracticeCheckout';
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { concerts } from '../features/practice/concertExamples';
 import ConcertNotice from '../features/practice/ConcertNotice';
@@ -55,6 +56,9 @@ export default function QuickClick() {
   const { offset, failed } = useServerOffset();
   const serverOffset = offset ?? 0;
   const [round, setRound] = useState<Round>({ phase: 'ready' });
+  const [full, setFull] = useState(true);
+  const [inCheckout, setInCheckout] = useState(false);
+  const [bookedSession, setBookedSession] = useState(0);
   const [site, setSite] = useState(0);
   const [session, setSession] = useState(0);
   const selectSite = useCallback((index: number) => {
@@ -122,6 +126,8 @@ export default function QuickClick() {
     const history = addQuickClickRecord(readHistory(account), record, canUpload);
     writeHistory(account, history);
     setRound(result);
+    setBookedSession(session);
+    setInCheckout(full && !timedOut);
 
     if (canUpload) {
       void uploadPending(account, () => {
@@ -191,9 +197,18 @@ export default function QuickClick() {
           </div>
         </header>
 
+        <fieldset className="flex flex-wrap gap-2" disabled={playing || inCheckout}>
+          <legend className="sr-only">연습 범위</legend>
+          {['예매 전 과정', '클릭 기록만'].map((label, index) =>
+            <label key={label} className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-slate-600 px-4 text-sm font-bold has-checked:border-cyan-300 has-checked:text-cyan-300">
+              <input type="radio" name="practice-mode" className="accent-cyan-300" checked={full === (index === 0)} onChange={() => setFull(index === 0)} />
+              {label}
+            </label>)}
+        </fieldset>
+
         <div style={{ '--brand': concert.color, '--tint': meron ? '#e4f8ef' : '#eeefff' } as CSSProperties}
           className="grid items-start gap-4 rounded-2xl border-t-4 border-[var(--brand)] bg-[var(--tint)] p-3 break-keep text-slate-950 sm:p-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.2fr)]">
-          <ConcertNotice site={site} session={session} playing={playing} onSite={selectSite} onSession={setSession} />
+          <ConcertNotice site={site} session={session} playing={playing || inCheckout} onSite={selectSite} onSession={setSession} />
           <div className={`flex min-w-0 flex-col items-center justify-center gap-5 p-4 text-center text-white sm:p-8 lg:sticky lg:top-20 ${meron
             ? 'bg-[#092d28]' : 'rounded-2xl bg-[#191936]'}`}>
             <p aria-label="예매 대상" className="text-sm font-bold">
@@ -223,7 +238,7 @@ export default function QuickClick() {
               </div>
             )}
 
-            {result && (
+            {result && !inCheckout && (
               <div role="status" aria-label="클릭 결과" className="space-y-4">
                 <p className={`${pixelFont} text-sm text-[#35e1ff]`}>TIME</p>
                 <p className={`${pixelFont} text-[34px] [text-shadow:5px_5px_0_#9e0000] sm:text-[56px]`}>{displaySeconds(result.ms)}</p>
@@ -239,8 +254,14 @@ export default function QuickClick() {
               </div>
             )}
 
+            {result && result.ms <= WINDOW_MS && !inCheckout && (
+              <button className="min-h-11 font-bold underline underline-offset-4" onClick={() => setInCheckout(true)}>모의 예매 이어가기</button>
+            )}
+            {result && inCheckout && <PracticeCheckout concert={concert} session={bookedSession}
+              ms={result.ms} rank={result.rank} onExit={() => setInCheckout(false)} />}
+
             <button key={playing ? 'book' : round.phase === 'ready' ? 'start' : 'retry'}
-              type="button" disabled={round.phase === 'ready' && offset === null && !failed}
+              type="button" disabled={inCheckout || (round.phase === 'ready' && offset === null && !failed)}
               aria-disabled={playing ? countdown : undefined} onClick={playing ? book : startRound}
               className={`${buttonStyle} w-full py-5 text-[22px] ${meron ? 'rounded-md' : 'rounded-full'} ${playing
                 ? bookingStyle
@@ -252,7 +273,7 @@ export default function QuickClick() {
 
         </div>
 
-        {completed && (
+        {completed && !inCheckout && (
           <section aria-label="연습 기록" className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
             <div className="flex flex-wrap items-center justify-between gap-3 lg:col-span-2">
               <h2 className="text-xl font-black">연습 기록</h2>

@@ -1,3 +1,4 @@
+import { siteNames } from '../features/ticket/TicketUI';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { getRealResult, getRealRoom, type RealResultWithPoints } from '../api/real';
@@ -77,11 +78,12 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
   const zoneMatches = briefing?.targetZone === seat?.section;
 
   return (
-    <main className="font-logo min-h-dvh bg-[var(--color-bg)] text-[var(--color-text)]">
-      <section aria-label="예매 결과" className="bg-[#0a0a0b] text-white">
+    <main data-ticket={briefing?.flow} className="font-logo min-h-dvh bg-[var(--color-bg)] text-[var(--color-text)]">
+      <section aria-label="예매 결과" className="ticket-result text-white">
         <div className={`${content} space-y-6 py-8 sm:py-10`}>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
+              {briefing && <p className="mb-2 text-sm font-bold">{siteNames[briefing.flow]}</p>}
               <h1 className="text-3xl font-extrabold tracking-tight sm:text-[32px]">{outcomeTitles[outcome]}</h1>
               <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#c7c7cc] sm:text-[15px]">
                 <strong className={`px-2 py-0.5 ${seatSecured ? 'bg-white text-[#0a0a0b]' : 'bg-[#2a2a2e] text-[#ffbac9]'}`}>
@@ -94,7 +96,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
               )}
             </div>
             <div className="flex flex-wrap gap-3">
-              <Link to="/real" className={`${action} bg-[#e8003d] text-white hover:bg-[#c20033]`}>
+              <Link to="/real" className={`${action} bg-[var(--ticket,#c20033)] text-white hover:brightness-90`}>
                 {isPublic ? '다음 회차 입장' : '실전 로비'}
               </Link>
               <Link to="/" className={`${action} border border-[#595964] text-white hover:bg-[#2a2a2e]`}>연습 홈</Link>

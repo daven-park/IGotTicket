@@ -55,7 +55,7 @@ function ConcertNotice({ site, session, playing, onSite, onSession }: Props) {
             <p className="font-bold text-[var(--brand)]">팬클럽 선예매 연습</p>
             <h2 className="text-xl font-black leading-tight">{concert.artist} – {concert.title}</h2>
             <p>{concert.venue}</p>
-            <p className="text-slate-600">{concert.prices}</p>
+            <p className="text-slate-600">VIP석 {concert.vip.toLocaleString('ko-KR')}원 / {concert.grade}석 {concert.standard.toLocaleString('ko-KR')}원</p>
           </div>
         </div>
         <div>
