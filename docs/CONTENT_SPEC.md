@@ -128,3 +128,14 @@
 | 이용 경험과 가이드 | [NOL 예매 경험](https://siyanote.com/blog/nol-ticket-ontime-booking-tips/), [멜론 PC 흐름](https://jabatda.com/guide/melon/), [멜론 이용 후기](https://gelabts.tistory.com/entry/melon-ticketing) | 카운트다운 자동 전환 여부, 회차 확인, 대기 중 페이지 유지, 구역 대안을 연습 팁으로 제시한다. 순번 손실이나 성공을 단정하지 않는다. |
 
 실제 예매처의 공지 변경 시 사례별 원문과 절차를 다시 대조한다. 실시간 정책 수집은 하지 않는다.
+
+## QC-03 시작 공지와 결과 분리
+
+사용자 결정으로 빠른 클릭에 들어오면 시작 전 체크를 확인하는 공지를 열고 최고 기록, 클릭맵, 최근 기록은 판이 끝난 뒤에만 노출한다.
+작성자 제안으로 기본 대화상자를 사용한다. 체크는 선택이며 확인만으로 게임을 시작하지 않는다. Esc로 닫을 수 있다.
+[QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx)의 QC-03 수락 기준은 다음과 같다.
+
+- `opens the site notice before practice and allows review` 진입과 예매처 변경 시 해당 사이트 공지를 연다. 확인하면 닫고 같은 예매처에서 다시 열면 체크를 유지한다. 진행 중 다시 열 수 없고 재도전은 공지를 반복하지 않는다.
+- `shows analysis only after a round and clears it on retry` 대기, 카운트다운, 오픈 상태에서는 기록을 감춘다. 성공, 조기 클릭, 시간 초과 뒤에는 기록을 보여 준다. 재도전과 다른 예매처 선택 시 이전 결과를 내린다.
+
+QC-01, QC-02의 체크와 링크 검증은 공지 안에서 수행한다. UIR-CLICK-04, UIR-MK-04/05/25의 복원, 분포, 계정 분리 검증은 판 종료 후에 수행한다. 저장과 업로드 규칙은 유지한다.
