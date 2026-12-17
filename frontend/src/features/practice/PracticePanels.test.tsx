@@ -123,15 +123,16 @@ describe('PRAC-02·03·05·07·13·14 화면 입력과 기록', () => {
   it('기본좌석_표본과구역필터_전역인덱스로선택', () => {
     // Given
     const submit = vi.fn();
-    const props = { venue: VENUES[0], totalSeats: 3000, openSeats: [0, 2999], seats: null, selectedSection: null, onSubmit: submit };
-    const { rerender } = render(<SeatSelection {...props} />);
+    const props = { venue: VENUES[0], totalSeats: 6000, openSeats: [0, 5999], seats: null, selectedSection: null, onSubmit: submit };
+    const { rerender, container } = render(<SeatSelection {...props} />);
+    expect(container.querySelectorAll(".practice-seat")).toHaveLength(6000);
     // When / Then
     fireEvent.click(screen.getByText('예매하기')); expect(submit).toHaveBeenLastCalledWith(null);
     const buttons = screen.getAllByRole('button', { name: /예매 가능 좌석/ });
     expect(buttons).toHaveLength(2);
     fireEvent.click(buttons[1]);
     expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByText('예매하기')); expect(submit).toHaveBeenLastCalledWith(2999);
+    fireEvent.click(screen.getByText('예매하기')); expect(submit).toHaveBeenLastCalledWith(5999);
     rerender(<SeatSelection {...props} selectedSection="FLOOR" />);
     expect(screen.queryByRole('region', { name: '2층' })).toBeNull();
     rerender(<SeatSelection {...props} totalSeats={10} openSeats={[0]} />);

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   createRng, generateCaptcha, getRoundConfig, isBetterRecord, judgeRound, pickOpenSeats,
   verifyCaptcha, nextStep, SITE_PRESETS, VENUES, type FlowStep, type SiteId, type BestRecord, type VenueId,
-  challengeVenueForRound, challengeTotalSeats, type GameMode, type RoundConfig,
+  challengeVenueForRound, challengeTotalSeats, MIN_VENUE_SEATS, type GameMode, type RoundConfig,
 } from './engine';
 import { readLocalRecords, saveLocalRecord } from './localRecords';
 import { DEFAULT_PRACTICE_CONTENT, type PracticeContent, type PracticePoster, type PracticeSeat, type VenueContents } from './usePracticeContent';
@@ -123,11 +123,18 @@ export function usePracticeGame(seed: number | undefined) {
     const flow = SITE_PRESETS.find((preset) => preset.id === previous.siteId)!;
     const venueId = previous.mode === 'challenge' ? challengeVenueForRound(round) : previous.venueId;
     const roundContent = previous.mode === 'challenge' ? venueContents.current[venueId] ?? DEFAULT_PRACTICE_CONTENT : content.current;
-    const sourceSeats = roundContent.seats;
-    const seats = previous.mode === 'challenge' || flow.steps.includes('SECTION_SELECT') ? sourceSeats : sourceSeats?.slice(0, roundConfig.totalSeats) ?? null;
-    const baseVenue = VENUES.find((entry) => entry.id === venueId)!;
-    const venue = sourceSeats ? { ...baseVenue, capacity: sourceSeats.length } : baseVenue;
-    const totalSeats = previous.mode === 'challenge' ? challengeTotalSeats(round, venue) : seats?.length ?? roundConfig.totalSeats;
+    const venue = VENUES.find((entry) => entry.id === venueId)!;
+    const source = roundContent.seats;
+    const challenge = previous.mode === 'challenge';
+    const minimum = challenge ? MIN_VENUE_SEATS : roundConfig.totalSeats;
+    let seats = source && source.length >= minimum ? source : null;
+    if (!challenge && seats && seats.length > minimum) {
+      // Keep the original seat labels and sample across sections without consuming the game RNG.
+      const ordered = seats;
+      seats = Array.from({ length: minimum }, (_, index) =>
+        ordered[Math.round(index * (ordered.length - 1) / (minimum - 1))]);
+    }
+    const totalSeats = challenge ? seats?.length ?? challengeTotalSeats(round, venue) : roundConfig.totalSeats;
     return { config: { ...roundConfig, totalSeats, venueId }, venue, seats, posters: roundContent.posters, flow };
   }
 

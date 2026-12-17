@@ -5,9 +5,9 @@ import Practice from './Practice';
 
 const { olympic, kspo } = vi.hoisted(() => {
   const seats = (count: number) => Array.from({ length: count }, (_, index) => ({
-    id: index + 1, section: 'A구역', row: '1', number: index + 1, grade: 'R',
+    id: index + 1, section: 'A구역', row: String(Math.floor(index / 25) + 1), number: index % 25 + 1, grade: 'R',
   }));
-  return { olympic: { seats: seats(2), posters: [] }, kspo: { seats: seats(4), posters: [] } };
+  return { olympic: { seats: seats(3000), posters: [] }, kspo: { seats: seats(4000), posters: [] } };
 });
 vi.mock('../features/practice/usePracticeContent', async (original) => ({
   ...await original<typeof import('../features/practice/usePracticeContent')>(),
@@ -62,7 +62,7 @@ it('UIR-MK-18 tracks ordered stages and previews the next round without advancin
   act(() => vi.advanceTimersByTime(1000));
   finishRound();
   expect(within(stages).getAllByText('완료')).toHaveLength(5);
-  expect(screen.getByText('다음 라운드: 4석, 제한 시간 16.00초, KSPO DOME')).toBeTruthy();
+  expect(screen.getByText('다음 라운드: 4,000석, 제한 시간 16.00초, KSPO DOME')).toBeTruthy();
   expect(screen.getByText('1.00초 / 18.00초')).toBeTruthy();
   act(() => vi.advanceTimersByTime(20_000));
   expect(screen.getByTestId('practice-round').textContent).toContain('라운드 2');

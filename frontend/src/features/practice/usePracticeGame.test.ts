@@ -156,17 +156,19 @@ describe('PRAC-02~09·12~14·17 상태 머신과 타이머', () => {
 
   it('콘텐츠_실제좌석과포스터_흐름별범위및챌린지전환', () => {
     // Given
-    const seats = Array.from({ length: 1100 }, (_, id) => ({ id, section: 'A', row: '1', number: id + 1, grade: 'VIP' as const }));
+    const seats = Array.from({ length: 4100 }, (_, id) => ({ id, section: 'A', row: '1', number: id + 1, grade: 'VIP' as const }));
     const content = { seats, posters: [{ imageUrl: '/poster.png', title: '포스터' }] };
     const { result } = renderHook(() => usePracticeGame(42));
     // When / Then
     act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'basic', mode: 'practice', sourceContent: content }));
-    expect(result.current.game.seats).toHaveLength(1000);
+    expect(result.current.game.seats).toHaveLength(3000);
+    expect(result.current.game.seats?.[2999].id).toBe(4099);
+    expect(new Set(result.current.game.seats?.map((seat) => seat.id)).size).toBe(3000);
     expect(result.current.game.poster).toEqual(content.posters[0]);
     act(() => result.current.start({ venueId: 'kspo-dome', siteId: 'nol', mode: 'practice', sourceContent: content }));
-    expect(result.current.game.seats).toHaveLength(1100);
+    expect(result.current.game.seats).toHaveLength(3000);
     act(() => result.current.start({ venueId: 'olympic-hall', siteId: 'basic', mode: 'challenge', byVenue: { 'olympic-hall': content } }));
-    expect(result.current.game.totalSeats).toBe(1100);
+    expect(result.current.game.totalSeats).toBe(4100);
     clearRound(() => result.current);
     expect(JSON.parse(localStorage.getItem(BEST_RECORD_KEY)!)['challenge:basic'].round).toBe(1);
     act(() => result.current.nextRound()); clearRound(() => result.current);
@@ -175,4 +177,34 @@ describe('PRAC-02~09·12~14·17 상태 머신과 타이머', () => {
     expect(result.current.game.seats).toBeNull();
     expect(result.current.game.poster).toBeNull();
   });
+});
+
+it('PRAC-06 small concert maps never shrink rounds or previews', () => {
+  const seats = Array.from({ length: 6 }, (_, id) => ({ id, section: 'A', row: '1', number: id + 1, grade: 'VIP' as const }));
+  const sourceContent = { seats, posters: [{ imageUrl: '/poster.png', title: '포스터' }] };
+  const { result } = renderHook(() => usePracticeGame(42));
+  for (const { id } of SITE_PRESETS) {
+    act(() => result.current.start({ venueId: 'kspo-dome', siteId: id, mode: 'practice', sourceContent }));
+    for (const total of [3000, 4000, 5000, 6000, 6000]) {
+      const { game, config } = result.current;
+      expect(config.totalSeats).toBe(total);
+      expect(game.seats).toBeNull();
+      expect(game.poster).toEqual(sourceContent.posters[0]);
+      expect(game.openSeats.length).toBeGreaterThanOrEqual(1);
+      expect(game.openSeats.length).toBeLessThanOrEqual(4);
+      expect(new Set(game.openSeats).size).toBe(game.openSeats.length);
+      expect(game.openSeats.every((seat) => seat >= 0 && seat < total)).toBe(true);
+      clearRound(() => result.current);
+      expect(result.current.game.history[game.round - 1].details?.totalSeats).toBe(total);
+      expect(result.current.game.nextRoundPreview?.totalSeats).toBe(Math.min(total + 1000, 6000));
+      act(() => result.current.nextRound());
+    }
+  }
+  act(() => result.current.start({ venueId: 'olympic-hall', siteId: 'basic', mode: 'challenge',
+    byVenue: { 'olympic-hall': sourceContent, 'kspo-dome': sourceContent } }));
+  for (const total of [3000, 3000, 15000]) {
+    expect(result.current.game.totalSeats).toBe(total);
+    clearRound(() => result.current);
+    act(() => result.current.nextRound());
+  }
 });

@@ -13,7 +13,7 @@ export const PRACTICE_STEP_LABELS: Record<FlowStep, string> = {
   DATE_SELECT: '회차', CAPTCHA: '보안문자', POSTER_PUZZLE: '포스터 퍼즐', SECTION_SELECT: '구역', SEAT_SELECT: '좌석',
 };
 
-const LEVEL_ROUNDS = [1, 3, 5, 7];
+const LEVEL_ROUNDS = [1, 2, 3, 4, 5, 6, 7];
 
 export function PracticeReady({ venueId, siteId, mode, loading, scope, backend, children, onSelectVenue, onSelectSite, onSelectMode, onStart, onLogin }: {
   venueId: VenueId; siteId: SiteId; mode: GameMode; loading: boolean; scope: PracticeScope;
@@ -31,7 +31,7 @@ export function PracticeReady({ venueId, siteId, mode, loading, scope, backend, 
       <header>
         <p className="practice-kicker">SEAT GAME</p>
         <h1>좌석 게임</h1>
-        <p>고른 예매 흐름의 단계를 제한 시간 안에 통과하는 라운드제 게임입니다. 라운드가 오를수록 좌석이 늘고 제한 시간이 줄어듭니다.</p>
+        <p>고른 예매 흐름의 단계를 제한 시간 안에 통과하는 라운드제 게임입니다. 매 라운드 무작위로 열리는 좌석 1~4개 중 하나를 예매하세요.</p>
       </header>
       <div className="practice-start-grid">
         <section className="practice-ready practice-score-card" aria-label="연습 설정">
@@ -105,7 +105,7 @@ export function PracticeReady({ venueId, siteId, mode, loading, scope, backend, 
                 })}
               </tbody>
             </table>
-            <p className="practice-note">기본 연습 모드 기준입니다. 실제 공연장 좌석 데이터가 적용되면 좌석 수가 달라질 수 있습니다.</p>
+            <p className="practice-note">연습 모드 기준입니다. 실제 좌석표가 라운드 좌석 수보다 작으면 선택한 공연장의 구역 비율로 좌석을 배치합니다.</p>
           </section>
           {!guest && <PracticeServerRecords records={backend.records} />}
         </aside>
