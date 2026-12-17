@@ -752,7 +752,7 @@ test('PRAC-06 six-seat concert uses the full practice map', async ({ page }) => 
     const count = await openSeats(page).count();
     expect(count).toBeGreaterThanOrEqual(1);
     expect(count).toBeLessThanOrEqual(4);
-    const timer = page.getByRole('timer');
+    const timer = page.getByRole('timer', { name: '남은 시간' });
     const before = await timer.innerText();
     const seat = openSeats(page).first();
     await seat.click();
