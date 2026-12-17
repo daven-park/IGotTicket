@@ -1,0 +1,62 @@
+.guide-progress {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 5px;
+  border: none;
+  background: #edf0f5;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.guide-progress::-webkit-progress-bar { background: #edf0f5; }
+.guide-progress::-webkit-progress-value { background: var(--brand); border-radius: 6px; }
+.guide-progress::-moz-progress-bar { background: var(--brand); }
+.guide-art {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: var(--tint);
+  margin: 18px 0;
+  padding: 16px 10px;
+  min-height: 136px;
+  border-radius: 18px;
+}
+.guide-sample {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: min(100%, 300px);
+  padding: 14px;
+  background: white;
+  box-shadow: 0 6px 18px #0001;
+  border-radius: 14px;
+  font-weight: 700;
+}
+.guide-sample > span { color: var(--brand); }
+.guide-dots { flex: 1; border-top: 2px dashed #cbd5e1; }
+.guide-icon {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.guide-switch { width: 40px; padding: 3px; border-radius: 20px; background: var(--brand); }
+.guide-switch::after { content: ''; display: block; margin-left: auto; width: 18px; height: 18px; background: white; border-radius: 100%; }
+.guide-fill { display: block; height: 100%; width: 64%; background: var(--brand); transform-origin: left; }
+@media (prefers-reduced-motion: no-preference) {
+  .guide-step { --from: 20px; animation: guide-enter 260ms ease-out; }
+  .guide-step[data-direction=back] { --from: -20px; }
+  .guide-progress::-webkit-progress-value { transition: width 250ms; }
+  .guide-marker, .guide-sample { animation: guide-pop 380ms 90ms both; }
+  .guide-switch::after { animation: guide-toggle 400ms 350ms both; }
+  .guide-fill { animation: guide-load 800ms 200ms both; }
+}
+@keyframes guide-enter { from { opacity: 0; transform: translateX(var(--from)); } }
+@keyframes guide-pop { from { opacity: 0; transform: scale(.9); } 70% { transform: scale(1.035); } }
+@keyframes guide-toggle { from { transform: translateX(-16px); } }
+@keyframes guide-load { from { transform: scaleX(.1); } }

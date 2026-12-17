@@ -1,4 +1,5 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo } from 'react';
+import BookingGuide from './BookingGuide';
 import { concerts } from './concertExamples';
 
 type Props = {
@@ -8,74 +9,6 @@ type Props = {
   onSite: (index: number) => void;
   onSession: (index: number) => void;
 };
-
-function Checklist({ site, playing }: Pick<Props, 'site' | 'playing'>) {
-  const concert = concerts[site];
-  const [checked, setChecked] = useState<number[]>([]);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const element = dialog.current!;
-    element.showModal();
-    return () => element.close();
-  }, []);
-
-  const items = [
-    concert.verify, concert.membership,
-    '실물 배송이면 주소, 수령인, 연락처 확인. 현장 수령이면 신분증 요건 확인',
-    'PC 예매창이 팝업이면 예매처의 팝업 허용 여부 확인',
-  ];
-
-  return (
-    <>
-      <button type="button" disabled={playing} onClick={() => dialog.current!.showModal()}
-        className="min-h-11 rounded-lg border border-current bg-white px-4 text-sm font-bold text-[var(--brand)] disabled:opacity-50">
-        공지 다시 보기
-      </button>
-      <dialog ref={dialog} aria-labelledby="quick-notice-title"
-        className="fixed inset-0 m-auto max-h-[90dvh] w-[min(34rem,92vw)] overflow-hidden rounded-2xl bg-white p-0 text-sm leading-relaxed text-slate-800 shadow-2xl backdrop:bg-slate-950/70 backdrop:backdrop-blur-sm open:flex open:flex-col">
-        <header className="border-b border-slate-200 px-5 py-4">
-          <p className="text-xs font-bold text-[var(--brand)]">{concert.site} / {concert.artist} – {concert.title}</p>
-          <h2 id="quick-notice-title" className="mt-1 text-xl font-black">예매 전 확인 사항</h2>
-        </header>
-        <div className="overflow-y-auto overscroll-contain p-5">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-black">시작 전 체크</h3>
-            <span className="font-bold text-[var(--brand)]">{checked.length} / {items.length}</span>
-          </div>
-          <p className="mb-2 text-xs text-slate-500">선택 사항입니다. 실제 인증이나 정보 입력은 필요 없어요.</p>
-          {items.map((item, index) => (
-            <label key={item} className="flex min-h-11 cursor-pointer items-center gap-3 border-b border-slate-100 py-2">
-              <input type="checkbox" disabled={playing} checked={checked.includes(index)}
-                className="size-4 shrink-0 accent-[var(--brand)]"
-                onChange={(event) => setChecked(event.target.checked
-                  ? [...checked, index] : checked.filter((value) => value !== index))} />
-              {item}
-            </label>
-          ))}
-          <div className="mt-4 space-y-2 rounded-lg bg-[var(--tint)] p-4">
-            <h3 className="font-black text-[var(--brand)]">오픈 전과 대기 중</h3>
-            <p>{concert.advice}</p>
-            <p>대기번호가 뜨면 새로고침이나 뒤로 가기를 피하고 대기창의 안내를 따르세요.</p>
-            <ul><li><strong>후기 팁　</strong>{concert.tip}</li></ul>
-          </div>
-          <p className="mt-3 text-xs text-slate-600">참고한 예매처 / {concert.source}</p>
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-[var(--brand)] underline underline-offset-4">
-            <a href={concert.link} target="_blank" rel="noreferrer">공연 공지 원문</a>
-            <a href={concert.evidence} target="_blank" rel="noreferrer">{concert.evidenceName}</a>
-            <a href={concert.review} target="_blank" rel="noreferrer">이용 후기</a>
-          </div>
-        </div>
-        <footer className="border-t border-slate-200 px-5 py-4">
-          <p className="mb-2 text-center font-bold">준비 사항을 확인하셨나요?</p>
-          <button type="button" onClick={() => dialog.current!.close()}
-            className="min-h-12 w-full rounded-xl bg-[var(--brand)] font-bold text-white">
-            공지 확인
-          </button>
-        </footer>
-      </dialog>
-    </>
-  );
-}
 
 const field = 'mt-1 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm font-bold text-slate-950';
 
@@ -98,7 +31,7 @@ function ConcertNotice({ site, session, playing, onSite, onSession }: Props) {
             </label>
           ))}
         </fieldset>
-        <Checklist key={site} site={site} playing={playing} />
+        <BookingGuide key={site} site={site} playing={playing} />
         <label className="min-w-0 text-xs font-bold text-slate-600">
           연습 공연
           <select className={field} disabled={playing} value={concert.id}

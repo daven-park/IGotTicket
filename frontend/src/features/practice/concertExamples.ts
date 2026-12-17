@@ -27,7 +27,7 @@ export const concerts = [
     color: '#007451',
     source: '멜론티켓',
     verify: '본인인증 대상 여부와 로그인한 계정의 명의 확인',
-    membership: '선예매 인증을 마친 국문 또는 글로벌 페이지 확인',
+    membership: '선예매 인증에 사용한 페이지 확인',
     advice: '2016년 XIA 공연은 5분 전 버튼이 나타나고 정각에 새로고침 없이 열렸습니다. 공연마다 다르니 이번 공지에서 자동 전환 여부를 확인하세요.',
     evidence: 'https://ticket.melon.com/customerservice/noticeInform.htm?noticeHeaderCode=&noticeNo=5',
     evidenceName: '새로고침 공지 사례',
