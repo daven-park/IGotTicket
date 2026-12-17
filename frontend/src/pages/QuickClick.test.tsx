@@ -914,3 +914,76 @@ describe('QC-05', () => {
     expect(screen.getByRole('region', { name: '연습 기록' })).toBeTruthy();
   });
 });
+
+describe('QC-06', () => {
+  function verify() {
+    const code = screen.getByLabelText('표시된 보안문자').textContent;
+    fireEvent.change(screen.getByLabelText('문자 입력'), { target: { value: code } });
+    press('입력 완료');
+  }
+
+  it.each([
+    ['day25', 'ANNIE', '입장 번호', '300', '168,000원'],
+    ['티켓웨이', 'CNBLUE', '접속 순번', '2층', '121,000원'],
+  ])('completes %s with its own venue and review', async (site, notice, queue, tier, amount) => {
+    await renderGame(true, true);
+    fireEvent.click(screen.getByRole('radio', { name: site }));
+    press('확인했어요');
+    expect(within(screen.getByRole('dialog')).getByText(new RegExp(notice))).toBeTruthy();
+    for (let i = 0; i < 4; i++) press('확인했어요');
+    play(0);
+    expect(screen.getByText(queue)).toBeTruthy();
+    advance(3000);
+    if (site === 'day25') verify();
+    press(tier + ' 구역');
+    if (site === '티켓웨이') verify();
+    advance(1000);
+    press(tier + ' 구역 1행 1번');
+    press('좌석 선택 완료');
+    press('다음 단계');
+    fireEvent.click(screen.getByLabelText('간편결제'));
+    press('클릭 기록 보기');
+    advance(2000);
+    press('모의 예매 이어가기');
+    expect(screen.getByLabelText<HTMLInputElement>('간편결제').checked).toBe(true);
+    expect(screen.getByText('선점 잔여 58초')).toBeTruthy();
+    press('모의 결제 완료');
+    const popup = within(screen.getByRole('dialog'));
+    expect(popup.getByText(amount)).toBeTruthy();
+    const report = popup.getByRole('region', { name: '단계별 기록' });
+    expect(report.textContent).toContain('좌석 선택1.00초');
+    expect(report.textContent).toContain('결제2.00초');
+    press('결과로 돌아가기');
+    expect(screen.getByRole('region', { name: '단계별 기록' })).toBeTruthy();
+    expect(upload).not.toHaveBeenCalled();
+  });
+
+  it('pauses the queue, handles a lost seat and expires a hidden hold', async () => {
+    await renderGame(true, true);
+    play(0);
+    advance(2000);
+    press('클릭 기록 보기');
+    advance(9000);
+    press('모의 예매 이어가기');
+    expect(screen.getByText('고객님의 대기순서')).toBeTruthy();
+    advance(1000);
+    verify();
+    press('VIP 구역');
+    press('VIP 구역 1행 1번');
+    advance(4000);
+    press('좌석 선택 완료');
+    expect(screen.getByRole('alert').textContent).toContain('이미 선택');
+    press('VIP 구역 4행 6번');
+    press('좌석 선택 완료');
+    press('클릭 기록 보기');
+    advance(60000);
+    press('모의 예매 이어가기');
+    expect(screen.getByRole('alert').textContent).toContain('만료');
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '좌석 선택 완료' }).disabled).toBe(true);
+    press('VIP 구역 4행 6번');
+    press('좌석 선택 완료');
+    press('다음 단계');
+    press('모의 결제 완료');
+    expect(screen.getByText(/대안 구역/)).toBeTruthy();
+  });
+});
