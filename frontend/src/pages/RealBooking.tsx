@@ -18,8 +18,8 @@ type Step = 0 | 1 | 2 | 3;
 const secondary = 'min-h-11 border border-[#c7c7cc] bg-white px-3 text-sm font-semibold disabled:text-[#76767a]';
 const primary = 'ticket-primary';
 const stepColors = {
-  current: 'bg-[#e8003d] font-extrabold text-white',
-  done: 'bg-[#fff0f3] font-bold text-[#c20033]',
+  current: 'bg-[var(--ticket)] font-extrabold text-white',
+  done: 'bg-[var(--wash)] font-bold text-[var(--ticket)]',
   upcoming: 'bg-[#f5f5f7] text-[#666]',
 };
 
