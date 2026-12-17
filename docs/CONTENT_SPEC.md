@@ -179,3 +179,12 @@ QC-04 추가 요청. [계정 인증 화면을 기록한 이용 후기](https://a
 - `keeps mock payment local to confirmation` 실전 예매 확인에서 수령 방법과 모의 결제 수단을 바꿔도 실제 API에 전달하는 값은 기존 공연과 좌석, 토큰뿐이다. 별도 청구는 없다.
 
 작성자 제안으로 기본값은 예매 전 과정, 가상 대기는 최초 순번에 따라 3~8초로 압축한다. 클릭 기록만 보는 선택지와 기록에서 이어가기, 대기 중 기록으로 돌아가기를 제공한다. 연습용 대기 시간은 점수에 포함하지 않는다. 실전 대기시간에는 적용하지 않는다.
+
+## QC-06 공연장과 좌석 경쟁
+
+[빠른 클릭 테스트](../frontend/src/pages/QuickClick.test.tsx)의 QC-06과 [좌석 모델 테스트](../frontend/src/features/practice/competition.test.ts)를 기준으로 한다. 빠른 클릭 전 과정에서 QC-05의 공통 미니맵과 중단 초기화 규칙을 다음과 같이 확장한다.
+
+- 예매처별 안내와 대기, 단계, 좌석 정보, 수령과 결제 배치를 나눈다. nar는 우측 요약, meron은 하단 요약, day25는 좌측 요약, 티켓웨이는 상단 요약이다. [YES24 공연 안내](https://m.ticket.yes24.com/Notice/18845)의 가입 기한과 회차, [티켓링크 공연 안내](https://facility.ticketlink.co.kr/help/notice/66365)의 멤버십 기한과 가격을 사용한다. day25는 인증 후 구역, 티켓웨이는 구역 후 인증으로 연습한다. 인증 순서와 대기, 수령, 결제 UI는 예시다.
+- [KSPO](https://www.ksponco.or.kr/menu.es?mid=a20301030800), [고척](https://sisul.or.kr/open_content/publicity/youtubeDetail.do?pgno=30&yt_id=khBlUNpjioc), [인스파이어 관람 후기 모음](https://www.myteatime.kr/logout.cm?back_url=L3Nob3ctZXhoaWJpdGlvbi8%2FYm1vZGU9dmlldyZpZHg9MTc2ODA0MzA4JnE9WVRveE9udHpPakV5T2lKclpYbDNiM0prWDNSNWNHVWlPM002TXpvaVlXeHNJanQ5JnQ9Ym9hcmQ%3D)의 층과 형태를 축약한다. 각 구역은 가상 24석이며 순번과 경과 시간에 따라 앞자리부터 경쟁한다. 선택 완료 시 타인이 선점하면 이선좌 안내 후 재선택한다. 늦은 순번에도 연습할 좌석을 남긴다.
+- 모의 선점은 60초이며 실제 예매처 정책과 무관하다. 기록을 보는 중에도 만료되며 만료 시 좌석 선택으로 돌아간다. 가격에서 좌석으로 돌아가면 선점을 해제한다. 대기 중 기록을 보면 대기 타이머는 멈춘다. 같은 판은 회차, 단계와 선택을 보존하고 재시작과 사이트 변경 시 초기화한다. 보안문자 재진입 시 코드는 재발급한다.
+- 완료 후 클릭, 인증, 구역과 좌석, 결제 단계별 소요 시간과 연습 팁을 제공한다. 대기는 제외하고 재시도 시간을 합산한다. 기존 점수, 업로드, 실전 방의 서버 계약에는 영향이 없다.
