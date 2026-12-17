@@ -6,6 +6,7 @@ import com.ticketing.backend.domain.practice.dto.PracticeRankingResponse;
 import com.ticketing.backend.domain.practice.dto.PracticeRecordResponse;
 import com.ticketing.backend.domain.practice.entity.PracticeBest;
 import com.ticketing.backend.domain.practice.repository.PracticeBestRepository;
+import com.ticketing.backend.domain.practice.repository.PracticeBestRepository.RankedRecord;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,15 +14,20 @@ import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @Service
 @Transactional(readOnly = true)
 public class PracticeQueryService {
+    private static final ZoneId KST = ZoneId.of("Asia/Seoul");
+
     private final PracticeBestRepository bests;
     private final RankingNames users;
     private final Clock clock;
@@ -43,8 +49,11 @@ public class PracticeQueryService {
     }
 
     public PracticeRankingResponse getRanking(PracticeRankingQuery query) {
-        Instant generatedAt = clock.instant();
-        var ranked = bests.findRanking(query.mode(), query.siteId(), query.venueId(), periodStart(query.period(), generatedAt), query.limit());
+        return getRanking(query, null);
+    }
+
+    private PracticeRankingResponse publicBestRanking(PracticeRankingQuery query, Instant generatedAt, LocalDateTime since) {
+        var ranked = bests.findRanking(query.mode(), query.siteId(), query.venueId(), since, query.limit());
         Map<Long, String> names = Map.of();
         if (!ranked.isEmpty()) {
             var userIds = ranked.stream().map(PracticeBest::getUserId).toList();
@@ -56,6 +65,40 @@ public class PracticeQueryService {
                     best.getReachedRound(), best.getTotalMs()));
         }
         return new PracticeRankingResponse(query.mode(), query.siteId(), query.venueId(), query.period(), generatedAt, entries);
+    }
+
+    public PracticeRankingResponse getRanking(PracticeRankingQuery query, Long userId) {
+        Instant generatedAt = clock.instant();
+        if (query.period().equals("WEEK_KST")) {
+            var monday = generatedAt.atZone(KST).toLocalDate().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+            var since = LocalDateTime.ofInstant(monday.atStartOfDay(KST).toInstant(), clock.getZone());
+            var until = LocalDateTime.ofInstant(generatedAt.truncatedTo(ChronoUnit.MICROS), clock.getZone());
+            var ranked = bests.findWeeklyRanking(query.mode(), query.siteId(), query.venueId(),
+                    since, until, query.limit(), userId);
+            return rankingResponse(query, generatedAt, ranked, userId);
+        }
+        var since = periodStart(query.period(), generatedAt);
+        if (userId == null) return publicBestRanking(query, generatedAt, since);
+
+        var ranked = bests.findRankingWithUser(query.mode(), query.siteId(), query.venueId(), since, query.limit(), userId);
+        return rankingResponse(query, generatedAt, ranked, userId);
+    }
+
+    private PracticeRankingResponse rankingResponse(PracticeRankingQuery query, Instant generatedAt,
+                                                    List<RankedRecord> ranked, Long userId) {
+        var topIds = ranked.stream().filter(row -> row.getRank() <= query.limit()).map(RankedRecord::getUserId).toList();
+        var names = topIds.isEmpty() ? Map.<Long, String>of() : users.publicNames(topIds);
+        var entries = new ArrayList<PracticeRankingEntry>();
+        PracticeRankingEntry me = null;
+        for (var row : ranked) {
+            boolean inTop = row.getRank() <= query.limit();
+            var rowNames = inTop ? names : users.publicNames(List.of(row.getUserId()));
+            var entry = new PracticeRankingEntry(row.getRank(), rowNames.getOrDefault(row.getUserId(), "탈퇴한 사용자"),
+                    row.getReachedRound(), row.getTotalMs());
+            if (inTop) entries.add(entry);
+            if (row.getUserId().equals(userId)) me = entry;
+        }
+        return new PracticeRankingResponse(query.mode(), query.siteId(), query.venueId(), query.period(), generatedAt, entries, me);
     }
 
     private LocalDateTime periodStart(String period, Instant generatedAt) {

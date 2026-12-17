@@ -6,7 +6,7 @@ public record PracticeRankingQuery(String mode, String siteId, String venueId, S
     private static final Set<String> MODES = Set.of("practice", "challenge");
     private static final Set<String> SITES = Set.of("basic", "nol", "interpark", "melon", "yes24");
     private static final Set<String> VENUES = Set.of("kspo-dome", "gocheok-skydome", "olympic-hall");
-    private static final Set<String> PERIODS = Set.of("ALL", "DAILY", "WEEKLY");
+    private static final Set<String> PERIODS = Set.of("ALL", "DAILY", "WEEKLY", "WEEK_KST");
     public static final int MAX_LIMIT = 50;
 
     public PracticeRankingQuery {

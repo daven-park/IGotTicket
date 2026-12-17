@@ -4,6 +4,8 @@ import com.ticketing.backend.domain.practice.service.PracticeCaller;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.MethodParameter;
+import org.springframework.lang.Nullable;
+import org.springframework.http.HttpHeaders;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.*;
@@ -43,7 +45,15 @@ class GameWebConfig implements WebMvcConfigurer, HandlerMethodArgumentResolver {
     @Override
     public Object resolveArgument(MethodParameter parameter, ModelAndViewContainer context,
                                   NativeWebRequest request, WebDataBinderFactory binder) {
-        long id = core.identify(request.getHeader("Authorization"));
-        return (PracticeCaller) () -> id;
+        String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
+        boolean optional = parameter.hasParameterAnnotation(Nullable.class);
+        if (optional && authorization == null) return null;
+        try {
+            long id = core.identify(authorization);
+            return (PracticeCaller) () -> id;
+        } catch (CorePracticeClient.CallerRejected rejected) {
+            if (optional) return null;
+            throw rejected;
+        }
     }
 }

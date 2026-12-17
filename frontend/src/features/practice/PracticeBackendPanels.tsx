@@ -1,4 +1,4 @@
-import type { MyRecords, PracticeResultRequest, PracticeScope, RankingResponse } from '../../api/practice';
+import type { MyRecords, PracticeResultRequest, PracticeScope, RankingEntry, RankingResponse } from '../../api/practice';
 import { SITE_PRESETS, VENUES } from './engine';
 import { formatTime } from './PracticePanels';
 import { uploadKey } from './practiceContinuation';
@@ -10,19 +10,32 @@ interface RemoteData<T> {
   error: string;
 }
 
+export function rankingRows(items: RankingEntry[], me?: RankingEntry | null): RankingEntry[] {
+  return me && items.every((entry) => entry.rank !== me.rank) ? [...items, me] : items;
+}
+
 export function PracticeRanking({ ranking, scope }: { ranking: RemoteData<RankingResponse | null>; scope: PracticeScope }) {
+  const me = ranking.data?.me;
+  const rows = rankingRows(ranking.data?.items ?? [], me);
   return (
     <section className="practice-score-card" aria-label="공개 랭킹">
       <h2 className="practice-kicker">RANKING</h2>
+      <p className="practice-note">THIS WEEK</p>
       <p className="practice-note">{practiceScopeLabel(scope)}</p>
       {ranking.loading ? <p>랭킹을 불러오는 중</p> : ranking.error ? <p>{ranking.error}</p> : (
         <table className="practice-record-table" aria-label="랭킹">
           <thead><tr><th scope="col">순위</th><th scope="col">플레이어</th><th scope="col">도달 라운드</th><th scope="col">소요 시간</th></tr></thead>
           <tbody>
-            {ranking.data?.items.map((entry) => (
-              <tr key={entry.rank}><td>{entry.rank}</td><td>{entry.nickname}</td><td>{entry.reachedRound}라운드</td><td>{formatTime(entry.totalMs)}</td></tr>
-            ))}
-            {!ranking.data?.items.length && <tr><td colSpan={4}>등록된 기록이 없습니다.</td></tr>}
+            {rows.map((entry) => {
+              const personal = entry.rank === me?.rank;
+              return (
+                <tr key={entry.rank} className={personal ? 'bg-[#9e0000] font-bold text-white' : undefined}>
+                  <td>{entry.rank}</td><td>{entry.nickname}{personal && <> <span>(나)</span></>}</td>
+                  <td>{entry.reachedRound}라운드</td><td>{formatTime(entry.totalMs)}</td>
+                </tr>
+              );
+            })}
+            {rows.length === 0 && <tr><td colSpan={4}>등록된 기록이 없습니다.</td></tr>}
           </tbody>
         </table>
       )}
