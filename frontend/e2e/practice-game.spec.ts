@@ -719,7 +719,10 @@ test('B-5 PRAC-08 챌린지는 공연장 null로 최고 기록을 업로드한�
   const dialog = page.getByRole('dialog', { name: '게임 종료' });
   await dialog.getByRole('button', { name: '랭킹 등록', exact: true }).click();
   await expect(dialog.getByText('랭킹 등록 완료', { exact: true })).toBeVisible();
-  expect(posted).toEqual({ mode: 'challenge', siteId: 'basic', venueId: null, reachedRound: 2, totalMs: 10001 });
+  expect(posted).toEqual({
+    mode: 'challenge', siteId: 'basic', venueId: null, reachedRound: 2, totalMs: 10001,
+    submissionId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
+  });
 });
 
 test('B-5 PRAC-01 READY 로그인 시작은 선택한 모드와 흐름으로 돌아온다', async ({ page }) => {
@@ -737,6 +740,7 @@ test('B-5 PRAC-01 READY 로그인 시작은 선택한 모드와 흐름으로 돌
 });
 
 test('PRAC-06 six-seat concert uses the full practice map', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await mockConcerts(page, [concert(1, { totalSeats: 6 })], SOURCE_SEATS.slice(0, 6));
   await startGame(page);
   for (const total of [3000, 4000, 5000, 6000, 6000]) {
@@ -744,10 +748,16 @@ test('PRAC-06 six-seat concert uses the full practice map', async ({ page }) => 
     await passCaptcha(page);
     await passPuzzle(page);
     await expect(page.locator('.practice-seat')).toHaveCount(total);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     const count = await openSeats(page).count();
     expect(count).toBeGreaterThanOrEqual(1);
     expect(count).toBeLessThanOrEqual(4);
-    await openSeats(page).first().click();
+    const timer = page.getByRole('timer');
+    const before = await timer.innerText();
+    const seat = openSeats(page).first();
+    await seat.click();
+    await expect(seat).toHaveAttribute('aria-pressed', 'true');
+    await expect(timer).not.toHaveText(before, { timeout: 1500 });
     await page.getByRole('button', { name: '예매하기', exact: true }).click();
     await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
   }

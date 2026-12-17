@@ -195,7 +195,7 @@ it('PRAC-06 small concert maps never shrink rounds or previews', () => {
       expect(new Set(game.openSeats).size).toBe(game.openSeats.length);
       expect(game.openSeats.every((seat) => seat >= 0 && seat < total)).toBe(true);
       clearRound(() => result.current);
-      expect(result.current.game.history[game.round - 1].details.totalSeats).toBe(total);
+      expect(result.current.game.history[game.round - 1].details?.totalSeats).toBe(total);
       expect(result.current.game.nextRoundPreview?.totalSeats).toBe(Math.min(total + 1000, 6000));
       act(() => result.current.nextRound());
     }
