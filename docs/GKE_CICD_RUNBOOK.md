@@ -77,6 +77,7 @@ IaC 변경은 [test root](../infra/gcp-gke/test/main.tf), 최초 서비스 배�
 ## 검증 기준
 
 Python 계약 검사 `python -B scripts/gke/checks.py`, workflow actionlint, Terraform mock는 가벼운 정적·합성 검사다.
+ROLL-01의 공연 페이지 응답 비교는 `scripts/gke/test_rollout_catalog.py`로 같은 Python 계약 검사에 포함한다. `scripts/rollout/**` 변경 PR에서도 실행하며 컨테이너와 클라우드 인증은 사용하지 않는다.
 무거운 앱 check/build, game HTTP/JaCoCo, catalog class gate와 복귀 rehearsal은 disposable GitHub runner에서 실행한다.
 root backend 커버리지는 독립 game/catalog 커버리지를 포함하지 않는다. 독립 검증은 원본 JaCoCo counter,
 production class 분모, source tree와 실제 assertion을 대조한다.
