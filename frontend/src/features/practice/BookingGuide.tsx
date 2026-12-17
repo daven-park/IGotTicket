@@ -13,7 +13,6 @@ function guideSteps(concert: typeof concerts[number]) {
       description: nol
         ? 'NOL에서 마이 → 상단 닉네임 → 본인인증을 열어 인증일을 확인하세요. 인증은 1년간 유효해요. 만료됐다면 공연 상세의 ‘인증 후 예매하기’에서도 다시 인증할 수 있어요.'
         : '멜론티켓에 로그인하고 회원 정보에서 이름과 연락처를 확인하세요. 공연 공지에서 본인인증이 필요한지도 살펴보세요.',
-      check: concert.verify,
       source: nol ? 'NOL 본인인증 안내' : '멜론티켓 회원 정보 안내',
       url: nol ? 'https://board.yanolja.com/faq/content/index.html?id=675' : 'https://ticket.melon.com/csoon/detail.htm?csoonId=6936',
       visual: nol ? 'profile' : 'account',
@@ -23,7 +22,6 @@ function guideSteps(concert: typeof concerts[number]) {
       description: nol
         ? 'XIA 공연은 위버스에서 따로 신청할 필요가 없었어요. 공연 페이지에서 정해진 기간에 멤버십을 인증하고, 예매자와 관람자, 멤버십 명의가 모두 같은지 확인하세요.'
         : 'NCT WISH 공연은 인증한 국문 또는 글로벌 페이지에서만 선예매할 수 있어요. 계정을 다시 연결할 수 없으니 인증 전에 위버스 계정을 한 번 더 확인하세요.',
-      check: concert.membership,
       source: '공연 공지 원문',
       url: concert.link,
       visual: 'membership',
@@ -31,7 +29,6 @@ function guideSteps(concert: typeof concerts[number]) {
     {
       title: '티켓은 어떻게 받으세요?',
       description: '실물 배송이라면 주소와 수령인, 연락처를 확인하세요. 이사했다면 배송지 변경 마감일도 살펴보세요. 현장 수령이라면 공지에 적힌 신분증과 예매 확인서를 준비하세요.',
-      check: '실물 배송 또는 현장 수령 준비 확인',
       source: nol ? concert.evidenceName : '티켓 수령 안내',
       url: nol ? concert.evidence : 'https://ticket.melon.com/performance/index.htm?prodId=210858',
       visual: 'delivery',
@@ -39,7 +36,6 @@ function guideSteps(concert: typeof concerts[number]) {
     {
       title: '예매창이 열릴 수 있나요?',
       description: 'PC에서 새 창으로 예매하는 공연이라면 주소창 옆 사이트 설정을 열어 보세요. 팝업이 차단돼 있다면 이용할 예매처에만 허용해 주세요.',
-      check: '예매처 팝업 설정 확인',
       source: '이용 후기',
       url: concert.review,
       visual: 'popup',
@@ -89,7 +85,6 @@ function Illustration({ visual, artist }: { visual: Visual; artist: string }) {
 
 export default function BookingGuide({ site, playing }: { site: number; playing: boolean }) {
   const concert = concerts[site];
-  const [checked, setChecked] = useState<number[]>([]);
   const [index, setIndex] = useState(0);
   const [back, setBack] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -118,7 +113,7 @@ export default function BookingGuide({ site, playing }: { site: number; playing:
         공지 다시 보기
       </button>
       <dialog ref={dialog} aria-label="예매 전 확인 사항"
-        className="fixed inset-0 m-auto h-[min(43rem,92dvh)] max-h-[92dvh] w-[min(29rem,94vw)] overflow-hidden rounded-3xl bg-white p-0 text-sm text-slate-800 shadow-2xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm open:flex open:flex-col">
+        className="fixed inset-0 m-auto h-[min(39rem,92dvh)] max-h-[92dvh] w-[min(29rem,94vw)] overflow-hidden rounded-3xl bg-white p-0 text-sm text-slate-800 shadow-2xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm open:flex open:flex-col">
         <header className="shrink-0 px-5 pt-3 sm:px-7">
           <div className="flex items-center justify-between gap-2">
             <p className="font-bold text-[var(--brand)]">{concert.site} 예매 전 안내</p>
@@ -157,20 +152,11 @@ export default function BookingGuide({ site, playing }: { site: number; playing:
           </div>
         </div>
         <footer className="shrink-0 border-t border-slate-100 px-5 pt-3 pb-5 sm:px-7 sm:pb-7">
-          {'check' in step && (
-            <label className="mb-3 flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-slate-50 p-3 text-[13px] font-semibold">
-              <input type="checkbox" className="size-5 shrink-0 accent-[var(--brand)]" checked={checked.includes(index)}
-                onChange={(event) => setChecked(event.target.checked
-                  ? [...checked, index] : checked.filter((value) => value !== index))} />
-              <span>{step.check} <span className="font-normal text-slate-500">(선택)</span></span>
-              <span className="ml-auto shrink-0 text-xs text-slate-500"><span className="block">확인</span>{checked.length} / 4</span>
-            </label>
-          )}
           <div className="flex gap-2">
             {index > 0 && <button type="button" className="min-h-12 w-1/4 rounded-xl bg-slate-100 font-bold" onClick={() => move(index - 1)}>이전</button>}
             <button type="button" className="min-h-12 flex-1 rounded-xl bg-[var(--brand)] text-base font-bold text-white"
               onClick={() => last ? dialog.current!.close() : move(index + 1)}>
-              {last ? '공지 확인' : '다음'}
+              확인했어요
             </button>
           </div>
         </footer>
