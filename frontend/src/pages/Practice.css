@@ -49,7 +49,7 @@
 .practice-seat-map { max-width: 620px; margin: auto; }
 .practice-stage { width: 65%; margin: 0 auto 24px; padding: 8px; letter-spacing: 8px; background: #fff; color: #000; }
 .practice-seat-map h3 { font-size: 12px; color: var(--practice-cyan); }
-.practice-seat-grid { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 4px; }
+.practice-seat-grid { display: grid; grid-template-columns: repeat(25, minmax(0, 1fr)); gap: 2px; }
 .practice-seat { display: block; aspect-ratio: 1; background: #363649; min-width: 0; }
 .practice-game button.practice-open-seat { padding: 0; border: 1px solid #fff; background: var(--practice-lime); box-shadow: 0 0 6px #76ff7970; }
 .practice-game button.practice-open-seat[aria-pressed=true] { background: var(--practice-red); outline: 2px solid #fff; }
@@ -73,7 +73,6 @@
   .practice-game { padding: 30px 12px; }
   .practice-panel { padding: 24px 12px; }
   .practice-game button { padding: 10px 12px; }
-  .practice-seat-grid { gap: 3px; }
 }
 
 /* Seat game setup and record cards */
@@ -173,10 +172,14 @@
 .practice-puzzle-piece:not([data-aligned=true]) { border-color: #ffd23f; }
 .practice-stage { background: #1d1d2b; border: 2px solid #fff; color: #fff; font-family: 'Press Start 2P', monospace; font-size: 12px; letter-spacing: 2px; }
 .practice-seat-grid, .practice-source-grid { align-items: center; }
+.practice-seat-grid > span { justify-self: center; width: 100%; max-width: 16px; height: 5px; aspect-ratio: auto; border-radius: 1px; }
+.practice-seat-grid > button { justify-self: center; }
+.practice-seat-map:has(.practice-seat-grid) { max-width: 520px; }
+.practice-seat-map:has(.practice-seat-grid) h3 { margin: 12px 0 6px; }
 .practice-game .practice-source-seat:not(button) { color: #c7c7e0; }
 .practice-game button.practice-open-seat { width: 44px; min-height: 44px; height: 44px; box-shadow: none; border: 0; aspect-ratio: auto; scroll-margin-block: 70px; }
 .practice-game button.practice-open-seat[aria-pressed=true] { background: #ffd23f; }
-.practice-seat-footer { max-width: 620px; margin: 18px auto 0; }
+.practice-seat-footer { position: sticky; bottom: 0; z-index: 1; max-width: 620px; margin: 18px auto 0; padding-block: 10px; background: var(--practice-surface); }
 .practice-seat-legend, .practice-seat-confirm { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .practice-seat-legend { justify-content: center; margin-bottom: 14px; color: var(--practice-muted); font-size: 12px; }
 .practice-seat-legend li::before { content: ''; display: inline-block; width: 12px; height: 12px; margin-right: 5px; background: #595972; }

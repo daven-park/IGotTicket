@@ -6,7 +6,7 @@ export const CHALLENGE_VENUE_ROUNDS = 2;
 
 const CAPTCHA_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const SEATS_PER_ROUND = 1_000;
-const MAX_ROUND_SEATS = 6_000;
+export const MAX_ROUND_SEATS = 6_000;
 const INITIAL_TIME_LIMIT_MS = 20_000;
 const TIME_DECREASE_PER_ROUND_MS = 2_000;
 const MIN_TIME_LIMIT_MS = 8_000;
@@ -92,6 +92,8 @@ export const VENUES: Venue[] = [
   },
 ];
 
+export const MIN_VENUE_SEATS = Math.min(...VENUES.map((venue) => venue.capacity));
+
 export const SITE_PRESETS: SitePreset[] = [
   {
     id: 'basic',
@@ -162,7 +164,7 @@ export function getRoundConfig(round: number): RoundConfig {
   assertValidRound(round);
   return {
     round,
-    totalSeats: Math.min(SEATS_PER_ROUND * round, MAX_ROUND_SEATS),
+    totalSeats: Math.min(MIN_VENUE_SEATS + SEATS_PER_ROUND * (round - 1), MAX_ROUND_SEATS),
     timeLimitMs: Math.max(
       INITIAL_TIME_LIMIT_MS - TIME_DECREASE_PER_ROUND_MS * (round - 1),
       MIN_TIME_LIMIT_MS,
