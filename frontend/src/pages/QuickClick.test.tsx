@@ -567,3 +567,55 @@ it('UIR-MK-25 sends nothing on an early round and retries the pending best only 
   expect(stored(1).pending).toBeUndefined();
   expect(stored(1).best).toEqual(pending);
 });
+
+describe('QC-01', () => {
+  it('switches concert notices and sessions before booking', async () => {
+    await renderGame();
+    const concert = screen.getByLabelText<HTMLSelectElement>('연습 공연');
+    const session = screen.getByLabelText<HTMLSelectElement>('관람 회차');
+    expect(screen.getByText(/선예매 입장 게이트/)).toBeTruthy();
+    expect(screen.getByText(/165,000원/)).toBeTruthy();
+    expect(screen.getByText(/총 4매/)).toBeTruthy();
+    expect(screen.getByText(/로그인/,{ selector: 'li' })).toBeTruthy();
+    fireEvent.change(session, { target: { value: '2' } });
+    fireEvent.change(concert, { target: { value: 'melon' } });
+    expect(session.selectedIndex).toBe(0);
+    expect(session.options.length).toBe(2);
+    expect(screen.getByText(/220,000원/)).toBeTruthy();
+    expect(screen.getByText(/총 2매/)).toBeTruthy();
+    expect(screen.getByText(/인증한 페이지/)).toBeTruthy();
+    expect(screen.getByText(/출차/)).toBeTruthy();
+    expect(screen.queryByText(/선예매 입장 게이트/)).toBeNull();
+    expect(screen.getByRole('link', { name: '공연 공지 원문' }).getAttribute('href')).toContain('/40039');
+    fireEvent.change(session, { target: { value: '1' } });
+    press('시작');
+    expect(concert.disabled && session.disabled).toBe(true);
+    advance(3000);
+    press('예매하기');
+    expect(concert.disabled || session.disabled).toBe(false);
+    press('다시 하기');
+    expect(session.selectedOptions[0].textContent).toContain('01.16');
+  });
+
+  it('tracks KST across midnight and locks the opening instant', async () => {
+    vi.setSystemTime(Date.parse('2026-12-17T14:59:57Z'));
+    await renderGame();
+    const clock = screen.getByRole('timer');
+    expect(clock.textContent).toContain('23:59:58.234');
+    advance(300);
+    expect(clock.textContent).toContain('23:59:58.534');
+    press('시작');
+    expect(screen.getByText(/12.18 00:00:01.534/)).toBeTruthy();
+    advance(3000);
+    expect(clock.textContent).toContain('00:00:01.534');
+    press('예매하기');
+    expect(screen.getByText('RANK #1')).toBeTruthy();
+  });
+
+  it('labels the offline clock', async () => {
+    sync.mockRejectedValue(new Error());
+    await renderGame();
+    press('시작');
+    expect(screen.getByRole('timer').getAttribute('aria-label')).toContain('기기 기준');
+  });
+});
