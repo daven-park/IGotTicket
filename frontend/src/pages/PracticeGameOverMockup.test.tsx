@@ -69,7 +69,7 @@ it('UIR-MK-20 shows the failed step and completed round details without changing
   expect(dialog.getByText('도달 라운드', { selector: 'p' }).textContent).toBe('도달 라운드 1');
   expect(dialog.getByText('누적 시간').textContent).toBe('누적 시간 1.80초');
   const rounds = within(dialog.getByRole('table', { name: '라운드별 기록' }));
-  expect(rounds.getByRole('row', { name: '1라운드 올림픽홀, 2석 1.80초' })).toBeTruthy();
+  expect(rounds.getByRole('row', { name: '1라운드 올림픽홀, 3,000석 1.80초' })).toBeTruthy();
   expect(rounds.getByRole('row', { name: '2라운드 제한 시간 초과 실패 라운드 소요 18.10초' })).toBeTruthy();
   expect(dialog.getByText('좌석 연습자')).toBeTruthy();
   expect(dialog.getByRole('link', { name: '실전 모의 티켓팅' }).getAttribute('href')).toBe('/real');
@@ -83,7 +83,7 @@ it('UIR-MK-20 shows the failed step and completed round details without changing
   expect(dialog.getByText('오늘 챌린지 14P / 300P')).toBeTruthy();
   expect((dialog.getByRole('button', { name: '등록 완료' }) as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(dialog.getByRole('button', { name: '다시 하기' }));
-  expect(screen.getByTestId('practice-round').textContent).toContain('2석');
+  expect(screen.getByTestId('practice-round').textContent).toContain('3,000석');
   expect(screen.getByTestId('practice-round').textContent).toContain('라운드 1');
   expect(screen.queryByRole('dialog')).toBeNull();
 }, 15_000);

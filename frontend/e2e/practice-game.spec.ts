@@ -8,15 +8,22 @@ const SEED = 20261117;
 function concert(id: number, overrides: Partial<Concert> = {}): Concert {
   return {
     id, title: `연습 공연 ${id}`, artist: '연습 아티스트', venue: 'KSPO DOME',
-    concertDate: '2026-12-01T19:00:00', totalSeats: 3, availableSeats: 0, price: 1000,
+    concertDate: '2026-12-01T19:00:00', totalSeats: 3000, availableSeats: 0, price: 1000,
     status: 'AVAILABLE', ...overrides,
   };
 }
 
-const SOURCE_SEATS: Seat[] = [
+const SAMPLE_SEATS: Seat[] = [
   { id: 51, concertId: 1, section: 'VIP석', row: 'A', number: 7, grade: 'VIP', price: 1000, status: 'SOLD' },
   { id: 52, concertId: 1, section: 'VIP석', row: 'A', number: 9, grade: 'VIP', price: 1000, status: 'SOLD' },
   { id: 53, concertId: 1, section: '발코니', row: 'B', number: 20, grade: 'S', price: 1000, status: 'RESERVED' },
+];
+
+const SOURCE_SEATS: Seat[] = [
+  ...SAMPLE_SEATS,
+  ...Array.from({ length: 2997 }, (_, i) => ({
+    ...SAMPLE_SEATS[0], id: 100 + i, row: String(Math.floor(i / 25) + 1), number: i % 25 + 1,
+  })),
 ];
 
 async function mockConcerts(page: Page, concerts: Concert[], seats: Seat[] = SOURCE_SEATS): Promise<void> {
@@ -122,7 +129,7 @@ test('PRAC-04 / PRAC-10 예매 가능 좌석 1~4석만 버튼으로 노출된다
   const count = await openSeats(page).count();
   expect(count).toBeGreaterThanOrEqual(1);
   expect(count).toBeLessThanOrEqual(4);
-  await expect(page.getByTestId('practice-round')).toContainText('1,000석');
+  await expect(page.getByTestId('practice-round')).toContainText('3,000석');
 });
 
 test('PRAC-05 좌석 없이 예매하기를 누르면 안내만 하고 라운드가 계속된다', async ({ page }) => {
@@ -146,7 +153,7 @@ test('PRAC-06 다음 라운드는 좌석이 늘고 보안문자를 다시 요구
 
   const round = page.getByTestId('practice-round');
   await expect(round).toContainText('라운드 2');
-  await expect(round).toContainText('2,000석');
+  await expect(round).toContainText('4,000석');
   await expect(page.getByTestId('practice-captcha')).toBeVisible();
   await expect(openSeats(page)).toHaveCount(0);
 });
@@ -289,12 +296,12 @@ test('PRAC-03 read 실제 section/row/number/grade를 재현하고 SOLD 좌석�
   await startGame(page);
   await passCaptcha(page);
   await passPuzzle(page);
-  await expect(page.getByTestId('practice-round')).toContainText('3석');
+  await expect(page.getByTestId('practice-round')).toContainText('3,000석');
   await expect(page.getByRole('heading', { name: 'VIP석', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: '발코니', exact: true })).toBeVisible();
   const seats = page.getByTestId('practice-source-seat');
-  await expect(seats).toHaveCount(3);
-  for (const seat of SOURCE_SEATS) {
+  await expect(seats).toHaveCount(3000);
+  for (const seat of SAMPLE_SEATS) {
     const element = page.locator(`[data-testid="practice-source-seat"][data-seat-id="${seat.id}"]`);
     await expect(element).toHaveAttribute('data-section', seat.section);
     await expect(element).toHaveAttribute('data-row', seat.row);
@@ -324,7 +331,7 @@ test('PRAC-03 read 진행중 매핑이 없으면 같은 공연장의 최근 종�
   await passCaptcha(page);
   await expect(page.getByRole('img', { name: 'ARCADE LIVE 연습 포스터와 빈 칸' })).toBeVisible();
   await passPuzzle(page);
-  await expect(page.getByTestId('practice-source-seat')).toHaveCount(3);
+  await expect(page.getByTestId('practice-source-seat')).toHaveCount(3000);
   expect(seatRequests).toContain('/api/concerts/2/seats');
   expect(seatRequests).not.toContain('/api/concerts/1/seats');
   expect(seatRequests).not.toContain('/api/concerts/3/seats');
@@ -341,7 +348,7 @@ test('PRAC-03 read 콘서트 목록 다음 페이지도 매핑 대상으로 읽�
   await startGame(page);
   await passCaptcha(page);
   await passPuzzle(page);
-  await expect(page.getByTestId('practice-source-seat')).toHaveCount(3);
+  await expect(page.getByTestId('practice-source-seat')).toHaveCount(3000);
 });
 
 test('PRAC-03 read 좌석 API 오류는 기본 좌석 구조로 대체한다', async ({ page }) => {
@@ -359,7 +366,7 @@ test('PRAC-18 read 목록 API 오류는 placeholder와 기본 좌석으로 연�
   await passCaptcha(page);
   await expect(page.getByRole('img', { name: 'ARCADE LIVE 연습 포스터와 빈 칸' })).toBeVisible();
   await passPuzzle(page);
-  await expect(page.getByTestId('practice-round')).toContainText('1,000석');
+  await expect(page.getByTestId('practice-round')).toContainText('3,000석');
 });
 
 async function startSiteGame(page: Page, siteName: string): Promise<void> {
@@ -405,7 +412,7 @@ for (const site of [
       expect(new Set(sections)).toEqual(new Set([section]));
     } else {
       await expect(page.getByRole('heading', { name: '구역 선택', exact: true })).toHaveCount(0);
-      await expect(page.getByTestId('practice-source-seat')).toHaveCount(3);
+      await expect(page.getByTestId('practice-source-seat')).toHaveCount(3000);
     }
     await openSeats(page).first().click();
     await page.getByRole('button', { name: '예매하기', exact: true }).click();
@@ -436,8 +443,8 @@ test('PRAC-13 잘못된 회차는 안내하고 머물며 같은 seed는 같은 �
 });
 
 test('PRAC-14 잔여 0인 실제 구역은 비활성이고 선택한 구역의 좌석만 표시한다', async ({ page }) => {
-  const seats = Array.from({ length: 6 }, (_, index): Seat => ({
-    ...SOURCE_SEATS[0], id: index + 1, section: `구역${index + 1}`, row: 'A', number: 1,
+  const seats = Array.from({ length: 3000 }, (_, index): Seat => ({
+    ...SOURCE_SEATS[0], id: index + 1, section: `구역${Math.floor(index / 500) + 1}`, row: String(Math.floor((index % 500) / 25) + 1), number: index % 25 + 1,
   }));
   await mockConcerts(page, [concert(1)], seats);
   await startSiteGame(page, 'YES24 티켓');
@@ -450,8 +457,9 @@ test('PRAC-14 잔여 0인 실제 구역은 비활성이고 선택한 구역의 �
   await page.getByRole('button', { name: '다음', exact: true }).click();
   await expect(page.getByText('구역을 선택해 주세요')).toBeVisible();
   const section = await passSection(page);
-  await expect(page.getByTestId('practice-source-seat')).toHaveCount(1);
-  await expect(page.getByTestId('practice-source-seat')).toHaveAttribute('data-section', section);
+  const selected = page.getByTestId('practice-source-seat');
+  await expect(selected).toHaveCount(500);
+  expect(await selected.evaluateAll((nodes) => [...new Set(nodes.map((node) => node.getAttribute('data-section')))])).toEqual([section]);
   await openSeats(page).first().click();
   await page.getByRole('button', { name: '예매하기', exact: true }).click();
   await expect(page.getByText('라운드 1 성공')).toBeVisible();
@@ -509,7 +517,7 @@ test('PRAC-17 챌린지 라운드 전환·용량·제한시간·기록 키를 �
     await expect(page.getByTestId('practice-round')).toContainText(seats);
     await passCaptcha(page);
     await passPuzzle(page);
-    expect(await page.locator('.practice-seat').count()).toBeLessThanOrEqual(1010);
+    expect(await page.locator('.practice-seat').count()).toBeLessThanOrEqual(6010);
     await openSeats(page).first().click();
     await page.getByRole('button', { name: '예매하기', exact: true }).click();
     await expect(page.getByText(`라운드 ${index + 1} 성공`)).toBeVisible();
@@ -549,7 +557,7 @@ test('PRAC-17 챌린지 NOL 흐름은 전환한 공연장의 실제 좌석 구�
     await passPuzzle(page);
     const section = await passSection(page);
     expect(section).toBe(round <= 2 ? '올림픽 실제 구역' : 'KSPO 실제 구역');
-    await expect(page.getByTestId('practice-source-seat')).toHaveCount(3);
+    await expect(page.getByTestId('practice-source-seat')).toHaveCount(3000);
     await openSeats(page).first().click();
     await page.getByRole('button', { name: '예매하기', exact: true }).click();
     await expect(page.getByText(`라운드 ${round} 성공`)).toBeVisible();
@@ -726,4 +734,21 @@ test('B-5 PRAC-01 READY 로그인 시작은 선택한 모드와 흐름으로 돌
   await expect(page.getByRole('heading', { name: '회차 선택', exact: true })).toBeVisible();
   await expect(page.getByTestId('practice-venue')).toHaveText('올림픽홀');
   expect(posts).toBe(0);
+});
+
+test('PRAC-06 six-seat concert uses the full practice map', async ({ page }) => {
+  await mockConcerts(page, [concert(1, { totalSeats: 6 })], SOURCE_SEATS.slice(0, 6));
+  await startGame(page);
+  for (const total of [3000, 4000, 5000, 6000, 6000]) {
+    await expect(page.getByTestId('practice-round')).toContainText(total.toLocaleString('ko-KR') + '석');
+    await passCaptcha(page);
+    await passPuzzle(page);
+    await expect(page.locator('.practice-seat')).toHaveCount(total);
+    const count = await openSeats(page).count();
+    expect(count).toBeGreaterThanOrEqual(1);
+    expect(count).toBeLessThanOrEqual(4);
+    await openSeats(page).first().click();
+    await page.getByRole('button', { name: '예매하기', exact: true }).click();
+    await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
+  }
 });

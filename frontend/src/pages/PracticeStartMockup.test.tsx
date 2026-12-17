@@ -62,5 +62,6 @@ it('UIR-MK-17 opens the chosen mode and updates flow best ranking and level pane
     params: { mode: 'practice', siteId: 'nol', venueId: 'gocheok-skydome', period: 'WEEK_KST' },
   });
   const levels = screen.getByRole('table', { name: '기본 연습 레벨' });
+  expect(within(levels).getByRole('row', { name: 'R1 3,000석 20.00초' })).toBeTruthy();
   expect(within(levels).getByRole('row', { name: 'R7+ 6,000석 8.00초' })).toBeTruthy();
 });
