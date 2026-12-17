@@ -171,7 +171,7 @@ QC-04 추가 요청. [계정 인증 화면을 기록한 이용 후기](https://a
 - `uses the click rank and opens nar booking automatically` 유효 클릭 시 기존 1만 명 모델의 순위를 시작 순번으로 사용한다. 현재 순번, 앞뒤 인원, 진행률, 남은 초를 갱신하고 시간이 끝나면 새 창 없이 자동 입장한다. 공지 마지막 장도 같은 유형의 예시를 사용한다.
 - `practices meron zone first and completes a mock checkout` 선택한 공연, 회차를 유지하고 meron은 시간표 단계와 구역 선택부터 보여 준다. 두 유형 모두 보안문자 정답 확인, 판매 가능 좌석 한 개 선택, 등급별 가격, 수령 및 모의 결제 수단, 최종 결과를 제공한다. 실제 개인정보나 결제정보를 받지 않는다.
 - `returns to records without duplicating a result` 중도 종료, 재도전, 조기 클릭, 제한 시간 초과, 기록만 보기에서 이전 대기 타이머와 선택을 남기지 않는다. 연습 중단으로 클릭 기록을 잃지 않는다. 클릭 시점에만 기존 기록 저장과 업로드를 적용한다. 모의 예매에서는 실제 대기열, 좌석, 예매 API를 호출하지 않는다.
-- `supports correction and backtracking` 보안문자 오답, 닫기와 다시 입력, 구역과 좌석 재선택, 가격에서 돌아가기, 모의 결제 전 수정이 가능하다.
+- `supports correction and backtracking` 보안문자 오답, 닫기와 다시 입력, Escape로 인증창만 닫기, 수령 방법과 일치하는 완료 제목, 구역과 좌석 재선택, 가격에서 돌아가기, 모의 결제 전 수정이 가능하다.
 
 [RealRoom.test.tsx](../frontend/src/pages/RealRoom.test.tsx)의 QC-05 기준
 
