@@ -68,11 +68,16 @@ class Rehearsal:
             "mode": "challenge", "siteId": site, "reachedRound": 2, "totalMs": ms})
 
     def catalog(self):
+        # catalog-fixture.sql seeds both sources, including on filtered empty pages.
+        last_seen = {
+            "MELON_TICKET": "2026-12-01T12:30:45", "YES24": "2026-12-01T12:30:45",
+            "NOL_TICKET": None, "INTERPARK": None,
+        }
         for page, size in ((2147483647, 1), (1073741824, 2)):
             for suffix, total in (("", 3), ("&source=yes24", 2)):
                 data = self.http("GET", f"/api/external-concerts?page={page}&size={size}{suffix}", 200)
                 assert data == dict(content=[], page=page, size=size, totalElements=total,
-                                    totalPages=(total + size - 1) // size)
+                                    totalPages=(total + size - 1) // size, lastSeenBySource=last_seen)
 
     def run(self):
         pids = [docker("inspect", "-f", "{{.State.Pid}}", n) for n in (CORE, GAME, CAT)]
