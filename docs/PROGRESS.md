@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-12-17 [QC-01](CONTENT_SPEC.md#qc-01-공연-예매-대기-연습) 로컬에서 빠른 클릭에 공연별 공지와 KST 오픈 시계를 적용했다. Mac에서 Vitest 560건 통과(워커 2개), 변경 줄 125/125, 분기 39/39, 빌드 성공. PR CI와 배포는 미실행.
+
 2026-12-17 PRAC-06 연습 좌석 수의 기준을 최소 공연장 용량으로 변경했다. 소규모 공연 응답, 구역 선택, 다음 라운드 미리보기의 검증 기준은 [난이도 표](PRACTICE_GAME_SPEC.md#난이도-표)를 따른다.
 
 2026-12-17 PR #258을 develop에 머지했다. [배포 전 리허설](https://github.com/daven-park/IGotTicket/actions/runs/49976719130)에서 ROLL-01의 예상 응답에 UIR-MK-28의 lastSeenBySource가 빠져 이미지 게시 전에 중단됐다. [검증 계약](services/integrated-rollout.md)에 필터와 관계없이 네 출처를 확인하는 조건을 추가했다.
