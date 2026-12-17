@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-12-17 PRAC-06 연습 좌석 수의 기준을 최소 공연장 용량으로 변경했다. 소규모 공연 응답, 구역 선택, 다음 라운드 미리보기의 검증 기준은 [난이도 표](PRACTICE_GAME_SPEC.md#난이도-표)를 따른다.
+
 2026-12-17 PR #258을 develop에 머지했다. [배포 전 리허설](https://github.com/daven-park/IGotTicket/actions/runs/49976719130)에서 ROLL-01의 예상 응답에 UIR-MK-28의 lastSeenBySource가 빠져 이미지 게시 전에 중단됐다. [검증 계약](services/integrated-rollout.md)에 필터와 관계없이 네 출처를 확인하는 조건을 추가했다.
 
 2026-12-17 P10 통합 브랜치에서 UIR-MK-21, 24, 28과 UIR-MK-23 실전 보상 내역, UIR-MK-27 오늘 게임 지급액을 연결했다. 인증 갱신 뒤 내 순위 재조회도 추가했다. [화면 계약](FRONTEND_SPEC.md)과 [API](API_SPEC.md)에 반영했다. Mac에서 관련 프론트엔드 89건, 포인트 통합 테스트 17건이 통과했다. 아래 중간 정리는 통합 전 이력이다.
