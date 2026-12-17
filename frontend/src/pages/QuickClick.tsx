@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ConcertNotice from '../features/practice/ConcertNotice';
+import OpeningClock from '../features/practice/OpeningClock';
 import { Link } from 'react-router-dom';
 import { postResult } from '../api/practice';
 import { clickDistribution, clickRank, formatSeconds, N, W } from '../features/practice/clickRank';
@@ -24,7 +26,8 @@ const panelHeading = `${pixelFont} text-[11px] leading-relaxed text-[#35e1ff]`;
 
 type Round =
   | { phase: 'ready' }
-  | { phase: 'countdown' | 'open' | 'early'; ms: number }
+  | { phase: 'early'; ms: number }
+  | { phase: 'countdown' | 'open'; ms: number; now: number; openAt: number; offline: boolean }
   | { phase: 'result'; ms: number; account: number | null; uploadFailed: boolean };
 
 function displaySeconds(ms: number): string {
@@ -130,7 +133,7 @@ export default function QuickClick() {
         return;
       }
 
-      setRound({ phase: elapsed < 0 ? 'countdown' : 'open', ms: Math.abs(elapsed) });
+      setRound({ phase: elapsed < 0 ? 'countdown' : 'open', ms: Math.abs(elapsed), now, openAt: active.openAt, offline: failed });
       const untilBoundary = elapsed < 0 ? -elapsed : WINDOW_MS - elapsed + 1;
       active.timer = window.setTimeout(tick, Math.min(DISPLAY_TICK_MS, untilBoundary));
     }
@@ -167,7 +170,7 @@ export default function QuickClick() {
             <p className={`${pixelFont} text-xs text-[#35e1ff]`}>QUICK CLICK</p>
             <h1 className="text-[32px] font-extrabold [text-shadow:3px_3px_0_#9e0000]">빠른 클릭</h1>
             <p className="text-[15px] text-[#c7c7e0]">
-              카운트다운이 끝나면 예매 버튼이 열립니다. 클릭까지 걸린 시간과 전체 참여자 {number.format(N)}명 기준 순위를 보여 줍니다.
+              공연과 회차를 선택하고 공지를 확인하세요. 오픈 시각에 맞춰 예매하면 {number.format(N)}명 기준 순위를 볼 수 있습니다.
             </p>
             {failed && (
               <div role="status" className="text-sm text-[#ffd23f]">
@@ -183,16 +186,22 @@ export default function QuickClick() {
           </div>
         </header>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <div className="flex min-h-[440px] min-w-0 flex-col items-center justify-center gap-6 border-[3px] border-white bg-[#15151f] p-4 text-center shadow-[6px_6px_0_#000] sm:min-h-[500px] sm:p-10 lg:self-stretch">
-            {playing && (
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.2fr)]">
+          <ConcertNotice playing={playing} />
+          <div className="flex min-w-0 flex-col items-center justify-center gap-5 rounded-2xl border border-slate-700 bg-[#15151f] p-4 text-center sm:p-8 lg:sticky lg:top-20">
+            {!completed && (
               <>
-                <p role="status" className={`${pixelFont} ${countdown ? 'text-base text-[#c7c7e0]' : 'text-[28px] text-[#5dff5d] [text-shadow:3px_3px_0_#000]'}`}>
-                  {countdown ? 'OPEN IN' : 'OPEN!'}
-                </p>
-                <p className={`${pixelFont} ${countdown ? 'text-[28px] text-[#ffd23f] [text-shadow:4px_4px_0_#000] sm:text-[44px]' : 'text-[26px] sm:text-[36px]'}`}>
-                  {countdown ? '' : '+'}{displayTimer(round.ms)}
-                </p>
+                <OpeningClock offset={offset} failed={failed} active={playing ? round : null} />
+                <div className="flex min-h-12 w-full items-center justify-center gap-4 rounded-lg bg-[#0b0b12] font-mono font-bold">
+                  {playing ? (
+                    <>
+                      <p role="status" className={countdown ? 'text-[#ffd23f]' : 'text-[#5dff5d]'}>
+                        {countdown ? 'OPEN IN' : 'OPEN!'}
+                      </p>
+                      <p className="text-lg">{countdown ? '' : '+'}{displayTimer(round.ms)}</p>
+                    </>
+                  ) : <p className="text-sm text-slate-300">팬클럽 선예매 대기</p>}
+                </div>
               </>
             )}
 
@@ -223,15 +232,17 @@ export default function QuickClick() {
             <button key={playing ? 'book' : round.phase === 'ready' ? 'start' : 'retry'}
               type="button" disabled={round.phase === 'ready' && offset === null && !failed}
               aria-disabled={playing ? countdown : undefined} onClick={playing ? book : startRound}
-              className={`${buttonStyle} ${playing
+              className={`${buttonStyle} w-full rounded-xl py-5 text-[22px] ${playing
                 ? `${bookingStyle} py-5 text-[22px] sm:px-16`
                 : 'border-white bg-white text-[#0b0b12] shadow-[5px_5px_0_#000] disabled:opacity-50'}`}>
               {playing ? '예매하기' : round.phase === 'ready' ? '시작' : '다시 하기'}
             </button>
-            {countdown && <p className="text-[13px] text-[#c7c7e0]">오픈 전에 누르면 실패</p>}
+            {!completed && <p className="text-[13px] text-[#c7c7e0]">오픈 전에 누르면 실패</p>}
           </div>
 
-          <div className="min-w-0 space-y-5">
+        </div>
+
+        <div className="grid min-w-0 items-start gap-5 lg:grid-cols-2">
             <section className={`${panelStyle} space-y-3`} aria-labelledby="quick-click-map">
               <h2 id="quick-click-map" className={panelHeading}>CLICK MAP 0-{distribution.length}s</h2>
               <div role="img" aria-label={markedBin ? `가상 클릭 분포, 내 기록 ${resultBin}–${resultBin + 1}초 구간` : '가상 클릭 분포'}
@@ -279,7 +290,6 @@ export default function QuickClick() {
               className={`block min-h-11 border-[3px] border-white bg-[#35e1ff] p-3.5 text-center font-extrabold text-[#0b0b12] shadow-[5px_5px_0_#000] ${focusStyle}`}>
               좌석 게임으로
             </Link>
-          </div>
         </div>
       </div>
     </section>
