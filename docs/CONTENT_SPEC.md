@@ -99,7 +99,7 @@
 
 ### 사례 선정 근거
 
-[싸이 흠뻑쇼 후기](https://gelabts.tistory.com/entry/방탄소년단-콘서트-티켓-예매-인터파크-티켓팅-팁)에서 로그인 지연,
+[싸이 흠뻑쇼 후기](https://gelabts.tistory.com/entry/방탄소년단-콘서트-인터파크-티켓팅-팁)에서 로그인 지연,
 [멜론티켓 이용 후기](https://gelabts.tistory.com/entry/melon-ticketing)에서 목표 구역 선택 경험을 참고했다.
 후기는 로그인 점검과 대체 구역 준비 팁에만 사용한다. 특정 클릭 시점이나 성공률은 권장하지 않는다.
 
