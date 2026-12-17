@@ -139,3 +139,15 @@
 - `shows analysis only after a round and clears it on retry` 대기, 카운트다운, 오픈 상태에서는 기록을 감춘다. 성공, 조기 클릭, 시간 초과 뒤에는 기록을 보여 준다. 재도전과 다른 예매처 선택 시 이전 결과를 내린다.
 
 QC-01, QC-02의 체크와 링크 검증은 공지 안에서 수행한다. UIR-CLICK-04, UIR-MK-04/05/25의 복원, 분포, 계정 분리 검증은 판 종료 후에 수행한다. 저장과 업로드 규칙은 유지한다.
+
+## QC-04 한 장씩 읽는 예매 안내
+
+사용자 결정으로 QC-03 공지를 질문 한 개씩 보여 주는 안내로 바꾼다. 공개 화면과 공식 안내를 쓰고 로그인 뒤 화면을 캡처하지 않는다.
+작성자 제안으로 계정 확인, 선예매 인증, 수령 방법, 팝업, 대기열 순으로 안내한다.
+기존 선택 체크 네 개는 각각 첫 네 장에 배치하고 마지막은 대기 팁으로 마무리한다.
+[QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx)와 [AppRoutes.test.tsx](../frontend/src/AppRoutes.test.tsx)에 연결한다.
+
+- `QC-04 walks through one question at a time and returns without starting` 첫 장에 [NOL 공개 마이페이지](https://nol.yanolja.com/member/mypage)의 메뉴 캡처와 [본인인증 FAQ](https://board.yanolja.com/faq/content/index.html?id=675)를 연결한다. 다음, 이전으로 이동하고 마지막 공지 확인은 대기 화면으로 돌아간다. 체크 여부가 이동을 막지 않는다.
+- `QC-04 restarts review and changes the guide with the site` 중간에 닫아도 다시 보기에서 첫 장부터 읽을 수 있다. 같은 사이트의 체크는 유지하고 다른 사이트로 바꾸면 초기화한다. meron은 [멜론티켓 회원 정보 확인 사례](https://ticket.melon.com/csoon/detail.htm?csoonId=6936)와 공연별 안내를 보여 준다.
+- QC-01, QC-02, QC-03, UIR-CLICK-03의 기존 링크와 점검 검증은 해당 장에서 진행한다. 닫기와 Esc를 허용하고 재도전 때 자동으로 열지 않는다.
+- 브라우저로 키보드 이동, 작은 화면의 고정 하단 버튼과 본문 스크롤, 동작 줄이기 환경에서 전환 애니메이션 생략을 확인한다. 실제 캡처와 설명용 화면을 구분하고 개인정보를 수집하지 않는다.
