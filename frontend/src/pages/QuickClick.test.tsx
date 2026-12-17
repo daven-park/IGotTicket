@@ -24,7 +24,7 @@ function signIn(id = 1) {
 
 async function renderGame(confirm = true) {
   await act(async () => { render(<MemoryRouter><QuickClick /></MemoryRouter>); });
-  if (confirm) press('공지 확인');
+  if (confirm) press('공지 닫기');
 }
 
 function press(name: string) {
@@ -587,7 +587,7 @@ describe('QC-01', () => {
     expect(screen.getByText(/165,000원/)).toBeTruthy();
     expect(screen.getByText(/총 4매/)).toBeTruthy();
     expect(screen.getByText(/로그인/,{ selector: 'li' })).toBeTruthy();
-    press('공지 확인');
+    press('공지 닫기');
     fireEvent.change(session, { target: { value: '2' } });
     fireEvent.change(concert, { target: { value: 'melon' } });
     expect(session.selectedIndex).toBe(0);
@@ -597,8 +597,9 @@ describe('QC-01', () => {
     expect(screen.getByText(/인증한 페이지/)).toBeTruthy();
     expect(screen.getByText(/출차/)).toBeTruthy();
     expect(screen.queryByText(/선예매 입장 게이트/)).toBeNull();
+    press('다음');
     expect(screen.getByRole('link', { name: '공연 공지 원문' }).getAttribute('href')).toContain('/40039');
-    press('공지 확인');
+    press('공지 닫기');
     fireEvent.change(session, { target: { value: '1' } });
     press('시작');
     expect(concert.disabled && session.disabled).toBe(true);
@@ -644,7 +645,7 @@ describe('QC-02', () => {
     expect(session.selectedIndex).toBe(2);
     expect(screen.getByLabelText('예매 대상').textContent).toContain('06.14');
     fireEvent.click(meron);
-    press('공지 확인');
+    press('공지 닫기');
     expect(concert.value).toBe('melon');
     expect(session.selectedIndex).toBe(0);
     const row = screen.getByRole<HTMLInputElement>('radio', { name: '01.16 (토) 17:00' });
@@ -663,23 +664,27 @@ describe('QC-02', () => {
   it('separates official examples from optional personal checks', async () => {
     await renderGame(false);
     const check = screen.getByRole('checkbox', { name: /본인인증/ });
-    expect(screen.getByRole('checkbox', { name: /실물 배송/ })).toBeTruthy();
-    expect(screen.getByRole('checkbox', { name: /선예매 인증/ })).toBeTruthy();
-    expect(screen.getByRole('checkbox', { name: /팝업/ })).toBeTruthy();
-    expect(screen.getByRole('link', { name: '인증과 배송 사례' }).getAttribute('href')).toContain('25012592');
     fireEvent.click(check);
     expect(screen.getByText('1 / 4')).toBeTruthy();
     fireEvent.click(check);
     expect(screen.getByText('0 / 4')).toBeTruthy();
     fireEvent.click(check);
-    press('공지 확인');
+    press('다음');
+    expect(screen.getByRole('checkbox', { name: /선예매 인증/ })).toBeTruthy();
+    press('다음');
+    expect(screen.getByRole('checkbox', { name: /실물 배송/ })).toBeTruthy();
+    expect(screen.getByRole('link', { name: '인증과 배송 사례' }).getAttribute('href')).toContain('25012592');
+    press('다음');
+    expect(screen.getByRole('checkbox', { name: /팝업/ })).toBeTruthy();
+    press('공지 닫기');
     fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
     expect(screen.getByText('0 / 4')).toBeTruthy();
+    for (let step = 1; step < 5; step++) press('다음');
     expect(screen.getByText(/5분 전/)).toBeTruthy();
     expect(screen.getByText(/대기번호가 뜨면/)).toBeTruthy();
     expect(screen.getByRole('link', { name: '새로고침 공지 사례' }).getAttribute('href')).toContain('noticeNo=5');
     expect(screen.getByRole('link', { name: '이용 후기' }).getAttribute('href')).toContain('melon-ticketing');
-    press('공지 확인');
+    press('공지 닫기');
     press('시작');
     expect(screen.getByText('OPEN IN')).toBeTruthy();
   });
@@ -691,16 +696,16 @@ describe('QC-03', () => {
     const notice = () => screen.getByRole('dialog', { name: '예매 전 확인 사항' });
     expect(notice().textContent).toContain('nar티켓');
     fireEvent.click(within(notice()).getAllByRole('checkbox')[0]);
-    press('공지 확인');
+    press('공지 닫기');
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.queryByRole('checkbox')).toBeNull();
     press('공지 다시 보기');
     expect(within(notice()).getByText('1 / 4')).toBeTruthy();
-    press('공지 확인');
+    press('공지 닫기');
     fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
     expect(notice().textContent).toContain('meron');
     expect(within(notice()).getByText('0 / 4')).toBeTruthy();
-    press('공지 확인');
+    press('공지 닫기');
     press('시작');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '공지 다시 보기' }).disabled).toBe(true);
     advance(300);
@@ -733,7 +738,49 @@ describe('QC-03', () => {
     advance(3000);
     press('예매하기');
     fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
-    press('공지 확인');
+    press('공지 닫기');
     hidden();
   });
+});
+
+it('QC-04 walks through one question at a time and returns without starting', async () => {
+  await renderGame(false);
+  const guide = within(screen.getByRole('dialog'));
+  expect(guide.getByRole('img', { name: /NOL 공개 마이페이지/ })).toBeTruthy();
+  expect(guide.getByRole('link', { name: 'NOL 본인인증 안내' }).getAttribute('href')).toContain('id=675');
+  expect(guide.getByText(/1년/)).toBeTruthy();
+  expect(guide.getAllByRole('checkbox')).toHaveLength(1);
+  expect(guide.queryByRole('button', { name: '이전' })).toBeNull();
+  press('다음');
+  expect(guide.getByRole('heading', { name: /선예매/ })).toBeTruthy();
+  expect(guide.queryByRole('img', { name: /NOL 공개/ })).toBeNull();
+  press('이전');
+  expect(guide.getByRole('heading', { name: /본인인증/ })).toBeTruthy();
+  for (let step = 2; step <= 5; step++) {
+    press('다음');
+    expect(guide.getByRole('progressbar').getAttribute('value')).toBe(String(step));
+  }
+  expect(guide.queryByRole('button', { name: '다음' })).toBeNull();
+  expect(guide.getByText(/대기번호가 뜨면/)).toBeTruthy();
+  press('공지 확인');
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(screen.getByRole('button', { name: '시작' })).toBeTruthy();
+});
+
+it('QC-04 restarts review and changes the guide with the site', async () => {
+  await renderGame(false);
+  fireEvent.click(screen.getByRole('checkbox'));
+  press('다음');
+  press('공지 닫기');
+  press('공지 다시 보기');
+  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: /본인인증/ }).checked).toBe(true);
+  press('공지 닫기');
+  fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
+  expect(screen.getByRole<HTMLInputElement>('checkbox').checked).toBe(false);
+  expect(screen.queryByRole('img', { name: /NOL 공개/ })).toBeNull();
+  expect(screen.getByRole('link', { name: '멜론티켓 회원 정보 안내' }).getAttribute('href')).toContain('6936');
+  press('다음');
+  expect(within(screen.getByRole('dialog')).getByText(/국문/)).toBeTruthy();
+  press('다음');
+  expect(screen.getByRole('link', { name: '티켓 수령 안내' }).getAttribute('href')).toContain('210858');
 });
