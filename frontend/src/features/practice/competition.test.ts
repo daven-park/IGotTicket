@@ -12,3 +12,8 @@ it('uses venue tiers and separates floor, stand and premium inventory', () => {
   expect(available('A', 10000, 0).length).toBeLessThan(available('A', 1, 0).length);
   expect(available('A', 10000, 500)).toContain(24);
 });
+
+it('QC-06 clamps elapsed time before the first inventory update', () => {
+  expect(available('VIP', 1, -0.1)).toEqual(available('VIP', 1, 0));
+  expect(available('A', 5000, -8)).toEqual(available('A', 5000, 0));
+});

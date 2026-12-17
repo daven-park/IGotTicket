@@ -602,3 +602,11 @@ describe('QC-05', () => {
     expect(createBooking).toHaveBeenCalledExactlyOnceWith({ concertId: 71, seatId: 501 }, admission.token);
   });
 });
+
+it('QC-05 applies theme colors to current and completed steps', async () => {
+  await start('melon');
+  const steps = within(screen.getByRole('navigation', { name: '예매 단계' })).getAllByRole('listitem');
+  expect(steps[0].classList.contains('bg-[var(--wash)]')).toBe(true);
+  expect(steps[0].classList.contains('text-[var(--ticket)]')).toBe(true);
+  expect(steps[1].classList.contains('bg-[var(--ticket)]')).toBe(true);
+});

@@ -542,6 +542,7 @@ it('UIR-MK-25 restores early rounds with existing records per account and keeps 
 
   cleanup();
   await renderGame();
+  // 계정 1과 비회원의 저장 기록을 그대로 두고 다른 계정에서 결과 화면만 연다.
   act(() => signIn(3));
   play(-1);
   act(() => signIn(1));
