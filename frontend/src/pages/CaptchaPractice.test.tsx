@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
+import * as engine from '../features/practice/engine';
 import { AppRoutes } from '../AppRoutes';
 
 afterEach(cleanup);
@@ -41,12 +42,14 @@ it('GC-02 retry and scoring', () => {
   const first = code();
   for (const value of ['', 'abc', '한글입력테스트']) {
     submit(value);
+    fireEvent.submit(input().form!);
     expect(code()).toBe(first);
     expect(screen.queryByRole('alert')).toBeNull();
   }
   fireEvent.change(input(), { target: { value: first } });
   expect(fireEvent.keyDown(input(), { key: 'Enter', isComposing: true })).toBe(false);
   now += 1000;
+  vi.spyOn(engine, 'generateCaptcha').mockReturnValueOnce(first);
   submit(first === 'AAAAAA' ? 'BBBBBB' : 'AAAAAA');
   expect(screen.getByRole('alert').textContent).toContain('새 문자');
   expect(code()).not.toBe(first);

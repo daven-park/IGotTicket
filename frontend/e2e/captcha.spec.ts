@@ -6,9 +6,9 @@ for (const mobile of [false, true]) {
 
     test(mobile ? 'GC-02 mobile' : 'GC-02 desktop', async ({ page }) => {
       const writes: string[] = [];
-      await page.route('**/api/**', route => {
+      await page.route(url => url.pathname.startsWith('/api/'), route => {
         if (route.request().method() !== 'GET') writes.push(route.request().method());
-        return route.fulfill({ json: { items: [] } });
+        return route.fulfill({ json: { success: true, data: { items: [], serverEpochMs: 1800000000000 } } });
       });
       const activate = (item: Locator) => mobile ? item.tap() : item.press('Enter');
       const button = (name: string) => page.getByRole('button', { name });
