@@ -396,3 +396,10 @@ it('UIR-MK-21 reloads home ranks after token refresh', async () => {
   await act(async () => useAuthStore.setState({ accessToken: 'renewed-session' }));
   expect(scores().getAllByText('(나)')).toHaveLength(2);
 });
+
+it('GC-02 home entry', async () => {
+  await act(async () => { showHome(); });
+  const link = stages().getByRole('link', { name: /보안문자 연습/ });
+  expect(link.getAttribute('href')).toBe('/practice/captcha');
+  expect(within(link).queryByText('BEST')).toBeNull();
+});
