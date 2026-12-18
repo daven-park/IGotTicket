@@ -206,6 +206,14 @@ function StageSelect({ ownerId, signedRecords }: { ownerId: number | null; signe
         <h2 id="practice-home-stages" className={`${pixelFont} text-base leading-loose [text-shadow:3px_3px_0_#9e0000] sm:text-xl`}>STAGE SELECT</h2>
         <p className={`${muted} text-sm`}>01~03은 로그인 없이, 04는 로그인 후</p>
       </div>
+      <Link to="/practice/captcha" className="mb-5 flex min-h-16 flex-wrap items-center justify-between gap-3 border-2 border-[#c5a5ff] bg-[#201932] p-4 hover:bg-[#302545]">
+        <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <span aria-hidden="true" className={`${pixelFont} -rotate-3 text-sm text-[#c5a5ff]`}>ABC</span>
+          <strong className="text-lg">보안문자 연습</strong>
+          <span className="text-sm text-[#ded1f4]">로그인 없이 영문 6자 입력을 연습하세요.</span>
+        </span>
+        <span aria-hidden="true" className="text-xl text-[#c5a5ff]">→</span>
+      </Link>
       <ul className="grid gap-5">
         {stages.map((stage) => {
           const real = stage.to === '/real';

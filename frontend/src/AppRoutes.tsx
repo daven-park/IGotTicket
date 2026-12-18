@@ -3,6 +3,7 @@ import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
+import CaptchaPractice from './pages/CaptchaPractice';
 import PracticeHome from './pages/PracticeHome';
 import Practice from './pages/Practice';
 import QuickClick from './pages/QuickClick';
@@ -34,7 +35,7 @@ export function AppRoutes() {
 function AppRouteTree() {
   return (
     <Routes>
-      {/* QueueWait uses the full page without the shared Layout. */}
+      <Route path="/practice/captcha" element={<CaptchaPractice />} />
       <Route path="/queue/:concertId" element={<QueueWait />} />
 
       <Route path="/real/:roomId/queue" element={<ProtectedRoute><RealQueue /></ProtectedRoute>} />
