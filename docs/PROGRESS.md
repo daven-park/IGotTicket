@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-12-19 [GC-02 보안문자 연습](GAME_CONTENT_ROADMAP.md#gc-02-시작-지점)의 별도 워크트리와 인수인계 문서를 준비했다. 기능 구현과 검증은 아직 진행 전이다.
+
 2026-12-17 PRAC-06 연습 좌석 수의 기준을 최소 공연장 용량으로 변경했다. 소규모 공연 응답, 구역 선택, 다음 라운드 미리보기의 검증 기준은 [난이도 표](PRACTICE_GAME_SPEC.md#난이도-표)를 따른다.
 
 2026-12-17 PR #258을 develop에 머지했다. [배포 전 리허설](https://github.com/daven-park/IGotTicket/actions/runs/49976719130)에서 ROLL-01의 예상 응답에 UIR-MK-28의 lastSeenBySource가 빠져 이미지 게시 전에 중단됐다. [검증 계약](services/integrated-rollout.md)에 필터와 관계없이 네 출처를 확인하는 조건을 추가했다.
