@@ -1,0 +1,130 @@
+"""Offline DEV-03 tests. No native commands or remote requests."""
+from datetime import datetime, timezone
+import copy
+import json
+from pathlib import Path
+import ssl
+import tempfile
+import types
+import unittest
+from unittest.mock import Mock, call, patch
+
+import cicd
+import deploy
+from test_cicd import release, state
+
+NOW = datetime(2026, 12, 19, 1, tzinfo=timezone.utc)
+
+
+class DevSession(unittest.TestCase):
+    def test_order_and_cleanup(self):
+        import dev_session as dev
+        ops = Mock()
+        ops.confirm.return_value = True
+        dev.run(ops, release(), NOW)
+        self.assertEqual(ops.mock_calls, [
+            call.lock(), call.arm(NOW), call.resize(1), call.start(release()), call.probe(),
+            call.confirm(), call.stop(), call.resize(0), call.disarm(), call.finish(release())])
+        ops.reset_mock()
+        ops.confirm.return_value = False
+        dev.run(ops, release(), NOW)
+        ops.finish.assert_called_once_with(None)
+
+    def test_start_or_cleanup_failure(self):
+        import dev_session as dev
+        for stage in ('arm', 'start', 'probe', 'stop', 'disarm'):
+            ops = Mock()
+            getattr(ops, stage).side_effect = RuntimeError('fixture')
+            with self.subTest(stage=stage), self.assertRaises(RuntimeError):
+                dev.run(ops, release(), NOW)
+            if stage == 'arm':
+                ops.resize.assert_not_called()
+            else:
+                self.assertIn(call.resize(0), ops.mock_calls)
+            self.assertNotIn(call.finish(release()), ops.mock_calls)
+
+    def test_reject_overlap_and_invalid_build(self):
+        import dev_session as dev
+        ops = Mock()
+        with self.assertRaises(ValueError):
+            dev.run(ops, dict(release(), branch='main'), NOW)
+        ops.lock.assert_not_called()
+        ops.lock.side_effect = RuntimeError('busy')
+        with self.assertRaises(RuntimeError):
+            dev.run(ops, release(), NOW)
+        ops.arm.assert_not_called()
+        ops.resize.assert_not_called()
+
+    def test_exact_approval(self):
+        import dev_session as dev
+        build = release()
+        self.assertEqual(dev.approve(build, build, build['source_sha'], build['run_id']), build)
+        for field, value in [('source_sha', 'a' * 40), ('run_id', '99'), ('migration_fingerprint', 'd' * 64),
+                             ('images', {**build['images'], 'core': build['images']['core'][:-64] + 'f' * 64})]:
+            changed = {**build, field: value}
+            with self.assertRaises(ValueError):
+                dev.approve(build, changed, build['source_sha'], build['run_id'])
+        for sha, run in [('1' * 40, '12'), (build['source_sha'], '88')]:
+            with self.assertRaises(ValueError):
+                dev.approve(build, build, sha, run)
+
+    def test_controller_requires_approval(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / 'release.json'
+            source.write_text(json.dumps(release()))
+            args = types.SimpleNamespace(release=source, verify_now=True)
+            with patch.object(cicd, 'controller_context'), patch.object(deploy, 'Backend') as factory, \
+                    patch.object(deploy, 'get', return_value={'object': {'sha': release()['source_sha']}}), \
+                    patch.object(cicd, 'deploy', return_value='VERIFIED') as rollout:
+                backend = factory.return_value
+                backend.load_state.return_value = state()
+                backend.current_images.return_value = state()['verified']['images']
+                backend.worker_count.return_value = 1
+                for approved in [None, {}, dict(release(), run_id='99')]:
+                    backend.promotion.return_value = approved
+                    self.assertEqual(deploy.main(args), 'PROMOTION_REQUIRED')
+                rollout.assert_not_called()
+                backend.promotion.return_value = release()
+                self.assertEqual(deploy.main(args), 'VERIFIED')
+                rollout.assert_called_once()
+                self.assertFalse(rollout.call_args.kwargs['verify_now'])
+
+    def test_read_only_approval(self):
+        rules = cicd.rbac_manifest()['items'][0]['rules']
+        self.assertEqual([rule['verbs'] for rule in rules if 'gke-promotion' in rule['resourceNames']], [['get']])
+        backend = deploy.Backend()
+        for record in (None, {}, {'data': {'approved': 'broken'}}, {'data': {'approved': '{}'}}):
+            backend.call = Mock(return_value=record)
+            self.assertIsNone(backend.promotion())
+        backend.call = Mock(return_value={'data': {'approved': json.dumps(release())}})
+        self.assertEqual(backend.promotion(), release())
+        backend.call.assert_called_once_with('get', 'configmap', 'gke-promotion', '--ignore-not-found',
+                                             '-o', 'json', allow_missing=True)
+
+    def test_fixed_targets(self):
+        import dev_session as dev
+        ops = dev.Operator()
+        with patch.object(dev, 'command', return_value=b'') as command:
+            ops.resize(1)
+            ops.resize(0)
+            ops.stop()
+            ops.arm(NOW)
+            commands = [' '.join(c.args[0]) for c in command.call_args_list]
+        self.assertTrue(all('dev-pool' in cmd for cmd in commands if ' resize ' in cmd))
+        self.assertIn('--num-nodes=0', commands[1])
+        self.assertTrue(all('--namespace=vr-dev' in c for c in commands if c.startswith('kubectl ')))
+        self.assertTrue(any('wait' in c and '--for=delete' in c for c in commands))
+        self.assertIn('nodePools/dev-pool:setSize', commands[-1])
+        self.assertIn('2026-12-19T02:00:00', commands[-1])
+        self.assertNotIn('test-pool', str(commands))
+        with self.assertRaises(ValueError):
+            ops.resize(2)
+
+    def test_mobile_probe(self):
+        import dev_session as dev
+        fetch = Mock(side_effect=[ssl.SSLError('client certificate required'), 200, 200, 200, 404, 404])
+        dev.probe(fetch)
+        self.assertEqual(fetch.call_count, 6)
+        for results in [[200], [ssl.SSLError(), 500], [TimeoutError()]]:
+            with self.assertRaises((RuntimeError, TimeoutError)):
+                dev.probe(Mock(side_effect=results))
