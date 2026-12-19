@@ -1,5 +1,7 @@
 # 구현 진행 현황
 
+2026-12-19 [GC-03 좌석 선택 연습](CONTENT_SPEC.md#gc-03-좌석-선택-연습)의 수락 기준을 작성했다. 구역 재탐색과 모의 선점의 테스트, 구현, 검증은 남아 있다.
+
 2026-12-19 [빠른 클릭 #280](https://github.com/daven-park/IGotTicket/pull/280)을 develop에 병합하고(`670828e7`), [GC-02 #294](https://github.com/daven-park/IGotTicket/pull/294)에 통합했다(`28fd1f4`). 아래 최초 구현 기록과 측정 기준이 다르다.
 
 - Mac에서 두 브라우저 검사를 동시에 실행하던 중 포트 충돌과 공용 UX 실패가 발생했다. 분리 실행으로 통합 소스의 Chromium 연습 게임 41건, 보안문자 2건과 로컬 검증 18개(실패 0개, 생략 8개)가 통과했다. 로컬 검증에 Vitest 582건, 공용 UX 8건, TypeScript, Vite, Docker 이미지 빌드가 포함된다.

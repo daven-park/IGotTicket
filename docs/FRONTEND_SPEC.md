@@ -52,7 +52,7 @@ DB의 공연/좌석 가격과 API 계약은 변경하지 않는다.
 | `/mypage` | 마이페이지 | O | |
 | `/inquiry` | 문의 목록/작성 | O | |
 | `/admin` | 관리자 대시보드 | O (ADMIN) | |
-| `/practice` | 티켓팅 연습 게임 | X (등록 O) | 비로그인 플레이와 공개 순위 조회를 지원한다. 기록 등록과 내 순위 조회는 로그인이 필요하다. [연습 게임 명세](PRACTICE_GAME_SPEC.md), `?seed=`는 테스트용 |
+| `/practice` | 티켓팅 연습 게임 | X (등록 O) | 비로그인 플레이와 공개 순위 조회를 지원한다. 기록 등록과 내 순위 조회는 로그인이 필요하다. [연습 게임 명세](PRACTICE_GAME_SPEC.md), [구역 재탐색과 모의 선점](CONTENT_SPEC.md#gc-03-좌석-선택-연습), `?seed=`는 테스트용 |
 | `/practice/quick-click` | 빠른 클릭 | X | 공개 순위 없이 개인 기록만 제공 |
 | `/practice/captcha` | 보안문자 연습 | X | [GC-02](CONTENT_SPEC.md#gc-02-보안문자-연습), 공용 메뉴 없이 독립 실행 |
 | `/real` | 실전 로비 | O | 방 생성, 진행 중인 방 복귀 |
