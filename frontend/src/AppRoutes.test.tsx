@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRoutes } from './AppRoutes';
@@ -75,7 +75,12 @@ describe('UIR-HOME-04', () => {
 
 describe('UIR-CLICK-03', () => {
   it('renders the quick click game at /practice/quick-click', async () => {
+    Object.defineProperties(HTMLDialogElement.prototype, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) { this.open = false; } },
+    });
     await act(async () => { renderRoutes('/practice/quick-click'); });
+    fireEvent.click(screen.getByRole('button', { name: '공지 닫기' }));
 
     expect(screen.getByRole('heading', { name: '빠른 클릭', level: 1 })).toBeTruthy();
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '시작' }).disabled).toBe(false);

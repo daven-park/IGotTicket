@@ -105,3 +105,9 @@ describe('UIR-CLOCK-04', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+it('QC-01 stacks the header clock on narrow screens', async () => {
+  get.mockRejectedValue(new Error());
+  await act(async () => { render(<ServerClock />); });
+  expect(clock().parentElement?.classList.contains('max-[360px]:flex-col')).toBe(true);
+});
