@@ -8,7 +8,7 @@ variables {
 run "DEV_01_disabled" {
   command = plan
   assert {
-    condition     = length(google_container_node_pool.dev) == 0
+    condition     = length(google_container_node_pool.dev) == 0 && length(google_compute_address.dev) == 0
     error_message = "A normal plan must not introduce a dev pool."
   }
 }
@@ -31,5 +31,16 @@ run "DEV_01_dormant" {
       endswith(google_cloud_scheduler_job.stop.http_target[0].uri, "/nodePools/test-pool:setSize")
     )
     error_message = "Dev must start at zero with no autoscaling and remain outside the weekday schedules."
+  }
+}
+
+run "DEV_02_address" {
+  command = plan
+  variables {
+    dev_pool_enabled = true
+  }
+  assert {
+    condition     = google_compute_address.dev[0].name == "vr-dev-edge" && google_compute_address.dev[0].region == "asia-northeast3"
+    error_message = "Separate regional IP required."
   }
 }
