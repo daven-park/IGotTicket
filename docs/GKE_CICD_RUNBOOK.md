@@ -1,5 +1,7 @@
 # GKE develop 자동 배포 운영
 
+2026-12-19 [별도 dev 서버와 수동 승격 후보](GKE_ON_DEMAND_DEV.md)는 로컬에서 검증했다. 아래 절차는 현재 배포 경로에 적용한다.
+
 2026-12-07 사용자 선택: develop은 기존 `vr-test-gke` 테스트 환경에 실제 배포하고 main 앱 소스는 검증만 한다.
 기준은 [배포 계약](GKE_CICD_SPEC.md)이다. 기존 AWS 앱·데이터는 보존하며 AWS와 legacy GCP 자동 배포는 끈다.
 

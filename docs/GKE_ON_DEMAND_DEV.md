@@ -51,3 +51,40 @@
 - `scripts/gke/test_dev_session.py`의 `test_lock_checks_namespace_and_pool`은 잘못된 풀, 영구 저장소, 다른 세션이 남아 있으면 기동하지 않고 정상 상태에서만 ConfigMap의 resourceVersion을 사용해 잠그는지 검증한다. `test_session_manifests`는 초기 잠금이 idle이고 운영 승인 기록이 비었는지, `test_no_stale_evidence`는 실패 후 PASS가 남지 않는지 확인한다.
 - `test_verify_rollout_identity`는 기기 확인 후 실제 dev 앱 이미지와 배포 완료 상태가 선택한 빌드와 일치해야 결과를 남기도록 한다. 사용자가 승격 직전에 승인한 digest가 바뀌면 기존 서버 패치를 거부한다(`test_revoke_before_patch`).
 - 종료 예약은 dev 풀 하나에 노드 0대를 요청하는 보조 수단이다. 작업자 강제 종료 시 서버 측 예약만으로 Kubernetes의 희망 replica나 잠금은 해제되지 않는다. 이때 dev 세션은 잠긴 상태로 두고 이전 예약, 실제 노드와 Pod 종료, replica 0을 확인한 후에만 수동 복구한다. 새 세션을 시작하려고 실행 중인 잠금을 덮어쓰지 않는다.
+
+## 적용 결정 자료
+
+2026-12-19 현재 로컬 후보만 검증했다. 사용자가 비용과 권한을 확인하기 전까지 Terraform apply, IAM 변경, DNS 등록, 워크플로 활성화, 외부 배포를 실행하지 않는다.
+
+### 비용 추정
+
+기존 GKE 클러스터의 비용을 제외한 **추가 금액**이다. 미국 달러, 월 730시간, 할인과 세금 제외 기준이며 실제 결제 계정의 SKU와 네트워크 사용량에 따라 달라진다.
+
+| 항목 | 가정과 대략적인 비용 |
+| --- | --- |
+| dev VM 1대와 부팅 디스크 | [서울 리전 참고 단가](https://vmprices.com/gcp/asia-northeast3/) 기준 e2-standard-2 월 64.05달러에서 포함된 10GB 비용을 제외하고 30GB pd-balanced로 바꾸면 시간당 약 0.091달러다. 노드 외부 IPv4가 과금되면 시간당 약 0.005달러를 더한다. |
+| 도메인 접속 | [Google Cloud 네트워크 요금](https://cloud.google.com/vpc/network-pricing)에 따르면 같은 프로젝트와 리전의 첫 5개 전달 규칙은 묶어서 과금된다. 조회 시 서울 지역 규칙은 1개였다. 같은 과금 묶음에 들어가면 규칙 1개 추가분은 0달러로 추정한다. 별도 묶음이면 시간당 0.025달러 기준 월 18.25달러가 될 수 있다. 전달 규칙에 연결한 IP는 주소 요금이 없고, 예약만 하고 연결하지 않은 IPv4는 시간당 0.01달러다. |
+| 비상 종료 | [Cloud Tasks 가격](https://cloud.google.com/tasks/pricing)의 계정당 월 100만 작업 무료 구간이 남아 있다면 소규모 예약 비용은 0달러다. |
+| 월 20회, 실제 노드 가동 합계 20시간 | 같은 전달 규칙 묶음이면 약 1.93달러다. 별도 규칙 기본료가 발생하면 약 20.18달러다. 트래픽, 부하 분산 처리, 로그, Secret, DNS와 인증서 관리 비용은 별도다. |
+
+### 변경 권한
+
+- 최초 구성 담당자는 실제 IaC 차이를 검토하고 dev 노드 풀, 서울 지역 외부 IP, Cloud Tasks API, 전용 큐와 종료 계정, dev 네임스페이스를 준비한다. [GKE setSize 요구 권한](https://docs.cloud.google.com/kubernetes-engine/docs/reference/rest/v1/projects.locations.clusters.nodePools/setSize)은 `container.clusters.update`다. 이 권한은 노드 수 변경보다 넓다. dev 풀만 허용되는지 별도 검증하고 클러스터 전체 권한이 필요하면 적용을 보류한다.
+- 종료 계정 `vr-dev-stop`은 dev 풀 축소용이다. 작업자는 [예약 작업 생성](https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks)을 위해 전용 큐 조회, 작업 생성과 삭제, 해당 계정 사용 권한과 dev 노드 조정 권한이 필요하다. 작업자에게 임의의 서비스 계정을 사용할 권한을 부여하지 않는다. CI에는 노드 조정 권한을 주지 않는다.
+- 세션 작업자는 노드 목록 조회, dev Pod 조회와 대기, 지정한 dev 앱 배포 및 데이터 StatefulSet 조회, 앱 이미지 변경과 0대 또는 1대 조정, dev-session ConfigMap 조회와 갱신만 사용한다. 기존 주소 승인 담당자는 dev-session을 읽고 기존 네임스페이스의 gke-promotion 하나만 갱신한다. 기존 배포기의 신규 권한은 gke-promotion 조회 하나다. 기존 DB 승인 절차는 독립적으로 유지한다.
+- 앱용 계정에 Kubernetes API 토큰을 마운트하지 않는다. 노드는 기존 이미지 읽기용 계정을 사용한다. 앱과 DB의 Secret은 운영자만 따로 준비한다. 키 파일이나 kubeconfig를 Git에 저장하지 않는다.
+
+### 적용 후 사용 절차
+
+1. 기존 배포기의 main 전용 변경을 먼저 검증한다. 이 변경은 `scripts/gke`의 노드 판별과 승인 검사에 해당한다. main에 develop 앱을 일괄 병합하지 않는다. 전환 후 승인 없는 새 배포는 `PROMOTION_REQUIRED`로 대기한다. 수동 실행도 시간과 승인을 우회하지 못한다. 기존 controller의 `verify_now` 시간 우회 안내는 이 후보 전환 시 함께 정리해야 한다.
+2. 실제 적용 전 기존 서버의 `test-pool` 고정 여부를 확인한다. `dev_pool_enabled`는 기본 false다. dev 활성화 시 기존 자원 변경이 없는 plan, 종료 전용 계정의 dev 범위 제한, Cloud Tasks API와 큐 작동을 확인한다. dev만 가동한 테스트에서도 DNS, 네트워크, 내부 TLS, 종료 요청을 확인한다.
+3. `render.py RELEASE --dev` 입력은 기존 GKE release 구조에서 environment를 `dev`, namespace를 `vr-dev`로 두고 dev 전용 버전과 승인한 digest를 지정한다. Secret 값은 입력하지 않는다. dev 전용 버전 Secret은 `dev-core-runtime-vN`, `dev-game-runtime-vN`, `dev-postgres-runtime-vN`, `dev-redis-runtime-vN`, `dev-data-tls-vN`이다. 운영 Secret 동기화 도구를 재사용하지 않는다. 내부 인증서 SAN은 각각 `core.dev.vr.internal`, `game.dev.vr.internal`, `data.dev.vr.internal`과 일치해야 한다. 서비스 IP 10.42.0.30~32의 충돌 여부와 dev 전용 JWT, DB 비밀번호, TLS 신뢰 구성을 확인한다.
+4. 도메인 소유와 HTTPS 인증서를 확인한다. `dev-mobile-tls`에는 서버 인증서 public.crt, 서버 키 public.key, 기기 CA 공개 인증서 devices.pem만 설치한다. [Caddy 기기 인증](https://caddyserver.com/docs/caddyfile/directives/tls)은 휴대폰과 작업자 Mac에 각각 별도의 클라이언트 인증서를 요구한다. 인증서 없는 요청을 실제 기기에서 거부하는지 확인한다. `python3 -B scripts/gke/dev_session.py initial-records` 출력은 두 ConfigMap을 처음 만들 때만 사용한다. 기존 잠금이나 승인을 덮어쓰지 않는다.
+5. 승인된 작업자는 별도 KUBECONFIG와 GitHub Actions 읽기용 GH_TOKEN을 안전하게 주입한다. `python3 -B scripts/gke/dev_session.py test --cert <기기인증서경로> --key <기기키경로>`를 실행하면 최신 develop 성공 빌드가 선택된다. 안내 이후 휴대폰으로 확인하고 PASS를 입력하면 정리 후에 검증 기록을 남긴다. Enter 또는 시간 만료 시 승인 근거를 남기지 않는다. 준비와 정리 시간도 1시간에 포함하며 5분을 정리용으로 남긴다.
+6. 승인 담당자가 검증한 전체 SHA와 빌드 번호로 `python3 -B scripts/gke/dev_session.py approve --sha <전체SHA> --run-id <빌드번호>`를 별도 실행한다. 이 명령은 앱을 직접 변경하지 않는다. 기존 main controller의 다음 운영 창 실행 시 승인과 현재 develop이 일치하는지 확인한다. 사이에 develop이 바뀌면 다시 검증한다. DB 변경은 기존 백업과 별도 승인이 필요하다.
+
+### 로컬 검증 기록
+
+- 후보 `7d61267`에서 저장소 검사 16개 통과, 범위 밖 8개 생략. GKE 파이프라인 68개, 배포 렌더러 14개, Terraform mock 9개 통과. Mac에서 Terraform 1.9.8과 임시 복사본에 서명된 Google provider 6.50.0을 사용했다. 기존 lock 파일을 변경하지 않았다.
+- main `84fec67`의 임시 복사본에 컨트롤러 변경을 적용해 테스트 72개 통과. 실제 main 변경은 없다. develop `deb545e5`의 [성공한 빌드](https://github.com/daven-park/IGotTicket/actions/runs/50463637742)를 읽어 dev 선언 18개와 모든 workload의 초기 replica 0을 확인했다. 기존 비앱 이미지와 버전은 로컬 fixture다.
+- 로컬 Caddy 2.11.9와 일회용 인증서로 미인증 연결 실패, 인증된 관리 경로 404를 확인했다. 실제 휴대폰, DNS, GKE 기동, 초기 데이터와 세션 종료, 운영 승격은 실행 전이다.
