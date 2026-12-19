@@ -43,3 +43,12 @@ resource "google_container_node_pool" "dev" {
     prevent_destroy = true
   }
 }
+
+resource "google_compute_address" "dev" {
+  count        = var.dev_pool_enabled ? 1 : 0
+  name         = "vr-dev-edge"
+  region       = "asia-northeast3"
+  address_type = "EXTERNAL"
+  network_tier = "PREMIUM"
+  lifecycle { prevent_destroy = true }
+}

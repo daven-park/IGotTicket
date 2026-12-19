@@ -33,9 +33,14 @@ host all all ::/0 reject
 '''
 
 
-def validate_release(value):
-    if any(value.get(k) != v for k, v in {'project': PROJECT, 'environment': 'test',
-                                         'cluster': NAME, 'namespace': NAME}.items()):
+DEV_NAMESPACE = 'vr-dev'
+DEV_HOST = 'igott-dev.duckdns.org'
+DEV_IPS = {'core': '10.42.0.30', 'game': '10.42.0.31', 'data': '10.42.0.32'}
+
+
+def validate_release(value, *, dev=False):
+    if any(value.get(k) != v for k, v in {'project': PROJECT, 'environment': 'dev' if dev else 'test',
+                                         'cluster': NAME, 'namespace': DEV_NAMESPACE if dev else NAME}.items()):
         raise ValueError('wrong_gke_release_target')
     versions = value.get('secret_versions', {})
     if set(versions) != set(ROLES) or any(not isinstance(v, str) or not re.fullmatch(r'[1-9][0-9]*', v) for v in versions.values()):
@@ -102,16 +107,38 @@ def bundle(release, host, *, activate=False, public=False):
     validate_release(release); validate_host(host)
     if not isinstance(activate, bool) or not isinstance(public, bool):
         raise ValueError('explicit_boolean_activation_required')
+    return _bundle(release, host, activate=activate, public=public, dev=False)
+
+
+def dev_bundle(release):
+    validate_release(release, dev=True)
+    return _bundle(release, DEV_HOST, activate=False, public=True, dev=True)
+
+
+def _bundle(release, host, *, activate, public, dev):
     versions = release['secret_versions']
+    ips = DEV_IPS if dev else SERVICE_IPS
+    domain = 'dev.vr.internal' if dev else 'test.vr.internal'
     images = {k: release['images'][k]['uri'] for k in IMAGES}
     items = [object_('Namespace', NAME), object_('StorageClass', 'vr-test-retain',
         provisioner='pd.csi.storage.gke.io', parameters={'type': 'pd-balanced'},
         reclaimPolicy='Retain', volumeBindingMode='WaitForFirstConsumer', allowVolumeExpansion=True)]
     items[0]['metadata']['labels'] = {'pod-security.kubernetes.io/enforce': 'baseline'}
     items += [object_('ServiceAccount', 'app', automountServiceAccountToken=False), claim('edge-data', '10Gi')]
-    caddyfile = render_caddy(host, split_services=True, block_private_bridge=True, tls_mode='tls-alpn',
-        upstreams={'core': 'https://core.test.vr.internal:8080', 'catalog': 'https://core.test.vr.internal:8080',
-                   'game': 'https://game.test.vr.internal:8080', 'frontend': '127.0.0.1:80'})
+    caddyfile = render_caddy(host, split_services=True, block_private_bridge=True, tls_mode='manual' if dev else 'tls-alpn',
+        upstreams={'core': f'https://core.{domain}:8080', 'catalog': f'https://core.{domain}:8080',
+                   'game': f'https://game.{domain}:8080', 'frontend': '127.0.0.1:80'})
+    if dev:
+        # Only the edge gets the public server key and the client trust anchor.
+        manual = 'tls /tls/public.crt /tls/public.key'
+        if caddyfile.count(manual) != 1:
+            raise ValueError('unexpected_edge_tls_template')
+        caddyfile = caddyfile.replace(manual, '''tls /mobile/public.crt /mobile/public.key {
+        client_auth {
+            mode require_and_verify
+            trust_pool file /mobile/devices.pem
+        }
+    }''')
     items += [object_('ConfigMap', 'edge-config', data={'Caddyfile': caddyfile}),
               object_('ConfigMap', 'data-config', data={'pg_hba.conf': PG_HBA, 'redis.conf': REDIS_CONFIG,
                 '10-databases.sh': (ROOT / 'deploy/gcp-placement/postgres-init.sh').read_text().replace('\r\n', '\n')})]
@@ -126,13 +153,13 @@ def bundle(release, host, *, activate=False, public=False):
             settings.update(SPRING_PROFILES_ACTIVE='production', SPRING_SQL_INIT_MODE='never',
                 SPRING_JPA_HIBERNATE_DDL_AUTO='validate', SPRING_FLYWAY_BASELINE_ON_MIGRATE='false',
                 PRACTICE_BRIDGE_ENABLED='true', CONCERT_AGGREGATOR_ENABLED='false', DB_USERNAME='core_writer',
-                SPRING_DATASOURCE_URL='jdbc:postgresql://data.test.vr.internal:5432/ticketing?sslmode=verify-full&sslrootcert=/data-ca/ca.pem',
-                REDIS_HOST='data.test.vr.internal', REDIS_PORT='6379', SPRING_DATA_REDIS_SSL_ENABLED='true',
+                SPRING_DATASOURCE_URL=f'jdbc:postgresql://data.{domain}:5432/ticketing?sslmode=verify-full&sslrootcert=/data-ca/ca.pem',
+                REDIS_HOST=f'data.{domain}', REDIS_PORT='6379', SPRING_DATA_REDIS_SSL_ENABLED='true',
                 JAVA_TOOL_OPTIONS='-Xms128m -Xmx1024m -Djavax.net.ssl.trustStore=/data-ca/core-trust.jks -Djavax.net.ssl.trustStoreType=JKS')
             keys = ['DB_PASSWORD', 'REDIS_PASSWORD', 'JWT_SECRET', 'PRACTICE_BRIDGE_SECRET', 'SERVER_SSL_KEY_STORE_PASSWORD']
         else:
-            settings.update(PRACTICE_DB_URL='jdbc:postgresql://data.test.vr.internal:5432/practice?sslmode=verify-full&sslrootcert=/data-ca/ca.pem',
-                PRACTICE_DB_USER='game_writer', PRACTICE_CORE_ORIGIN='https://core.test.vr.internal:8080',
+            settings.update(PRACTICE_DB_URL=f'jdbc:postgresql://data.{domain}:5432/practice?sslmode=verify-full&sslrootcert=/data-ca/ca.pem',
+                PRACTICE_DB_USER='game_writer', PRACTICE_CORE_ORIGIN=f'https://core.{domain}:8080',
                 JAVA_TOOL_OPTIONS='-Xms128m -Xmx512m -Djavax.net.ssl.trustStore=/tls/trust.jks -Djavax.net.ssl.trustStoreType=JKS')
             keys = ['PRACTICE_DB_PASSWORD', 'PRACTICE_BRIDGE_SECRET', 'SERVER_SSL_KEY_STORE_PASSWORD']
         app = {'name': name, 'image': images[name], 'imagePullPolicy': 'IfNotPresent',
@@ -154,7 +181,7 @@ def bundle(release, host, *, activate=False, public=False):
                 secret_volume('app-tls', f'{name}-runtime-v{versions[name]}',
                               ['store.p12', 'ca.pem'] if name == 'core' else ['store.p12', 'trust.jks'])]}
         if name == 'core':
-            pod['hostAliases'] = [{'ip': '127.0.0.1', 'hostnames': ['core.test.vr.internal']}]
+            pod['hostAliases'] = [{'ip': '127.0.0.1', 'hostnames': [f'core.{domain}']}]
             pod['volumes'] += [{'name': 'edge-config', 'configMap': {'name': 'edge-config'}},
                                {'name': 'edge-data', 'persistentVolumeClaim': {'claimName': 'edge-data'}}]
             pod['containers'] += [
@@ -167,7 +194,7 @@ def bundle(release, host, *, activate=False, public=False):
                     mount('edge-data', '/config', subPath='config')]}]
         items.append(object_('Deployment', name, {'replicas': 1 if activate else 0, 'strategy': {'type': 'Recreate'},
             'selector': {'matchLabels': {'app': name}}, 'template': {'metadata': {'labels': {'app': name}}, 'spec': pod}}))
-        items.append(object_('Service', name, {'clusterIP': SERVICE_IPS[name], 'selector': {'app': name},
+        items.append(object_('Service', name, {'clusterIP': ips[name], 'selector': {'app': name},
             'ports': [{'name': 'https', 'port': 8080, 'targetPort': 8080}]}))
     data_containers = [
         {'name': 'postgres', 'image': images['postgres'], 'resources': resources('100m', '768Mi', '1024Mi'),
@@ -185,7 +212,7 @@ def bundle(release, host, *, activate=False, public=False):
          'ports': [{'containerPort': 6379}], 'volumeMounts': [mount('persistent', '/data', subPath='redis'),
             mount('data-tls', '/data-tls', readOnly=True), mount('redis-config', '/etc/redis', readOnly=True)],
          'readinessProbe': {'exec': {'command': ['redis-cli', '--tls', '--cacert', '/data-tls/ca.pem',
-            '-h', '127.0.0.1', '--sni', 'data.test.vr.internal', '--no-auth-warning', 'ping']}, 'periodSeconds': 5}}]
+            '-h', '127.0.0.1', '--sni', f'data.{domain}', '--no-auth-warning', 'ping']}, 'periodSeconds': 5}}]
     data_pod = {'serviceAccountName': 'app', 'automountServiceAccountToken': False, 'terminationGracePeriodSeconds': 60,
         'initContainers': [{'name': 'tls-permissions', 'image': images['postgres'],
             'command': ['sh', '-ec', 'cp /source/* /data-tls/; chown 999:999 /data-tls/*; chmod 600 /data-tls/server.key; chmod 644 /data-tls/*.pem'],
@@ -197,7 +224,7 @@ def bundle(release, host, *, activate=False, public=False):
     pvc = claim('persistent', '20Gi'); pvc['metadata'].pop('namespace')
     items += [object_('StatefulSet', 'data', {'serviceName': 'data', 'replicas': 1,
         'selector': {'matchLabels': {'app': 'data'}}, 'template': {'metadata': {'labels': {'app': 'data'}}, 'spec': data_pod},
-        'volumeClaimTemplates': [pvc]}), object_('Service', 'data', {'clusterIP': SERVICE_IPS['data'], 'selector': {'app': 'data'},
+        'volumeClaimTemplates': [pvc]}), object_('Service', 'data', {'clusterIP': ips['data'], 'selector': {'app': 'data'},
         'ports': [{'name': 'postgres', 'port': 5432}, {'name': 'redis', 'port': 6379}]})]
     for workload in items:
         if workload['kind'] in ('Deployment', 'StatefulSet'):
@@ -208,7 +235,58 @@ def bundle(release, host, *, activate=False, public=False):
         edge['metadata']['annotations'] = {'networking.gke.io/load-balancer-ip-addresses': 'vr-test-gke-ip'}
         items.append(edge)
     items += policies()
+    if dev:
+        items = dev_resources(items)
     return {'apiVersion': 'v1', 'kind': 'List', 'items': items}
+
+
+def dev_resources(items):
+    # Reuse container probes and resource limits, never storage or identities.
+    result = []
+    for item in items:
+        kind, meta = item['kind'], item['metadata']
+        name = meta['name']
+        if kind in ('PersistentVolumeClaim', 'StorageClass'):
+            continue
+        if kind == 'Namespace':
+            meta['name'] = DEV_NAMESPACE
+        else:
+            meta['namespace'] = DEV_NAMESPACE
+        if kind == 'Service' and name == 'edge':
+            meta['annotations']['networking.gke.io/load-balancer-ip-addresses'] = 'vr-dev-edge'
+        if kind == 'NetworkPolicy' and name == 'core-egress':
+            item['spec']['egress'] = [rule for rule in item['spec']['egress']
+                                      if all('ipBlock' not in peer for peer in rule['to'])]
+        if kind in ('Deployment', 'StatefulSet'):
+            spec = item['spec']
+            spec['replicas'] = 0
+            pod = spec['template']['spec']
+            pod['nodeSelector'] = {'cloud.google.com/gke-nodepool': 'dev-pool'}
+            pod['tolerations'] = [dict(key='igotticket.dev/session', operator='Equal',
+                                       value='dev', effect='NoSchedule')]
+            if name == 'data':
+                del spec['volumeClaimTemplates']
+                pod['volumes'].append({'name': 'persistent', 'emptyDir': {}})
+            else:
+                pod['hostAliases'] = [{'ip': '127.0.0.1' if peer == name else ip,
+                                       'hostnames': [peer + '.dev.vr.internal']}
+                                      for peer, ip in DEV_IPS.items()]
+            for volume in pod['volumes']:
+                if 'secret' in volume:
+                    volume['secret']['secretName'] = 'dev-' + volume['secret']['secretName']
+                if volume['name'] == 'edge-data':
+                    del volume['persistentVolumeClaim']
+                    volume['emptyDir'] = {}
+            for container in pod['containers']:
+                for entry in container.get('env', []):
+                    if 'valueFrom' in entry:
+                        entry['valueFrom']['secretKeyRef']['name'] = 'dev-' + entry['valueFrom']['secretKeyRef']['name']
+                if container['name'] == 'edge':
+                    pod['volumes'].append(secret_volume('mobile', 'dev-mobile-tls',
+                                                        ['public.crt', 'public.key', 'devices.pem']))
+                    container['volumeMounts'].append(mount('mobile', '/mobile', readOnly=True))
+        result.append(item)
+    return result
 
 
 def policies():
@@ -237,11 +315,17 @@ def policies():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('release', type=Path)
-    parser.add_argument('--host', required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument('--host')
+    target.add_argument('--dev', action='store_true')
     parser.add_argument('--activate', action='store_true')
     parser.add_argument('--public', action='store_true')
     args = parser.parse_args()
     try:
-        print(json.dumps(bundle(json.loads(args.release.read_text()), args.host, activate=args.activate, public=args.public), indent=2))
+        if args.dev and (args.activate or args.public):
+            parser.error('dev_is_dormant_only')
+        release = json.loads(args.release.read_text())
+        result = dev_bundle(release) if args.dev else bundle(release, args.host, activate=args.activate, public=args.public)
+        print(json.dumps(result, indent=2))
     except (ValueError, KeyError):
         parser.exit(2, 'invalid_gke_release_input\n')
