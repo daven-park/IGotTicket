@@ -71,7 +71,9 @@ def run(ops, build, now):
         ops.resize(1)
         ops.start(build)
         ops.probe()
-        verified = ops.confirm()
+        if ops.confirm():
+            ops.verify_rollout(build)
+            verified = True
     finally:
         try:
             ops.stop()
@@ -80,6 +82,14 @@ def run(ops, build, now):
         ops.disarm()
         ops.finish(build if verified else None)
     return verified
+
+
+def initial_records():
+    # Create only. Re-applying these during a session would erase its lock.
+    return {'apiVersion': 'v1', 'kind': 'List', 'items': [
+        {'apiVersion': 'v1', 'kind': 'ConfigMap', 'metadata': {'name': name, 'namespace': ns}, 'data': data}
+        for name, ns, data in [(SESSION, NS, {'status': 'idle'}), (cicd.PROMOTION, cicd.NAMESPACE, {})]
+    ]}
 
 
 def read_record(name, namespace):
@@ -104,6 +114,8 @@ class Operator:
             raise RuntimeError('session_locked')
         if json.loads(kube('get', 'pods', '-o', 'json'))['items']:
             raise RuntimeError('unexpected_dev_pods')
+        if json.loads(kube('get', 'nodes', '-l', 'cloud.google.com/gke-nodepool=' + POOL, '-o', 'json'))['items']:
+            raise RuntimeError('dev_nodes_already_present')
         for target in ('deployment/core', 'deployment/game', 'statefulset/data'):
             spec = json.loads(kube('get', target, '-o', 'json'))['spec']
             pod = spec['template']['spec']
@@ -133,6 +145,19 @@ class Operator:
         for target in ('statefulset/data', 'deployment/core', 'deployment/game'):
             kube('scale', target, '--current-replicas=0', '--replicas=1')
             kube('rollout', 'status', target, '--timeout=480s', timeout=510)
+
+    def verify_rollout(self, build):
+        for role, patch in cicd.image_patches(build).items():
+            deployed = json.loads(kube('get', 'deployment/' + role, '-o', 'json'))
+            status = deployed['status']
+            template = deployed['spec']['template']
+            expected = patch['spec']['template']
+            actual = {c['name']: c['image'] for c in template['spec']['containers']}
+            if (status.get('observedGeneration') != deployed['metadata']['generation']
+                    or status.get('updatedReplicas') != 1 or status.get('availableReplicas') != 1
+                    or template['metadata']['annotations'].get('virtual-room.io/source-sha') != build['source_sha']
+                    or any(actual.get(c['name']) != c['image'] for c in expected['spec']['containers'])):
+                raise RuntimeError('dev_rollout_changed')
 
     def fetch(self, path, authenticated):
         context = ssl.create_default_context()
@@ -175,6 +200,7 @@ class Operator:
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action', required=True)
+    commands.add_parser('initial-records')
     session = commands.add_parser('test')
     session.add_argument('--cert', required=True)
     session.add_argument('--key', required=True)
@@ -182,6 +208,9 @@ def main():
     approval.add_argument('--sha', required=True)
     approval.add_argument('--run-id', required=True)
     args = parser.parse_args()
+    if args.action == 'initial-records':
+        print(json.dumps(initial_records()))
+        return
     if not os.environ.get('KUBECONFIG') or not sys.stdin.isatty():
         raise RuntimeError('explicit_interactive_context_required')
     with tempfile.TemporaryDirectory() as directory:

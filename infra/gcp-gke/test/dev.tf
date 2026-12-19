@@ -52,3 +52,27 @@ resource "google_compute_address" "dev" {
   network_tier = "PREMIUM"
   lifecycle { prevent_destroy = true }
 }
+
+# No IAM bindings are granted by this module. Test the stop identity before activation.
+resource "google_service_account" "dev_stop" {
+  count        = var.dev_pool_enabled ? 1 : 0
+  account_id   = "vr-dev-stop"
+  display_name = "Emergency dev node pool shutdown"
+}
+
+resource "google_cloud_tasks_queue" "dev_stop" {
+  count    = var.dev_pool_enabled ? 1 : 0
+  name     = "vr-dev-stop"
+  location = "asia-northeast3"
+  rate_limits {
+    max_concurrent_dispatches = 1
+    max_dispatches_per_second = 1
+  }
+  retry_config {
+    max_attempts       = 12
+    min_backoff        = "10s"
+    max_backoff        = "60s"
+    max_doublings      = 3
+    max_retry_duration = "600s"
+  }
+}
