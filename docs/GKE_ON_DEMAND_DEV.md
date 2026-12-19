@@ -44,3 +44,10 @@
 | dev만 고정 대상으로 사용한다. 종료 시 실제 Pod 소멸을 기다리고 노드 수 0을 요청한다. 외부 인증 거부와 인증된 HTTPS 응답을 검사한다. | `test_fixed_targets`, `test_mobile_probe` |
 
 작성자 제안은 동시 세션 한 개, 시작 요청부터 최대 1시간, 사용자가 일찍 종료할 때 즉시 정리하는 방식이다. 노드 종료는 비동기라 실제 청구가 더 길어질 수 있다. 기존 서버의 배포 시간과 DB 백업 승인, 이미지 복귀 조건은 별도로 유지한다.
+
+## DEV-04 중단 대응과 운영 권한
+
+- `infra/gcp-gke/test/tests/dev.tftest.hcl`의 `DEV_04_stop_queue`는 dev 활성화 후보에만 서울 리전 Cloud Tasks 큐와 전용 종료 계정을 선언하는지 확인한다. IAM 바인딩은 자동 생성하지 않는다.
+- `scripts/gke/test_dev_session.py`의 `test_lock_checks_namespace_and_pool`은 잘못된 풀, 영구 저장소, 다른 세션이 남아 있으면 기동하지 않고 정상 상태에서만 ConfigMap의 resourceVersion을 사용해 잠그는지 검증한다. `test_session_manifests`는 초기 잠금이 idle이고 운영 승인 기록이 비었는지, `test_no_stale_evidence`는 실패 후 PASS가 남지 않는지 확인한다.
+- `test_verify_rollout_identity`는 기기 확인 후 실제 dev 앱 이미지와 배포 완료 상태가 선택한 빌드와 일치해야 결과를 남기도록 한다. 사용자가 승격 직전에 승인한 digest가 바뀌면 기존 서버 패치를 거부한다(`test_revoke_before_patch`).
+- 종료 예약은 dev 풀 하나에 노드 0대를 요청하는 보조 수단이다. 작업자 강제 종료 시 서버 측 예약만으로 Kubernetes의 희망 replica나 잠금은 해제되지 않는다. 이때 dev 세션은 잠긴 상태로 두고 이전 예약, 실제 노드와 Pod 종료, replica 0을 확인한 후에만 수동 복구한다. 새 세션을 시작하려고 실행 중인 잠금을 덮어쓰지 않는다.
