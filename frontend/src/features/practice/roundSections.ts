@@ -30,3 +30,15 @@ export function getRoundSections(venue: Venue, seats: PracticeSeat[] | null, tot
     };
   });
 }
+
+export function visibleOpenSeats(venue: Venue, seats: PracticeSeat[] | null, totalSeats: number, openSeats: number[], section: string | null): number[] {
+  if (section === null) return openSeats;
+  if (seats) return openSeats.filter((index) => seats[index]?.section === section);
+  let start = 0;
+  for (const allocation of allocateSeats(venue, totalSeats)) {
+    const end = start + allocation.count;
+    if (allocation.sectionId === section) return openSeats.filter((index) => index >= start && index < end);
+    start = end;
+  }
+  return [];
+}

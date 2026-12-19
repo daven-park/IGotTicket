@@ -3,7 +3,7 @@ import { allocateSeats, CAPTCHA_LENGTH, VENUES, type BestRecord, type Venue } fr
 import { isPuzzleAligned, type FailedRound, type RoundTimes } from './usePracticeGame';
 import type { PracticePoster, PracticeSeat } from './usePracticeContent';
 import { SourceSeatMap, sourceSeatLabel } from './SourceSeatMap';
-import { MAX_OVERVIEW_SEATS } from './roundSections';
+import { MAX_OVERVIEW_SEATS, visibleOpenSeats } from './roundSections';
 
 const SEATS_PER_ROW = 25;
 const PUZZLE_MAX_POSITION = 100;
@@ -128,22 +128,12 @@ const SeatMap = memo(function SeatMap({ venue, totalSeats, openSeats, selectedSe
   );
 });
 
-export function SeatSelection({ venue, totalSeats, openSeats, seats, selectedSection, onSubmit }: {
+export function SeatSelection({ onBack, venue, totalSeats, openSeats, seats, selectedSection, onSubmit }: {
+  onBack?: () => void;
   venue: Venue; totalSeats: number; openSeats: number[]; seats: PracticeSeat[] | null; selectedSection: string | null; onSubmit: (seat: number | null) => void;
 }) {
   const [selectedSeat, setSelectedSeat] = useState<{ index: number; label: string } | null>(null);
-  let visibleOpenCount = openSeats.length;
-  if (selectedSection !== null) {
-    if (seats) {
-      visibleOpenCount = openSeats.filter((index) => seats[index]?.section === selectedSection).length;
-    } else {
-      const allocations = allocateSeats(venue, totalSeats);
-      const sectionIndex = allocations.findIndex((allocation) => allocation.sectionId === selectedSection);
-      const start = allocations.slice(0, sectionIndex).reduce((count, allocation) => count + allocation.count, 0);
-      const end = start + (allocations[sectionIndex]?.count ?? 0);
-      visibleOpenCount = openSeats.filter((index) => index >= start && index < end).length;
-    }
-  }
+  const visibleOpenCount = visibleOpenSeats(venue, seats, totalSeats, openSeats, selectedSection).length;
   const select = useCallback((index: number, label: string) => setSelectedSeat({ index, label }), []);
   const selectSource = useCallback((index: number) => {
     if (seats) select(index, sourceSeatLabel(seats[index]));
@@ -157,6 +147,7 @@ export function SeatSelection({ venue, totalSeats, openSeats, seats, selectedSec
         <SeatMap venue={venue} totalSeats={totalSeats} openSeats={openSeats} selectedSeat={selectedSeat?.index ?? null} selectedSection={selectedSection} onSelect={select} />
       )}
       <div className="practice-seat-footer">
+        {onBack && <button type="button" onClick={onBack}>구역 다시 선택</button>}
         <ul className="practice-seat-legend" aria-label="좌석 범례" role="list">
           <li>예매 불가</li><li>예매 가능</li><li>선택</li>
         </ul>
