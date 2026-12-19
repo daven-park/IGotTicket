@@ -23,11 +23,13 @@ export default function Practice() {
   const [venueId, setVenueId] = useState<VenueId>(continuation?.scope.venueId ?? 'kspo-dome');
   const [siteId, setSiteId] = useState<SiteId>(continuation?.scope.siteId ?? 'basic');
   const [mode, setMode] = useState<GameMode>(continuation?.scope.mode ?? (searchParams.get('mode') === 'challenge' ? 'challenge' : 'practice'));
+  const [competition, setCompetition] = useState(continuation?.kind === 'start' && continuation.competition === true);
+  const compete = mode === 'practice' && competition;
   const [continuationError, setContinuationError] = useState('');
   const resumed = useRef(false);
   const contentVenueId = mode === 'challenge' ? challengeVenueForRound(1) : venueId;
   const { content, byVenue, loading, message: contentMessage } = usePracticeContent(contentVenueId, mode === 'challenge');
-  const { game, config, start, submitCaptcha, submitPuzzle, submitDate, submitSection, submitSeat, nextRound, chooseVenue } = usePracticeGame(seed);
+  const { game, config, start, submitCaptcha, submitPuzzle, submitDate, submitSection, submitSeat, backToSections, nextRound, chooseVenue } = usePracticeGame(seed);
   const readyScope: PracticeScope = { mode, siteId, venueId: mode === 'challenge' ? null : venueId };
   const scope: PracticeScope = game.phase === 'READY' ? readyScope : {
     mode: game.mode, siteId: game.siteId, venueId: game.mode === 'challenge' ? null : game.venueId,
@@ -40,7 +42,7 @@ export default function Practice() {
     && uploadRequest !== null && backend.registeredKey === uploadKey(uploadRequest);
 
   function beginGame(): void {
-    start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue });
+    start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue, competition: compete });
   }
 
   function loginToContinue(action: PracticeContinuation): void {
@@ -76,9 +78,9 @@ export default function Practice() {
       const request = resultRequest(continuation.scope, bestForUpload(continuation.scope, continuation.record));
       if (request) void backend.upload(request);
     } else {
-      start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue });
+      start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue, competition: compete });
     }
-  }, [continuation, backend.userId, backend.upload, loading, searchParams, setSearchParams, contentVenueId, siteId, mode, content, byVenue, start]);
+  }, [continuation, backend.userId, backend.upload, loading, searchParams, setSearchParams, contentVenueId, siteId, mode, content, byVenue, compete, start]);
   const venue = VENUES.find((entry) => entry.id === game.venueId)!;
   const remainingMs = Math.max(0, config.timeLimitMs - game.elapsedMs);
   const lastTimes = game.history[game.history.length - 1];
@@ -96,8 +98,8 @@ export default function Practice() {
       <div className={game.phase === 'READY' ? 'practice-content' : 'practice-content practice-playing'}>
         {game.phase === 'READY' ? (
           <PracticeReady venueId={venueId} siteId={siteId} mode={mode} loading={loading} scope={readyScope} backend={backend} onSelectVenue={setVenueId} onSelectSite={setSiteId} onSelectMode={setMode}
-            onStart={beginGame}
-            onLogin={() => backend.userId !== null ? beginGame() : loginToContinue({ kind: 'start', scope: readyScope, issuedAt: Date.now() })}>
+            competition={competition} onCompetition={setCompetition} onStart={beginGame}
+            onLogin={() => backend.userId !== null ? beginGame() : loginToContinue({ kind: 'start', scope: readyScope, ...(compete && { competition: true }), issuedAt: Date.now() })}>
             <UploadFeedback state={backend.uploadState} onRetry={backend.uploadState.request ? () => { void backend.upload(backend.uploadState.request!); } : undefined} />
           </PracticeReady>
         ) : (
@@ -126,7 +128,9 @@ export default function Practice() {
             {game.phase === 'CAPTCHA' && <CaptchaPanel code={game.captcha} seedMode={seed !== undefined} onSubmit={submitCaptcha} />}
             {game.phase === 'POSTER_PUZZLE' && <PosterPuzzle target={game.puzzleTarget} poster={game.poster} confirmLabel={confirmLabel} seedMode={seed !== undefined} onSubmit={submitPuzzle} />}
             {game.phase === 'SECTION_SELECT' && <SectionSelection sections={game.sections} seats={game.seats} confirmLabel={confirmLabel} onSubmit={submitSection} />}
-            {(game.phase === 'SEAT_SELECT' || game.failedRound?.step === 'SEAT_SELECT') && <SeatSelection venue={venue} seats={game.seats} selectedSection={game.selectedSection} totalSeats={config.totalSeats} openSeats={game.openSeats} onSubmit={submitSeat} />}
+            {(game.phase === 'SEAT_SELECT' || game.failedRound?.step === 'SEAT_SELECT') && <SeatSelection
+              key={game.openSeats.length} onBack={game.mode === 'practice' && game.selectedSection !== null ? backToSections : undefined}
+              venue={venue} seats={game.seats} selectedSection={game.selectedSection} totalSeats={config.totalSeats} openSeats={game.openSeats} onSubmit={submitSeat} />}
             {game.phase === 'ROUND_CLEAR' && lastTimes && (
               <section className="practice-panel">
                 <p className="practice-kicker">ROUND CLEAR</p>
@@ -148,7 +152,7 @@ export default function Practice() {
             flowLabel={flowLabel} points={showChallengePoints ? pointsGranted : undefined}
             ranking={<PracticeRanking ranking={backend.ranking} scope={scope} />}
             realLink={<Link to="/real">실전 모의 티켓팅</Link>}
-            onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode })} onChooseVenue={chooseVenue}>
+            onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode, ...(compete && { competition: true }) })} onChooseVenue={chooseVenue}>
             <PracticeRegistration request={uploadRequest} authenticated={backend.userId !== null} state={backend.uploadState} onRegister={registerResult} />
             {showChallengePoints && (
               <div className="practice-points-status">

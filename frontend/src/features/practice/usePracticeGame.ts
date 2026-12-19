@@ -6,7 +6,7 @@ import {
 } from './engine';
 import { readLocalRecords, saveLocalRecord } from './localRecords';
 import { DEFAULT_PRACTICE_CONTENT, type PracticeContent, type PracticePoster, type PracticeSeat, type VenueContents } from './usePracticeContent';
-import { getRoundSections, type RoundSection } from './roundSections';
+import { getRoundSections, visibleOpenSeats, type RoundSection } from './roundSections';
 
 export type PracticePhase = 'READY' | FlowStep | 'ROUND_CLEAR' | 'GAME_OVER';
 interface CompletedRound {
@@ -87,6 +87,7 @@ interface StartOptions {
   venueId: VenueId;
   siteId: SiteId;
   mode: GameMode;
+  competition?: boolean;
   sourceContent?: PracticeContent;
   byVenue?: VenueContents;
 }
@@ -97,6 +98,10 @@ function recordKey(mode: GameMode, siteId: SiteId, venueId: VenueId): string {
 
 export function usePracticeGame(seed: number | undefined) {
   const [game, setGame] = useState<GameState>(INITIAL_GAME);
+  const competition = useRef(false);
+  const pendingClaim = useRef(false);
+  // A second click can arrive before React renders the new inventory.
+  const submittedInventory = useRef<number[] | null>(null);
   const rng = useRef(createRng(0));
   const posterRng = useRef(createRng(0));
   const content = useRef<PracticeContent>(DEFAULT_PRACTICE_CONTENT);
@@ -143,6 +148,7 @@ export function usePracticeGame(seed: number | undefined) {
     const { venueId, totalSeats } = config;
     const captcha = generateCaptcha(rng.current);
     const openSeats = pickOpenSeats(totalSeats, rng.current);
+    pendingClaim.current = competition.current && openSeats.length > 1;
     const puzzleTarget = PUZZLE_MIN_POSITION + Math.floor(rng.current() * PUZZLE_POSITION_RANGE);
     const dateTarget = flow.steps.includes('DATE_SELECT') ? DATE_OPTIONS[Math.floor(rng.current() * DATE_OPTIONS.length)] : DATE_OPTIONS[0];
     const sections = getRoundSections(venue, seats, totalSeats, openSeats);
@@ -156,7 +162,8 @@ export function usePracticeGame(seed: number | undefined) {
     });
   }
 
-  function start({ venueId, siteId, mode, sourceContent, byVenue }: StartOptions): void {
+  function start({ venueId, siteId, mode, sourceContent, byVenue, competition: enabled }: StartOptions): void {
+    competition.current = mode === 'practice' && enabled === true;
     if (sourceContent) content.current = sourceContent;
     if (byVenue) venueContents.current = byVenue;
     const sessionSeed = seed ?? Date.now();
@@ -174,7 +181,7 @@ export function usePracticeGame(seed: number | undefined) {
     const flow = SITE_PRESETS.find((preset) => preset.id === game.siteId)!;
     return {
       ...game, phase: nextStep(flow.steps, game.phase) ?? 'ROUND_CLEAR', stageStartedAt: now, message: '',
-      stageTimes: { ...game.stageTimes, [game.phase]: now - game.stageStartedAt },
+      stageTimes: { ...game.stageTimes, [game.phase]: (game.stageTimes[game.phase] ?? 0) + (now - game.stageStartedAt) },
     };
   }
 
@@ -223,11 +230,18 @@ export function usePracticeGame(seed: number | undefined) {
     setGame({ ...advanceStep(performance.now()), selectedSection: sectionId });
   }
 
+  function backToSections(): void {
+    if (game.mode !== 'practice' || game.phase !== 'SEAT_SELECT' || game.selectedSection === null || !isWithinTime()) return;
+    setGame({ ...advanceStep(performance.now()), phase: 'SECTION_SELECT', selectedSection: null });
+  }
+
   function submitSeat(selectedSeat: number | null): void {
-    if (game.phase !== 'SEAT_SELECT' || !isWithinTime()) return;
+    if (game.phase !== 'SEAT_SELECT' || submittedInventory.current === game.openSeats || !isWithinTime()) return;
     const now = performance.now();
     const elapsedMs = now - game.startedAt;
-    const result = judgeRound({ openSeats: game.openSeats, selectedSeat, elapsedMs, timeLimitMs: config.timeLimitMs });
+    const venue = VENUES.find((item) => item.id === game.venueId)!;
+    const openInSection = visibleOpenSeats(venue, game.seats, game.totalSeats, game.openSeats, game.selectedSection);
+    const result = judgeRound({ openSeats: openInSection, selectedSeat, elapsedMs, timeLimitMs: config.timeLimitMs });
     if (result === 'TIMEOUT') {
       setGame(endOnTimeout(game, game.phase, elapsedMs));
       return;
@@ -236,11 +250,23 @@ export function usePracticeGame(seed: number | undefined) {
       setGame({ ...game, message: result === 'NO_SELECTION' ? '좌석을 선택해 주세요' : '예매 가능 좌석을 선택해 주세요' });
       return;
     }
+    submittedInventory.current = game.openSeats;
+    if (pendingClaim.current) {
+      pendingClaim.current = false;
+      const openSeats = game.openSeats.filter((seat) => seat !== selectedSeat);
+      const sections = getRoundSections(venue, game.seats, game.totalSeats, openSeats);
+      const empty = openInSection.length === 1;
+      const next = empty ? { ...advanceStep(now), phase: 'SECTION_SELECT' as const, selectedSection: null } : game;
+      setGame({ ...next, openSeats, sections, message: empty
+        ? '다른 사람이 먼저 선점했습니다. 다른 구역을 선택해 주세요.'
+        : '다른 사람이 먼저 선점했습니다. 다른 좌석을 선택해 주세요.' });
+      return;
+    }
     const times: RoundTimes = {
       details: { venueId: game.venueId, totalSeats: game.totalSeats },
       captchaMs: game.stageTimes.CAPTCHA ?? 0, puzzleMs: game.stageTimes.POSTER_PUZZLE ?? 0,
       dateMs: game.stageTimes.DATE_SELECT ?? 0, sectionMs: game.stageTimes.SECTION_SELECT ?? 0,
-      seatMs: now - game.stageStartedAt, totalMs: elapsedMs,
+      seatMs: (game.stageTimes.SEAT_SELECT ?? 0) + (now - game.stageStartedAt), totalMs: elapsedMs,
     };
     const history = [...game.history, times];
     const record: BestRecord = { round: game.round, totalMs: history.reduce((sum, entry) => sum + entry.totalMs, 0) };
@@ -257,5 +283,5 @@ export function usePracticeGame(seed: number | undefined) {
     setGame({ ...game, phase: 'READY', failedRound: undefined, message: '' });
   }
 
-  return { game, config, start, submitCaptcha, submitPuzzle, submitDate, submitSection, submitSeat, nextRound, chooseVenue };
+  return { game, config, start, submitCaptcha, submitPuzzle, submitDate, submitSection, submitSeat, backToSections, nextRound, chooseVenue };
 }

@@ -9,7 +9,7 @@ const MAX_TOTAL_MS = 86_400_000;
 export type PracticeContinuation = {
   scope: PracticeScope;
   issuedAt: number;
-} & ({ kind: 'start' } | { kind: 'upload'; record: BestRecord });
+} & ({ kind: 'start'; competition?: boolean } | { kind: 'upload'; record: BestRecord });
 
 export function scopeKey(scope: PracticeScope): string {
   return `${scope.mode}:${scope.siteId}:${scope.venueId ?? 'all'}`;
@@ -48,7 +48,10 @@ export function readContinuation(): PracticeContinuation | undefined {
     if (!isScope(value.scope) || typeof value.issuedAt !== 'number' || !Number.isFinite(value.issuedAt)) return undefined;
     const age = Date.now() - value.issuedAt;
     if (age < 0 || age > CONTINUATION_TTL_MS) return undefined;
-    if (value.kind === 'start') return { kind: 'start', scope: value.scope, issuedAt: value.issuedAt };
+    if (value.kind === 'start') {
+      const competition = value.scope.mode === 'practice' && value.competition === true;
+      return { kind: 'start', scope: value.scope, issuedAt: value.issuedAt, ...(competition && { competition }) };
+    }
     if (value.kind === 'upload' && isBestRecord(value.record) && resultRequest(value.scope, value.record)) {
       return { kind: 'upload', scope: value.scope, record: value.record, issuedAt: value.issuedAt };
     }

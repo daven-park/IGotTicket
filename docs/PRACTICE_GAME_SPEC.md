@@ -276,6 +276,7 @@ PostgreSQL 16의 `UNIQUE NULLS NOT DISTINCT`로 챌린지 null 키도 하나만 
 | PRAC-18 | 포스터 퍼즐 캡차 | 포스터는 **현재 진행중인 콘서트들의 포스터 중 랜덤**으로 고른다(예매 read-only. 포스터 없으면 기본 이미지 대체). `POSTER_PUZZLE` 단계는 포스터에서 한 조각이 빠진 이미지·분리된 조각·하단 슬라이더를 보인다. 슬라이더로 조각을 빈 칸에 맞추면(오차 허용 범위 내) 통과해 다음 단계로 간다. 범위를 벗어나면 통과하지 않는다. 타이머는 유지된다 | 사용자 작성 예정 |
 | PRAC-12 | 흐름 preset | `SITE_PRESETS`가 위 표와 같고 흐름 규칙 준수. `isValidFlow`는 규칙 위반 거부. `nextStep`은 다음 단계/마지막 뒤 `null` | engine/game: `PRAC-12` |
 | PRAC-13 | 회차 선택 단계 | 안내된 회차면 다음 단계로, 다른 회차면 안내·머묾. 타이머 계속 | game: `PRAC-13` |
+| GC-03 | [구역 재탐색과 선택형 모의 선점](CONTENT_SPEC.md#gc-03-좌석-선택-연습) | 연습에서만 구역 복귀와 재선택을 허용하고 기존 제한 시간 안에서 진행한다. | 연결된 수락 기준 참고 |
 | PRAC-14 | 구역 선택 단계 | 구역별 잔여석 표시. 잔여석 0 비활성. 고르면 그 구역 좌석만 | game: `PRAC-14` |
 | PRAC-15 | 랭킹을 보여준다 | `GET /api/practice/ranking`으로 흐름·공연장(·기간)별 상위 기록을 받아 결과/시작 화면에 보여준다. 도달 라운드 내림차순, 같으면 누적 시간 오름차순 | backend: `PracticeRankingRepositoryTest.*`, e2e `practice-ranking.spec.ts` |
 | PRAC-16 | 내 기록 조회 | 로그인 사용자는 `GET /api/practice/records/me`로 흐름·공연장별 최고 기록을 조회한다 | backend: `PracticeRecordControllerTest.*` |

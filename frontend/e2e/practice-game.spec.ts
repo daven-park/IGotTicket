@@ -762,3 +762,25 @@ test('PRAC-06 six-seat concert uses the full practice map', async ({ page }) => 
     await page.getByRole('button', { name: '다음 라운드', exact: true }).click();
   }
 });
+
+test('GC-03 구역 재탐색과 선점 복구', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/practice?seed=3');
+  await page.getByRole('button', { name: 'YES24 티켓', exact: true }).click();
+  await page.getByRole('checkbox', { name: /모의 선점/ }).check();
+  await page.getByRole('button', { name: '익명으로 시작' }).click();
+  await passDate(page);
+  await passCaptcha(page);
+  await passPuzzle(page);
+  const first = await passSection(page);
+  await page.getByRole('button', { name: '구역 다시 선택' }).click();
+  expect(await passSection(page)).toBe(first);
+  await openSeats(page).first().click();
+  await page.getByRole('button', { name: '예매하기' }).click();
+  await expect(page.getByRole('alert')).toContainText('선점');
+  await expect(page.getByRole('button', { name: first + ' 잔여 0석' })).toBeDisabled();
+  expect(await passSection(page)).not.toBe(first);
+  await openSeats(page).first().click();
+  await page.getByRole('button', { name: '예매하기' }).click();
+  await expect(page.getByText('라운드 1 성공')).toBeVisible();
+});

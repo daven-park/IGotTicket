@@ -15,7 +15,8 @@ export const PRACTICE_STEP_LABELS: Record<FlowStep, string> = {
 
 const LEVEL_ROUNDS = [1, 2, 3, 4, 5, 6, 7];
 
-export function PracticeReady({ venueId, siteId, mode, loading, scope, backend, children, onSelectVenue, onSelectSite, onSelectMode, onStart, onLogin }: {
+export function PracticeReady({ competition, onCompetition, venueId, siteId, mode, loading, scope, backend, children, onSelectVenue, onSelectSite, onSelectMode, onStart, onLogin }: {
+  competition: boolean; onCompetition: (enabled: boolean) => void;
   venueId: VenueId; siteId: SiteId; mode: GameMode; loading: boolean; scope: PracticeScope;
   backend: ReturnType<typeof usePracticeBackend>; children: ReactNode;
   onSelectVenue: (id: VenueId) => void; onSelectSite: (id: SiteId) => void;
@@ -77,6 +78,12 @@ export function PracticeReady({ venueId, siteId, mode, loading, scope, backend, 
               <p className="practice-venue-order" data-testid="practice-challenge-order">{CHALLENGE_VENUE_ORDER.map((id) => VENUES.find((venue) => venue.id === id)!.name).join(' → ')}</p>
               <p className="practice-note">챌린지는 {CHALLENGE_VENUE_ROUNDS}라운드마다 더 큰 공연장으로 자동 전환됩니다.</p>
             </section>
+          )}
+          {mode === 'practice' && (
+            <label className="practice-competition">
+              <input type="checkbox" checked={competition} onChange={(event) => onCompetition(event.target.checked)} />
+              <span><b>모의 선점 연습</b><span className="practice-note">남은 좌석이 2석 이상이면 매 라운드 첫 좌석을 다른 사람이 먼저 가져갑니다. 시간 안에 다시 선택하세요.</span></span>
+            </label>
           )}
           <div className="practice-actions">
             <button className="practice-primary" onClick={onStart} disabled={loading}>익명으로 시작</button>

@@ -39,7 +39,7 @@ beforeEach(() => {
     game: { phase: 'READY', mode: 'practice', venueId: 'kspo-dome', siteId: 'basic', round: 1, totalSeats: 10, captcha: 'ABCDEF', openSeats: [0], seats: null, poster: null, puzzleTarget: 50, dateTarget: 2,
       sections: [{ id: 'FLOOR', label: '플로어', openCount: 1 }], selectedSection: null, startedAt: 0, stageStartedAt: 0, elapsedMs: 0, stageTimes: {}, history: [], best: undefined, newRecord: false, message: '' },
     config: { round: 1, totalSeats: 10, timeLimitMs: 20000 },
-    start: vi.fn(), submitCaptcha: vi.fn(), submitPuzzle: vi.fn(), submitDate: vi.fn(), submitSection: vi.fn(), submitSeat: vi.fn(), nextRound: vi.fn(), chooseVenue: vi.fn(),
+    start: vi.fn(), submitCaptcha: vi.fn(), submitPuzzle: vi.fn(), submitDate: vi.fn(), submitSection: vi.fn(), backToSections: vi.fn(), submitSeat: vi.fn(), nextRound: vi.fn(), chooseVenue: vi.fn(),
   };
   backend = { ranking: { key: '', loading: false, data: null, error: '' }, records: { ownerId: null, loading: false, data: {}, error: '' }, uploadState: { status: 'idle', request: null, ownerId: null }, upload: vi.fn(async () => {}), userId: null, registeredKey: null };
   vi.mocked(usePracticeGame).mockImplementation(() => controller);
@@ -299,4 +299,40 @@ describe('PRAC-01~18 페이지 연결과 로그인 복귀', () => {
     // Then
     expect(usePracticeBackend).toHaveBeenCalledWith({ mode: 'challenge', siteId: 'basic', venueId: null });
   });
+});
+
+it('GC-03 모의 선점 설정', () => {
+  const view = show();
+  const toggle = screen.getByRole('checkbox', { name: /모의 선점/ }) as HTMLInputElement;
+  expect(toggle.checked).toBe(false);
+  fireEvent.click(toggle);
+  fireEvent.click(screen.getByText('익명으로 시작'));
+  expect(controller.start).toHaveBeenCalledWith(expect.objectContaining({ competition: true }));
+  fireEvent.click(screen.getByText('챌린지 모드'));
+  expect(screen.queryByRole('checkbox', { name: /모의 선점/ })).toBeNull();
+  fireEvent.click(screen.getByText('익명으로 시작'));
+  expect(vi.mocked(controller.start).mock.lastCall![0].competition).not.toBe(true);
+  fireEvent.click(screen.getByText('연습 모드'));
+  const option = screen.getByRole('checkbox', { name: /모의 선점/ }) as HTMLInputElement;
+  if (!option.checked) fireEvent.click(option);
+  fireEvent.click(screen.getByText('랭킹 등록하기'));
+  expect(saveContinuation).toHaveBeenCalledWith(expect.objectContaining({ kind: 'start', competition: true, scope }));
+  view.unmount();
+  vi.mocked(readContinuation).mockReturnValue({ kind: 'start', competition: true, scope, issuedAt: 10 });
+  backend.userId = 1;
+  const resumed = show('/practice?practiceResume=1');
+  expect(controller.start).toHaveBeenLastCalledWith(expect.objectContaining({ competition: true }));
+  setPhase('SEAT_SELECT');
+  controller.game.openSeats = [0, 1];
+  resumed.rerender(practiceRoute('/practice?practiceResume=1'));
+  fireEvent.click(screen.getAllByRole('button', { name: /^예매 가능 좌석 / })[0]);
+  expect(screen.queryByText('선택 좌석: 없음')).toBeNull();
+  controller.game.openSeats = [1];
+  controller.game.message = '모의 선점';
+  resumed.rerender(practiceRoute('/practice?practiceResume=1'));
+  expect(screen.getByText('선택 좌석: 없음')).toBeTruthy();
+  setPhase('GAME_OVER');
+  resumed.rerender(practiceRoute('/practice?practiceResume=1'));
+  fireEvent.click(screen.getByText('다시 하기'));
+  expect(controller.start).toHaveBeenLastCalledWith({ ...scope, competition: true });
 });
