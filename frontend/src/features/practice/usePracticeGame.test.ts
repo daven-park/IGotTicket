@@ -258,6 +258,23 @@ it('GC-03 선점 후 재선택', () => {
   expect(result.current.game.history[0].seatMs).toBe(300);
   expect(JSON.parse(localStorage.getItem(BEST_RECORD_KEY)!)['nol:kspo-dome']).toEqual({ round: 1, totalMs: 300 });
 
+  const source = renderHook(() => usePracticeGame(3)).result;
+  const seats = Array.from({ length: 3000 }, (_, i) => ({
+    id: i + 1, section: i === 101 ? 'A' : 'B', row: '1', number: i + 1, grade: 'R' as const,
+  }));
+  act(() => source.current.start({ venueId: 'kspo-dome', siteId: 'nol', mode: 'practice', competition: true,
+    sourceContent: { seats, posters: [] } }));
+  reachSeats(source);
+  act(() => source.current.submitSection('A'));
+  act(() => {
+    source.current.submitSeat(101);
+    source.current.submitSeat(101);
+  });
+  expect(source.current.game.phase).toBe('SECTION_SELECT');
+  expect(source.current.game.sections).toEqual([
+    { id: 'B', label: 'B', openCount: 2 }, { id: 'A', label: 'A', openCount: 0 },
+  ]);
+
   const same = seatRound(1);
   act(() => same.current.submitSection('FLOOR'));
   act(() => same.current.submitSeat(49));
