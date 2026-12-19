@@ -1,5 +1,7 @@
 # 단계별 진행 로드맵
 
+2026-12-19 [GKE dev 분리](GKE_ON_DEMAND_DEV.md)는 노드 판별, 테스트 환경 격리, 가동과 종료 검증 순으로 진행한다.
+
 2026-12-19 [GC-03 좌석 선택 연습](CONTENT_SPEC.md#gc-03-좌석-선택-연습)에 구역 재탐색과 선택형 모의 선점을 구현하고 [로컬 검증](PROGRESS.md)을 마쳤다.
 
 2026-12-19 독립 보안문자 연습을 [PR #294](https://github.com/daven-park/IGotTicket/pull/294)로 develop에 병합했다. 배포 후 실기기 확인은 별도다. 이후 개선 후보와 진행 상태는 [게임 콘텐츠 로드맵](GAME_CONTENT_ROADMAP.md)을 따른다.

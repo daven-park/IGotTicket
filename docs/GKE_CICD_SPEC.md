@@ -1,5 +1,7 @@
 # GKE develop 자동 배포와 main 검증 계약
 
+2026-12-19 [요청 시 가동하는 dev 환경](GKE_ON_DEMAND_DEV.md)의 분리 기준을 추가했다. 아래 설정은 기존 배포 경로의 계약이다.
+
 2026-12-07 사용자가 develop/main 기준 GKE 자동화를 요청했고, **develop만 기존 테스트 GKE에 실제
 자동 배포하며 main은 운영 환경 준비 전까지 검증만** 수행하도록 선택했다. 추가 production cluster,
 namespace, 데이터 이전과 replica/HPA 확대는 하지 않는다.

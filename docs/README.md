@@ -1,5 +1,7 @@
 # 문서 지도
 
+[요청 시 가동하는 GKE dev 환경](GKE_ON_DEMAND_DEV.md)은 기존 서버와의 분리 기준을 설명한다.
+
 [게임 콘텐츠 로드맵](GAME_CONTENT_ROADMAP.md)은 연습 콘텐츠별 상태와 다음 작업의 시작점을 정리한다.
 
 2026-12-07 [GKE develop 자동 배포와 main 검증](GKE_CICD_RUNBOOK.md)을 연결 중이다. develop만 기존 테스트에 배포하고 main 앱은 검증만 한다. AWS 자동 배포는 해제하고 원본 데이터는 보존한다.
