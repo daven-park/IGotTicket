@@ -208,3 +208,107 @@ it('PRAC-06 small concert maps never shrink rounds or previews', () => {
     act(() => result.current.nextRound());
   }
 });
+
+function reachSeats(result: { current: Controller }) {
+  if (result.current.game.phase === 'DATE_SELECT') act(() => result.current.submitDate(result.current.game.dateTarget));
+  act(() => result.current.submitCaptcha(result.current.game.captcha));
+  act(() => result.current.submitPuzzle(result.current.game.puzzleTarget));
+}
+
+function seatRound(seed: number, siteId: SiteId = 'nol', competition = true, mode: 'practice' | 'challenge' = 'practice') {
+  const { result } = renderHook(() => usePracticeGame(seed));
+  act(() => result.current.start({ venueId: 'kspo-dome', siteId, mode, competition }));
+  reachSeats(result);
+  return result;
+}
+
+it('GC-03 잔여 구역 탐색', () => {
+  const result = seatRound(3, 'nol', false);
+  act(() => result.current.backToSections());
+  const original = result.current.game.openSeats;
+  now = 100;
+  act(() => result.current.submitSection('FLOOR'));
+  now = 300;
+  act(() => result.current.backToSections());
+  expect(result.current.game).toMatchObject({ phase: 'SECTION_SELECT', selectedSection: null, openSeats: original });
+  now = 600;
+  act(() => result.current.submitSection('1F'));
+  now = 1000;
+  act(() => result.current.submitSeat(1165));
+  expect(result.current.game.history[0]).toMatchObject({ sectionMs: 400, seatMs: 600, totalMs: 1000 });
+});
+
+it('GC-03 선점 후 재선택', () => {
+  const result = seatRound(3);
+  act(() => result.current.submitSection('FLOOR'));
+  for (const seat of [null, -1, 1165]) {
+    act(() => result.current.submitSeat(seat));
+    expect(result.current.game).toMatchObject({ phase: 'SEAT_SELECT', openSeats: [101, 1165, 2262] });
+  }
+  now = 100;
+  act(() => result.current.submitSeat(101));
+  expect(result.current.game).toMatchObject({ phase: 'SECTION_SELECT', openSeats: [1165, 2262], selectedSection: null, history: [] });
+  expect(result.current.game.sections[0].openCount).toBe(0);
+  expect(result.current.game.message).toContain('선점');
+  act(() => result.current.submitSection('1F'));
+  now = 300;
+  act(() => result.current.submitSeat(1165));
+  act(() => result.current.submitSeat(1165));
+  expect(result.current.game.history).toHaveLength(1);
+  expect(result.current.game.history[0].seatMs).toBe(300);
+  expect(JSON.parse(localStorage.getItem(BEST_RECORD_KEY)!)['nol:kspo-dome']).toEqual({ round: 1, totalMs: 300 });
+
+  const same = seatRound(1);
+  act(() => same.current.submitSection('FLOOR'));
+  act(() => same.current.submitSeat(49));
+  expect(same.current.game).toMatchObject({ phase: 'SEAT_SELECT', selectedSection: 'FLOOR', openSeats: [751, 1668, 1918] });
+  expect(same.current.game.sections[0].openCount).toBe(1);
+  act(() => same.current.submitSeat(49));
+  expect(same.current.game.history).toEqual([]);
+  act(() => same.current.submitSeat(751));
+  expect(same.current.game.phase).toBe('ROUND_CLEAR');
+
+  const basic = seatRound(1, 'basic');
+  const normal = seatRound(1, 'basic', false);
+  for (const round of [1, 2]) {
+    expect(basic.current.game.openSeats).toEqual(normal.current.game.openSeats);
+    const [first, second] = basic.current.game.openSeats;
+    act(() => basic.current.submitSeat(first));
+    expect(basic.current.game.phase).toBe('SEAT_SELECT');
+    expect(basic.current.game.openSeats).not.toContain(first);
+    act(() => basic.current.submitSeat(second));
+    act(() => normal.current.submitSeat(first));
+    expect(basic.current.game.history).toHaveLength(round);
+    act(() => { basic.current.nextRound(); normal.current.nextRound(); });
+    reachSeats(basic);
+    reachSeats(normal);
+  }
+});
+
+it('GC-03 마지막 좌석과 챌린지', () => {
+  const single = seatRound(2, 'basic');
+  expect(single.current.game.openSeats).toHaveLength(1);
+  act(() => single.current.backToSections());
+  act(() => single.current.submitSeat(1417));
+  expect(single.current.game.phase).toBe('ROUND_CLEAR');
+  const challenge = seatRound(1, 'nol', true, 'challenge');
+  act(() => challenge.current.submitSection(challenge.current.game.sections[0].id));
+  act(() => challenge.current.backToSections());
+  expect(challenge.current.game.phase).toBe('SEAT_SELECT');
+  act(() => challenge.current.submitSeat(challenge.current.game.openSeats[0]));
+  expect(challenge.current.game.phase).toBe('ROUND_CLEAR');
+});
+
+it('GC-03 재선택 제한 시간', () => {
+  const result = seatRound(3);
+  const other = seatRound(1, 'basic');
+  act(() => result.current.submitSection('FLOOR'));
+  now = 19999;
+  act(() => other.current.submitSeat(49));
+  now = 20001;
+  act(() => result.current.backToSections());
+  act(() => other.current.submitSeat(751));
+  for (const { current } of [result, other]) {
+    expect(current.game).toMatchObject({ phase: 'GAME_OVER', failedRound: { step: 'SEAT_SELECT' }, history: [] });
+  }
+});

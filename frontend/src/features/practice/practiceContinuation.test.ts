@@ -97,3 +97,15 @@ describe('PRAC-01/08 일회성 로그인 복귀 요청', () => {
     expect(clearContinuation()).toBe(false);
   });
 });
+
+test('GC-03 로그인 복귀', () => {
+  const action = { kind: 'start', scope: practice, issuedAt: now } as const;
+  saveContinuation({ ...action, competition: true });
+  expect(readContinuation()).toEqual({ ...action, competition: true });
+  for (const value of [action, { ...action, competition: 'true' }, { ...action, scope: challenge, competition: true },
+    { ...action, kind: 'upload', record: { round: 1, totalMs: 10 }, competition: true }]) {
+    sessionStorage.setItem(intentKey, JSON.stringify(value));
+    expect(readContinuation()).toMatchObject({ kind: value.kind, scope: value.scope });
+    expect(readContinuation()).not.toHaveProperty('competition');
+  }
+});
