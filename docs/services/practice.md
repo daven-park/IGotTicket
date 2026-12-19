@@ -353,6 +353,8 @@ docker compose(PostgreSQL/Redis) + 백엔드 `bootRun`(local 프로파일, JWT/D
 `records/me`에 반영됨을 검증한다. `PRACTICE_LIVE` 미설정 시 전부 skip되어 커버리지·mock E2E·CI에는 합산하지 않는다.
 이 라이브 실행은 원격/부하 검증이나 배포를 대체하지 않는다.
 
+빠른 클릭의 [공연별 예매 안내와 연습 시계](../CONTENT_SPEC.md#qc-01-공연-예매-대기-연습)는 프런트엔드에서 처리한다. 선택한 공연과 회차는 서버 기록에 포함하지 않는다.
+
 ## GC-02 독립 보안문자 연습
 
 [화면과 판정](../CONTENT_SPEC.md#gc-02-보안문자-연습)은 기존 엔진의 generateCaptcha, verifyCaptcha를 별도 세션에서 호출한다.

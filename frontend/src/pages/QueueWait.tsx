@@ -1,3 +1,4 @@
+import { QueueDisplay, siteNames } from '../features/ticket/TicketUI';
 import { useState, useEffect, useCallback, useRef, useId } from 'react';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { Concert } from '../types/concert';
@@ -289,21 +290,23 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
 
   const panel = (
     <section
+      data-ticket={real?.room.briefing.flow}
       role={real ? 'dialog' : undefined}
       aria-modal={real ? true : undefined}
       aria-labelledby={titleId}
       tabIndex={real ? -1 : undefined}
       ref={real ? focusDialog : undefined}
-      className={real ? `${colors} w-full max-w-[480px] shadow-[0_12px_40px_#0006]` : 'mx-auto w-full max-w-xl'}
+      className={real ? `${colors} w-full max-w-[480px] rounded-[var(--ticket-radius)] overflow-hidden shadow-[0_12px_40px_#0006]` : 'mx-auto w-full max-w-xl'}
     >
-      <header className={`flex items-center justify-between gap-3 px-4 py-3 ${real ? 'bg-[#0a0a0b] text-white' : 'border-b border-slate-500/30'}`}>
+      <header className={`flex items-center justify-between gap-3 px-4 py-3 ${real ? 'ticket-mast' : 'border-b border-slate-500/30'}`}>
+        {real && <strong>{siteNames[real.room.briefing.flow]}</strong>}
         <h1 id={titleId} className="text-sm font-bold">접속 대기 중</h1>
         <button
           type="button"
           aria-label="다크 모드"
           aria-pressed={dark}
           onClick={() => setDark((value) => !value)}
-          className={`min-h-11 min-w-11 border px-3 text-xs font-semibold ${real ? 'border-[#595964] text-[#c7c7cc]' : 'rounded border-slate-500/40'}`}
+          className={`min-h-11 min-w-11 border px-3 text-xs font-semibold ${real ? 'border-current' : 'rounded border-slate-500/40'}`}
         >
           {real ? '다크' : '다크 모드'}
         </button>
@@ -326,24 +329,30 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
 
         {step === 'WAITING' && (
           <>
-            <div>
-              <p className="text-[15px]">{real ? '고객님의 대기순서' : '현재 대기 순번'}</p>
-              <p className={`mt-1 wrap-anywhere font-mono text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-7xl ${dark ? 'text-rose-300' : 'text-[#e8003d]'}`}>
-                {realNumber.format(position)}
-              </p>
-              {!real && <p className="mt-2 text-sm">전체 {realNumber.format(total)}명 대기 중</p>}
-            </div>
+            {real ? (
+              <QueueDisplay flow={real.room.briefing.flow} position={position} behind={behind} progress={progress} seconds={countdown} />
+            ) : (
+              <>
+                <div>
+                  <p className="text-[15px]">현재 대기 순번</p>
+                  <p className={`mt-1 wrap-anywhere font-mono text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-7xl ${dark ? 'text-rose-300' : 'text-[#e8003d]'}`}>
+                    {realNumber.format(position)}
+                  </p>
+                  <p className="mt-2 text-sm">전체 {realNumber.format(total)}명 대기 중</p>
+                </div>
 
-            <div className={`space-y-2 text-[13px] ${muted}`}>
-              <div role="progressbar" aria-label="진행률" aria-valuenow={progress} className={`h-3 overflow-hidden ${dark ? 'bg-slate-700' : 'bg-[#e0e0e0]'}`}>
-                <div className={`h-full motion-safe:transition-[width] motion-safe:duration-500 ${dark ? 'bg-rose-400' : 'bg-[#e8003d]'}`} style={{ width: `${progress}%` }} />
-              </div>
-              <div className="flex flex-wrap justify-between gap-2">
-                <span>앞 {realNumber.format(Math.max(0, position - 1))}명</span>
-                {!real && <span>{progress}%</span>}
-                <span>뒤 {realNumber.format(behind)}명</span>
-              </div>
-            </div>
+                <div className={`space-y-2 text-[13px] ${muted}`}>
+                  <div role="progressbar" aria-label="진행률" aria-valuenow={progress} className={`h-3 overflow-hidden ${dark ? 'bg-slate-700' : 'bg-[#e0e0e0]'}`}>
+                    <div className={`h-full motion-safe:transition-[width] motion-safe:duration-500 ${dark ? 'bg-rose-400' : 'bg-[#e8003d]'}`} style={{ width: `${progress}%` }} />
+                  </div>
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span>앞 {realNumber.format(Math.max(0, position - 1))}명</span>
+                    <span>{progress}%</span>
+                    <span>뒤 {realNumber.format(behind)}명</span>
+                  </div>
+                </div>
+              </>
+            )}
 
             <dl className={`grid border-y ${divider} ${real ? 'grid-cols-2' : ''}`}>
               <div className="px-1 py-3.5">

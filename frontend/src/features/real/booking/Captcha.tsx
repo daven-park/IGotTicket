@@ -24,6 +24,7 @@ export function Captcha({ onVerified, onBack }: { onVerified: () => void; onBack
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key === 'Escape') {
+      event.preventDefault();
       onBack();
     }
     if (event.key === 'Tab') {
@@ -40,7 +41,7 @@ export function Captcha({ onVerified, onBack }: { onVerified: () => void; onBack
   return (
     <div className="fixed inset-0 z-20 flex overflow-y-auto overscroll-contain bg-black/60 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
-        onKeyDown={onKeyDown} className="m-auto w-full max-w-[400px] bg-white p-5 text-[#0a0a0a] shadow-2xl sm:p-7">
+        onKeyDown={onKeyDown} className="m-auto w-full max-w-[400px] rounded-[var(--ticket-radius)] border-t-4 border-[var(--ticket)] bg-white p-5 text-[#0a0a0a] shadow-2xl sm:p-7">
         <h2 id={titleId} className="text-lg font-extrabold">보안문자 입력</h2>
         <p id={descriptionId} className="mt-3 text-sm text-[#555]">아래 문자를 입력하세요. 대소문자는 구분하지 않습니다.</p>
         <p aria-label="표시된 보안문자"
@@ -57,7 +58,7 @@ export function Captcha({ onVerified, onBack }: { onVerified: () => void; onBack
           {invalid && <p role="alert" className="text-sm text-[#c20033]">보안문자가 일치하지 않습니다. 새 문자를 입력해 주세요.</p>}
           <div className="grid grid-cols-[1fr_2fr] gap-2">
             <button type="button" onClick={onBack} className="min-h-[52px] border border-[#c7c7cc] px-4 text-sm font-bold">닫기</button>
-            <button type="submit" ref={submitRef} className="min-h-[52px] bg-[#e8003d] px-4 font-extrabold text-white hover:bg-[#c20033]">입력 완료</button>
+            <button type="submit" ref={submitRef} className="ticket-primary">입력 완료</button>
           </div>
         </form>
       </section>
