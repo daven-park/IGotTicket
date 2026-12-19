@@ -54,6 +54,7 @@ DB의 공연/좌석 가격과 API 계약은 변경하지 않는다.
 | `/admin` | 관리자 대시보드 | O (ADMIN) | |
 | `/practice` | 티켓팅 연습 게임 | X (등록 O) | 비로그인 플레이와 공개 순위 조회를 지원한다. 기록 등록과 내 순위 조회는 로그인이 필요하다. [연습 게임 명세](PRACTICE_GAME_SPEC.md), `?seed=`는 테스트용 |
 | `/practice/quick-click` | 빠른 클릭 | X | 공개 순위 없이 개인 기록만 제공 |
+| `/practice/captcha` | 보안문자 연습 | X | [GC-02](CONTENT_SPEC.md#gc-02-보안문자-연습), 공용 메뉴 없이 독립 실행 |
 | `/real` | 실전 로비 | O | 방 생성, 진행 중인 방 복귀 |
 | `/real/:roomId` | 실전 공연 상세 | O | 브리핑, 예매 오픈 대기 |
 | `/real/:roomId/queue` | 실전 대기열 | O | 공통 헤더 없이 대기 팝업 형태로 표시 |
