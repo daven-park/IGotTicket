@@ -126,7 +126,16 @@ class Backend:
         return True
 
     def worker_count(self):
-        return len(self.call('get', 'nodes', '-o', 'json')['items'])
+        pool = 'cloud.google.com/gke-nodepool'
+        nodes = self.call('get', 'nodes', '-l', f'{pool}=test-pool', '-o', 'json')['items']
+        return sum(
+            node.get('metadata', {}).get('labels', {}).get(pool) == 'test-pool'
+            and not node['metadata'].get('deletionTimestamp')
+            and not node.get('spec', {}).get('unschedulable')
+            and any(c.get('type') == 'Ready' and c.get('status') == 'True'
+                    for c in node.get('status', {}).get('conditions', []))
+            for node in nodes
+        )
 
 
 def main(args):

@@ -199,6 +199,9 @@ def bundle(release, host, *, activate=False, public=False):
         'selector': {'matchLabels': {'app': 'data'}}, 'template': {'metadata': {'labels': {'app': 'data'}}, 'spec': data_pod},
         'volumeClaimTemplates': [pvc]}), object_('Service', 'data', {'clusterIP': SERVICE_IPS['data'], 'selector': {'app': 'data'},
         'ports': [{'name': 'postgres', 'port': 5432}, {'name': 'redis', 'port': 6379}]})]
+    for workload in items:
+        if workload['kind'] in ('Deployment', 'StatefulSet'):
+            workload['spec']['template']['spec']['nodeSelector'] = {'cloud.google.com/gke-nodepool': 'test-pool'}
     if public:
         edge = object_('Service', 'edge', {'type': 'LoadBalancer', 'loadBalancerClass': 'networking.gke.io/l4-regional-external',
             'externalTrafficPolicy': 'Local', 'selector': {'app': 'core'}, 'ports': [{'name': 'https', 'port': 443, 'targetPort': 443}]})
