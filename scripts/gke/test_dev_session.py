@@ -24,7 +24,7 @@ class DevSession(unittest.TestCase):
         dev.run(ops, release(), NOW)
         self.assertEqual(ops.mock_calls, [
             call.lock(), call.arm(NOW), call.resize(1), call.start(release()), call.probe(),
-            call.confirm(), call.stop(), call.resize(0), call.disarm(), call.finish(release())])
+            call.confirm(), call.verify_rollout(release()), call.stop(), call.resize(0), call.disarm(), call.finish(release())])
         ops.reset_mock()
         ops.confirm.return_value = False
         dev.run(ops, release(), NOW)
@@ -128,3 +128,86 @@ class DevSession(unittest.TestCase):
         for results in [[200], [ssl.SSLError(), 500], [TimeoutError()]]:
             with self.assertRaises((RuntimeError, TimeoutError)):
                 dev.probe(Mock(side_effect=results))
+
+    def test_lock_checks_namespace_and_pool(self):
+        import dev_session as dev
+        initial = {'metadata': {'name': 'dev-session', 'namespace': 'vr-dev', 'resourceVersion': '31'},
+                   'data': {'status': 'idle'}}
+        pod = {'nodeSelector': {'cloud.google.com/gke-nodepool': 'dev-pool'}, 'volumes': []}
+        spec = {'replicas': 0, 'template': {'spec': pod}}
+        for change in ('busy', 'other', 'storage', 'node', 'ok'):
+            record = copy.deepcopy(initial)
+            workload = copy.deepcopy(spec)
+            nodes = []
+            if change == 'busy':
+                record['data']['status'] = 'running'
+            if change == 'other':
+                workload['template']['spec']['nodeSelector'] = {}
+            if change == 'storage':
+                workload['template']['spec']['volumes'] = [{'persistentVolumeClaim': {}}]
+            if change == 'node':
+                nodes.append({'metadata': {'name': 'active'}})
+
+            def fixture(*args, **kwargs):
+                if args[1] == 'pods':
+                    return b'{"items":[]}'
+                if args[1] == 'nodes':
+                    return json.dumps({'items': nodes})
+                if args[0] == 'replace':
+                    self.assertEqual(kwargs['data']['metadata'], initial['metadata'])
+                    return json.dumps(kwargs['data'])
+                return json.dumps({'spec': workload})
+
+            with patch.object(dev, 'read_record', return_value=record), patch.object(dev, 'kube', side_effect=fixture):
+                ops = dev.Operator()
+                if change == 'ok':
+                    ops.lock()
+                    self.assertEqual(ops.record['data']['status'], 'running')
+                else:
+                    with self.assertRaises(RuntimeError):
+                        ops.lock()
+
+    def test_session_manifests(self):
+        import dev_session as dev
+        session, approval = dev.initial_records()['items']
+        self.assertEqual(session['metadata'], {'namespace': 'vr-dev', 'name': 'dev-session'})
+        self.assertEqual(session['data'], {'status': 'idle'})
+        self.assertEqual(approval['metadata'], {'namespace': 'vr-test-gke', 'name': 'gke-promotion'})
+        self.assertEqual(approval['data'], {})
+
+    def test_no_stale_evidence(self):
+        import dev_session as dev
+        ops = dev.Operator()
+        ops.record = {'data': {'verified': 'old'}}
+        with patch.object(dev, 'replace_record') as replace:
+            ops.finish(None)
+            replace.assert_called_once_with(ops.record, {'status': 'idle'})
+
+    def test_verify_rollout_identity(self):
+        import dev_session as dev
+        ops = dev.Operator()
+        build = release()
+        values = []
+        for role, patch_data in cicd.image_patches(build).items():
+            values.append({**patch_data, 'metadata': {'generation': 3},
+                           'status': {'observedGeneration': 3, 'availableReplicas': 1, 'updatedReplicas': 1}})
+        with patch.object(dev, 'kube', side_effect=[json.dumps(v) for v in values]):
+            ops.verify_rollout(build)
+        for field in ('generation', 'image'):
+            changed = copy.deepcopy(values)
+            if field == 'generation':
+                changed[0]['metadata']['generation'] += 1
+            else:
+                changed[0]['spec']['template']['spec']['containers'][0]['image'] = 'other'
+            with patch.object(dev, 'kube', side_effect=[json.dumps(v) for v in changed]):
+                with self.assertRaises(RuntimeError):
+                    ops.verify_rollout(build)
+
+    def test_revoke_before_patch(self):
+        backend = deploy.Backend()
+        backend.expected_release = release()
+        backend.promotion = Mock(return_value=None)
+        backend.call = Mock()
+        with self.assertRaisesRegex(ValueError, 'promotion_revoked'):
+            backend.patch_images(release()['images'], release()['source_sha'])
+        backend.call.assert_not_called()
