@@ -19,6 +19,7 @@ ROLES = {'core', 'game', 'frontend'}
 HEX40, HEX64 = r'[a-f0-9]{40}', r'[a-f0-9]{64}'
 KST = timezone(timedelta(hours=9))
 DB_APPROVAL = 'gke-db-approval'
+PROMOTION = 'gke-promotion'
 DB_LABELS = {'core', 'game'}
 DB_APPROVAL_WINDOW = timedelta(hours=72)
 
@@ -139,6 +140,8 @@ def rbac_manifest():
                  'verbs': ['get', 'patch']},
                 {'apiGroups': [''], 'resources': ['configmaps'], 'resourceNames': ['gke-release-state'],
                  'verbs': ['get', 'update']},
+                {'apiGroups': [''], 'resources': ['configmaps'], 'resourceNames': [PROMOTION],
+                 'verbs': ['get']},
                 {'apiGroups': [''], 'resources': ['configmaps'], 'resourceNames': [DB_APPROVAL],
                  'verbs': ['get']},
             ]}

@@ -28,6 +28,7 @@ class Backend:
         self.record = None
         self.expected = None
         self.source_head = None
+        self.expected_release = None
         self.observed = None
 
     def call(self, *args, data=None, allow_missing=False):
@@ -53,6 +54,16 @@ class Backend:
             return None
         try:
             return cicd.strict_json(record['data']['approval'])
+        except (KeyError, TypeError, ValueError, RecursionError):
+            return None
+
+    def promotion(self):
+        record = self.call('get', 'configmap', cicd.PROMOTION, '--ignore-not-found', '-o', 'json',
+                           allow_missing=True)
+        try:
+            approved = cicd.strict_json(record['data']['approved'])
+            cicd.validate_manifest(approved)
+            return approved
         except (KeyError, TypeError, ValueError, RecursionError):
             return None
 
@@ -84,6 +95,8 @@ class Backend:
         # Rollback uses the old SHA; a new rollout must still be the current develop head.
         if self.source_head == source_sha and get('git/ref/heads/develop')['object']['sha'] != source_sha:
             raise ValueError('stale_develop_head_before_patch')
+        if self.expected_release and images == self.expected_release['images'] and self.promotion() != self.expected_release:
+            raise ValueError('promotion_revoked')
         current = self.deployments()
         actual = {x['name']: x['image'] for value in current.values()
                   for x in value['spec']['template']['spec']['containers'] if x['name'] in cicd.ROLES}
@@ -126,7 +139,16 @@ class Backend:
         return True
 
     def worker_count(self):
-        return len(self.call('get', 'nodes', '-o', 'json')['items'])
+        pool = 'cloud.google.com/gke-nodepool'
+        nodes = self.call('get', 'nodes', '-l', f'{pool}=test-pool', '-o', 'json')['items']
+        return sum(
+            node.get('metadata', {}).get('labels', {}).get(pool) == 'test-pool'
+            and not node['metadata'].get('deletionTimestamp')
+            and not node.get('spec', {}).get('unschedulable')
+            and any(c.get('type') == 'Ready' and c.get('status') == 'True'
+                    for c in node.get('status', {}).get('conditions', []))
+            for node in nodes
+        )
 
 
 def main(args):
@@ -140,8 +162,12 @@ def main(args):
         if get('git/ref/heads/develop')['object']['sha'] != release['source_sha']:
             state, changed = cicd.reconcile(state, nodes, backend)
             return 'RECOVERED' if changed else 'STALE_SOURCE_SKIPPED'
+        if backend.promotion() != release:
+            _, changed = cicd.reconcile(state, nodes, backend)
+            return 'RECOVERED' if changed else 'PROMOTION_REQUIRED'
+        backend.expected_release = release
         backend.source_head = release['source_sha']
-        return cicd.deploy(release, state, datetime.now(timezone.utc), nodes, backend, verify_now=args.verify_now)
+        return cicd.deploy(release, state, datetime.now(timezone.utc), nodes, backend, verify_now=False)
     state, changed = cicd.reconcile(state, nodes, backend)
     return 'RECOVERED' if changed else 'NO_CURRENT_SUCCESSFUL_BUILD'
 
