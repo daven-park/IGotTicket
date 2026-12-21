@@ -27,6 +27,21 @@ GCLOUD = ['gcloud', '--quiet', '--project=' + cicd.PROJECT]
 TASKS = ['--queue=' + QUEUE, '--location=' + REGION]
 
 
+STOP_PATH = (f'/v1/projects/{cicd.PROJECT}/locations/{cicd.ZONE}/'
+             f'clusters/{cicd.CLUSTER}/nodePools/{POOL}:setSize')
+
+
+def safe_queue(queue):
+    target = queue.get('httpTarget', {})
+    uri = target.get('uriOverride', {})
+    return (queue.get('state') == 'RUNNING' and target.get('httpMethod') == 'POST'
+            and uri.get('scheme') == 'HTTPS' and uri.get('host') == 'container.googleapis.com'
+            and str(uri.get('port')) == '443' and uri.get('uriOverrideEnforceMode') == 'ALWAYS'
+            and uri.get('pathOverride', {}).get('path') == STOP_PATH
+            and target.get('oauthToken', {}).get('serviceAccountEmail') ==
+            f'vr-dev-stop@{cicd.PROJECT}.iam.gserviceaccount.com')
+
+
 def command(argv, data=None, timeout=120):
     result = subprocess.run(argv, input=None if data is None else json.dumps(data).encode(),
                             capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL if data is None else None)
@@ -126,12 +141,10 @@ class Operator:
 
     def arm(self, now):
         self.deadline = now + timedelta(hours=1)
-        url = (f'https://container.googleapis.com/v1/projects/{cicd.PROJECT}/locations/{cicd.ZONE}/'
-               f'clusters/{cicd.CLUSTER}/nodePools/{POOL}:setSize')
+        url = 'https://container.googleapis.com' + STOP_PATH
         command(GCLOUD + ['tasks', 'create-http-task', self.task, *TASKS, '--method=POST',
                 '--url=' + url, '--header=Content-Type:application/json', '--body-content={"nodeCount":0}',
-                '--schedule-time=' + self.deadline.isoformat(),
-                f'--oauth-service-account-email=vr-dev-stop@{cicd.PROJECT}.iam.gserviceaccount.com'])
+                '--schedule-time=' + self.deadline.isoformat()])
 
     def resize(self, count):
         if count not in (0, 1):
@@ -222,8 +235,8 @@ def main():
         context = ssl.create_default_context()
         context.load_cert_chain(args.cert, args.key)
         queue = command(GCLOUD + ['tasks', 'queues', 'describe', QUEUE, '--location=' + REGION,
-                                  '--format=value(state)'])
-        if queue.strip() != b'RUNNING':
+                                  '--format=json'])
+        if not safe_queue(json.loads(queue)):
             raise RuntimeError('stop_queue_not_ready')
         print('Selected develop', build['source_sha'], 'run', build['run_id'], flush=True)
         passed = run(Operator(args.cert, args.key), build, datetime.now(timezone.utc))

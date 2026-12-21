@@ -53,7 +53,7 @@ resource "google_compute_address" "dev" {
   lifecycle { prevent_destroy = true }
 }
 
-# No IAM bindings are granted by this module. Test the stop identity before activation.
+# Pin the queue destination before granting the approved cluster-scoped role.
 resource "google_service_account" "dev_stop" {
   count        = var.dev_pool_enabled ? 1 : 0
   account_id   = "vr-dev-stop"
@@ -64,6 +64,22 @@ resource "google_cloud_tasks_queue" "dev_stop" {
   count    = var.dev_pool_enabled ? 1 : 0
   name     = "vr-dev-stop"
   location = "asia-northeast3"
+  http_target {
+    http_method = "POST"
+    uri_override {
+      scheme                    = "HTTPS"
+      host                      = "container.googleapis.com"
+      port                      = 443
+      uri_override_enforce_mode = "ALWAYS"
+      path_override {
+        path = "/v1/projects/igotticket-516502/locations/asia-northeast3-a/clusters/vr-test-gke/nodePools/dev-pool:setSize"
+      }
+    }
+    oauth_token {
+      service_account_email = google_service_account.dev_stop[0].email
+      scope                 = "https://www.googleapis.com/auth/cloud-platform"
+    }
+  }
   rate_limits {
     max_concurrent_dispatches = 1
     max_dispatches_per_second = 1
@@ -75,4 +91,16 @@ resource "google_cloud_tasks_queue" "dev_stop" {
     max_doublings      = 3
     max_retry_duration = "600s"
   }
+}
+
+resource "google_project_iam_member" "dev_stop" {
+  count   = var.dev_pool_enabled ? 1 : 0
+  project = "igotticket-516502"
+  role    = google_project_iam_custom_role.resize.name
+  member  = "serviceAccount:${google_service_account.dev_stop[0].email}"
+  condition {
+    title      = "OnlyVrDevStopCluster"
+    expression = "resource.name == 'projects/igotticket-516502/zones/asia-northeast3-a/clusters/vr-test-gke' || resource.name == 'projects/igotticket-516502/locations/asia-northeast3-a/clusters/vr-test-gke'"
+  }
+  depends_on = [google_cloud_tasks_queue.dev_stop]
 }
