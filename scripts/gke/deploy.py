@@ -96,7 +96,7 @@ class Backend:
         if self.source_head == source_sha and get('git/ref/heads/develop')['object']['sha'] != source_sha:
             raise ValueError('stale_develop_head_before_patch')
         if self.expected_release and images == self.expected_release['images'] and self.promotion() != self.expected_release:
-            raise ValueError('promotion_revoked')
+            raise cicd.PromotionRevoked('promotion_revoked')
         current = self.deployments()
         actual = {x['name']: x['image'] for value in current.values()
                   for x in value['spec']['template']['spec']['containers'] if x['name'] in cicd.ROLES}
@@ -167,7 +167,8 @@ def main(args):
             return 'RECOVERED' if changed else 'PROMOTION_REQUIRED'
         backend.expected_release = release
         backend.source_head = release['source_sha']
-        return cicd.deploy(release, state, datetime.now(timezone.utc), nodes, backend, verify_now=False)
+        now = datetime.now(timezone.utc)
+        return cicd.deploy(release, state, now, nodes, backend, verify_now=args.verify_now and cicd.in_window(now))
     state, changed = cicd.reconcile(state, nodes, backend)
     return 'RECOVERED' if changed else 'NO_CURRENT_SUCCESSFUL_BUILD'
 

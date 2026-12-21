@@ -313,6 +313,10 @@ def reconcile(state, nodes, backend):
     return state, False
 
 
+class PromotionRevoked(ValueError):
+    """Authorization withdrawn before any deployment patch."""
+
+
 def deploy(release, state, now, nodes, backend, *, verify_now=False):
     validate_manifest(release)
     state, recovered = reconcile(state, nodes, backend)
@@ -338,6 +342,9 @@ def deploy(release, state, now, nodes, backend, *, verify_now=False):
         backend.patch_images(release['images'], release['source_sha'])
         backend.wait_ready()
         if not backend.smoke(): raise RuntimeError('release_smoke_failed')
+    except PromotionRevoked:
+        backend.write_state(state)
+        return 'PROMOTION_REQUIRED'
     except Exception:
         rollback(backend, verified, release)
     backend.write_state(release_state('verified', verified_part(release)))
