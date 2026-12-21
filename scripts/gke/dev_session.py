@@ -119,8 +119,9 @@ def replace_record(record, data):
 
 
 class Operator:
-    def __init__(self, cert=None, key=None):
+    def __init__(self, cert=None, key=None, server_ca=None):
         self.cert, self.key = cert, key
+        self.server_ca = server_ca
         self.task = 'stop-' + secrets.token_hex(16)
 
     def lock(self):
@@ -173,7 +174,7 @@ class Operator:
                 raise RuntimeError('dev_rollout_changed')
 
     def fetch(self, path, authenticated):
-        context = ssl.create_default_context()
+        context = ssl.create_default_context(cafile=self.server_ca)
         if authenticated:
             context.load_cert_chain(self.cert, self.key)
         conn = http.client.HTTPSConnection(HOST, timeout=10, context=context)
@@ -217,6 +218,7 @@ def main():
     session = commands.add_parser('test')
     session.add_argument('--cert', required=True)
     session.add_argument('--key', required=True)
+    session.add_argument('--server-ca')
     approval = commands.add_parser('approve')
     approval.add_argument('--sha', required=True)
     approval.add_argument('--run-id', required=True)
@@ -232,14 +234,14 @@ def main():
             raise RuntimeError('no_current_successful_build')
         build = cicd.strict_json(output.read_bytes())
     if args.action == 'test':
-        context = ssl.create_default_context()
+        context = ssl.create_default_context(cafile=args.server_ca)
         context.load_cert_chain(args.cert, args.key)
         queue = command(GCLOUD + ['tasks', 'queues', 'describe', QUEUE, '--location=' + REGION,
                                   '--format=json'])
         if not safe_queue(json.loads(queue)):
             raise RuntimeError('stop_queue_not_ready')
         print('Selected develop', build['source_sha'], 'run', build['run_id'], flush=True)
-        passed = run(Operator(args.cert, args.key), build, datetime.now(timezone.utc))
+        passed = run(Operator(args.cert, args.key, args.server_ca), build, datetime.now(timezone.utc))
         print('VERIFIED' if passed else 'STOPPED_WITHOUT_VERIFICATION')
     else:
         record = read_record(SESSION, NS)['data']
