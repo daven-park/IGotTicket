@@ -96,3 +96,8 @@
 - 전용 큐에서 HTTPS, POST, container.googleapis.com과 dev-pool의 setSize 경로를 강제한다. OAuth 계정을 큐에 고정하고 요청별 계정 선택을 제거한다. IAM은 기존 단일 권한 역할을 해당 클러스터 이름에만 연결한다. 종료 계정이 직접 보유하는 권한은 클러스터 변경 권한이므로 토큰 생성 권한이나 키를 다른 작업자에게 제공하지 않는다. 큐의 작업 생성 권한도 신뢰한 운영자만 보유한다. 큐는 경로를 제한하며 본문은 작업자가 생성하므로 임의 사용자에게 위임하지 않는다.
 - Terraform 검증은 infra/gcp-gke/test/tests/dev.tftest.hcl의 `DEV_05_fixed_stop`으로 한다. scripts/gke/test_dev_session.py의 `test_fixed_queue_required`는 동작 중인 큐라도 경로, 서비스 계정, 방식, 강제 모드가 다르면 기동을 거부한다. `test_fixed_targets`는 작업 자체에 계정을 지정하지 않고 0대로 요청하는지 검사한다.
 - 실제 dev 노드가 1대에서 0대로 줄고 기존 풀과 예약이 유지되는지 별도로 확인한다. 기존 릴리스와 다른 승격 요청은 테스트하지 않는다.
+
+## DEV-06 실제 주소의 인증서와 재승인
+
+- 개인 CA로 발급한 서버 인증서라면 test 명령에 `--server-ca <공개 CA 경로>`를 지정한다. dev HTTPS 연결에만 적용하고 호스트 이름 검증을 유지한다. GitHub와 GCP의 신뢰 설정은 바꾸지 않는다. 휴대폰에도 발급한 서버 CA와 암호화된 개인용 기기 인증서가 필요하다. 개인키와 암호를 공유하거나 저장소에 넣지 않는다. test_DEV_06_server_ca로 확인한다.
+- main 컨트롤러와 동일하게 패치 전 철회 시 이전 상태를 복구한다. DB 경보 없이 재승인할 수 있다. 실제 롤백한 후보의 수동 재시도는 승인과 운영 창을 모두 요구한다. test_DEV_04_cancel_before_migration과 test_controller_requires_approval로 확인한다.
