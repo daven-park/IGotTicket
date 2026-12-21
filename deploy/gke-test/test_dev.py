@@ -41,7 +41,7 @@ class DevContract(unittest.TestCase):
     def test_mobile_edge(self):
         objects = render.dev_bundle(dev_release())['items']
         config = next(o['data']['Caddyfile'] for o in objects if o['metadata']['name'] == 'edge-config')
-        for token in ['igott-dev.duckdns.org', 'require_and_verify', 'trust_pool file /mobile/devices.pem',
+        for token in ['auto_https disable_redirects', 'igott-dev.duckdns.org', 'require_and_verify', 'trust_pool file /mobile/devices.pem',
                       '/internal/practice/*', '/actuator/*', 'respond 404']:
             self.assertIn(token, config)
         edges = [o for o in objects if o['kind'] == 'Service' and o['spec'].get('type') == 'LoadBalancer']
