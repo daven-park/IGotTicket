@@ -113,3 +113,22 @@ DEV-06에서 rollout 직후 부하 분산기가 연결을 거부하거나 연결
 서울의 dev 전용 풀, 종료 계정과 큐, 주소, 443 서비스, dev 전용 Secret과 세션 레코드를 준비했다. Terraform 후속 계획은 기존 활성 설정과 함께 dev_pool_enabled=true를 명시한다. 생략 시 삭제 계획이 생기므로 적용하지 않는다. 기존 서버는 dev 풀의 NoSchedule과 기존 워크로드의 toleration 부재로 격리했다. 명시적인 test-pool 지정은 다음 기존 선언 재적용 때 반영하며, 가동 중인 기존 앱이나 데이터 Pod를 재시작하지 않는다.
 
 develop deb545e5로 새 데이터 Pod와 두 앱을 시작했다. Mac에서 실제 도메인으로 기기 인증서 없는 TLS 거부, 인증 후 홈, 공연, 랭킹 200과 관리, 내부 경로 404를 확인했다. 두 Deployment의 이미지와 SHA를 확인했다. 이 점검은 휴대폰 검증을 대신하지 않으며 해당 빌드를 승인하지 않았다. 서버와 기기 인증서는 만료 전에 교체한다.
+
+## DEV-07 에이전트의 자동 기동과 종료
+
+2026-12-21 사용자는 일반 테스트에서 에이전트가 dev 서버 기동부터 정리까지 맡도록 요청했다. 사용자가 별도로 켜 달라고 요청할 필요가 없다.
+
+- 앱의 API 통합, 화면 흐름, 서비스 간 연동, develop 앱 변경 머지 후 점검은 기존 dev 환경을 기본으로 한다. 같은 빌드의 관련 검사를 한 세션에 묶는다. 단위 테스트, 정적 검사, 문서, mock, PR CI만으로 끝나는 검사는 기동하지 않는다. 부하, 장애 실험과 운영 승격은 별도다.
+- 아직 develop에 없는 코드는 로컬과 PR CI에서 검사한다. 머지 후 새 develop 빌드가 성공하면 해당 SHA로 원격 점검한다. 다른 버전으로 대신하지 않는다. 기존 세션을 가로채거나 운영 서버를 대체 대상으로 쓰지 않는다.
+- 신뢰한 작업 트리에서 기존 작업자 인증을 사용한다. Mac에서 아래 명령의 EXPECTED_SHA는 검사 대상 develop 커밋 전체 SHA로 지정한다. KUBECONFIG는 기존 경로를 명시하고 GH_TOKEN은 현재 인증에서 프로세스에만 주입한다. 토큰과 키를 출력하지 않는다.
+
+```sh
+A="$HOME/.local/share/igotticket/dev-access"
+KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}" GH_TOKEN="$(gh auth token)" \
+  python3 -B scripts/gke/dev_session.py auto --sha "$EXPECTED_SHA" \
+  --cert "$A/mac.crt" --key "$A/mac.key" --server-ca "$A/dev-root.pem"
+```
+
+- auto는 입력 없이 현재 develop 성공 빌드와 지정 SHA를 대조한다. 동일하면 DEV-03의 잠금, 종료 예약, 기동, 기기 인증, 홈과 API, 관리 경로, 배포 이미지 검사를 수행한다. 성공과 실패 모두 기존 정리 절차를 거친다. 종료까지 성공해야 AUTO_CHECK_PASSED를 출력한다. 자동 점검은 PASS를 입력하거나 승격 근거를 만들지 않는다. 기존 정책대로 새 세션은 이전 세션 검증 기록을 초기화한다. 수동 검증 후 승인 대기 중인 빌드는 자동 점검을 중복 실행하지 않는다.
+- 추가 API나 브라우저 검사가 필요하면 auto 대신 기존 test 명령을 에이전트가 터미널에서 실행한다. 대상 SHA 확인 후 준비 안내가 나오면 기기 인증으로 해당 검사를 수행하고, 실패해도 Enter를 보내 정상 종료를 기다린다. 자동으로 PASS를 보내지 않는다. 각 요청의 실제 검사 결과와 정리 여부를 별도로 보고한다. 강제 종료 시 DEV-04 복구 절차를 따른다.
+- scripts/gke/test_dev_session.py의 test_DEV_07_auto_cleanup, test_DEV_07_auto_failure, test_DEV_07_auto_cli, test_DEV_07_manual_stays_interactive로 검증한다.
