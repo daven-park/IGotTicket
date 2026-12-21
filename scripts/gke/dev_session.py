@@ -1,0 +1,266 @@
+"""Operator-only dev session. All native output stays private. No credentials are created."""
+import argparse
+from datetime import datetime, timedelta, timezone
+import http.client
+import json
+import os
+from pathlib import Path
+import secrets
+import select
+import ssl
+import subprocess
+import sys
+import tempfile
+import time
+
+import cicd
+import select_release
+
+NS = 'vr-dev'
+HOST = 'igott-dev.duckdns.org'
+POOL = 'dev-pool'
+REGION = 'asia-northeast3'
+QUEUE = 'vr-dev-stop'
+SESSION = 'dev-session'
+CONTEXT = f'gke_{cicd.PROJECT}_{cicd.ZONE}_{cicd.CLUSTER}'
+GCLOUD = ['gcloud', '--quiet', '--project=' + cicd.PROJECT]
+TASKS = ['--queue=' + QUEUE, '--location=' + REGION]
+
+
+STOP_PATH = (f'/v1/projects/{cicd.PROJECT}/locations/{cicd.ZONE}/'
+             f'clusters/{cicd.CLUSTER}/nodePools/{POOL}:setSize')
+
+
+def safe_queue(queue):
+    target = queue.get('httpTarget', {})
+    uri = target.get('uriOverride', {})
+    return (queue.get('state') == 'RUNNING' and target.get('httpMethod') == 'POST'
+            and uri.get('scheme') == 'HTTPS' and uri.get('host') == 'container.googleapis.com'
+            and str(uri.get('port')) == '443' and uri.get('uriOverrideEnforceMode') == 'ALWAYS'
+            and uri.get('pathOverride', {}).get('path') == STOP_PATH
+            and target.get('oauthToken', {}).get('serviceAccountEmail') ==
+            f'vr-dev-stop@{cicd.PROJECT}.iam.gserviceaccount.com')
+
+
+def command(argv, data=None, timeout=120):
+    result = subprocess.run(argv, input=None if data is None else json.dumps(data).encode(),
+                            capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL if data is None else None)
+    if result.returncode:
+        raise RuntimeError('operator_command_failed')
+    return result.stdout
+
+
+def kube(*args, data=None, namespace=NS, timeout=120):
+    return command(['kubectl', '--context=' + CONTEXT, '--namespace=' + namespace, *args],
+                   data=data, timeout=timeout)
+
+
+def approve(build, verified, sha, run_id):
+    cicd.validate_manifest(build)
+    if verified != build or (sha, run_id) != (build['source_sha'], build['run_id']):
+        raise ValueError('exact_verified_build_required')
+    return build
+
+
+def probe(fetch):
+    try:
+        fetch('/', False)
+    except ssl.SSLError:
+        pass
+    else:
+        raise RuntimeError('device_auth_required')
+    for path, status in [('/', 200), ('/api/concerts', 200),
+                         ('/api/practice/ranking?mode=challenge&siteId=basic', 200),
+                         ('/actuator/health', 404), ('/internal/practice/identity', 404)]:
+        if fetch(path, True) != status:
+            raise RuntimeError('dev_smoke_failed')
+
+
+def run(ops, build, now):
+    cicd.validate_manifest(build)
+    ops.lock()
+    # An ambiguous enqueue failure must not let a second session inherit the timer.
+    ops.arm(now)
+    verified = False
+    try:
+        ops.resize(1)
+        ops.start(build)
+        ops.probe()
+        if ops.confirm():
+            ops.verify_rollout(build)
+            verified = True
+    finally:
+        try:
+            ops.stop()
+        finally:
+            ops.resize(0)
+        ops.disarm()
+        ops.finish(build if verified else None)
+    return verified
+
+
+def initial_records():
+    # Create only. Re-applying these during a session would erase its lock.
+    return {'apiVersion': 'v1', 'kind': 'List', 'items': [
+        {'apiVersion': 'v1', 'kind': 'ConfigMap', 'metadata': {'name': name, 'namespace': ns}, 'data': data}
+        for name, ns, data in [(SESSION, NS, {'status': 'idle'}), (cicd.PROMOTION, cicd.NAMESPACE, {})]
+    ]}
+
+
+def read_record(name, namespace):
+    return json.loads(kube('get', 'configmap', name, '-o', 'json', namespace=namespace))
+
+
+def replace_record(record, data):
+    meta = record['metadata']
+    obj = {'apiVersion': 'v1', 'kind': 'ConfigMap',
+           'metadata': {k: meta[k] for k in ('name', 'namespace', 'resourceVersion')}, 'data': data}
+    return json.loads(kube('replace', '-f', '-', '-o', 'json', namespace=meta['namespace'], data=obj))
+
+
+class Operator:
+    def __init__(self, cert=None, key=None, server_ca=None):
+        self.cert, self.key = cert, key
+        self.server_ca = server_ca
+        self.task = 'stop-' + secrets.token_hex(16)
+
+    def lock(self):
+        record = read_record(SESSION, NS)
+        if record.get('data', {}).get('status') != 'idle':
+            raise RuntimeError('session_locked')
+        if json.loads(kube('get', 'pods', '-o', 'json'))['items']:
+            raise RuntimeError('unexpected_dev_pods')
+        if json.loads(kube('get', 'nodes', '-l', 'cloud.google.com/gke-nodepool=' + POOL, '-o', 'json'))['items']:
+            raise RuntimeError('dev_nodes_already_present')
+        for target in ('deployment/core', 'deployment/game', 'statefulset/data'):
+            spec = json.loads(kube('get', target, '-o', 'json'))['spec']
+            pod = spec['template']['spec']
+            if (spec.get('replicas') != 0 or pod.get('nodeSelector', {}).get('cloud.google.com/gke-nodepool') != POOL
+                    or spec.get('volumeClaimTemplates') or any('persistentVolumeClaim' in v for v in pod['volumes'])):
+                raise RuntimeError('unexpected_dev_workload')
+        self.record = replace_record(record, {'status': 'running', 'task': self.task})
+
+    def arm(self, now):
+        self.deadline = now + timedelta(hours=1)
+        url = 'https://container.googleapis.com' + STOP_PATH
+        command(GCLOUD + ['tasks', 'create-http-task', self.task, *TASKS, '--method=POST',
+                '--url=' + url, '--header=Content-Type:application/json', '--body-content={"nodeCount":0}',
+                '--schedule-time=' + self.deadline.isoformat()])
+
+    def resize(self, count):
+        if count not in (0, 1):
+            raise ValueError('only_zero_or_one')
+        command(GCLOUD + ['container', 'clusters', 'resize', cicd.CLUSTER, '--zone=' + cicd.ZONE,
+                           '--node-pool=' + POOL, '--num-nodes=' + str(count)], timeout=600)
+
+    def start(self, build):
+        for name, patch in cicd.image_patches(build).items():
+            kube('patch', 'deployment/' + name, '--type=strategic', '--patch-file=/dev/stdin', data=patch)
+        for target in ('statefulset/data', 'deployment/core', 'deployment/game'):
+            kube('scale', target, '--current-replicas=0', '--replicas=1')
+            kube('rollout', 'status', target, '--timeout=480s', timeout=510)
+
+    def verify_rollout(self, build):
+        for role, patch in cicd.image_patches(build).items():
+            deployed = json.loads(kube('get', 'deployment/' + role, '-o', 'json'))
+            status = deployed['status']
+            template = deployed['spec']['template']
+            expected = patch['spec']['template']
+            actual = {c['name']: c['image'] for c in template['spec']['containers']}
+            if (status.get('observedGeneration') != deployed['metadata']['generation']
+                    or status.get('updatedReplicas') != 1 or status.get('availableReplicas') != 1
+                    or template['metadata']['annotations'].get('virtual-room.io/source-sha') != build['source_sha']
+                    or any(actual.get(c['name']) != c['image'] for c in expected['spec']['containers'])):
+                raise RuntimeError('dev_rollout_changed')
+
+    def fetch(self, path, authenticated):
+        context = ssl.create_default_context(cafile=self.server_ca)
+        if authenticated:
+            context.load_cert_chain(self.cert, self.key)
+        conn = http.client.HTTPSConnection(HOST, timeout=10, context=context)
+        try:
+            conn.request('GET', path)
+            return conn.getresponse().status
+        finally:
+            conn.close()
+
+    def probe(self):
+        for attempt in range(12):
+            try:
+                return probe(self.fetch)
+            except (ConnectionRefusedError, TimeoutError):
+                if attempt == 11:
+                    raise
+                time.sleep(5)
+
+    def confirm(self):
+        print('Device test ready. Type PASS after checking the app, or press Enter to stop.', flush=True)
+        # Reserve five minutes for deletion before the independent stop request.
+        remaining = (self.deadline - datetime.now(timezone.utc)).total_seconds() - 300
+        return bool(remaining > 0 and select.select([sys.stdin], [], [], remaining)[0]
+                    and sys.stdin.readline().strip() == 'PASS')
+
+    def stop(self):
+        try:
+            kube('scale', 'deployment/core', 'deployment/game', '--replicas=0')
+        finally:
+            kube('scale', 'statefulset/data', '--replicas=0')
+        kube('wait', '--for=delete', 'pods', '--all', '--timeout=180s', timeout=210)
+
+    def disarm(self):
+        command(GCLOUD + ['tasks', 'delete', self.task, *TASKS])
+
+    def finish(self, result):
+        data = {'status': 'idle'}
+        if result:
+            data['verified'] = json.dumps(result)
+        replace_record(self.record, data)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='action', required=True)
+    commands.add_parser('initial-records')
+    session = commands.add_parser('test')
+    session.add_argument('--cert', required=True)
+    session.add_argument('--key', required=True)
+    session.add_argument('--server-ca')
+    approval = commands.add_parser('approve')
+    approval.add_argument('--sha', required=True)
+    approval.add_argument('--run-id', required=True)
+    args = parser.parse_args()
+    if args.action == 'initial-records':
+        print(json.dumps(initial_records()))
+        return
+    if not os.environ.get('KUBECONFIG') or not sys.stdin.isatty():
+        raise RuntimeError('explicit_interactive_context_required')
+    with tempfile.TemporaryDirectory() as directory:
+        output = Path(directory) / 'release.json'
+        if not select_release.select({}, output):
+            raise RuntimeError('no_current_successful_build')
+        build = cicd.strict_json(output.read_bytes())
+    if args.action == 'test':
+        context = ssl.create_default_context(cafile=args.server_ca)
+        context.load_cert_chain(args.cert, args.key)
+        queue = command(GCLOUD + ['tasks', 'queues', 'describe', QUEUE, '--location=' + REGION,
+                                  '--format=json'])
+        if not safe_queue(json.loads(queue)):
+            raise RuntimeError('stop_queue_not_ready')
+        print('Selected develop', build['source_sha'], 'run', build['run_id'], flush=True)
+        passed = run(Operator(args.cert, args.key, args.server_ca), build, datetime.now(timezone.utc))
+        print('VERIFIED' if passed else 'STOPPED_WITHOUT_VERIFICATION')
+    else:
+        record = read_record(SESSION, NS)['data']
+        if record.get('status') != 'idle':
+            raise RuntimeError('session_not_closed')
+        approved = approve(build, cicd.strict_json(record['verified']), args.sha, args.run_id)
+        target = read_record(cicd.PROMOTION, cicd.NAMESPACE)
+        replace_record(target, {'approved': json.dumps(approved)})
+        print('APPROVED_FOR_NEXT_WINDOW')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (Exception, KeyboardInterrupt):
+        sys.exit('dev_operation_failed_check_lock_and_shutdown')

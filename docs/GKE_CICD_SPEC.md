@@ -1,5 +1,7 @@
 # GKE develop 자동 배포와 main 검증 계약
 
+2026-12-21 [요청 시 가동하는 dev 환경](GKE_ON_DEMAND_DEV.md)의 DEV-03, DEV-05, DEV-06은 기존 자동 배포 및 시간 우회 계약을 대체한다. develop 빌드는 자동으로 생성하고 기존 주소 반영은 승인 후 운영 창으로 제한한다.
+
 2026-12-07 사용자가 develop/main 기준 GKE 자동화를 요청했고, **develop만 기존 테스트 GKE에 실제
 자동 배포하며 main은 운영 환경 준비 전까지 검증만** 수행하도록 선택했다. 추가 production cluster,
 namespace, 데이터 이전과 replica/HPA 확대는 하지 않는다.

@@ -1,5 +1,7 @@
 # GKE develop 자동 배포 운영
 
+2026-12-21 [별도 dev 서버와 수동 승격](GKE_ON_DEMAND_DEV.md)을 적용할 때는 아래 과거 자동 배포 절차보다 DEV-03, DEV-05, DEV-06을 우선한다.
+
 2026-12-07 사용자 선택: develop은 기존 `vr-test-gke` 테스트 환경에 실제 배포하고 main 앱 소스는 검증만 한다.
 기준은 [배포 계약](GKE_CICD_SPEC.md)이다. 기존 AWS 앱·데이터는 보존하며 AWS와 legacy GCP 자동 배포는 끈다.
 
@@ -21,8 +23,7 @@ PR workflow의 실행 범위는 [저장소 검사 경로 필터](REPOSITORY_CHEC
 
 worker 예약은 평일 09–18시 KST다. 새 rollout은 평일 09:10–17:30에만 시작한다.
 평일 09:15 KST controller가 현재 develop의 성공 artifact를 다시 확인한다. 예약 실행은 GitHub 지연 영향을 받는다.
-worker가 없으면 CI는 기동하지 않고 기다린다. 수동 `verify_now`는 이미 가동한 테스트 worker에서만 시간 창을
-한 번 우회한다. CI 계정에는 worker resize 권한이 없다.
+worker가 없으면 CI는 기동하지 않고 기다린다. 수동 `verify_now`는 운영 창에 가동한 테스트 worker에서 승인한 실패 후보를 재시도한다. CI 계정에는 worker resize 권한이 없다.
 
 | 결과 | 의미·다음 조치 |
 | --- | --- |

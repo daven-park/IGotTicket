@@ -1,5 +1,7 @@
 # GKE 테스트 배포
 
+2026-12-19 [별도 dev 서버와 수동 승격 후보](../../docs/GKE_ON_DEMAND_DEV.md)는 로컬에서 검증했다. 아래 절차는 현재 배포 경로에 적용한다.
+
 [계약](../../docs/GKE_CORE_GAME_SPEC.md)을 따른다. 기존 GCE Terraform state와 분리한
 [GKE root](../../infra/gcp-gke/test/main.tf)를 사용한다. 새 앱은 기본 replica 0이며 외부 Service도 없다.
 `core` Pod에는 Java·frontend·Caddy, `game` Pod에는 game Java가 들어간다. 데이터 Pod와 GKE 시스템

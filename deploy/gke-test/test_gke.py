@@ -30,6 +30,12 @@ class GKEContract(unittest.TestCase):
     def named(self, kind, name, **kwargs):
         return next(x for x in self.items(**kwargs) if x['kind'] == kind and x['metadata']['name'] == name)
 
+    def test_DEV_01_existing_workloads_stay_on_test_pool(self):
+        for kind, name in [('Deployment', 'core'), ('Deployment', 'game'), ('StatefulSet', 'data')]:
+            pod = self.named(kind, name, activate=True)['spec']['template']['spec']
+            self.assertEqual(pod.get('nodeSelector'), {'cloud.google.com/gke-nodepool': 'test-pool'})
+            self.assertFalse(pod.get('tolerations'))
+
     def test_GKE_01_two_single_replica_application_pods(self):
         apps = [x for x in self.items(activate=True) if x['kind'] == 'Deployment']
         self.assertEqual({x['metadata']['name'] for x in apps}, {'core', 'game'})
