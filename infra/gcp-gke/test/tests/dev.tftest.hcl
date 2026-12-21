@@ -59,3 +59,21 @@ run "DEV_04_stop_queue" {
     error_message = "Use a dedicated queue and identity for emergency shutdown."
   }
 }
+
+run "DEV_05_fixed_stop" {
+  command = plan
+  variables {
+    dev_pool_enabled = true
+  }
+  assert {
+    condition = (
+      google_cloud_tasks_queue.dev_stop[0].http_target[0].http_method == "POST" &&
+      google_cloud_tasks_queue.dev_stop[0].http_target[0].uri_override[0].scheme == "HTTPS" &&
+      google_cloud_tasks_queue.dev_stop[0].http_target[0].uri_override[0].uri_override_enforce_mode == "ALWAYS" &&
+      google_cloud_tasks_queue.dev_stop[0].http_target[0].uri_override[0].host == "container.googleapis.com" &&
+      google_cloud_tasks_queue.dev_stop[0].http_target[0].uri_override[0].path_override[0].path == "/v1/projects/igotticket-516502/locations/asia-northeast3-a/clusters/vr-test-gke/nodePools/dev-pool:setSize" &&
+      google_project_iam_member.dev_stop[0].condition[0].expression == "resource.name == 'projects/igotticket-516502/zones/asia-northeast3-a/clusters/vr-test-gke' || resource.name == 'projects/igotticket-516502/locations/asia-northeast3-a/clusters/vr-test-gke'"
+    )
+    error_message = "Restrict emergency shutdown to the approved cluster and fixed relative URL."
+  }
+}

@@ -115,6 +115,7 @@ class DevSession(unittest.TestCase):
         self.assertTrue(all('--namespace=vr-dev' in c for c in commands if c.startswith('kubectl ')))
         self.assertTrue(any('wait' in c and '--for=delete' in c for c in commands))
         self.assertIn('nodePools/dev-pool:setSize', commands[-1])
+        self.assertNotIn('--oauth-service-account-email', commands[-1])        self.assertIn('nodeCount":0', commands[-1])
         self.assertIn('2026-12-19T02:00:00', commands[-1])
         self.assertNotIn('test-pool', str(commands))
         with self.assertRaises(ValueError):
@@ -211,3 +212,24 @@ class DevSession(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'promotion_revoked'):
             backend.patch_images(release()['images'], release()['source_sha'])
         backend.call.assert_not_called()
+
+    def test_fixed_queue_required(self):
+        import dev_session as dev
+        queue = {'state': 'RUNNING', 'httpTarget': {
+            'httpMethod': 'POST', 'oauthToken': {'serviceAccountEmail': 'vr-dev-stop@igotticket-516502.iam.gserviceaccount.com'},
+            'uriOverride': {'scheme': 'HTTPS', 'host': 'container.googleapis.com', 'port': '443',
+                            'uriOverrideEnforceMode': 'ALWAYS', 'pathOverride': {'path':
+                                '/v1/projects/igotticket-516502/locations/asia-northeast3-a/clusters/vr-test-gke/nodePools/dev-pool:setSize'}}}}
+        self.assertTrue(dev.safe_queue(queue))
+        for path, bad in [('state', 'PAUSED'), ('httpTarget.httpMethod', 'GET'), ('httpTarget', {}),
+                          ('httpTarget.uriOverride.host', 'other'), ('httpTarget.uriOverride.scheme', 'HTTP'),
+                          ('httpTarget.uriOverride.uriOverrideEnforceMode', 'IF_NOT_EXISTS'),
+                          ('httpTarget.uriOverride.pathOverride.path', '/test-pool:setSize'),
+                          ('httpTarget.oauthToken.serviceAccountEmail', 'other')]:
+            altered = copy.deepcopy(queue)
+            obj = altered
+            *parts, key = path.split('.')
+            for part in parts:
+                obj = obj[part]
+            obj[key] = bad
+            self.assertFalse(dev.safe_queue(altered))
