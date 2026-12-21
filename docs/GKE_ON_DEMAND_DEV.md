@@ -88,3 +88,11 @@
 - 후보 `7d61267`에서 저장소 검사 16개 통과, 범위 밖 8개 생략. GKE 파이프라인 68개, 배포 렌더러 14개, Terraform mock 9개 통과. Mac에서 Terraform 1.9.8과 임시 복사본에 서명된 Google provider 6.50.0을 사용했다. 기존 lock 파일을 변경하지 않았다.
 - main `84fec67`의 임시 복사본에 컨트롤러 변경을 적용해 테스트 72개 통과. 실제 main 변경은 없다. develop `deb545e5`의 [성공한 빌드](https://github.com/daven-park/IGotTicket/actions/runs/50463637742)를 읽어 dev 선언 18개와 모든 workload의 초기 replica 0을 확인했다. 기존 비앱 이미지와 버전은 로컬 fixture다.
 - 로컬 Caddy 2.11.9와 일회용 인증서로 미인증 연결 실패, 인증된 관리 경로 404를 확인했다. 실제 휴대폰, DNS, GKE 기동, 초기 데이터와 세션 종료, 운영 승격은 실행 전이다.
+
+## DEV-05 실제 적용과 비상 종료의 대상 제한
+
+2026-12-21 사용자가 비용과 실제 적용을 승인했다. dev-pool만 대상으로 한 setSize(0) 권한 검사를 수행하니 GKE는 상위 클러스터 리소스에서 container.clusters.update 권한을 요구했다. 사용자가 별도로 현재 클러스터 한정 권한과 고정된 dev 종료 큐, 실제 축소 검증을 승인했다. 이 절이 앞의 적용 전 보류 조건에 우선한다.
+
+- 전용 큐에서 HTTPS, POST, container.googleapis.com과 dev-pool의 setSize 경로를 강제한다. OAuth 계정을 큐에 고정하고 요청별 계정 선택을 제거한다. IAM은 기존 단일 권한 역할을 해당 클러스터 이름에만 연결한다. 종료 계정이 직접 보유하는 권한은 클러스터 변경 권한이므로 토큰 생성 권한이나 키를 다른 작업자에게 제공하지 않는다. 큐의 작업 생성 권한도 신뢰한 운영자만 보유한다. 큐는 경로를 제한하며 본문은 작업자가 생성하므로 임의 사용자에게 위임하지 않는다.
+- Terraform 검증은 infra/gcp-gke/test/tests/dev.tftest.hcl의 `DEV_05_fixed_stop`으로 한다. scripts/gke/test_dev_session.py의 `test_fixed_queue_required`는 동작 중인 큐라도 경로, 서비스 계정, 방식, 강제 모드가 다르면 기동을 거부한다. `test_fixed_targets`는 작업 자체에 계정을 지정하지 않고 0대로 요청하는지 검사한다.
+- 실제 dev 노드가 1대에서 0대로 줄고 기존 풀과 예약이 유지되는지 별도로 확인한다. 기존 릴리스와 다른 승격 요청은 테스트하지 않는다.
