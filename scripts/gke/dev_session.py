@@ -76,9 +76,12 @@ def probe(fetch):
             raise RuntimeError('dev_smoke_failed')
 
 
-def run(ops, build, now):
+def run(ops, build, now, *, automatic=False):
     cicd.validate_manifest(build)
-    ops.lock()
+    if automatic:
+        ops.lock(protect=build)
+    else:
+        ops.lock()
     # An ambiguous enqueue failure must not let a second session inherit the timer.
     ops.arm(now)
     verified = False
@@ -86,7 +89,9 @@ def run(ops, build, now):
         ops.resize(1)
         ops.start(build)
         ops.probe()
-        if ops.confirm():
+        if automatic:
+            ops.verify_rollout(build)
+        elif ops.confirm():
             ops.verify_rollout(build)
             verified = True
     finally:
@@ -124,10 +129,13 @@ class Operator:
         self.server_ca = server_ca
         self.task = 'stop-' + secrets.token_hex(16)
 
-    def lock(self):
+    def lock(self, *, protect=None):
         record = read_record(SESSION, NS)
         if record.get('data', {}).get('status') != 'idle':
             raise RuntimeError('session_locked')
+        if protect is not None and 'verified' in record['data']:
+            if cicd.strict_json(record['data']['verified']) == protect:
+                raise RuntimeError('awaiting_manual_approval')
         if json.loads(kube('get', 'pods', '-o', 'json'))['items']:
             raise RuntimeError('unexpected_dev_pods')
         if json.loads(kube('get', 'nodes', '-l', 'cloud.google.com/gke-nodepool=' + POOL, '-o', 'json'))['items']:
@@ -221,10 +229,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action', required=True)
     commands.add_parser('initial-records')
-    session = commands.add_parser('test')
-    session.add_argument('--cert', required=True)
-    session.add_argument('--key', required=True)
-    session.add_argument('--server-ca')
+    auto = commands.add_parser('auto')
+    auto.add_argument('--sha', required=True)
+    for session in (commands.add_parser('test'), auto):
+        session.add_argument('--cert', required=True)
+        session.add_argument('--key', required=True)
+        session.add_argument('--server-ca')
     approval = commands.add_parser('approve')
     approval.add_argument('--sha', required=True)
     approval.add_argument('--run-id', required=True)
@@ -232,14 +242,17 @@ def main():
     if args.action == 'initial-records':
         print(json.dumps(initial_records()))
         return
-    if not os.environ.get('KUBECONFIG') or not sys.stdin.isatty():
+    automatic = args.action == 'auto'
+    if not os.environ.get('KUBECONFIG') or (not automatic and not sys.stdin.isatty()):
         raise RuntimeError('explicit_interactive_context_required')
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / 'release.json'
         if not select_release.select({}, output):
             raise RuntimeError('no_current_successful_build')
         build = cicd.strict_json(output.read_bytes())
-    if args.action == 'test':
+    if automatic and args.sha != build['source_sha']:
+        raise RuntimeError('unexpected_develop_sha')
+    if args.action == 'test' or automatic:
         context = ssl.create_default_context(cafile=args.server_ca)
         context.load_cert_chain(args.cert, args.key)
         queue = command(GCLOUD + ['tasks', 'queues', 'describe', QUEUE, '--location=' + REGION,
@@ -247,8 +260,12 @@ def main():
         if not safe_queue(json.loads(queue)):
             raise RuntimeError('stop_queue_not_ready')
         print('Selected develop', build['source_sha'], 'run', build['run_id'], flush=True)
-        passed = run(Operator(args.cert, args.key, args.server_ca), build, datetime.now(timezone.utc))
-        print('VERIFIED' if passed else 'STOPPED_WITHOUT_VERIFICATION')
+        ops = Operator(args.cert, args.key, args.server_ca)
+        verified = run(ops, build, datetime.now(timezone.utc), automatic=automatic)
+        if automatic:
+            print('AUTO_CHECK_PASSED')
+        else:
+            print('VERIFIED' if verified else 'STOPPED_WITHOUT_VERIFICATION')
     else:
         record = read_record(SESSION, NS)['data']
         if record.get('status') != 'idle':

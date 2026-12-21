@@ -271,3 +271,64 @@ class DevSession(unittest.TestCase):
             with self.assertRaises(ConnectionRefusedError):
                 dev.Operator().probe()
             self.assertEqual(check.call_count, 12)
+
+
+class AutomaticDev(unittest.TestCase):
+    def test_DEV_07_auto_cleanup(self):
+        import dev_session as dev
+        ops = Mock()
+        self.assertFalse(dev.run(ops, release(), NOW, automatic=True))
+        self.assertEqual(ops.mock_calls, [
+            call.lock(protect=release()), call.arm(NOW), call.resize(1), call.start(release()),
+            call.probe(), call.verify_rollout(release()), call.stop(), call.resize(0),
+            call.disarm(), call.finish(None)])
+
+    def test_DEV_07_auto_failure(self):
+        import dev_session as dev
+        for stage in ('probe', 'verify_rollout', 'stop', 'resize', 'disarm', 'finish'):
+            ops = Mock()
+            getattr(ops, stage).side_effect = RuntimeError('fixture')
+            with self.subTest(stage=stage), self.assertRaises(RuntimeError):
+                dev.run(ops, release(), NOW, automatic=True)
+            self.assertIn(call.resize(0), ops.mock_calls)
+            ops.confirm.assert_not_called()
+            self.assertNotIn(call.finish(release()), ops.mock_calls)
+        record = {'data': {'status': 'idle', 'verified': json.dumps(release())}}
+        with patch.object(dev, 'read_record', return_value=record), patch.object(dev, 'kube') as kube:
+            with self.assertRaisesRegex(RuntimeError, 'awaiting_manual_approval'):
+                dev.Operator().lock(protect=release())
+            kube.assert_not_called()
+
+    def test_DEV_07_auto_cli(self):
+        import dev_session as dev
+        args = ['dev', 'auto', '--cert', 'client', '--key', 'key', '--sha', release()['source_sha']]
+        def select(event, output):
+            output.write_text(json.dumps(release()))
+            return True
+
+        with patch.object(dev.sys, 'argv', args), patch.object(dev.sys.stdin, 'isatty', return_value=False), \
+                patch.dict(dev.os.environ, KUBECONFIG='fixture'), patch.object(dev.select_release, 'select', select), \
+                patch.object(ssl, 'create_default_context'), patch.object(dev, 'command', return_value=b'{}'), \
+                patch.object(dev, 'safe_queue', return_value=False) as queue, patch.object(dev, 'run') as run, \
+                patch('builtins.print') as output:
+            with self.assertRaisesRegex(RuntimeError, 'stop_queue_not_ready'):
+                dev.main()
+            queue.return_value = True
+            args[-1] = '0' * 40
+            with self.assertRaisesRegex(RuntimeError, 'unexpected_develop_sha'):
+                dev.main()
+            run.assert_not_called()
+            args[-1] = release()['source_sha']
+            dev.main()
+            self.assertTrue(run.call_args.kwargs['automatic'])
+            self.assertEqual(run.call_args.args[1], release())
+            output.assert_called_with('AUTO_CHECK_PASSED')
+
+    def test_DEV_07_manual_stays_interactive(self):
+        import dev_session as dev
+        for action in [['test', '--cert', 'client', '--key', 'key'], ['approve', '--sha', 'abc', '--run-id', '1']]:
+            with patch.object(dev.sys, 'argv', ['dev', *action]), patch.object(dev.sys.stdin, 'isatty', return_value=False), \
+                    patch.dict(dev.os.environ, KUBECONFIG='fixture'), patch.object(dev.select_release, 'select') as select:
+                with self.assertRaisesRegex(RuntimeError, 'explicit_interactive_context_required'):
+                    dev.main()
+                select.assert_not_called()
