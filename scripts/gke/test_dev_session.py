@@ -254,3 +254,20 @@ class DevSession(unittest.TestCase):
             dev.Operator('device', 'key', 'root.pem').fetch('/', True)
             context.assert_called_once_with(cafile='root.pem')
             connect.assert_called_once_with(dev.HOST, timeout=10, context=context.return_value)
+
+    def test_DEV_06_edge_ready(self):
+        import dev_session as dev
+        with patch.object(dev.time, 'sleep'), patch.object(dev, 'probe') as check:
+            check.side_effect = [ConnectionRefusedError(), TimeoutError(), None]
+            dev.Operator().probe()
+            self.assertEqual(check.call_count, 3)
+            check.reset_mock()
+            check.side_effect = RuntimeError('device_auth_required')
+            with self.assertRaisesRegex(RuntimeError, 'device_auth_required'):
+                dev.Operator().probe()
+            check.assert_called_once()
+            check.reset_mock()
+            check.side_effect = ConnectionRefusedError()
+            with self.assertRaises(ConnectionRefusedError):
+                dev.Operator().probe()
+            self.assertEqual(check.call_count, 12)
