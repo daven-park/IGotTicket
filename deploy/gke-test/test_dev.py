@@ -60,3 +60,9 @@ class DevContract(unittest.TestCase):
         bad['images']['game']['uri'] = 'game:latest'
         with self.assertRaises(ValueError):
             render.dev_bundle(bad)
+
+    def test_DEV_06_single_prefix(self):
+        items = render.dev_bundle(dev_release())['items']
+        refs = [v['secret']['secretName'] for item in items if item['kind'] == 'Deployment'
+                for v in item['spec']['template']['spec']['volumes'] if v['name'] == 'data-ca']
+        self.assertEqual(refs, ['dev-data-tls-v' + dev_release()['secret_versions']['data-tls']] * 2)
