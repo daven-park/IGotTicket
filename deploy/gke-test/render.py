@@ -130,6 +130,7 @@ def _bundle(release, host, *, activate, public, dev):
         upstreams={'core': f'https://core.{domain}:8080', 'catalog': f'https://core.{domain}:8080',
                    'game': f'https://game.{domain}:8080', 'frontend': '127.0.0.1:80'})
     if dev:
+        caddyfile = caddyfile.replace('admin off', 'admin off\n    auto_https disable_redirects', 1)
         # Only the edge gets the public server key and the client trust anchor.
         manual = 'tls /tls/public.crt /tls/public.key'
         if caddyfile.count(manual) != 1:
