@@ -85,9 +85,13 @@ class DevSession(unittest.TestCase):
                     self.assertEqual(deploy.main(args), 'PROMOTION_REQUIRED')
                 rollout.assert_not_called()
                 backend.promotion.return_value = release()
-                self.assertEqual(deploy.main(args), 'VERIFIED')
+                with patch.object(cicd, 'in_window', return_value=False):
+                    self.assertEqual(deploy.main(args), 'VERIFIED')
                 rollout.assert_called_once()
                 self.assertFalse(rollout.call_args.kwargs['verify_now'])
+                with patch.object(cicd, 'in_window', return_value=True):
+                    deploy.main(args)
+                self.assertTrue(rollout.call_args.kwargs['verify_now'])
 
     def test_read_only_approval(self):
         rules = cicd.rbac_manifest()['items'][0]['rules']
@@ -234,3 +238,19 @@ class DevSession(unittest.TestCase):
                 obj = obj[part]
             obj[key] = bad
             self.assertFalse(dev.safe_queue(altered))
+    def test_DEV_04_cancel_before_migration(self):
+        from test_cicd import Backend, db_approval, db_release, datetime, timezone
+        backend = Backend(approval=db_approval())
+        backend.patch_images = Mock(side_effect=cicd.PromotionRevoked('promotion_revoked'))
+        now = datetime(2026, 12, 7, 1, tzinfo=timezone.utc)
+        self.assertEqual(cicd.deploy(db_release(), state(), now, 1, backend), 'PROMOTION_REQUIRED')
+        self.assertEqual(backend.writes[-1], state())
+        backend.patch_images.assert_called_once()
+
+    def test_DEV_06_server_ca(self):
+        import dev_session as dev
+        with patch.object(ssl, 'create_default_context') as context, patch.object(
+                dev.http.client, 'HTTPSConnection') as connect:
+            dev.Operator('device', 'key', 'root.pem').fetch('/', True)
+            context.assert_called_once_with(cafile='root.pem')
+            connect.assert_called_once_with(dev.HOST, timeout=10, context=context.return_value)
