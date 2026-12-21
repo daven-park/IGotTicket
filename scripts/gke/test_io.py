@@ -16,6 +16,20 @@ def module(name):
 
 
 class IOContracts(unittest.TestCase):
+    def test_DEV_01_only_ready_test_workers(self):
+        backend = module('deploy').Backend()
+        def node(pool='test-pool', ready='True', **spec):
+            return {'metadata': {'labels': {'cloud.google.com/gke-nodepool': pool}}, 'spec': spec,
+                    'status': {'conditions': [{'type': 'Ready', 'status': ready}]}}
+        deleting = node()
+        deleting['metadata']['deletionTimestamp'] = '2026-12-19T00:00:00Z'
+        items = [node('dev-pool'), node(ready='Unknown'), node(ready='False'), deleting,
+                 node(unschedulable=True), {}, node('other-pool')]
+        backend.call = lambda *args: {'items': items}
+        self.assertEqual(backend.worker_count(), 0)
+        items.append(node())
+        self.assertEqual(backend.worker_count(), 1)
+
     def test_CD_04_cross_host_artifact_redirect_removes_github_authorization(self):
         m = module('select_release')
         request = urllib.request.Request('https://api.github.com/archive', headers={'Authorization': 'Bearer synthetic'})
