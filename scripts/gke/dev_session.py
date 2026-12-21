@@ -185,7 +185,13 @@ class Operator:
             conn.close()
 
     def probe(self):
-        probe(self.fetch)
+        for attempt in range(12):
+            try:
+                return probe(self.fetch)
+            except (ConnectionRefusedError, TimeoutError):
+                if attempt == 11:
+                    raise
+                time.sleep(5)
 
     def confirm(self):
         print('Device test ready. Type PASS after checking the app, or press Enter to stop.', flush=True)
