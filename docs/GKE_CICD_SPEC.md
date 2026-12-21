@@ -1,5 +1,13 @@
 # GKE develop 자동 배포와 main 검증 계약
 
+## DEV-01, DEV-03, DEV-04 승인한 빌드만 기존 서버에 반영
+
+2026-12-21 사용자가 기존 서버의 평일 예약을 유지하고 dev에서 검증한 develop 빌드를 수동 승인 후 승격하도록 실제 적용을 승인했다. 이 절이 아래 자동 반영과 시간 외 수동 우회 규칙에 우선한다. main 앱은 계속 검증만 한다.
+
+- DEV-01 기존 서버의 test-pool에서 준비됐고 스케줄 가능한 노드만 센다. dev 또는 종료 중인 노드는 제외한다. scripts/gke/test_io.py의 `test_DEV_01_only_ready_test_workers`.
+- DEV-03 현재 develop의 검증 manifest와 운영자 전용 gke-promotion의 approved가 완전히 같아야 한다. 승인 없음, 다른 실행, 형식 오류는 PROMOTION_REQUIRED로 보류한다. 중단된 배포 복구와 DB 변경 별도 승인을 유지한다. 배포기는 승인 하나만 읽을 수 있고 직접 승인하지 않는다. 수동 실행도 평일 09:10~17:30 KST 안에서만 새 배포가 가능하다. scripts/gke/test_promotion.py의 `test_controller_requires_approval`, `test_read_only_approval`.
+- DEV-04 패치 전 승인 철회는 변경을 중단한다. 같은 파일의 `test_revoke_before_patch`. dev 운영자의 세션과 승인 명령은 develop 쪽에서 별도 구성한다.
+
 2026-12-07 사용자가 develop/main 기준 GKE 자동화를 요청했고, **develop만 기존 테스트 GKE에 실제
 자동 배포하며 main은 운영 환경 준비 전까지 검증만** 수행하도록 선택했다. 추가 production cluster,
 namespace, 데이터 이전과 replica/HPA 확대는 하지 않는다.
