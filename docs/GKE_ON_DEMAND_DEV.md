@@ -105,3 +105,5 @@
 DEV-06의 test_DEV_06_single_prefix는 두 앱이 공유하는 data-ca 볼륨에도 dev 접두사가 한 번만 붙고 데이터 Pod와 같은 Secret을 참조해야 함을 검사한다.
 
 DEV-06에서 Caddy는 같은 Pod의 frontend가 사용하는 80 포트에 리디렉션 리스너를 열지 않는다. test_mobile_edge에서 확인한다.
+
+DEV-06에서 rollout 직후 부하 분산기가 연결을 거부하거나 연결 시간이 만료되면 최대 12회 재시도한다. 기기 미인증 통과나 잘못된 응답은 즉시 실패한다. test_DEV_06_edge_ready에서 확인한다.
