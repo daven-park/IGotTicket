@@ -103,3 +103,5 @@
 - main 컨트롤러와 동일하게 패치 전 철회 시 이전 상태를 복구한다. DB 경보 없이 재승인할 수 있다. 실제 롤백한 후보의 수동 재시도는 승인과 운영 창을 모두 요구한다. test_DEV_04_cancel_before_migration과 test_controller_requires_approval로 확인한다.
 
 DEV-06의 test_DEV_06_single_prefix는 두 앱이 공유하는 data-ca 볼륨에도 dev 접두사가 한 번만 붙고 데이터 Pod와 같은 Secret을 참조해야 함을 검사한다.
+
+DEV-06에서 Caddy는 같은 Pod의 frontend가 사용하는 80 포트에 리디렉션 리스너를 열지 않는다. test_mobile_edge에서 확인한다.
