@@ -115,7 +115,8 @@ class DevSession(unittest.TestCase):
         self.assertTrue(all('--namespace=vr-dev' in c for c in commands if c.startswith('kubectl ')))
         self.assertTrue(any('wait' in c and '--for=delete' in c for c in commands))
         self.assertIn('nodePools/dev-pool:setSize', commands[-1])
-        self.assertNotIn('--oauth-service-account-email', commands[-1])        self.assertIn('nodeCount":0', commands[-1])
+        self.assertNotIn('--oauth-service-account-email', commands[-1])
+        self.assertIn('nodeCount":0', commands[-1])
         self.assertIn('2026-12-19T02:00:00', commands[-1])
         self.assertNotIn('test-pool', str(commands))
         with self.assertRaises(ValueError):
