@@ -1,6 +1,7 @@
 """Offline, fail-closed Kubernetes JSON renderer for the explicitly approved GKE test."""
 import argparse
 import ipaddress
+import copy
 import json
 from pathlib import Path
 import re
@@ -244,6 +245,7 @@ def dev_resources(items):
     # Reuse container probes and resource limits, never storage or identities.
     result = []
     for item in items:
+        item = copy.deepcopy(item)
         kind, meta = item['kind'], item['metadata']
         name = meta['name']
         if kind in ('PersistentVolumeClaim', 'StorageClass'):
