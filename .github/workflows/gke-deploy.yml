@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       verify_now:
-        description: Verify once on an already running test worker outside the rollout window
+        description: Recheck the approved build within weekday rollout hours
         type: boolean
         default: false
 permissions:

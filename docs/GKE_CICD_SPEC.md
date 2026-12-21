@@ -1,5 +1,13 @@
 # GKE develop 자동 배포와 main 검증 계약
 
+## DEV-01, DEV-03, DEV-04 승인한 빌드만 기존 서버에 반영
+
+2026-12-21 사용자가 기존 서버의 평일 예약을 유지하고 dev에서 검증한 develop 빌드를 수동 승인 후 승격하도록 실제 적용을 승인했다. 이 절이 아래 자동 반영과 시간 외 수동 우회 규칙에 우선한다. main 앱은 계속 검증만 한다.
+
+- DEV-01 기존 서버의 test-pool에서 준비됐고 스케줄 가능한 노드만 센다. dev 또는 종료 중인 노드는 제외한다. scripts/gke/test_io.py의 `test_DEV_01_only_ready_test_workers`.
+- DEV-03 현재 develop의 검증 manifest와 운영자 전용 gke-promotion의 approved가 완전히 같아야 한다. 승인 없음, 다른 실행, 형식 오류는 PROMOTION_REQUIRED로 보류한다. 중단된 배포 복구와 DB 변경 별도 승인을 유지한다. 배포기는 승인 하나만 읽을 수 있고 직접 승인하지 않는다. 수동 실행도 평일 09:10~17:30 KST 안에서만 새 배포가 가능하다. scripts/gke/test_promotion.py의 `test_DEV_03_controller_requires_approval`, `test_DEV_03_read_only_approval`.
+- DEV-04 패치 전 승인 철회는 변경을 중단한다. 같은 파일의 `test_DEV_04_revoke_before_patch`. dev 운영자의 세션과 승인 명령은 develop 쪽에서 별도 구성한다.
+
 2026-12-07 사용자가 develop/main 기준 GKE 자동화를 요청했고, **develop만 기존 테스트 GKE에 실제
 자동 배포하며 main은 운영 환경 준비 전까지 검증만** 수행하도록 선택했다. 추가 production cluster,
 namespace, 데이터 이전과 replica/HPA 확대는 하지 않는다.
@@ -44,8 +52,12 @@ develop 통합 PR → 활성화 → 실제 build/publish/controller 확인 순�
 새로운 DB migration, main의 앱/운영 승격과 production 자원 생성은 별도 범위다.
 Fingerprint는 core와 독립 game의 Flyway SQL을 모두 포함한다. 독립 game HTTP/JaCoCo와 catalog check도
 게시 전 hosted gate로 실행하며 root backend 커버리지와 합산하지 않는다.
-수동 workflow_dispatch의 verify_now는 이미 가동한 테스트 worker에서 운영 창을 한 번 우회해 검증하는
-용도다. push/workflow_run/schedule에서는 이 우회를 허용하지 않고 CI 계정에는 node resize 권한을 주지 않는다.
+수동 workflow_dispatch의 verify_now는 이미 가동한 테스트 worker에서 운영 창 안에서 승인한 실패 후보를 재시도하는
+용도다. push/workflow_run/schedule에서는 이 재시도를 허용하지 않고 CI 계정에는 node resize 권한을 주지 않는다.
+
+## DEV-04 반영 순서와 복구
+
+머지 전에 운영자가 기존 namespace에 빈 gke-promotion을 생성하고 기존 rollout Role에 해당 객체의 get만 추가한 뒤 읽기 권한을 확인한다. 이미 있는 승인은 초기화하지 않는다. 첫 패치 직전 철회는 기존 상태로 되돌려 PROMOTION_REQUIRED를 반환한다. DB 복원 경보 없이 다시 승인할 수 있다(test_DEV_04_cancel_before_migration). 실제로 롤백한 후보는 재검증 입력과 운영 창을 모두 요구한다(test_DEV_03_controller_requires_approval).
 
 ## 2026-12-08 예약 누락 복구 계약
 
