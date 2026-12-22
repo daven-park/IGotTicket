@@ -84,3 +84,5 @@
 결과 재사용과 조회 보완은 `PracticeResultServiceTest`의 `replaysExistingChallengeWithoutWriting`, `PracticeResultControllerTest`의 `returnsPrivateSettlementStatesAndSubmissionConflict`로 검증한다. 화면의 임시 조회 실패와 종료는 `retriesPendingStatusAndStopsAfterLeaving`을 사용한다.
 
 화면과 실제 API 어댑터의 `showsPendingAwardAndThenTheSettledAmount`, 뒤늦은 잔액 응답의 `doesNotOverwriteNewerSubmissionWithLatePoints`와 `ignoresPointsAfterLeavingDuringBalanceRefresh`를 검증한다.
+
+공유 컨트롤러의 호출자 방어와 core 직접 제출 호환성은 `pointsStatusRejectsMissingCaller`, `keepsDirectCoreChallengeSynchronousWithSubmissionId`에서 확인한다.
