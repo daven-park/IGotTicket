@@ -51,7 +51,7 @@
 ## 구현 계약
 
 - game `POST /api/practice/results`의 챌린지는 `201`과 `id`, `bestUpdated`, `pointsStatus`를 반환한다. `PENDING`이면 `pointsGranted`를 생략한다. `SETTLED`이면 최초 지급액을 정수로 반환한다. game `GET /api/practice/results?resultId={id}`는 본인 결과만 조회하고, 해당 지급 작업이 없으면 `404`를 반환한다. 조회 응답은 `Cache-Control: no-store`다. 기존 game의 다른 모드와 core의 직접 제출 응답 형식은 유지한다.
-- core의 신규 HTTPS 정산 경로는 `POST /internal/practice/challenge-grants`다. 기존 브리지 TLS, 서비스 인증과 요청 구조를 재사용하며 이 경로에서는 UUID가 필수다. 사용자별 UUID로 저장된 요청의 결과 ID 또는 라운드가 다르면 `409`다. 유효한 구버전 양수 지급 행은 첫 처리 금액으로 재사용한다.
+- core의 신규 HTTPS 정산 경로는 `POST /internal/practice/challenge-grants`다. 기존 브리지 TLS, 서비스 인증과 요청 구조를 재사용하며 이 경로에서는 UUID가 필수다. 사용자별 UUID로 저장된 요청의 결과 ID 또는 라운드가 다르면 `409`다. 유효한 구버전 양수 지급 행은 첫 처리 금액으로 재사용한다. 이후 같은 UUID가 구버전 지급 API로 돌아오면 이미 기록된 0P 또는 양수 결정도 재사용한다.
 - 작업자는 core의 `400`, `409`를 계약 오류로 보관한다. 나머지 호출 실패는 최대 간격을 둔 재시도 대상으로 분류한다. 현재 임대 조건에 맞는 작업자만 완료, 재시도 또는 조치 필요 상태를 쓸 수 있다. 조회에서 조치 필요는 지급 미확정(`PENDING`)으로 표시한다.
 - game DB에는 작업과 확정 상태를 저장하는 `challenge_grant_outbox`, core DB에는 0P를 포함한 최초 결정의 `challenge_grant_receipt`를 추가한다. 기존 키 유일성과 core 사용자별 락은 유지한다. 락이 있는 짧은 game 트랜잭션과 HTTP 요청, game 완료 기록의 트랜잭션을 구분한다.
 
