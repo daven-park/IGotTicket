@@ -133,15 +133,15 @@ class StandaloneContract(unittest.TestCase):
             self.assertEqual((status, repeated["data"]), (201, first["data"]))
             status, _ = self.request("POST", "results", "first", dict(score, totalMs=9))
             self.assertEqual(status, 409)
-            self.assertEqual(self.request("GET", f"results/{result_id}/points", "deleted")[0], 404)
-            status, status_body = self.request("GET", f"results/{result_id}/points", "first")
+            self.assertEqual(self.request("GET", f"results?resultId={result_id}", "deleted")[0], 404)
+            status, status_body = self.request("GET", f"results?resultId={result_id}", "first")
             self.assertEqual((status, status_body["data"]), (200, {"pointsStatus": "PENDING"}))
         self.assertEqual(self.wait_for_grant(result_id, "first"), 20)
 
     def wait_for_grant(self, result_id, token):
         deadline = time.monotonic() + 10
         while time.monotonic() < deadline:
-            status, response = self.request("GET", f"results/{result_id}/points", token)
+            status, response = self.request("GET", f"results?resultId={result_id}", token)
             self.assertEqual(status, 200)
             if response["data"]["pointsStatus"] == "SETTLED":
                 return response["data"]["pointsGranted"]
