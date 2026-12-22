@@ -1,7 +1,6 @@
 package com.ticketing.backend.domain.point.controller;
 
 import com.ticketing.backend.domain.point.service.ChallengeGrantSettlement;
-import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -25,12 +24,11 @@ public class InternalPointsController {
 
     public static final String SETTLEMENT_PATH = "/internal/practice/challenge-grants";
 
-    private final PointsService points;
     private final ChallengeGrantSettlement settlement;
 
     @PostMapping(CHALLENGE_PATH)
     public ChallengeGrantResponse grantChallenge(@RequestBody @Valid ChallengeGrantRequest request) {
-        int pointsGranted = points.grantGameChallenge(
+        int pointsGranted = settlement.legacyGrant(
                 request.userId(), request.resultId(), request.reachedRound(), request.submissionId());
         return new ChallengeGrantResponse(pointsGranted);
     }

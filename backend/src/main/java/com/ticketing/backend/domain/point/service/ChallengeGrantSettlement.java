@@ -6,6 +6,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
 
@@ -19,12 +20,7 @@ public class ChallengeGrantSettlement {
     @Transactional
     public OptionalInt settle(long userId, long resultId, int reachedRound, UUID submissionId) {
         ledger.lockUser(userId);
-        var receipt = jdbc.sql("""
-                SELECT result_id, reached_round, amount FROM challenge_grant_receipt
-                WHERE user_id = :userId AND submission_id = :submissionId
-                """).param("userId", userId).param("submissionId", submissionId)
-                .query((row, number) -> new Receipt(row.getLong("result_id"),
-                        row.getInt("reached_round"), row.getInt("amount"))).optional();
+        var receipt = findReceipt(userId, submissionId);
         if (receipt.isPresent()) {
             return receipt.get().matches(resultId, reachedRound)
                     ? OptionalInt.of(receipt.get().amount()) : OptionalInt.empty();
@@ -37,6 +33,25 @@ public class ChallengeGrantSettlement {
                 """).param("userId", userId).param("submissionId", submissionId).param("resultId", resultId)
                 .param("reachedRound", reachedRound).param("amount", amount).update();
         return OptionalInt.of(amount);
+    }
+
+    @Transactional
+    public int legacyGrant(long userId, long resultId, int reachedRound, String submissionId) {
+        if (submissionId != null) {
+            ledger.lockUser(userId);
+            var receipt = findReceipt(userId, UUID.fromString(submissionId));
+            if (receipt.isPresent()) return receipt.get().amount();
+        }
+        return points.grantGameChallenge(userId, resultId, reachedRound, submissionId);
+    }
+
+    private Optional<Receipt> findReceipt(long userId, UUID submissionId) {
+        return jdbc.sql("""
+                SELECT result_id, reached_round, amount FROM challenge_grant_receipt
+                WHERE user_id = :userId AND submission_id = :submissionId
+                """).param("userId", userId).param("submissionId", submissionId)
+                .query((row, number) -> new Receipt(row.getLong("result_id"),
+                        row.getInt("reached_round"), row.getInt("amount"))).optional();
     }
 
     private record Receipt(long resultId, int reachedRound, int amount) {
