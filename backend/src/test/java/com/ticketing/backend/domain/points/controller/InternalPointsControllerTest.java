@@ -148,4 +148,82 @@ class InternalPointsControllerTest extends PointsTestSupport {
                         {"userId":%d,"resultId":71,"reachedRound":4}
                         """.formatted(user));
     }
+
+    @Test
+    @DisplayName("GCTX-03 replaysZeroAcrossKstMidnight")
+    void replaysZeroAcrossKstMidnight() throws Exception {
+        long user = createUser("bridge-zero@example.test");
+        UUID key = UUID.randomUUID();
+        insertGrant(user, 300, "CHALLENGE", "fixture:cap", MIDNIGHT.minusSeconds(1));
+        mvc.perform(settlement(user, key, 71, 4)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(0));
+        time(MIDNIGHT);
+        mvc.perform(settlement(user, key, 71, 4)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(0));
+        assertThat(amounts(user)).containsExactly(300);
+        assertThat(db.queryForList("SELECT amount FROM challenge_grant_receipt WHERE user_id = ?",
+                Integer.class, user)).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("GCTX-03 rejectsChangedGrantInputForSameSubmissionId")
+    void rejectsChangedGrantInputForSameSubmissionId() throws Exception {
+        long user = createUser("bridge-conflict@example.test");
+        UUID key = UUID.randomUUID();
+        mvc.perform(settlement(user, key, 71, 4)).andExpect(status().isOk());
+        mvc.perform(settlement(user, key, 72, 4)).andExpect(status().isConflict());
+        mvc.perform(settlement(user, key, 71, 5)).andExpect(status().isConflict());
+        assertThat(amounts(user)).containsExactly(40);
+    }
+
+    @Test
+    @DisplayName("GCTX-03 reusesLegacyPositiveGrantForSameSubmissionId")
+    void reusesLegacyPositiveGrantForSameSubmissionId() throws Exception {
+        long user = createUser("bridge-existing@example.test");
+        UUID key = UUID.randomUUID();
+        insertGrant(user, 20, "CHALLENGE", "challenge:" + user + ":" + key, MIDNIGHT.minusSeconds(1));
+        mvc.perform(settlement(user, key, 72, 4)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(20));
+        assertThat(amounts(user)).containsExactly(20);
+    }
+
+    @Test
+    @DisplayName("GCTX-03 commitsReceiptAndLedgerTogether")
+    void commitsReceiptAndLedgerTogether() throws Exception {
+        long user = createUser("bridge-atomic@example.test");
+        UUID key = UUID.randomUUID();
+        db.execute("ALTER TABLE challenge_grant_receipt ADD CONSTRAINT test_reject_receipt CHECK (amount < 0) NOT VALID");
+        try {
+            mvc.perform(settlement(user, key, 71, 4)).andExpect(status().isInternalServerError());
+            assertThat(amounts(user)).isEmpty();
+        } finally {
+            db.execute("ALTER TABLE challenge_grant_receipt DROP CONSTRAINT test_reject_receipt");
+        }
+        mvc.perform(settlement(user, key, 71, 4)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(40));
+        assertThat(amounts(user)).containsExactly(40);
+    }
+
+    @Test
+    @DisplayName("GCTX-03 requires bridge authentication and an id on the settlement contract")
+    void requiresAuthenticationAndIdForSettlement() throws Exception {
+        long user = createUser("bridge-new-auth@example.test");
+        mvc.perform(settlement(user, UUID.randomUUID(), 71, 4).with(request -> {
+                    request.removeHeader("X-Practice-Service");
+                    return request;
+                }))
+                .andExpect(status().isForbidden());
+        mvc.perform(settlement(user, null, 71, 4)).andExpect(status().isBadRequest());
+        assertThat(amounts(user)).isEmpty();
+    }
+
+    private MockHttpServletRequestBuilder settlement(long user, UUID key, long resultId, int round) {
+        return post("/internal/practice/challenge-grants").secure(true)
+                .requestAttr("jakarta.servlet.request.ssl_session_id", "synthetic")
+                .header("X-Practice-Service", SECRET)
+                .contentType("application/json")
+                .content("""
+                        {"userId":%d,"resultId":%d,"reachedRound":%d,"submissionId":%s}
+                        """.formatted(user, resultId, round, key == null ? "null" : "\"" + key + "\""));
+    }
 }
