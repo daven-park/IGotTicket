@@ -4,12 +4,11 @@ import json
 import os
 from pathlib import Path
 import time
+import uuid
 import ssl
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-
-SUBMISSION_ID = "a45c2a3f-e338-4708-afa7-75e695b294fc"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -19,12 +18,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not hmac.compare_digest(self.headers.get("X-Practice-Service", ""), os.environ["PRACTICE_BRIDGE_SECRET"]):
             return self.reply(403, None)
-        if self.path == "/internal/points/challenge":
+        if self.path == "/internal/practice/challenge-grants":
             grant = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             if not (self.headers.get("Content-Type") == "application/json"
-                    and (grant.keys() == {"userId", "resultId", "reachedRound"}
-                         or (grant.keys() == {"userId", "resultId", "reachedRound", "submissionId"}
-                             and grant["submissionId"] == SUBMISSION_ID))
+                    and grant.keys() == {"userId", "resultId", "reachedRound", "submissionId"}
+                    and str(uuid.UUID(grant["submissionId"])) == grant["submissionId"]
                     and grant["userId"] in (1, 2) and isinstance(grant["resultId"], int)
                     and grant["resultId"] > 0 and grant["reachedRound"] == 2
                     and self.headers.get("Authorization") is None):
@@ -37,15 +35,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
             status, value, operation = json.loads(mode)
             if operation is None or operation == self.path:
-                return self.reply(status, value)
+                self.reply(status, value)
+                if self.path == "/internal/practice/challenge-grants":
+                    control.with_suffix(".attempted").touch()
+                return
         if self.path == "/internal/practice/identity":
             token = self.headers.get("Authorization", "").removeprefix("Bearer ")
             caller = {"first": 1, "deleted": 2}.get(token)
             return self.reply(200 if caller else 401, caller)
         if self.path == "/internal/practice/names" and self.headers.get("X-Practice-Ids") == "1,2":
             return self.reply(200, {"1": "Synthetic player"})
-        if self.path == "/internal/points/challenge":
-            return self.reply(200, {"pointsGranted": 20 if grant.get("submissionId") == SUBMISSION_ID else 10})
+        if self.path == "/internal/practice/challenge-grants":
+            return self.reply(200, {"pointsGranted": 20})
         self.reply(400, None)
 
     def reply(self, status, value):

@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Practice from './Practice';
@@ -96,6 +96,33 @@ describe('UIR-PT-02 challenge result points', () => {
     expect(apiClient.get).toHaveBeenCalledWith('/api/points/me');
     const pointsRequest = vi.mocked(apiClient.get).mock.calls.findIndex(([url]) => url === '/api/points/me');
     expect(vi.mocked(apiClient.post).mock.invocationCallOrder[0]).toBeLessThan(vi.mocked(apiClient.get).mock.invocationCallOrder[pointsRequest]);
+  });
+
+  it('GCTX-05 showsPendingAwardAndThenTheSettledAmount', async () => {
+    const { dialog } = await showChallengeGameOver(10, 290);
+    let settle!: () => void;
+    const settlement = new Promise<void>((resolve) => { settle = resolve; });
+    vi.mocked(apiClient.post).mockResolvedValue({
+      status: 201, data: { success: true, data: { id: 42, bestUpdated: false, pointsStatus: 'PENDING' }, message: null },
+    });
+    const get = vi.mocked(apiClient.get);
+    const respond = get.getMockImplementation()!;
+    get.mockImplementation(async (url, config) => {
+      if (url !== '/api/practice/results') return respond(url, config);
+      await settlement;
+      return { data: { data: { pointsStatus: 'SETTLED', pointsGranted: 10 } } };
+    });
+
+    await act(async () => fireEvent.click(dialog.getByRole('button', { name: '랭킹 등록' })));
+    expect(await dialog.findByText('포인트 지급 처리 중')).toBeTruthy();
+    expect((dialog.getByRole('button', { name: '등록 완료' }) as HTMLButtonElement).disabled).toBe(true);
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/api/practice/results', { params: { resultId: 42 } }));
+    expect(get).not.toHaveBeenCalledWith('/api/points/me');
+
+    await act(async () => settle());
+    expect(await dialog.findByText('획득 포인트 10P')).toBeTruthy();
+    expect(await dialog.findByText('오늘 챌린지 290P / 300P')).toBeTruthy();
+    expect(dialog.queryByText('포인트 지급 처리 중')).toBeNull();
   });
 
   it('shows zero earned points when the challenge cap is exhausted', async () => {

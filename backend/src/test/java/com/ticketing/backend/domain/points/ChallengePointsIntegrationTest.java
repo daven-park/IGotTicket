@@ -7,8 +7,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -17,6 +19,22 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ChallengePointsIntegrationTest extends PointsTestSupport {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    @Test
+    @DisplayName("GCTX-02 keepsDirectCoreChallengeSynchronousWithSubmissionId")
+    void keepsDirectCoreChallengeSynchronousWithSubmissionId() throws Exception {
+        long user = createUser("core-legacy-challenge@example.test");
+        UUID submission = UUID.randomUUID();
+        mvc.perform(as(post("/api/practice/results"), user).contentType("application/json")
+                .content("""
+                        {"mode":"challenge","siteId":"basic","reachedRound":2,"totalMs":1000,"submissionId":"%s"}
+                        """.formatted(submission))).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.pointsGranted").value(20))
+                .andExpect(jsonPath("$.data.pointsStatus").doesNotExist());
+        mvc.perform(as(get("/api/practice/results").param("resultId", "1"), user))
+                .andExpect(status().isNotFound());
+        assertThat(amounts(user)).containsExactly(20);
+    }
 
     @Test
     @DisplayName("UIR-PT-02 grants ten points per reached round for each saved challenge result")

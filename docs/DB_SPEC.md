@@ -1,5 +1,7 @@
 # DB Specification — 현재 스키마 안내
 
+game outbox와 core 지급 처리 기록의 추가 계약은 [game-core 정산 계약](GAME_CORE_TRANSACTION_PLAN.md#구현-계약)을 따른다.
+
 DEMO-08 취소 후 재예매 계약과 V4의 활성 예매 유일성 전환은 [Booking 계약](services/booking.md#demo-08-취소-후-재예매-계약)을 따른다. 기존 전체 seat_id 유일 제약 설명은 이전 schema 기록이며 새 전환은 실제 검증과 배포 결과로 구분한다.
 
 현재 AWS 런타임과 이전 GCP 관리형 DB의 구분은 [클라우드 전환 기준](CLOUD_TRANSITION.md)을 따른다.

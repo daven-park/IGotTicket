@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.practice.service;
 
+import com.ticketing.backend.domain.practice.dto.PracticePointsStatus;
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import com.ticketing.backend.domain.practice.dto.PracticeResultResponse;
 import com.ticketing.backend.domain.practice.entity.PracticeBest;
@@ -10,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -23,6 +25,11 @@ public class PracticeService {
     @Transactional
     public PracticeResultResponse submit(Long userId, PracticeResultRequest request) {
         bests.lockUser(userId);
+        boolean challenge = "challenge".equals(request.mode());
+        if (challenge && request.submissionId() != null) {
+            var existing = points.existingChallenge(userId, request);
+            if (existing.isPresent()) return existing.get();
+        }
         LocalDateTime cutoff = LocalDateTime.now().minusSeconds(PracticeSubmissionLimitException.RETRY_AFTER_SECONDS);
         if (results.countByUserIdAndCreatedAtGreaterThanEqual(userId, cutoff) >= MAX_SUBMISSIONS_PER_WINDOW) {
             throw new PracticeSubmissionLimitException();
@@ -31,9 +38,12 @@ public class PracticeService {
                 .siteId(request.siteId()).venueId(request.venueId()).reachedRound(request.reachedRound())
                 .totalMs(request.totalMs()).build());
         boolean bestUpdated = updateBest(userId, request);
-        int pointsGranted = "challenge".equals(request.mode())
-                ? points.grantChallenge(userId, result.getId(), request.reachedRound(), request.submissionId()) : 0;
-        return new PracticeResultResponse(result.getId(), bestUpdated, pointsGranted);
+        return challenge ? points.recordChallenge(userId, result, request, bestUpdated)
+                : new PracticeResultResponse(result.getId(), bestUpdated, 0);
+    }
+
+    public Optional<PracticePointsStatus> challengePoints(Long userId, long resultId) {
+        return points.challengePoints(userId, resultId);
     }
 
     private boolean updateBest(Long userId, PracticeResultRequest request) {

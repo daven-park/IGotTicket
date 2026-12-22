@@ -1,5 +1,6 @@
 package com.ticketing.backend.domain.practice.controller;
 
+import com.ticketing.backend.domain.practice.dto.PracticePointsStatus;
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import com.ticketing.backend.domain.practice.dto.PracticeResultResponse;
 import com.ticketing.backend.domain.practice.dto.PracticeRecordResponse;
@@ -7,6 +8,7 @@ import com.ticketing.backend.domain.practice.dto.PracticeRankingQuery;
 import com.ticketing.backend.domain.practice.dto.PracticeRankingResponse;
 import com.ticketing.backend.domain.practice.service.PracticeQueryService;
 import com.ticketing.backend.domain.practice.service.PracticeService;
+import com.ticketing.backend.domain.practice.service.PracticeSubmissionConflictException;
 import com.ticketing.backend.global.exception.UnauthorizedException;
 import com.ticketing.backend.global.response.ApiResponse;
 import com.ticketing.backend.domain.practice.service.PracticeCaller;
@@ -18,6 +20,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.lang.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -57,4 +60,20 @@ public class PracticeController {
         if (principal == null || principal.getId() == null) throw new UnauthorizedException("인증이 필요합니다.");
         return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success(service.submit(principal.getId(), request)));
     }
+
+    @GetMapping("/results")
+    public ResponseEntity<ApiResponse<PracticePointsStatus>> challengePoints(
+            @AuthenticationPrincipal PracticeCaller principal, @RequestParam long resultId) {
+        if (principal == null || principal.getId() == null) throw new UnauthorizedException("인증이 필요합니다.");
+        var points = service.challengePoints(principal.getId(), resultId);
+        if (points.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND).cacheControl(CacheControl.noStore())
+                .body(ApiResponse.failure("지급 상태를 찾을 수 없습니다."));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponse.success(points.get()));
+    }
+
+    @ExceptionHandler(PracticeSubmissionConflictException.class)
+    public ResponseEntity<ApiResponse<Void>> conflictingSubmission(PracticeSubmissionConflictException error) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ApiResponse.failure(error.getMessage()));
+    }
+
 }

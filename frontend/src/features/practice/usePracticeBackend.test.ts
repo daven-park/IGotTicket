@@ -1,11 +1,11 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { getMyRecords, getRanking, postResult, type PracticeScope, type PracticeResultRequest, type RankingResponse } from '../../api/practice';
+import { getMyRecords, getPracticePointsStatus, getRanking, postResult, type PracticeScope, type PracticeResultRequest, type RankingResponse } from '../../api/practice';
 import { getMyPoints } from '../../api/points';
 import { useAuthStore } from '../../store/authStore';
 import { usePracticeBackend } from './usePracticeBackend';
 
-vi.mock('../../api/practice', () => ({ getMyRecords: vi.fn(), getRanking: vi.fn(), postResult: vi.fn() }));
+vi.mock('../../api/practice', () => ({ getMyRecords: vi.fn(), getPracticePointsStatus: vi.fn(), getRanking: vi.fn(), postResult: vi.fn() }));
 vi.mock('../../api/points', () => ({ getMyPoints: vi.fn() }));
 const scope: PracticeScope = { mode: 'practice', siteId: 'basic', venueId: 'kspo-dome' };
 const request: PracticeResultRequest = { ...scope, reachedRound: 2, totalMs: 1234 };
@@ -14,6 +14,88 @@ function login(id = 1) { useAuthStore.setState({ accessToken: 'test-session', us
 function deferred<T>() { let resolve!: (value: T) => void; let reject!: () => void; const promise = new Promise<T>((yes, no) => { resolve = yes; reject = () => no(new Error()); }); return { promise, resolve, reject }; }
 beforeEach(() => { localStorage.clear(); vi.resetAllMocks(); useAuthStore.getState().clearAuth(); vi.mocked(getRanking).mockResolvedValue(ranking); vi.mocked(getMyRecords).mockResolvedValue({ 'practice:basic:kspo-dome': { round: 2, totalMs: 1234 } }); vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true, pointsGranted: 0 }); });
 afterEach(cleanup);
+
+it('GCTX-05 showsSavedResultWhilePointsArePending and refreshesBalanceWhenPointsSettle', async () => {
+  login();
+  const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+  const settlement = deferred<{ pointsStatus: 'SETTLED'; pointsGranted: number }>();
+  vi.mocked(postResult).mockResolvedValue({ id: 19, bestUpdated: true, pointsStatus: 'PENDING' });
+  vi.mocked(getPracticePointsStatus).mockReturnValue(settlement.promise);
+  vi.mocked(getMyPoints).mockRejectedValue(new Error());
+  const { result } = renderHook(() => usePracticeBackend(challenge));
+
+  await act(() => result.current.upload(challenge));
+  expect(result.current.registeredKey).toBeTruthy();
+  expect(result.current.uploadState).toMatchObject({ status: 'success', pointsStatus: 'PENDING' });
+  expect(getMyPoints).not.toHaveBeenCalled();
+  expect(getPracticePointsStatus).toHaveBeenCalledWith(19);
+
+  await act(async () => { settlement.resolve({ pointsStatus: 'SETTLED', pointsGranted: 0 }); });
+  expect(result.current.uploadState).toMatchObject({ pointsStatus: 'SETTLED', pointsGranted: 0 });
+  expect(getMyPoints).toHaveBeenCalledOnce();
+});
+
+it('GCTX-05 retriesPendingStatusAndStopsAfterLeaving', async () => {
+  vi.useFakeTimers();
+  try {
+    login();
+    const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+    const last = deferred<{ pointsStatus: 'SETTLED'; pointsGranted: number }>();
+    vi.mocked(postResult).mockResolvedValue({ id: 23, bestUpdated: true, pointsStatus: 'PENDING' });
+    vi.mocked(getPracticePointsStatus).mockResolvedValueOnce({ pointsStatus: 'PENDING' })
+      .mockRejectedValueOnce(new Error()).mockReturnValueOnce(last.promise);
+    const { result, unmount } = renderHook(() => usePracticeBackend(challenge));
+    await act(() => result.current.upload(challenge));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(getPracticePointsStatus).toHaveBeenCalledTimes(3);
+    unmount();
+    await act(async () => { last.resolve({ pointsStatus: 'SETTLED', pointsGranted: 20 }); });
+    expect(getMyPoints).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('GCTX-05 doesNotOverwriteNewerSubmissionWithLatePoints', async () => {
+  login();
+  const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+  const balance = deferred<Awaited<ReturnType<typeof getMyPoints>>>();
+  const second = deferred<{ pointsStatus: 'SETTLED'; pointsGranted: number }>();
+  vi.mocked(postResult)
+    .mockResolvedValueOnce({ id: 1, bestUpdated: true, pointsStatus: 'PENDING' })
+    .mockResolvedValueOnce({ id: 2, bestUpdated: true, pointsStatus: 'PENDING' });
+  vi.mocked(getPracticePointsStatus)
+    .mockResolvedValueOnce({ pointsStatus: 'SETTLED', pointsGranted: 20 }).mockReturnValueOnce(second.promise);
+  vi.mocked(getMyPoints).mockReturnValueOnce(balance.promise);
+  const { result } = renderHook(() => usePracticeBackend(challenge));
+  await act(() => result.current.upload(challenge));
+  expect(result.current.uploadState.pointsStatus).toBe('SETTLED');
+  await act(() => result.current.upload({ ...challenge, reachedRound: 3 }));
+  await act(async () => { balance.reject(); });
+  expect(result.current.uploadState).toMatchObject({ resultId: 2, pointsStatus: 'PENDING' });
+  expect(result.current.uploadState.today).toBeUndefined();
+});
+
+it('GCTX-05 ignoresPointsAfterLeavingDuringBalanceRefresh', async () => {
+  login();
+  const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+  const balance = deferred<Awaited<ReturnType<typeof getMyPoints>>>();
+  vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true, pointsStatus: 'PENDING' });
+  vi.mocked(getPracticePointsStatus).mockResolvedValue({ pointsStatus: 'SETTLED', pointsGranted: 20 });
+  vi.mocked(getMyPoints).mockReturnValueOnce(balance.promise);
+  const dispatch = vi.spyOn(window, 'dispatchEvent');
+  const { result, unmount } = renderHook(() => usePracticeBackend(challenge));
+  await act(() => result.current.upload(challenge));
+  expect(getMyPoints).toHaveBeenCalledOnce();
+  unmount();
+  await act(async () => { balance.resolve({ balance: 20, today: {
+    challengeGranted: 20, gameGranted: 20, challengeCap: 300, personalPaidRounds: 0,
+    personalCap: 5, betsPlaced: 0, betCap: 5,
+  } }); });
+  expect(dispatch).not.toHaveBeenCalled();
+  dispatch.mockRestore();
+});
 
 describe('UIR-PT-04 challenge registration', () => {
   it('reuses the submission id when retrying the same registration', async () => {

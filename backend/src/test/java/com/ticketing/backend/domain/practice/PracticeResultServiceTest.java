@@ -2,6 +2,7 @@ package com.ticketing.backend.domain.practice;
 
 import com.ticketing.backend.domain.point.service.PointsService;
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
+import com.ticketing.backend.domain.practice.dto.PracticeResultResponse;
 import com.ticketing.backend.domain.practice.entity.PracticeBest;
 import com.ticketing.backend.domain.practice.entity.PracticeResult;
 import com.ticketing.backend.domain.practice.repository.PracticeBestRepository;
@@ -23,6 +24,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -75,9 +77,10 @@ class PracticeResultServiceTest {
     @DisplayName("챌린지는 null 공연장 키로 조회·저장한다")
     void challengeHasNullVenue() {
         var saved = mock(PracticeResult.class);
-        when(saved.getId()).thenReturn(7L);
+        var request = new PracticeResultRequest("challenge", "nol", null, 1, 1000L);
         when(results.save(any())).thenReturn(saved);
-        service.submit(42L, new PracticeResultRequest("challenge", "nol", null, 1, 1000L));
+        when(points.recordChallenge(42L, saved, request, true)).thenReturn(new PracticeResultResponse(7L, true, 10));
+        assertThat(service.submit(42L, request).pointsGranted()).isEqualTo(10);
         verify(bests).findByUserIdAndModeAndSiteIdAndVenueId(42L, "challenge", "nol", null);
         verify(bests).save(argThat(best -> best.getVenueId() == null && best.getMode().equals("challenge")));
     }
@@ -89,6 +92,18 @@ class PracticeResultServiceTest {
         assertThatThrownBy(() -> service.submit(42L, request(1, 1L))).isInstanceOf(PracticeSubmissionLimitException.class);
         verify(bests).lockUser(42L);
         verify(results, never()).save(any());
+        verify(bests, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("GCTX-02 replaysExistingChallengeWithoutWriting")
+    void replaysExistingChallengeWithoutWriting() {
+        var request = new PracticeResultRequest("challenge", "basic", null, 2, 1500L, UUID.randomUUID().toString());
+        var previous = new PracticeResultResponse(51L, true, null, "PENDING");
+        when(points.existingChallenge(42L, request)).thenReturn(Optional.of(previous));
+        assertThat(service.submit(42L, request)).isEqualTo(previous);
+        verify(bests).lockUser(42L);
+        verifyNoInteractions(results);
         verify(bests, never()).save(any());
     }
 

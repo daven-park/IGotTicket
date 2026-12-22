@@ -2,6 +2,10 @@
 
 [요청 시 가동하는 GKE dev 환경](GKE_ON_DEMAND_DEV.md)은 기존 서버와의 분리 기준을 설명한다.
 
+[game 챌린지 결과와 core 포인트 지급 정합성 계획](GAME_CORE_TRANSACTION_PLAN.md)은 독립 DB에서의 제출, 지급 재시도, 정합성 검증을 다룬다.
+
+[game과 core 포인트 정산 트러블슈팅](GAME_CORE_SETTLEMENT_TROUBLESHOOTING.md)은 기준 재현, outbox 비교, dev 검증 범위를 기록한다.
+
 [게임 콘텐츠 로드맵](GAME_CONTENT_ROADMAP.md)은 연습 콘텐츠별 상태와 다음 작업의 시작점을 정리한다.
 
 2026-12-07 [GKE develop 자동 배포와 main 검증](GKE_CICD_RUNBOOK.md)을 연결 중이다. develop만 기존 테스트에 배포하고 main 앱은 검증만 한다. AWS 자동 배포는 해제하고 원본 데이터는 보존한다.

@@ -19,7 +19,12 @@ export interface PracticeResultResponse {
   id: number;
   bestUpdated: boolean;
   pointsGranted?: number;
+  pointsStatus?: PracticePointsStatus['pointsStatus'];
 }
+
+export type PracticePointsStatus =
+  | { pointsStatus: 'PENDING' }
+  | { pointsStatus: 'SETTLED'; pointsGranted: number };
 
 export type RankingPeriod = 'ALL' | 'DAILY' | 'WEEKLY' | 'WEEK_KST';
 export interface RankingEntry {
@@ -37,7 +42,12 @@ export interface RankingResponse extends PracticeScope {
 export type MyRecords = Record<string, BestRecord>;
 
 export async function postResult(request: PracticeResultRequest<GameMode | 'quick-click'>): Promise<PracticeResultResponse> {
-  const response = await apiClient.post<ApiResponse<PracticeResultResponse & { pointsGranted: number }>>('/api/practice/results', request);
+  const response = await apiClient.post<ApiResponse<PracticeResultResponse>>('/api/practice/results', request);
+  return response.data.data;
+}
+
+export async function getPracticePointsStatus(resultId: number): Promise<PracticePointsStatus> {
+  const response = await apiClient.get<ApiResponse<PracticePointsStatus>>('/api/practice/results', { params: { resultId } });
   return response.data.data;
 }
 

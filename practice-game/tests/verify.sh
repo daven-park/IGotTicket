@@ -40,7 +40,7 @@ for _ in {1..90}; do
 done
 PYTHONPATH=practice-game/tests python3 -m unittest test_candidate
 tables=$(docker exec "$db" psql -U practice -Atc "select string_agg(tablename, ',' order by tablename) from pg_tables where schemaname='public'")
-test "$tables" = 'flyway_schema_history,practice_best,practice_result'
+test "$tables" = 'challenge_grant_outbox,flyway_schema_history,practice_best,practice_result'
 kill "$game"
 wait "$game" || test "$?" = 143
 unset game

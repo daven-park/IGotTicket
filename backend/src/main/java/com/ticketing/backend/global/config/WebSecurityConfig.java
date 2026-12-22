@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Arrays;
 
 import static com.ticketing.backend.domain.point.controller.InternalPointsController.CHALLENGE_PATH;
+import static com.ticketing.backend.domain.point.controller.InternalPointsController.SETTLEMENT_PATH;
 
 @Configuration
 @EnableWebSecurity
@@ -74,8 +75,8 @@ public class WebSecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/concerts/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/external-concerts").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/time").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/internal/practice/names", CHALLENGE_PATH).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/practice/results").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/internal/practice/names", CHALLENGE_PATH, SETTLEMENT_PATH).permitAll()
+                        .requestMatchers("/api/practice/results").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/practice/ranking").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/practice/records/me").authenticated()
                         .requestMatchers(

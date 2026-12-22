@@ -1,11 +1,13 @@
 package com.ticketing.backend.domain.practice;
 
 import com.ticketing.backend.domain.practice.controller.PracticeController;
+import com.ticketing.backend.domain.practice.dto.PracticePointsStatus;
 import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
 import com.ticketing.backend.domain.practice.dto.PracticeResultResponse;
 import com.ticketing.backend.domain.practice.service.PracticeService;
 import com.ticketing.backend.domain.practice.service.PracticeQueryService;
 import com.ticketing.backend.domain.practice.service.PracticeSubmissionLimitException;
+import com.ticketing.backend.domain.practice.service.PracticeSubmissionConflictException;
 import com.ticketing.backend.domain.auth.service.TokenRevocationService;
 import com.ticketing.backend.domain.queue.service.QueueAdmissionService;
 import com.ticketing.backend.global.config.JacksonConfig;
@@ -28,6 +30,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.Map;
+import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -150,6 +153,27 @@ class PracticeResultControllerTest {
         mvc.perform(post("/api/practice/results").with(user(principal())).contentType(MediaType.APPLICATION_JSON).content(VALID))
                 .andExpect(status().isTooManyRequests()).andExpect(header().string("Retry-After", "60"))
                 .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    @DisplayName("GCTX-05 returnsPrivateSettlementStatesAndSubmissionConflict")
+    void returnsPrivateSettlementStatesAndSubmissionConflict() throws Exception {
+        String path = "/api/practice/results";
+        mvc.perform(get(path).param("resultId", "72")).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).with(user(principal())).param("resultId", "72"))
+                .andExpect(status().isNotFound()).andExpect(header().string("Cache-Control", "no-store"));
+        when(service.challengePoints(42L, 72L)).thenReturn(Optional.of(PracticePointsStatus.fromAmount(null)),
+                Optional.of(PracticePointsStatus.fromAmount(0)));
+        mvc.perform(get(path).with(user(principal())).param("resultId", "72"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control", "no-store"))
+                .andExpect(jsonPath("$.data.pointsStatus").value("PENDING"))
+                .andExpect(jsonPath("$.data.pointsGranted").doesNotExist());
+        mvc.perform(get(path).with(user(principal())).param("resultId", "72"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.pointsGranted").value(0));
+
+        when(service.submit(eq(42L), any())).thenThrow(new PracticeSubmissionConflictException());
+        mvc.perform(post(path).with(user(principal())).contentType(MediaType.APPLICATION_JSON).content(VALID))
+                .andExpect(status().isConflict());
     }
 
     private AuthenticatedUser principal() {
