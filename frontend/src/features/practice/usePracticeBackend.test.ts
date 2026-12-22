@@ -57,6 +57,46 @@ it('GCTX-05 retriesPendingStatusAndStopsAfterLeaving', async () => {
   }
 });
 
+it('GCTX-05 doesNotOverwriteNewerSubmissionWithLatePoints', async () => {
+  login();
+  const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+  const balance = deferred<Awaited<ReturnType<typeof getMyPoints>>>();
+  const second = deferred<{ pointsStatus: 'SETTLED'; pointsGranted: number }>();
+  vi.mocked(postResult)
+    .mockResolvedValueOnce({ id: 1, bestUpdated: true, pointsStatus: 'PENDING' })
+    .mockResolvedValueOnce({ id: 2, bestUpdated: true, pointsStatus: 'PENDING' });
+  vi.mocked(getPracticePointsStatus)
+    .mockResolvedValueOnce({ pointsStatus: 'SETTLED', pointsGranted: 20 }).mockReturnValueOnce(second.promise);
+  vi.mocked(getMyPoints).mockReturnValueOnce(balance.promise);
+  const { result } = renderHook(() => usePracticeBackend(challenge));
+  await act(() => result.current.upload(challenge));
+  expect(result.current.uploadState.pointsStatus).toBe('SETTLED');
+  await act(() => result.current.upload({ ...challenge, reachedRound: 3 }));
+  await act(async () => { balance.reject(); });
+  expect(result.current.uploadState).toMatchObject({ resultId: 2, pointsStatus: 'PENDING' });
+  expect(result.current.uploadState.today).toBeUndefined();
+});
+
+it('GCTX-05 ignoresPointsAfterLeavingDuringBalanceRefresh', async () => {
+  login();
+  const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+  const balance = deferred<Awaited<ReturnType<typeof getMyPoints>>>();
+  vi.mocked(postResult).mockResolvedValue({ id: 1, bestUpdated: true, pointsStatus: 'PENDING' });
+  vi.mocked(getPracticePointsStatus).mockResolvedValue({ pointsStatus: 'SETTLED', pointsGranted: 20 });
+  vi.mocked(getMyPoints).mockReturnValueOnce(balance.promise);
+  const dispatch = vi.spyOn(window, 'dispatchEvent');
+  const { result, unmount } = renderHook(() => usePracticeBackend(challenge));
+  await act(() => result.current.upload(challenge));
+  expect(getMyPoints).toHaveBeenCalledOnce();
+  unmount();
+  await act(async () => { balance.resolve({ balance: 20, today: {
+    challengeGranted: 20, gameGranted: 20, challengeCap: 300, personalPaidRounds: 0,
+    personalCap: 5, betsPlaced: 0, betCap: 5,
+  } }); });
+  expect(dispatch).not.toHaveBeenCalled();
+  dispatch.mockRestore();
+});
+
 describe('UIR-PT-04 challenge registration', () => {
   it('reuses the submission id when retrying the same registration', async () => {
     login();
