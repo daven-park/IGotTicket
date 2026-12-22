@@ -179,4 +179,4 @@ core의 [V12 migration](../backend/src/main/resources/db/migration/V12__real_bet
 
 ## 실전 최초 예상 대기 시간 V15
 
-`real_room_entries.estimated_queue_wait_seconds`에는 첫 대기열 순번과 함께 0 이상의 예상 초를 기록한다. 입장 전이나 이전 회차의 값은 `NULL`이다. V14의 공연과 좌석 정리가 진행된 후에도 결과의 예상 초를 보존한다. [UIR-REAL-13](services/real.md#실전-결과의-최초-대기-인원과-예상-대기-시간-uir-real-13)
+[V15 migration](../backend/src/main/resources/db/migration/V15__real_queue_wait_estimate.sql)은 `real_room_entries.estimated_queue_wait_seconds`에 첫 대기열 순번과 함께 0 이상의 예상 초를 기록할 수 있게 한다. 입장 전이나 이전 회차의 값은 `NULL`이다. V14의 공연과 좌석 정리가 진행된 후에도 결과의 예상 초를 보존한다. [UIR-REAL-13](services/real.md#실전-결과의-최초-대기-인원과-예상-대기-시간-uir-real-13)

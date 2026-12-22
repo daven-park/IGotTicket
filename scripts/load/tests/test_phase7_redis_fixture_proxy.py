@@ -14,7 +14,7 @@ SPEC = importlib.util.spec_from_file_location('phase7_redis_fixture_proxy', ROOT
 p = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(p)
 SOURCE = ROOT / 'backend/src/main/java/com/ticketing/backend/domain/queue/service/QueueService.java'
-SOURCE_SHA = 'ce3390e068eeb6df6f818c220b59d861980afdc38cf8958e4066e3a97ee0517b'
+SOURCE_SHA = '81d13d082fb04025f42bd6d82214e101d043399fcac5efd313f0f73a35923458'
 U0 = b'11111111-1111-4111-8111-111111111111'
 U1 = b'22222222-2222-4222-8222-222222222222'
 U2 = b'33333333-3333-4333-8333-333333333333'

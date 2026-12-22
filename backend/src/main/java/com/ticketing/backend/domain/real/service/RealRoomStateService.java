@@ -88,13 +88,14 @@ public class RealRoomStateService {
         return room;
     }
 
-    public void recordQueueEntry(RealRoom room, Long userId, long clickMs, long queuePosition, long queueTotal) {
+    public void recordQueueEntry(RealRoom room, Long userId, long clickMs, long queuePosition, long queueTotal,
+                                 Long estimatedQueueWaitSeconds) {
         if (room.isPublic()) {
             entries.recordFirstPublicEntry(room.getId(), userId, clickMs, Math.toIntExact(queuePosition),
-                    room.getRealCount() + room.getBotCount());
+                    room.getRealCount() + room.getBotCount(), estimatedQueueWaitSeconds);
         } else {
             entries.insertFirstEntry(room.getId(), room.getUserId(), clickMs,
-                    Math.toIntExact(queuePosition), Math.toIntExact(queueTotal));
+                    Math.toIntExact(queuePosition), Math.toIntExact(queueTotal), estimatedQueueWaitSeconds);
         }
     }
 

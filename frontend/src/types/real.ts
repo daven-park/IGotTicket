@@ -53,6 +53,7 @@ export type RealResult = {
   clickMs: number | null;
   queuePosition: number | null;
   queueTotal: number | null;
+  estimatedQueueWaitSeconds?: number | null;
   realCount: 1;
   botCount: number;
   seat: { grade: RealGrade; section: RealZone; row: string; number: number } | null;

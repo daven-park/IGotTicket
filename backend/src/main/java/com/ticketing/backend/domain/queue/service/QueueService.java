@@ -189,17 +189,23 @@ public class QueueService {
         QueueEnterResponse response = kind == ConcertKind.REAL
                 ? realRooms.withOpenQueue(concertId, userId, receivedAt, room -> {
                     QueueEnterResponse entered = createWaitingSession(userId, concertId, request.clientId(), kind);
-                    if (entered.position() != null) {
-                        realRooms.recordQueueEntry(room, userId, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
-                                entered.position(), entered.totalWaiting());
-                    } else {
-                        // A retry can find READY after Redis succeeded but the entry write failed.
+                    Long position = entered.position();
+                    Long total = entered.totalWaiting();
+                    Long estimate = entered.estimatedWaitSeconds();
+                    if (entered.reused()) {
+                        // Recover the first rank if Redis succeeded before the result was saved.
                         var counts = redisTemplate.opsForHash().multiGet(QueueRedisKeys.session(entered.uuid()),
                                 List.of("entryPosition", "entryTotal"));
+                        estimate = null;
                         if (counts.get(0) != null && counts.get(1) != null) {
-                            realRooms.recordQueueEntry(room, userId, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
-                                    Long.parseLong(counts.get(0).toString()), Long.parseLong(counts.get(1).toString()));
+                            position = Long.parseLong(counts.get(0).toString());
+                            total = Long.parseLong(counts.get(1).toString());
+                            estimate = limits.estimatedWaitSeconds(kind, position);
                         }
+                    }
+                    if (position != null) {
+                        realRooms.recordQueueEntry(room, userId, Duration.between(room.getOpenAt(), receivedAt).toMillis(),
+                                position, total, estimate);
                     }
                     return entered;
                 })

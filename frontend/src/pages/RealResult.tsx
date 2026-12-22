@@ -22,6 +22,14 @@ function elapsed(ms: number) {
   return `${(ms / 1000).toFixed(3)}초`;
 }
 
+function estimatedWait(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+  if (minutes === 0) return `약 ${remainingSeconds}초`;
+  const minuteText = `약 ${realNumber.format(minutes)}분`;
+  return remainingSeconds === 0 ? minuteText : `${minuteText} ${remainingSeconds}초`;
+}
+
 export default function RealResult() {
   const { roomId } = useParams();
   const { state } = useLocation();
@@ -70,7 +78,8 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
     );
   }
 
-  const { outcome, seat, mode, clickMs, totalMs, queuePosition, queueTotal, realCount, botCount, pointsGranted, pointsBySource } = result;
+  const { outcome, seat, mode, clickMs, totalMs, queuePosition, queueTotal, estimatedQueueWaitSeconds,
+    realCount, botCount, pointsGranted, pointsBySource } = result;
   const seatSecured = outcome === 'SUCCESS' && seat !== null;
   const isPublic = mode === 'PUBLIC';
   const hasQueueRank = queuePosition !== null && queueTotal !== null && queueTotal > 0;
@@ -122,6 +131,10 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
               ) : '—'}>
               {topPercent !== null && <><strong>상위 {topPercent}%</strong>, </>}
               <span>실제 {realNumber.format(realCount)}명, 봇 {realNumber.format(botCount)}명</span>
+              {queuePosition !== null && <span className="mt-2 block">입장 당시 내 앞에 {realNumber.format(queuePosition - 1)}명</span>}
+              {estimatedQueueWaitSeconds != null && (
+                <span className="block">입장 당시 예상 대기 <strong>{estimatedWait(estimatedQueueWaitSeconds)}</strong></span>
+              )}
             </ResultMetric>
             <ResultMetric label="총 소요" value={totalMs === null ? '—' : elapsed(totalMs)}>
               오픈부터 예매 완료까지

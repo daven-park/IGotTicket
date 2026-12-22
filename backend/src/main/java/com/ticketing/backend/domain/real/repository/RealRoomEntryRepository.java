@@ -14,13 +14,13 @@ public interface RealRoomEntryRepository extends JpaRepository<RealRoomEntry, Re
 
     @Modifying
     @Query(value = """
-            INSERT INTO real_room_entries (room_id, user_id, click_ms, queue_position, queue_total)
-            VALUES (:roomId, :userId, :clickMs, :queuePosition, :queueTotal)
+            INSERT INTO real_room_entries (room_id, user_id, click_ms, queue_position, queue_total, estimated_queue_wait_seconds)
+            VALUES (:roomId, :userId, :clickMs, :queuePosition, :queueTotal, :estimate)
             ON CONFLICT (room_id, user_id) DO NOTHING
             """, nativeQuery = true)
     void insertFirstEntry(@Param("roomId") Long roomId, @Param("userId") Long userId,
                           @Param("clickMs") long clickMs, @Param("queuePosition") int queuePosition,
-                          @Param("queueTotal") int queueTotal);
+                          @Param("queueTotal") int queueTotal, @Param("estimate") Long estimate);
 
     @Modifying
     @Query(value = """
@@ -31,12 +31,13 @@ public interface RealRoomEntryRepository extends JpaRepository<RealRoomEntry, Re
 
     @Modifying
     @Query(value = """
-            UPDATE real_room_entries SET click_ms = :clickMs, queue_position = :position, queue_total = :total
+            UPDATE real_room_entries SET click_ms = :clickMs, queue_position = :position, queue_total = :total,
+                estimated_queue_wait_seconds = :estimate
             WHERE room_id = :roomId AND user_id = :userId AND click_ms IS NULL
             """, nativeQuery = true)
     void recordFirstPublicEntry(@Param("roomId") Long roomId, @Param("userId") Long userId,
                                 @Param("clickMs") long clickMs, @Param("position") int position,
-                                @Param("total") int total);
+                                @Param("total") int total, @Param("estimate") Long estimate);
 
     @Modifying
     @Query(value = """

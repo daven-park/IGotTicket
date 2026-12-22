@@ -610,7 +610,7 @@ def execute(f, runtime_module):
          == b'PONG', 'fixture_redis_startup')
     queue_source = ROOT/'backend/src/main/java/com/ticketing/backend/domain/queue/service/QueueService.java'
     scripts = f.proxy_module.load_queue_scripts(queue_source,
-        'ce3390e068eeb6df6f818c220b59d861980afdc38cf8958e4066e3a97ee0517b')
+        '81d13d082fb04025f42bd6d82214e101d043399fcac5efd313f0f73a35923458')
     f.proxy = f.proxy_module.RedisFixtureProxy(('127.0.0.1', redisport), scripts=scripts,
                                                allowed_user_ids=set(), allowed_concert_ids={1})
     f.proxy.__enter__()

@@ -12,6 +12,7 @@ public record RealResultResponse(
         Long clickMs,
         Integer queuePosition,
         Integer queueTotal,
+        Long estimatedQueueWaitSeconds,
         int realCount,
         int botCount,
         ResultSeat seat,
