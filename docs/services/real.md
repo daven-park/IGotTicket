@@ -107,6 +107,20 @@
 
 - 봇 시뮬레이션 진행 상태는 core 메모리에 있다. backend는 다중 Pod 안전성 gate 전까지 replica 1이라 한 인스턴스만 실행한다. 진행 중에 core가 재시작되면 그 방의 남은 봇 클릭은 실행되지 않고, 방은 만료 스케줄러로 닫힌다. 재시작 복구와 다중 인스턴스 분산은 다중 Pod 단계에서 다룬다.
 
+### 실전 예매 가능 시간과 만료 안내 (UIR-REAL-12)
+
+| 항목 | 결정 |
+| --- | --- |
+| 제한 시간 안내 | **사용자 결정:** 예매창에서 남은 시간 안에 예매 확정까지 마쳐야 한다고 안내한다. 만료 시 결과나 재시도로 이어지는 동작을 제공한다. |
+| 시간과 이동 | **작성자 제안:** 예매창은 입장 권한 만료와 방 만료 중 이른 시각까지 남은 시간을 분·초로 표시한다. 로딩 중인 서버 시각을 기다리고, 동기화가 실패하면 기기 시각을 사용한다. 만료 안내에 초점을 이동하고, 결과와 공연 상세로 연결한다. 진행 중인 확정 요청이 있다면 응답을 기다린다. |
+
+| 수락 기준 | 테스트 |
+| --- | --- |
+| 토큰 응답 `expiresAt`은 UTC ISO 8601 문자열이다. 토큰 TTL과 READY 세션 TTL 중 이른 만료 시각을 반환한다. 기존 세션에 `readyAt`이 없으면 토큰 TTL을 사용한다. | `QueueControllerIntegrationTest.issueTokenForReadySessionReturnsAdmissionToken`, `QueueTokenDeadlineTest`의 `UIR-REAL-12` |
+| 시간대 표기가 없는 이전 토큰 응답은 UTC로 해석한다. 남은 시간은 서버 시각 기준으로 표시하고, 방이 먼저 만료되면 방 종료 시각을 적용한다. 시간을 확인 중에는 `00:00`이나 만료 안내를 띄우지 않는다. | `RealRoom.test.tsx`의 `UIR-REAL-12 uses the server clock for new and legacy admissions` 및 `UIR-REAL-12 uses the earlier room deadline after clock sync fails` |
+| 만료된 상태로 들어오거나 진행 중 제한 시간에 닿으면 날짜·회차·보안문자 등 입력 화면을 만료 안내로 바꾼다. 안내에 초점을 두고 `결과 보기`와 `공연 상세로 돌아가기`를 제공한다. 결과나 상세로 이동할 때 만료 예매창의 이력 항목을 교체한다. | `RealRoom.test.tsx`의 `UIR-REAL-12 focuses expiry guidance on entry and opens either destination`, `UIR-REAL-12 replaces an open CAPTCHA when time expires`, 기존 `UIR-MK-11` 시간 경계 단언 |
+| 예매 확정 응답을 기다리는 중 시간에 닿으면 확인 중임을 안내한다. 성공하면 실제 결과로 이동하고 실패하면 만료 안내를 보여 준다. | `RealRoom.test.tsx`의 `UIR-REAL-12 waits for in-flight confirmation at the deadline` |
+
 ### 결정 (2026-12-13, PR #200 검수)
 
 | 항목 | 결정 |

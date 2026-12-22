@@ -247,6 +247,8 @@ P5의 REAL 예매에는 항상 대기열 토큰이 필요하다. [실전 예매 
 }
 ```
 
+`QueueToken.expiresAt`은 UTC ISO 8601 문자열이다. 발급 시각에서 토큰 TTL을 더한 시각과 READY 전환 시각에서 READY 세션 TTL을 더한 시각 중 이른 값을 반환한다. READY 전환 시각을 기록하지 않은 기존 세션에는 토큰 TTL을 사용한다. [UIR-REAL-12](services/real.md#실전-예매-가능-시간과-만료-안내-uir-real-12)
+
 ---
 
 ## 외부 공연 API (AGG — 브랜치 구현 중)
