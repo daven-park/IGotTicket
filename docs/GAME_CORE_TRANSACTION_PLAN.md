@@ -86,3 +86,7 @@
 화면과 실제 API 어댑터의 `showsPendingAwardAndThenTheSettledAmount`, 뒤늦은 잔액 응답의 `doesNotOverwriteNewerSubmissionWithLatePoints`와 `ignoresPointsAfterLeavingDuringBalanceRefresh`를 검증한다.
 
 공유 컨트롤러의 호출자 방어와 core 직접 제출 호환성은 `pointsStatusRejectsMissingCaller`, `keepsDirectCoreChallengeSynchronousWithSubmissionId`에서 확인한다.
+
+### GCTX-06 이미지 게시 전 격리 리허설
+
+기존 game 결과 테이블을 참조하는 지급 작업 테이블이 있으므로, 양쪽 쓰기 프로세스를 멈춘 합성 데이터 복사는 대상 결과에 행 단위 삭제와 복사를 트랜잭션으로 적용한다. 남아 있는 outbox 참조는 PostgreSQL의 외래 키로 보호한다. `test_copy_does_not_truncate_referenced_results`로 복사 SQL과 identity 복구를 확인한다. game 쓰기 단계의 지급 3건은 core 종료 전에 처리 완료, 대기 0건과 core 최초 결정 합계 60P를 확인한다. 이 리허설의 SQL을 실제 환경에서 실행하지 않는다.

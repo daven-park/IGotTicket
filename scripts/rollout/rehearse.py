@@ -24,13 +24,13 @@ def compare():
 
 
 def copy_frozen(source, target):
-    # The only two app writers are stopped. Apply both table copies and sequence repairs atomically
-    # with transaction-local TRUNCATE RESTART IDENTITY and ALTER SEQUENCE RESTART.
+    # Both writers are stopped. Delete and copy rows atomically without truncating an outbox reference.
+    # ALTER SEQUENCE RESTART remains in the same transaction as the table copies.
     statements = ["BEGIN;"]
     for table in TABLES:
         values = sql(source, f"COPY (select * from {table} order by id) TO STDOUT;")
         maximum = int(sql(source, f"select max(id) from {table}"))
-        statements += [f"TRUNCATE {table} RESTART IDENTITY;", f"COPY {table} FROM STDIN;",
+        statements += [f"DELETE FROM {table};", f"COPY {table} FROM STDIN;",
                        values, r"\.", f"ALTER SEQUENCE {table}_id_seq RESTART WITH {maximum + 1};"]
     sql(target, "\n".join(statements + ["COMMIT;"]))
     compare()
@@ -132,7 +132,8 @@ class Rehearsal:
                 "Access-Control-Request-Method": method, "Access-Control-Request-Headers": "Authorization"})
             assert status == 200 and headers["access-control-allow-origin"] == "http://localhost:5173"
             assert headers["access-control-allow-credentials"] == "true"
-        for path in ("/internal/practice", "/internal/practice/identity", "/internal/practice/names"):
+        for path in ("/internal/practice", "/internal/practice/identity", "/internal/practice/names",
+                     "/internal/practice/challenge-grants"):
             for method in ("POST", "OPTIONS"):
                 status, _, headers = self.f.request(method, path, headers={"Origin": "http://localhost:5173",
                     "Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "Authorization"})
@@ -141,6 +142,10 @@ class Rehearsal:
         for tok, ms in ((one, 101), (two, 202)):
             self.score(tok, "nol", ms)
         self.score(one, "interpark", 303)
+        until(lambda: sql(TARGET, "SELECT count(*) FROM challenge_grant_outbox WHERE completed_at IS NOT NULL") == "3")
+        assert sql(TARGET, "SELECT count(*),sum(amount) FROM challenge_grant_outbox") == "3|60"
+        assert sql(SOURCE, "SELECT count(*),sum(amount) FROM challenge_grant_receipt") == "3|60"
+        self.passed("three accepted game results settled once before freezing the writer")
         for tok, ms, basic in ((one, 101, 1000), (two, 202, 1200)):
             records = self.http("GET", RECORDS, 200, token=tok)
             expected = {"nol": ms, "basic": basic, "melon": 900}
