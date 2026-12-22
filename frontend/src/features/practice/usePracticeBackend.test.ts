@@ -35,6 +35,28 @@ it('GCTX-05 showsSavedResultWhilePointsArePending and refreshesBalanceWhenPoints
   expect(getMyPoints).toHaveBeenCalledOnce();
 });
 
+it('GCTX-05 retriesPendingStatusAndStopsAfterLeaving', async () => {
+  vi.useFakeTimers();
+  try {
+    login();
+    const challenge: PracticeResultRequest = { ...request, mode: 'challenge', venueId: null };
+    const last = deferred<{ pointsStatus: 'SETTLED'; pointsGranted: number }>();
+    vi.mocked(postResult).mockResolvedValue({ id: 23, bestUpdated: true, pointsStatus: 'PENDING' });
+    vi.mocked(getPracticePointsStatus).mockResolvedValueOnce({ pointsStatus: 'PENDING' })
+      .mockRejectedValueOnce(new Error()).mockReturnValueOnce(last.promise);
+    const { result, unmount } = renderHook(() => usePracticeBackend(challenge));
+    await act(() => result.current.upload(challenge));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await act(() => vi.advanceTimersByTimeAsync(3000));
+    expect(getPracticePointsStatus).toHaveBeenCalledTimes(3);
+    unmount();
+    await act(async () => { last.resolve({ pointsStatus: 'SETTLED', pointsGranted: 20 }); });
+    expect(getMyPoints).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 describe('UIR-PT-04 challenge registration', () => {
   it('reuses the submission id when retrying the same registration', async () => {
     login();
