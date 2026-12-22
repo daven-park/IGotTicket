@@ -1,5 +1,11 @@
 # 구현 진행 현황
 
+2026-12-22 [UIR-REAL-12](services/real.md#실전-예매-가능-시간과-만료-안내-uir-real-12)를 구현했다. 대기열 토큰 API는 UTC 만료 시각을 보낸다. 예매창은 입장 권한과 방의 만료 시각 중 이른 시각까지 남은 시간을 안내한다. 만료되면 입력을 종료하고 결과와 공연 상세로 연결한다.
+
+- 구현 전 대기열 단위·HTTP 회귀 4건과 예매창 테스트 9건이 실패했다. 구현 후 대기열 테스트 99건, 예매창 Vitest 38건, 기존 예매 Chromium 5건, Phase 7 대기열 fixture 23건과 프런트 빌드를 통과했다. 서울 시간대의 데스크톱·모바일 Chromium에서 UTC 응답과 이전 무오프셋 응답을 모킹해 날짜 선택, 만료 알림 포커스와 결과 이동을 확인했다. dev 배포는 미실행이다.
+- Windows 로컬에서 Vitest 전체 첫 실행은 4개 워커로 13건이 기본 제한 시간에 닿았다. 2개 워커와 20초 제한으로 재실행한 결과 595건이 통과했다. 프런트 변경 라인 57/57, 변경 분기 35/36을 확인했다.
+- 백엔드 전체 `check`에서는 717건 중 715건이 통과했다. Phase 7의 `repositoryReadFailurePreservesFilesAndFailsClosed`는 Windows 심볼릭 링크 권한, `repositoryRequiresOneExactBoundedJvmOption`은 Windows 경로 구분자에 따른 단언에서 실패했다. 두 테스트는 변경 전 `origin/develop`(`86312ff`)에서 개별 실행해도 같은 예외로 실패했다.
+
 2026-12-23 [포인트 정산 트러블슈팅](GAME_CORE_SETTLEMENT_TROUBLESHOOTING.md)의 격리 비교 39회를 확인했다. 결과 저장 직후 성공을 표시하고 지급은 처리 중으로 표시하며, core의 KST 최초 확정일과 확정 순서로 한도를 적용하기로 사용자가 결정했다.
 
 2026-12-21 [game 챌린지 결과와 core 포인트 지급 정합성](GAME_CORE_TRANSACTION_PLAN.md)의 실패 구간과 대안을 비교하고 PostgreSQL 폴링과 core 멱등 처리를 적용할 계획을 작성했다. 임시 PostgreSQL 16에서 폴링과 임대 회수를 확인했다. 앱 구현과 두 DB 장애 재현 테스트는 미착수다.
