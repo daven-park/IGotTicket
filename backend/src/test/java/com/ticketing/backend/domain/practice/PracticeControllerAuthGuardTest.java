@@ -51,4 +51,13 @@ class PracticeControllerAuthGuardTest {
         assertThatThrownBy(() -> controller.submit(idless, request)).isInstanceOf(UnauthorizedException.class);
         verifyNoInteractions(service);
     }
+
+    @Test
+    @DisplayName("GCTX-05 pointsStatusRejectsMissingCaller")
+    void pointsStatusRejectsMissingCaller() {
+        assertThatThrownBy(() -> controller.challengePoints(null, 72)).isInstanceOf(UnauthorizedException.class);
+        assertThatThrownBy(() -> controller.challengePoints(idless, 72)).isInstanceOf(UnauthorizedException.class);
+        verifyNoInteractions(service);
+    }
+
 }
