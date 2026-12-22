@@ -158,7 +158,7 @@ describe('UIR-REAL-07 real booking window', () => {
 
       vi.setSystemTime(new Date('2026-12-12T00:02:00Z'));
       act(() => vi.advanceTimersByTime(250));
-      expect(timer.textContent).toBe('00:00');
+      expect(screen.getByRole('timer').textContent).toBe('00:00');
       expect(screen.getByRole('alert').textContent).toBe('예매 가능 시간이 지났습니다.');
       expect(screen.queryByRole('button', { name: '좌석 선택 완료' })).toBeNull();
       expect(createBooking).not.toHaveBeenCalled();
