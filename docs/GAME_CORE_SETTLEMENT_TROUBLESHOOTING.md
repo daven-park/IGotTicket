@@ -35,3 +35,11 @@ python3 practice-game/tests/settlement_comparison.py --baseline-jar "$BASELINE_J
 ## 실제 앱 및 dev 확인 범위
 
 비교 실험은 장애 효과를 수치화했다. 새 game과 core를 함께 빌드한 뒤에는 격리 환경에서 장애 시나리오를 앱 경로로 재검증한다. GKE dev는 DEV-07에 따라 머지된 정확한 SHA로 기동하고, 로그인, 챌린지 등록, 상태 조회, 지급액과 잔액, 동일 UUID 재제출, dev 종료를 확인한다. [DEV-07](GKE_ON_DEMAND_DEV.md#dev-07-에이전트의-자동-기동과-종료)
+
+### GKE dev 기준 동작
+
+2026-12-23 DEV-07로 기준 develop `86312ffb`를 기동하고 배포 SHA와 이미지 digest를 대조했다. Mac 기기 인증을 거쳐 합성 계정의 회원가입, 로그인, 동일 UUID 제출 2회, 원장과 잔액을 확인했다. 두 제출은 각각 `201`과 20P를 반환하며 결과 ID가 달랐다. 해당 계정의 양수 원장은 1건이고 잔액은 20P였다. 첫 제출 HTTP 왕복은 1,342ms였다. 한 건의 관측값으로 성능을 판정하지 않는다. 종료 후 세션 상태 `idle`을 확인했다. [기준 빌드](https://github.com/daven-park/IGotTicket/actions/runs/50762985153)
+
+### 개선 구현의 로컬 검증
+
+별도 game JAR의 PostgreSQL 및 HTTPS fixture 계약 13건과 JUnit 8건을 통과했다. 지급 브리지가 실패해도 결과 저장에 성공하고, 동일 UUID 재전송은 같은 결과를 반환했다. 입력이 달라지면 409, 타인 지급 조회는 404이며 계약 오류 응답은 확정하지 않았다. 실제 core 컨트롤러 검증에서는 처리 기록 실패 시 양수 원장 쓰기도 롤백되고, 자정 이후와 구버전 경로에서 최초 0P가 유지되는지 검사한다.
