@@ -122,7 +122,7 @@ class StandaloneContract(unittest.TestCase):
             control.unlink()
 
     def test_gctx_replays_submission_and_exposes_only_owners_status(self):
-        score = dict(self.score(), submissionId=str(uuid.uuid4()))
+        score = dict(self.score(), siteId="interpark", submissionId=str(uuid.uuid4()))
         with self.peer_reply(503, None, operation="/internal/practice/challenge-grants"):
             status, first = self.request("POST", "results", "first", score)
             self.assertEqual(status, 201)
@@ -131,12 +131,34 @@ class StandaloneContract(unittest.TestCase):
             result_id = first["data"]["id"]
             status, repeated = self.request("POST", "results", "first", score)
             self.assertEqual((status, repeated["data"]), (201, first["data"]))
-            status, _ = self.request("POST", "results", "first", dict(score, totalMs=9))
-            self.assertEqual(status, 409)
+            for change in ({"totalMs": 9}, {"siteId": "nol"}, {"reachedRound": 3}):
+                status, _ = self.request("POST", "results", "first", dict(score, **change))
+                self.assertEqual(status, 409)
             self.assertEqual(self.request("GET", f"results?resultId={result_id}", "deleted")[0], 404)
             status, status_body = self.request("GET", f"results?resultId={result_id}", "first")
             self.assertEqual((status, status_body["data"]), (200, {"pointsStatus": "PENDING"}))
         self.assertEqual(self.wait_for_grant(result_id, "first"), 20)
+
+    def test_gctx_invalid_core_response_is_retried(self):
+        with self.peer_reply(200, {"pointsGranted": -1}, operation="/internal/practice/challenge-grants"):
+            code, result = self.request("POST", "results", "first", dict(self.score(), siteId="melon"))
+            self.assertEqual(code, 201)
+            self.assertEqual(result["data"]["pointsStatus"], "PENDING")
+            time.sleep(.8)
+            result_id = result["data"]["id"]
+            self.assertEqual(self.request("GET", f"results?resultId={result_id}", "first")[1]["data"]["pointsStatus"],
+                             "PENDING")
+        self.assertEqual(self.wait_for_grant(result_id, "first"), 20)
+
+    def test_gctx_contract_error_remains_pending(self):
+        for status in (400, 409):
+            with self.peer_reply(status, None, operation="/internal/practice/challenge-grants"):
+                code, result = self.request("POST", "results", "first", dict(self.score(), siteId="interpark"))
+                self.assertEqual(code, 201)
+                time.sleep(.8)
+                result_id = result["data"]["id"]
+            self.assertEqual(self.request("GET", f"results?resultId={result_id}", "first")[1]["data"]["pointsStatus"],
+                             "PENDING")
 
     def wait_for_grant(self, result_id, token):
         deadline = time.monotonic() + 10
