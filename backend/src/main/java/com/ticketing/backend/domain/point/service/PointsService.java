@@ -5,6 +5,9 @@ import com.ticketing.backend.domain.point.dto.PointGrant;
 import com.ticketing.backend.domain.point.dto.PointsSummary;
 import com.ticketing.backend.domain.point.entity.PointSourceType;
 import com.ticketing.backend.domain.point.repository.PointLedgerRepository;
+import com.ticketing.backend.domain.practice.dto.PracticeResultRequest;
+import com.ticketing.backend.domain.practice.dto.PracticeResultResponse;
+import com.ticketing.backend.domain.practice.entity.PracticeResult;
 import com.ticketing.backend.domain.practice.service.PracticePointsHook;
 import com.ticketing.backend.domain.real.entity.RealBet;
 import com.ticketing.backend.global.response.PageResponse;
@@ -49,8 +52,14 @@ public class PointsService implements PracticePointsHook {
         this.clock = clock;
     }
 
-    // Join the result transaction in core or start a ledger transaction for the game bridge.
     @Override
+    @Transactional
+    public PracticeResultResponse recordChallenge(Long userId, PracticeResult result, PracticeResultRequest request,
+                                                  boolean bestUpdated) {
+        int amount = grantChallenge(userId, result.getId(), request.reachedRound(), request.submissionId());
+        return new PracticeResultResponse(result.getId(), bestUpdated, amount);
+    }
+
     @Transactional
     public int grantChallenge(long userId, long resultId, int reachedRound, String submissionId) {
         return grantChallenge(userId, resultId, reachedRound, submissionId, "core");

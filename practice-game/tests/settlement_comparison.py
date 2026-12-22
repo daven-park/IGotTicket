@@ -357,20 +357,20 @@ def wait_until(probe, label, process=None):
     raise RuntimeError(f"{label} was not ready")
 
 
-def main(repeat):
-    if not JAR.is_file():
+def main(baseline_jar, repeat):
+    if not baseline_jar.is_file():
         raise RuntimeError("Build the current practice-game bootJar first")
     secret, password, store_password = (secrets.token_hex(24) for _ in range(3))
     env = dict(os.environ, POSTGRES_PASSWORD=password)
     container = run("docker", "run", "--rm", "-d", "-e", "POSTGRES_PASSWORD", "-p",
                     "127.0.0.1::5432", "postgres:16", env=env)
     try:
-        return run_comparison(container, password, store_password, secret, repeat)
+        return run_comparison(container, password, store_password, secret, baseline_jar, repeat)
     finally:
         run("docker", "stop", "-t", "3", container)
 
 
-def run_comparison(container, password, store_password, secret, repeat):
+def run_comparison(container, password, store_password, secret, baseline_jar, repeat):
     wait_until(lambda: subprocess.run(["docker", "exec", container, "pg_isready", "-h", "127.0.0.1"],
                capture_output=True).returncode == 0, "PostgreSQL")
     for database in ("practice", "ticketing"):
@@ -394,13 +394,13 @@ def run_comparison(container, password, store_password, secret, repeat):
             thread.start()
             try:
                 return run_game(db, db_port, password, server.server_port, secret, trust,
-                                store_password, cert, peer, repeat)
+                                store_password, cert, peer, baseline_jar, repeat)
             finally:
                 server.shutdown()
                 thread.join()
 
 
-def run_game(db, db_port, password, peer_port, secret, trust, store_password, cert, peer, repeat):
+def run_game(db, db_port, password, peer_port, secret, trust, store_password, cert, peer, baseline_jar, repeat):
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
         game_port = reservation.getsockname()[1]
@@ -409,7 +409,7 @@ def run_game(db, db_port, password, peer_port, secret, trust, store_password, ce
                PRACTICE_CORE_ORIGIN=f"https://localhost:{peer_port}", PRACTICE_BRIDGE_SECRET=secret)
     game = subprocess.Popen(["java", f"-Djavax.net.ssl.trustStore={trust}",
                              f"-Djavax.net.ssl.trustStorePassword={store_password}",
-                             "-jar", str(JAR), "--server.address=127.0.0.1", f"--server.port={game_port}"],
+                             "-jar", str(baseline_jar), "--server.address=127.0.0.1", f"--server.port={game_port}"],
                             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def ready():
@@ -438,11 +438,12 @@ def run_game(db, db_port, password, peer_port, secret, trust, store_password, ce
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--baseline-jar", type=Path, default=JAR)
     parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error("--repeat must be positive")
     try:
-        print(json.dumps(main(args.repeat), indent=2))
+        print(json.dumps(main(args.baseline_jar, args.repeat), indent=2))
     except subprocess.CalledProcessError as failure:
         sys.exit(f"Comparison command failed: {failure.cmd[0]} (exit {failure.returncode})")

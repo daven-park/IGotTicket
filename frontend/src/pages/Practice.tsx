@@ -35,11 +35,12 @@ export default function Practice() {
     mode: game.mode, siteId: game.siteId, venueId: game.mode === 'challenge' ? null : game.venueId,
   };
   const backend = usePracticeBackend(scope);
-  const { pointsGranted, today } = backend.uploadState;
+  const { pointsStatus, pointsGranted, today } = backend.uploadState;
   const uploadRecord = game.phase === 'GAME_OVER' ? bestForUpload(scope, game.best) : undefined;
   const uploadRequest = resultRequest(scope, uploadRecord);
-  const showChallengePoints = game.mode === 'challenge' && backend.userId !== null && pointsGranted !== undefined
+  const registeredChallenge = game.mode === 'challenge' && backend.userId !== null
     && uploadRequest !== null && backend.registeredKey === uploadKey(uploadRequest);
+  const showChallengePoints = registeredChallenge && pointsGranted !== undefined;
 
   function beginGame(): void {
     start({ venueId: contentVenueId, siteId, mode, sourceContent: content, byVenue, competition: compete });
@@ -154,6 +155,8 @@ export default function Practice() {
             realLink={<Link to="/real">실전 모의 티켓팅</Link>}
             onRestart={() => start({ venueId: game.venueId, siteId: game.siteId, mode: game.mode, ...(compete && { competition: true }) })} onChooseVenue={chooseVenue}>
             <PracticeRegistration request={uploadRequest} authenticated={backend.userId !== null} state={backend.uploadState} onRegister={registerResult} />
+            {registeredChallenge && pointsStatus === 'PENDING'
+              && <p className="practice-points-status" role="status">포인트 지급 처리 중</p>}
             {showChallengePoints && (
               <div className="practice-points-status">
                 {today ? <p>오늘 챌린지 {today.challengeGranted}P / {today.challengeCap}P</p> : (

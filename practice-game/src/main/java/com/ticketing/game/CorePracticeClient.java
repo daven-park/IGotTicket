@@ -1,9 +1,7 @@
 package com.ticketing.game;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.ticketing.backend.domain.practice.service.PracticePointsHook;
 import com.ticketing.backend.domain.practice.service.RankingNames;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -18,8 +16,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 @Component
-class CorePracticeClient implements RankingNames, PracticePointsHook {
+class CorePracticeClient implements RankingNames {
     private static final String IDENTITY_PATH = "/internal/practice/identity";
+    private static final String SETTLEMENT_PATH = "/internal/practice/challenge-grants";
     private static final int MAX_RESPONSE = 32768;
     private final URI origin;
     private final String secret;
@@ -64,9 +63,8 @@ class CorePracticeClient implements RankingNames, PracticePointsHook {
         return names;
     }
 
-    @Override
-    public int grantChallenge(long userId, long resultId, int reachedRound, String submissionId) {
-        var reply = post("/internal/points/challenge", Map.of(), new ChallengeGrant(userId, resultId, reachedRound, submissionId));
+    int grantChallenge(long userId, long resultId, int reachedRound, String submissionId) {
+        var reply = post(SETTLEMENT_PATH, Map.of(), new ChallengeGrant(userId, resultId, reachedRound, submissionId));
         var granted = reply.path("pointsGranted");
         if (!granted.isIntegralNumber() || !granted.canConvertToInt() || granted.intValue() < 0) {
             throw new BridgeUnavailable();
@@ -96,6 +94,7 @@ class CorePracticeClient implements RankingNames, PracticePointsHook {
             }
             int status = connection.getResponseCode();
             if (status == 401 && path.equals(IDENTITY_PATH)) throw new CallerRejected();
+            if (path.equals(SETTLEMENT_PATH) && (status == 400 || status == 409)) throw new GrantRejected();
             if (status != 200) throw new BridgeUnavailable();
             try (var stream = connection.getInputStream()) {
                 byte[] bytes = stream.readNBytes(MAX_RESPONSE + 1);
@@ -109,9 +108,9 @@ class CorePracticeClient implements RankingNames, PracticePointsHook {
         }
     }
 
-    @JsonInclude(JsonInclude.Include.NON_NULL)
     private record ChallengeGrant(long userId, long resultId, int reachedRound, String submissionId) {}
 
     static final class CallerRejected extends RuntimeException {}
     static final class BridgeUnavailable extends RuntimeException {}
+    static final class GrantRejected extends RuntimeException {}
 }

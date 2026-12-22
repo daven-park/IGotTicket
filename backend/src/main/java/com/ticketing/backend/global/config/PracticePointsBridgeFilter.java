@@ -13,10 +13,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 
 import static com.ticketing.backend.domain.point.controller.InternalPointsController.CHALLENGE_PATH;
+import static com.ticketing.backend.domain.point.controller.InternalPointsController.SETTLEMENT_PATH;
 
 final class PracticePointsBridgeFilter extends OncePerRequestFilter {
     private final PathPatternRequestMatcher grant =
             PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, CHALLENGE_PATH);
+    private final PathPatternRequestMatcher settle =
+            PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.POST, SETTLEMENT_PATH);
     private final byte[] secret;
 
     PracticePointsBridgeFilter(String secret) {
@@ -28,7 +31,7 @@ final class PracticePointsBridgeFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !grant.matches(request);
+        return !grant.matches(request) && !settle.matches(request);
     }
 
     @Override

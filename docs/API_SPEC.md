@@ -496,7 +496,8 @@ type RealRoundRanking = {
 | --- | --- | --- |
 | GET | `/api/points/me` | `200`, 잔액과 KST 오늘 집계 |
 | GET | `/api/points/history?page=0&size=20` | `200`, 포인트 지급 이력 `PageResponse` |
-| POST | `/api/practice/results` | 기존 `201` 응답의 `data`에 필수 정수 `pointsGranted` 추가 |
+| POST | `/api/practice/results` | `201`, game 챌린지에는 지급 상태 추가, 지급 확정 시 정수 `pointsGranted` |
+| GET | `/api/practice/results?resultId=42` | game 챌린지 본인 지급 상태 `200`, 미존재 또는 다른 계정 결과 `404` |
 | GET | `/api/real/rooms/{roomId}/result` | 기존 `200 RealResult` 또는 `RealPublicResult`의 `data`에 필수 정수 `pointsGranted`, 객체 `pointsBySource` 추가 |
 
 `/api/points/**`는 Bearer 로그인이 필요하며 요청자 본인의 원장만 반환한다. 인증이 없거나 유효하지 않으면 `401`이다. 챌린지 제출의 선택 필드와 실전 결과 응답은 아래 계약을 따른다.
@@ -542,7 +543,7 @@ type RealRoundRanking = {
 
 `POST /api/practice/results`는 선택 UUID 문자열 `submissionId`를 받는다. 챌린지 등록을 재시도할 때 같은 사용자와 ID로 이미 확정된 지급이 있으면 최초 지급 금액을 반환한다. 프론트는 대기 중인 등록별 UUID를 브라우저에 저장해 새로고침 후에도 재사용하고 제출이 성공하면 지운다. [포인트 지급 계약](services/points.md)을 따른다.
 
-챌린지 제출 성공 응답 예시는 부분 지급 10P다. 제출 결과의 지급이 없거나 챌린지 외 모드면 `pointsGranted`는 0이다. 프론트는 제출 성공 후 `GET /api/points/me`에서 오늘 누적액을 읽는다.
+챌린지 제출 성공 응답 예시는 부분 지급 10P다. 제출 결과의 지급이 없거나 챌린지 외 모드면 `pointsGranted`는 0이다. game 챌린지의 지급 상태가 `PENDING`이면 금액은 응답에서 생략한다. 프론트는 지급 확정 후 `GET /api/points/me`에서 오늘 누적액을 읽는다.
 
 ```json
 {
@@ -552,7 +553,7 @@ type RealRoundRanking = {
 }
 ```
 
-game은 TLS와 `X-Practice-Service` 브리지 인증으로 core의 `POST /internal/points/challenge`를 호출한다. 요청은 `{ userId, resultId, reachedRound, submissionId? }`이며 `userId`, `resultId`는 양의 정수, `reachedRound`는 1~10000 정수, `submissionId`는 선택 UUID 문자열이다. 성공 시 `200`과 래퍼 없는 `{ "pointsGranted": 10 }`을 반환한다. 활성 브리지의 인증 실패는 `403`, 잘못된 요청은 `400`이다. 출처 키와 재시도는 [포인트 서비스](services/points.md#트랜잭션과-응답)를 따른다.
+기존 game의 지급 API는 TLS와 `X-Practice-Service` 브리지 인증이 필요한 core의 `POST /internal/points/challenge`다. 새로운 game 작업자는 [신규 정산 API](GAME_CORE_TRANSACTION_PLAN.md#구현-계약)를 호출한다. 기존 API에서 요청은 `{ userId, resultId, reachedRound, submissionId? }`이며 `userId`, `resultId`는 양의 정수, `reachedRound`는 1~10000 정수, `submissionId`는 선택 UUID 문자열이다. 성공 시 `200`과 래퍼 없는 `{ "pointsGranted": 10 }`을 반환한다. 활성 브리지의 인증 실패는 `403`, 잘못된 요청은 `400`이다. 출처 키와 재시도는 [포인트 서비스](services/points.md#트랜잭션과-응답)를 따른다.
 
 실전 결과의 `pointsBySource`는 해당 방과 참가자의 개인 성공, 공용 성공, 공용 참여 지급액을 각각 정수로 담는다. 세 키를 항상 반환하며 지급 기록이 없는 항목은 0이다. `pointsGranted`는 이 세 값의 합이다. 배수 도전 차감과 지급은 별도 도전 조회에서 확인한다. 두 모드 모두 원장에 지급이 없으면 0이다. 기존처럼 개인 응답에는 `mode`를 생략한다.
 

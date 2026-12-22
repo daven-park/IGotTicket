@@ -27,10 +27,10 @@ game은 결과와 최고 기록을 저장하는 트랜잭션 안에서 core의 H
 ```sh
 bash backend/gradlew -p practice-game test bootJar --quiet
 bash backend/gradlew -p backend test --tests '*InternalPointsControllerTest' --quiet
-python3 practice-game/tests/settlement_comparison.py --repeat 3
+python3 practice-game/tests/settlement_comparison.py --baseline-jar "$BASELINE_JAR" --repeat 3
 ```
 
-[비교 실행기](../practice-game/tests/settlement_comparison.py)는 임시 PostgreSQL과 앱 프로세스를 종료하고 합성 집계만 반환한다. 현재 방식을 재현할 때는 기준 소스의 game JAR를 사용한다.
+[비교 실행기](../practice-game/tests/settlement_comparison.py)는 임시 PostgreSQL과 앱 프로세스를 종료하고 합성 집계만 반환한다. 현재 방식을 재현할 때는 기준 소스 `86312ff`에서 먼저 game JAR를 빌드하고 그 경로를 `BASELINE_JAR`로 지정한다. 의존성은 현재 브랜치와 같다.
 
 ## 실제 앱 및 dev 확인 범위
 
