@@ -82,3 +82,5 @@
 작업자 상태 전이는 `ChallengeGrantWorkerTest`의 `doesNotSendWhenClaimIsEmptyOrFails`, `completesRetriesAndBlocksByFailureType`에서 확인한다. HTTP fixture의 `test_gctx_invalid_core_response_is_retried`, `test_gctx_contract_error_remains_pending`으로 브리지의 임시 오류와 계약 오류를 검증한다.
 
 결과 재사용과 조회 보완은 `PracticeResultServiceTest`의 `replaysExistingChallengeWithoutWriting`, `PracticeResultControllerTest`의 `returnsPrivateSettlementStatesAndSubmissionConflict`로 검증한다. 화면의 임시 조회 실패와 종료는 `retriesPendingStatusAndStopsAfterLeaving`을 사용한다.
+
+화면과 실제 API 어댑터의 `showsPendingAwardAndThenTheSettledAmount`, 뒤늦은 잔액 응답의 `doesNotOverwriteNewerSubmissionWithLatePoints`와 `ignoresPointsAfterLeavingDuringBalanceRefresh`를 검증한다.
