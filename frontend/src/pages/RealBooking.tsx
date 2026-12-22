@@ -1,5 +1,5 @@
 import { initialCheckout, PaymentOptions, siteNames } from '../features/ticket/TicketUI';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { createBooking } from '../api/booking';
 import { getSeats } from '../api/concert';
@@ -17,6 +17,7 @@ const steps = ['관람일 및 회차', '좌석 선택', '가격', '예매 확인
 type Step = 0 | 1 | 2 | 3;
 const secondary = 'min-h-11 border border-[#c7c7cc] bg-white px-3 text-sm font-semibold disabled:text-[#76767a]';
 const primary = 'ticket-primary';
+const windowStyle = 'min-h-dvh bg-[var(--wash)] px-3 py-4 font-logo text-[#0a0a0a] sm:px-4 sm:py-8';
 const stepColors = {
   current: 'bg-[var(--ticket)] font-extrabold text-white',
   done: 'bg-[var(--wash)] font-bold text-[var(--ticket)]',
@@ -27,11 +28,14 @@ export default function RealBooking() {
   const { roomId } = useParams();
   const location = useLocation();
   const admission: QueueToken | undefined = location.state?.admission;
+  // The previous queue API serialized UTC as a local date-time without a suffix.
+  const timestamp = admission?.expiresAt?.replace(/(T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/, '$1Z');
+  const admissionDeadline = Date.parse(timestamp ?? '');
 
-  if (!admission?.token || !Number.isFinite(Date.parse(admission.expiresAt))) {
+  if (!admission?.token || !Number.isFinite(admissionDeadline)) {
     return <BookingMessage label="대기열 입장 권한이 필요합니다." roomId={Number(roomId)} />;
   }
-  return <BookingLoader key={roomId} roomId={Number(roomId)} admission={admission} />;
+  return <BookingLoader key={roomId} roomId={Number(roomId)} admission={admission} admissionDeadline={admissionDeadline} />;
 }
 
 function BookingMessage({ label, roomId }: { label: string; roomId: number }) {
@@ -45,7 +49,7 @@ function BookingMessage({ label, roomId }: { label: string; roomId: number }) {
   );
 }
 
-function BookingLoader({ roomId, admission }: { roomId: number; admission: QueueToken }) {
+function BookingLoader({ roomId, admission, admissionDeadline }: { roomId: number; admission: QueueToken; admissionDeadline: number }) {
   const [room, setRoom] = useState<RealRoom>();
   const [failed, setFailed] = useState(false);
 
@@ -63,13 +67,13 @@ function BookingLoader({ roomId, admission }: { roomId: number; admission: Queue
   if (!room) return <main className="p-6"><p role="status">예매 정보를 불러오는 중입니다.</p></main>;
   if (room.concertId !== admission.concertId) return <BookingMessage label="이 공연의 대기열 입장 권한이 필요합니다." roomId={roomId} />;
   if (room.status === 'CLOSED') return <Navigate to={`/real/${roomId}/result`} replace />;
-  return <BookingWindow room={room} admission={admission} />;
+  return <BookingWindow room={room} token={admission.token} expiresAt={Math.min(admissionDeadline, Date.parse(room.expiresAt))} />;
 }
 
-function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 'CLOSED' }>; admission: QueueToken }) {
+function BookingWindow({ room, token, expiresAt }: { room: Exclude<RealRoom, { status: 'CLOSED' }>; token: string; expiresAt: number }) {
   const { briefing, concertId, roomId } = room;
   const navigate = useNavigate();
-  const { offset } = useServerOffset();
+  const { offset, failed: clockFailed } = useServerOffset();
   const [now, setNow] = useState(Date.now);
   const [checkout, setCheckout] = useState(initialCheckout);
   const [step, setStep] = useState<Step>(0);
@@ -85,11 +89,14 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
   const submitting = useRef(false);
   const mounted = useRef(false);
   const stageRef = useRef<HTMLDivElement>(null);
+  const focusExpiry = useCallback((heading: HTMLHeadingElement | null) => { heading?.focus(); }, []);
   const resultPath = `/real/${roomId}/result`;
-  const expiresAt = Date.parse(admission.expiresAt);
-  const remaining = Math.max(0, Math.ceil((expiresAt - now - (offset ?? 0)) / 1000));
+  const clockPending = offset === null && !clockFailed;
+  const clockOffset = offset ?? 0;
+  const remaining = Math.max(0, Math.ceil((expiresAt - now - clockOffset) / 1000));
   const expired = remaining === 0;
-  const needsCaptcha = step === 1 && !verified && (briefing.flow !== 'melon' || zone !== undefined) && !expired;
+  const canBook = !clockPending && !expired;
+  const needsCaptcha = canBook && step === 1 && !verified && (briefing.flow !== 'melon' || zone !== undefined);
   const inventory = loadingSeats || seatLoadFailed ? undefined : seats;
   const selectedSeatLabel = seat ? `${seat.grade}석 ${seatLabel(seat)}` : '—';
   const displayPrice = seat ? `${realNumber.format(seat.price)}원` : '';
@@ -101,7 +108,7 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
 
   useEffect(() => {
     if (!needsCaptcha) stageRef.current?.focus();
-  }, [step, zone, needsCaptcha, expired]);
+  }, [step, zone, needsCaptcha, canBook]);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -165,12 +172,12 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
   }
 
   async function confirm() {
-    if (submitting.current || !seat || step !== 3 || !verified || Date.now() + (offset ?? 0) >= expiresAt) return;
+    if (submitting.current || !seat || step !== 3 || !verified || Date.now() + clockOffset >= expiresAt) return;
     submitting.current = true;
     setSubmission(true);
     setError('');
     try {
-      const booking = await createBooking({ concertId, seatId: seat.id }, admission.token);
+      const booking = await createBooking({ concertId, seatId: seat.id }, token);
       if (mounted.current) navigate(resultPath, { state: { bookingId: booking.id }, replace: true });
     } catch (failure) {
       if (!mounted.current) return;
@@ -193,18 +200,50 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
     }
   }
 
+  const header = (
+    <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ticket-mast px-4 py-2.5 text-sm">
+      <strong>{siteNames[briefing.flow]}</strong>
+      <h1 className="min-w-0 [overflow-wrap:anywhere] font-bold">예매, {briefing.title}</h1>
+      <div className="flex items-center gap-2 text-sm">
+        <span id="remaining-label">예매 가능 시간</span>
+        <span role="timer" aria-labelledby="remaining-label" className="font-mono font-bold text-current">{clockPending ? '—' : formatDuration(remaining * 1000)}</span>
+      </div>
+    </header>
+  );
+
+  if (!canBook) {
+    return (
+      <main data-ticket={briefing.flow} className={windowStyle}>
+        <div className="mx-auto max-w-[1040px] bg-white shadow-[0_16px_48px_#0007]">
+          {header}
+          {clockPending ? (
+            <p role="status" className="p-6 text-sm">서버 시각을 확인하는 중입니다.</p>
+          ) : (
+            <section className="space-y-4 p-5 sm:p-8">
+              {submission ? (
+                <p role="status">예매 확정 결과를 확인하는 중입니다.</p>
+              ) : (
+                <>
+                  <h2 ref={focusExpiry} role="alert" tabIndex={-1} className="text-lg font-extrabold text-rose-700">예매 가능 시간이 지났습니다.</h2>
+                  <p className="text-sm text-[#555]">결과를 확인하거나 공연 상세에서 다시 예매할 수 있어요.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Link to={resultPath} replace className={`${primary} inline-flex items-center text-sm`}>결과 보기</Link>
+                    <Link to={`/real/${roomId}`} replace className={`${secondary} inline-flex items-center`}>공연 상세로 돌아가기</Link>
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+        </div>
+      </main>
+    );
+  }
+
   return (
-    <main data-ticket={briefing.flow} className="min-h-dvh bg-[var(--wash)] px-3 py-4 font-logo text-[#0a0a0a] sm:px-4 sm:py-8">
+    <main data-ticket={briefing.flow} className={windowStyle}>
       <div className="mx-auto max-w-[1040px]" inert={needsCaptcha}>
         <div className="bg-white shadow-[0_16px_48px_#0007]">
-          <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 ticket-mast px-4 py-2.5 text-sm">
-            <strong>{siteNames[briefing.flow]}</strong>
-            <h1 className="min-w-0 [overflow-wrap:anywhere] font-bold">예매, {briefing.title}</h1>
-            <div className="flex items-center gap-2 text-sm">
-              <span id="remaining-label">예매 가능 시간</span>
-              <span role="timer" aria-labelledby="remaining-label" className="font-mono font-bold text-current">{formatDuration(remaining * 1000)}</span>
-            </div>
-          </header>
+          {header}
           <nav aria-label="예매 단계">
             <ol className="grid grid-cols-4 border-b border-[#e0e0e0] text-center">
               {steps.map((label, index) => (
@@ -218,14 +257,9 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
           </nav>
           <div className="grid md:min-h-[640px] md:grid-cols-[minmax(0,1fr)_minmax(248px,29%)]">
             <div ref={stageRef} tabIndex={-1} role="group" aria-label={steps[step]} className="min-w-0 space-y-4 p-4 focus:outline-none sm:p-7">
-              {expired && (
-                <div className="space-y-2">
-                  <p role="alert" className="font-semibold text-rose-700">예매 가능 시간이 지났습니다.</p>
-                  <Link to={resultPath} className="inline-flex min-h-11 items-center text-sm underline">결과 보기</Link>
-                </div>
-              )}
+              <p className="border-l-2 border-[var(--ticket)] bg-[var(--wash)] px-3 py-2 text-sm font-semibold">남은 시간 안에 예매 확정까지 완료해 주세요.</p>
               {error && <p role="alert" className="rounded bg-rose-50 p-3 text-sm text-rose-800">{error}</p>}
-              <div inert={expired}>
+              <div>
                 {step === 0 && <RoundPicker rounds={briefing.rounds} selected={round} onSelect={selectRound} />}
                 {step === 1 && (
                   <>
@@ -320,13 +354,13 @@ function BookingWindow({ room, admission }: { room: Exclude<RealRoom, { status: 
                 <dt>선택 좌석</dt><dd>{selectedSeatLabel}</dd>
               </dl>
               <div className="mt-auto grid grid-cols-[1fr_2fr] gap-2">
-                <button type="button" className={secondary} onClick={previous} disabled={step === 0 || expired || submission || loadingSeats}>이전</button>
+                <button type="button" className={secondary} onClick={previous} disabled={step === 0 || submission || loadingSeats}>이전</button>
                 {step === 3 ? (
-                  <button type="button" className={primary} onClick={() => void confirm()} disabled={expired || submission}>
+                  <button type="button" className={primary} onClick={() => void confirm()} disabled={submission}>
                     {submission ? '예매 확인 중' : '예매 확정'}
                   </button>
                 ) : (
-                  <button type="button" className={primary} onClick={next} disabled={expired || submission || (step === 0 && !round) || (step === 1 && (!seat || loadingSeats || seatLoadFailed))}>{step === 1 ? '좌석 선택 완료' : '다음 단계'}</button>
+                  <button type="button" className={primary} onClick={next} disabled={submission || (step === 0 && !round) || (step === 1 && (!seat || loadingSeats || seatLoadFailed))}>{step === 1 ? '좌석 선택 완료' : '다음 단계'}</button>
                 )}
               </div>
             </aside>

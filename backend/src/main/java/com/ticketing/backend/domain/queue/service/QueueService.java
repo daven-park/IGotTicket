@@ -29,7 +29,6 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.Base64;
 import java.util.Map;
 import java.util.List;
@@ -448,9 +447,12 @@ public class QueueService {
         }
 
         metrics.queueTokenIssued();
-        return new QueueTokenResponse(token,
-                session.concertId(),
-                LocalDateTime.now().plusSeconds(queueProperties.tokenTtlSeconds()));
+        Instant expiresAt = clock.instant().plusSeconds(queueProperties.tokenTtlSeconds());
+        if (session.readyAt() != null) {
+            Instant readyDeadline = Instant.parse(session.readyAt()).plusSeconds(queueProperties.readyTtlSeconds());
+            if (readyDeadline.isBefore(expiresAt)) expiresAt = readyDeadline;
+        }
+        return new QueueTokenResponse(token, session.concertId(), expiresAt);
     }
 
     private QueueSession loadOwnedSession(Authentication authentication, UUID uuid) {
@@ -484,7 +486,8 @@ public class QueueService {
                 concertId,
                 status,
                 Objects.toString(fields.get(OWNER_CLIENT_ID_FIELD), null),
-                "REAL".equals(fields.get("kind")) ? ConcertKind.REAL : ConcertKind.NORMAL
+                "REAL".equals(fields.get("kind")) ? ConcertKind.REAL : ConcertKind.NORMAL,
+                Objects.toString(fields.get("readyAt"), null)
         );
     }
 
@@ -534,7 +537,7 @@ public class QueueService {
             redisTemplate.opsForHash().put(sessionKey, OWNER_CLIENT_ID_FIELD, ownerClientId);
         }
 
-        QueueSession session = new QueueSession(uuid, userId, concertId, status, ownerClientId, kind);
+        QueueSession session = new QueueSession(uuid, userId, concertId, status, ownerClientId, kind, null);
         if (status == QueueSessionStatus.WAITING
                 && redisTemplate.opsForZSet().rank(QueueRedisKeys.waiting(concertId), uuid.toString()) == null) {
             Phase7RequestDiagnostics.record(WAITING_MEMBER_MISSING, attempt);
@@ -578,10 +581,11 @@ public class QueueService {
     }
 
     private record QueueSession(
-            UUID uuid, Long userId, Long concertId, QueueSessionStatus status, String ownerClientId, ConcertKind kind
+            UUID uuid, Long userId, Long concertId, QueueSessionStatus status, String ownerClientId, ConcertKind kind,
+            String readyAt
     ) {
         private QueueSession withOwnerClientId(String clientId) {
-            return new QueueSession(uuid, userId, concertId, status, clientId, kind);
+            return new QueueSession(uuid, userId, concertId, status, clientId, kind, readyAt);
         }
     }
 }
