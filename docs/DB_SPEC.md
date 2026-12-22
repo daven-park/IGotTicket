@@ -16,7 +16,7 @@ Cloud SQL 연결과 데이터 실험 기록은 GCP에서 수행한 이력으로 
 - [V1 초기 스키마](../backend/src/main/resources/db/migration/V1__initial_schema.sql): 전체 컬럼·FK·UNIQUE·CHECK·인덱스
 - [V2 개발 시드](../backend/src/main/resources/db/migration/V2__seed_development_data.sql)
 - [V3 재고 보정](../backend/src/main/resources/db/migration/V3__reconcile_concert_seat_inventory.sql): 좌석 기준 집계와 재고 범위 CHECK
-- 현재 저장소의 core Flyway migration은 V14까지 있다. V9~V14의 역할은 아래 절에 정리한다.
+- 이 브랜치의 core Flyway migration은 V15까지 정의한다. V9~V15의 역할은 아래 절에 정리한다.
 - [변경 절차](FLYWAY_MIGRATION_GUIDE.md): 적용된 migration 대신 새 버전 추가
 
 ## 주요 관계·제약
@@ -176,3 +176,7 @@ core의 [V12 migration](../backend/src/main/resources/db/migration/V12__real_bet
 ## 실전 데이터 보관 V14
 
 [V14 migration](../backend/src/main/resources/db/migration/V14__real_room_retention.sql)은 닫힌 방의 `real_rooms.concert_id`를 NULL로 둘 수 있게 한다. 정리 시 `archived_sold_out`에 삭제 직전 재고가 0인지 저장하고, 예매 결과에 필요한 좌석 등급, 구역, 행, 번호를 `real_room_entries.booked_seat_*`에 보존한 뒤 `booked_seat_id`를 NULL로 바꾼다. 기존 종료 시각이 없는 방은 소유자의 예매 시각 또는 만료 시각으로 보정한다. 정리는 트랜잭션을 배치별로 나누고 대상이 없어질 때까지 반복한다. [실전 서비스](services/real.md#결정-2026-12-13-pr-217-검수)
+
+## 실전 최초 예상 대기 시간 V15
+
+`real_room_entries.estimated_queue_wait_seconds`에는 첫 대기열 순번과 함께 0 이상의 예상 초를 기록한다. 입장 전이나 이전 회차의 값은 `NULL`이다. V14의 공연과 좌석 정리가 진행된 후에도 결과의 예상 초를 보존한다. [UIR-REAL-13](services/real.md#실전-결과의-최초-대기-인원과-예상-대기-시간-uir-real-13)

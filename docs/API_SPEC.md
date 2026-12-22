@@ -393,6 +393,7 @@ type RealResult = {
   clickMs: number | null;
   queuePosition: number | null;
   queueTotal: number | null;
+  estimatedQueueWaitSeconds: number | null;
   realCount: 1;
   botCount: number;
   seat: { grade: RealGrade; section: RealZone; row: string; number: number } | null;
@@ -404,6 +405,7 @@ type RealResult = {
 - `startsAt`는 회차의 KST 오프셋을 포함한 ISO 8601 문자열이다. `openAt`, `expiresAt`은 UTC ISO 8601 문자열이다. `targetRound`는 `rounds[].round` 값이다. 모든 템플릿의 관람 시간은 150분, 관람 등급은 8세 이상으로 고정한다. 화면은 제목으로 CSS 포스터를 생성하며 `imageUrl`은 항상 `null`이다.
 - `seatOptions`는 잠긴 값까지 오름차순으로 반환한다. `available`은 서버 설정의 상한을 반영한다. `botOptions`와 `waitOptions`도 오름차순이다. `waitMinutes` 생략 시 5분을 쓴다.
 - 결과는 소유자의 첫 성공 예매가 있으면 `SUCCESS`, 확보한 좌석이 없고 전체 잔여석이 0이면 `SOLD_OUT`, 그 외에는 `NOT_FINISHED`다. 클릭 전에는 `clickMs`, `queuePosition`, `queueTotal`이 모두 `null`이다. 클릭 뒤 `queuePosition`은 최초 진입 직후의 1부터 시작하는 실제 대기열 순번이다. `queueTotal`은 결과에 표시하는 전체 경쟁 인원(`realCount + botCount`)이다. SSE의 `totalWaiting`은 현재 대기 인원이다. `seat`와 `totalMs`에는 첫 성공 예매의 좌석과 `booked_at − open_at`의 ms를 사용한다. 성공 전에는 두 값이 `null`이다.
+- 개인·공용 결과의 `estimatedQueueWaitSeconds`는 최초 대기열 입장 시 서버가 계산한 입장 속도 기준 예상 대기 시간(초)이다. 예매 성공 여부와 관계없이 보존한다. 입장 전이나 기존 기록에 추정치가 없으면 `null`이다. [UIR-REAL-13](services/real.md#실전-결과의-최초-대기-인원과-예상-대기-시간-uir-real-13)
 
 | 조건 | HTTP | `code` |
 | --- | --- | --- |

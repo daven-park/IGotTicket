@@ -121,6 +121,20 @@
 | 만료된 상태로 들어오거나 진행 중 제한 시간에 닿으면 날짜·회차·보안문자 등 입력 화면을 만료 안내로 바꾼다. 안내에 초점을 두고 `결과 보기`와 `공연 상세로 돌아가기`를 제공한다. 결과나 상세로 이동할 때 만료 예매창의 이력 항목을 교체한다. | `RealRoom.test.tsx`의 `UIR-REAL-12 focuses expiry guidance on entry and opens either destination (%s)`, `UIR-REAL-12 replaces an open CAPTCHA when time expires`, 기존 `UIR-MK-11` 시간 경계 단언 |
 | 예매 확정 응답을 기다리는 중 시간에 닿으면 확인 중임을 안내한다. 성공하면 실제 결과로 이동하고 실패하면 만료 안내를 보여 준다. | `RealRoom.test.tsx`의 `UIR-REAL-12 waits for in-flight confirmation at the deadline (success: %s)` |
 
+### 실전 결과의 최초 대기 인원과 예상 대기 시간 (UIR-REAL-13)
+
+| 항목 | 결정 |
+| --- | --- |
+| 결과 안내 | **사용자 결정:** 연습 결과에서 대기열에 처음 들어갔을 때 내 앞에 몇 명이 있었는지와 당시의 예상 대기 시간을 알려 준다. |
+| 계산 기준 | **작성자 제안:** 앞 인원은 저장한 최초 순번에서 1을 뺀 값이다. 예상 대기 시간은 최초 입장 응답과 같은 입장 속도 기준 추정치를 초 단위로 저장한다. 정원이나 빈자리 상황으로 실제 대기는 달라질 수 있다. |
+
+| 수락 기준 | 테스트 |
+| --- | --- |
+| 개인·공용의 첫 순번과 예상 초를 함께 저장하고 결과로 반환한다. 상태 조회, 재입장과 세션 교체가 이전 기록을 덮어쓰지 않는다. | `RealQueueEntryTest`의 `UIR-REAL-13 saves the first queue estimate in the result`, `RealPublicQueueEntryTest`의 `UIR-ROUND-03 fills the joined user's first queue record and preserves it on retry` |
+| Redis 입장 성공 후 첫 결과 기록이 누락되면 WAITING과 READY 모두 Redis의 최초 순번을 사용해 복구한다. 최초 Redis 메타데이터가 없는 WAITING 세션은 기존 순번 복구 경로를 적용하고 예상 초는 비워 둔다. | `RealQueueEntryTest`의 `UIR-REAL-13 recovers the first estimate after the queue advances`, `UIR-REAL-13 keeps the estimate unknown when the first queue position is missing`, `READY re-entry restores a missing entry using the original queue position and total` |
+| 예매 성공, 매진, 미완료 모두 예상 초를 조회할 수 있다. 최초 입장 이전과 V15 이전 기록의 예상 초는 `null`이다. | `RealRoomControllerTest.result_returnsAllOutcomes` |
+| 결과 카드에서 최초 순번을 기준으로 내 앞 인원을 표시한다. 예상 초가 있으면 분·초 또는 초로 표시해 실제 총 소요와 구분한다. 기존 응답에 예상 초가 없으면 앞 인원만 표시하고, 진입 기록이 없으면 두 안내를 숨긴다. | `RealRoom.test.tsx`의 `UIR-REAL-13 shows people ahead and the first estimate in the result (%s seconds)`, `UIR-REAL-13 shows people ahead for older results without an estimate`, 기존 미완료 결과 테스트 |
+
 ### 결정 (2026-12-13, PR #200 검수)
 
 | 항목 | 결정 |
