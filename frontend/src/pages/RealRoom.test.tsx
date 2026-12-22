@@ -342,6 +342,30 @@ describe('UIR-REAL-07 real booking window', () => {
 });
 
 describe('UIR-REAL-08 results', () => {
+  it.each([[81, '약 1분 21초'], [60, '약 1분'], [1, '약 1초']])(
+    'UIR-REAL-13 shows people ahead and the first estimate in the result (%s seconds)', async (seconds, estimate) => {
+      const queuePosition = seconds === 1 ? 1 : 31;
+      const result = { ...success, queuePosition, estimatedQueueWaitSeconds: seconds };
+      vi.mocked(getRealResult).mockResolvedValue(result);
+      show('result');
+
+      const summary = within(await screen.findByRole('region', { name: '예매 기록 요약' }));
+      expect(summary.getByText(`입장 당시 내 앞에 ${queuePosition - 1}명`)).toBeTruthy();
+      expect(summary.getByText('입장 당시 예상 대기')).toBeTruthy();
+      expect(summary.getByText(estimate)).toBeTruthy();
+      expect(summary.getByText('12.430초')).toBeTruthy();
+    },
+  );
+
+  it('UIR-REAL-13 shows people ahead for older results without an estimate', async () => {
+    vi.mocked(getRealResult).mockResolvedValue(success);
+    show('result');
+
+    const summary = within(await screen.findByRole('region', { name: '예매 기록 요약' }));
+    expect(summary.getByText('입장 당시 내 앞에 30명')).toBeTruthy();
+    expect(summary.queryByText('입장 당시 예상 대기')).toBeNull();
+  });
+
   it('shows click time, queue position, participant counts, seat and total time', async () => {
     vi.mocked(getRealResult).mockResolvedValue(success);
     show('result');
@@ -361,6 +385,8 @@ describe('UIR-REAL-08 results', () => {
     expect(await screen.findByRole('heading', { name: '예매 미완료' })).toBeTruthy();
     expect(screen.getByText('클릭 기록').nextElementSibling?.textContent).toBe('—');
     expect(screen.getByText('대기 순번').nextElementSibling?.textContent).toBe('—');
+    expect(screen.queryByText(/입장 당시 내 앞에/)).toBeNull();
+    expect(screen.queryByText('입장 당시 예상 대기')).toBeNull();
     expect(screen.getByText('좌석 미확보')).toBeTruthy();
     expect(screen.getByText('총 소요').nextElementSibling?.textContent).toBe('—');
   });
