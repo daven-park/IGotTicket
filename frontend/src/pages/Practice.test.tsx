@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import Practice from './Practice';
@@ -113,13 +113,13 @@ describe('UIR-PT-02 challenge result points', () => {
       return { data: { data: { pointsStatus: 'SETTLED', pointsGranted: 10 } } };
     });
 
-    fireEvent.click(dialog.getByRole('button', { name: '랭킹 등록' }));
+    await act(async () => fireEvent.click(dialog.getByRole('button', { name: '랭킹 등록' })));
     expect(await dialog.findByText('포인트 지급 처리 중')).toBeTruthy();
     expect((dialog.getByRole('button', { name: '등록 완료' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(get).toHaveBeenCalledWith('/api/practice/results', { params: { resultId: 42 } });
+    await waitFor(() => expect(get).toHaveBeenCalledWith('/api/practice/results', { params: { resultId: 42 } }));
     expect(get).not.toHaveBeenCalledWith('/api/points/me');
 
-    settle();
+    await act(async () => settle());
     expect(await dialog.findByText('획득 포인트 10P')).toBeTruthy();
     expect(await dialog.findByText('오늘 챌린지 290P / 300P')).toBeTruthy();
     expect(dialog.queryByText('포인트 지급 처리 중')).toBeNull();
