@@ -76,3 +76,5 @@
 
 - 대기 건수, 가장 오래 기다린 시간, 재시도 횟수, 조치 필요 건수를 관측한다. 같은 지급 작업의 재처리는 기존 키를 사용한다. 로그에는 고정 사유 코드와 집계만 남긴다. 구현 스펙에 일시 장애와 계약상 실패의 분류, 재시도 간격, 경보 기준, 재개 절차를 정한다.
 - 기존 UUID 지급 키와 game 결과 사이에는 DB에 저장된 공통 UUID가 없다. `challenge:<resultId>`는 출처도 구분할 수 없다. 과거 0P 결정도 따로 남아 있지 않다. 출처와 결과 ID를 확인할 수 있는 키부터 읽기 전용으로 대조하고, UUID와 출처 불명 건은 추가 증거가 있을 때만 연결 후보로 분류한다. 누락 결과의 원본 값을 입증할 수 있는지와 복구 또는 정정 기준을 별도 작업에서 검토한다.
+
+2026-12-23 1차 앱 테스트에서는 `InternalPointsControllerTest`의 `requires bridge authentication and an id on the settlement contract`, `usePracticeBackend.test.ts`의 `showsSavedResultWhilePointsArePending and refreshesBalanceWhenPointsSettle`, `practice-game/tests/test_candidate.py`의 `test_gctx_replays_submission_and_exposes_only_owners_status`와 `test_gctx_keeps_committed_result_during_grant_failure`를 사용한다.
