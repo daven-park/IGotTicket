@@ -160,6 +160,10 @@ class InternalPointsControllerTest extends PointsTestSupport {
         time(MIDNIGHT);
         mvc.perform(settlement(user, key, 71, 4)).andExpect(status().isOk())
                 .andExpect(jsonPath("$.pointsGranted").value(0));
+        mvc.perform(grant(user).header("X-Practice-Service", SECRET).content("""
+                        {"userId":%d,"resultId":72,"reachedRound":4,"submissionId":"%s"}
+                        """.formatted(user, key))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.pointsGranted").value(0));
         assertThat(amounts(user)).containsExactly(300);
         assertThat(db.queryForList("SELECT amount FROM challenge_grant_receipt WHERE user_id = ? AND submission_id = ?",
                 Integer.class, user, key)).containsExactly(0);
