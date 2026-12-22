@@ -6,7 +6,9 @@ import { createBooking } from '../api/booking';
 import { getSeats } from '../api/concert';
 import { enterQueue, getQueueStatus, getQueueToken } from '../api/queue';
 import { getRealResult, getRealRoom } from '../api/real';
+import { getServerTime } from '../api/time';
 import { useQueueSSE } from '../hooks/useQueueSSE';
+import { __resetServerOffsetForTests } from '../hooks/useServerOffset';
 import { useAuthStore } from '../store/authStore';
 import { saveQueueTabSession } from '../utils/queueTab';
 import type { Booking } from '../types/booking';
@@ -49,6 +51,7 @@ let admission: { token: string; concertId: number; expiresAt: string };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  __resetServerOffsetForTests();
   vi.setSystemTime(testClock);
   localStorage.clear();
   sessionStorage.clear();
@@ -156,8 +159,8 @@ describe('UIR-REAL-07 real booking window', () => {
       vi.setSystemTime(new Date('2026-12-12T00:02:00Z'));
       act(() => vi.advanceTimersByTime(250));
       expect(timer.textContent).toBe('00:00');
-      expect(screen.getByText('예매 가능 시간이 지났습니다.')).toBeTruthy();
-      expect(screen.getByRole<HTMLButtonElement>('button', { name: '좌석 선택 완료' }).disabled).toBe(true);
+      expect(screen.getByRole('alert').textContent).toBe('예매 가능 시간이 지났습니다.');
+      expect(screen.queryByRole('button', { name: '좌석 선택 완료' })).toBeNull();
       expect(createBooking).not.toHaveBeenCalled();
     } finally {
       cleanup();
@@ -522,13 +525,66 @@ describe('UIR-REAL-11 booking expiry and retry', () => {
     expect(createBooking).not.toHaveBeenCalled();
   });
 
-  it('disables booking after the admission expires', async () => {
+  it.each(['결과 보기', '공연 상세로 돌아가기'])('UIR-REAL-12 focuses expiry guidance on entry and opens either destination (%s)', async (destination) => {
     show('booking', { admission: { ...admission, expiresAt: new Date(Date.now() - 1000).toISOString() } });
-    expect(await screen.findByText('예매 가능 시간이 지났습니다.')).toBeTruthy();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('예매 가능 시간이 지났습니다.');
+    expect(document.activeElement).toBe(alert);
     expect(screen.getByRole('timer', { name: '예매 가능 시간' }).textContent).toBe('00:00');
-    expect((screen.getByRole('button', { name: '다음 단계' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole('link', { name: '결과 보기' }).getAttribute('href')).toBe('/real/42/result');
+    expect(screen.queryByRole('button', { name: '1월 16일' })).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: destination }));
+    expect(await screen.findByRole('heading', { name: destination === '결과 보기' ? '예매 미완료' : 'LAST TRAIN' })).toBeTruthy();
     expect(createBooking).not.toHaveBeenCalled();
+  });
+
+  it.each(['Z', ''])('UIR-REAL-12 uses the server clock for new and legacy admissions (%s)', async (zone) => {
+    vi.setSystemTime(testClock.getTime() + 9 * 60 * 60 * 1000);
+    let finishSync!: (time: number) => void;
+    vi.mocked(getServerTime).mockImplementationOnce(() => new Promise((resolve) => { finishSync = resolve; }))
+      .mockResolvedValue(testClock.getTime());
+    await act(async () => show('booking', { admission: { ...admission, expiresAt: `2026-12-12T00:05:00${zone}` } }));
+    expect(screen.getByText('서버 시각을 확인하는 중입니다.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await act(async () => finishSync(testClock.getTime()));
+    expect(screen.getByRole('timer', { name: '예매 가능 시간' }).textContent).toBe('04:00');
+    expect(screen.getByText('남은 시간 안에 예매 확정까지 완료해 주세요.')).toBeTruthy();
+    click('1월 16일');
+    expect(screen.getByRole('button', { name: /^2회차/ })).toBeTruthy();
+  });
+
+  it('UIR-REAL-12 uses the earlier room deadline after clock sync fails', async () => {
+    vi.mocked(getServerTime).mockRejectedValue(new Error());
+    vi.mocked(getRealRoom).mockResolvedValue({ ...room, expiresAt: '2026-12-12T00:01:25Z' });
+    await act(async () => show('booking', { admission }));
+    expect(screen.getByRole('timer', { name: '예매 가능 시간' }).textContent).toBe('00:25');
+    expect(screen.getByRole('button', { name: '1월 16일' })).toBeTruthy();
+  });
+
+  it('UIR-REAL-12 replaces an open CAPTCHA when time expires', async () => {
+    await start();
+    expect(screen.getByRole('dialog', { name: '보안문자 입력' })).toBeTruthy();
+    vi.setSystemTime(Date.parse(admission.expiresAt));
+    const alert = await screen.findByRole('alert');
+    expect(document.activeElement).toBe(alert);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([true, false])('UIR-REAL-12 waits for in-flight confirmation at the deadline (success: %s)', async (secured) => {
+    let finish!: () => void;
+    vi.mocked(createBooking).mockImplementation(() => new Promise((resolve, reject) => {
+      finish = () => secured ? resolve({ id: 890 } as Booking) : reject(new Error());
+    }));
+    vi.mocked(getRealResult).mockResolvedValue(secured ? success : pending);
+    await start();
+    await selectSeat();
+    click('다음 단계');
+    click('예매 확정');
+    vi.setSystemTime(Date.parse(admission.expiresAt));
+    expect(await screen.findByText('예매 확정 결과를 확인하는 중입니다.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: '결과 보기' })).toBeNull();
+    await act(async () => finish());
+    if (secured) expect(await screen.findByRole('heading', { name: '예매 성공' })).toBeTruthy();
+    else expect(screen.getByRole('link', { name: '결과 보기' })).toBeTruthy();
   });
 
   it('rejects admission from a different concert', async () => {

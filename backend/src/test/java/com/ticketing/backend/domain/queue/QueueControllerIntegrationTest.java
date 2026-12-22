@@ -134,7 +134,7 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
     }
 
     @Test
-    @DisplayName("READY 세션의 입장 토큰 요청은 토큰과 콘서트 정보를 반환한다")
+    @DisplayName("UIR-REAL-12 READY 세션의 입장 토큰과 UTC 만료 시각을 반환한다")
     void issueTokenForReadySessionReturnsAdmissionToken() throws Exception {
         Concert concert = createConcert();
         Long userId = 1L;
@@ -166,6 +166,10 @@ public class QueueControllerIntegrationTest extends IntegrationTestSupport {
                 tokenResponseResult.getResponse().getContentAsString()
         );
         String admissionToken = tokenResponse.at("/data/token").asText();
+        Instant readyAt = Instant.parse((String) redisTemplate.opsForHash().get(
+                QueueRedisKeys.session(UUID.fromString(sessionUuid)), "readyAt"));
+        assertThat(tokenResponse.at("/data/expiresAt").asText())
+                .isEqualTo(readyAt.plusSeconds(queueProperties.readyTtlSeconds()).toString());
 
         // 수정: Redis key 문자열 자체가 아니라 해당 key에 저장된 세션 UUID 값을 검증한다.
         assertThat(redisTemplate.opsForValue().get(
