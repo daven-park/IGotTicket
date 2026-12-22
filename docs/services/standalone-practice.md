@@ -1,5 +1,7 @@
 # Standalone practice candidate
 
+game의 지급 작업, 폴링 및 상태 조회 변경 계약은 [game-core 정산 계약](../GAME_CORE_TRANSACTION_PLAN.md#구현-계약)을 따른다.
+
 The game process owns only the three existing practice routes. Core continues to serve the current routes until a separately reviewed cutover. Venue and poster reads, login/logout, inventory, booking, queue and catalog stay on core.
 
 | ID | Observable contract | Verification |

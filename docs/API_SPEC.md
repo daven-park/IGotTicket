@@ -1,5 +1,7 @@
 # API Specification — 콘서트 티켓팅 시스템
 
+game 챌린지의 비동기 제출 응답, 본인 지급 상태 조회와 core의 멱등 정산 API의 변경 계약은 [game-core 정산 계약](GAME_CORE_TRANSACTION_PLAN.md#구현-계약)을 따른다.
+
 DEMO-08 취소 후 재예매 계약과 V4의 활성 예매 유일성 전환은 [Booking 계약](services/booking.md#demo-08-취소-후-재예매-계약)을 따른다. 기존 전체 seat_id 유일 제약 설명은 이전 schema 기록이며 새 전환은 실제 검증과 배포 결과로 구분한다.
 
 > 백엔드/프론트엔드 개발 시 이 문서를 우선 참조할 것.

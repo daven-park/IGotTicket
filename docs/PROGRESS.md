@@ -1,5 +1,9 @@
 # 구현 진행 현황
 
+2026-12-23 [포인트 정산 트러블슈팅](GAME_CORE_SETTLEMENT_TROUBLESHOOTING.md)의 격리 비교 39회를 확인했다. 결과 저장 직후 성공을 표시하고 지급은 처리 중으로 표시하며, core의 KST 최초 확정일과 확정 순서로 한도를 적용하기로 사용자가 결정했다.
+
+2026-12-21 [game 챌린지 결과와 core 포인트 지급 정합성](GAME_CORE_TRANSACTION_PLAN.md)의 실패 구간과 대안을 비교하고 PostgreSQL 폴링과 core 멱등 처리를 적용할 계획을 작성했다. 임시 PostgreSQL 16에서 폴링과 임대 회수를 확인했다. 앱 구현과 두 DB 장애 재현 테스트는 미착수다.
+
 2026-12-21 [DEV-07](GKE_ON_DEMAND_DEV.md#dev-07-에이전트의-자동-기동과-종료)에서 에이전트가 지정한 develop 빌드를 기동하고 HTTPS와 배포 이미지를 점검한 후 정리하는 auto 명령을 추가했다.
 
 

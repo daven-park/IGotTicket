@@ -1,5 +1,7 @@
 # 포인트 서비스 (P7)
 
+game 챌린지 지급 복구에 적용할 신규 계약은 [game-core 정산 계약](../GAME_CORE_TRANSACTION_PLAN.md#구현-계약)을 따른다.
+
 core는 실전 결과와 포인트 원장을 저장한다. 배포의 game 서비스는 챌린지 결과를 자체 DB에 저장하고 core에 지급을 요청한다. 포인트는 구매, 양도, 환전할 수 없다. [P7 수락 기준과 테스트 이름](../UI_RESTRUCTURE_PLAN.md#p7-포인트-core-프론트), [API](../API_SPEC.md#포인트-api-p7), [V11 원장](../DB_SPEC.md#포인트-원장-v11)
 
 ## 결과와 오늘의 게임 지급액 (UIR-MK-23, UIR-MK-27)
