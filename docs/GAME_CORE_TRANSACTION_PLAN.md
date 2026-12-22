@@ -46,11 +46,11 @@
 | 제출 재전송 | 사용자와 제출 UUID가 같고 저장된 결과 입력이 같으면 처음 결과 ID와 `bestUpdated`, 현재 지급 상태를 반환한다. 일치 여부를 새 제출의 속도 제한보다 먼저 확인한다. 같은 키에 입력이 다르면 `409`를 반환한다. UUID 없는 구버전 제출은 접수 시 game에서 UUID를 생성해 서버의 지급 재시도에 사용한다. 구버전 클라이언트가 식별자 없이 POST를 다시 보내면 별도 제출로 접수될 수 있다. | 작성자 제안 |
 | 구버전 지급과 전환 | 기존 내부 지급 API를 유지하고, 준비된 core에서 버전이 구분되는 정산 계약을 함께 제공한다. 새 정산에서도 과거 UUID로 양수 지급된 행을 재사용한다. game 전환 후 새로 수락한 제출부터 장애 복구를 보장한다. | 작성자 제안 |
 
-현재 GKE edge는 game 경로를 [정확한 경로 목록](../scripts/edge/caddy.py)으로 지정한다. 상태 조회 경로를 추가할 때 game 라우팅과 본인 인증을 함께 검증한다. 새 core 정산 경로는 edge에서 차단되는 `/internal/practice/` 아래에 두고 기존 브리지 인증 적용도 확인한다.
+현재 GKE edge는 game 경로를 [정확한 경로 목록](../scripts/edge/caddy.py)으로 지정한다. 제출과 조회는 기존 `/api/practice/results` 경로를 공유하며 HTTP 메서드로 구분한다. dev의 기존 경로 선언으로 본인 상태 조회를 검증한다. 새 core 정산 경로는 edge에서 차단되는 `/internal/practice/` 아래에 두고 기존 브리지 인증 적용도 확인한다.
 
 ## 구현 계약
 
-- game `POST /api/practice/results`의 챌린지는 `201`과 `id`, `bestUpdated`, `pointsStatus`를 반환한다. `PENDING`이면 `pointsGranted`를 생략한다. `SETTLED`이면 최초 지급액을 정수로 반환한다. game `GET /api/practice/results/{id}/points`는 본인 결과만 조회하고, 해당 지급 작업이 없으면 `404`를 반환한다. 조회 응답은 `Cache-Control: no-store`다. 기존 game의 다른 모드와 core의 직접 제출 응답 형식은 유지한다.
+- game `POST /api/practice/results`의 챌린지는 `201`과 `id`, `bestUpdated`, `pointsStatus`를 반환한다. `PENDING`이면 `pointsGranted`를 생략한다. `SETTLED`이면 최초 지급액을 정수로 반환한다. game `GET /api/practice/results?resultId={id}`는 본인 결과만 조회하고, 해당 지급 작업이 없으면 `404`를 반환한다. 조회 응답은 `Cache-Control: no-store`다. 기존 game의 다른 모드와 core의 직접 제출 응답 형식은 유지한다.
 - core의 신규 HTTPS 정산 경로는 `POST /internal/practice/challenge-grants`다. 기존 브리지 TLS, 서비스 인증과 요청 구조를 재사용하며 이 경로에서는 UUID가 필수다. 사용자별 UUID로 저장된 요청의 결과 ID 또는 라운드가 다르면 `409`다. 유효한 구버전 양수 지급 행은 첫 처리 금액으로 재사용한다.
 - 작업자는 core의 `400`, `409`를 계약 오류로 보관한다. 나머지 호출 실패는 최대 간격을 둔 재시도 대상으로 분류한다. 현재 임대 조건에 맞는 작업자만 완료, 재시도 또는 조치 필요 상태를 쓸 수 있다. 조회에서 조치 필요는 지급 미확정(`PENDING`)으로 표시한다.
 - game DB에는 작업과 확정 상태를 저장하는 `challenge_grant_outbox`, core DB에는 0P를 포함한 최초 결정의 `challenge_grant_receipt`를 추가한다. 기존 키 유일성과 core 사용자별 락은 유지한다. 락이 있는 짧은 game 트랜잭션과 HTTP 요청, game 완료 기록의 트랜잭션을 구분한다.
