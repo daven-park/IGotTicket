@@ -35,7 +35,10 @@ class Handler(BaseHTTPRequestHandler):
                 return
             status, value, operation = json.loads(mode)
             if operation is None or operation == self.path:
-                return self.reply(status, value)
+                self.reply(status, value)
+                if self.path == "/internal/practice/challenge-grants":
+                    control.with_suffix(".attempted").touch()
+                return
         if self.path == "/internal/practice/identity":
             token = self.headers.get("Authorization", "").removeprefix("Bearer ")
             caller = {"first": 1, "deleted": 2}.get(token)
