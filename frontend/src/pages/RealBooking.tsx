@@ -225,7 +225,7 @@ function BookingWindow({ room, token, expiresAt }: { room: Exclude<RealRoom, { s
               ) : (
                 <>
                   <h2 ref={focusExpiry} role="alert" tabIndex={-1} className="text-lg font-extrabold text-rose-700">예매 가능 시간이 지났습니다.</h2>
-                  <p className="text-sm text-[#555]">결과를 확인하거나 공연 상세에서 다시 예매할 수 있어요.</p>
+                  <p className="text-sm text-[#555]">다시 시도하려면 공연 상세에서 예매 가능 여부를 확인해 주세요.</p>
                   <div className="flex flex-wrap gap-2">
                     <Link to={resultPath} replace className={`${primary} inline-flex items-center text-sm`}>결과 보기</Link>
                     <Link to={`/real/${roomId}`} replace className={`${secondary} inline-flex items-center`}>공연 상세로 돌아가기</Link>
