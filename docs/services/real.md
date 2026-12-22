@@ -116,10 +116,10 @@
 
 | 수락 기준 | 테스트 |
 | --- | --- |
-| 토큰 응답 `expiresAt`은 UTC ISO 8601 문자열이다. 토큰 TTL과 READY 세션 TTL 중 이른 만료 시각을 반환한다. 기존 세션에 `readyAt`이 없으면 토큰 TTL을 사용한다. | `QueueControllerIntegrationTest.issueTokenForReadySessionReturnsAdmissionToken`, `QueueTokenDeadlineTest`의 `UIR-REAL-12` |
-| 시간대 표기가 없는 이전 토큰 응답은 UTC로 해석한다. 남은 시간은 서버 시각 기준으로 표시하고, 방이 먼저 만료되면 방 종료 시각을 적용한다. 시간을 확인 중에는 `00:00`이나 만료 안내를 띄우지 않는다. | `RealRoom.test.tsx`의 `UIR-REAL-12 uses the server clock for new and legacy admissions` 및 `UIR-REAL-12 uses the earlier room deadline after clock sync fails` |
-| 만료된 상태로 들어오거나 진행 중 제한 시간에 닿으면 날짜·회차·보안문자 등 입력 화면을 만료 안내로 바꾼다. 안내에 초점을 두고 `결과 보기`와 `공연 상세로 돌아가기`를 제공한다. 결과나 상세로 이동할 때 만료 예매창의 이력 항목을 교체한다. | `RealRoom.test.tsx`의 `UIR-REAL-12 focuses expiry guidance on entry and opens either destination`, `UIR-REAL-12 replaces an open CAPTCHA when time expires`, 기존 `UIR-MK-11` 시간 경계 단언 |
-| 예매 확정 응답을 기다리는 중 시간에 닿으면 확인 중임을 안내한다. 성공하면 실제 결과로 이동하고 실패하면 만료 안내를 보여 준다. | `RealRoom.test.tsx`의 `UIR-REAL-12 waits for in-flight confirmation at the deadline` |
+| 토큰 응답 `expiresAt`은 UTC ISO 8601 문자열이다. 토큰 TTL과 READY 세션 TTL 중 이른 만료 시각을 반환한다. 기존 세션에 `readyAt`이 없으면 토큰 TTL을 사용한다. | `QueueControllerIntegrationTest`의 `UIR-REAL-12 READY 세션의 입장 토큰과 UTC 만료 시각을 반환한다`, `QueueTokenDeadlineTest.returnsEarlierDeadline` |
+| 시간대 표기가 없는 이전 토큰 응답은 UTC로 해석한다. 남은 시간은 서버 시각 기준으로 표시하고, 방이 먼저 만료되면 방 종료 시각을 적용한다. 시간을 확인 중에는 `00:00`이나 만료 안내를 띄우지 않는다. | `RealRoom.test.tsx`의 `UIR-REAL-12 uses the server clock for new and legacy admissions (%s)` 및 `UIR-REAL-12 uses the earlier room deadline after clock sync fails` |
+| 만료된 상태로 들어오거나 진행 중 제한 시간에 닿으면 날짜·회차·보안문자 등 입력 화면을 만료 안내로 바꾼다. 안내에 초점을 두고 `결과 보기`와 `공연 상세로 돌아가기`를 제공한다. 결과나 상세로 이동할 때 만료 예매창의 이력 항목을 교체한다. | `RealRoom.test.tsx`의 `UIR-REAL-12 focuses expiry guidance on entry and opens either destination (%s)`, `UIR-REAL-12 replaces an open CAPTCHA when time expires`, 기존 `UIR-MK-11` 시간 경계 단언 |
+| 예매 확정 응답을 기다리는 중 시간에 닿으면 확인 중임을 안내한다. 성공하면 실제 결과로 이동하고 실패하면 만료 안내를 보여 준다. | `RealRoom.test.tsx`의 `UIR-REAL-12 waits for in-flight confirmation at the deadline (success: %s)` |
 
 ### 결정 (2026-12-13, PR #200 검수)
 
