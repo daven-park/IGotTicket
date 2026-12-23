@@ -5,9 +5,9 @@ import { realNumber } from '../briefing';
 const zones: RealZone[] = ['A', 'VIP', 'B', 'C', 'E', 'D', 'F'];
 
 export const gradeColor: Record<SeatGrade, string> = {
-  VIP: 'bg-[#7b2ff7]',
-  R: 'bg-[#e8003d]',
-  S: 'bg-[#1265a6]',
+  VIP: 'bg-[#7a3fd6]',
+  R: 'bg-[#c8361f]',
+  S: 'bg-[#a85d0c]',
   A: 'bg-[#3a3a3c]',
 };
 

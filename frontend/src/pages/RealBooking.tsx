@@ -213,7 +213,7 @@ function BookingWindow({ room, token, expiresAt }: { room: Exclude<RealRoom, { s
 
   if (!canBook) {
     return (
-      <main data-ticket={briefing.flow} className={windowStyle}>
+      <main data-ticket={briefing.flow} data-real-theme="" className={windowStyle}>
         <div className="mx-auto max-w-[1040px] bg-white shadow-[0_16px_48px_#0007]">
           {header}
           {clockPending ? (
@@ -240,7 +240,7 @@ function BookingWindow({ room, token, expiresAt }: { room: Exclude<RealRoom, { s
   }
 
   return (
-    <main data-ticket={briefing.flow} className={windowStyle}>
+    <main data-ticket={briefing.flow} data-real-theme="" className={windowStyle}>
       <div className="mx-auto max-w-[1040px]" inert={needsCaptcha}>
         <div className="bg-white shadow-[0_16px_48px_#0007]">
           {header}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 function kst(epoch: number) {
   const iso = new Date(epoch + 9 * 3600_000).toISOString();
-  return { date: iso.slice(5, 10).replace('-', '.'), time: iso.slice(11, 23) };
+  return { date: iso.slice(5, 10).replace('-', '.'), time: iso.slice(11, 19) };
 }
 
 type Props = {
@@ -29,7 +29,7 @@ export default function OpeningClock({ offset, failed, active }: Props) {
     <div className="w-full [container-type:inline-size]">
       <p className="text-sm font-bold tracking-wide text-cyan-300">{source}　{now.date} KST</p>
       <p role="timer" aria-label={source} className="my-2 font-mono text-[15cqw] leading-none font-bold tracking-[-0.055em] tabular-nums">
-        {now.time.slice(0, 8)}<span className="text-[0.56em] text-cyan-300">{now.time.slice(8)}</span>
+        {now.time}
       </p>
       <p className="font-mono text-sm font-bold text-slate-300">
         {target ? `예매 오픈  ${target.date} ${target.time}` : '시작을 누르면 3초 뒤 예매 오픈'}

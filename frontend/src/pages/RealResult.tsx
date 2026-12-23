@@ -5,7 +5,7 @@ import { getRealResult, getRealRoom, type RealResultWithPoints } from '../api/re
 import BetSettlement from '../features/real/bet/BetSettlement';
 import PublicBetRankings from '../features/real/bet/PublicBetRankings';
 import { seatLabel } from '../features/real/booking/SeatMaps';
-import { realNumber } from '../features/real/briefing';
+import { formatRealSeconds, realNumber } from '../features/real/briefing';
 import PublicResultRanking from '../features/real/round/PublicResultRanking';
 import type { RealRoom } from '../types/real';
 
@@ -17,10 +17,6 @@ const rewardSources = [
 const outcomeTitles = { SUCCESS: '예매 성공', SOLD_OUT: '좌석 매진', NOT_FINISHED: '예매 미완료' };
 const content = 'mx-auto max-w-7xl px-4 sm:px-8';
 const action = 'inline-flex min-h-11 items-center justify-center px-5 py-3 text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2';
-
-function elapsed(ms: number) {
-  return `${(ms / 1000).toFixed(3)}초`;
-}
 
 function estimatedWait(seconds: number) {
   const minutes = Math.floor(seconds / 60);
@@ -87,7 +83,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
   const zoneMatches = briefing?.targetZone === seat?.section;
 
   return (
-    <main data-ticket={briefing?.flow} className="font-logo min-h-dvh bg-[var(--color-bg)] text-[var(--color-text)]">
+    <main data-ticket={briefing?.flow} data-real-theme="" className="font-logo min-h-dvh bg-[var(--color-bg)] text-[var(--color-text)]">
       <section aria-label="예매 결과" className="ticket-result text-white">
         <div className={`${content} space-y-6 py-8 sm:py-10`}>
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -95,7 +91,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
               {briefing && <p className="mb-2 text-sm font-bold">{siteNames[briefing.flow]}</p>}
               <h1 className="text-3xl font-extrabold tracking-tight sm:text-[32px]">{outcomeTitles[outcome]}</h1>
               <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-[#c7c7cc] sm:text-[15px]">
-                <strong className={`px-2 py-0.5 ${seatSecured ? 'bg-white text-[#0a0a0b]' : 'bg-[#2a2a2e] text-[#ffbac9]'}`}>
+                <strong className={`px-2 py-0.5 ${seatSecured ? 'bg-white text-[var(--ticket-ink)]' : 'bg-[#2a2a2e] text-[#ffbac9]'}`}>
                   {seatSecured ? '좌석 확보' : '좌석 미확보'}
                 </strong>
                 {seatSecured && <span>{seat.grade}석 {seatLabel(seat)}</span>}
@@ -122,7 +118,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
       <div className={`${content} space-y-6 pt-8 pb-16 sm:pt-10`}>
         <section aria-label="예매 기록 요약">
           <dl className={`grid gap-4 sm:grid-cols-2 ${briefing ? 'lg:grid-cols-4' : 'lg:grid-cols-3'}`}>
-            <ResultMetric label="클릭 기록" value={clickMs === null ? '—' : elapsed(clickMs)}>
+            <ResultMetric label="클릭 기록" value={clickMs === null ? '—' : formatRealSeconds(clickMs)}>
               오픈부터 예매하기 클릭까지
             </ResultMetric>
             <ResultMetric label="대기 순번"
@@ -136,7 +132,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
                 <span className="block">입장 당시 예상 대기 <strong>{estimatedWait(estimatedQueueWaitSeconds)}</strong></span>
               )}
             </ResultMetric>
-            <ResultMetric label="총 소요" value={totalMs === null ? '—' : elapsed(totalMs)}>
+            <ResultMetric label="총 소요" value={totalMs === null ? '—' : formatRealSeconds(totalMs)}>
               오픈부터 예매 완료까지
             </ResultMetric>
             {briefing && (
@@ -157,7 +153,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
               <ol role="list" className="mt-4 divide-y divide-[var(--color-border)] border-y border-[var(--color-border)]">
                 {clickMs !== null && (
                   <li className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-3 gap-y-1 py-3 text-sm sm:grid-cols-[6rem_minmax(0,1fr)_auto]">
-                    <span className="font-mono text-[var(--color-text-muted)]">{elapsed(clickMs)}</span>
+                    <span className="font-mono text-[var(--color-text-muted)]">{formatRealSeconds(clickMs)}</span>
                     <span>예매하기 클릭 (대기열 입장)</span>
                     {queuePosition !== null && (
                       <span className="col-start-2 text-[var(--color-text-muted)] sm:col-start-auto">{realNumber.format(queuePosition)}번째</span>
@@ -166,7 +162,7 @@ function ResultScreen({ roomId, bookingId }: { roomId: number; bookingId?: numbe
                 )}
                 {totalMs !== null && (
                   <li className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-3 py-3 text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">
-                    <span className="font-mono text-[var(--color-text-muted)]">{elapsed(totalMs)}</span>
+                    <span className="font-mono text-[var(--color-text-muted)]">{formatRealSeconds(totalMs)}</span>
                     <strong>예매 완료</strong>
                   </li>
                 )}

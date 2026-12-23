@@ -1,5 +1,5 @@
 import type { RealRoundRanking } from '../../../types/real';
-import { realNumber } from '../briefing';
+import { formatRealSeconds, realNumber } from '../briefing';
 
 export default function RoundRankingTable({ items, me }: Pick<RealRoundRanking, 'items'> & { me?: RealRoundRanking['me'] }) {
   const topFive = items.slice(0, 5);
@@ -25,7 +25,7 @@ export default function RoundRankingTable({ items, me }: Pick<RealRoundRanking, 
             <td className="py-2">{realNumber.format(row.rank)}</td>
             <td className="py-2 wrap-anywhere">{row.nickname}</td>
             <td className="py-2 text-right wrap-anywhere">{realNumber.format(row.clickMs)} ms</td>
-            <td className="py-2 text-right wrap-anywhere">{(row.totalMs / 1000).toFixed(3)}초</td>
+            <td className="py-2 text-right wrap-anywhere">{formatRealSeconds(row.totalMs)}</td>
           </tr>
         ))}
       </tbody>

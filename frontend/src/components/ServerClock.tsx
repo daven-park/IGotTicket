@@ -17,9 +17,7 @@ export default function ServerClock() {
     if (offset === null) return;
 
     const update = () => {
-      const time = new Date(Date.now() + offset);
-      const milliseconds = String(time.getUTCMilliseconds()).padStart(3, '0');
-      setText(`${clockFormat.format(time)}.${milliseconds}`);
+      setText(clockFormat.format(new Date(Date.now() + offset)));
     };
     update();
     const interval = window.setInterval(update, 100);

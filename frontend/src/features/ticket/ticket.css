@@ -136,3 +136,12 @@
   .venue-plan { padding-inline: 4%; }
   .venue-plan .practice-zone:nth-child(n+5) { font-size: 11px; }
 }
+
+/* UIR-REAL-14: 실전 화면은 예매처별 형태를 유지하고 색만 실전 전용 색으로 덮어쓴다. */
+[data-real-theme][data-ticket], [data-real-theme] [data-ticket] {
+  --ticket: #c8361f; --wash: #fff1ee; --ticket-ink: #2a1838; --ticket-line: #f5c2b8; --ticket-weekend: #7a3fd6;
+}
+[data-real-theme] .ticket-track { background: #f1dcd6; }
+[data-real-theme] .ticket-track i { background: var(--ticket); }
+[data-real-theme] .ticket-result { background: var(--ticket-ink); }
+[data-real-theme] .ticket-wait[data-ticket="melon"] .ticket-rank { border-bottom-color: var(--ticket-line); }

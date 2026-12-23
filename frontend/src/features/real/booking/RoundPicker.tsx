@@ -3,6 +3,7 @@ import type { RealRound } from '../../../types/real';
 import { formatOpenTime } from '../briefing';
 
 const weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+const weekdayColor: Record<number, string> = { 0: 'text-[var(--ticket)]', 6: 'text-[var(--ticket-weekend)]' };
 const kstDate = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit',
 });
@@ -50,14 +51,14 @@ export function RoundPicker({ rounds, selected, onSelect }: {
                 className="min-h-11 text-lg disabled:invisible">›</button>
             </div>
             <div className="grid grid-cols-7 gap-px text-center text-sm">
-              {weekdays.map((label) => <span key={label} className="pb-2 text-xs text-[#666] first:text-[#c20033] last:text-[#1265a6]">{label}</span>)}
+              {weekdays.map((label, index) => <span key={label} className={`pb-2 text-xs ${weekdayColor[index] ?? 'text-[#666]'}`}>{label}</span>)}
               {Array.from({ length: firstWeekday }, (_, index) => <span key={`empty-${index}`} />)}
               {Array.from({ length: dayCount }, (_, index) => {
                 const number = index + 1;
                 const key = `${monthKey}-${String(number).padStart(2, '0')}`;
                 return roundsByDay.has(key) ? (
                   <button key={key} type="button" aria-label={`${month}월 ${number}일`} aria-pressed={day === key}
-                    className="min-h-11 rounded-full border border-[#ffc2cf] bg-[#fff0f3] font-bold text-[#c20033] aria-pressed:border-[#e8003d] aria-pressed:bg-[#e8003d] aria-pressed:text-white"
+                    className="min-h-11 rounded-full border border-[var(--ticket-line)] bg-[var(--wash)] font-bold text-[var(--ticket)] aria-pressed:border-[var(--ticket)] aria-pressed:bg-[var(--ticket)] aria-pressed:text-white"
                     onClick={() => selectDay(key)}>{number}</button>
                 ) : <span key={key} className="leading-11 text-[#76767a]">{number}</span>;
               })}
@@ -70,7 +71,7 @@ export function RoundPicker({ rounds, selected, onSelect }: {
                 {visibleRounds.map((round) => (
                   <li key={round.round}>
                     <button type="button" aria-pressed={selected?.round === round.round}
-                      className="min-h-12 w-full border border-[#c7c7cc] px-3 text-left text-sm aria-pressed:border-[#e8003d] aria-pressed:bg-[#fff0f3] aria-pressed:font-bold"
+                      className="min-h-12 w-full border border-[#c7c7cc] px-3 text-left text-sm aria-pressed:border-[var(--ticket)] aria-pressed:bg-[var(--wash)] aria-pressed:font-bold"
                       onClick={() => onSelect(round)}>{round.round}회차 {formatOpenTime(Date.parse(round.startsAt))}</button>
                   </li>
                 ))}
