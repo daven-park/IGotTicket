@@ -206,7 +206,7 @@ function BookingWindow({ room, token, expiresAt }: { room: Exclude<RealRoom, { s
       <h1 className="min-w-0 [overflow-wrap:anywhere] font-bold">예매, {briefing.title}</h1>
       <div className="flex items-center gap-2 text-sm">
         <span id="remaining-label">예매 가능 시간</span>
-        <span role="timer" aria-labelledby="remaining-label" className="font-mono font-bold text-current">{clockPending ? '—' : formatDuration(remaining * 1000)}</span>
+        <span role="timer" aria-labelledby="remaining-label" className="ticket-timer font-mono font-bold">{clockPending ? '—' : formatDuration(remaining * 1000)}</span>
       </div>
     </header>
   );
