@@ -132,7 +132,7 @@
 | --- | --- |
 | 개인·공용의 첫 순번과 예상 초를 함께 저장하고 결과로 반환한다. 상태 조회, 재입장과 세션 교체가 이전 기록을 덮어쓰지 않는다. | `RealQueueEntryTest`의 `UIR-REAL-13 saves the first queue estimate in the result`, `RealPublicQueueEntryTest`의 `UIR-ROUND-03 fills the joined user's first queue record and preserves it on retry` |
 | Redis 입장 성공 후 첫 결과 기록이 누락되면 WAITING과 READY 모두 Redis의 최초 순번을 사용해 복구한다. 최초 Redis 메타데이터가 없는 WAITING 세션은 기존 순번 복구 경로를 적용하고 예상 초는 비워 둔다. | `RealQueueEntryTest`의 `UIR-REAL-13 recovers the first estimate after the queue advances`, `UIR-REAL-13 keeps the estimate unknown when the first queue position is missing`, `READY re-entry restores a missing entry using the original queue position and total` |
-| 예매 성공, 매진, 미완료 모두 예상 초를 조회할 수 있다. 최초 입장 이전과 V15 이전 기록의 예상 초는 `null`이다. | `RealRoomControllerTest.result_returnsAllOutcomes` |
+| 예매 성공, 매진, 미완료 모두 예상 초를 조회할 수 있다. 최초 입장 이전과 V16 이전 기록의 예상 초는 `null`이다. | `RealRoomControllerTest.result_returnsAllOutcomes` |
 | 결과 카드에서 최초 순번을 기준으로 내 앞 인원을 표시한다. 예상 초가 있으면 분·초 또는 초로 표시해 실제 총 소요와 구분한다. 기존 응답에 예상 초가 없으면 앞 인원만 표시하고, 진입 기록이 없으면 두 안내를 숨긴다. | `RealRoom.test.tsx`의 `UIR-REAL-13 shows people ahead and the first estimate in the result (%s seconds)`, `UIR-REAL-13 shows people ahead for older results without an estimate`, 기존 미완료 결과 테스트 |
 
 ### 실전 전용 색 테마 (UIR-REAL-14)
