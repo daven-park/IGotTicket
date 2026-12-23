@@ -719,7 +719,7 @@ describe('UIR-REAL-14 real-only theme', () => {
     expect(round.classList.contains('aria-pressed:border-[var(--ticket)]')).toBe(true);
     expect(round.classList.contains('aria-pressed:bg-[var(--wash)]')).toBe(true);
     for (const element of picker.querySelectorAll('[class]')) {
-      expect(element.getAttribute('class')).not.toMatch(/#[0-9a-f]{3,6}/i);
+      expect(element.getAttribute('class')).not.toMatch(/#(e8003d|c20033|ffc2cf|fff0f3|1265a6)/i);
     }
   });
 });

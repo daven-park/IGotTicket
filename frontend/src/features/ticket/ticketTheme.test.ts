@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { gradeColor } from '../real/booking/SeatMaps';
-import ticketCss from './ticket.css?raw';
+
+// Vitest는 CSS import를 빈 문자열로 바꾸므로 선언 원문을 파일에서 직접 읽는다.
+let ticketCss = '';
+beforeAll(async () => {
+  const fs: { readFileSync(path: string, encoding: 'utf8'): string } = await import(/* @vite-ignore */ `node:${'fs'}`);
+  ticketCss = fs.readFileSync('src/features/ticket/ticket.css', 'utf8');
+});
 
 const realTheme = '[data-real-theme][data-ticket], [data-real-theme] [data-ticket]';
 
