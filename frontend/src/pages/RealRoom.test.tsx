@@ -696,12 +696,22 @@ describe('UIR-REAL-14 real-only theme', () => {
     show('booking', { admission });
     const day = await screen.findByRole('button', { name: '1월 16일' });
     expect(day.closest('[data-real-theme][data-ticket]')?.getAttribute('data-ticket')).toBe(flow);
+    expect(screen.getByRole('timer', { name: '예매 가능 시간' }).classList.contains('ticket-timer')).toBe(true);
     cleanup();
 
     vi.mocked(getRealResult).mockResolvedValue(success);
     show('result');
     const outcome = await screen.findByText('예매 성공');
     expect(outcome.closest('[data-real-theme][data-ticket]')?.getAttribute('data-ticket')).toBe(flow);
+  });
+
+  it.each(['SOLD_OUT', 'NOT_FINISHED'] as const)('UIR-REAL-14 keeps the real theme on results without a flow (%s)', async (outcome) => {
+    vi.mocked(getRealResult).mockResolvedValue({ ...pending, outcome });
+    show('result');
+    const heading = await screen.findByRole('heading', { name: outcome === 'SOLD_OUT' ? '좌석 매진' : '예매 미완료' });
+    const themed = heading.closest('[data-real-theme]');
+    expect(themed).not.toBeNull();
+    expect(themed?.hasAttribute('data-ticket')).toBe(false);
   });
 
   it('UIR-REAL-14 paints calendar days and rounds with theme variables', async () => {

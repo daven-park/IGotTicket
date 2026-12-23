@@ -8,7 +8,7 @@ beforeAll(async () => {
   ticketCss = fs.readFileSync('src/features/ticket/ticket.css', 'utf8');
 });
 
-const realTheme = '[data-real-theme][data-ticket], [data-real-theme] [data-ticket]';
+const realTheme = '[data-real-theme], [data-real-theme] [data-ticket]';
 
 function ruleBody(selector: string) {
   const start = ticketCss.indexOf(`${selector} {`);
@@ -24,6 +24,7 @@ describe('UIR-REAL-14', () => {
     expect(palette).toContain('--ticket-ink: #2a1838;');
     expect(palette).toContain('--ticket-line: #f5c2b8;');
     expect(palette).toContain('--ticket-weekend: #7a3fd6;');
+    expect(palette).toContain('--ticket-highlight: #ffc46b;');
 
     const themeAt = ticketCss.indexOf(realTheme);
     for (const flowRule of ['[data-ticket="melon"] {', '[data-ticket="link"] {', '.ticket-wait[data-ticket="yes24"] {']) {
@@ -32,6 +33,8 @@ describe('UIR-REAL-14', () => {
     expect(ruleBody('[data-real-theme] .ticket-track')).toContain('background: #f1dcd6;');
     expect(ruleBody('[data-real-theme] .ticket-track i')).toContain('background: var(--ticket);');
     expect(ruleBody('[data-real-theme] .ticket-result')).toContain('background: var(--ticket-ink);');
+    expect(ruleBody('[data-real-theme] .ticket-mast .ticket-timer')).toContain('color: var(--ticket-highlight);');
+    expect(ruleBody('[data-real-theme][data-ticket="melon"] .ticket-mast .ticket-timer')).toContain('color: var(--ticket);');
   });
 
   it('UIR-REAL-14 uses the real palette for seat grades', () => {

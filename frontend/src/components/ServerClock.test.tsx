@@ -78,15 +78,14 @@ describe('UIR-CLOCK-03', () => {
 
 describe('UIR-CLOCK-04', () => {
   it('updates every 100ms without re-rendering its parent', async () => {
-    get.mockResolvedValue(response(start + 1000));
+    // 서버 시각 06.506에서 시작해 초 경계(+494ms) 직후의 100ms 갱신에서 바뀌어야 한다. 1초 주기면 +1000ms까지 바뀌지 않는다.
+    get.mockResolvedValue(response(start + 1500));
     const Parent = vi.fn(() => <ServerClock />);
     const view = render(<Parent />);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
 
     expect(clock().textContent).toBe('03:04:06');
-    act(() => { vi.advanceTimersByTime(899); });
-    expect(clock().textContent).toBe('03:04:06');
-    act(() => { vi.advanceTimersByTime(100); });
+    act(() => { vi.advanceTimersByTime(499); });
     expect(clock().textContent).toBe('03:04:06');
     act(() => { vi.advanceTimersByTime(1); });
     expect(clock().textContent).toBe('03:04:07');
