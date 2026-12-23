@@ -135,6 +135,20 @@
 | 예매 성공, 매진, 미완료 모두 예상 초를 조회할 수 있다. 최초 입장 이전과 V15 이전 기록의 예상 초는 `null`이다. | `RealRoomControllerTest.result_returnsAllOutcomes` |
 | 결과 카드에서 최초 순번을 기준으로 내 앞 인원을 표시한다. 예상 초가 있으면 분·초 또는 초로 표시해 실제 총 소요와 구분한다. 기존 응답에 예상 초가 없으면 앞 인원만 표시하고, 진입 기록이 없으면 두 안내를 숨긴다. | `RealRoom.test.tsx`의 `UIR-REAL-13 shows people ahead and the first estimate in the result (%s seconds)`, `UIR-REAL-13 shows people ahead for older results without an estimate`, 기존 미완료 결과 테스트 |
 
+### 실전 전용 색 테마 (UIR-REAL-14)
+
+| 항목 | 결정 |
+| --- | --- |
+| 적용 화면 | **사용자 결정(2026-12-23):** 실전 모드의 대기열 팝업, 예매창, 결과는 기존 구성과 예매처별 형태를 유지하고 색만 실전 전용 색으로 바꾼다. 디자인 기준은 IGoTTicket 개정안 UI 캔버스의 대기열 팝업·예매창·실전 결과다. |
+| 색 값 | **사용자 승인(캔버스 검토):** 강조 코랄 `#c8361f`, 옅은 배경 `#fff1ee`, 옅은 테두리 `#f5c2b8`, 어두운 띠 플럼 `#2a1838`, 토요일·VIP 바이올렛 `#7a3fd6`, S석 황토 `#a85d0c`, 남은 시간·순위 강조 앰버 `#ffc46b`. |
+| 적용 방식 | **작성자 제안:** 실전 화면의 최상위 요소에 `data-real-theme`을 두고 예매처 테마 변수(`--ticket`, `--wash`, `--ticket-ink`)를 덮어쓴다. 예매처별 모서리, 진행 막대 모양, 단계 표시 형태는 유지하고, 빠른 클릭 모의 예매와 일반 대기열에는 적용하지 않는다. 관람일 달력과 회차 버튼은 고정 색 대신 테마 변수를 쓴다. 좌석 등급 색은 실전 화면에서만 쓰므로 공용 값을 바꾼다. |
+
+| 수락 기준 | 테스트 |
+| --- | --- |
+| 실전 대기열 팝업, 예매창, 결과의 최상위 요소가 모든 예매처 흐름에서 `data-real-theme`을 가진다. 일반 대기열에는 붙지 않는다. | `RealRoom.test.tsx`의 `UIR-REAL-14 applies the real-only theme to the queue, booking window and result (%s)`, `QueueWait.test.tsx`의 `UIR-REAL-14 leaves the regular queue on its site theme` |
+| 실전 테마는 예매처별 테마와 내부 대기 카드의 예매처 테마보다 나중에 선언되어 색 변수와 대기 진행 막대 색을 덮어쓴다. | `features/ticket/ticketTheme.test.ts`의 `UIR-REAL-14 overrides every flow palette inside real screens` |
+| 관람일 달력의 공연일, 선택일, 일·토요일 머리글, 회차 버튼은 고정 색이 아닌 테마 변수로 칠한다. 좌석 등급 색은 VIP `#7a3fd6`, R `#c8361f`, S `#a85d0c`다. | `RealRoom.test.tsx`의 `UIR-REAL-14 paints calendar days and rounds with theme variables`, `features/ticket/ticketTheme.test.ts`의 `UIR-REAL-14 uses the real palette for seat grades` |
+
 ### 결정 (2026-12-13, PR #200 검수)
 
 | 항목 | 결정 |
