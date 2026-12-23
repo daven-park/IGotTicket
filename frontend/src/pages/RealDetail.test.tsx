@@ -133,7 +133,7 @@ it('UIR-MK-09 switches show tabs and shows elapsed time after opening', async ()
   await showDetail();
 
   const info = screen.getByRole('tabpanel', { name: '공연정보' });
-  expect(within(info).getByText('20:00:00.000')).toBeTruthy();
+  expect(within(info).getByText('20:00:00')).toBeTruthy();
   expect(within(info).getByText('1인 1매')).toBeTruthy();
   expect(within(info).getByRole('list', { name: '예매 단계' }).textContent).toMatch(/관람일 및 회차.*구역 미니맵.*보안문자.*좌석 선택.*가격.*예매 확인/);
   expect(within(info).getByRole('list', { name: '공연 회차' }).children).toHaveLength(3);
@@ -153,8 +153,8 @@ it('UIR-MK-09 switches show tabs and shows elapsed time after opening', async ()
   }
 
   const booking = within(screen.getByRole('region', { name: '예매' }));
-  expect(booking.getByText('오차 보정 +59.900초')).toBeTruthy();
-  expect(booking.getByRole('timer', { name: '오픈까지' }).textContent).toBe('00:00.100');
+  expect(booking.getByText('오차 보정 +59.90초')).toBeTruthy();
+  expect(booking.getByRole('timer', { name: '오픈까지' }).textContent).toBe('00:01');
   expect(booking.getByText('판매 전')).toBeTruthy();
   const february = within(booking.getByRole('group', { name: '2028년 2월' }));
   expect(february.getAllByRole('button').map((day) => day.getAttribute('aria-label'))).toEqual(['2월 29일 화요일']);
@@ -177,7 +177,7 @@ it('UIR-MK-09 switches show tabs and shows elapsed time after opening', async ()
 
   act(() => vi.advanceTimersByTime(1900));
   expect(booking.getByText('예매 진행 중')).toBeTruthy();
-  expect(booking.getByRole('timer', { name: '오픈 후 경과 시간' }).textContent).toBe('+00:01.800');
+  expect(booking.getByRole('timer', { name: '오픈 후 경과 시간' }).textContent).toBe('+00:01');
   expect(booking.queryByText('판매 전')).toBeNull();
   expect(booking.getByRole<HTMLButtonElement>('button', { name: '예매하기' }).disabled).toBe(false);
 });
@@ -209,8 +209,8 @@ describe('UIR-REAL-06', () => {
   it('shows server time and enables booking at openAt', async () => {
     await showDetail();
 
-    expect(screen.getByRole('timer', { name: '서버 시간' }).textContent).toBe('19:59:59.900');
-    expect(screen.getByRole('timer', { name: '오픈까지' }).textContent).toBe('00:00.100');
+    expect(screen.getByRole('timer', { name: '서버 시간' }).textContent).toBe('19:59:59');
+    expect(screen.getByRole('timer', { name: '오픈까지' }).textContent).toBe('00:01');
     const beforeOpen = screen.getByRole<HTMLButtonElement>('button', { name: '20:00 오픈 예정' });
     expect(beforeOpen.disabled).toBe(true);
     fireEvent.click(beforeOpen);

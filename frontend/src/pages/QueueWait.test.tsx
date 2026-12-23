@@ -320,6 +320,16 @@ describe('UIR-10 queue theme', () => {
   });
 });
 
+it('UIR-REAL-14 leaves the regular queue on its site theme', async () => {
+  vi.mocked(enterQueue).mockResolvedValue({
+    uuid: 'queue', status: 'WAITING', owner: true, ownerClientId: 'owner', reused: false,
+    position: 9, totalWaiting: 12, estimatedWaitSeconds: 40,
+  });
+  show();
+  expect(await screen.findByText('9')).toBeTruthy();
+  expect(document.querySelector('[data-real-theme]')).toBeNull();
+});
+
 describe('UIR-11 live queue status', () => {
   it('updates position, progress, people behind and estimated wait on WAITING events', async () => {
     vi.mocked(enterQueue).mockResolvedValue({
@@ -395,7 +405,7 @@ it('UIR-MK-10 shows queue transport state and formats the real click without cha
   };
 
   const popup = await mount({ entry });
-  expect(popup.getByText('1.285초')).toBeTruthy();
+  expect(popup.getByText('1.29초')).toBeTruthy();
   expect(popup.getByText('약 9초')).toBeTruthy();
   expect(popup.getByText('실제 참여자 1명, 봇 1,000명')).toBeTruthy();
   expect(popup.queryByText('입장 속도')).toBeNull();

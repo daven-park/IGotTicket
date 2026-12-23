@@ -1,0 +1,36 @@
+import { describe, expect, it } from 'vitest';
+import { gradeColor } from '../real/booking/SeatMaps';
+import ticketCss from './ticket.css?raw';
+
+const realTheme = '[data-real-theme][data-ticket], [data-real-theme] [data-ticket]';
+
+function ruleBody(selector: string) {
+  const start = ticketCss.indexOf(`${selector} {`);
+  expect(start, `${selector} rule`).toBeGreaterThanOrEqual(0);
+  return ticketCss.slice(start, ticketCss.indexOf('}', start));
+}
+
+describe('UIR-REAL-14', () => {
+  it('UIR-REAL-14 overrides every flow palette inside real screens', () => {
+    const palette = ruleBody(realTheme);
+    expect(palette).toContain('--ticket: #c8361f;');
+    expect(palette).toContain('--wash: #fff1ee;');
+    expect(palette).toContain('--ticket-ink: #2a1838;');
+    expect(palette).toContain('--ticket-line: #f5c2b8;');
+    expect(palette).toContain('--ticket-weekend: #7a3fd6;');
+
+    const themeAt = ticketCss.indexOf(realTheme);
+    for (const flowRule of ['[data-ticket="melon"] {', '[data-ticket="link"] {', '.ticket-wait[data-ticket="yes24"] {']) {
+      expect(ticketCss.indexOf(flowRule), flowRule).toBeLessThan(themeAt);
+    }
+    expect(ruleBody('[data-real-theme] .ticket-track')).toContain('background: #f1dcd6;');
+    expect(ruleBody('[data-real-theme] .ticket-track i')).toContain('background: var(--ticket);');
+    expect(ruleBody('[data-real-theme] .ticket-result')).toContain('background: var(--ticket-ink);');
+  });
+
+  it('UIR-REAL-14 uses the real palette for seat grades', () => {
+    expect(gradeColor.VIP).toBe('bg-[#7a3fd6]');
+    expect(gradeColor.R).toBe('bg-[#c8361f]');
+    expect(gradeColor.S).toBe('bg-[#a85d0c]');
+  });
+});

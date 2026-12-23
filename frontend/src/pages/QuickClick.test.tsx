@@ -82,11 +82,13 @@ describe('UIR-CLICK-03', () => {
     press('시작');
     const booking = screen.getByRole('button', { name: '예매하기' });
     expect(booking.getAttribute('aria-disabled')).toBe('true');
-    expect(screen.getByText('00:03.000')).toBeTruthy();
+    expect(screen.getByText('00:03')).toBeTruthy();
     advance(1000);
-    expect(screen.getByText('00:02.010')).toBeTruthy();
-    advance(1999);
-    expect(screen.getByText('00:00.030')).toBeTruthy();
+    expect(screen.getByText('00:03')).toBeTruthy();
+    advance(1000);
+    expect(screen.getByText('00:02')).toBeTruthy();
+    advance(999);
+    expect(screen.getByText('00:01')).toBeTruthy();
     expect(booking.getAttribute('aria-disabled')).toBe('true');
 
     advance(1);
@@ -123,7 +125,7 @@ describe('UIR-CLICK-03', () => {
     press('다시 하기');
 
     expect(screen.queryByText('RANK #488')).toBeNull();
-    expect(screen.getByText('00:03.000')).toBeTruthy();
+    expect(screen.getByText('00:03')).toBeTruthy();
     advance(3000);
     press('예매하기');
     expect(screen.getByText('RANK #1')).toBeTruthy();
@@ -414,9 +416,9 @@ it('UIR-MK-04 renders countdown open elapsed and early delta on the existing bou
 
   press('시작');
   expect(screen.getByText('OPEN IN')).toBeTruthy();
-  expect(screen.getByText('00:03.000')).toBeTruthy();
+  expect(screen.getByText('00:03')).toBeTruthy();
   advance(2970);
-  expect(screen.getByText('00:00.030')).toBeTruthy();
+  expect(screen.getByText('00:01')).toBeTruthy();
   advance(29);
   press('예매하기');
   expect(screen.getByText('TOO EARLY')).toBeTruthy();
@@ -427,9 +429,9 @@ it('UIR-MK-04 renders countdown open elapsed and early delta on the existing bou
   press('다시 하기');
   advance(3000);
   expect(screen.getByText('OPEN!')).toBeTruthy();
-  expect(screen.getByText('+00:00.000')).toBeTruthy();
+  expect(screen.getByText('+00:00')).toBeTruthy();
   advance(150);
-  expect(screen.getByText('+00:00.150')).toBeTruthy();
+  expect(screen.getByText('+00:00')).toBeTruthy();
   advance(7);
   press('예매하기');
   const result = screen.getByRole('status', { name: '클릭 결과' });
@@ -619,13 +621,15 @@ describe('QC-01', () => {
     vi.setSystemTime(Date.parse('2026-12-17T14:59:57Z'));
     await renderGame();
     const clock = screen.getByRole('timer');
-    expect(clock.textContent).toContain('23:59:58.234');
+    expect(clock.textContent).toBe('23:59:58');
     advance(300);
-    expect(clock.textContent).toContain('23:59:58.534');
+    expect(clock.textContent).toBe('23:59:58');
+    advance(500);
+    expect(clock.textContent).toBe('23:59:59');
     press('시작');
-    expect(screen.getByText(/12.18 00:00:01.534/)).toBeTruthy();
+    expect(screen.getByText(/12\.18 00:00:02$/)).toBeTruthy();
     advance(3000);
-    expect(clock.textContent).toContain('00:00:01.534');
+    expect(clock.textContent).toBe('00:00:02');
     press('예매하기');
     expect(screen.getByText('RANK #1')).toBeTruthy();
   });
