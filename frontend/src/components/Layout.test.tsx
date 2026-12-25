@@ -375,7 +375,7 @@ it('UIR-MK-06 links practice navigation to its home and labels the clock on both
     expect.soft(desktopPractice.getAttribute('href')).toBe('/');
     expect.soft(desktopPractice.getAttribute('aria-current')).toBe('location');
     expect.soft(actions.queryByText('서버 시간')).toBeTruthy();
-    expect(actions.getByRole('timer', { name: '서버 시간' }).textContent).toBe('10:02:03.456');
+    expect(actions.getByRole('timer', { name: '서버 시간' }).textContent).toBe('10:02:03');
 
     const mobile = within(openMobile());
     const mobilePractice = mobile.getByRole('link', { name: '티켓팅 연습' });

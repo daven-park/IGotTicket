@@ -132,7 +132,7 @@ public class RealRoomService {
                             entry.getBookedSeatRow(), entry.getBookedSeatNumber())
                     : new ResultSeat(booked.getGrade(), booked.getSection(), booked.getSeatRow(), booked.getSeatNumber());
             return new RealResultResponse(Outcome.SUCCESS, entry.getClickMs(), entry.getQueuePosition(),
-                    entry.getQueueTotal(), realCount, room.getBotCount(), seat,
+                    entry.getQueueTotal(), entry.getEstimatedQueueWaitSeconds(), realCount, room.getBotCount(), seat,
                     Duration.between(room.getOpenAt(), entry.getBookedAt()).toMillis(), mode, pointsGranted, pointsBySource);
         }
 
@@ -141,7 +141,8 @@ public class RealRoomService {
                         : concerts.getReferenceById(room.getConcertId()).getAvailableSeats() == 0);
         return new RealResultResponse(soldOut ? Outcome.SOLD_OUT : Outcome.NOT_FINISHED,
                 entry == null ? null : entry.getClickMs(), entry == null ? null : entry.getQueuePosition(),
-                entry == null ? null : entry.getQueueTotal(), realCount, room.getBotCount(), null, null,
+                entry == null ? null : entry.getQueueTotal(), entry == null ? null : entry.getEstimatedQueueWaitSeconds(),
+                realCount, room.getBotCount(), null, null,
                 mode, pointsGranted, pointsBySource);
     }
 

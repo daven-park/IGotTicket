@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { enterQueue } from '../api/queue';
 import { getRealErrorCode, getRealRoom } from '../api/real';
 import BetBox from '../features/real/bet/BetBox';
-import { formatDuration, formatOpenTime, formatServerClock, posterHue, realNumber, roundDate, roundLine } from '../features/real/briefing';
+import { formatCountdown, formatDuration, formatOpenTime, formatRealSeconds, formatServerClock, posterHue, realNumber, roundDate, roundLine } from '../features/real/briefing';
 import RoundCalendar from '../features/real/RoundCalendar';
 import { useServerOffset } from '../hooks/useServerOffset';
 import type { RealGrade, RealPublicDetail, RealRoom, RealRound, RealZone } from '../types/real';
@@ -31,10 +31,6 @@ const zones = {
 
 function Swatch({ color }: { color: string }) {
   return <span aria-hidden="true" className={`inline-block size-2.5 shrink-0 ${color}`} />;
-}
-
-function formatPreciseDuration(ms: number) {
-  return `${formatDuration(ms)}.${String(ms % 1000).padStart(3, '0')}`;
 }
 
 export default function RealDetail() {
@@ -375,7 +371,7 @@ function BookingBox({ rounds, now, offset, failed, openAt, ready, closed, enteri
   const selectedDay = round && performanceDate.format(new Date(round.startsAt));
   const dayRounds = rounds.filter((item) => performanceDate.format(new Date(item.startsAt)) === selectedDay);
   const buttonText = closed ? '방 종료' : entering ? '대기열 입장 중' : ready ? '예매하기' : `${formatOpenTime(openAt)} 오픈 예정`;
-  const signedOffset = offset === null ? null : `${offset < 0 ? '−' : '+'}${(Math.abs(offset) / 1000).toFixed(3)}초`;
+  const signedOffset = offset === null ? null : `${offset < 0 ? '−' : '+'}${formatRealSeconds(Math.abs(offset))}`;
 
   return (
     <section aria-label="예매" className="border border-neutral-950 dark:border-neutral-700">
@@ -394,13 +390,13 @@ function BookingBox({ rounds, now, offset, failed, openAt, ready, closed, enteri
         ) : ready && now !== null ? (
           <p className="flex flex-wrap items-center gap-x-2 pt-2 text-sm font-bold text-[#ff3b6b]">
             <span>예매 진행 중</span>
-            <span role="timer" aria-label="오픈 후 경과 시간" className="font-mono tabular-nums">+{formatPreciseDuration(now - openAt)}</span>
+            <span role="timer" aria-label="오픈 후 경과 시간" className="font-mono tabular-nums">+{formatDuration(now - openAt)}</span>
           </p>
         ) : (
           <div className="pt-2">
             <p className="text-xs text-neutral-400">티켓오픈까지</p>
             <p role="timer" aria-label="오픈까지" className="font-mono text-[28px] font-bold text-[#ff3b6b] tabular-nums">
-              {now === null ? '—' : formatPreciseDuration(openAt - now)}
+              {now === null ? '—' : formatCountdown(openAt - now)}
             </p>
           </div>
         )}

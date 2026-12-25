@@ -20,6 +20,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -132,9 +133,7 @@ class RealQueueEntryTest extends RealModeTestSupport {
     @Test
     @DisplayName("UIR-REAL-05 실전 대기열의 예상 시간에 실전 입장 속도를 적용한다")
     void enterAndStatus_realConcert_useRealRate() throws Exception {
-        for (int i = 0; i < 200; i++) {
-            redis.opsForZSet().add(QueueRedisKeys.waiting(concert), "earlier-" + i, -1);
-        }
+        enqueueEarlierUsers();
 
         String body = enter(owner).andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.estimatedWaitSeconds").value(2))
@@ -142,6 +141,55 @@ class RealQueueEntryTest extends RealModeTestSupport {
         String uuid = json.readTree(body).at("/data/uuid").asText();
         mvc.perform(as(get("/api/queue/status/{uuid}/snapshot", uuid), owner))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data.estimatedWaitSeconds").value(2));
+    }
+
+    @Test
+    @DisplayName("UIR-REAL-13 saves the first queue estimate in the result")
+    void enter_storesFirstQueueEstimate() throws Exception {
+        String uuid = enteredUuid();
+        enqueueEarlierUsers();
+        enter(owner).andExpect(status().isOk()).andExpect(jsonPath("$.data.estimatedWaitSeconds").value(2));
+        replace(owner, uuid).andExpect(status().isCreated());
+
+        result().andExpect(jsonPath("$.data.queuePosition").value(1))
+                .andExpect(jsonPath("$.data.estimatedQueueWaitSeconds").value(1));
+    }
+
+    @Test
+    @DisplayName("UIR-REAL-13 recovers the first estimate after the queue advances")
+    void enter_waitingWithMissingEntry_recoversFirstEstimate() throws Exception {
+        enqueueEarlierUsers();
+        String uuid = enteredUuid();
+        entries.deleteById(entry().getId());
+        redis.opsForZSet().removeRange(QueueRedisKeys.waiting(concert), 0, 199);
+
+        enter(owner).andExpect(status().isOk()).andExpect(jsonPath("$.data.uuid").value(uuid))
+                .andExpect(jsonPath("$.data.position").value(1))
+                .andExpect(jsonPath("$.data.estimatedWaitSeconds").value(1));
+        result().andExpect(jsonPath("$.data.queuePosition").value(201))
+                .andExpect(jsonPath("$.data.estimatedQueueWaitSeconds").value(2));
+    }
+
+    @Test
+    @DisplayName("UIR-REAL-13 keeps the estimate unknown when the first queue position is missing")
+    void enter_oldWaitingSession_doesNotInventEstimate() throws Exception {
+        String uuid = enteredUuid();
+        entries.deleteById(entry().getId());
+        redis.opsForHash().delete(QueueRedisKeys.session(UUID.fromString(uuid)), "entryPosition");
+
+        enter(owner).andExpect(status().isOk());
+        result().andExpect(jsonPath("$.data.queuePosition").value(1))
+                .andExpect(jsonPath("$.data.estimatedQueueWaitSeconds").value(nullValue()));
+    }
+
+    private ResultActions result() throws Exception {
+        return mvc.perform(as(get("/api/real/rooms/{room}/result", room), owner)).andExpect(status().isOk());
+    }
+
+    private void enqueueEarlierUsers() {
+        for (int i = 0; i < 200; i++) {
+            redis.opsForZSet().add(QueueRedisKeys.waiting(concert), "earlier-" + i, -1);
+        }
     }
 
     @Test
@@ -157,6 +205,7 @@ class RealQueueEntryTest extends RealModeTestSupport {
 
         assertThat(entry().getQueuePosition()).isEqualTo(first.getQueuePosition());
         assertThat(entry().getQueueTotal()).isEqualTo(first.getQueueTotal());
+        result().andExpect(jsonPath("$.data.estimatedQueueWaitSeconds").value(1));
     }
 
     @Test

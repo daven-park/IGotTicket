@@ -6,7 +6,9 @@ import { createBooking } from '../api/booking';
 import { getSeats } from '../api/concert';
 import { enterQueue, getQueueStatus, getQueueToken } from '../api/queue';
 import { getRealResult, getRealRoom } from '../api/real';
+import { getServerTime } from '../api/time';
 import { useQueueSSE } from '../hooks/useQueueSSE';
+import { __resetServerOffsetForTests } from '../hooks/useServerOffset';
 import { useAuthStore } from '../store/authStore';
 import { saveQueueTabSession } from '../utils/queueTab';
 import type { Booking } from '../types/booking';
@@ -49,6 +51,7 @@ let admission: { token: string; concertId: number; expiresAt: string };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  __resetServerOffsetForTests();
   vi.setSystemTime(testClock);
   localStorage.clear();
   sessionStorage.clear();
@@ -155,9 +158,9 @@ describe('UIR-REAL-07 real booking window', () => {
 
       vi.setSystemTime(new Date('2026-12-12T00:02:00Z'));
       act(() => vi.advanceTimersByTime(250));
-      expect(timer.textContent).toBe('00:00');
-      expect(screen.getByText('예매 가능 시간이 지났습니다.')).toBeTruthy();
-      expect(screen.getByRole<HTMLButtonElement>('button', { name: '좌석 선택 완료' }).disabled).toBe(true);
+      expect(screen.getByRole('timer').textContent).toBe('00:00');
+      expect(screen.getByRole('alert').textContent).toBe('예매 가능 시간이 지났습니다.');
+      expect(screen.queryByRole('button', { name: '좌석 선택 완료' })).toBeNull();
       expect(createBooking).not.toHaveBeenCalled();
     } finally {
       cleanup();
@@ -237,7 +240,7 @@ describe('UIR-REAL-07 real booking window', () => {
     show('queue', { entry });
     const popup = await screen.findByRole('dialog', { name: '접속 대기 중' });
     expect(await within(popup).findByText('고객님의 대기순서')).toBeTruthy();
-    expect(await within(popup).findByText('0.214초')).toBeTruthy();
+    expect(await within(popup).findByText('0.21초')).toBeTruthy();
     expect(within(popup).getByText('실제 참여자 1명, 봇 1,000명')).toBeTruthy();
     expect(enterQueue).not.toHaveBeenCalled();
 
@@ -339,16 +342,40 @@ describe('UIR-REAL-07 real booking window', () => {
 });
 
 describe('UIR-REAL-08 results', () => {
+  it.each([[81, '약 1분 21초'], [60, '약 1분'], [1, '약 1초']])(
+    'UIR-REAL-13 shows people ahead and the first estimate in the result (%s seconds)', async (seconds, estimate) => {
+      const queuePosition = seconds === 1 ? 1 : 31;
+      const result = { ...success, queuePosition, estimatedQueueWaitSeconds: seconds };
+      vi.mocked(getRealResult).mockResolvedValue(result);
+      show('result');
+
+      const summary = within(await screen.findByRole('region', { name: '예매 기록 요약' }));
+      expect(summary.getByText(`입장 당시 내 앞에 ${queuePosition - 1}명`)).toBeTruthy();
+      expect(summary.getByText('입장 당시 예상 대기')).toBeTruthy();
+      expect(summary.getByText(estimate)).toBeTruthy();
+      expect(summary.getByText('12.43초')).toBeTruthy();
+    },
+  );
+
+  it('UIR-REAL-13 shows people ahead for older results without an estimate', async () => {
+    vi.mocked(getRealResult).mockResolvedValue(success);
+    show('result');
+
+    const summary = within(await screen.findByRole('region', { name: '예매 기록 요약' }));
+    expect(summary.getByText('입장 당시 내 앞에 30명')).toBeTruthy();
+    expect(summary.queryByText('입장 당시 예상 대기')).toBeNull();
+  });
+
   it('shows click time, queue position, participant counts, seat and total time', async () => {
     vi.mocked(getRealResult).mockResolvedValue(success);
     show('result');
     expect(await screen.findByRole('heading', { name: '예매 성공' })).toBeTruthy();
     const summary = within(screen.getByRole('region', { name: '예매 기록 요약' }));
-    expect(summary.getByText('0.214초')).toBeTruthy();
+    expect(summary.getByText('0.21초')).toBeTruthy();
     expect(summary.getByText('대기 순번').nextElementSibling?.textContent).toBe('31 / 1,001');
     expect(summary.getByText('실제 1명, 봇 1,000명')).toBeTruthy();
     expect(screen.getByText('R석 A 구역 1행 1번')).toBeTruthy();
-    expect(summary.getByText('12.430초')).toBeTruthy();
+    expect(summary.getByText('12.43초')).toBeTruthy();
     expect(screen.getByRole('link', { name: '실전 로비' }).getAttribute('href')).toBe('/real');
     expect(screen.getByRole('link', { name: '연습 홈' }).getAttribute('href')).toBe('/');
   });
@@ -358,6 +385,8 @@ describe('UIR-REAL-08 results', () => {
     expect(await screen.findByRole('heading', { name: '예매 미완료' })).toBeTruthy();
     expect(screen.getByText('클릭 기록').nextElementSibling?.textContent).toBe('—');
     expect(screen.getByText('대기 순번').nextElementSibling?.textContent).toBe('—');
+    expect(screen.queryByText(/입장 당시 내 앞에/)).toBeNull();
+    expect(screen.queryByText('입장 당시 예상 대기')).toBeNull();
     expect(screen.getByText('좌석 미확보')).toBeTruthy();
     expect(screen.getByText('총 소요').nextElementSibling?.textContent).toBe('—');
   });
@@ -483,8 +512,8 @@ describe('UIR-REAL-08 result recovery', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     click('다시 시도');
     const summary = within(await screen.findByRole('region', { name: '예매 기록 요약' }));
-    expect(summary.getByText('클릭 기록').nextElementSibling?.textContent).toBe('0.000초');
-    expect(summary.getByText('총 소요').nextElementSibling?.textContent).toBe('0.000초');
+    expect(summary.getByText('클릭 기록').nextElementSibling?.textContent).toBe('0.00초');
+    expect(summary.getByText('총 소요').nextElementSibling?.textContent).toBe('0.00초');
     expect(getRealResult).toHaveBeenCalledTimes(2);
   });
 });
@@ -522,13 +551,66 @@ describe('UIR-REAL-11 booking expiry and retry', () => {
     expect(createBooking).not.toHaveBeenCalled();
   });
 
-  it('disables booking after the admission expires', async () => {
+  it.each(['결과 보기', '공연 상세로 돌아가기'])('UIR-REAL-12 focuses expiry guidance on entry and opens either destination (%s)', async (destination) => {
     show('booking', { admission: { ...admission, expiresAt: new Date(Date.now() - 1000).toISOString() } });
-    expect(await screen.findByText('예매 가능 시간이 지났습니다.')).toBeTruthy();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('예매 가능 시간이 지났습니다.');
+    expect(document.activeElement).toBe(alert);
     expect(screen.getByRole('timer', { name: '예매 가능 시간' }).textContent).toBe('00:00');
-    expect((screen.getByRole('button', { name: '다음 단계' }) as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByRole('link', { name: '결과 보기' }).getAttribute('href')).toBe('/real/42/result');
+    expect(screen.queryByRole('button', { name: '1월 16일' })).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: destination }));
+    expect(await screen.findByRole('heading', { name: destination === '결과 보기' ? '예매 미완료' : 'LAST TRAIN' })).toBeTruthy();
     expect(createBooking).not.toHaveBeenCalled();
+  });
+
+  it.each(['Z', ''])('UIR-REAL-12 uses the server clock for new and legacy admissions (%s)', async (zone) => {
+    vi.setSystemTime(testClock.getTime() + 9 * 60 * 60 * 1000);
+    let finishSync!: (time: number) => void;
+    vi.mocked(getServerTime).mockImplementationOnce(() => new Promise((resolve) => { finishSync = resolve; }))
+      .mockResolvedValue(testClock.getTime());
+    await act(async () => show('booking', { admission: { ...admission, expiresAt: `2026-12-12T00:05:00${zone}` } }));
+    expect(screen.getByText('서버 시각을 확인하는 중입니다.')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await act(async () => finishSync(testClock.getTime()));
+    expect(screen.getByRole('timer', { name: '예매 가능 시간' }).textContent).toBe('04:00');
+    expect(screen.getByText('남은 시간 안에 예매 확정까지 완료해 주세요.')).toBeTruthy();
+    click('1월 16일');
+    expect(screen.getByRole('button', { name: /^2회차/ })).toBeTruthy();
+  });
+
+  it('UIR-REAL-12 uses the earlier room deadline after clock sync fails', async () => {
+    vi.mocked(getServerTime).mockRejectedValue(new Error());
+    vi.mocked(getRealRoom).mockResolvedValue({ ...room, expiresAt: '2026-12-12T00:01:25Z' });
+    await act(async () => show('booking', { admission }));
+    expect(screen.getByRole('timer', { name: '예매 가능 시간' }).textContent).toBe('00:25');
+    expect(screen.getByRole('button', { name: '1월 16일' })).toBeTruthy();
+  });
+
+  it('UIR-REAL-12 replaces an open CAPTCHA when time expires', async () => {
+    await start();
+    expect(screen.getByRole('dialog', { name: '보안문자 입력' })).toBeTruthy();
+    vi.setSystemTime(Date.parse(admission.expiresAt));
+    const alert = await screen.findByRole('alert');
+    expect(document.activeElement).toBe(alert);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([true, false])('UIR-REAL-12 waits for in-flight confirmation at the deadline (success: %s)', async (secured) => {
+    let finish!: () => void;
+    vi.mocked(createBooking).mockImplementation(() => new Promise((resolve, reject) => {
+      finish = () => secured ? resolve({ id: 890 } as Booking) : reject(new Error());
+    }));
+    vi.mocked(getRealResult).mockResolvedValue(secured ? success : pending);
+    await start();
+    await selectSeat();
+    click('다음 단계');
+    click('예매 확정');
+    vi.setSystemTime(Date.parse(admission.expiresAt));
+    expect(await screen.findByText('예매 확정 결과를 확인하는 중입니다.')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: '결과 보기' })).toBeNull();
+    await act(async () => finish());
+    if (secured) expect(await screen.findByRole('heading', { name: '예매 성공' })).toBeTruthy();
+    else expect(screen.getByRole('link', { name: '결과 보기' })).toBeTruthy();
   });
 
   it('rejects admission from a different concert', async () => {
@@ -600,6 +682,55 @@ describe('QC-05', () => {
     expect(screen.getByText('nar티켓')).toBeTruthy();
     await act(async () => click('예매 확정'));
     expect(createBooking).toHaveBeenCalledExactlyOnceWith({ concertId: 71, seatId: 501 }, admission.token);
+  });
+});
+
+describe('UIR-REAL-14 real-only theme', () => {
+  it.each(['nol', 'melon', 'yes24'] as const)('UIR-REAL-14 applies the real-only theme to the queue, booking window and result (%s)', async (flow) => {
+    vi.mocked(getRealRoom).mockResolvedValue({ ...room, briefing: { ...room.briefing, flow } });
+    show('queue', { entry });
+    const popup = await screen.findByRole('dialog', { name: '접속 대기 중' });
+    expect(popup.closest('[data-real-theme]')).not.toBeNull();
+    cleanup();
+
+    show('booking', { admission });
+    const day = await screen.findByRole('button', { name: '1월 16일' });
+    expect(day.closest('[data-real-theme][data-ticket]')?.getAttribute('data-ticket')).toBe(flow);
+    expect(screen.getByRole('timer', { name: '예매 가능 시간' }).classList.contains('ticket-timer')).toBe(true);
+    cleanup();
+
+    vi.mocked(getRealResult).mockResolvedValue(success);
+    show('result');
+    const outcome = await screen.findByText('예매 성공');
+    expect(outcome.closest('[data-real-theme][data-ticket]')?.getAttribute('data-ticket')).toBe(flow);
+  });
+
+  it.each(['SOLD_OUT', 'NOT_FINISHED'] as const)('UIR-REAL-14 keeps the real theme on results without a flow (%s)', async (outcome) => {
+    vi.mocked(getRealResult).mockResolvedValue({ ...pending, outcome });
+    show('result');
+    const heading = await screen.findByRole('heading', { name: outcome === 'SOLD_OUT' ? '좌석 매진' : '예매 미완료' });
+    const themed = heading.closest('[data-real-theme]');
+    expect(themed).not.toBeNull();
+    expect(themed?.hasAttribute('data-ticket')).toBe(false);
+  });
+
+  it('UIR-REAL-14 paints calendar days and rounds with theme variables', async () => {
+    show('booking', { admission });
+    const day = await screen.findByRole('button', { name: '1월 16일' });
+    const picker = screen.getByRole('region', { name: '관람일 및 회차' });
+    for (const token of ['border-[var(--ticket-line)]', 'bg-[var(--wash)]', 'text-[var(--ticket)]', 'aria-pressed:bg-[var(--ticket)]']) {
+      expect(day.classList.contains(token), token).toBe(true);
+    }
+    expect(within(picker).getByText('일').classList.contains('text-[var(--ticket)]')).toBe(true);
+    expect(within(picker).getByText('토').classList.contains('text-[var(--ticket-weekend)]')).toBe(true);
+
+    fireEvent.click(day);
+    const round = within(picker).getByRole('button', { name: /^2회차/ });
+    expect(round.classList.contains('aria-pressed:border-[var(--ticket)]')).toBe(true);
+    expect(round.classList.contains('aria-pressed:bg-[var(--wash)]')).toBe(true);
+    for (const element of picker.querySelectorAll('[class]')) {
+      expect(element.getAttribute('class')).not.toMatch(/#(e8003d|c20033|ffc2cf|fff0f3|1265a6)/i);
+    }
   });
 });
 

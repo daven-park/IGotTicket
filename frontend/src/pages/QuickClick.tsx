@@ -3,6 +3,7 @@ import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState }
 import { concerts } from '../features/practice/concertExamples';
 import ConcertNotice from '../features/practice/ConcertNotice';
 import OpeningClock from '../features/practice/OpeningClock';
+import { formatCountdown, formatDuration } from '../features/real/briefing';
 import { Link } from 'react-router-dom';
 import { postResult } from '../api/practice';
 import { clickDistribution, clickRank, formatSeconds, N, W } from '../features/practice/clickRank';
@@ -34,12 +35,6 @@ type Round =
 
 function displaySeconds(ms: number): string {
   return `${(ms / 1000).toFixed(3)}s`;
-}
-
-function displayTimer(ms: number): string {
-  const minutes = String(Math.floor(ms / 60_000)).padStart(2, '0');
-  const seconds = (ms % 60_000 / 1000).toFixed(3).padStart(6, '0');
-  return `${minutes}:${seconds}`;
 }
 
 interface ActiveRound {
@@ -223,7 +218,7 @@ export default function QuickClick() {
                       <p role="status" className={countdown ? 'text-[#ffd23f]' : 'text-[#5dff5d]'}>
                         {countdown ? 'OPEN IN' : 'OPEN!'}
                       </p>
-                      <p className="text-lg">{countdown ? '' : '+'}{displayTimer(round.ms)}</p>
+                      <p className="text-lg">{countdown ? formatCountdown(round.ms) : `+${formatDuration(round.ms)}`}</p>
                     </>
                   ) : <p className="text-sm text-slate-300">팬클럽 선예매 대기</p>}
                 </div>

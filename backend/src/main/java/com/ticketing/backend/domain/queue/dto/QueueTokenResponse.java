@@ -1,10 +1,10 @@
 package com.ticketing.backend.domain.queue.dto;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public record QueueTokenResponse(
         String token,
         Long concertId,
-        LocalDateTime expiresAt
+        Instant expiresAt
 ) {
 }

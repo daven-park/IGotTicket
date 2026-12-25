@@ -107,6 +107,48 @@
 
 - 봇 시뮬레이션 진행 상태는 core 메모리에 있다. backend는 다중 Pod 안전성 gate 전까지 replica 1이라 한 인스턴스만 실행한다. 진행 중에 core가 재시작되면 그 방의 남은 봇 클릭은 실행되지 않고, 방은 만료 스케줄러로 닫힌다. 재시작 복구와 다중 인스턴스 분산은 다중 Pod 단계에서 다룬다.
 
+### 실전 예매 가능 시간과 만료 안내 (UIR-REAL-12)
+
+| 항목 | 결정 |
+| --- | --- |
+| 제한 시간 안내 | **사용자 결정:** 예매창에서 남은 시간 안에 예매 확정까지 마쳐야 한다고 안내한다. 만료 시 결과나 재시도로 이어지는 동작을 제공한다. |
+| 시간과 이동 | **사용자 승인(2026-12-23, PR #335 검수):** 동기화 실패 시 기기 시각 사용을 포함해 작성자 제안을 승인했다. 예매창은 입장 권한 만료와 방 만료 중 이른 시각까지 남은 시간을 분·초로 표시한다. 로딩 중인 서버 시각을 기다리고, 동기화가 실패하면 기기 시각을 사용한다. 만료 안내에 초점을 이동하고, 결과와 공연 상세로 연결한다. 진행 중인 확정 요청이 있다면 응답을 기다린다. |
+
+| 수락 기준 | 테스트 |
+| --- | --- |
+| 토큰 응답 `expiresAt`은 UTC ISO 8601 문자열이다. 토큰 TTL과 READY 세션 TTL 중 이른 만료 시각을 반환한다. 기존 세션에 `readyAt`이 없으면 토큰 TTL을 사용한다. | `QueueControllerIntegrationTest`의 `UIR-REAL-12 READY 세션의 입장 토큰과 UTC 만료 시각을 반환한다`, `QueueTokenDeadlineTest.returnsEarlierDeadline` |
+| 시간대 표기가 없는 이전 토큰 응답은 UTC로 해석한다. 남은 시간은 서버 시각 기준으로 표시하고, 방이 먼저 만료되면 방 종료 시각을 적용한다. 시간을 확인 중에는 `00:00`이나 만료 안내를 띄우지 않는다. | `RealRoom.test.tsx`의 `UIR-REAL-12 uses the server clock for new and legacy admissions (%s)` 및 `UIR-REAL-12 uses the earlier room deadline after clock sync fails` |
+| 만료된 상태로 들어오거나 진행 중 제한 시간에 닿으면 날짜·회차·보안문자 등 입력 화면을 만료 안내로 바꾼다. 안내에 초점을 두고 `결과 보기`와 `공연 상세로 돌아가기`를 제공한다. 결과나 상세로 이동할 때 만료 예매창의 이력 항목을 교체한다. | `RealRoom.test.tsx`의 `UIR-REAL-12 focuses expiry guidance on entry and opens either destination (%s)`, `UIR-REAL-12 replaces an open CAPTCHA when time expires`, 기존 `UIR-MK-11` 시간 경계 단언 |
+| 예매 확정 응답을 기다리는 중 시간에 닿으면 확인 중임을 안내한다. 성공하면 실제 결과로 이동하고 실패하면 만료 안내를 보여 준다. 서버가 방 종료(`410 REAL_ROOM_CLOSED`)로 거절하면 만료 안내 대신 UIR-REAL-11의 닫힌 방 규칙에 따라 결과로 이동한다. | `RealRoom.test.tsx`의 `UIR-REAL-12 waits for in-flight confirmation at the deadline (success: %s)`, 기존 `opens the result when the server closes the room during confirmation` |
+
+### 실전 결과의 최초 대기 인원과 예상 대기 시간 (UIR-REAL-13)
+
+| 항목 | 결정 |
+| --- | --- |
+| 결과 안내 | **사용자 결정:** 연습 결과에서 대기열에 처음 들어갔을 때 내 앞에 몇 명이 있었는지와 당시의 예상 대기 시간을 알려 준다. |
+| 계산 기준 | **작성자 제안:** 앞 인원은 저장한 최초 순번에서 1을 뺀 값이다. 예상 대기 시간은 최초 입장 응답과 같은 입장 속도 기준 추정치를 초 단위로 저장한다. 정원이나 빈자리 상황으로 실제 대기는 달라질 수 있다. |
+
+| 수락 기준 | 테스트 |
+| --- | --- |
+| 개인·공용의 첫 순번과 예상 초를 함께 저장하고 결과로 반환한다. 상태 조회, 재입장과 세션 교체가 이전 기록을 덮어쓰지 않는다. | `RealQueueEntryTest`의 `UIR-REAL-13 saves the first queue estimate in the result`, `RealPublicQueueEntryTest`의 `UIR-ROUND-03 fills the joined user's first queue record and preserves it on retry` |
+| Redis 입장 성공 후 첫 결과 기록이 누락되면 WAITING과 READY 모두 Redis의 최초 순번을 사용해 복구한다. 최초 Redis 메타데이터가 없는 WAITING 세션은 기존 순번 복구 경로를 적용하고 예상 초는 비워 둔다. | `RealQueueEntryTest`의 `UIR-REAL-13 recovers the first estimate after the queue advances`, `UIR-REAL-13 keeps the estimate unknown when the first queue position is missing`, `READY re-entry restores a missing entry using the original queue position and total` |
+| 예매 성공, 매진, 미완료 모두 예상 초를 조회할 수 있다. 최초 입장 이전과 V16 이전 기록의 예상 초는 `null`이다. | `RealRoomControllerTest.result_returnsAllOutcomes` |
+| 결과 카드에서 최초 순번을 기준으로 내 앞 인원을 표시한다. 예상 초가 있으면 분·초 또는 초로 표시해 실제 총 소요와 구분한다. 기존 응답에 예상 초가 없으면 앞 인원만 표시하고, 진입 기록이 없으면 두 안내를 숨긴다. | `RealRoom.test.tsx`의 `UIR-REAL-13 shows people ahead and the first estimate in the result (%s seconds)`, `UIR-REAL-13 shows people ahead for older results without an estimate`, 기존 미완료 결과 테스트 |
+
+### 실전 전용 색 테마 (UIR-REAL-14)
+
+| 항목 | 결정 |
+| --- | --- |
+| 적용 화면 | **사용자 결정(2026-12-23):** 실전 모드의 대기열 팝업, 예매창, 결과는 기존 구성과 예매처별 형태를 유지하고 색만 실전 전용 색으로 바꾼다. 디자인 기준은 IGoTTicket 개정안 UI 캔버스의 대기열 팝업·예매창·실전 결과다. |
+| 색 값 | **사용자 승인(캔버스 검토):** 강조 코랄 `#c8361f`, 옅은 배경 `#fff1ee`, 옅은 테두리 `#f5c2b8`, 어두운 띠 플럼 `#2a1838`, 토요일·VIP 바이올렛 `#7a3fd6`, S석 황토 `#a85d0c`, 남은 시간·순위(회차 및 월간 도전의 내 행) 강조 앰버 `#ffc46b`. |
+| 적용 방식 | **작성자 제안:** 실전 화면의 최상위 요소에 `data-real-theme`을 두고 예매처 테마 변수(`--ticket`, `--wash`, `--ticket-ink`)를 덮어쓴다. 예매처별 모서리, 진행 막대 모양(멜론형 줄무늬와 이동 효과 포함), 단계 표시 형태는 유지하고, 빠른 클릭 모의 예매와 일반 대기열에는 적용하지 않는다. 관람일 달력과 회차 버튼은 고정 색 대신 테마 변수를 쓴다. 좌석 등급 색은 실전 화면에서만 쓰므로 공용 값을 바꾼다. |
+
+| 수락 기준 | 테스트 |
+| --- | --- |
+| 실전 대기열 팝업, 예매창, 결과의 최상위 요소가 모든 예매처 흐름에서 `data-real-theme`을 가진다. 공연 정보를 불러오지 않는 매진·미완료 결과처럼 예매처가 없어도 실전 색을 쓴다. 일반 대기열에는 붙지 않는다. | `RealRoom.test.tsx`의 `UIR-REAL-14 applies the real-only theme to the queue, booking window and result (%s)`, `UIR-REAL-14 keeps the real theme on results without a flow (%s)`, `QueueWait.test.tsx`의 `UIR-REAL-14 leaves the regular queue on its site theme` |
+| 실전 테마는 `data-real-theme` 요소 자체와 그 안의 예매처 테마 요소에 선언되고, 예매처별 테마보다 나중에 선언되어 색 변수와 대기 진행 막대 색을 덮어쓴다. 예매창 상단의 남은 시간은 앰버로 표시하고, 상단 띠가 흰 배경인 melon 흐름에서는 강조색으로 표시한다. | `features/ticket/ticketTheme.test.ts`의 `UIR-REAL-14 overrides every flow palette inside real screens` |
+| 관람일 달력의 공연일, 선택일, 일·토요일 머리글, 회차 버튼은 고정 색이 아닌 테마 변수로 칠한다. 좌석 등급 색은 VIP `#7a3fd6`, R `#c8361f`, S `#a85d0c`다. | `RealRoom.test.tsx`의 `UIR-REAL-14 paints calendar days and rounds with theme variables`, `features/ticket/ticketTheme.test.ts`의 `UIR-REAL-14 uses the real palette for seat grades` |
+
 ### 결정 (2026-12-13, PR #200 검수)
 
 | 항목 | 결정 |

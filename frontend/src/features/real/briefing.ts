@@ -13,12 +13,26 @@ export function formatOpenTime(epochMs: number) {
 
 export function formatServerClock(epochMs: number) {
   const seconds = String(new Date(epochMs).getUTCSeconds()).padStart(2, '0');
-  return `${formatOpenTime(epochMs)}:${seconds}.${String(epochMs % 1000).padStart(3, '0')}`;
+  return `${formatOpenTime(epochMs)}:${seconds}`;
 }
 
+function minutesAndSeconds(totalSeconds: number) {
+  return `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
+}
+
+/** 지난 시간: 초 미만은 버린다. */
 export function formatDuration(ms: number) {
-  const seconds = Math.floor(ms / 1000);
-  return `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+  return minutesAndSeconds(Math.floor(ms / 1000));
+}
+
+/** 남은 시간: 초 미만은 올려서 오픈 전에 00:00이 보이지 않게 한다. */
+export function formatCountdown(ms: number) {
+  return minutesAndSeconds(Math.ceil(ms / 1000));
+}
+
+/** 실전 기록: 소수 둘째 자리까지 반올림한다. */
+export function formatRealSeconds(ms: number) {
+  return `${(Math.round(ms / 10) / 100).toFixed(2)}초`;
 }
 
 export function roundDate(round: RealRound) {

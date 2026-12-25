@@ -15,6 +15,7 @@ import java.time.ZoneOffset;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -75,6 +76,9 @@ class RealPublicQueueEntryTest extends PublicRoundTestSupport {
         replace(uuid).andExpect(status().isCreated());
         assertThat(db.queryForMap("SELECT click_ms, queue_position, queue_total FROM real_room_entries"))
                 .isEqualTo(first);
+        mvc.perform(as(get("/api/real/rooms/{room}/result", round), user))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.queuePosition").value(1))
+                .andExpect(jsonPath("$.data.estimatedQueueWaitSeconds").value(1));
     }
 
     private ResultActions enter() throws Exception {

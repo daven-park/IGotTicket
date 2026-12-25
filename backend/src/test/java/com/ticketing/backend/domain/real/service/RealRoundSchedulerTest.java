@@ -129,7 +129,10 @@ class RealRoundSchedulerTest extends RealModeTestSupport {
             var second = new RealRoundScheduler(new DefaultLockingTaskExecutor(lockProvider),
                     context.getBean(RealRoundLifecycle.class), realClock,
                     context.getBean(RealPublicProperties.class), false);
-            CompletableFuture.allOf(CompletableFuture.runAsync(() -> tick(SLOT)),
+            var first = context.getBean(RealRoundScheduler.class);
+            // Release once before the race only: releasing between the two calls would bypass the serialization.
+            releaseRoundLock();
+            CompletableFuture.allOf(CompletableFuture.runAsync(() -> first.tick(SLOT)),
                     CompletableFuture.runAsync(() -> second.tick(SLOT))).join();
             db.update("UPDATE real_rooms SET status = 'CLOSED'");
             tick(SLOT.plusSeconds(20));
@@ -214,8 +217,15 @@ class RealRoundSchedulerTest extends RealModeTestSupport {
         }
     }
 
+    // Releasing a usingDbTime lock stores the DB clock in lock_until. When that clock steps back (Docker Desktop VM),
+    // the released lock stays in the future and the next direct tick is skipped without error (#336).
     private void tick(Instant now) {
+        releaseRoundLock();
         context.getBean(RealRoundScheduler.class).tick(now);
+    }
+
+    private void releaseRoundLock() {
+        db.update("UPDATE shedlock SET lock_until = TIMESTAMP '2000-01-01' WHERE name = 'real-public-rounds'");
     }
 
     private long firstRound() {

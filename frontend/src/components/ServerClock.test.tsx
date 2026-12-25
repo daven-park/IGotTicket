@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe('UIR-CLOCK-03', () => {
-  it('shows server time as HH:mm:ss.SSS after syncing', async () => {
+  it('shows server time as HH:mm:ss after syncing', async () => {
     get.mockRejectedValueOnce(new Error('Request failed'));
     const samples = [
       { delay: 20, offset: 400 },
@@ -50,7 +50,7 @@ describe('UIR-CLOCK-03', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(75); });
 
     expect(get.mock.calls).toEqual(Array.from({ length: 5 }, () => ['/api/time']));
-    expect(clock().textContent).toBe('03:04:06.281');
+    expect(clock().textContent).toBe('03:04:06');
   });
 
   it('shows KST regardless of the device time zone', async () => {
@@ -61,7 +61,7 @@ describe('UIR-CLOCK-03', () => {
 
     await act(async () => { render(<ServerClock />); });
 
-    expect(clock().textContent).toBe('00:04:05.006');
+    expect(clock().textContent).toBe('00:04:05');
   });
 
   it('shows a failure notice when syncing fails', async () => {
@@ -78,18 +78,17 @@ describe('UIR-CLOCK-03', () => {
 
 describe('UIR-CLOCK-04', () => {
   it('updates every 100ms without re-rendering its parent', async () => {
-    get.mockResolvedValue(response(start + 1000));
+    // 서버 시각 06.906에서 시작해 초 경계(+94ms)를 지난 첫 100ms 갱신에서 바뀌어야 한다.
+    get.mockResolvedValue(response(start + 1900));
     const Parent = vi.fn(() => <ServerClock />);
     const view = render(<Parent />);
     await act(async () => { await vi.advanceTimersByTimeAsync(0); });
 
-    expect(clock().textContent).toBe('03:04:06.006');
+    expect(clock().textContent).toBe('03:04:06');
     act(() => { vi.advanceTimersByTime(99); });
-    expect(clock().textContent).toBe('03:04:06.006');
+    expect(clock().textContent).toBe('03:04:06');
     act(() => { vi.advanceTimersByTime(1); });
-    expect(clock().textContent).toBe('03:04:06.106');
-    act(() => { vi.advanceTimersByTime(100); });
-    expect(clock().textContent).toBe('03:04:06.206');
+    expect(clock().textContent).toBe('03:04:07');
     expect(Parent).toHaveBeenCalledTimes(1);
     expect(get).toHaveBeenCalledTimes(5);
 

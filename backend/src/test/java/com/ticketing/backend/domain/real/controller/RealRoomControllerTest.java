@@ -184,7 +184,7 @@ class RealRoomControllerTest extends RealModeTestSupport {
                     .andExpect(jsonPath("$.data.outcome").value("NOT_FINISHED"))
                     .andExpect(jsonPath("$.data.realCount").value(1))
                     .andExpect(jsonPath("$.data.botCount").value(1000));
-            for (String field : List.of("clickMs", "queuePosition", "queueTotal", "seat", "totalMs")) {
+            for (String field : List.of("clickMs", "queuePosition", "queueTotal", "estimatedQueueWaitSeconds", "seat", "totalMs")) {
                 unfinished.andExpect(jsonPath("$.data." + field).value(nullValue()));
             }
 
@@ -199,8 +199,15 @@ class RealRoomControllerTest extends RealModeTestSupport {
                     .andExpect(jsonPath("$.data.clickMs").value(214))
                     .andExpect(jsonPath("$.data.queuePosition").value(17))
                     .andExpect(jsonPath("$.data.queueTotal").value(1001))
+                    .andExpect(jsonPath("$.data.estimatedQueueWaitSeconds").value(nullValue()))
                     .andExpect(jsonPath("$.data.seat").value(nullValue()))
                     .andExpect(jsonPath("$.data.totalMs").value(nullValue()));
+
+            db.update("UPDATE real_room_entries SET estimated_queue_wait_seconds = 2 WHERE room_id = ?",
+                    room.get("roomId").asLong());
+            mvc.perform(as(get(path), owner)).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.outcome").value("SOLD_OUT"))
+                    .andExpect(jsonPath("$.data.estimatedQueueWaitSeconds").value(2));
 
             db.update("UPDATE concerts SET available_seats = 1 WHERE id = ?", concert);
             recordBooking(room, owner);
@@ -209,6 +216,7 @@ class RealRoomControllerTest extends RealModeTestSupport {
                     .andExpect(jsonPath("$.data.clickMs").value(214))
                     .andExpect(jsonPath("$.data.queuePosition").value(17))
                     .andExpect(jsonPath("$.data.queueTotal").value(1001))
+                    .andExpect(jsonPath("$.data.estimatedQueueWaitSeconds").value(2))
                     .andExpect(jsonPath("$.data.seat.grade").value("VIP"))
                     .andExpect(jsonPath("$.data.seat.section").value("VIP"))
                     .andExpect(jsonPath("$.data.seat.row").value("1"))

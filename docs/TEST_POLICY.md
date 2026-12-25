@@ -83,6 +83,12 @@
 `spring.task.scheduling.enabled=false`로 백그라운드 스케줄링을 끄고, 잡 실행이 필요한
 테스트에서는 `tick`, `run` 등 실행 메서드를 직접 호출한다.
 
+ShedLock(`usingDbTime`)으로 감싼 잡을 직접 호출하는 테스트는 호출 전에 해당 잠금을 푼다
+(`UPDATE shedlock SET lock_until = TIMESTAMP '2000-01-01' WHERE name = ...`). 잠금 해제는 `lock_until`을
+DB 현재 시각으로 기록하는데, Docker Desktop VM처럼 DB 시계가 1초 안팎 뒤로 보정되는 환경에서는 방금 푼 잠금이
+미래 시각으로 남아 다음 호출이 오류 없이 건너뛰어진다(#336). 잠금의 직렬화 자체를 검증하는 동시 호출 테스트는
+동시 호출 전에 한 번만 풀고, 호출 사이에는 풀지 않는다.
+
 ## 6. 기존 기능 리팩토링 계획
 
 기존 코드는 동작을 바꾸지 않는 선에서 아래 순서로 기준에 맞춘다. 단계마다 독립 PR로 진행한다.

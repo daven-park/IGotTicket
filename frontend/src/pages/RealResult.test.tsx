@@ -86,20 +86,20 @@ describe('UIR-MK-13 result layout', () => {
     const summary = within(screen.getByRole('region', { name: '예매 기록 요약' }));
     expect(summary.getByText('오픈부터 예매하기 클릭까지')).toBeTruthy();
     expect(summary.getByText('오픈부터 예매 완료까지')).toBeTruthy();
-    expect(summary.getByText('0.214초')).toBeTruthy();
+    expect(summary.getByText('0.21초')).toBeTruthy();
     expect(summary.getAllByRole('definition').map((item) => item.textContent)).toContain('201 / 704');
     expect(summary.getByText('상위 29%')).toBeTruthy();
     expect(summary.getByText('실제 1명, 봇 1,000명')).toBeTruthy();
-    expect(summary.getByText('5.129초')).toBeTruthy();
+    expect(summary.getByText('5.13초')).toBeTruthy();
 
     const timeline = within(screen.getByRole('region', { name: '단계별 기록' }));
     const milestones = timeline.getAllByRole('listitem');
     expect(milestones).toHaveLength(2);
     expect(within(milestones[0]).getByText('예매하기 클릭 (대기열 입장)')).toBeTruthy();
-    expect(within(milestones[0]).getByText('0.214초')).toBeTruthy();
+    expect(within(milestones[0]).getByText('0.21초')).toBeTruthy();
     expect(within(milestones[0]).getByText('201번째')).toBeTruthy();
     expect(within(milestones[1]).getByText('예매 완료')).toBeTruthy();
-    expect(within(milestones[1]).getByText('5.129초')).toBeTruthy();
+    expect(within(milestones[1]).getByText('5.13초')).toBeTruthy();
     expect(screen.queryByRole('region', { name: /랭킹|배수 도전/ })).toBeNull();
   });
 
@@ -204,14 +204,14 @@ describe('UIR-ROUND-04 public result ranking', () => {
     expect(board.getAllByRole('columnheader').map((column) => column.textContent)).toEqual(['순위', '참여자', '클릭', '총 소요']);
     const rows = board.getAllByRole('row').slice(1);
     expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
-      ['1', 'player-1', '100 ms', '1.000초'],
-      ['2', 'player-2', '101 ms', '1.001초'],
-      ['3', 'player-3', '102 ms', '1.002초'],
-      ['4', 'player-4', '103 ms', '1.003초'],
-      ['5', 'player-5', '104 ms', '1.004초'],
-      ['12', '나', '214 ms', '5.129초'],
+      ['1', 'player-1', '100 ms', '1.00초'],
+      ['2', 'player-2', '101 ms', '1.00초'],
+      ['3', 'player-3', '102 ms', '1.00초'],
+      ['4', 'player-4', '103 ms', '1.00초'],
+      ['5', 'player-5', '104 ms', '1.00초'],
+      ['12', '나', '214 ms', '5.13초'],
     ]);
-    expect(rows[5].className).toMatch(/(?:bg|text)-(?:red|rose)-/);
+    expect(rows[5].className).toContain('text-[color:var(--ticket-highlight)]');
   });
 
   it('shows an unranked state when my rank is null', async () => {
@@ -229,7 +229,7 @@ describe('UIR-ROUND-04 public result ranking', () => {
 
     const board = within(await screen.findByRole('region', { name: '20:00 회차 랭킹' }));
     expect(board.getAllByRole('row')).toHaveLength(6);
-    expect(board.getByRole('row', { name: /player-2/ }).className).toMatch(/(?:bg|text)-(?:red|rose)-/);
+    expect(board.getByRole('row', { name: /player-2/ }).className).toContain('text-[color:var(--ticket-highlight)]');
   });
 
   it('keeps the booking result visible when the round ranking request fails', async () => {
@@ -325,7 +325,7 @@ describe('UIR-BET-04 monthly bet ranking', () => {
 
     const board = within(await screen.findByRole('region', { name: '이달의 배수 도전' }));
     expect(board.getAllByRole('row')).toHaveLength(6);
-    expect(board.getByRole('row', { name: /monthly-2/ }).className).toMatch(/bg-rose-/);
+    expect(board.getByRole('row', { name: /monthly-2/ }).className).toContain('text-[color:var(--ticket-highlight)]');
   });
 
   it('keeps the booking result and round board visible when P8 lookups fail', async () => {

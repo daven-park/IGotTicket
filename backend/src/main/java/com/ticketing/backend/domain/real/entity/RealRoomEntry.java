@@ -24,6 +24,8 @@ public class RealRoomEntry {
 
     private Integer queueTotal;
 
+    private Long estimatedQueueWaitSeconds;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "booked_seat_id")
     private Seat bookedSeat;

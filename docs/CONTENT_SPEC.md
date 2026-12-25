@@ -94,7 +94,7 @@
 [QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx)의 QC-01 수락 기준
 
 - `switches concert notices and sessions before booking` 공연 변경 시 회차, 가격, 매수, 준비와 입장 안내, 출처를 교체하고 첫 회차로 초기화한다. 진행 중 선택을 잠그고 재도전 시 선택을 유지한다.
-- `tracks KST across midnight and locks the opening instant` 대기 중에도 밀리초 시계가 흐르고 시작 시 서버 보정값을 고정한다. 오픈 목표와 현재 시각은 날짜 경계를 넘어도 같은 KST 기준으로 표시한다.
+- `tracks KST across midnight and locks the opening instant` 대기 중에도 초 단위 시계가 흐르고(표시는 [UIR-CLOCK-07](UI_RESTRUCTURE_PLAN.md#p3-서버-시계-백엔드-프론트-구현-완료)에 따라 소수점 없이) 시작 시 서버 보정값을 고정한다. 오픈 목표와 현재 시각은 날짜 경계를 넘어도 같은 KST 기준으로 표시한다.
 - `labels the offline clock` 동기화 실패 시 기기 기준임을 판 안에서도 밝힌다.
 
 ### 사례 선정 근거
@@ -180,7 +180,7 @@ QC-04 추가 요청. [계정 인증 화면을 기록한 이용 후기](https://a
 
 작성자 제안으로 기본값은 예매 전 과정, 가상 대기는 최초 순번에 따라 3~8초로 압축한다. 클릭 기록만 보는 선택지와 기록에서 이어가기, 대기 중 기록으로 돌아가기를 제공한다. 연습용 대기 시간은 점수에 포함하지 않는다. 실전 대기시간에는 적용하지 않는다.
 
-- `QC-05 applies theme colors to current and completed steps`는 실전 예매창의 현재, 완료 단계를 예매처별 강조색과 배경으로 구분하는지 확인한다.
+- `QC-05 applies theme colors to current and completed steps`는 실전 예매창의 현재, 완료 단계를 테마 강조색과 배경으로 구분하는지 확인한다. 실전 화면의 색 값은 [UIR-REAL-14](services/real.md#실전-전용-색-테마-uir-real-14)의 실전 전용 색이다.
 
 ## QC-06 공연장과 좌석 경쟁
 

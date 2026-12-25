@@ -5,7 +5,7 @@ import { Concert } from '../types/concert';
 import { QueueEnterResponse, QueueStatus, QueueToken } from '../types/queue';
 import { getConcertById } from '../api/concert';
 import { enterQueue, getQueueStatus, getQueueToken, replaceQueue, takeOverQueue } from '../api/queue';
-import { realNumber } from '../features/real/briefing';
+import { formatRealSeconds, realNumber } from '../features/real/briefing';
 import type { RealRoom } from '../types/real';
 import { useQueueSSE } from '../hooks/useQueueSSE';
 import { useAuthStore } from '../store/authStore';
@@ -291,6 +291,7 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
   const panel = (
     <section
       data-ticket={real?.room.briefing.flow}
+      data-real-theme={real ? '' : undefined}
       role={real ? 'dialog' : undefined}
       aria-modal={real ? true : undefined}
       aria-labelledby={titleId}
@@ -364,7 +365,7 @@ export function QueueWaitScreen({ concertId: id, real }: { concertId: number; re
               {real && (
                 <div className={`border-l px-1 py-3.5 ${divider}`}>
                   <dt className={`text-xs ${muted}`}>내 클릭</dt>
-                  <dd className="mt-1 wrap-anywhere font-mono text-lg font-bold tabular-nums">{real.clickMs === null ? '—' : `${(real.clickMs / 1000).toFixed(3)}초`}</dd>
+                  <dd className="mt-1 wrap-anywhere font-mono text-lg font-bold tabular-nums">{real.clickMs === null ? '—' : formatRealSeconds(real.clickMs)}</dd>
                 </div>
               )}
             </dl>
