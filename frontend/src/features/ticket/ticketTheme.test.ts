@@ -28,10 +28,13 @@ describe('UIR-REAL-14', () => {
 
     const themeAt = ticketCss.indexOf(realTheme);
     for (const flowRule of ['[data-ticket="melon"] {', '[data-ticket="link"] {', '.ticket-wait[data-ticket="yes24"] {']) {
+      expect(ticketCss.indexOf(flowRule), flowRule).toBeGreaterThanOrEqual(0);
       expect(ticketCss.indexOf(flowRule), flowRule).toBeLessThan(themeAt);
     }
     expect(ruleBody('[data-real-theme] .ticket-track')).toContain('background: #f1dcd6;');
-    expect(ruleBody('[data-real-theme] .ticket-track i')).toContain('background: var(--ticket);');
+    const stripe = ruleBody('[data-real-theme] .ticket-wait[data-ticket="melon"] .ticket-track i');
+    expect(stripe).toContain('repeating-linear-gradient(115deg,var(--ticket) 0 12px,var(--ticket-line) 12px 24px)');
+    expect(ticketCss).toContain('animation: ticket-stripe 1.2s linear infinite;');
     expect(ruleBody('[data-real-theme] .ticket-result')).toContain('background: var(--ticket-ink);');
     expect(ruleBody('[data-real-theme] .ticket-mast .ticket-timer')).toContain('color: var(--ticket-highlight);');
     expect(ruleBody('[data-real-theme][data-ticket="melon"] .ticket-mast .ticket-timer')).toContain('color: var(--ticket);');

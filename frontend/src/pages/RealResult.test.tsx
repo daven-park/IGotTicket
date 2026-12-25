@@ -211,7 +211,7 @@ describe('UIR-ROUND-04 public result ranking', () => {
       ['5', 'player-5', '104 ms', '1.00초'],
       ['12', '나', '214 ms', '5.13초'],
     ]);
-    expect(rows[5].className).toMatch(/(?:bg|text)-(?:red|rose)-/);
+    expect(rows[5].className).toContain('text-[color:var(--ticket-highlight)]');
   });
 
   it('shows an unranked state when my rank is null', async () => {
@@ -229,7 +229,7 @@ describe('UIR-ROUND-04 public result ranking', () => {
 
     const board = within(await screen.findByRole('region', { name: '20:00 회차 랭킹' }));
     expect(board.getAllByRole('row')).toHaveLength(6);
-    expect(board.getByRole('row', { name: /player-2/ }).className).toMatch(/(?:bg|text)-(?:red|rose)-/);
+    expect(board.getByRole('row', { name: /player-2/ }).className).toContain('text-[color:var(--ticket-highlight)]');
   });
 
   it('keeps the booking result visible when the round ranking request fails', async () => {
@@ -325,7 +325,7 @@ describe('UIR-BET-04 monthly bet ranking', () => {
 
     const board = within(await screen.findByRole('region', { name: '이달의 배수 도전' }));
     expect(board.getAllByRole('row')).toHaveLength(6);
-    expect(board.getByRole('row', { name: /monthly-2/ }).className).toMatch(/bg-rose-/);
+    expect(board.getByRole('row', { name: /monthly-2/ }).className).toContain('text-[color:var(--ticket-highlight)]');
   });
 
   it('keeps the booking result and round board visible when P8 lookups fail', async () => {
