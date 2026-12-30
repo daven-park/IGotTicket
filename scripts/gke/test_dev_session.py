@@ -435,7 +435,8 @@ class CrossPlatform(unittest.TestCase):
             crypt = Mock()
             crypt.CertOpenStore.return_value = 7
             crypt.CertFindCertificateInStore.return_value = found
-            crypt.CertGetCertificateContextProperty.return_value = key
+            crypt.CertGetCertificateContextProperty.return_value = 1
+            crypt.CryptAcquireCertificatePrivateKey.return_value = key
             with self.subTest(found=found, key=key), \
                     patch.object(dev.ctypes, 'WinDLL', return_value=crypt, create=True):
                 self.assertIs(dev.user_store_has(digest), expected)
@@ -444,6 +445,10 @@ class CrossPlatform(unittest.TestCase):
             self.assertEqual(flags & 0xFF0000, 0x10000)
             self.assertTrue(flags & 0x8000)
             crypt.CertCloseStore.assert_called_once_with(7, 0)
+            if found:
+                # 확인 창 없이 열고, 공개 키와 대조하고, 핸들은 인증서와 함께 해제한다.
+                self.assertEqual(crypt.CryptAcquireCertificatePrivateKey.call_args.args[:2], (9, 0x10045))
+                crypt.CertFreeCertificateContext.assert_called_once_with(9)
         crypt = Mock()
         crypt.CertOpenStore.return_value = None
         with patch.object(dev.ctypes, 'WinDLL', return_value=crypt, create=True):
