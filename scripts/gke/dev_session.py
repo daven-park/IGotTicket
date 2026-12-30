@@ -75,7 +75,7 @@ def kube(*args, data=None, namespace=NS, timeout=120):
 
 
 def user_store_has(thumbprint):
-    """Check CurrentUser\\MY for the certificate and its key. ssl.enum_certificates also reads machine stores."""
+    """Check CurrentUser\\MY for the certificate and a usable key. ssl.enum_certificates also reads machine stores."""
     class Blob(ctypes.Structure):
         _fields_ = [('size', ctypes.c_uint32), ('data', ctypes.c_char_p)]
 
@@ -84,8 +84,8 @@ def user_store_has(thumbprint):
         getattr(crypt, name).restype = ctypes.c_void_p
     crypt.CertOpenStore.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_wchar_p]
     crypt.CertFindCertificateInStore.argtypes = [ctypes.c_void_p, *[ctypes.c_uint32] * 3, ctypes.c_void_p, ctypes.c_void_p]
-    crypt.CertGetCertificateContextProperty.argtypes = [
-        ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+    crypt.CryptAcquireCertificatePrivateKey.argtypes = [
+        ctypes.c_void_p, ctypes.c_uint32, *[ctypes.c_void_p] * 4]
     crypt.CertFreeCertificateContext.argtypes = [ctypes.c_void_p]
     crypt.CertCloseStore.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
     # CERT_STORE_PROV_SYSTEM_W, CERT_SYSTEM_STORE_CURRENT_USER | CERT_STORE_READONLY_FLAG
@@ -98,10 +98,13 @@ def user_store_has(thumbprint):
         found = crypt.CertFindCertificateInStore(store, 0x10001, 0, 0x10000, ctypes.byref(Blob(len(digest), digest)), None)
         if not found:
             return False
-        size = ctypes.c_uint32()  # CERT_KEY_PROV_INFO_PROP_ID exists only with a private key.
-        has_key = crypt.CertGetCertificateContextProperty(found, 2, None, ctypes.byref(size))
+        # Open the key without exporting it: ALLOW_NCRYPT | SILENT | COMPARE_KEY | CACHE.
+        # CACHE ties the handle to the certificate context, which is freed below.
+        handle, spec, owned = ctypes.c_void_p(), ctypes.c_uint32(), ctypes.c_int()
+        usable = crypt.CryptAcquireCertificatePrivateKey(
+            found, 0x10045, None, ctypes.byref(handle), ctypes.byref(spec), ctypes.byref(owned))
         crypt.CertFreeCertificateContext(found)
-        return bool(has_key)
+        return bool(usable)
     finally:
         crypt.CertCloseStore(store, 0)
 
