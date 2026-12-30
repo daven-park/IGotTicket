@@ -178,7 +178,7 @@ KUBECONFIG 파일이 없으면 같은 환경에서 `gcloud container clusters ge
 | 기준 | tests in scripts/gke/test_dev_session.py |
 | --- | --- |
 | 정리까지 끝난 뒤 잠금 해제와 함께 한 번에 저장한다. 정리에 실패하면 저장하지 않고 잠금을 유지한다. | `test_DEV_09_result_after_cleanup`, `test_DEV_09_cleanup_failure_keeps_lock` |
-| 실패한 단계와 고정된 실패 코드만 남긴다. 명령 출력, 예외 메시지, 주소와 인증 정보는 남기지 않는다. | `test_DEV_09_failure_code_is_safe` |
+| 실패한 단계와 도구가 목록으로 정의한 실패 코드만 남긴다. 목록에 없으면 형식이 비슷해도 예외 종류만 남긴다. 명령 출력, 예외 메시지, 주소와 인증 정보는 남기지 않는다. | `test_DEV_09_failure_code_is_safe` |
 | 운영 승격 승인에는 쓰지 않는다. `last_check`만 있으면 approve는 실패하고, 기존 `verified` 기록 조건은 바뀌지 않는다. | `test_DEV_09_never_approves` |
 | `status` 명령은 세션 상태, 마지막 점검, 수동 검증 기록 여부만 출력한다. ConfigMap 조회 한 번 외에는 아무 명령도 실행하지 않는다. 터미널이 아니어도 실행할 수 있다. | `test_DEV_09_status_is_read_only` |
 
