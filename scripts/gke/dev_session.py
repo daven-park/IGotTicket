@@ -7,7 +7,6 @@ import http.client
 import json
 import os
 from pathlib import Path
-import re
 import secrets
 import select
 import shutil
@@ -165,10 +164,15 @@ def probe(fetch):
             raise RuntimeError('dev_smoke_failed')
 
 
+# Every fixed RuntimeError that can be raised between node start and rollout verification.
+FAILURE_CODES = {'operator_command_failed', 'device_auth_required', 'device_request_failed',
+                 'dev_smoke_failed', 'dev_rollout_changed'}
+
+
 def failure_code(error):
-    """Keep only our own fixed codes. Other messages can carry addresses or command output."""
+    """Keep only the codes listed above. Other messages can carry addresses or command output."""
     text = str(error)
-    return text if isinstance(error, RuntimeError) and re.fullmatch('[a-z_]+', text) else type(error).__name__
+    return text if isinstance(error, RuntimeError) and text in FAILURE_CODES else type(error).__name__
 
 
 def run(ops, build, now, *, automatic=False):
