@@ -474,8 +474,10 @@ class CrossPlatform(unittest.TestCase):
         ops = dev.Operator('device.cer', None, 'root.pem', store='ab12')
         done = types.SimpleNamespace(returncode=0, stdout=b'404')
         with patch.object(dev.subprocess, 'run', return_value=done) as run, \
+                patch.object(dev.socket, 'create_connection', create=True) as connection, \
                 patch.dict(dev.os.environ, SystemRoot='C:/Windows'):
             self.assertEqual(ops.fetch('/actuator/health', True), 404)
+            connection.assert_called_once_with((dev.HOST, 443), timeout=10)
             argv = run.call_args.args[0]
             self.assertEqual(argv[1], '-q')
             self.assertTrue(argv[0].endswith('curl.exe'))
@@ -486,7 +488,7 @@ class CrossPlatform(unittest.TestCase):
             self.assertIn('--ssl-no-revoke', argv)
             dev.Operator('device.cer', store='ab12').fetch('/', True)
             self.assertFalse({'--ssl-no-revoke', '--cacert'} & set(run.call_args.args[0]))
-            for code, error in [(7, ConnectionRefusedError), (28, TimeoutError), (35, RuntimeError), (60, RuntimeError)]:
+            for code, error in [(7, RuntimeError), (28, TimeoutError), (35, RuntimeError), (60, RuntimeError)]:
                 done.returncode = code
                 with self.subTest(code=code), self.assertRaises(error):
                     ops.fetch('/', True)
@@ -498,6 +500,24 @@ class CrossPlatform(unittest.TestCase):
                     ops.fetch('/', False)
                 context.return_value.load_cert_chain.assert_not_called()
             run.assert_not_called()
+
+    def test_DEV_08_windows_retry_scope(self):
+        import errno
+        import socket
+        import dev_session as dev
+        cases = [(ConnectionRefusedError(), 12), (TimeoutError(), 12),
+                 (OSError(errno.ENETUNREACH, 'fixture'), 1), (socket.gaierror('fixture'), 1)]
+        for error, attempts in cases:
+            ops = dev.Operator('device.cer', None, 'root.pem', store='ab12')
+            with self.subTest(error=error), patch.object(dev.time, 'sleep'), \
+                    patch.object(dev, 'probe', side_effect=lambda fetch: fetch('/', True)), \
+                    patch.object(dev.socket, 'create_connection', side_effect=error) as connection, \
+                    patch.object(dev.subprocess, 'run') as run, \
+                    patch.dict(dev.os.environ, SystemRoot='C:/Windows'):
+                with self.assertRaises(type(error)):
+                    ops.probe()
+                self.assertEqual(connection.call_count, attempts)
+                run.assert_not_called()
 
     def test_DEV_08_windows_confirm(self):
         import dev_session as dev
