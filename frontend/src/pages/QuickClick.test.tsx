@@ -609,6 +609,7 @@ describe('QC-01', () => {
     fireEvent.click(screen.getByRole('radio', { name: '06.14 (일)' }));
     fireEvent.change(concert, { target: { value: 'melon' } });
     expect(target()).toContain('01.15');
+    expect(within(screen.getByRole('group', { name: '날짜/시간 선택' })).getAllByRole('radio')).toHaveLength(2);
     expect(screen.getByText(/220,000원/)).toBeTruthy();
     expect(screen.getByText(/총 2매/)).toBeTruthy();
     expect(screen.getByText(/인증한 페이지/)).toBeTruthy();
@@ -867,7 +868,10 @@ describe('QC-05', () => {
     press('닫기');
     press(/^101구역, 일반석/);
     enterCode();
-    expect(seats().some((seat) => seat.disabled)).toBe(true);
+    const zone = venueSections('고척스카이돔').find(({ id }) => id === '101')!;
+    const free = available(zone, 1, 0);
+    expect(seats().map((seat) => [seat.getAttribute('aria-label'), seat.disabled])).toEqual(
+      Array.from({ length: zone.seats }, (_, index) => [seatName(zone, index + 1), !free.includes(index + 1)]));
     pickSeat();
     press('좌석 선택 완료');
     press('다음 단계');
@@ -938,7 +942,7 @@ describe('QC-06', () => {
   }
 
   it.each([
-    ['day25', 'ANNIE', '입장 번호', '301', '168,000원'],
+    ['day25', 'ANNIE', '입장 번호', '308', '168,000원'],
     ['티켓웨이', 'CNBLUE', '접속 순번', '23', '121,000원'],
   ])('completes %s with its own venue and review', async (site, notice, queue, zone, amount) => {
     await renderGame(true, true);
@@ -1011,6 +1015,9 @@ describe('QC-07', () => {
     const schedule = () => screen.getByRole('group', { name: '관람일' });
     expect(schedule().textContent).toContain('2026.06');
     expect(within(schedule()).getAllByRole('radio')).toHaveLength(3);
+    expect(within(schedule()).getByText('15').closest('label')).toBeNull();
+    fireEvent.click(within(schedule()).getByText('15'));
+    expect(target()).toContain('06.12');
     fireEvent.click(screen.getByRole('radio', { name: '06.13 (토)' }));
     expect(target()).toContain('06.13');
 
@@ -1110,7 +1117,9 @@ it('QC-08 shows every seat of the chosen section', async () => {
   const zone = zones.find((entry) => entry.getAttribute('aria-label')!.startsWith('5구역'))!;
   fireEvent.keyDown(zone, { key: 'a' });
   expect(screen.queryByLabelText('표시된 보안문자')).toBeNull();
-  fireEvent.keyDown(zone, { key: 'Enter' });
+  fireEvent.keyDown(zone, { key: ' ' });
+  press('닫기');
+  fireEvent.keyDown(screen.getByRole('button', { name: /^5구역/ }), { key: 'Enter' });
   fireEvent.change(screen.getByLabelText('문자 입력'), { target: { value: screen.getByLabelText('표시된 보안문자').textContent } });
   press('입력 완료');
   expect(seats()).toHaveLength(292);
