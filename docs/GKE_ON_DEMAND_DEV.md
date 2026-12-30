@@ -120,7 +120,7 @@ develop deb545e5로 새 데이터 Pod와 두 앱을 시작했다. Mac에서 실�
 
 - 앱의 API 통합, 화면 흐름, 서비스 간 연동, develop 앱 변경 머지 후 점검은 기존 dev 환경을 기본으로 한다. 같은 빌드의 관련 검사를 한 세션에 묶는다. 단위 테스트, 정적 검사, 문서, mock, PR CI만으로 끝나는 검사는 기동하지 않는다. 부하, 장애 실험과 운영 승격은 별도다.
 - 아직 develop에 없는 코드는 로컬과 PR CI에서 검사한다. 머지 후 새 develop 빌드가 성공하면 해당 SHA로 원격 점검한다. 다른 버전으로 대신하지 않는다. 기존 세션을 가로채거나 운영 서버를 대체 대상으로 쓰지 않는다.
-- 신뢰한 작업 트리에서 기존 작업자 인증을 사용한다. Mac에서 아래 명령의 EXPECTED_SHA는 검사 대상 develop 커밋 전체 SHA로 지정한다. KUBECONFIG는 기존 경로를 명시하고 GH_TOKEN은 현재 인증에서 프로세스에만 주입한다. 토큰과 키를 출력하지 않는다.
+- 신뢰한 작업 트리에서 기존 작업자 인증을 사용한다. 아래는 Mac 명령이며 Windows는 [DEV-08](#dev-08-windows와-mac-작업자)을 따른다. EXPECTED_SHA는 검사 대상 develop 커밋 전체 SHA로 지정한다. KUBECONFIG는 기존 경로를 명시하고 GH_TOKEN은 현재 인증에서 프로세스에만 주입한다. 토큰과 키를 출력하지 않는다.
 
 ```sh
 A="$HOME/.local/share/igotticket/dev-access"
@@ -132,3 +132,30 @@ KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}" GH_TOKEN="$(gh auth token)" \
 - auto는 입력 없이 현재 develop 성공 빌드와 지정 SHA를 대조한다. 동일하면 DEV-03의 잠금, 종료 예약, 기동, 기기 인증, 홈과 API, 관리 경로, 배포 이미지 검사를 수행한다. 성공과 실패 모두 기존 정리 절차를 거친다. 종료까지 성공해야 AUTO_CHECK_PASSED를 출력한다. 자동 점검은 PASS를 입력하거나 승격 근거를 만들지 않는다. 기존 정책대로 새 세션은 이전 세션 검증 기록을 초기화한다. 수동 검증 후 승인 대기 중인 빌드는 자동 점검을 중복 실행하지 않는다.
 - 추가 API나 브라우저 검사가 필요하면 auto 대신 기존 test 명령을 에이전트가 터미널에서 실행한다. 대상 SHA 확인 후 준비 안내가 나오면 기기 인증으로 해당 검사를 수행하고, 실패해도 Enter를 보내 정상 종료를 기다린다. 자동으로 PASS를 보내지 않는다. 각 요청의 실제 검사 결과와 정리 여부를 별도로 보고한다. 강제 종료 시 DEV-04 복구 절차를 따른다.
 - scripts/gke/test_dev_session.py의 test_DEV_07_auto_cleanup, test_DEV_07_auto_failure, test_DEV_07_auto_cli, test_DEV_07_manual_stays_interactive로 검증한다.
+
+## DEV-08 Windows와 Mac 작업자
+
+2026-12-30 사용자는 세션 도구가 Windows와 Mac을 모두 지원하도록 요청했다. 잠금, 종료 예약, 점검, 정리 순서와 대상은 두 환경에서 같다. Mac과 Linux의 기존 명령은 그대로 쓴다.
+
+| 기준 | tests in scripts/gke/test_dev_session.py |
+| --- | --- |
+| Windows에서는 Cloud SDK의 번들 Python으로 gcloud를 직접 실행한다. `gcloud.cmd`를 거치면 명령 해석기가 종료 예약의 JSON 본문을 바꿀 수 있다. SDK 위치는 PATH, 없으면 사용자 기본 설치 경로에서 찾는다. | `test_DEV_08_gcloud_command` |
+| 앱 이미지 패치는 `/dev/stdin` 대신 인자로 전달해 두 환경에서 같은 명령을 쓴다. 이미지 digest와 SHA만 담으며 비밀값은 없다. | `test_DEV_08_patch_argument` |
+| `--key`를 생략하면 Windows 인증서 저장소의 기기 인증서를 쓴다. `--cert`에는 공개 인증서 파일을 준다. 현재 사용자 저장소에 같은 인증서가 없거나 Windows가 아니면 클라우드 명령 전에 중단한다. 개인 키는 내보내지 않는다. | `test_DEV_08_windows_store_certificate`, `test_DEV_08_key_required_elsewhere` |
+| 저장소 인증서 요청은 Windows 기본 curl로 보낸다. 서버 CA와 호스트 이름 검증을 유지하고 사용자 curl 설정은 읽지 않는다. 인증서 없는 접속 거부는 기존 Python TLS로 확인한다. 연결 거부와 시간 초과만 재시도한다. | `test_DEV_08_windows_request` |
+| Windows 터미널에서도 test 명령의 PASS 입력, Enter 종료, 시간 만료가 같게 동작한다. | `test_DEV_08_windows_confirm` |
+
+`--ssl-no-revoke`는 해지 목록을 제공하지 않는 개인 CA 때문에 쓴다. 해지 조회만 생략하며 인증서 체인 검증은 끄지 않는다.
+
+PowerShell 예시. gcloud의 활성 구성을 바꾸지 않고 이 프로세스에만 지정한다. 구성 이름과 파일 이름은 작업자 PC에 맞춘다.
+
+```powershell
+$A = "$env:LOCALAPPDATA\igotticket\dev-access"
+$env:CLOUDSDK_ACTIVE_CONFIG_NAME = 'igotticket'
+$env:KUBECONFIG = "$env:USERPROFILE\.kube\igotticket-dev"
+$env:GH_TOKEN = gh auth token
+python -B scripts/gke/dev_session.py auto --sha $EXPECTED_SHA `
+  --cert "$A\igott-dev-windows.cer" --server-ca "$A\dev-root.pem"
+```
+
+KUBECONFIG 파일이 없으면 같은 환경에서 `gcloud container clusters get-credentials vr-test-gke --zone=asia-northeast3-a --project=igotticket-516502`로 만든다. 저장소 안에는 두지 않는다. 새 도구의 실제 dev 실행 결과는 [진행 현황](PROGRESS.md)에 기록한다.
