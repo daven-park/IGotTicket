@@ -139,13 +139,14 @@ KUBECONFIG="${KUBECONFIG:-$HOME/.kube/config}" GH_TOKEN="$(gh auth token)" \
 
 | 기준 | tests in scripts/gke/test_dev_session.py |
 | --- | --- |
-| Windows에서는 Cloud SDK의 번들 Python으로 gcloud를 직접 실행한다. `gcloud.cmd`를 거치면 명령 해석기가 종료 예약의 JSON 본문을 바꿀 수 있다. SDK 위치는 PATH, 없으면 사용자 기본 설치 경로에서 찾는다. | `test_DEV_08_gcloud_command` |
+| Windows에서는 Cloud SDK의 번들 Python으로 gcloud를 직접 실행한다. `gcloud.cmd`를 거치면 명령 해석기가 종료 예약의 JSON 본문을 바꿀 수 있다. SDK 위치는 PATH, 없으면 사용자 기본 설치 경로에서 찾는다. 둘 다 없으면 `gcloud.cmd`로 대신하지 않고 클라우드 명령 전에 중단한다. 종료 예약의 JSON 본문은 실제 자식 프로세스 인자까지 그대로 전달한다. | `test_DEV_08_gcloud_command`, `test_DEV_08_windows_sdk_required`, `test_DEV_08_stop_body_preserved` |
 | 앱 이미지 패치는 `/dev/stdin` 대신 인자로 전달해 두 환경에서 같은 명령을 쓴다. 이미지 digest와 SHA만 담으며 비밀값은 없다. | `test_DEV_08_patch_argument` |
 | `--key`를 생략하면 Windows 인증서 저장소의 기기 인증서를 쓴다. `--cert`에는 공개 인증서 파일을 준다. 현재 사용자 저장소에 같은 인증서가 없거나 Windows가 아니면 클라우드 명령 전에 중단한다. 개인 키는 내보내지 않는다. | `test_DEV_08_windows_store_certificate`, `test_DEV_08_key_required_elsewhere` |
 | 저장소 인증서 요청은 Windows 기본 curl로 보낸다. 서버 CA와 호스트 이름 검증을 유지하고 사용자 curl 설정은 읽지 않는다. 인증서 없는 접속 거부는 기존 Python TLS로 확인한다. 연결 거부와 시간 초과만 재시도한다. | `test_DEV_08_windows_request` |
+| 서버 인증서 검증 실패는 기기 인증 거부로 인정하지 않고 점검을 실패로 끝낸다. 두 환경에 모두 적용한다. | `test_DEV_08_server_certificate_failure` |
 | Windows 터미널에서도 test 명령의 PASS 입력, Enter 종료, 시간 만료가 같게 동작한다. | `test_DEV_08_windows_confirm` |
 
-`--ssl-no-revoke`는 해지 목록을 제공하지 않는 개인 CA 때문에 쓴다. 해지 조회만 생략하며 인증서 체인 검증은 끄지 않는다.
+`--ssl-no-revoke`는 해지 목록을 제공하지 않는 개인 CA 때문에 쓴다. `--server-ca`를 지정한 경우에만 해지 조회를 생략하며, 인증서 체인과 호스트 이름 검증은 끄지 않는다.
 
 PowerShell 예시. gcloud의 활성 구성을 바꾸지 않고 이 프로세스에만 지정한다. 구성 이름과 파일 이름은 작업자 PC에 맞춘다.
 
