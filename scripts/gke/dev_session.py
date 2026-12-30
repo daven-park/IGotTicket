@@ -1,5 +1,6 @@
 """Operator-only dev session. All native output stays private. No credentials are created."""
 import argparse
+import ctypes
 from datetime import datetime, timedelta, timezone
 import hashlib
 import http.client
@@ -73,13 +74,46 @@ def kube(*args, data=None, namespace=NS, timeout=120):
                    data=data, timeout=timeout)
 
 
+def user_store_has(thumbprint):
+    """Check CurrentUser\\MY for the certificate and its key. ssl.enum_certificates also reads machine stores."""
+    class Blob(ctypes.Structure):
+        _fields_ = [('size', ctypes.c_uint32), ('data', ctypes.c_char_p)]
+
+    crypt = ctypes.WinDLL('crypt32')
+    for name in ('CertOpenStore', 'CertFindCertificateInStore'):
+        getattr(crypt, name).restype = ctypes.c_void_p
+    crypt.CertOpenStore.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32, ctypes.c_wchar_p]
+    crypt.CertFindCertificateInStore.argtypes = [ctypes.c_void_p, *[ctypes.c_uint32] * 3, ctypes.c_void_p, ctypes.c_void_p]
+    crypt.CertGetCertificateContextProperty.argtypes = [
+        ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+    crypt.CertFreeCertificateContext.argtypes = [ctypes.c_void_p]
+    crypt.CertCloseStore.argtypes = [ctypes.c_void_p, ctypes.c_uint32]
+    # CERT_STORE_PROV_SYSTEM_W, CERT_SYSTEM_STORE_CURRENT_USER | CERT_STORE_READONLY_FLAG
+    store = crypt.CertOpenStore(10, 0, None, 0x10000 | 0x8000, 'MY')
+    if not store:
+        return False
+    try:
+        digest = bytes.fromhex(thumbprint)
+        # X509_ASN_ENCODING | PKCS_7_ASN_ENCODING, CERT_FIND_SHA1_HASH
+        found = crypt.CertFindCertificateInStore(store, 0x10001, 0, 0x10000, ctypes.byref(Blob(len(digest), digest)), None)
+        if not found:
+            return False
+        size = ctypes.c_uint32()  # CERT_KEY_PROV_INFO_PROP_ID exists only with a private key.
+        has_key = crypt.CertGetCertificateContextProperty(found, 2, None, ctypes.byref(size))
+        crypt.CertFreeCertificateContext(found)
+        return bool(has_key)
+    finally:
+        crypt.CertCloseStore(store, 0)
+
+
 def store_certificate(path):
     """Find the device certificate in the Windows user store. Its private key never leaves the store."""
     raw = Path(path).read_bytes()
     der = ssl.PEM_cert_to_DER_cert(raw.decode()) if raw.startswith(b'-----BEGIN') else raw
-    if not any(der == stored for stored, _, _ in ssl.enum_certificates('MY')):
+    thumbprint = hashlib.sha1(der).hexdigest()  # Schannel selects certificates by SHA-1 thumbprint.
+    if not user_store_has(thumbprint):
         raise RuntimeError('device_certificate_not_in_store')
-    return hashlib.sha1(der).hexdigest()  # Schannel selects certificates by SHA-1 thumbprint.
+    return thumbprint
 
 
 def read_answer(seconds):
@@ -113,10 +147,10 @@ def approve(build, verified, sha, run_id):
 def probe(fetch):
     try:
         fetch('/', False)
-    except ssl.SSLCertVerificationError:
-        raise  # A bad server certificate is not evidence of device authentication.
-    except ssl.SSLError:
-        pass
+    except ssl.SSLError as error:
+        # Only this alert proves that the server asked for a device certificate.
+        if getattr(error, 'reason', None) != 'TLSV13_ALERT_CERTIFICATE_REQUIRED':
+            raise
     else:
         raise RuntimeError('device_auth_required')
     for path, status in [('/', 200), ('/api/concerts', 200),
