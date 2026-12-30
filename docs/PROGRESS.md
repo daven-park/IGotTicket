@@ -1,9 +1,15 @@
 # 구현 진행 현황
 
+2026-12-30 [DEV-08](GKE_ON_DEMAND_DEV.md#dev-08-windows와-mac-작업자) dev 세션 도구가 Windows와 Mac을 모두 지원한다. Windows 작업자 PC에서 `auto`로 develop `29a34ace`의 dev 기동, 기기 인증과 API 점검, 이미지 대조, 정리까지 약 4분에 통과했다(최종 `632df805`와 같은 구현). 종료 후 Pod, 노드, replica, 남은 종료 예약이 모두 0이고 세션이 idle인 것을 확인했다.
+
+- 구현 전 새 테스트 6건 실패, [PR #347](https://github.com/daven-park/IGotTicket/pull/347) 검수를 반영할 때마다 새 기준의 실패를 먼저 확인했다. 최종 GKE 파이프라인 테스트 87건 통과(Linux 컨테이너). 검수에서 찾은 기존 결함도 고쳤다. 인증서 없는 요청은 서버가 기기 인증서를 요구한 경우에만 거부로 인정한다. Windows에서는 `test_db_release_backup_streams_both_databases_and_records_sha256` 1건이 파일 권한 차이로 실패하며 변경 전 develop에서도 같다.
+- Mac에서의 실행과 Windows 터미널의 수동 `test` 입력은 미실행이다. 수동 입력은 모의 콘솔 테스트로만 확인했다.
+- 같은 날 [PR #343](https://github.com/daven-park/IGotTicket/pull/343)을 develop에 병합(`29a34ace`)하고, dev에서 Chromium 1280px, 390px로 네 예매처를 모의 결제 완료까지 진행했다. 실제 휴대폰 확인과 운영 승격은 미실행이다.
+
 2026-12-30 [QC-07](CONTENT_SPEC.md#qc-07-예매처처럼-보이는-연습-화면), [QC-08](CONTENT_SPEC.md#qc-08-실제-좌석-수로-고르는-좌석)을 로컬에서 구현했다. 빠른 클릭의 상세, 공지, 예매창을 예매처별 사이트 화면으로 바꾸고 게임 표현은 종료 후 기록에만 남겼다. 구역과 개별 좌석은 KSPO DOME 15,000석, 고척스카이돔 18,983석, 인스파이어 10,921석으로 표시한다.
 
-- 구현 전 관련 테스트 파일 세 개의 실패를 확인했다. 구현 후 Windows 로컬에서 Vitest 620건(워커 2개, 제한 30초), TypeScript, 빌드를 통과했다. Chromium 320px, 1280px에서 네 예매처를 상세부터 모의 결제와 기록까지 진행했고 상세 화면의 가로 넘침이 없었다. 서버 시각은 모의 응답이다.
-- [PR #343](https://github.com/daven-park/IGotTicket/pull/343)의 첫 검수(be34d45)에서 재고 차감 경계, 앞 열 우선 판매, 약해진 단언 세 건을 지적받아 고쳤다. 고척과 인스파이어는 균등 배분 대신 사용자가 승인한 팬 사이트 집계를 쓴다. 실기기 확인, 병합, 배포는 미실행이다.
+- 구현 전 관련 테스트 파일 세 개의 실패를 확인했다. 구현 후 Windows 로컬에서 Vitest 621건(워커 2개, 제한 30초), TypeScript, 빌드를 통과했다. Chromium 320px, 1280px에서 네 예매처를 상세부터 모의 결제와 기록까지 진행했고 상세 화면의 가로 넘침이 없었다. 서버 시각은 모의 응답이다.
+- [PR #343](https://github.com/daven-park/IGotTicket/pull/343)의 첫 검수(be34d45)에서 재고 차감 경계, 앞 열 우선 판매, 약해진 단언 세 건을 지적받아 고쳤다. 고척과 인스파이어는 균등 배분 대신 사용자가 승인한 팬 사이트 집계를 쓴다. 병합과 dev 확인은 위 기록을 따른다.
 
 2026-12-25 PR #335 검수에서 UIR-REAL-14 순위 강조와 멜론 진행 막대의 색상 덮어쓰기를 확인했다. UIR-CLOCK-04는 첫 100ms 안에서 초 경계를 지나도록 검증한다.
 

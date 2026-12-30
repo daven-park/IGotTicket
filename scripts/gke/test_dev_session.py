@@ -1,5 +1,5 @@
 """Offline DEV-03 tests. No native commands or remote requests."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import copy
 import json
 from pathlib import Path
@@ -14,6 +14,15 @@ import deploy
 from test_cicd import release, state
 
 NOW = datetime(2026, 12, 19, 1, tzinfo=timezone.utc)
+
+
+def tls_error(reason, kind=ssl.SSLError):
+    error = kind(1, reason)
+    error.reason = reason
+    return error
+
+
+REJECTED = tls_error('TLSV13_ALERT_CERTIFICATE_REQUIRED')
 
 
 class DevSession(unittest.TestCase):
@@ -128,10 +137,10 @@ class DevSession(unittest.TestCase):
 
     def test_mobile_probe(self):
         import dev_session as dev
-        fetch = Mock(side_effect=[ssl.SSLError('client certificate required'), 200, 200, 200, 404, 404])
+        fetch = Mock(side_effect=[REJECTED, 200, 200, 200, 404, 404])
         dev.probe(fetch)
         self.assertEqual(fetch.call_count, 6)
-        for results in [[200], [ssl.SSLError(), 500], [TimeoutError()]]:
+        for results in [[200], [REJECTED, 500], [TimeoutError()]]:
             with self.assertRaises((RuntimeError, TimeoutError)):
                 dev.probe(Mock(side_effect=results))
 
@@ -307,6 +316,7 @@ class AutomaticDev(unittest.TestCase):
             return True
 
         with patch.object(dev.sys, 'argv', args), patch.object(dev.sys.stdin, 'isatty', return_value=False), \
+                patch.object(dev, 'WINDOWS', False), patch.object(dev, 'GCLOUD', ['gcloud']), \
                 patch.dict(dev.os.environ, KUBECONFIG='fixture'), patch.object(dev.select_release, 'select', select), \
                 patch.object(ssl, 'create_default_context'), patch.object(dev, 'command', return_value=b'{}'), \
                 patch.object(dev, 'safe_queue', return_value=False) as queue, patch.object(dev, 'run') as run, \
@@ -332,3 +342,208 @@ class AutomaticDev(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'explicit_interactive_context_required'):
                     dev.main()
                 select.assert_not_called()
+
+
+class CrossPlatform(unittest.TestCase):
+    def test_DEV_08_gcloud_command(self):
+        import dev_session as dev
+        with patch.object(dev, 'WINDOWS', False):
+            self.assertEqual(dev.gcloud_command(), ['gcloud'])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'Google/Cloud SDK/google-cloud-sdk'
+            python, entry = root / 'platform/bundledpython/python.exe', root / 'lib/gcloud.py'
+            with patch.object(dev, 'WINDOWS', True), patch.dict(dev.os.environ, LOCALAPPDATA=directory), \
+                    patch.object(dev.shutil, 'which', return_value=None) as which:
+                self.assertEqual(dev.gcloud_command(), ['gcloud'])
+                for path in (python, entry):
+                    path.parent.mkdir(parents=True)
+                    path.touch()
+                self.assertEqual(dev.gcloud_command(), [str(python), str(entry)])
+                which.return_value = str(root / 'bin/gcloud.cmd')
+                dev.os.environ['LOCALAPPDATA'] = str(root / 'missing')
+                self.assertEqual(dev.gcloud_command(), [str(python), str(entry)])
+
+    def test_DEV_08_windows_sdk_required(self):
+        import dev_session as dev
+        args = ['dev', 'auto', '--cert', 'device.cer', '--sha', release()['source_sha']]
+
+        def select(event, output):
+            output.write_text(json.dumps(release()))
+            return True
+
+        with patch.object(dev.sys, 'argv', args), patch.object(dev, 'WINDOWS', True),                 patch.object(dev, 'GCLOUD', ['gcloud', '--quiet']), patch.dict(dev.os.environ, KUBECONFIG='fixture'),                 patch.object(dev.select_release, 'select', select), patch.object(ssl, 'create_default_context'),                 patch.object(dev, 'store_certificate', return_value='ab12', create=True),                 patch.object(dev, 'safe_queue', return_value=True), patch('builtins.print'),                 patch.object(dev, 'command', return_value=b'{}') as command, patch.object(dev, 'run') as run:
+            with self.assertRaisesRegex(RuntimeError, 'windows_cloud_sdk_required'):
+                dev.main()
+            command.assert_not_called()
+            run.assert_not_called()
+
+    def test_DEV_08_stop_body_preserved(self):
+        import dev_session as dev
+        native = dev.command
+        echo = [dev.sys.executable, '-c', 'import json, sys; print(json.dumps(sys.argv[1:]))']
+        received = []
+        with patch.object(dev, 'GCLOUD', echo), patch.object(
+                dev, 'command', side_effect=lambda argv: received.extend(json.loads(native(argv)))):
+            dev.Operator().arm(NOW)
+        self.assertIn('--body-content={"nodeCount":0}', received)
+
+    def test_DEV_08_only_certificate_required(self):
+        import dev_session as dev
+        rest = [200, 200, 200, 404, 404]
+        dev.probe(Mock(side_effect=[REJECTED, *rest]))
+        for error in (tls_error('CERTIFICATE_VERIFY_FAILED', ssl.SSLCertVerificationError),
+                      tls_error('UNEXPECTED_EOF_WHILE_READING', ssl.SSLEOFError),
+                      tls_error('SSLV3_ALERT_HANDSHAKE_FAILURE'), ssl.SSLError('no reason')):
+            fetch = Mock(side_effect=[error, *rest])
+            with self.subTest(error=error), self.assertRaises(ssl.SSLError):
+                dev.probe(fetch)
+            fetch.assert_called_once_with('/', False)
+
+    def test_DEV_08_patch_argument(self):
+        import dev_session as dev
+        with patch.object(dev, 'kube') as kube:
+            dev.Operator().start(release())
+        patches = [c for c in kube.call_args_list if c.args[0] == 'patch']
+        self.assertEqual([c.args[1] for c in patches],
+                         ['deployment/' + role for role in cicd.image_patches(release())])
+        for item, expected in zip(patches, cicd.image_patches(release()).values()):
+            self.assertEqual(item.args[2:4], ('--type=strategic', '--patch'))
+            self.assertEqual(json.loads(item.args[4]), expected)
+            self.assertEqual(item.kwargs, {})
+        self.assertNotIn('/dev/stdin', str(kube.call_args_list))
+
+    def test_DEV_08_windows_store_certificate(self):
+        import dev_session as dev
+        der = b'fixture certificate'
+        with tempfile.TemporaryDirectory() as directory:
+            binary, text = Path(directory) / 'device.cer', Path(directory) / 'device.pem'
+            binary.write_bytes(der)
+            text.write_text(ssl.DER_cert_to_PEM_cert(der))
+            digest = dev.hashlib.sha1(der).hexdigest()
+            with patch.object(dev, 'user_store_has', return_value=True) as store:
+                for path in (binary, text):
+                    self.assertEqual(dev.store_certificate(path), digest)
+                    store.assert_called_with(digest)
+                store.return_value = False
+                with self.assertRaisesRegex(RuntimeError, 'device_certificate_not_in_store'):
+                    dev.store_certificate(binary)
+
+    def test_DEV_08_current_user_store_only(self):
+        import dev_session as dev
+        digest = 'ab' * 20
+        for found, key, expected in [(9, 1, True), (9, 0, False), (None, 1, False)]:
+            crypt = Mock()
+            crypt.CertOpenStore.return_value = 7
+            crypt.CertFindCertificateInStore.return_value = found
+            crypt.CertGetCertificateContextProperty.return_value = 1
+            crypt.CryptAcquireCertificatePrivateKey.return_value = key
+            with self.subTest(found=found, key=key), \
+                    patch.object(dev.ctypes, 'WinDLL', return_value=crypt, create=True):
+                self.assertIs(dev.user_store_has(digest), expected)
+            provider, _, _, flags, name = crypt.CertOpenStore.call_args.args
+            self.assertEqual((provider, name), (10, 'MY'))
+            self.assertEqual(flags & 0xFF0000, 0x10000)
+            self.assertTrue(flags & 0x8000)
+            crypt.CertCloseStore.assert_called_once_with(7, 0)
+            if found:
+                # 확인 창 없이 열고, 공개 키와 대조하고, 핸들은 인증서와 함께 해제한다.
+                self.assertEqual(crypt.CryptAcquireCertificatePrivateKey.call_args.args[:2], (9, 0x10045))
+                crypt.CertFreeCertificateContext.assert_called_once_with(9)
+        crypt = Mock()
+        crypt.CertOpenStore.return_value = None
+        with patch.object(dev.ctypes, 'WinDLL', return_value=crypt, create=True):
+            self.assertIs(dev.user_store_has(digest), False)
+
+    def test_DEV_08_key_required_elsewhere(self):
+        import dev_session as dev
+        args = ['dev', 'auto', '--cert', 'device.cer', '--sha', release()['source_sha']]
+
+        def select(event, output):
+            output.write_text(json.dumps(release()))
+            return True
+
+        with patch.object(dev.sys, 'argv', args), patch.object(dev, 'WINDOWS', False), \
+                patch.dict(dev.os.environ, KUBECONFIG='fixture'), patch.object(dev.select_release, 'select', select), \
+                patch.object(ssl, 'create_default_context'), patch.object(dev, 'command') as command:
+            with self.assertRaisesRegex(RuntimeError, 'device_key_required'):
+                dev.main()
+            command.assert_not_called()
+
+    def test_DEV_08_windows_request(self):
+        import dev_session as dev
+        ops = dev.Operator('device.cer', None, 'root.pem', store='ab12')
+        done = types.SimpleNamespace(returncode=0, stdout=b'404')
+        with patch.object(dev.subprocess, 'run', return_value=done) as run, \
+                patch.object(dev.socket, 'create_connection', create=True) as connection, \
+                patch.dict(dev.os.environ, SystemRoot='C:/Windows'):
+            self.assertEqual(ops.fetch('/actuator/health', True), 404)
+            connection.assert_called_once_with((dev.HOST, 443), timeout=10)
+            argv = run.call_args.args[0]
+            self.assertEqual(argv[1], '-q')
+            self.assertTrue(argv[0].endswith('curl.exe'))
+            self.assertEqual(argv[argv.index('--cert') + 1], chr(92).join(('CurrentUser', 'MY', 'ab12')))
+            self.assertEqual(argv[argv.index('--cacert') + 1], 'root.pem')
+            self.assertEqual(argv[-1], 'https://igott-dev.duckdns.org/actuator/health')
+            self.assertFalse({'-k', '--insecure', '-L', '--location'} & set(argv))
+            self.assertIn('--ssl-no-revoke', argv)
+            dev.Operator('device.cer', store='ab12').fetch('/', True)
+            self.assertFalse({'--ssl-no-revoke', '--cacert'} & set(run.call_args.args[0]))
+            for code, error in [(7, RuntimeError), (28, TimeoutError), (35, RuntimeError), (60, RuntimeError)]:
+                done.returncode = code
+                with self.subTest(code=code), self.assertRaises(error):
+                    ops.fetch('/', True)
+            run.reset_mock()
+            with patch.object(ssl, 'create_default_context') as context, patch.object(
+                    dev.http.client, 'HTTPSConnection') as connect:
+                connect.return_value.request.side_effect = ssl.SSLError('client certificate required')
+                with self.assertRaises(ssl.SSLError):
+                    ops.fetch('/', False)
+                context.return_value.load_cert_chain.assert_not_called()
+            run.assert_not_called()
+
+    def test_DEV_08_windows_retry_scope(self):
+        import errno
+        import socket
+        import dev_session as dev
+        cases = [(ConnectionRefusedError(), 12), (TimeoutError(), 12),
+                 (OSError(errno.ENETUNREACH, 'fixture'), 1), (socket.gaierror('fixture'), 1)]
+        for error, attempts in cases:
+            ops = dev.Operator('device.cer', None, 'root.pem', store='ab12')
+            with self.subTest(error=error), patch.object(dev.time, 'sleep'), \
+                    patch.object(dev, 'probe', side_effect=lambda fetch: fetch('/', True)), \
+                    patch.object(dev.socket, 'create_connection', side_effect=error) as connection, \
+                    patch.object(dev.subprocess, 'run') as run, \
+                    patch.dict(dev.os.environ, SystemRoot='C:/Windows'):
+                with self.assertRaises(type(error)):
+                    ops.probe()
+                self.assertEqual(connection.call_count, attempts)
+                run.assert_not_called()
+
+    def test_DEV_08_windows_confirm(self):
+        import dev_session as dev
+
+        def answer(keys, seconds=5):
+            pending = list(keys)
+            console = Mock()
+            console.kbhit.side_effect = lambda: bool(pending)
+            console.getwch.side_effect = lambda: pending.pop(0)
+            clock = iter(range(100))
+            with patch.object(dev, 'WINDOWS', True), patch.dict(dev.sys.modules, msvcrt=console), \
+                    patch.object(dev.time, 'monotonic', side_effect=lambda: next(clock)), \
+                    patch.object(dev.time, 'sleep'):
+                return dev.read_answer(seconds)
+
+        self.assertEqual(answer('PASS\r', 20), 'PASS')
+        self.assertEqual(answer('PASX\bS\r', 20), 'PASS')
+        self.assertEqual(answer('\r'), '')
+        self.assertEqual(answer('PAS'), '')
+        with self.assertRaises(KeyboardInterrupt):
+            answer('\x03')
+        ops = dev.Operator()
+        ops.deadline = datetime.now(timezone.utc) + timedelta(hours=1)
+        with patch('builtins.print'), patch.object(dev, 'read_answer', side_effect=['PASS', '', 'pass']) as read:
+            self.assertEqual([ops.confirm() for _ in range(3)], [True, False, False])
+            self.assertLessEqual(read.call_args.args[0], 3300)
+            ops.deadline = datetime.now(timezone.utc) + timedelta(minutes=4)
+            self.assertFalse(ops.confirm())
+            self.assertEqual(read.call_count, 3)
