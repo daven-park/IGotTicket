@@ -1,5 +1,5 @@
 import { QueueDisplay } from '../ticket/TicketUI';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { concerts } from './concertExamples';
 import accountMenu from './nol-account-menu.png';
 import verifyAction from './nol-verify-action.png';
@@ -108,7 +108,7 @@ function openGuide(element: HTMLDialogElement) {
   element.focus();
 }
 
-export default function BookingGuide({ site, playing }: { site: number; playing: boolean }) {
+export default memo(function BookingGuide({ site, playing }: { site: number; playing: boolean }) {
   const concert = concerts[site];
   const [index, setIndex] = useState(0);
   const [back, setBack] = useState(false);
@@ -182,4 +182,4 @@ export default function BookingGuide({ site, playing }: { site: number; playing:
       </dialog>
     </>
   );
-}
+});

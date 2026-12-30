@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { memo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ticketPrices, type Concert } from './concertExamples';
 import Poster from './Poster';
 import { VenueMap } from './VenuePicker';
@@ -67,7 +67,8 @@ function Schedule(props: ScheduleProps) {
   return <Calendar {...props} />;
 }
 
-function DetailTabs({ concert }: { concert: Concert }) {
+// 카운트다운이 30ms마다 갱신되므로 배치도가 있는 탭은 공연이 바뀔 때만 다시 그린다.
+const DetailTabs = memo(function DetailTabs({ concert }: { concert: Concert }) {
   const [tab, setTab] = useState(0);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const labels = tabLabels[concert.id];
@@ -83,11 +84,11 @@ function DetailTabs({ concert }: { concert: Concert }) {
   }
 
   const panels = [
-    <dl className="store-notes">
+    <dl key="info" className="store-notes">
       <dt>사전 인증</dt><dd>{concert.prepare}</dd>
       <dt>현장 안내</dt><dd>{concert.entry}</dd>
     </dl>,
-    <div className="store-venue">
+    <div key="venue" className="store-venue">
       <VenueMap concert={concert} />
       <div>
         <h3>{concert.venue}</h3>
@@ -98,7 +99,7 @@ function DetailTabs({ concert }: { concert: Concert }) {
         <p className="store-small">{venueLayout(concert.venue).note}</p>
       </div>
     </div>,
-    <div className="store-guide">
+    <div key="guide" className="store-guide">
       <ol>{steps.map((step) => <li key={step}>{step}</li>)}</ol>
       <p>이 연습에서는 한 번에 한 자리만 예매합니다. 좌석을 선점하면 60초 안에 결제 단계까지 마쳐야 합니다.</p>
       <p>공연 정보는 <a href={concert.link} target="_blank" rel="noreferrer">공개된 공연 공지</a>를 옮긴 것으로, 현재 판매 여부와 다를 수 있습니다.</p>
@@ -110,17 +111,14 @@ function DetailTabs({ concert }: { concert: Concert }) {
       <div role="tablist" aria-label="상세 안내 메뉴">
         {labels.map((label, index) => (
           <button key={label} ref={(element) => { buttons.current[index] = element; }} type="button" role="tab"
-            id={`store-tab-${index}`} aria-controls={`store-panel-${index}`} aria-selected={tab === index}
+            id={`store-tab-${index}`} aria-controls="store-panel" aria-selected={tab === index}
             tabIndex={tab === index ? 0 : -1} onClick={() => setTab(index)} onKeyDown={move}>{label}</button>
         ))}
       </div>
-      {panels.map((panel, index) => (
-        <div key={labels[index]} role="tabpanel" id={`store-panel-${index}`} aria-labelledby={`store-tab-${index}`}
-          tabIndex={0} hidden={tab !== index}>{panel}</div>
-      ))}
+      <div role="tabpanel" id="store-panel" aria-labelledby={`store-tab-${tab}`} tabIndex={0}>{panels[tab]}</div>
     </section>
   );
-}
+});
 
 const limits = {
   nol: '선예매 1매, 일반 예매 포함 총 ',
