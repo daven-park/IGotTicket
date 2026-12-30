@@ -83,7 +83,7 @@ describe('UIR-CLICK-03', () => {
     fireEvent.click(screen.getByRole('button', { name: '공지 닫기' }));
 
     expect(screen.getByRole('heading', { name: '빠른 클릭', level: 1 })).toBeTruthy();
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: '시작' }).disabled).toBe(false);
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: '연습 시작' }).disabled).toBe(false);
   });
 });
 

@@ -5,6 +5,8 @@ import { postResult } from '../api/practice';
 import { getServerTime } from '../api/time';
 import { __resetServerOffsetForTests } from '../hooks/useServerOffset';
 import { useAuthStore } from '../store/authStore';
+import { available, seatName } from '../features/practice/competition';
+import { venueSections } from '../features/practice/venueSeats';
 import QuickClick from './QuickClick';
 
 vi.mock('../api/practice', () => ({ postResult: vi.fn() }));
@@ -30,7 +32,7 @@ async function renderGame(confirm = true, full = false) {
   }
 }
 
-function press(name: string) {
+function press(name: string | RegExp) {
   fireEvent.click(screen.getByRole('button', { name }));
 }
 
@@ -38,7 +40,7 @@ function advance(ms: number) {
   act(() => { vi.advanceTimersByTime(ms); });
 }
 
-function play(ms: number, startLabel = '시작') {
+function play(ms: number, startLabel = '연습 시작') {
   press(startLabel);
   advance(3000 + ms);
   press('예매하기');
@@ -47,6 +49,16 @@ function play(ms: number, startLabel = '시작') {
 async function playAndSettle(ms: number, startLabel?: string) {
   play(ms, startLabel);
   await act(async () => {});
+}
+
+function seats() {
+  return Array.from(screen.getByRole('region', { name: '좌석 배치도' }).querySelectorAll<HTMLButtonElement>('button[aria-pressed]'));
+}
+
+function pickSeat() {
+  const seat = seats().find((entry) => !entry.disabled)!;
+  fireEvent.click(seat);
+  return seat.getAttribute('aria-label')!;
 }
 
 function stored(ownerId?: number) {
@@ -79,7 +91,7 @@ describe('UIR-CLICK-03', () => {
     await renderGame();
     expect(sync).toHaveBeenCalledTimes(5);
 
-    press('시작');
+    press('연습 시작');
     const booking = screen.getByRole('button', { name: '예매하기' });
     expect(booking.getAttribute('aria-disabled')).toBe('true');
     expect(screen.getByText('00:03')).toBeTruthy();
@@ -106,7 +118,7 @@ describe('UIR-CLICK-03', () => {
   it('fails the round when clicked before open', async () => {
     signIn();
     await renderGame();
-    press('시작');
+    press('연습 시작');
     advance(2999);
     press('예매하기');
     advance(120001);
@@ -135,7 +147,7 @@ describe('UIR-CLICK-03', () => {
     let resolveSample: (serverMs: number) => void = () => {};
     sync.mockImplementationOnce(() => new Promise((resolve) => { resolveSample = resolve; }));
     await renderGame();
-    const startButton = screen.getByRole<HTMLButtonElement>('button', { name: '시작' });
+    const startButton = screen.getByRole<HTMLButtonElement>('button', { name: '연습 시작' });
     expect(startButton.disabled).toBe(true);
 
     await act(async () => { resolveSample(start + 1234); });
@@ -157,7 +169,7 @@ describe('UIR-CLICK-03', () => {
   it('ranks an untouched round last after the inclusive deadline without uploading it', async () => {
     signIn();
     await renderGame();
-    press('시작');
+    press('연습 시작');
     advance(123000);
     expect(screen.getByRole('button', { name: '예매하기' })).toBeTruthy();
     advance(1);
@@ -170,7 +182,7 @@ describe('UIR-CLICK-03', () => {
 
   it('uses the click timestamp when the countdown timer has not run', async () => {
     await renderGame();
-    press('시작');
+    press('연습 시작');
     vi.setSystemTime(start + 3214);
     press('예매하기');
 
@@ -180,7 +192,7 @@ describe('UIR-CLICK-03', () => {
   it('uses the timeout result when a click arrives after the deadline before the timer runs', async () => {
     signIn();
     await renderGame();
-    press('시작');
+    press('연습 시작');
     advance(3000);
     vi.setSystemTime(start + 123500);
     press('예매하기');
@@ -261,7 +273,7 @@ describe('UIR-CLICK-04', () => {
     signIn();
     upload.mockRejectedValueOnce(new Error('Upload unavailable'));
     await renderGame();
-    press('시작');
+    press('연습 시작');
     advance(6512);
     await act(async () => { press('예매하기'); });
 
@@ -316,7 +328,7 @@ describe('UIR-CLICK-05 timing boundaries', () => {
 
   it('keeps the starting offset for an active round after resync', async () => {
     await renderGame();
-    press('시작');
+    press('연습 시작');
     const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
     document.dispatchEvent(new Event('visibilitychange'));
     visibility.mockReturnValue('visible');
@@ -414,8 +426,8 @@ it('UIR-MK-04 renders countdown open elapsed and early delta on the existing bou
   await renderGame();
   const best = () => screen.getByRole('group', { name: '내 최고 기록' });
 
-  press('시작');
-  expect(screen.getByText('OPEN IN')).toBeTruthy();
+  press('연습 시작');
+  expect(screen.getByText('티켓오픈까지')).toBeTruthy();
   expect(screen.getByText('00:03')).toBeTruthy();
   advance(2970);
   expect(screen.getByText('00:01')).toBeTruthy();
@@ -428,7 +440,7 @@ it('UIR-MK-04 renders countdown open elapsed and early delta on the existing bou
 
   press('다시 하기');
   advance(3000);
-  expect(screen.getByText('OPEN!')).toBeTruthy();
+  expect(screen.getByText('예매 진행 중')).toBeTruthy();
   expect(screen.getByText('+00:00')).toBeTruthy();
   advance(150);
   expect(screen.getByText('+00:00')).toBeTruthy();
@@ -444,7 +456,7 @@ it('UIR-MK-04 renders countdown open elapsed and early delta on the existing bou
 
 it('UIR-MK-04 ignores a repeated start input instead of failing the round early', async () => {
   await renderGame();
-  const startButton = screen.getByRole('button', { name: '시작' });
+  const startButton = screen.getByRole('button', { name: '연습 시작' });
   startButton.focus();
   fireEvent.click(startButton, { detail: 1 });
   const firstBooking = screen.getByRole('button', { name: '예매하기' });
@@ -588,16 +600,15 @@ describe('QC-01', () => {
   it('switches concert notices and sessions before booking', async () => {
     await renderGame(false);
     const concert = screen.getByLabelText<HTMLSelectElement>('연습 공연');
-    const session = screen.getByLabelText<HTMLSelectElement>('관람 회차');
+    const target = () => screen.getByLabelText('예매 대상').textContent;
     expect(screen.getByText(/선예매 입장 게이트/)).toBeTruthy();
     expect(screen.getByText(/165,000원/)).toBeTruthy();
     expect(screen.getByText(/총 4매/)).toBeTruthy();
-    expect(screen.getByText(/로그인/,{ selector: 'li' })).toBeTruthy();
+    expect(screen.getByText(/로그인/, { selector: 'li' })).toBeTruthy();
     press('공지 닫기');
-    fireEvent.change(session, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('radio', { name: '06.14 (일)' }));
     fireEvent.change(concert, { target: { value: 'melon' } });
-    expect(session.selectedIndex).toBe(0);
-    expect(session.options.length).toBe(2);
+    expect(target()).toContain('01.15');
     expect(screen.getByText(/220,000원/)).toBeTruthy();
     expect(screen.getByText(/총 2매/)).toBeTruthy();
     expect(screen.getByText(/인증한 페이지/)).toBeTruthy();
@@ -607,14 +618,15 @@ describe('QC-01', () => {
     expect(screen.getByRole('link', { name: '공연 공지 원문' }).getAttribute('href')).toContain('/40039');
     press('공지 닫기');
     fireEvent.click(screen.getByLabelText('클릭 기록만'));
-    fireEvent.change(session, { target: { value: '1' } });
-    press('시작');
-    expect(concert.disabled && session.disabled).toBe(true);
+    const second = screen.getByRole<HTMLInputElement>('radio', { name: '01.16 (토) 17:00' });
+    fireEvent.click(second);
+    press('연습 시작');
+    expect(concert.disabled && second.disabled).toBe(true);
     advance(3000);
     press('예매하기');
-    expect(concert.disabled || session.disabled).toBe(false);
+    expect(concert.disabled || second.disabled).toBe(false);
     press('다시 하기');
-    expect(session.selectedOptions[0].textContent).toContain('01.16');
+    expect(target()).toContain('01.16');
   });
 
   it('tracks KST across midnight and locks the opening instant', async () => {
@@ -626,7 +638,7 @@ describe('QC-01', () => {
     expect(clock.textContent).toBe('23:59:58');
     advance(500);
     expect(clock.textContent).toBe('23:59:59');
-    press('시작');
+    press('연습 시작');
     expect(screen.getByText(/12\.18 00:00:02$/)).toBeTruthy();
     advance(3000);
     expect(clock.textContent).toBe('00:00:02');
@@ -637,7 +649,7 @@ describe('QC-01', () => {
   it('labels the offline clock', async () => {
     sync.mockRejectedValue(new Error());
     await renderGame();
-    press('시작');
+    press('연습 시작');
     expect(screen.getByRole('timer').getAttribute('aria-label')).toContain('기기 기준');
   });
 });
@@ -648,26 +660,24 @@ describe('QC-02', () => {
     const nar = screen.getByRole<HTMLInputElement>('radio', { name: 'nar티켓' });
     const meron = screen.getByRole<HTMLInputElement>('radio', { name: 'meron' });
     const concert = screen.getByLabelText<HTMLSelectElement>('연습 공연');
-    const session = screen.getByLabelText<HTMLSelectElement>('관람 회차');
     expect(nar.checked).toBe(true);
     fireEvent.click(screen.getByRole('radio', { name: '06.14 (일)' }));
-    expect(session.selectedIndex).toBe(2);
     expect(screen.getByLabelText('예매 대상').textContent).toContain('06.14');
     fireEvent.click(meron);
     press('공지 닫기');
     expect(concert.value).toBe('melon');
-    expect(session.selectedIndex).toBe(0);
+    expect(screen.getByLabelText('예매 대상').textContent).toContain('01.15');
     const row = screen.getByRole<HTMLInputElement>('radio', { name: '01.16 (토) 17:00' });
     fireEvent.click(row);
     expect(screen.getByLabelText('예매 대상').textContent).toContain('01.16 (토) 17:00');
-    press('시작');
+    press('연습 시작');
     expect(nar.disabled && row.disabled).toBe(true);
     advance(3000);
     press('예매하기');
     expect(screen.getByText('RANK #1')).toBeTruthy();
     fireEvent.change(concert, { target: { value: 'nol' } });
     expect(nar.checked).toBe(true);
-    expect(session.selectedIndex).toBe(0);
+    expect(screen.getByLabelText('예매 대상').textContent).toContain('06.12');
   });
 
   it('shows preparation guidance and official examples', async () => {
@@ -690,8 +700,8 @@ describe('QC-02', () => {
     expect(screen.getByRole('link', { name: '새로고침 공지 사례' }).getAttribute('href')).toContain('noticeNo=5');
     expect(screen.getByRole('link', { name: '이용 후기' }).getAttribute('href')).toContain('melon-ticketing');
     press('공지 닫기');
-    press('시작');
-    expect(screen.getByText('OPEN IN')).toBeTruthy();
+    press('연습 시작');
+    expect(screen.getByText('티켓오픈까지')).toBeTruthy();
   });
 });
 
@@ -711,7 +721,7 @@ describe('QC-03', () => {
     expect(notice().textContent).toContain('meron');
     expect(within(notice()).getByText('1 / 5')).toBeTruthy();
     press('공지 닫기');
-    press('시작');
+    press('연습 시작');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '공지 다시 보기' }).disabled).toBe(true);
     advance(300);
     press('예매하기');
@@ -730,7 +740,7 @@ describe('QC-03', () => {
       expect(screen.queryByRole('region', { name: 'RECENT' })).toBeNull();
     }
     hidden();
-    press('시작');
+    press('연습 시작');
     hidden();
     advance(3000);
     hidden();
@@ -771,7 +781,7 @@ it('QC-04 walks through one question at a time and returns without starting', as
   expect(guide.getByText(/대기번호가 뜨면/)).toBeTruthy();
   press('확인했어요');
   expect(screen.queryByRole('dialog')).toBeNull();
-  expect(screen.getByRole('button', { name: '시작' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '연습 시작' })).toBeTruthy();
 });
 
 it('QC-04 restarts review and changes the guide with the site', async () => {
@@ -827,11 +837,12 @@ describe('QC-05', () => {
     advance(6500);
     expect(screen.getByLabelText('표시된 보안문자')).toBeTruthy();
     enterCode();
-    press('VIP 구역');
-    press('VIP 구역 1행 1번');
+    press(/^F1구역, VIP석/);
+    const seat = pickSeat();
     press('좌석 선택 완료');
     press('다음 단계');
     press('모의 결제 완료');
+    expect(waiting.getByText(`플로어 ${seat}`)).toBeTruthy();
     expect(waiting.getByText('nar티켓 예매 확인서')).toBeTruthy();
     expect(waiting.getByText('165,000원')).toBeTruthy();
     press('클릭 기록 보기');
@@ -852,12 +863,12 @@ describe('QC-05', () => {
     expect(popup.getByText(/자동 연결/)).toBeTruthy();
     advance(3000);
     expect(screen.queryByRole('textbox')).toBeNull();
-    press('A 구역');
+    press(/^101구역, 일반석/);
     press('닫기');
-    press('A 구역');
+    press(/^101구역, 일반석/);
     enterCode();
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'A 구역 1행 2번' }).disabled).toBe(true);
-    press('A 구역 1행 1번');
+    expect(seats().some((seat) => seat.disabled)).toBe(true);
+    pickSeat();
     press('좌석 선택 완료');
     press('다음 단계');
     fireEvent.click(screen.getByLabelText('현장 수령'));
@@ -902,13 +913,12 @@ describe('QC-05', () => {
     press('닫기');
     press('보안문자 입력하기');
     enterCode();
-    press('B 구역');
+    press(/^5구역/);
     press('구역 다시 선택');
-    press('VIP 구역');
-    press('VIP 구역 1행 1번');
-    press('VIP 구역 1행 1번');
+    press(/^F1구역/);
+    expect(pickSeat()).toBe(pickSeat());
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '좌석 선택 완료' }).disabled).toBe(true);
-    press('VIP 구역 1행 3번');
+    pickSeat();
     press('좌석 선택 완료');
     press('이전');
     press('좌석 선택 완료');
@@ -928,9 +938,9 @@ describe('QC-06', () => {
   }
 
   it.each([
-    ['day25', 'ANNIE', '입장 번호', '300', '168,000원'],
-    ['티켓웨이', 'CNBLUE', '접속 순번', '2층', '121,000원'],
-  ])('completes %s with its own venue and review', async (site, notice, queue, tier, amount) => {
+    ['day25', 'ANNIE', '입장 번호', '301', '168,000원'],
+    ['티켓웨이', 'CNBLUE', '접속 순번', '23', '121,000원'],
+  ])('completes %s with its own venue and review', async (site, notice, queue, zone, amount) => {
     await renderGame(true, true);
     fireEvent.click(screen.getByRole('radio', { name: site }));
     press('확인했어요');
@@ -940,10 +950,10 @@ describe('QC-06', () => {
     expect(within(screen.getByRole('dialog')).getByText(queue)).toBeTruthy();
     advance(3000);
     if (site === 'day25') verify();
-    press(tier + ' 구역');
+    press(new RegExp(`^${zone}구역`));
     if (site === '티켓웨이') verify();
     advance(1000);
-    press(tier + ' 구역 1행 1번');
+    pickSeat();
     press('좌석 선택 완료');
     press('다음 단계');
     fireEvent.click(screen.getByLabelText('간편결제'));
@@ -973,22 +983,145 @@ describe('QC-06', () => {
     expect(screen.getByText('고객님의 대기순서')).toBeTruthy();
     advance(1000);
     verify();
-    press('VIP 구역');
-    press('VIP 구역 1행 1번');
+    press(/^F1구역/);
+    const floor = venueSections('KSPO DOME')[0];
+    press(seatName(floor, available(floor, 1, 0)[0]));
     advance(4000);
     press('좌석 선택 완료');
     expect(screen.getByRole('alert').textContent).toContain('이미 선택');
-    press('VIP 구역 4행 6번');
+    pickSeat();
     press('좌석 선택 완료');
     press('클릭 기록 보기');
     advance(60000);
     press('모의 예매 이어가기');
     expect(screen.getByRole('alert').textContent).toContain('만료');
     expect(screen.getByRole<HTMLButtonElement>('button', { name: '좌석 선택 완료' }).disabled).toBe(true);
-    press('VIP 구역 4행 6번');
+    pickSeat();
     press('좌석 선택 완료');
     press('다음 단계');
     press('모의 결제 완료');
     expect(screen.getByText(/대안 구역/)).toBeTruthy();
   });
+});
+
+describe('QC-07', () => {
+  it('QC-07 lays out each store with its own schedule control', async () => {
+    await renderGame();
+    const target = () => screen.getByLabelText('예매 대상').textContent;
+    const schedule = () => screen.getByRole('group', { name: '관람일' });
+    expect(schedule().textContent).toContain('2026.06');
+    expect(within(schedule()).getAllByRole('radio')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('radio', { name: '06.13 (토)' }));
+    expect(target()).toContain('06.13');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'day25' }));
+    press('공지 닫기');
+    expect(schedule().textContent).toContain('2027.01');
+    fireEvent.click(screen.getByRole('radio', { name: '01.10 (일)' }));
+    expect(target()).toContain('01.10');
+
+    fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
+    press('공지 닫기');
+    fireEvent.click(screen.getByRole('radio', { name: '01.16 (토) 17:00' }));
+    expect(target()).toContain('01.16');
+
+    fireEvent.click(screen.getByRole('radio', { name: '티켓웨이' }));
+    press('공지 닫기');
+    expect(screen.queryByRole('group', { name: '관람일' })).toBeNull();
+    fireEvent.change(screen.getByRole('combobox', { name: '관람 회차' }), { target: { value: '1' } });
+    expect(target()).toContain('02.21');
+  });
+
+  it('QC-07 keeps game styling out until the round ends', async () => {
+    await renderGame();
+    const noGame = () => expect(screen.queryByText(/^(RANK|TOP|TIME|BEST|OPEN|TOO EARLY)/)).toBeNull();
+    noGame();
+    press('연습 시작');
+    expect(screen.getByRole('status').textContent).toBe('티켓오픈까지');
+    noGame();
+    advance(3000);
+    expect(screen.getByRole('status').textContent).toBe('예매 진행 중');
+    noGame();
+    press('예매하기');
+    expect(screen.getByText('RANK #1')).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: '연습 기록' }));
+  });
+
+  it('QC-07 hides the notice for the rest of the KST day', async () => {
+    vi.setSystemTime(Date.parse('2026-12-30T14:00:00Z'));
+    await renderGame(false);
+    press('오늘 하루 열지 않기');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'meron' }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    press('공지 닫기');
+    fireEvent.click(screen.getByRole('radio', { name: 'nar티켓' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    press('공지 다시 보기');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    cleanup();
+    vi.setSystemTime(Date.parse('2026-12-30T15:00:00Z'));
+    await renderGame(false);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Blocked'); });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Blocked'); });
+    press('오늘 하루 열지 않기');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    cleanup();
+    await renderGame(false);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+  });
+
+  it('QC-07 moves through the detail tabs with the keyboard', async () => {
+    await renderGame();
+    const tabs = screen.getAllByRole('tab');
+    const selected = () => tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+    expect(tabs).toHaveLength(3);
+    fireEvent.click(tabs[1]);
+    expect(selected()).toBe(1);
+    expect(screen.getByRole('tabpanel').textContent).toContain('15,000석');
+    fireEvent.keyDown(tabs[1], { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(tabs[2]);
+    fireEvent.keyDown(tabs[2], { key: 'ArrowRight' });
+    expect(selected()).toBe(0);
+    fireEvent.keyDown(tabs[0], { key: 'ArrowLeft' });
+    expect(selected()).toBe(2);
+    fireEvent.keyDown(tabs[2], { key: 'Home' });
+    expect(selected()).toBe(0);
+    fireEvent.keyDown(tabs[0], { key: 'End' });
+    fireEvent.keyDown(tabs[2], { key: 'a' });
+    expect(selected()).toBe(2);
+  });
+});
+
+it('QC-08 shows every seat of the chosen section', async () => {
+  await renderGame(true, true);
+  fireEvent.click(screen.getByRole('radio', { name: '티켓웨이' }));
+  press('공지 닫기');
+  play(0);
+  advance(3000);
+  const map = screen.getByRole('region', { name: '구역 배치도' });
+  const zones = Array.from(map.querySelectorAll('[role="button"]'));
+  expect(zones).toHaveLength(58);
+  expect(map.textContent).toContain('전체 15,000석');
+
+  const zone = zones.find((entry) => entry.getAttribute('aria-label')!.startsWith('5구역'))!;
+  fireEvent.keyDown(zone, { key: 'a' });
+  expect(screen.queryByLabelText('표시된 보안문자')).toBeNull();
+  fireEvent.keyDown(zone, { key: 'Enter' });
+  fireEvent.change(screen.getByLabelText('문자 입력'), { target: { value: screen.getByLabelText('표시된 보안문자').textContent } });
+  press('입력 완료');
+  expect(seats()).toHaveLength(292);
+  expect(screen.getByRole('region', { name: '좌석 배치도' }).textContent).toContain('전체 292석');
+
+  const zoomIn = screen.getByRole<HTMLButtonElement>('button', { name: '좌석 확대' });
+  const zoomOut = screen.getByRole<HTMLButtonElement>('button', { name: '좌석 축소' });
+  expect(zoomOut.disabled).toBe(true);
+  fireEvent.click(zoomIn);
+  fireEvent.click(zoomIn);
+  expect(zoomIn.disabled).toBe(true);
+  fireEvent.click(zoomOut);
+  expect(zoomIn.disabled || zoomOut.disabled).toBe(false);
 });
