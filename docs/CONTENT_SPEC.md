@@ -223,7 +223,7 @@ QC-04 추가 요청. [계정 인증 화면을 기록한 이용 후기](https://a
 
 [QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx)의 QC-07 수락 기준
 
-- `QC-07 lays out each store with its own schedule control` nar티켓과 day25는 달력, meron은 시간표, 티켓웨이는 선택 상자로 회차를 고른다. 공연이 없는 날은 고를 수 없고 네 유형 모두 선택한 회차가 예매 대상에 반영된다.
+- `QC-07 lays out each store with its own schedule control` nar티켓과 day25는 달력, meron은 시간표, 티켓웨이는 선택 상자로 회차를 고른다. 공연이 없는 날은 고를 수 없으며 네 유형 모두 선택한 회차가 예매 대상에 반영된다.
 - `QC-07 keeps game styling out until the round ends` 대기, 카운트다운, 오픈 중에는 ‘티켓오픈까지’, ‘예매 진행 중’으로 안내하고 순위와 기록을 보여 주지 않는다. 판이 끝나면 기록 영역으로 초점을 옮긴다.
 - `QC-07 hides the notice for the rest of the KST day` ‘오늘 하루 열지 않기’를 누르면 같은 예매처의 공지를 KST 자정까지 자동으로 열지 않는다. 다른 예매처와 ‘공지 다시 보기’에는 영향이 없다. 저장소를 쓸 수 없으면 닫기만 한다.
 - `QC-07 moves through the detail tabs with the keyboard` 상세 탭 세 개를 클릭, 화살표, Home, End로 이동한다.
@@ -237,18 +237,20 @@ QC-01~QC-03의 ‘시작’은 ‘연습 시작’으로, 카운트다운의 OPE
 | 공연장 | 확인한 수치 | 연습 구성 |
 | --- | --- | --- |
 | KSPO DOME | [공식 시설 안내](https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20301030800)의 2층 1~22구역 6,472석, 3층 23~52구역 7,477석, 수용인원 15,000석 | 구역별 좌석 수는 공식 값이다. 플로어 좌석 수는 공개되지 않아 수용인원과의 차이 1,051석을 여섯 구역에 나눈다. 합계 15,000석 |
-| 고척스카이돔 | [공식 시설 현황](https://sisul.or.kr/open_content/skydome/introduce/facility.jsp)의 관람석 16,601석, [좌석 안내](https://sisul.or.kr/open_content/skydome/introduce/seat.jsp)의 101~132, 201~222, 301~334, 401~435구역 | 구역별 수치가 공개되지 않아 123구역에 고르게 나눈다. 플로어 2,400석은 작성자 제안이다. 합계 19,001석 |
-| 인스파이어 아레나 | 최대 15,000석과 101~115, 201~215, 301~315구역. 공식 자료를 확인하지 못한 비공식 수치다 | 플로어 A~F 1,800석과 관람석 13,200석을 고르게 나눈다. 합계 15,000석 |
+| 고척스카이돔 | [오프메이트](https://www.offmate.kr/seat-map/3)의 콘서트 구역별 좌석 수. 1층 101~114구역 2,301석, 2층 201~210구역 1,285석, 3층 301~322구역 1,377석, 4층 401~424구역 5,404석, 플로어 F1~F20 8,616석 | 집계 값을 그대로 쓴다. 좌석 정보가 없는 외야(115, 211, 323, 425구역부터)는 무대 쪽으로 보고 넣지 않는다. 합계 18,983석 |
+| 인스파이어 아레나 | [오프메이트](https://www.offmate.kr/seat-map/8)의 구역별 좌석 수와 [엔드 스테이지 배치도 사례](https://dikr.co.kr/%EC%9D%B8%EC%8A%A4%ED%8C%8C%EC%9D%B4%EC%96%B4-%EC%95%84%EB%A0%88%EB%82%98-%EC%A2%8C%EC%84%9D%EC%88%98-%EC%B5%9C%EB%8C%80-15000%EC%84%9D-%EC%B8%B5%EB%B3%84-%EB%B0%B0%EC%B9%98%EB%8F%84-%EC%A1%B0/). 1층 101~115구역 3,173석, 2층 201~215구역 3,602석, 3층 308~315구역 2,106석, 플로어 2,040석 | 집계 값을 그대로 쓴다. 208구역이 무대 정면이고 301~307구역은 배치도에 없다. 합계 10,921석 |
 
-열과 번호, 무대 위치, 플로어 구성은 연습용이다. 스카이박스와 테이블석은 넣지 않는다. 화면에서도 공식 수치와 연습용 배분을 구분해 안내한다.
-재고는 QC-06에서 승인한 비율을 구역 크기에 맞춰 적용한다. 3분의 1은 이미 팔린 상태로 시작하고, 남은 좌석은 순번 800번(플로어) 또는 1,400번(그 외)마다, 4초 또는 6초마다 16분의 1씩 줄어든다. 앞 열부터 먼저 팔리며 구역마다 한 자리는 남긴다. 60초 선점, 이선좌, 이어하기 규칙은 유지한다.
+고척과 인스파이어 수치는 2026-12-30에 조회한 팬 사이트 집계이며 공식 자료가 아니다. 같은 사이트의 KSPO DOME 값을 공식 수치와 비교하면 2층 15구역은 평균 1%, 3층 20구역은 평균 12%(최대 20%) 차이가 난다. 사용자가 이 결과를 확인하고 두 공연장에 쓰기로 결정했다(2026-12-30).
+열과 번호, 무대 위치, 플로어 배열은 연습용이다. 스카이박스와 테이블석은 넣지 않는다. 화면에서도 공식 수치와 팬 사이트 집계, 연습용 구성을 구분해 안내한다.
+재고는 QC-06에서 승인한 비율을 구역 크기에 맞춰 적용한다. 3분의 1은 이미 팔린 상태로 시작하고 앞 열일수록 많이 팔려 있다. 남은 좌석은 순번이 800번(플로어) 또는 1,400번(그 외)을 채울 때마다, 4초 또는 6초가 지날 때마다 16분의 1씩 줄어든다. 그 사이에는 줄지 않는다. 이때는 남은 좌석 가운데 가장 앞 열부터 팔리고, 같은 열 안의 순서는 정해져 있지 않다. 구역마다 한 자리는 남긴다. 60초 선점, 이선좌, 이어하기 규칙은 유지한다.
 
 수락 기준과 테스트
 
-- [competition.test.ts](../frontend/src/features/practice/competition.test.ts) `QC-08 matches the published seat totals` 공연장과 층별 좌석 합계, KSPO 구역별 값, 구역 번호의 중복 없음을 확인한다.
-- 같은 파일 `QC-08 sells every section in proportion to rank and time` 순번과 시간이 늘면 잔여석이 줄고 플로어가 더 빨리 줄며 최소 한 자리가 남는다. 앞 열이 먼저 팔린다.
+- [competition.test.ts](../frontend/src/features/practice/competition.test.ts) `QC-08 matches the published seat totals` 공연장과 층별 좌석 합계, 대표 구역의 값, 구역 번호의 중복 없음을 확인한다.
+- 같은 파일 `QC-08 sells every section in proportion to rank and time` 순번과 시간이 늘면 잔여석이 줄고 플로어가 더 빨리 줄며 최소 한 자리가 남는다.
+- 같은 파일 `QC-08 sells in steps from the front row` 순번 799와 800, 1,399와 1,400, 3.99초와 4초, 5.99초와 6초의 경계에서만 재고가 줄고, 새로 팔린 좌석보다 앞 열에 남은 좌석이 없다.
 - 같은 파일 `QC-06 clamps elapsed time before the first inventory update` 기존 경계를 새 재고에도 적용한다.
-- [QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx) `QC-08 shows every seat of the chosen section` 구역 배치도의 구역 수, 전체 좌석 수, 선택한 구역의 좌석 버튼 수가 실제 구성과 같다. 좌석 확대와 축소, 키보드 구역 선택이 가능하다.
+- [QuickClick.test.tsx](../frontend/src/pages/QuickClick.test.tsx) `QC-08 shows every seat of the chosen section` 구역 배치도의 구역 수, 전체 좌석 수, 선택한 구역의 좌석 버튼 수가 실제 구성과 같다. 좌석 확대와 축소, Enter와 Space 키의 구역 선택이 가능하다.
 - QC-05, QC-06의 예매 흐름 테스트는 새 구역과 좌석 이름으로 진행한다.
 - 브라우저에서 320px와 1280px로 네 예매처의 상세, 구역, 좌석, 완료를 확인한다.
 
