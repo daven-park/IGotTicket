@@ -1,5 +1,5 @@
 """Offline DEV-03 tests. No native commands or remote requests."""
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import copy
 import json
 from pathlib import Path
@@ -332,3 +332,123 @@ class AutomaticDev(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'explicit_interactive_context_required'):
                     dev.main()
                 select.assert_not_called()
+
+
+class CrossPlatform(unittest.TestCase):
+    def test_DEV_08_gcloud_command(self):
+        import dev_session as dev
+        with patch.object(dev, 'WINDOWS', False):
+            self.assertEqual(dev.gcloud_command(), ['gcloud'])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'Google/Cloud SDK/google-cloud-sdk'
+            python, entry = root / 'platform/bundledpython/python.exe', root / 'lib/gcloud.py'
+            with patch.object(dev, 'WINDOWS', True), patch.dict(dev.os.environ, LOCALAPPDATA=directory), \
+                    patch.object(dev.shutil, 'which', return_value=None) as which:
+                self.assertEqual(dev.gcloud_command(), ['gcloud'])
+                for path in (python, entry):
+                    path.parent.mkdir(parents=True)
+                    path.touch()
+                self.assertEqual(dev.gcloud_command(), [str(python), str(entry)])
+                which.return_value = str(root / 'bin/gcloud.cmd')
+                dev.os.environ['LOCALAPPDATA'] = str(root / 'missing')
+                self.assertEqual(dev.gcloud_command(), [str(python), str(entry)])
+
+    def test_DEV_08_patch_argument(self):
+        import dev_session as dev
+        with patch.object(dev, 'kube') as kube:
+            dev.Operator().start(release())
+        patches = [c for c in kube.call_args_list if c.args[0] == 'patch']
+        self.assertEqual([c.args[1] for c in patches],
+                         ['deployment/' + role for role in cicd.image_patches(release())])
+        for item, expected in zip(patches, cicd.image_patches(release()).values()):
+            self.assertEqual(item.args[2:4], ('--type=strategic', '--patch'))
+            self.assertEqual(json.loads(item.args[4]), expected)
+            self.assertEqual(item.kwargs, {})
+        self.assertNotIn('/dev/stdin', str(kube.call_args_list))
+
+    def test_DEV_08_windows_store_certificate(self):
+        import dev_session as dev
+        der = b'fixture certificate'
+        with tempfile.TemporaryDirectory() as directory:
+            binary, text = Path(directory) / 'device.cer', Path(directory) / 'device.pem'
+            binary.write_bytes(der)
+            text.write_text(ssl.DER_cert_to_PEM_cert(der))
+            store = Mock(return_value=[(b'other', 'x509_asn', True), (der, 'x509_asn', True)])
+            with patch.object(dev, 'WINDOWS', True), patch.object(dev.ssl, 'enum_certificates', store, create=True):
+                for path in (binary, text):
+                    self.assertEqual(dev.store_certificate(path), dev.hashlib.sha1(der).hexdigest())
+                store.assert_called_with('MY')
+                store.return_value = [(b'other', 'x509_asn', True)]
+                with self.assertRaisesRegex(RuntimeError, 'device_certificate_not_in_store'):
+                    dev.store_certificate(binary)
+
+    def test_DEV_08_key_required_elsewhere(self):
+        import dev_session as dev
+        args = ['dev', 'auto', '--cert', 'device.cer', '--sha', release()['source_sha']]
+
+        def select(event, output):
+            output.write_text(json.dumps(release()))
+            return True
+
+        with patch.object(dev.sys, 'argv', args), patch.object(dev, 'WINDOWS', False), \
+                patch.dict(dev.os.environ, KUBECONFIG='fixture'), patch.object(dev.select_release, 'select', select), \
+                patch.object(ssl, 'create_default_context'), patch.object(dev, 'command') as command:
+            with self.assertRaisesRegex(RuntimeError, 'device_key_required'):
+                dev.main()
+            command.assert_not_called()
+
+    def test_DEV_08_windows_request(self):
+        import dev_session as dev
+        ops = dev.Operator('device.cer', None, 'root.pem', store='ab12')
+        done = types.SimpleNamespace(returncode=0, stdout=b'404')
+        with patch.object(dev.subprocess, 'run', return_value=done) as run, \
+                patch.dict(dev.os.environ, SystemRoot='C:/Windows'):
+            self.assertEqual(ops.fetch('/actuator/health', True), 404)
+            argv = run.call_args.args[0]
+            self.assertEqual(argv[1], '-q')
+            self.assertTrue(argv[0].endswith('curl.exe'))
+            self.assertEqual(argv[argv.index('--cert') + 1], chr(92).join(('CurrentUser', 'MY', 'ab12')))
+            self.assertEqual(argv[argv.index('--cacert') + 1], 'root.pem')
+            self.assertEqual(argv[-1], 'https://igott-dev.duckdns.org/actuator/health')
+            self.assertFalse({'-k', '--insecure', '-L', '--location'} & set(argv))
+            for code, error in [(7, ConnectionRefusedError), (28, TimeoutError), (35, RuntimeError), (60, RuntimeError)]:
+                done.returncode = code
+                with self.subTest(code=code), self.assertRaises(error):
+                    ops.fetch('/', True)
+            run.reset_mock()
+            with patch.object(ssl, 'create_default_context') as context, patch.object(
+                    dev.http.client, 'HTTPSConnection') as connect:
+                connect.return_value.request.side_effect = ssl.SSLError('client certificate required')
+                with self.assertRaises(ssl.SSLError):
+                    ops.fetch('/', False)
+                context.return_value.load_cert_chain.assert_not_called()
+            run.assert_not_called()
+
+    def test_DEV_08_windows_confirm(self):
+        import dev_session as dev
+
+        def answer(keys, seconds=5):
+            pending = list(keys)
+            console = Mock()
+            console.kbhit.side_effect = lambda: bool(pending)
+            console.getwch.side_effect = lambda: pending.pop(0)
+            clock = iter(range(100))
+            with patch.object(dev, 'WINDOWS', True), patch.dict(dev.sys.modules, msvcrt=console), \
+                    patch.object(dev.time, 'monotonic', side_effect=lambda: next(clock)), \
+                    patch.object(dev.time, 'sleep'):
+                return dev.read_answer(seconds)
+
+        self.assertEqual(answer('PASS\r', 20), 'PASS')
+        self.assertEqual(answer('PASX\bS\r', 20), 'PASS')
+        self.assertEqual(answer('\r'), '')
+        self.assertEqual(answer('PAS'), '')
+        with self.assertRaises(KeyboardInterrupt):
+            answer('\x03')
+        ops = dev.Operator()
+        ops.deadline = datetime.now(timezone.utc) + timedelta(hours=1)
+        with patch('builtins.print'), patch.object(dev, 'read_answer', side_effect=['PASS', '', 'pass']) as read:
+            self.assertEqual([ops.confirm() for _ in range(3)], [True, False, False])
+            self.assertLessEqual(read.call_args.args[0], 3300)
+            ops.deadline = datetime.now(timezone.utc) + timedelta(minutes=4)
+            self.assertFalse(ops.confirm())
+            self.assertEqual(read.call_count, 3)
