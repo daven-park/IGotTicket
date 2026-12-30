@@ -1,6 +1,6 @@
 # 단계별 진행 로드맵
 
-2026-12-30 [DEV-08](GKE_ON_DEMAND_DEV.md#dev-08-windows와-mac-작업자) dev 세션 도구의 Windows 실행을 확인했다. Mac에서 기존 DEV-07 명령의 회귀 확인이 남았다.
+2026-12-30 [DEV-08](GKE_ON_DEMAND_DEV.md#dev-08-windows와-mac-작업자) dev 세션 도구의 Windows 실행을 확인했다. Mac에서도 기존 DEV-07 명령으로 통과했다. Windows 터미널의 수동 입력 확인이 남았다([#348](https://github.com/daven-park/IGotTicket/issues/348)).
 
 2026-12-30 [QC-07](CONTENT_SPEC.md#qc-07-예매처처럼-보이는-연습-화면), [QC-08](CONTENT_SPEC.md#qc-08-실제-좌석-수로-고르는-좌석) 빠른 클릭의 예매처별 화면과 실제 좌석 수 선택은 병합과 dev 화면 확인을 마쳤다. 실제 휴대폰 확인이 남았다.
 

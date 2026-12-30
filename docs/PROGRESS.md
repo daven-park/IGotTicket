@@ -1,9 +1,13 @@
 # 구현 진행 현황
 
+2026-12-31 [DEV-09](GKE_ON_DEMAND_DEV.md#dev-09-마지막-점검-기록) dev 세션의 마지막 점검 결과를 서버에 남기고 `status`로 조회한다. Windows에서 develop `7fbd1fa2`로 `auto`를 실행해(`d64d4277`) 종료 후 `PASSED` 기록을 조회했고 Pod, 노드, 남은 종료 예약 0과 세션 idle을 확인했다.
+
+- 같은 도구의 DEV-08은 2026-12-30 23:50에 사용자가 Mac에서 `7fbd1fa2`로 실행해 `AUTO_CHECK_PASSED`를 확인했다. 서버 기록에서도 Mac 작업자의 이미지 패치 성공과 정리 완료를 조회했다. DEV-09의 Mac 실행과 실제 세션의 실패 기록은 미실행이며 실패 기록은 모의 테스트로만 확인했다.
+
 2026-12-30 [DEV-08](GKE_ON_DEMAND_DEV.md#dev-08-windows와-mac-작업자) dev 세션 도구가 Windows와 Mac을 모두 지원한다. Windows 작업자 PC에서 `auto`로 develop `29a34ace`의 dev 기동, 기기 인증과 API 점검, 이미지 대조, 정리까지 약 4분에 통과했다(최종 `632df805`와 같은 구현). 종료 후 Pod, 노드, replica, 남은 종료 예약이 모두 0이고 세션이 idle인 것을 확인했다.
 
 - 구현 전 새 테스트 6건 실패, [PR #347](https://github.com/daven-park/IGotTicket/pull/347) 검수를 반영할 때마다 새 기준의 실패를 먼저 확인했다. 최종 GKE 파이프라인 테스트 87건 통과(Linux 컨테이너). 검수에서 찾은 기존 결함도 고쳤다. 인증서 없는 요청은 서버가 기기 인증서를 요구한 경우에만 거부로 인정한다. Windows에서는 `test_db_release_backup_streams_both_databases_and_records_sha256` 1건이 파일 권한 차이로 실패하며 변경 전 develop에서도 같다.
-- Mac에서의 실행과 Windows 터미널의 수동 `test` 입력은 미실행이다. 수동 입력은 모의 콘솔 테스트로만 확인했다.
+- Mac 실행 결과는 위 기록을 따른다. Windows 터미널의 수동 `test` 입력은 미실행이다. 수동 입력은 모의 콘솔 테스트로만 확인했다.
 - 같은 날 [PR #343](https://github.com/daven-park/IGotTicket/pull/343)을 develop에 병합(`29a34ace`)하고, dev에서 Chromium 1280px, 390px로 네 예매처를 모의 결제 완료까지 진행했다. 실제 휴대폰 확인과 운영 승격은 미실행이다.
 
 2026-12-30 [QC-07](CONTENT_SPEC.md#qc-07-예매처처럼-보이는-연습-화면), [QC-08](CONTENT_SPEC.md#qc-08-실제-좌석-수로-고르는-좌석)을 로컬에서 구현했다. 빠른 클릭의 상세, 공지, 예매창을 예매처별 사이트 화면으로 바꾸고 게임 표현은 종료 후 기록에만 남겼다. 구역과 개별 좌석은 KSPO DOME 15,000석, 고척스카이돔 18,983석, 인스파이어 10,921석으로 표시한다.
