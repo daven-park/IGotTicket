@@ -353,6 +353,37 @@ class CrossPlatform(unittest.TestCase):
                 dev.os.environ['LOCALAPPDATA'] = str(root / 'missing')
                 self.assertEqual(dev.gcloud_command(), [str(python), str(entry)])
 
+    def test_DEV_08_windows_sdk_required(self):
+        import dev_session as dev
+        args = ['dev', 'auto', '--cert', 'device.cer', '--sha', release()['source_sha']]
+
+        def select(event, output):
+            output.write_text(json.dumps(release()))
+            return True
+
+        with patch.object(dev.sys, 'argv', args), patch.object(dev, 'WINDOWS', True),                 patch.object(dev, 'GCLOUD', ['gcloud', '--quiet']), patch.dict(dev.os.environ, KUBECONFIG='fixture'),                 patch.object(dev.select_release, 'select', select), patch.object(ssl, 'create_default_context'),                 patch.object(dev, 'store_certificate', return_value='ab12', create=True),                 patch.object(dev, 'safe_queue', return_value=True), patch('builtins.print'),                 patch.object(dev, 'command', return_value=b'{}') as command, patch.object(dev, 'run') as run:
+            with self.assertRaisesRegex(RuntimeError, 'windows_cloud_sdk_required'):
+                dev.main()
+            command.assert_not_called()
+            run.assert_not_called()
+
+    def test_DEV_08_stop_body_preserved(self):
+        import dev_session as dev
+        native = dev.command
+        echo = [dev.sys.executable, '-c', 'import json, sys; print(json.dumps(sys.argv[1:]))']
+        received = []
+        with patch.object(dev, 'GCLOUD', echo), patch.object(
+                dev, 'command', side_effect=lambda argv: received.extend(json.loads(native(argv)))):
+            dev.Operator().arm(NOW)
+        self.assertIn('--body-content={"nodeCount":0}', received)
+
+    def test_DEV_08_server_certificate_failure(self):
+        import dev_session as dev
+        fetch = Mock(side_effect=[ssl.SSLCertVerificationError('fixture'), 200, 200, 200, 404, 404])
+        with self.assertRaises(ssl.SSLCertVerificationError):
+            dev.probe(fetch)
+        fetch.assert_called_once_with('/', False)
+
     def test_DEV_08_patch_argument(self):
         import dev_session as dev
         with patch.object(dev, 'kube') as kube:
@@ -411,6 +442,9 @@ class CrossPlatform(unittest.TestCase):
             self.assertEqual(argv[argv.index('--cacert') + 1], 'root.pem')
             self.assertEqual(argv[-1], 'https://igott-dev.duckdns.org/actuator/health')
             self.assertFalse({'-k', '--insecure', '-L', '--location'} & set(argv))
+            self.assertIn('--ssl-no-revoke', argv)
+            dev.Operator('device.cer', store='ab12').fetch('/', True)
+            self.assertFalse({'--ssl-no-revoke', '--cacert'} & set(run.call_args.args[0]))
             for code, error in [(7, ConnectionRefusedError), (28, TimeoutError), (35, RuntimeError), (60, RuntimeError)]:
                 done.returncode = code
                 with self.subTest(code=code), self.assertRaises(error):
