@@ -28,44 +28,49 @@ function ringSection(inner: number, outer: number, from: number, to: number) {
 }
 
 function mapShapes(venue: string) {
-  const { sections, starts } = venueLayout(venue);
-  const inner = starts.length === 4 ? 210 : 250;
-  const depth = (OUTER - inner) / starts.length;
+  const { sections, floorRows, arcs } = venueLayout(venue);
+  const inner = 250;
+  const depth = (OUTER - inner) / arcs.length;
   const floor = sections.filter(({ tier }) => tier === 0);
-  const columns = floor.length / 2;
-  const width = inner * 1.28 / columns;
-  const height = inner * SQUASH * 0.5;
-  const shapes = floor.map((section, index) => {
-    const x = CENTER.x - inner * 0.64 + index % columns * width;
-    const y = CENTER.y - inner * SQUASH * 0.42 + Math.floor(index / columns) * height;
+  const width = inner * 1.28 / Math.max(...floorRows);
+  const height = inner * SQUASH / floorRows.length;
+  const shapes = floorRows.flatMap((columns, row) => floor.splice(0, columns).map((section, column) => {
+    const x = CENTER.x + (column - columns / 2) * width;
+    const y = CENTER.y - inner * SQUASH * 0.42 + row * height;
     return {
       section, x: x + width / 2, y: y + height / 2,
       path: `M ${x + 2} ${y + 2} h ${width - 4} v ${height - 4} h ${4 - width} Z`,
     };
-  });
-  starts.forEach((start, level) => {
+  }));
+  arcs.forEach(([start, end], level) => {
     const ring = sections.filter(({ tier }) => tier === level + 1);
-    const seats = ring.reduce((sum, entry) => sum + entry.seats, 0);
+    // 아주 작은 구역도 번호가 들어가도록 최소 폭을 둔다.
+    const smallest = ring.reduce((sum, { seats }) => sum + seats, 0) / ring.length * 0.6;
+    const weights = ring.map(({ seats }) => Math.max(seats, smallest));
+    const total = weights.reduce((sum, weight) => sum + weight, 0);
     let from = start;
-    for (const section of ring) {
-      const to = from + section.seats / seats * 360;
+    ring.forEach((section, index) => {
+      const to = from + weights[index] / total * (end - start);
       const near = inner + level * depth + 5;
       const [x, y] = point(near + depth / 2 - 2, (from + to) / 2).split(' ').map(Number);
       shapes.push({ section, x, y, path: ringSection(near, near + depth - 5, from + 0.35, to - 0.35) });
       from = to;
-    }
+    });
   });
   const stage = { x: CENTER.x - inner / 2, y: CENTER.y - inner * SQUASH * 0.8, width: inner, height: inner * SQUASH * 0.3 };
-  return { shapes, stage };
+  // 무대 뒤가 비어 있으면 그만큼 위를 잘라 낸다.
+  const opening = Math.min(...arcs.map(([start, end]) => Math.min(start, 360 - end)));
+  const top = Math.max(0, Math.floor(CENTER.y - OUTER * SQUASH * Math.cos(opening * Math.PI / 180)) - 15);
+  return { shapes, stage, top };
 }
 
 /** 고를 수 없는 자리에서는 안내용 그림으로만 쓴다. */
 export function VenueMap({ concert, stock, current, choose }: {
   concert: Concert; stock?: Stock; current?: Section; choose?: (section: Section) => void;
 }) {
-  const { shapes, stage } = mapShapes(concert.venue);
+  const { shapes, stage, top } = mapShapes(concert.venue);
   return (
-    <svg viewBox="0 0 1000 860" className="venue-map" aria-hidden={choose ? undefined : true}
+    <svg viewBox={`0 ${top} 1000 ${860 - top}`} className="venue-map" aria-hidden={choose ? undefined : true}
       role={choose ? 'group' : undefined} aria-label={choose ? '구역 선택' : undefined}>
       <rect {...stage} className="venue-stage" />
       <text x={CENTER.x} y={stage.y + stage.height / 2} className="venue-stage-label">STAGE</text>

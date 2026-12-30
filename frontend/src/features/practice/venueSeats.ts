@@ -9,8 +9,10 @@ export interface Section {
 
 export interface VenueLayout {
   sections: Section[];
-  /** 층마다 첫 구역이 시작하는 각도. 0은 무대가 있는 12시, 시계 방향이다. */
-  starts: number[];
+  /** 플로어 한 줄에 놓는 구역 수. 무대 앞줄부터다. */
+  floorRows: number[];
+  /** 층마다 구역이 놓이는 각도 범위. 0은 무대가 있는 12시, 시계 방향이다. */
+  arcs: [from: number, to: number][];
   note: string;
 }
 
@@ -28,49 +30,70 @@ function section(id: string, level: string, tier: number, seats: number): Sectio
   return { id, level, tier, seats, cols: Math.max(10, Math.round(Math.sqrt(seats * 1.5))) };
 }
 
-function split(total: number, ids: string[], level: (id: string) => string, tier: (id: string) => number): Section[] {
-  return ids.map((id, index) => section(id, level(id), tier(id),
-    Math.floor(total / ids.length) + (index < total % ids.length ? 1 : 0)));
-}
+// 고척스카이돔과 인스파이어는 2026-12-30에 조회한 팬 사이트(offmate.kr)의 구역별 좌석 수다.
+const GOCHEOK_FLOOR = [
+  456, 552, 552, 552, 552, 552, 552, 456, 188, 546, 572, 414, 414, 572, 546, 188, 44, 432, 432, 44,
+];
+const GOCHEOK_1F = [
+  180, 145, 144, 156, 156, 215, 125, 123, 215, 187, 187, 144, 145, 179,
+];
+const GOCHEOK_2F = [123, 128, 129, 151, 111, 111, 151, 129, 128, 124];
+const GOCHEOK_3F = [
+  50, 45, 70, 70, 60, 65, 55, 45, 81, 98, 49, 49, 98, 82, 45, 55, 65, 60, 70, 70, 45, 50,
+];
+const GOCHEOK_4F = [
+  163, 181, 214, 205, 251, 226, 257, 204, 211, 268, 253, 270, 277, 253, 267, 211, 204, 261, 226, 238, 205, 214,
+  182, 163,
+];
+const INSPIRE_1F = [
+  60, 308, 308, 308, 95, 126, 218, 336, 184, 111, 135, 308, 308, 308, 60,
+];
+const INSPIRE_2F = [
+  227, 176, 176, 176, 234, 298, 330, 250, 322, 295, 236, 220, 220, 220, 222,
+];
+const INSPIRE_3F = [332, 350, 207, 288, 195, 251, 194, 289];
 
-function range(from: number, to: number): string[] {
-  return Array.from({ length: to - from + 1 }, (_, index) => String(from + index));
+function level(name: string, tier: number, first: number, seats: number[]): Section[] {
+  return seats.map((count, index) => section(String(first + index), name, tier, count));
 }
-
-const floor = (total: number, ids: string[]) => split(total, ids, () => '플로어', () => 0);
-const firstDigit = (id: string) => Number(id[0]);
 
 const kspo: VenueLayout = {
   sections: [
-    ...floor(1051, ['F1', 'F2', 'F3', 'F4', 'F5', 'F6']),
-    ...KSPO_SECOND.map((seats, index) => section(String(index + 1), '2층', 1, seats)),
-    ...KSPO_THIRD.map((seats, index) => section(String(index + 23), '3층', 2, seats)),
+    // 공개되지 않은 플로어는 수용인원 15,000석과의 차이 1,051석을 나눈다.
+    ...[176, 175, 175, 175, 175, 175].map((seats, index) => section(`F${index + 1}`, '플로어', 0, seats)),
+    ...level('2층', 1, 1, KSPO_SECOND),
+    ...level('3층', 2, 23, KSPO_THIRD),
   ],
-  starts: [0, 0],
+  floorRows: [3, 3],
+  arcs: [[0, 360], [0, 360]],
   note: '2층과 3층은 KSPO DOME이 공개한 구역별 좌석 수예요. 플로어 구성, 열과 번호, 무대 위치는 연습용이에요.',
 };
 
-// 내야 구역의 가운데가 무대 맞은편에 오도록 돌린다.
-const facing = (infield: number, count: number) => 180 - infield / 2 / count * 360;
+const fanCount = '구역별 좌석 수는 팬 사이트 집계 기준이며 공식 수치가 아니에요. 공연마다 판매 구역이 달라요. 열과 번호, 플로어 배열은 연습용이에요.';
 const gocheok: VenueLayout = {
   sections: [
-    ...floor(2400, ['F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8']),
-    ...split(16601, [...range(101, 132), ...range(201, 222), ...range(301, 334), ...range(401, 435)],
-      (id) => `${id[0]}층`, firstDigit),
+    ...GOCHEOK_FLOOR.map((seats, index) => section(`F${index + 1}`, '플로어', 0, seats)),
+    ...level('1층', 1, 101, GOCHEOK_1F),
+    ...level('2층', 2, 201, GOCHEOK_2F),
+    ...level('3층', 3, 301, GOCHEOK_3F),
+    ...level('4층', 4, 401, GOCHEOK_4F),
   ],
-  starts: [facing(14, 32), facing(10, 22), facing(22, 34), facing(24, 35)],
-  note: '관람석 16,601석과 구역 번호는 고척스카이돔 공개 자료를 따랐어요. 구역별 좌석 수와 플로어, 무대 위치는 연습용이에요.',
+  floorRows: [8, 8, 4],
+  arcs: [[60, 300], [60, 300], [60, 300], [60, 300]],
+  note: fanCount,
 };
 
 const inspire: VenueLayout = {
   sections: [
-    ...floor(1800, ['A', 'B', 'C', 'D', 'E', 'F']),
-    ...split(13200, [...range(101, 115), ...range(201, 215), ...range(301, 315)],
-      (id) => `${id[0]}층`, firstDigit),
+    ...['A', 'B', 'C', 'D', 'E', 'F'].map((id) => section(id, '플로어', 0, 340)),
+    ...level('1층', 1, 101, INSPIRE_1F),
+    ...level('2층', 2, 201, INSPIRE_2F),
+    ...level('3층', 3, 308, INSPIRE_3F),
   ],
-  // 12번 구역이 무대 정면이다.
-  starts: [facing(23, 15), facing(23, 15), facing(23, 15)],
-  note: '최대 15,000석을 기준으로 나눈 연습용 배치예요. 구역별 좌석 수는 공개된 공식 자료가 없어요.',
+  floorRows: [2, 2, 2],
+  // 3층은 무대 정면 308구역부터 한쪽에만 있다.
+  arcs: [[30, 330], [30, 330], [165, 330]],
+  note: fanCount,
 };
 
 export function venueLayout(venue: string): VenueLayout {
