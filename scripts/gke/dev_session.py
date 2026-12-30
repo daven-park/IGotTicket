@@ -7,6 +7,7 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import select
 import shutil
@@ -164,6 +165,12 @@ def probe(fetch):
             raise RuntimeError('dev_smoke_failed')
 
 
+def failure_code(error):
+    """Keep only our own fixed codes. Other messages can carry addresses or command output."""
+    text = str(error)
+    return text if isinstance(error, RuntimeError) and re.fullmatch('[a-z_]+', text) else type(error).__name__
+
+
 def run(ops, build, now, *, automatic=False):
     cicd.validate_manifest(build)
     if automatic:
@@ -173,15 +180,28 @@ def run(ops, build, now, *, automatic=False):
     # An ambiguous enqueue failure must not let a second session inherit the timer.
     ops.arm(now)
     verified = False
+    # Written by finish() after cleanup. It never counts as promotion approval.
+    check = ops.check = {'result': 'FAILED', 'mode': 'auto' if automatic else 'test',
+                         'source_sha': build['source_sha'], 'run_id': build['run_id'],
+                         'os': sys.platform, 'started_at': now.isoformat()}
     try:
+        check['stage'] = 'resize'
         ops.resize(1)
+        check['stage'] = 'start'
         ops.start(build)
+        check['stage'] = 'probe'
         ops.probe()
-        if automatic:
+        check['stage'] = 'confirm'
+        if automatic or ops.confirm():
+            check['stage'] = 'verify_rollout'
             ops.verify_rollout(build)
-        elif ops.confirm():
-            ops.verify_rollout(build)
-            verified = True
+            verified = not automatic
+            check['result'] = 'PASSED'
+        else:
+            check['result'] = 'NOT_CONFIRMED'
+    except BaseException as error:
+        check['error'] = failure_code(error)
+        raise
     finally:
         try:
             ops.stop()
@@ -216,6 +236,7 @@ class Operator:
         self.cert, self.key = cert, key
         self.store = store
         self.server_ca = server_ca
+        self.check = None
         self.task = 'stop-' + secrets.token_hex(16)
 
     def lock(self, *, protect=None):
@@ -330,13 +351,24 @@ class Operator:
         data = {'status': 'idle'}
         if result:
             data['verified'] = json.dumps(result)
+        if self.check:
+            finished = datetime.now(timezone.utc).isoformat()
+            data['last_check'] = json.dumps({**self.check, 'finished_at': finished})
         replace_record(self.record, data)
+
+
+def session_status():
+    data = read_record(SESSION, NS)['data']
+    last = data.get('last_check')
+    return {'status': data.get('status'), 'last_check': cicd.strict_json(last) if last else None,
+            'manually_verified': 'verified' in data}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='action', required=True)
     commands.add_parser('initial-records')
+    commands.add_parser('status')
     auto = commands.add_parser('auto')
     auto.add_argument('--sha', required=True)
     for session in (commands.add_parser('test'), auto):
@@ -354,8 +386,12 @@ def main():
     if WINDOWS and GCLOUD[0] != 'gcloud':
         # kubectl needs gke-gcloud-auth-plugin, which lives beside gcloud.
         os.environ['PATH'] = str(Path(GCLOUD[1]).parents[1] / 'bin') + os.pathsep + os.environ['PATH']
-    if not os.environ.get('KUBECONFIG') or (not automatic and not sys.stdin.isatty()):
+    unattended = automatic or args.action == 'status'
+    if not os.environ.get('KUBECONFIG') or (not unattended and not sys.stdin.isatty()):
         raise RuntimeError('explicit_interactive_context_required')
+    if args.action == 'status':
+        print(json.dumps(session_status(), indent=2))
+        return
     with tempfile.TemporaryDirectory() as directory:
         output = Path(directory) / 'release.json'
         if not select_release.select({}, output):
