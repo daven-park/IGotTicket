@@ -113,6 +113,8 @@ def approve(build, verified, sha, run_id):
 def probe(fetch):
     try:
         fetch('/', False)
+    except ssl.SSLCertVerificationError:
+        raise  # A bad server certificate is not evidence of device authentication.
     except ssl.SSLError:
         pass
     else:
@@ -232,12 +234,12 @@ class Operator:
 
     def fetch_with_store(self, path):
         curl = Path(os.environ['SystemRoot']) / 'System32/curl.exe'
-        # The private CA publishes no revocation list. Chain and host name checks stay on.
-        argv = [str(curl), '-q', '--silent', '--max-time', '10', '--ssl-no-revoke',
+        argv = [str(curl), '-q', '--silent', '--max-time', '10',
                 '--cert', chr(92).join(('CurrentUser', 'MY', self.store)), '--output', 'NUL',
                 '--write-out', '%{http_code}']
         if self.server_ca:
-            argv += ['--cacert', str(self.server_ca)]
+            # The private CA publishes no revocation list. Chain and host name checks stay on.
+            argv += ['--cacert', str(self.server_ca), '--ssl-no-revoke']
         result = subprocess.run([*argv, f'https://{HOST}{path}'], capture_output=True, timeout=30,
                                 stdin=subprocess.DEVNULL)
         if result.returncode == 7:
@@ -311,7 +313,7 @@ def main():
         print(json.dumps(initial_records()))
         return
     automatic = args.action == 'auto'
-    if WINDOWS and len(GCLOUD) > 3:
+    if WINDOWS and GCLOUD[0] != 'gcloud':
         # kubectl needs gke-gcloud-auth-plugin, which lives beside gcloud.
         os.environ['PATH'] = str(Path(GCLOUD[1]).parents[1] / 'bin') + os.pathsep + os.environ['PATH']
     if not os.environ.get('KUBECONFIG') or (not automatic and not sys.stdin.isatty()):
@@ -324,6 +326,8 @@ def main():
     if automatic and args.sha != build['source_sha']:
         raise RuntimeError('unexpected_develop_sha')
     if args.action == 'test' or automatic:
+        if WINDOWS and GCLOUD[0] == 'gcloud':
+            raise RuntimeError('windows_cloud_sdk_required')
         context = ssl.create_default_context(cafile=args.server_ca)
         store = None
         if args.key:
