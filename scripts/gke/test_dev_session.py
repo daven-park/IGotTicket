@@ -16,6 +16,15 @@ from test_cicd import release, state
 NOW = datetime(2026, 12, 19, 1, tzinfo=timezone.utc)
 
 
+def tls_error(reason, kind=ssl.SSLError):
+    error = kind(1, reason)
+    error.reason = reason
+    return error
+
+
+REJECTED = tls_error('TLSV13_ALERT_CERTIFICATE_REQUIRED')
+
+
 class DevSession(unittest.TestCase):
     def test_order_and_cleanup(self):
         import dev_session as dev
@@ -128,10 +137,10 @@ class DevSession(unittest.TestCase):
 
     def test_mobile_probe(self):
         import dev_session as dev
-        fetch = Mock(side_effect=[ssl.SSLError('client certificate required'), 200, 200, 200, 404, 404])
+        fetch = Mock(side_effect=[REJECTED, 200, 200, 200, 404, 404])
         dev.probe(fetch)
         self.assertEqual(fetch.call_count, 6)
-        for results in [[200], [ssl.SSLError(), 500], [TimeoutError()]]:
+        for results in [[200], [REJECTED, 500], [TimeoutError()]]:
             with self.assertRaises((RuntimeError, TimeoutError)):
                 dev.probe(Mock(side_effect=results))
 
@@ -307,6 +316,7 @@ class AutomaticDev(unittest.TestCase):
             return True
 
         with patch.object(dev.sys, 'argv', args), patch.object(dev.sys.stdin, 'isatty', return_value=False), \
+                patch.object(dev, 'WINDOWS', False), patch.object(dev, 'GCLOUD', ['gcloud']), \
                 patch.dict(dev.os.environ, KUBECONFIG='fixture'), patch.object(dev.select_release, 'select', select), \
                 patch.object(ssl, 'create_default_context'), patch.object(dev, 'command', return_value=b'{}'), \
                 patch.object(dev, 'safe_queue', return_value=False) as queue, patch.object(dev, 'run') as run, \
@@ -377,12 +387,17 @@ class CrossPlatform(unittest.TestCase):
             dev.Operator().arm(NOW)
         self.assertIn('--body-content={"nodeCount":0}', received)
 
-    def test_DEV_08_server_certificate_failure(self):
+    def test_DEV_08_only_certificate_required(self):
         import dev_session as dev
-        fetch = Mock(side_effect=[ssl.SSLCertVerificationError('fixture'), 200, 200, 200, 404, 404])
-        with self.assertRaises(ssl.SSLCertVerificationError):
-            dev.probe(fetch)
-        fetch.assert_called_once_with('/', False)
+        rest = [200, 200, 200, 404, 404]
+        dev.probe(Mock(side_effect=[REJECTED, *rest]))
+        for error in (tls_error('CERTIFICATE_VERIFY_FAILED', ssl.SSLCertVerificationError),
+                      tls_error('UNEXPECTED_EOF_WHILE_READING', ssl.SSLEOFError),
+                      tls_error('SSLV3_ALERT_HANDSHAKE_FAILURE'), ssl.SSLError('no reason')):
+            fetch = Mock(side_effect=[error, *rest])
+            with self.subTest(error=error), self.assertRaises(ssl.SSLError):
+                dev.probe(fetch)
+            fetch.assert_called_once_with('/', False)
 
     def test_DEV_08_patch_argument(self):
         import dev_session as dev
@@ -404,14 +419,35 @@ class CrossPlatform(unittest.TestCase):
             binary, text = Path(directory) / 'device.cer', Path(directory) / 'device.pem'
             binary.write_bytes(der)
             text.write_text(ssl.DER_cert_to_PEM_cert(der))
-            store = Mock(return_value=[(b'other', 'x509_asn', True), (der, 'x509_asn', True)])
-            with patch.object(dev, 'WINDOWS', True), patch.object(dev.ssl, 'enum_certificates', store, create=True):
+            digest = dev.hashlib.sha1(der).hexdigest()
+            with patch.object(dev, 'user_store_has', return_value=True) as store:
                 for path in (binary, text):
-                    self.assertEqual(dev.store_certificate(path), dev.hashlib.sha1(der).hexdigest())
-                store.assert_called_with('MY')
-                store.return_value = [(b'other', 'x509_asn', True)]
+                    self.assertEqual(dev.store_certificate(path), digest)
+                    store.assert_called_with(digest)
+                store.return_value = False
                 with self.assertRaisesRegex(RuntimeError, 'device_certificate_not_in_store'):
                     dev.store_certificate(binary)
+
+    def test_DEV_08_current_user_store_only(self):
+        import dev_session as dev
+        digest = 'ab' * 20
+        for found, key, expected in [(9, 1, True), (9, 0, False), (None, 1, False)]:
+            crypt = Mock()
+            crypt.CertOpenStore.return_value = 7
+            crypt.CertFindCertificateInStore.return_value = found
+            crypt.CertGetCertificateContextProperty.return_value = key
+            with self.subTest(found=found, key=key), \
+                    patch.object(dev.ctypes, 'WinDLL', return_value=crypt, create=True):
+                self.assertIs(dev.user_store_has(digest), expected)
+            provider, _, _, flags, name = crypt.CertOpenStore.call_args.args
+            self.assertEqual((provider, name), (10, 'MY'))
+            self.assertEqual(flags & 0xFF0000, 0x10000)
+            self.assertTrue(flags & 0x8000)
+            crypt.CertCloseStore.assert_called_once_with(7, 0)
+        crypt = Mock()
+        crypt.CertOpenStore.return_value = None
+        with patch.object(dev.ctypes, 'WinDLL', return_value=crypt, create=True):
+            self.assertIs(dev.user_store_has(digest), False)
 
     def test_DEV_08_key_required_elsewhere(self):
         import dev_session as dev
