@@ -556,7 +556,8 @@ class LastCheck(unittest.TestCase):
         record = {'metadata': {}, 'data': {'status': 'running'}}
         real = dev.Operator()
         real.record, real.check = record, ops.check
-        with patch.object(dev, 'replace_record') as replace:
+        with patch.object(dev, 'replace_record') as replace, patch.object(dev, 'datetime', wraps=datetime) as clock:
+            clock.now.return_value = NOW + timedelta(minutes=5)
             real.finish(ops.finish.call_args.args[0])
         replace.assert_called_once()
         return replace.call_args.args[1]
@@ -578,24 +579,28 @@ class LastCheck(unittest.TestCase):
                 self.assertEqual(check['mode'], 'auto' if automatic else 'test')
                 self.assertEqual((check['source_sha'], check['run_id']), (build['source_sha'], build['run_id']))
                 self.assertEqual(check['started_at'], NOW.isoformat())
-                self.assertGreater(datetime.fromisoformat(check['finished_at']), NOW)
+                self.assertEqual(check['finished_at'], (NOW + timedelta(minutes=5)).isoformat())
                 self.assertEqual(check['os'], dev.sys.platform)
                 self.assertNotIn('error', check)
 
     def test_DEV_09_cleanup_failure_keeps_lock(self):
         import dev_session as dev
-        for stage in ('stop', 'disarm'):
+        for stage in ('stop', 'resize', 'disarm'):
             ops = Mock()
-            getattr(ops, stage).side_effect = RuntimeError('fixture')
+            # 노드는 기동 요청에 성공하고 축소 요청에만 실패하게 한다.
+            getattr(ops, stage).side_effect = [None, RuntimeError('fixture')] if stage == 'resize' else RuntimeError('fixture')
             with self.subTest(stage=stage), self.assertRaises(RuntimeError):
                 dev.run(ops, release(), NOW, automatic=True)
+            self.assertEqual(ops.resize.call_args, call(0))
             ops.finish.assert_not_called()
 
     def test_DEV_09_failure_code_is_safe(self):
         import dev_session as dev
         secret = 'https://user:token@example.test/ failed'
         for stage, error, code in [('start', RuntimeError('operator_command_failed'), 'operator_command_failed'),
+                                   ('probe', RuntimeError('dev_smoke_failed'), 'dev_smoke_failed'),
                                    ('probe', RuntimeError(secret), 'RuntimeError'),
+                                   ('probe', RuntimeError('fixture_private_token'), 'RuntimeError'),
                                    ('probe', tls_error(secret), 'SSLError'),
                                    ('verify_rollout', KeyboardInterrupt(), 'KeyboardInterrupt')]:
             ops = Mock()
