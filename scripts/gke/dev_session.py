@@ -1,12 +1,14 @@
 """Operator-only dev session. All native output stays private. No credentials are created."""
 import argparse
 from datetime import datetime, timedelta, timezone
+import hashlib
 import http.client
 import json
 import os
 from pathlib import Path
 import secrets
 import select
+import shutil
 import ssl
 import subprocess
 import sys
@@ -23,7 +25,23 @@ REGION = 'asia-northeast3'
 QUEUE = 'vr-dev-stop'
 SESSION = 'dev-session'
 CONTEXT = f'gke_{cicd.PROJECT}_{cicd.ZONE}_{cicd.CLUSTER}'
-GCLOUD = ['gcloud', '--quiet', '--project=' + cicd.PROJECT]
+WINDOWS = os.name == 'nt'
+
+
+def gcloud_command():
+    """Bypass gcloud.cmd on Windows: cmd.exe can rewrite the quotes in the stop task body."""
+    if WINDOWS:
+        found = shutil.which('gcloud')
+        roots = [Path(found).parents[1]] if found else []
+        roots.append(Path(os.environ.get('LOCALAPPDATA', '')) / 'Google/Cloud SDK/google-cloud-sdk')
+        for root in roots:
+            native = [root / 'platform/bundledpython/python.exe', root / 'lib/gcloud.py']
+            if all(path.is_file() for path in native):
+                return [str(path) for path in native]
+    return ['gcloud']
+
+
+GCLOUD = gcloud_command() + ['--quiet', '--project=' + cicd.PROJECT]
 TASKS = ['--queue=' + QUEUE, '--location=' + REGION]
 
 
@@ -53,6 +71,36 @@ def command(argv, data=None, timeout=120):
 def kube(*args, data=None, namespace=NS, timeout=120):
     return command(['kubectl', '--context=' + CONTEXT, '--namespace=' + namespace, *args],
                    data=data, timeout=timeout)
+
+
+def store_certificate(path):
+    """Find the device certificate in the Windows user store. Its private key never leaves the store."""
+    raw = Path(path).read_bytes()
+    der = ssl.PEM_cert_to_DER_cert(raw.decode()) if raw.startswith(b'-----BEGIN') else raw
+    if not any(der == stored for stored, _, _ in ssl.enum_certificates('MY')):
+        raise RuntimeError('device_certificate_not_in_store')
+    return hashlib.sha1(der).hexdigest()  # Schannel selects certificates by SHA-1 thumbprint.
+
+
+def read_answer(seconds):
+    """Read one line, or return an empty answer at the deadline."""
+    if not WINDOWS:
+        ready = select.select([sys.stdin], [], [], seconds)[0]
+        return sys.stdin.readline().strip() if ready else ''
+    import msvcrt  # select() does not accept a Windows console.
+    deadline = time.monotonic() + seconds
+    answer = ''
+    while time.monotonic() < deadline:
+        if not msvcrt.kbhit():
+            time.sleep(0.1)
+            continue
+        key = msvcrt.getwch()
+        if key == '\x03':
+            raise KeyboardInterrupt
+        if key in '\r\n':
+            return answer.strip()
+        answer = answer[:-1] if key == '\b' else answer + key
+    return ''
 
 
 def approve(build, verified, sha, run_id):
@@ -124,8 +172,9 @@ def replace_record(record, data):
 
 
 class Operator:
-    def __init__(self, cert=None, key=None, server_ca=None):
+    def __init__(self, cert=None, key=None, server_ca=None, store=None):
         self.cert, self.key = cert, key
+        self.store = store
         self.server_ca = server_ca
         self.task = 'stop-' + secrets.token_hex(16)
 
@@ -163,7 +212,7 @@ class Operator:
 
     def start(self, build):
         for name, patch in cicd.image_patches(build).items():
-            kube('patch', 'deployment/' + name, '--type=strategic', '--patch-file=/dev/stdin', data=patch)
+            kube('patch', 'deployment/' + name, '--type=strategic', '--patch', json.dumps(patch))
         for target in ('statefulset/data', 'deployment/core', 'deployment/game'):
             kube('scale', target, '--current-replicas=0', '--replicas=1')
             kube('rollout', 'status', target, '--timeout=480s', timeout=510)
@@ -181,7 +230,27 @@ class Operator:
                     or any(actual.get(c['name']) != c['image'] for c in expected['spec']['containers'])):
                 raise RuntimeError('dev_rollout_changed')
 
+    def fetch_with_store(self, path):
+        curl = Path(os.environ['SystemRoot']) / 'System32/curl.exe'
+        # The private CA publishes no revocation list. Chain and host name checks stay on.
+        argv = [str(curl), '-q', '--silent', '--max-time', '10', '--ssl-no-revoke',
+                '--cert', chr(92).join(('CurrentUser', 'MY', self.store)), '--output', 'NUL',
+                '--write-out', '%{http_code}']
+        if self.server_ca:
+            argv += ['--cacert', str(self.server_ca)]
+        result = subprocess.run([*argv, f'https://{HOST}{path}'], capture_output=True, timeout=30,
+                                stdin=subprocess.DEVNULL)
+        if result.returncode == 7:
+            raise ConnectionRefusedError
+        if result.returncode == 28:
+            raise TimeoutError
+        if result.returncode:
+            raise RuntimeError('device_request_failed')
+        return int(result.stdout)
+
     def fetch(self, path, authenticated):
+        if authenticated and self.store:
+            return self.fetch_with_store(path)
         context = ssl.create_default_context(cafile=self.server_ca)
         if authenticated:
             context.load_cert_chain(self.cert, self.key)
@@ -205,8 +274,7 @@ class Operator:
         print('Device test ready. Type PASS after checking the app, or press Enter to stop.', flush=True)
         # Reserve five minutes for deletion before the independent stop request.
         remaining = (self.deadline - datetime.now(timezone.utc)).total_seconds() - 300
-        return bool(remaining > 0 and select.select([sys.stdin], [], [], remaining)[0]
-                    and sys.stdin.readline().strip() == 'PASS')
+        return remaining > 0 and read_answer(remaining) == 'PASS'
 
     def stop(self):
         try:
@@ -233,7 +301,7 @@ def main():
     auto.add_argument('--sha', required=True)
     for session in (commands.add_parser('test'), auto):
         session.add_argument('--cert', required=True)
-        session.add_argument('--key', required=True)
+        session.add_argument('--key', help='omit on Windows to use the certificate in the user store')
         session.add_argument('--server-ca')
     approval = commands.add_parser('approve')
     approval.add_argument('--sha', required=True)
@@ -243,6 +311,9 @@ def main():
         print(json.dumps(initial_records()))
         return
     automatic = args.action == 'auto'
+    if WINDOWS and len(GCLOUD) > 3:
+        # kubectl needs gke-gcloud-auth-plugin, which lives beside gcloud.
+        os.environ['PATH'] = str(Path(GCLOUD[1]).parents[1] / 'bin') + os.pathsep + os.environ['PATH']
     if not os.environ.get('KUBECONFIG') or (not automatic and not sys.stdin.isatty()):
         raise RuntimeError('explicit_interactive_context_required')
     with tempfile.TemporaryDirectory() as directory:
@@ -254,13 +325,19 @@ def main():
         raise RuntimeError('unexpected_develop_sha')
     if args.action == 'test' or automatic:
         context = ssl.create_default_context(cafile=args.server_ca)
-        context.load_cert_chain(args.cert, args.key)
+        store = None
+        if args.key:
+            context.load_cert_chain(args.cert, args.key)
+        elif WINDOWS:
+            store = store_certificate(args.cert)
+        else:
+            raise RuntimeError('device_key_required')
         queue = command(GCLOUD + ['tasks', 'queues', 'describe', QUEUE, '--location=' + REGION,
                                   '--format=json'])
         if not safe_queue(json.loads(queue)):
             raise RuntimeError('stop_queue_not_ready')
         print('Selected develop', build['source_sha'], 'run', build['run_id'], flush=True)
-        ops = Operator(args.cert, args.key, args.server_ca)
+        ops = Operator(args.cert, args.key, args.server_ca, store)
         verified = run(ops, build, datetime.now(timezone.utc), automatic=automatic)
         if automatic:
             print('AUTO_CHECK_PASSED')
