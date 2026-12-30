@@ -4,9 +4,10 @@ import { PaymentOptions, QueueDisplay, initialCheckout } from '../ticket/TicketU
 import { N } from './clickRank';
 import { ticketGrade, type Concert } from './concertExamples';
 import { available, seatName } from './competition';
-import { SeatPicker, VenuePicker, zoneLabel } from './VenuePicker';
+import { GradeTable, SeatPicker, VenuePicker } from './VenuePicker';
+import { venueSections, type Section } from './venueSeats';
 import { CheckoutReport, type Times } from './CheckoutReport';
-
+import './seatWindow.css';
 
 type Props = { open: boolean; concert: Concert; session: number; rank: number; ms: number; onExit: () => void };
 type Stage = 'queue' | 'verify' | 'zones' | 'seats' | 'price' | 'payment' | 'receipt';
@@ -43,7 +44,7 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
   const melon = concert.id === 'melon';
   const zoneFirst = melon || concert.id === 'link';
   const [stage, setStage] = useState<Stage>('queue');
-  const [zone, setZone] = useState('');
+  const [zone, setZone] = useState<Section>(() => venueSections(concert.venue)[0]);
   const [selected, setSelected] = useState(0);
   const [message, setMessage] = useState('');
   const [losses, setLosses] = useState(0);
@@ -51,7 +52,8 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
   const [deadline, setDeadline] = useState(0);
   const clock = useRef({ start: 0, mark: 0, times: { verification: 0, seats: 0, payment: 0 } as Times });
   const elapsed = (now - clock.current.start) / 1000;
-  const seat = selected ? seatName(zoneLabel(concert, zone), selected) : '';
+  const stock = { rank, elapsed };
+  const seat = selected ? `${zone.level} ${seatName(zone, selected)}` : '';
   function count(key: keyof Times) {
     const time = Date.now();
     clock.current.times[key] += time - clock.current.mark;
@@ -93,7 +95,7 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
     function tick() {
       const time = Date.now();
       setNow(time);
-      if (deadline && time >= deadline) release('선점 시간이 만료됐어요. 좌석을 다시 선택하세요.');
+      if (deadline && time >= deadline) release('선점 시간이 만료되었습니다. 좌석을 다시 선택해 주세요.');
     }
     tick();
     const timer = window.setInterval(tick, 1000);
@@ -106,7 +108,7 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
     setCaptcha(!zoneFirst);
   }, [zoneFirst]);
 
-  function chooseZone(next: string) {
+  function chooseZone(next: Section) {
     count('seats');
     setZone(next);
     setSelected(0);
@@ -121,7 +123,7 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
     if (!available(zone, rank, (time - clock.current.start) / 1000).includes(selected)) {
       setSelected(0);
       setLosses(value => value + 1);
-      setMessage('다른 사람이 이미 선택한 좌석이에요. 남은 좌석을 다시 골라 주세요.');
+      setMessage('이미 선택된 좌석입니다. 다른 좌석을 선택해 주세요.');
       return;
     }
     setDeadline(time + 60000);
@@ -129,7 +131,7 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
   }
 
   function next() {
-    if (Date.now() >= deadline) return release('선점 시간이 만료됐어요. 좌석을 다시 선택하세요.');
+    if (Date.now() >= deadline) return release('선점 시간이 만료되었습니다. 좌석을 다시 선택해 주세요.');
     if (stage === 'price') return setStage('payment');
     count('payment');
     setDeadline(0);
@@ -141,7 +143,7 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
 
   return (
     <dialog ref={dialog} data-ticket={concert.id} aria-label="모의 예매" onCancel={onExit}
-      className={`practice-checkout ${stage === 'queue' ? 'max-w-[470px]' : 'max-w-[890px]'}`}>
+      className={`practice-checkout ${stage === 'queue' ? 'max-w-[470px]' : 'seat-window'}`}>
       <div inert={captcha}>
         <header className="ticket-mast flex items-center justify-between gap-2 px-4 py-3">
           <strong className="text-lg">{concert.site}</strong>
@@ -156,41 +158,38 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
           {labels.map((label, i) => <li key={label} aria-current={stageIndex[stage] === i ? 'step' : undefined}>{label}</li>)}
         </ol>}
         <div key={stage} ref={panel} tabIndex={-1} className="ticket-enter p-4 focus:outline-none sm:p-6">
-          <div className={stage === 'queue' || stage === 'verify' ? '' : 'booking-layout'}>
-            {stage !== 'queue' && stage !== 'verify' && (
-              <aside className="booking-summary">
-                <strong>{concert.site} / 선택 내역</strong>
-                <p>{seat || '좌석 미선택'}</p>
-                {seat && <p>{grade}석 1매　<b>{number.format(price)}원</b></p>}
-                {deadline > 0 && <strong role="timer">선점 잔여 {Math.max(0, Math.ceil((deadline - now) / 1000))}초</strong>}
-                <small>선점 후 60초 안에 결제하세요. 기록을 보는 시간도 포함돼요.</small>
-              </aside>
-            )}
+          <div className={stage === 'queue' || stage === 'verify' || stage === 'receipt' ? '' : 'booking-layout'}>
             <div className="min-w-0">
               {message && <p role="alert" className="mb-3 bg-rose-50 p-3 text-sm text-rose-900">{message}</p>}
               {stage === 'queue' && <SimulatedQueue open={open} rank={rank} concert={concert} ms={ms}
                 onReady={admit} />}
               {stage === 'verify' && <button className="ticket-primary w-full" onClick={() => setCaptcha(true)}>보안문자 입력하기</button>}
-              {stage === 'zones' && <VenuePicker concert={concert} rank={rank} elapsed={elapsed} choose={chooseZone} />}
-              {stage === 'seats' && !captcha && <SeatPicker concert={concert} rank={rank} elapsed={elapsed} zone={zone}
-                selected={selected} onSelect={id => { setMessage(''); setSelected(id); }} confirm={confirm}
+              {stage === 'zones' && <VenuePicker concert={concert} stock={stock} choose={chooseZone} />}
+              {stage === 'seats' && !captcha && <SeatPicker concert={concert} stock={stock} section={zone}
+                selected={selected} onSelect={id => { setMessage(''); setSelected(id); }}
                 back={() => { setMessage(''); setSelected(0); setStage('zones'); }} />}
               {(stage === 'price' || stage === 'payment' || stage === 'receipt') && (
                 <section className="space-y-4">
                   <h2 className="text-xl font-extrabold">{stage === 'receipt'
                     ? melon ? 'meron 예매 내역' : concert.site + ' 예매 확인서'
-                    : stage === 'payment' ? '수령과 결제 방법을 선택하세요' : '선예매 가격을 확인하세요'}</h2>
+                    : stage === 'payment' ? '수령 방법과 결제 수단' : '가격 확인'}</h2>
                   {stage === 'receipt' ? (
                     <>
+                      <table className="receipt-table">
+                        <tbody>
+                          <tr><th scope="row">좌석</th><td>{seat}</td></tr>
+                          <tr><th scope="row">{grade}석 1매</th><td>{number.format(price)}원</td></tr>
+                          <tr><th scope="row">수령 / 결제</th><td>{checkout.delivery} / {checkout.payment}</td></tr>
+                          <tr><th scope="row">대기 순번</th><td>{number.format(rank)}번</td></tr>
+                        </tbody>
+                      </table>
+                      <p className="text-sm">연습 예매입니다. 결제되지 않았고 입장권으로 쓸 수 없습니다.</p>
                       {report}
-                      <p>{checkout.delivery} / {checkout.payment}</p>
-                      <p>처음 대기 순번 {number.format(rank)}번 / 클릭 {(ms / 1000).toFixed(3)}초</p>
-                      <p className="font-bold">연습 완료. 실제 결제나 입장 권한은 없습니다.</p>
                       <button className="ticket-primary w-full" onClick={onExit}>결과로 돌아가기</button>
                     </>
                   ) : (
                     <>
-                      {stage === 'price' && <p className="practice-order">회차와 선택한 좌석, 1매 가격을 확인해 주세요. 좌석을 바꾸면 선점이 해제됩니다.</p>}
+                      {stage === 'price' && <p className="practice-order">관람일과 좌석, 금액을 확인해 주세요. 이전으로 돌아가면 선점한 좌석이 해제됩니다.</p>}
                       {stage === 'payment' && <PaymentOptions value={checkout} onChange={setCheckout} />}
                       <div className="grid grid-cols-[1fr_2fr] gap-3">
                         <button className="border border-slate-300" onClick={() => stage === 'price' ? release('') : setStage('price')}>이전</button>
@@ -203,6 +202,21 @@ export default function PracticeCheckout({ open, concert, session, rank, ms, onE
                 </section>
               )}
             </div>
+            {stage !== 'queue' && stage !== 'verify' && stage !== 'receipt' && (
+              <aside className="booking-summary" data-stage={stage} aria-label="선택 내역">
+                {(stage === 'zones' || stage === 'seats') && <GradeTable concert={concert} stock={stock} />}
+                <div className="summary-seat">
+                  <strong>선택 좌석</strong>
+                  <p>{seat || '선택한 좌석이 없습니다'}</p>
+                  {seat && <p>{grade}석 1매　<b>{number.format(price)}원</b></p>}
+                </div>
+                {deadline > 0 && <>
+                  <strong role="timer">선점 잔여 {Math.max(0, Math.ceil((deadline - now) / 1000))}초</strong>
+                  <small>60초 안에 결제하지 않으면 좌석이 풀립니다.</small>
+                </>}
+                {stage === 'seats' && <button className="ticket-primary" disabled={!selected} onClick={confirm}>좌석 선택 완료</button>}
+              </aside>
+            )}
           </div>
         </div>
       </div>

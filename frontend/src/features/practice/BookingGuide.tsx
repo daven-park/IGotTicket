@@ -1,9 +1,10 @@
 import { QueueDisplay } from '../ticket/TicketUI';
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { concerts } from './concertExamples';
 import accountMenu from './nol-account-menu.png';
 import verifyAction from './nol-verify-action.png';
 import myMenu from './nol-my-menu.png';
+import { hideNoticeToday, noticeHiddenToday } from './noticeDismissal';
 import './bookingGuide.css';
 
 function guideSteps(concert: typeof concerts[number]) {
@@ -67,7 +68,7 @@ function Illustration({ visual, concert }: { visual: Visual; concert: typeof con
   const { artist } = concert;
   if (visual === 'queue') {
     return (
-      <figure className="my-4 rounded-xl border border-slate-200 p-3">
+      <figure className="my-4 border border-slate-200 p-3">
         <div aria-hidden="true"><QueueDisplay flow={concert.id} position={128} behind={357} progress={64} seconds={12} /></div>
         <figcaption className="mt-2 text-center text-xs text-slate-500">{concert.site} 대기 화면 예시</figcaption>
       </figure>
@@ -76,9 +77,9 @@ function Illustration({ visual, concert }: { visual: Visual; concert: typeof con
   if (visual === 'profile') {
     return (
       <figure className="guide-art">
-        <div className="relative w-full max-w-[330px] overflow-hidden rounded-xl shadow-sm">
+        <div className="relative w-full max-w-[330px] overflow-hidden border border-slate-200">
           <img src={myMenu} alt="NOL 공개 마이페이지 상단 메뉴에서 맨 왼쪽 마이를 선택하세요" className="block w-full" />
-          <span className="guide-marker absolute inset-y-[12%] left-[2%] w-[21%] rounded-xl border-2 border-[var(--brand)]" />
+          <span className="guide-marker absolute inset-y-[12%] left-[2%] w-[21%] border-2 border-[var(--ticket)]" />
         </div>
         <figcaption className="text-xs text-slate-600">
           <a href="https://nol.yanolja.com/member/mypage" target="_blank" rel="noreferrer" className="underline underline-offset-4">
@@ -95,14 +96,19 @@ function Illustration({ visual, concert }: { visual: Visual; concert: typeof con
         {visual === 'membership' && <><b>{artist}</b><span className="guide-dots" />멤버십 <span>인증 ✓</span></>}
         {visual === 'delivery' && <><span className="guide-icon">⌂</span>배송지<span>주소 확인 →</span></>}
         {visual === 'popup' && <>팝업 및 리디렉션<span>허용</span><i className="guide-switch" /></>}
-
       </div>
       <span className="text-xs text-slate-600">이해를 돕기 위한 예시</span>
     </div>
   );
 }
 
-export default function BookingGuide({ site, playing }: { site: number; playing: boolean }) {
+// 본문 스크롤 영역 대신 대화상자에 초점을 두어 첫 화면에 초점 테두리가 생기지 않게 한다.
+function openGuide(element: HTMLDialogElement) {
+  element.showModal();
+  element.focus();
+}
+
+export default memo(function BookingGuide({ site, playing }: { site: number; playing: boolean }) {
   const concert = concerts[site];
   const [index, setIndex] = useState(0);
   const [back, setBack] = useState(false);
@@ -113,9 +119,9 @@ export default function BookingGuide({ site, playing }: { site: number; playing:
 
   useEffect(() => {
     const element = dialog.current!;
-    element.showModal();
+    if (!noticeHiddenToday(concert.id)) openGuide(element);
     return () => element.close();
-  }, []);
+  }, [concert.id]);
 
   function move(to: number) {
     setBack(to < index);
@@ -124,38 +130,33 @@ export default function BookingGuide({ site, playing }: { site: number; playing:
 
   return (
     <>
-      <button type="button" disabled={playing} onClick={() => {
+      <button type="button" disabled={playing} className="practice-tool" onClick={() => {
         setIndex(0);
         setBack(false);
-        dialog.current!.showModal();
-      }} className="min-h-11 rounded-lg border border-current bg-white px-4 text-sm font-bold text-[var(--brand)] disabled:opacity-50">
+        openGuide(dialog.current!);
+      }}>
         공지 다시 보기
       </button>
-      <dialog ref={dialog} aria-label="예매 전 확인 사항"
-        className="fixed inset-0 m-auto h-[min(39rem,92dvh)] max-h-[92dvh] w-[min(29rem,94vw)] overflow-hidden rounded-3xl bg-white p-0 text-sm text-slate-800 shadow-2xl backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm open:flex open:flex-col">
-        <header className="shrink-0 px-5 pt-3 sm:px-7">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-bold text-[var(--brand)]">{concert.site} 예매 전 안내</p>
-            <span className="ml-auto text-xs font-bold text-slate-500">{index + 1} / {steps.length}</span>
-            <button type="button" aria-label="공지 닫기" className="-mr-3 size-11 rounded-full text-2xl text-slate-500 focus-visible:outline-2 focus-visible:outline-[var(--brand)]"
-              onClick={() => dialog.current!.close()}>×</button>
-          </div>
+      <dialog ref={dialog} tabIndex={-1} data-ticket={concert.id} aria-label="예매 전 확인 사항" className="guide-dialog">
+        <header>
+          <h2>{concert.site} 예매 전 안내</h2>
+          <span>{index + 1} / {steps.length}</span>
           <progress className="guide-progress" aria-label="안내 진행률" value={index + 1} max={steps.length} />
         </header>
         <div aria-live="polite" aria-atomic="true" className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div key={index} className="guide-step min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7"
             data-direction={back ? 'back' : 'forward'}>
-            <h2 className="text-[23px] leading-tight font-extrabold tracking-tight text-slate-950 sm:text-[26px]">{step.title}</h2>
+            <h3 className="text-xl leading-snug font-extrabold text-slate-950">{step.title}</h3>
             <Illustration visual={step.visual} concert={concert} />
             <p className="text-[15px] leading-relaxed text-slate-700">{step.description}</p>
             {step.visual === 'profile' && (
-              <details className="mt-3 rounded-xl bg-slate-50 px-4 text-sm">
-                <summary className="cursor-pointer py-3 font-bold text-[var(--brand)]">로그인 후 화면 예시 보기</summary>
+              <details className="mt-3 border border-slate-200 px-4 text-sm">
+                <summary className="cursor-pointer py-3 font-bold text-[var(--ticket)]">로그인 후 화면 예시 보기</summary>
                 <p className="leading-relaxed">이용 후기에 나온 두 화면이에요. 지금 보이는 메뉴와 다르면 아래 공식 안내를 따라 주세요.</p>
                 <p className="mt-3 mb-1 text-xs font-bold">내 정보에서 인증 상태를 찾을 때</p>
-                <img className="w-full rounded-lg" src={accountMenu} alt="내 정보의 인증 정보 메뉴" />
+                <img className="w-full" src={accountMenu} alt="내 정보의 인증 정보 메뉴" />
                 <p className="mt-3 mb-1 text-xs font-bold">기본 정보에서 재인증이 필요할 때</p>
-                <img className="w-full rounded-lg" src={verifyAction} alt="기본 정보의 본인인증으로 정보수정 버튼" />
+                <img className="w-full" src={verifyAction} alt="기본 정보의 본인인증으로 정보수정 버튼" />
                 <p className="py-3 text-xs text-slate-600">화면 출처　<a href="https://azure-star.tistory.com/2481"
                   className="underline underline-offset-4" target="_blank" rel="noreferrer">별따러가세 이용 후기</a></p>
               </details>
@@ -163,23 +164,22 @@ export default function BookingGuide({ site, playing }: { site: number; playing:
             {last && <p className="mt-3 text-sm leading-relaxed text-slate-600">{concert.advice}</p>}
             {index === 0 && <ul className="mt-3 text-sm text-slate-600"><li>{concert.tip}</li></ul>}
             <a href={step.url} target="_blank" rel="noreferrer"
-              className="mt-2 inline-block py-2 font-bold text-[var(--brand)] underline underline-offset-4">{step.source}</a>
+              className="mt-2 inline-block py-2 font-bold text-[var(--ticket)] underline underline-offset-4">{step.source}</a>
             {last && step.url !== concert.review && (
-              <a className="ml-4 inline-block py-2 font-bold text-[var(--brand)] underline underline-offset-4"
+              <a className="ml-4 inline-block py-2 font-bold text-[var(--ticket)] underline underline-offset-4"
                 href={concert.review} target="_blank" rel="noreferrer">이용 후기</a>
             )}
           </div>
         </div>
-        <footer className="shrink-0 border-t border-slate-100 px-5 pt-3 pb-5 sm:px-7 sm:pb-7">
-          <div className="flex gap-2">
-            {index > 0 && <button type="button" className="min-h-12 w-1/4 rounded-xl bg-slate-100 font-bold" onClick={() => move(index - 1)}>이전</button>}
-            <button type="button" className="min-h-12 flex-1 rounded-xl bg-[var(--brand)] text-base font-bold text-white"
-              onClick={() => last ? dialog.current!.close() : move(index + 1)}>
-              확인했어요
-            </button>
-          </div>
+        <div className="guide-actions">
+          {index > 0 && <button type="button" onClick={() => move(index - 1)}>이전</button>}
+          <button type="button" className="ticket-primary" onClick={() => last ? dialog.current!.close() : move(index + 1)}>확인했어요</button>
+        </div>
+        <footer>
+          <button type="button" onClick={() => { hideNoticeToday(concert.id); dialog.current!.close(); }}>오늘 하루 열지 않기</button>
+          <button type="button" aria-label="공지 닫기" onClick={() => dialog.current!.close()}>닫기</button>
         </footer>
       </dialog>
     </>
   );
-}
+});

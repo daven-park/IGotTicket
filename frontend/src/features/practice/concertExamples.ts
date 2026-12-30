@@ -1,3 +1,5 @@
+import type { Section } from './venueSeats';
+
 export const concerts = [
   {
     id: 'nol' as const, site: 'nar티켓', artist: 'XIA', title: 'GRAVITY', venue: 'KSPO DOME',
@@ -56,10 +58,17 @@ export const concerts = [
 ];
 export type Concert = typeof concerts[number];
 
-export function ticketGrade(concert: Concert, zone: string) {
+export function ticketGrade(concert: Concert, { tier }: Pick<Section, 'tier'>) {
   if (concert.id === 'link') {
-    if (zone === 'VIP') return { grade: 'R', price: concert.vip };
-    if (zone === '2층') return { grade: 'A', price: 121000 };
+    return [
+      { grade: 'R', price: concert.vip },
+      { grade: 'S', price: concert.standard },
+      { grade: 'A', price: 121000 },
+    ][tier];
   }
-  return zone === 'VIP' ? { grade: 'VIP', price: concert.vip } : { grade: concert.grade, price: concert.standard };
+  return tier === 0 ? { grade: 'VIP', price: concert.vip } : { grade: concert.grade, price: concert.standard };
+}
+
+export function ticketPrices(concert: Concert) {
+  return (concert.id === 'link' ? [0, 1, 2] : [0, 1]).map((tier) => ticketGrade(concert, { tier }));
 }
