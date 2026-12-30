@@ -10,6 +10,7 @@ from pathlib import Path
 import secrets
 import select
 import shutil
+import socket
 import ssl
 import subprocess
 import sys
@@ -270,6 +271,8 @@ class Operator:
                 raise RuntimeError('dev_rollout_changed')
 
     def fetch_with_store(self, path):
+        # curl reports every connection failure as 7. Connect here first to raise the same errors as on Mac.
+        socket.create_connection((HOST, 443), timeout=10).close()
         curl = Path(os.environ['SystemRoot']) / 'System32/curl.exe'
         argv = [str(curl), '-q', '--silent', '--max-time', '10',
                 '--cert', chr(92).join(('CurrentUser', 'MY', self.store)), '--output', 'NUL',
@@ -279,8 +282,6 @@ class Operator:
             argv += ['--cacert', str(self.server_ca), '--ssl-no-revoke']
         result = subprocess.run([*argv, f'https://{HOST}{path}'], capture_output=True, timeout=30,
                                 stdin=subprocess.DEVNULL)
-        if result.returncode == 7:
-            raise ConnectionRefusedError
         if result.returncode == 28:
             raise TimeoutError
         if result.returncode:
