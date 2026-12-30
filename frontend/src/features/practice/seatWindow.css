@@ -1,0 +1,87 @@
+[data-ticket] { --grade-0: #7446c4; --grade-1: #2f7fd6; --grade-2: #1f9a78; }
+[data-ticket="melon"] { --grade-0: #d9457c; --grade-1: #2a9d5b; }
+[data-ticket="yes24"] { --grade-0: #b8430a; --grade-1: #39708f; }
+[data-ticket="link"] { --grade-0: #d3182b; --grade-1: #d08a10; --grade-2: #3a78b5; }
+
+.practice-checkout .ticket-path { text-align: center; }
+.practice-checkout.seat-window { width: min(96vw, 1160px); }
+.practice-checkout.seat-window:has(.venue-map) { height: min(94dvh, 860px); }
+.booking-layout { display: grid; gap: 20px; align-items: start; }
+
+.seat-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 10px; }
+.seat-heading h2 { font-size: 18px; font-weight: 800; }
+.seat-heading p { font-size: 13px; color: #555b66; font-variant-numeric: tabular-nums; }
+.seat-heading button { margin-left: auto; min-height: 36px; padding: 0 12px; border: 1px solid #c3c8d0; font-size: 13px; border-radius: var(--ticket-radius); }
+.seat-note { margin-top: 10px; font-size: 12px; line-height: 1.6; color: #555b66; }
+
+.venue-scroll, .seat-scroll { overflow: auto; border: 1px solid #dfe2e7; background: #f7f8f9; }
+.venue-map { display: block; width: 100%; max-height: 620px; }
+.venue-scroll .venue-map { min-width: 640px; }
+.venue-map g { fill: var(--grade); }
+.venue-map path { stroke: #fff; stroke-width: 1.5; }
+.venue-map text { fill: #fff; font-size: 17px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.venue-map .venue-stage { fill: #2c2f36; }
+.venue-map .venue-stage-label { font-size: 20px; letter-spacing: 4px; }
+.venue-map g[role="button"] { cursor: pointer; outline: none; }
+.venue-map g[role="button"]:hover path, .venue-map g[role="button"]:focus-visible path { stroke: #111318; stroke-width: 5; paint-order: stroke; }
+.venue-map g[data-dimmed="true"] { fill: #d5d9de; }
+[data-grade="0"] { --grade: var(--grade-0); }
+[data-grade="1"] { --grade: var(--grade-1); }
+[data-grade="2"] { --grade: var(--grade-2); }
+
+.seat-tools { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+.seat-minimap { width: 92px; flex-shrink: 0; }
+.seat-minimap text { display: none; }
+.seat-tools ul { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; }
+.seat-tools i, .grade-table i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; background: var(--grade); }
+.seat-tools i.sold { background: #d5d9de; }
+.seat-tools i.mine { background: #111318; }
+.seat-zoom { display: flex; margin-left: auto; }
+.seat-zoom button { width: 40px; height: 40px; border: 1px solid #c3c8d0; background: #fff; font-size: 18px; }
+.seat-zoom button + button { margin-left: -1px; }
+.seat-zoom button:disabled { color: #a5abb5; background: #f4f5f7; }
+
+.seat-scroll { max-height: min(56dvh, 520px); }
+.seat-field { width: max-content; min-width: 100%; padding: 14px 18px 18px; }
+.seat-front { width: calc(var(--cols) * (var(--seat) + 3px)); margin: 0 auto 14px; padding: 5px; background: #2c2f36; color: #fff; font-size: 12px; text-align: center; }
+.seat-row { display: flex; gap: 3px; width: calc(var(--cols) * (var(--seat) + 3px)); margin: 0 auto 3px; position: relative; }
+.seat-row > span { position: absolute; right: 100%; margin-right: 5px; font-size: 10px; line-height: var(--seat); color: #6b717c; white-space: nowrap; }
+.seat-field { padding-left: 46px; }
+.seat-row button { flex: none; width: var(--seat); height: var(--seat); background: var(--grade); color: #fff; font-size: 0; border-radius: 3px 3px 1px 1px; }
+.seat-field[data-zoom="1"] button { font-size: 10px; }
+.seat-field[data-zoom="2"] button { font-size: 13px; }
+.seat-row button:enabled:hover { box-shadow: 0 0 0 2px #111318; }
+.seat-row button:focus-visible { outline: 2px solid #111318; outline-offset: 1px; }
+.seat-row button:disabled { background: #d5d9de; color: #8a909b; }
+.seat-row button[aria-pressed="true"] { background: #111318; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #111318; }
+
+.booking-summary { display: grid; gap: 12px; padding: 14px; border: 1px solid #dfe2e7; background: #fff; font-size: 14px; }
+.booking-summary [role="timer"] { color: var(--ticket); font-variant-numeric: tabular-nums; }
+.booking-summary small { font-size: 12px; color: #555b66; }
+.grade-table { width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; }
+.grade-table th, .grade-table td { padding: 7px 0; border-bottom: 1px solid #e8eaee; text-align: right; font-weight: 400; }
+.grade-table th:first-child { text-align: left; }
+.grade-table thead th { color: #555b66; font-size: 12px; }
+.receipt-table { width: 100%; border-top: 2px solid var(--ticket-ink); font-size: 14px; }
+.receipt-table th, .receipt-table td { padding: 12px 8px; border-bottom: 1px solid #dfe2e7; text-align: left; }
+.receipt-table th { width: 34%; font-weight: 400; color: #555b66; }
+.receipt-table td { font-weight: 700; }
+
+@media (min-width: 760px) {
+  [data-ticket="nol"] .booking-layout { grid-template-columns: minmax(0, 1fr) 270px; }
+  [data-ticket="yes24"] .booking-layout { grid-template-columns: 250px minmax(0, 1fr); }
+  [data-ticket="yes24"] .booking-summary, [data-ticket="link"] .booking-summary { order: -1; }
+  [data-ticket="melon"] .booking-summary, [data-ticket="link"] .booking-summary { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; align-items: center; column-gap: 28px; }
+  :is([data-ticket="melon"], [data-ticket="link"]) .venue-scroll .venue-map { max-height: 48dvh; }
+  [data-ticket="melon"] .booking-summary { position: sticky; bottom: 0; box-shadow: 0 -4px 12px #0001; }
+}
+@media (max-width: 759px) {
+  .practice-checkout.seat-window, .practice-checkout.seat-window:has(.venue-map) { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .booking-summary { gap: 6px; padding: 10px; }
+  .booking-summary:not([data-stage="zones"]) { position: sticky; bottom: 0; box-shadow: 0 -4px 12px #0001; }
+  .booking-summary[data-stage="seats"] .grade-table, .booking-summary[data-stage="zones"] .summary-seat { display: none; }
+  .seat-minimap { display: none; }
+}
+@media (pointer: coarse) {
+  .seat-zoom button { width: 44px; height: 44px; }
+}

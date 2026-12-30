@@ -26,14 +26,10 @@ export default function OpeningClock({ offset, failed, active }: Props) {
   const source = offline ? '기기 기준' : offset === null ? '동기화 중' : '연습 서버 시각';
 
   return (
-    <div className="w-full [container-type:inline-size]">
-      <p className="text-sm font-bold tracking-wide text-cyan-300">{source}　{now.date} KST</p>
-      <p role="timer" aria-label={source} className="my-2 font-mono text-[15cqw] leading-none font-bold tracking-[-0.055em] tabular-nums">
-        {now.time}
-      </p>
-      <p className="font-mono text-sm font-bold text-slate-300">
-        {target ? `예매 오픈  ${target.date} ${target.time}` : '시작을 누르면 3초 뒤 예매 오픈'}
-      </p>
+    <div className="store-clock">
+      <p>{source}　{now.date} KST</p>
+      <p role="timer" aria-label={source}>{now.time}</p>
+      <p>{target ? `티켓오픈  ${target.date} ${target.time}` : '시작 3초 뒤 예매 오픈'}</p>
     </div>
   );
 }

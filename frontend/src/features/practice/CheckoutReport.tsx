@@ -8,8 +8,8 @@ export function CheckoutReport({ ms, times, losses }: { ms: number; times: Times
   ] as const;
   const slowest = rows.reduce((a, b) => b[1] > a[1] ? b : a);
   return (
-    <section aria-label="단계별 기록" className="rounded-xl bg-slate-100 p-4 text-left text-sm text-slate-900">
-      <h3 className="font-extrabold">이번 예매 분석</h3>
+    <section aria-label="단계별 기록" className="border border-slate-200 bg-white p-4 text-left text-sm text-slate-900">
+      <h3 className="font-extrabold">단계별 소요 시간</h3>
       <dl className="my-3 grid grid-cols-2 gap-3 tabular-nums">
         <div><dt>정각 클릭</dt><dd>{(ms / 1000).toFixed(3)}초</dd></div>
         {rows.map(([label, duration]) => <div key={label}><dt>{label}</dt><dd>{(duration / 1000).toFixed(2)}초</dd></div>)}

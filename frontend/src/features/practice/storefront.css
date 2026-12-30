@@ -1,0 +1,142 @@
+/* 연습 설정: 예매처 화면과 구분되는 이 서비스의 조작 영역 */
+.practice-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; max-width: 1212px; margin: auto; padding: 14px 16px; font-size: 14px; }
+.practice-intro { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.practice-intro h1 { font-size: 20px; font-weight: 800; }
+.practice-intro p { color: #555b66; }
+.practice-sites { display: flex; border: 1px solid #c3c8d0; }
+.practice-sites label { position: relative; cursor: pointer; }
+.practice-sites label + label { border-left: 1px solid #c3c8d0; }
+.practice-sites input { position: absolute; inset: 0; opacity: 0; }
+.practice-sites span { display: grid; place-items: center; min-height: 42px; padding: 0 14px; font-weight: 700; }
+.practice-sites input:checked + span { background: #1f232b; color: #fff; }
+.practice-sites input:focus-visible + span,
+.calendar-grid input:focus-visible + span,
+.store-times input:focus-visible + span { outline: 2px solid #1a56db; outline-offset: 2px; }
+.practice-sites input:disabled + span { cursor: not-allowed; opacity: .55; }
+.practice-concert { white-space: nowrap; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.practice-concert select { min-width: 0; max-width: 100%; min-height: 42px; padding: 0 8px; border: 1px solid #c3c8d0; background: #fff; }
+.practice-range { display: flex; gap: 14px; }
+.practice-range label { display: flex; align-items: center; gap: 6px; min-height: 42px; cursor: pointer; }
+.practice-tool { margin-left: auto; min-height: 42px; padding: 0 14px; border: 1px solid #c3c8d0; font-weight: 600; }
+.practice-tool:disabled { opacity: .5; }
+.practice-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; max-width: 1212px; margin: 20px auto 0; padding: 0 16px; }
+
+/* 예매처 공통 */
+.storefront { border: 1px solid #d5d9de; background: #fff; color: #1f232b; font-size: 14px; }
+.store-top { display: flex; align-items: center; gap: 30px; min-height: 58px; padding: 0 28px; border-bottom: 1px solid #e3e6ea; }
+.store-top strong { color: var(--ticket); font-size: 23px; font-weight: 900; letter-spacing: -.04em; white-space: nowrap; }
+.store-top p { display: flex; gap: 20px; overflow: hidden; color: #555b66; white-space: nowrap; cursor: default; }
+.store-top b { color: #1f232b; }
+.store-body { display: grid; align-items: start; gap: 24px 32px; padding: 28px; }
+.store-title { grid-area: title; }
+.store-title p { display: flex; gap: 5px; margin-bottom: 8px; font-size: 12px; }
+.store-title p span { padding: 2px 7px; border: 1px solid var(--ticket); color: var(--ticket); font-weight: 600; }
+.store-title h2 { font-size: 26px; font-weight: 800; line-height: 1.3; letter-spacing: -.02em; }
+.store-poster { grid-area: poster; display: block; width: 100%; font-family: 'Pretendard Variable', Pretendard, sans-serif; }
+.store-facts { grid-area: facts; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 13px 14px; }
+.store-facts dt { color: #6b717c; }
+.store-facts li + li { margin-top: 4px; }
+.store-book { grid-area: book; min-width: 0; }
+.store-tabs { grid-area: tabs; min-width: 0; }
+.store-foot { padding: 14px 28px; border-top: 1px solid #e3e6ea; background: #f7f8f9; color: #555b66; font-size: 12px; }
+.store-small { color: #555b66; font-size: 12px; line-height: 1.6; }
+
+.store-calendar legend, .store-times legend, .store-round h3 { margin-bottom: 8px; font-weight: 700; }
+.store-calendar legend, .store-times legend { float: left; width: 100%; }
+.store-calendar legend + *, .store-times legend + * { clear: both; }
+.calendar-month { margin-bottom: 6px; text-align: center; font-weight: 700; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.calendar-grid > * { position: relative; display: grid; place-items: center; min-height: 34px; color: #a5abb5; }
+.calendar-grid .calendar-weekday { color: #555b66; font-size: 12px; }
+.calendar-grid label { cursor: pointer; }
+.calendar-grid input, .store-times input { position: absolute; inset: 0; opacity: 0; }
+.calendar-grid label span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--day-radius, 50%); background: var(--wash); color: var(--ticket); font-weight: 700; }
+.calendar-grid input:checked + span { background: var(--ticket); color: #fff; }
+.store-round p { padding: 11px 12px; border: 1px solid var(--ticket); border-radius: var(--ticket-radius); color: var(--ticket); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.store-clock { font-variant-numeric: tabular-nums; }
+.store-clock p { color: #555b66; font-size: 12px; }
+.store-clock [role="timer"] { color: #1f232b; font-size: 32px; font-weight: 800; line-height: 1.25; letter-spacing: -.02em; }
+.store-countdown { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid #e3e6ea; font-weight: 700; font-variant-numeric: tabular-nums; }
+.store-countdown[data-open="true"] { color: var(--ticket); }
+[data-ticket] .store-button { width: 100%; min-height: 56px; margin: 12px 0 8px; font-size: 18px; }
+[data-ticket] .store-button[aria-disabled="true"] { background: #dadde3; color: #555b66; }
+.store-ended { padding: 14px 0; line-height: 1.6; }
+
+.store-tabs [role="tablist"] { display: flex; border-bottom: 1px solid #1f232b; }
+.store-tabs [role="tab"] { min-height: 48px; padding: 0 22px; color: #555b66; font-size: 15px; }
+.store-tabs [role="tab"][aria-selected="true"] { box-shadow: inset 0 -3px #1f232b; color: #1f232b; font-weight: 800; }
+.store-tabs [role="tabpanel"] { padding: 24px 2px 8px; line-height: 1.7; }
+.store-notes { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 12px 14px; }
+.store-notes dt { font-weight: 700; }
+.store-venue { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); align-items: center; gap: 28px; }
+.store-venue h3 { font-size: 16px; font-weight: 800; }
+.store-venue ul { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0; }
+.store-venue i { display: inline-block; width: 12px; height: 12px; margin-right: 5px; background: var(--grade); }
+.store-guide ol { display: flex; flex-wrap: wrap; gap: 6px 0; margin-bottom: 14px; font-weight: 700; }
+.store-guide li + li::before { content: '>'; margin: 0 10px; color: #8a909b; font-weight: 400; }
+.store-guide a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* meron: 회차와 예매하기가 한 줄로 이어지는 하단 예매 줄 */
+[data-ticket="melon"] .store-book { border: 1px solid #c3c8d0; border-top: 2px solid var(--ticket); }
+[data-ticket="melon"] .store-book > * { padding: 18px 20px; }
+.store-times { min-width: 0; }
+.store-times label { position: relative; display: block; cursor: pointer; }
+.store-times span { display: flex; align-items: center; min-height: 42px; padding: 0 12px; border-bottom: 1px solid #e3e6ea; font-variant-numeric: tabular-nums; }
+.store-times input:checked + span { background: var(--wash); color: var(--ticket); font-weight: 700; }
+
+/* 티켓웨이: 포스터 옆 정보와 선택 상자 */
+.store-select { display: block; font-weight: 700; }
+.store-select select { display: block; width: 100%; min-height: 48px; margin-top: 8px; padding: 0 10px; border: 1px solid #8a909b; border-radius: var(--ticket-radius); background: #fff; font-weight: 400; }
+[data-ticket="link"] .store-top { border: 0; background: var(--ticket); }
+[data-ticket="link"] .store-top :is(strong, p, b) { color: #fff; }
+/* 선택 상자에 회차가 이미 보이므로 화면 낭독기에만 남긴다. */
+[data-ticket="link"] .store-round { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+[data-ticket="link"] .store-action { margin-top: 18px; }
+
+/* day25: 각진 표 */
+.storefront[data-ticket="yes24"] { --day-radius: 0; }
+[data-ticket="yes24"] .store-top { border-bottom: 3px solid var(--ticket); }
+[data-ticket="yes24"] .store-title { padding-bottom: 18px; border-bottom: 1px solid #c3c8d0; }
+[data-ticket="yes24"] .store-book { border: 1px solid #1f232b; }
+[data-ticket="yes24"] .store-book > * { padding: 18px 20px; }
+
+@media (min-width: 860px) {
+  [data-ticket="nol"] .store-body { grid-template-areas: "title title book" "poster facts book" "tabs tabs book"; grid-template-columns: 250px minmax(0, 1fr) 320px; grid-template-rows: auto auto 1fr; }
+  [data-ticket="nol"] .store-book { position: sticky; top: 84px; padding: 20px; border: 1px solid #d5d9de; border-radius: 12px; }
+  [data-ticket="nol"] .store-round { margin: 16px 0; }
+  [data-ticket="melon"] .store-body { grid-template-areas: "poster title" "poster facts" "book book" "tabs tabs"; grid-template-columns: 250px minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  [data-ticket="melon"] .store-book { display: grid; grid-template-columns: 1fr 1fr 300px; }
+  [data-ticket="yes24"] .store-body { grid-template-areas: "title title" "poster facts" "book book" "tabs tabs"; grid-template-columns: 250px minmax(0, 1fr); }
+  [data-ticket="yes24"] .store-facts { gap: 0; border-top: 1px solid #e3e6ea; }
+  [data-ticket="yes24"] .store-facts :is(dt, dd) { padding: 11px 0; border-bottom: 1px solid #e3e6ea; }
+  [data-ticket="yes24"] .store-book { display: grid; grid-template-columns: 320px 1fr 300px; }
+  :is([data-ticket="melon"], [data-ticket="yes24"]) .store-book > * + * { border-left: 1px solid #e3e6ea; }
+  [data-ticket="link"] .store-body { grid-template-areas: "poster title" "poster facts" "poster book" "tabs tabs"; grid-template-columns: 380px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 44px; }
+}
+@media (max-width: 859px) {
+  .practice-stack { margin-top: 12px; padding: 0; }
+  .storefront { border-inline: 0; }
+  .store-top { min-height: 52px; padding: 0 16px; }
+  .store-top p { display: none; }
+  .store-body { grid-template-areas: "title title" "poster facts" "book book" "tabs tabs"; grid-template-columns: minmax(96px, 34%) minmax(0, 1fr); gap: 18px 16px; padding: 18px 16px; }
+  .store-title h2 { font-size: 21px; }
+  .store-facts { grid-template-columns: minmax(0, 1fr); gap: 1px; font-size: 13px; }
+  .store-facts dt { font-size: 12px; }
+  .store-facts dd { margin-bottom: 6px; }
+  .store-round, .store-action { margin-top: 14px; }
+  /* 휴대폰 예매 화면처럼 시계와 버튼이 항상 아래에 보이게 한다. */
+  .store-action:has(.store-button) { position: fixed; inset: auto 0 0; z-index: 10; margin: 0; padding: 8px 16px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid #c3c8d0; background: #fff; }
+  .store-action .store-clock { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .store-action .store-clock [role="timer"] { grid-area: 1 / 2 / 3 / 3; font-size: 24px; }
+  [data-ticket] .store-action .store-button { min-height: 50px; margin: 8px 0 0; }
+  .store-action:has(.store-button) > .store-small { display: none; }
+  .practice-stack:has(.store-button) { padding-bottom: 110px; }
+  .store-venue { grid-template-columns: minmax(0, 1fr); }
+  .store-tabs [role="tab"] { flex: 1; padding: 0 4px; }
+  .store-foot { padding-inline: 16px; }
+  .practice-sites { width: 100%; }
+  .practice-sites label { flex: 1; }
+  .practice-sites span { padding: 0 4px; }
+  .practice-tool { margin-left: 0; }
+}
