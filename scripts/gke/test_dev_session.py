@@ -547,3 +547,112 @@ class CrossPlatform(unittest.TestCase):
             ops.deadline = datetime.now(timezone.utc) + timedelta(minutes=4)
             self.assertFalse(ops.confirm())
             self.assertEqual(read.call_count, 3)
+
+
+class LastCheck(unittest.TestCase):
+    def finish(self, ops):
+        """Run the real finish() against a fixture record and return the saved data."""
+        import dev_session as dev
+        record = {'metadata': {}, 'data': {'status': 'running'}}
+        real = dev.Operator()
+        real.record, real.check = record, ops.check
+        with patch.object(dev, 'replace_record') as replace, patch.object(dev, 'datetime', wraps=datetime) as clock:
+            clock.now.return_value = NOW + timedelta(minutes=5)
+            real.finish(ops.finish.call_args.args[0])
+        replace.assert_called_once()
+        return replace.call_args.args[1]
+
+    def test_DEV_09_result_after_cleanup(self):
+        import dev_session as dev
+        build = release()
+        for automatic, confirmed, result in [(True, None, 'PASSED'), (False, True, 'PASSED'),
+                                             (False, False, 'NOT_CONFIRMED')]:
+            ops = Mock()
+            ops.confirm.return_value = confirmed
+            with self.subTest(result=result, automatic=automatic):
+                dev.run(ops, build, NOW, automatic=automatic)
+                data = self.finish(ops)
+                check = json.loads(data['last_check'])
+                self.assertEqual(data['status'], 'idle')
+                self.assertEqual('verified' in data, confirmed is True)
+                self.assertEqual(check['result'], result)
+                self.assertEqual(check['mode'], 'auto' if automatic else 'test')
+                self.assertEqual((check['source_sha'], check['run_id']), (build['source_sha'], build['run_id']))
+                self.assertEqual(check['started_at'], NOW.isoformat())
+                self.assertEqual(check['finished_at'], (NOW + timedelta(minutes=5)).isoformat())
+                self.assertEqual(check['os'], dev.sys.platform)
+                self.assertNotIn('error', check)
+
+    def test_DEV_09_cleanup_failure_keeps_lock(self):
+        import dev_session as dev
+        for stage in ('stop', 'resize', 'disarm'):
+            ops = Mock()
+            # 노드는 기동 요청에 성공하고 축소 요청에만 실패하게 한다.
+            getattr(ops, stage).side_effect = [None, RuntimeError('fixture')] if stage == 'resize' else RuntimeError('fixture')
+            with self.subTest(stage=stage), self.assertRaises(RuntimeError):
+                dev.run(ops, release(), NOW, automatic=True)
+            self.assertEqual(ops.resize.call_args, call(0))
+            ops.finish.assert_not_called()
+
+    def test_DEV_09_failure_code_is_safe(self):
+        import dev_session as dev
+        secret = 'https://user:token@example.test/ failed'
+        for stage, error, code in [('start', RuntimeError('operator_command_failed'), 'operator_command_failed'),
+                                   ('probe', RuntimeError('dev_smoke_failed'), 'dev_smoke_failed'),
+                                   ('probe', RuntimeError(secret), 'RuntimeError'),
+                                   ('probe', RuntimeError('fixture_private_token'), 'RuntimeError'),
+                                   ('probe', tls_error(secret), 'SSLError'),
+                                   ('verify_rollout', KeyboardInterrupt(), 'KeyboardInterrupt')]:
+            ops = Mock()
+            getattr(ops, stage).side_effect = error
+            with self.subTest(stage=stage, code=code):
+                with self.assertRaises(type(error)):
+                    dev.run(ops, release(), NOW, automatic=True)
+                data = self.finish(ops)
+                check = json.loads(data['last_check'])
+                self.assertEqual((check['result'], check['stage'], check['error']), ('FAILED', stage, code))
+                self.assertNotIn('verified', data)
+                self.assertNotIn('token', data['last_check'])
+
+    def test_DEV_09_never_approves(self):
+        import dev_session as dev
+        build = release()
+        check = json.dumps({'result': 'PASSED', 'source_sha': build['source_sha'], 'run_id': build['run_id']})
+        args = ['dev', 'approve', '--sha', build['source_sha'], '--run-id', build['run_id']]
+
+        def select(event, output):
+            output.write_text(json.dumps(build))
+            return True
+
+        with patch.object(dev.sys, 'argv', args), patch.object(dev.sys.stdin, 'isatty', return_value=True), \
+                patch.dict(dev.os.environ, KUBECONFIG='fixture'), patch.object(dev.select_release, 'select', select), \
+                patch.object(dev, 'read_record', return_value={'data': {'status': 'idle', 'last_check': check}}), \
+                patch.object(dev, 'replace_record') as replace:
+            with self.assertRaises(KeyError):
+                dev.main()
+            replace.assert_not_called()
+
+    def test_DEV_09_status_is_read_only(self):
+        import dev_session as dev
+        check = {'result': 'PASSED', 'mode': 'auto'}
+        for data, expected in [
+                ({'status': 'idle', 'last_check': json.dumps(check), 'verified': json.dumps(release())},
+                 {'status': 'idle', 'last_check': check, 'manually_verified': True}),
+                ({'status': 'running', 'task': 'stop-fixture'},
+                 {'status': 'running', 'last_check': None, 'manually_verified': False})]:
+            with self.subTest(status=data['status']), patch.object(dev.sys, 'argv', ['dev', 'status']), \
+                    patch.object(dev.sys.stdin, 'isatty', return_value=False), \
+                    patch.dict(dev.os.environ, KUBECONFIG='fixture'), \
+                    patch.object(dev.select_release, 'select') as select, \
+                    patch.object(dev, 'command', return_value=json.dumps({'data': data})) as command, \
+                    patch('builtins.print') as output:
+                dev.main()
+                select.assert_not_called()
+                command.assert_called_once()
+                self.assertIn('get', command.call_args.args[0])
+                self.assertEqual(json.loads(output.call_args.args[0]), expected)
+        with patch.object(dev.sys, 'argv', ['dev', 'status']), patch.dict(dev.os.environ, KUBECONFIG=''), \
+                patch.object(dev, 'command') as command:
+            with self.assertRaisesRegex(RuntimeError, 'explicit_interactive_context_required'):
+                dev.main()
+            command.assert_not_called()

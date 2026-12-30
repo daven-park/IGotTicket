@@ -162,3 +162,30 @@ python -B scripts/gke/dev_session.py auto --sha $EXPECTED_SHA `
 KUBECONFIG 파일이 없으면 같은 환경에서 `gcloud container clusters get-credentials vr-test-gke --zone=asia-northeast3-a --project=igotticket-516502`로 만든다. 저장소 안에는 두지 않는다. 새 도구의 실제 dev 실행 결과는 [진행 현황](PROGRESS.md)에 기록한다.
 
 2026-12-30 로컬 Caddy 2.11과 일회용 인증서로 인증서 없는 요청을 확인했다. Windows의 Python(OpenSSL 3.0)과 Linux의 Python(OpenSSL 3.5) 모두 TLS 1.3에서 40회 전부 `TLSV13_ALERT_CERTIFICATE_REQUIRED`를 받았다. Mac의 Python에서는 확인하지 않았다. 다른 이름으로 보고되면 점검은 실패로 끝나고 정리 절차를 거친다.
+
+## DEV-09 마지막 점검 기록
+
+2026-12-31 사용자는 세션이 끝난 뒤에도 점검 결과를 확인할 수 있게 기록을 남기도록 요청했다. 실패한 세션도 성공과 똑같이 정리하므로 종료 상태만으로는 결과를 구분할 수 없다.
+
+`dev-session` ConfigMap의 `last_check`에 마지막 세션 한 건을 저장한다. 항목은 결과, 방식(auto, test), develop SHA, 빌드 번호, 작업자 운영체제, 시작과 종료 시각(UTC), 마지막 단계, 실패 코드다.
+
+| 결과 | 의미 |
+| --- | --- |
+| PASSED | auto는 접속 점검과 배포 이미지 대조까지, test는 PASS 입력과 이미지 대조까지 마쳤고 정리도 끝났다 |
+| NOT_CONFIRMED | test에서 접속 점검은 통과했지만 PASS를 입력하지 않았다 |
+| FAILED | 표시된 단계에서 실패했고 정리는 끝났다 |
+
+| 기준 | tests in scripts/gke/test_dev_session.py |
+| --- | --- |
+| 정리까지 끝난 뒤 잠금 해제와 함께 한 번에 저장한다. 정리에 실패하면 저장하지 않고 잠금을 유지한다. | `test_DEV_09_result_after_cleanup`, `test_DEV_09_cleanup_failure_keeps_lock` |
+| 실패한 단계와 도구가 목록으로 정의한 실패 코드만 남긴다. 목록에 없으면 형식이 비슷해도 예외 종류만 남긴다. 명령 출력, 예외 메시지, 주소와 인증 정보는 남기지 않는다. | `test_DEV_09_failure_code_is_safe` |
+| 운영 승격 승인에는 쓰지 않는다. `last_check`만 있으면 approve는 실패하고, 기존 `verified` 기록 조건은 바뀌지 않는다. | `test_DEV_09_never_approves` |
+| `status` 명령은 세션 상태, 마지막 점검, 수동 검증 기록 여부만 출력한다. ConfigMap 조회 한 번 외에는 아무 명령도 실행하지 않는다. 터미널이 아니어도 실행할 수 있다. | `test_DEV_09_status_is_read_only` |
+
+새 세션을 시작하면 이전 기록은 지워지고 `running`만 남는다. 강제 종료된 세션의 이전 결과를 현재 결과로 오해하지 않기 위해서다. 이 기록은 같은 이름의 ConfigMap을 바꿀 수 있는 작업자가 쓴 값이며 위조를 막는 감사 기록이 아니다.
+
+```sh
+python3 -B scripts/gke/dev_session.py status
+```
+
+KUBECONFIG만 필요하고 인증서와 GH_TOKEN은 필요 없다. Windows에서는 `python -B`를 쓰며 `CLOUDSDK_ACTIVE_CONFIG_NAME`을 [DEV-08](#dev-08-windows와-mac-작업자)처럼 지정한다.
