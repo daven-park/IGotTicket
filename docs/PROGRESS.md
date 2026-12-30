@@ -1,8 +1,8 @@
 # 구현 진행 현황
 
-2026-12-30 [DEV-08](GKE_ON_DEMAND_DEV.md#dev-08-windows와-mac-작업자) dev 세션 도구가 Windows와 Mac을 모두 지원한다. Windows 작업자 PC에서 `auto`로 develop `29a34ace`의 dev 기동, 기기 인증과 API 점검, 이미지 대조, 정리까지 약 4분에 통과했다(최종 `b45b5cc`). 종료 후 Pod, 노드, replica, 남은 종료 예약이 모두 0이고 세션이 idle인 것을 확인했다.
+2026-12-30 [DEV-08](GKE_ON_DEMAND_DEV.md#dev-08-windows와-mac-작업자) dev 세션 도구가 Windows와 Mac을 모두 지원한다. Windows 작업자 PC에서 `auto`로 develop `29a34ace`의 dev 기동, 기기 인증과 API 점검, 이미지 대조, 정리까지 약 4분에 통과했다(최종 `632df805`와 같은 구현). 종료 후 Pod, 노드, replica, 남은 종료 예약이 모두 0이고 세션이 idle인 것을 확인했다.
 
-- 구현 전 새 테스트 6건 실패, [PR #347](https://github.com/daven-park/IGotTicket/pull/347) 검수 두 차례를 반영하기 전에도 각각 3건의 실패를 확인했다. 최종 GKE 파이프라인 테스트 86건 통과(Linux 컨테이너). 검수에서 찾은 기존 결함도 고쳤다. 인증서 없는 요청은 서버가 기기 인증서를 요구한 경우에만 거부로 인정한다. Windows에서는 `test_db_release_backup_streams_both_databases_and_records_sha256` 1건이 파일 권한 차이로 실패하며 변경 전 develop에서도 같다.
+- 구현 전 새 테스트 6건 실패, [PR #347](https://github.com/daven-park/IGotTicket/pull/347) 검수를 반영할 때마다 새 기준의 실패를 먼저 확인했다. 최종 GKE 파이프라인 테스트 87건 통과(Linux 컨테이너). 검수에서 찾은 기존 결함도 고쳤다. 인증서 없는 요청은 서버가 기기 인증서를 요구한 경우에만 거부로 인정한다. Windows에서는 `test_db_release_backup_streams_both_databases_and_records_sha256` 1건이 파일 권한 차이로 실패하며 변경 전 develop에서도 같다.
 - Mac에서의 실행과 Windows 터미널의 수동 `test` 입력은 미실행이다. 수동 입력은 모의 콘솔 테스트로만 확인했다.
 - 같은 날 [PR #343](https://github.com/daven-park/IGotTicket/pull/343)을 develop에 병합(`29a34ace`)하고, dev에서 Chromium 1280px, 390px로 네 예매처를 모의 결제 완료까지 진행했다. 실제 휴대폰 확인과 운영 승격은 미실행이다.
 
